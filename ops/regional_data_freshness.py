@@ -46,6 +46,10 @@ APPROVED_HOSTS = {'data.cdc.gov', 'data.nj.gov', 'gisdata-njdep.opendata.arcgis.
                   'mapsdep.nj.gov', 'www.arcgis.com', 'gis.dep.pa.gov',
                   'opendataphilly.org', 'www2.census.gov', 'www.census.gov', 'api.census.gov',
                   'data.pa.gov', 'catalog.dvrpc.org', 'www.countyhealthrankings.org', 'www.pasda.psu.edu'}
+# On shared ArcGIS hosting, allow only the reviewed Philadelphia layer metadata.
+APPROVED_METADATA_URLS = {
+    'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/NeighborhoodFoodRetail/FeatureServer/0?f=json',
+}
 # A publisher's stated cadence with no schedule to hold it to.
 UNSCHEDULED = {'as needed'}
 
@@ -54,7 +58,7 @@ def valid_url(url):
     from urllib.parse import urlsplit
     try:
         parsed = urlsplit(url)
-        return (parsed.scheme == 'https' and parsed.hostname in APPROVED_HOSTS
+        return (parsed.scheme == 'https' and (parsed.hostname in APPROVED_HOSTS or url in APPROVED_METADATA_URLS)
                 and parsed.netloc == parsed.hostname and not parsed.fragment
                 and len(url) <= 2048 and not any(c in url for c in '\r\n'))
     except (TypeError, ValueError):

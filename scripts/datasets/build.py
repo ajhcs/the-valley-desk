@@ -21,7 +21,7 @@ from datacite_rules import datacite_access, datacite_license, datacite_released,
     topic_for_text
 from dataset_description import data_type_for_record, pick_summary, rebuild_summary
 from dataset_labels import investigator_ids, match_geo_institution, match_paper_affiliation, match_submitter
-from dataset_files import api_url, cache_path, fetch, file_decision
+from dataset_files import api_url, cache_path, datacite_withdrawn, fetch, file_decision
 
 WORK = work_dir()
 REG = {i["id"]: i for i in registry()}
@@ -119,6 +119,9 @@ def missing_paper_summary(title, paper_rows, mentions, provenance):
 
 
 def datacite_scope(d, source, ids):
+    if datacite_withdrawn(d):
+        DROPS[f"{source}: withdrawn by repository"] += 1
+        return None
     title = clean_title(d.get("title", ""))
     drop, rule = generic_supplement_decision(title, d.get("descriptions"))
     if drop or is_supplement(title, d):

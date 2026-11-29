@@ -1,11 +1,14 @@
 import gzip
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
-from daily_datasets import StopRun, collect_datacite, datacite_url, guard, suggestion_identifier
+from daily_datasets import StopRun, collect_datacite, datacite_url, dryad_backlog, guard, suggestion_identifier
 
 
 class NightlyDatasetsTests(unittest.TestCase):
@@ -40,6 +43,34 @@ class NightlyDatasetsTests(unittest.TestCase):
                 collect_datacite(url, lambda *a, **k: (429, b""), directory)
             with self.assertRaises(StopRun):
                 collect_datacite(url, lambda *a, **k: (200, b'{"data":[{}],"links":{"next":"https://evil.test/"}}'), directory)
+
+    def test_dryad_backlog_rechecks_withdrawn_and_unavailable_records(self):
+        from scripts.datasets import dataset_files
+
+        def response(doi, dates=()):
+            payload = {"data": {"id": doi, "attributes": {"doi": doi, "dates": dates}}}
+            body = io.BytesIO(json.dumps(payload).encode())
+            body.status = 200
+            return body
+
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            root = Path(__file__).resolve().parents[1]
+            withdrawn, missing, current, later = (f"10.5061/dryad.{key}" for key in ("withdrawn", "missing", "current", "later"))
+            (state / "dryad-dois.txt").write_text("\n".join([withdrawn, missing, current, later]))
+            cache = state / "dryad-manifests"
+            cache.mkdir()
+            with (state / "dryad-candidates.jsonl").open("w") as out:
+                for doi in (withdrawn, missing, current, later):
+                    out.write(json.dumps({"id": "doi:" + doi, "title": doi}) + "\n")
+                    dataset_files.save_manifest(dataset_files.cache_path(cache, doi),
+                                                {"state": "complete", "files": ["measurements.csv"]})
+            replies = [response(withdrawn, [{"dateType": "Withdrawn", "date": "2026-11-20"}]),
+                       HTTPError("", 404, "Not found", {}, None), response(current)]
+            with patch("urllib.request.urlopen", side_effect=replies) as fetch:
+                result = dryad_backlog(root, state, "2026-11-29", {}, set(), limit=1)
+            self.assertEqual([row["id"] for row in result], ["doi:" + current])
+            self.assertEqual(fetch.call_count, 3)
 
 class SuggestedDatasetTests(unittest.TestCase):
     def test_canonical_accessions_and_private_query_rejection(self):
@@ -81,6 +112,11 @@ class SuggestedDatasetTests(unittest.TestCase):
             rows = [json.loads(line) for line in (root / "datasets.jsonl").read_text().splitlines()]
             self.assertEqual([r["id"] for r in rows], ["doi:10.5281/zenodo.123"])
             self.assertEqual(rows[0]["label"], "Verified")
+            attrs["dates"] = [{"dateType": "Withdrawn", "date": "2026-11-21"}]
+            collect_suggestion_dois(["doi:10.5281/zenodo.123"], SimpleNamespace(http=http, write_gz_json=write_gz), root)
+            subprocess.run([sys.executable, "-I", "-B", str(checkout / "scripts/datasets/build.py")], cwd=checkout, env=env, check=True, capture_output=True)
+            self.assertEqual((root / "datasets.jsonl").read_text(), "")
+            attrs.pop("dates")
             attrs["creators"] = []
             collect_suggestion_dois(["doi:10.5281/zenodo.123"], SimpleNamespace(http=http, write_gz_json=write_gz), root)
             subprocess.run([sys.executable, "-I", "-B", str(checkout / "scripts/datasets/build.py")], cwd=checkout, env=env, check=True, capture_output=True)

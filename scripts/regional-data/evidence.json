@@ -1750,7 +1750,13 @@
       "content_type": "application/json",
       "result_description": "One feature returned without geometry."
     },
-    "freshness": null
+    "freshness": {
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/NeighborhoodFoodRetail/FeatureServer/0?f=json",
+      "format": "json",
+      "path": "/editingInfo/dataLastEditDate",
+      "units": "milliseconds",
+      "observed": 1748553797895
+    }
   },
   "regional:dvrpc-regional-health-indicators": {
     "fields": {
