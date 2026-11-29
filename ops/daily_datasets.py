@@ -101,8 +101,8 @@ def dryad_backlog(root, state, day, baseline, removed, *, limit):
                 continue
             if checks.file_decision(identifier, cache_dir=cache)["status"] != "keep":
                 continue
-            # A cached manifest proves that files existed when it was captured.
-            # Recheck the exact DOI before releasing a retained candidate.
+            # Dryad can still enumerate files after withdrawal. Check the exact
+            # DOI's current status before releasing a retained candidate.
             doi = identifier[4:]
             status, result = checks.get("https://api.datacite.org/dois/" + quote(doi, safe="/"))
             if status in (404, 410):
@@ -111,7 +111,7 @@ def dryad_backlog(root, state, day, baseline, removed, *, limit):
                 break
             data = result.get("data") if isinstance(result, dict) else None
             attrs = data.get("attributes") if isinstance(data, dict) and data.get("id") == doi else None
-            if not isinstance(attrs, dict) or attrs.get("doi") != doi:
+            if not isinstance(attrs, dict) or attrs.get("doi") != doi or not isinstance(attrs.get("dates"), list):
                 break
             if checks.datacite_withdrawn(attrs):
                 continue
