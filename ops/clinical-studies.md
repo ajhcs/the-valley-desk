@@ -4,6 +4,8 @@ ClinicalTrials.gov is the authority for the study title, type, conditions, NCT i
 
 Run the collector with a mode-0700 directory and retain the exact response files. It walks the Pennsylvania and New Jersey location indexes through their advertised unique totals and checks that the registry version stays fixed. It matches reported facility and city to the institution reference where available, recognizes Philadelphia, and otherwise requires a single-county Census ZCTA. County conflicts and unsupported locations do not qualify. The first import file contains only the public field projection. [ClinicalTrials.gov API](https://clinicaltrials.gov/data-api/api) · [Census geography](https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html)
 
+The Philadelphia facility label “The Trustees of the University of Pennsylvania” maps to the university. “University of Pennsylvania/Abramson Cancer Center” maps to Penn Medicine. These exact labels apply to Philadelphia sites in the registry. [University Secretary](https://secretary.upenn.edu/trustees-governance/use-university-name) · [Penn Medicine](https://www.pennmedicine.org/specialties/cancer)
+
 ```sh
 python3 scripts/trials/collect.py "$run_dir"
 python3 scripts/trials/collect.py "$run_dir" --replay
