@@ -75,13 +75,13 @@ def guard(previous, candidates, removed=()):
     return {"added": added, "changed": changed, "removed": deleted}
 
 
-def dryad_backlog(root, state, day, baseline, removed):
+def dryad_backlog(root, state, day, baseline, removed, *, limit):
     """Resume file checks for the release-qualified Dryad backlog."""
     import importlib.util
 
     doi_list = state / "dryad-dois.txt"
     projection = state / "dryad-candidates.jsonl"
-    if not doi_list.is_file() or not projection.is_file():
+    if limit <= 0 or not doi_list.is_file() or not projection.is_file():
         return []
     spec = importlib.util.spec_from_file_location(
         "dataset_file_checks", root / "scripts/datasets/dataset_files.py")
@@ -101,8 +101,24 @@ def dryad_backlog(root, state, day, baseline, removed):
                 continue
             if checks.file_decision(identifier, cache_dir=cache)["status"] != "keep":
                 continue
+            # Dryad can still enumerate files after withdrawal. Check the exact
+            # DOI's current status before releasing a retained candidate.
+            doi = identifier[4:]
+            status, result = checks.get("https://api.datacite.org/dois/" + quote(doi, safe="/"))
+            if status in (404, 410):
+                continue
+            if status != 200:
+                break
+            data = result.get("data") if isinstance(result, dict) else None
+            attrs = data.get("attributes") if isinstance(data, dict) and data.get("id") == doi else None
+            if not isinstance(attrs, dict) or attrs.get("doi") != doi or not isinstance(attrs.get("dates"), list):
+                break
+            if checks.datacite_withdrawn(attrs):
+                continue
             accepted.append({**row, "checked": day, "added": day})
             titles.add(title)
+            if len(accepted) == limit:
+                break
     return accepted
 
 

@@ -18,6 +18,31 @@ spec.loader.exec_module(daily)
 
 
 class DailyDirectoryTests(unittest.TestCase):
+    def test_clinical_facility_aliases_are_scoped_to_philadelphia(self):
+        from scripts.trials.collect import facility_refs, load_reference, project
+
+        facilities = facility_refs(load_reference())
+        for facility, expected in (
+            ("The Trustees of the University of Pennsylvania", "upenn"),
+            ("University of Pennsylvania/Abramson Cancer Center", "penn-medicine"),
+        ):
+            study = {"protocolSection": {
+                "identificationModule": {"nctId": "NCT12345678", "briefTitle": "A study"},
+                "designModule": {"studyType": "OBSERVATIONAL"},
+                "statusModule": {"overallStatus": "COMPLETED"},
+                "contactsLocationsModule": {"locations": [{
+                    "facility": facility, "country": "United States", "state": "Pennsylvania",
+                    "city": "Philadelphia", "zip": "19104",
+                }]},
+            }}
+            projected = project(study, {"19104": {"42101"}}, facilities, "2026-11-29", {})
+            self.assertEqual(projected["institutions"], [expected])
+            self.assertEqual(projected["sites"][0]["facility"], facility)
+            location = study["protocolSection"]["contactsLocationsModule"]["locations"][0]
+            location.update(city="West Chester", zip="19380")
+            projected = project(study, {"19380": {"42029"}}, facilities, "2026-11-29", {})
+            self.assertEqual(projected["institutions"], [])
+
     def test_next_scheduled_window_blocks_import_on_incomplete_europe_pmc_coverage(self):
         day = datetime(2026, 11, 26, 3, 10, tzinfo=daily.NY)
         expression = "FIRST_IDATE:[2026-11-25 TO 2026-11-25]"

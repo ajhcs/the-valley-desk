@@ -28,6 +28,10 @@ def cache_path(cache_dir, doi):
 def concrete(names):
     return [n for n in names if isinstance(n, str) and DATA_EXT.search(n.strip()) and not DOCUMENT.search(n.strip())]
 
+def datacite_withdrawn(metadata):
+    return any(isinstance(entry, dict) and entry.get('dateType') == 'Withdrawn'
+               for entry in metadata.get('dates') or ())
+
 def file_decision(doi, metadata=None, cache_dir=None):
     """Return a conservative decision using complete repository file evidence.
 

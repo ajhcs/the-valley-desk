@@ -140,6 +140,42 @@ class SupplementalDiscoveryTests(unittest.TestCase):
             self.assertEqual(cursor["through"], "2026-11-25")
             self.assertTrue(Path(cursor["review"]).is_file())
 
+    def test_pmc_retries_failed_and_deferred_papers_without_rechecking_finished_ones(self):
+        def paper(number, day):
+            return {"id": f"pmid:{number}", "pmid": str(number), "pmcid": f"PMC{number}", "added": day}
+
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "hold-ids.txt").touch()
+            (state / "discovery-sources.json").write_text(json.dumps({"start": str(DAY), "review_sources": ["pubmed"]}))
+            catalog = {row["id"]: row for row in (paper(1, str(DAY)), paper(2, str(DAY)),
+                                                 paper(3, str(DAY)), paper(4, str(DAY)))}
+            get = Mock(side_effect=[object(), discovery.MetadataError("europepmc", "receipt", 500)])
+            with patch.object(discovery, "MechanicalProjector"), patch.object(discovery, "collect_pubmed", return_value=[]), \
+                    patch.object(discovery, "paced_requests", return_value=get), \
+                    patch.object(discovery, "jats_repositories", return_value=["https://github.com/example/repo"]):
+                result = discovery.run_scheduled(state, state, DAY, catalog, set(), "2026-11-25")
+                self.assertEqual(result["sources"]["pmc_code"],
+                                 {"checked": 1, "failed": 1, "unavailable": 0, "deferred": 2, "eligible": 4})
+                progress = state / discovery.PMC_PROGRESS
+                self.assertEqual(json.loads(progress.read_text())["pending"], ["pmid:3", "pmid:4", "pmid:2"])
+                catalog["pmid:5"] = paper(5, "2026-11-26")
+                get.reset_mock()
+                get.side_effect = [object(), object(), object()]
+                result = discovery.run_scheduled(state, state, date(2026, 11, 25), catalog, {"pmid:4"}, "2026-11-26")
+                self.assertEqual([call.args[1] for call in get.call_args_list],
+                                 ["/PMC3/fullTextXML", "/PMC2/fullTextXML", "/PMC5/fullTextXML"])
+                self.assertEqual(result["sources"]["pmc_code"]["checked"], 3)
+                self.assertEqual(json.loads(progress.read_text()), {"through": "2026-11-26", "pending": []})
+
+    def test_pmc_defers_papers_past_the_request_limit(self):
+        rows = [{"id": f"pmid:{i}", "pmcid": f"PMC{i}"} for i in range(1, 64)]
+        with patch.object(discovery, "jats_repositories", return_value=[]):
+            summary, pending = discovery.scan_papers(Mock(), rows, set(), [])
+        self.assertEqual(summary["checked"], 60)
+        self.assertEqual(summary["deferred"], 3)
+        self.assertEqual(pending, ["pmid:61", "pmid:62", "pmid:63"])
+
     def test_github_push_queue_deduplicates_and_drops_published_or_removed_repositories(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)

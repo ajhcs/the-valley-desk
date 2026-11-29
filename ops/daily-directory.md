@@ -61,7 +61,10 @@ corresponding author's institution, so regional counts cover those affiliations.
 Code availability statements in up to 60 accessible PMC articles per run
 and in relevant preprint abstracts can surface GitHub links from accounts
 outside the retained roster. These links are review leads with the source
-article attached.
+article attached. The nightly job carries failed and unattempted PMC articles
+forward in private state. On the first run it covers records added since the
+configured discovery start date. Each run saves its review before advancing the
+PMC checkpoint and checks that pending records are still visible and eligible.
 The GitHub push review writes `STATE/github-push-candidates.json` after a
 complete roster scan and holds the window open if the scan fails.
 The supplemental review leaves the public import and Europe PMC checkpoint

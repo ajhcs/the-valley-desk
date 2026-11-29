@@ -26,6 +26,11 @@ COUNTIES = {
     "42101": "Philadelphia", "34005": "Burlington", "34007": "Camden",
     "34015": "Gloucester", "34021": "Mercer",
 }
+# Exact registry facility labels matched to the Philadelphia institution sites.
+PHILADELPHIA_FACILITY_LABELS = {
+    "upenn": "The Trustees of the University of Pennsylvania",
+    "penn-medicine": "University of Pennsylvania/Abramson Cancer Center",
+}
 FIELDS = ",".join((
     "NCTId", "BriefTitle", "StudyType", "Phase", "Condition", "OverallStatus",
     "StudyFirstPostDate", "LastUpdatePostDate", "LocationFacility", "LocationCity",
@@ -88,10 +93,14 @@ def county_sets(body):
 def facility_refs(institutions):
     matches = defaultdict(set)
     for ref in institutions:
+        alias = PHILADELPHIA_FACILITY_LABELS.get(ref["id"])
         for site in ref["sites"]:
             labels = [ref["name"], *ref["aliases"], site["name"]]
+            location = (name(site["place"]), site["state"], site["county"])
+            if alias and location == ("philadelphia", "PA", "Philadelphia"):
+                labels.append(alias)
             for label in labels:
-                matches[(name(label), name(site["place"]), site["state"], site["county"])].add(ref["id"])
+                matches[(name(label), *location)].add(ref["id"])
     return matches
 
 

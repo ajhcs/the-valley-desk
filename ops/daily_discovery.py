@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 from datetime import date, datetime, timedelta
+from itertools import chain
 import json
 from pathlib import Path
 import re
@@ -25,6 +26,7 @@ from supplemental import (
 
 COUNTRIES = Path("/usr/share/iso-codes/json/iso_3166-1.json")
 NY = ZoneInfo("America/New_York")
+PMC_PROGRESS = "pmc-code-progress.json"
 
 
 def affiliations(row, projector):
@@ -33,7 +35,7 @@ def affiliations(row, projector):
                    for slug, _ in projector.rules.claims(literal)[0]})
 
 
-def stage(state, output, first, last, baseline, holds, providers, *, checkpoints=False, sources=()):
+def stage(state, output, first, last, baseline, holds, providers, *, checkpoints=False, sources=(), code_through=None):
     if first > last:
         return {}
     if not providers or len(set(providers)) != len(providers) or any(name not in PROVIDERS for name in providers):
@@ -91,12 +93,14 @@ def stage(state, output, first, last, baseline, holds, providers, *, checkpoints
     relationships = [{"publication": group["catalog_ids"] or group["identifiers"], "repo": url, "source": row["source"]}
                      for group in groups if group["status"] in {"existing", "candidate"}
                      for row in group["observations"] for url in row.get("code_links", [])]
-    summary["pmc_code"] = scan_papers(get, sources, holds, relationships)
+    summary["pmc_code"], pending_code = scan_papers(get, sources, holds, relationships)
     relationships = list({(tuple(row["publication"]), row["repo"], row["source"]): row
                           for row in relationships}.values())
     counts = dict(Counter(group["status"] for group in groups))
     save(output / "review.json", {"sources": summary, "counts": counts, "works": groups,
                                   "repository_leads": relationships, "version_links": version_links})
+    if code_through is not None:
+        save(state / PMC_PROGRESS, {"through": code_through, "pending": pending_code})
     if checkpoints:
         for provider, (cursor, end) in covered.items():
             save(cursor, {"through": str(end), "review": str(output / "review.json")})
@@ -111,7 +115,9 @@ def scan_papers(get, papers, holds, leads):
         pmcid = paper.get("pmcid") or ""
         if re.fullmatch(r"PMC[1-9][0-9]*", pmcid) and not identity_tokens(paper) & holds:
             eligible.setdefault(pmcid, paper["id"])
-    for pmcid, identity in list(eligible.items())[:60]:
+    batch = list(eligible.items())
+    retry = []
+    for pmcid, identity in batch[:60]:
         try:
             document = get("europepmc", f"/{pmcid}/fullTextXML", {}, decode=parse_xml, accept="application/xml")
             urls = jats_repositories(document, pmcid)
@@ -120,15 +126,21 @@ def scan_papers(get, papers, holds, leads):
                 unavailable += 1
             else:
                 failed += 1
+                retry.append(identity)
                 if error.status in (None, 429, 500, 502, 503, 504):
                     break
         except (ValueError, RuntimeError, SyntaxError):
             failed += 1
+            retry.append(identity)
         else:
             checked += 1
             leads.extend({"publication": [identity], "repo": url,
                           "source": f"https://europepmc.org/articles/{pmcid}"} for url in urls)
-    return {"checked": checked, "unavailable": unavailable, "failed": failed, "eligible": len(eligible)}
+    deferred = [identity for _, identity in batch[checked + unavailable + failed:]]
+    # Rotate failed articles behind unchecked work so one upstream failure cannot
+    # stop the rest of the queue on every run.
+    return {"checked": checked, "unavailable": unavailable, "failed": failed,
+            "deferred": len(deferred), "eligible": len(eligible)}, deferred + retry
 
 
 def run_scheduled(state, run_dir, last, catalog, removed, added_day):
@@ -136,9 +148,14 @@ def run_scheduled(state, run_dir, last, catalog, removed, added_day):
     first = date.fromisoformat(config["start"])
     holds = set((state / "hold-ids.txt").read_text().split()) | removed
     output = Path(mkdtemp(prefix="supplemental-discovery-", dir=run_dir))
+    progress = state / PMC_PROGRESS
+    previous = json.loads(progress.read_text()) if progress.is_file() else None
+    start = date.fromisoformat(previous["through"]) + timedelta(days=1) if previous else first
+    pending = (catalog[identity] for identity in previous["pending"] if identity in catalog) if previous else ()
+    new_papers = (row for row in catalog.values() if str(start) <= row["added"] <= added_day)
     return stage(state, output, first, last, catalog.values(),
                  holds, config["review_sources"], checkpoints=True,
-                 sources=(row for row in catalog.values() if row["added"] == added_day))
+                 sources=chain(pending, new_papers), code_through=added_day)
 
 
 def run_github_review(state, run_dir, last, catalog, removed, added_day):

@@ -1,6 +1,7 @@
 import json
 import unittest
 from datetime import date
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 import regional_data_freshness as f
@@ -63,6 +64,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(value, '2026-01-29')
         with self.assertRaises(ValueError):
             f.metadata_value({'url': META, 'format': 'last-modified'}, lambda *a, **k: {})
+
+    def test_philadelphia_food_retail_uses_the_exact_layers_data_edit_date(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = json.loads((root / 'scripts/regional-data/evidence.json').read_text())
+        locator = evidence['regional:philadelphia-neighborhood-food-retail']['freshness']
+        value = f.metadata_value(locator, lambda *a, **k: {
+            'editingInfo': {'dataLastEditDate': 1748553797895, 'schemaLastEditDate': 1764000000000},
+        })
+        self.assertEqual(f.publisher_date(value, TODAY), '2025-05-29')
+        self.assertFalse(f.valid_url(locator['url'].replace('/0?', '/1?')))
 
     def test_retry_after_is_capped(self):
         class Response:
