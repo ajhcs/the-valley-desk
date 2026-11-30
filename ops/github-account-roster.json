@@ -1,0 +1,29 @@
+[
+  {
+    "login": "kbjohnson-penn",
+    "owner_id": 145488448,
+    "owner": {"login": "kbjohnson-penn", "name": "AI-4-AI Lab", "kind": "organization"},
+    "institution": "University of Pennsylvania",
+    "source": "https://www.med.upenn.edu/kbjohnsonlab/research-projects.html",
+    "identity_source": "https://github.com/kbjohnson-penn",
+    "connection": "The University of Pennsylvania’s AI-4-AI Lab links to repositories under this GitHub organization."
+  },
+  {
+    "login": "danasilv",
+    "owner_id": 32930322,
+    "owner": {"login": "danasilv", "name": "Dana Silverbush", "kind": "user"},
+    "institution": "University of Pennsylvania",
+    "source": "https://www.med.upenn.edu/cci/silverbushlab/",
+    "identity_source": "https://academic.oup.com/neuro-oncology/article/28/4/1065/8416604",
+    "connection": "Penn identifies Dana Silverbush’s lab. Its corresponding author’s paper links to code under this GitHub account."
+  },
+  {
+    "login": "SOAR-Lab",
+    "owner_id": 99827794,
+    "owner": {"login": "SOAR-Lab", "name": "SOAR Lab", "kind": "organization"},
+    "institution": "Drexel University",
+    "source": "https://soar-lab.github.io/",
+    "identity_source": "https://drexel.edu/cci/research/centers-labs/Software%20Engineering%20and%20Analytics%20Research-SOAR/",
+    "connection": "Drexel University identifies the SOAR Lab. The lab’s site links to this GitHub organization."
+  }
+]

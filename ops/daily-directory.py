@@ -555,8 +555,11 @@ def run(state, d1, *, plan, scheduled):
                 try:
                     from daily_discovery import run_scheduled
                     removed = {row["id"] for row in d1.rows(REMOVALS["publication"], "publication review removals")}
-                    receipt["supplemental_discovery"] = run_scheduled(state, run_dir, end, records["publication"],
-                                                                     removed, receipt["day"])
+                    project_removals = {row["id"] for row in d1.rows(REMOVALS["project"], "GitHub account review removals")}
+                    receipt["supplemental_discovery"] = run_scheduled(
+                        state, run_dir, end, records["publication"], removed, receipt["day"],
+                        projects=records["project"], project_removals=project_removals)
+
                 except Exception as error:
                     receipt["supplemental_discovery"] = {"status": "failed", "error": type(error).__name__}
                 try:

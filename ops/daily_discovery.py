@@ -11,7 +11,8 @@ from tempfile import mkdtemp
 from zoneinfo import ZoneInfo
 
 from daily_d1 import D1, REMOVALS, save
-from daily_public_sources import discover_projects
+from daily_public_sources import discover_projects, roster_from_public
+import github_account_discovery
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/publications"))
@@ -35,7 +36,8 @@ def affiliations(row, projector):
                    for slug, _ in projector.rules.claims(literal)[0]})
 
 
-def stage(state, output, first, last, baseline, holds, providers, *, checkpoints=False, sources=(), code_through=None):
+def stage(state, output, first, last, baseline, holds, providers, *, checkpoints=False, sources=(),
+          code_through=None, review_accounts=None):
     if first > last:
         return {}
     if not providers or len(set(providers)) != len(providers) or any(name not in PROVIDERS for name in providers):
@@ -93,22 +95,27 @@ def stage(state, output, first, last, baseline, holds, providers, *, checkpoints
     relationships = [{"publication": group["catalog_ids"] or group["identifiers"], "repo": url, "source": row["source"]}
                      for group in groups if group["status"] in {"existing", "candidate"}
                      for row in group["observations"] for url in row.get("code_links", [])]
-    summary["pmc_code"], pending_code = scan_papers(get, sources, holds, relationships)
+    author_evidence = {} if review_accounts else None
+    summary["pmc_code"], pending_code = scan_papers(get, sources, holds, relationships, author_evidence)
     relationships = list({(tuple(row["publication"]), row["repo"], row["source"]): row
                           for row in relationships}.values())
     counts = dict(Counter(group["status"] for group in groups))
     save(output / "review.json", {"sources": summary, "counts": counts, "works": groups,
                                   "repository_leads": relationships, "version_links": version_links})
+    account_result = review_accounts(get, holds, relationships, author_evidence) if review_accounts else None
     if code_through is not None:
         save(state / PMC_PROGRESS, {"through": code_through, "pending": pending_code})
     if checkpoints:
         for provider, (cursor, end) in covered.items():
             save(cursor, {"through": str(end), "review": str(output / "review.json")})
-    return {"sources": summary, "works": counts, "repository_leads": len(relationships),
-            "version_links": len(version_links)}
+    result = {"sources": summary, "works": counts, "repository_leads": len(relationships),
+              "version_links": len(version_links)}
+    if account_result is not None:
+        result["github_accounts"] = account_result
+    return result
 
 
-def scan_papers(get, papers, holds, leads):
+def scan_papers(get, papers, holds, leads, author_evidence=None, *, limit=60):
     checked, unavailable, failed = 0, 0, 0
     eligible = {}
     for paper in papers:
@@ -117,10 +124,15 @@ def scan_papers(get, papers, holds, leads):
             eligible.setdefault(pmcid, paper["id"])
     batch = list(eligible.items())
     retry = []
-    for pmcid, identity in batch[:60]:
+    for pmcid, identity in batch[:limit]:
         try:
             document = get("europepmc", f"/{pmcid}/fullTextXML", {}, decode=parse_xml, accept="application/xml")
             urls = jats_repositories(document, pmcid)
+            source = f"https://europepmc.org/articles/{pmcid}"
+            if author_evidence is not None:
+                authors = list(github_account_discovery.paper_authors(document))
+                if authors:
+                    author_evidence[identity] = {"source": source, "authors": authors}
         except MetadataError as error:
             if error.status in (404, 410):
                 unavailable += 1
@@ -134,8 +146,7 @@ def scan_papers(get, papers, holds, leads):
             retry.append(identity)
         else:
             checked += 1
-            leads.extend({"publication": [identity], "repo": url,
-                          "source": f"https://europepmc.org/articles/{pmcid}"} for url in urls)
+            leads.extend({"publication": [identity], "repo": url, "source": source} for url in urls)
     deferred = [identity for _, identity in batch[checked + unavailable + failed:]]
     # Rotate failed articles behind unchecked work so one upstream failure cannot
     # stop the rest of the queue on every run.
@@ -143,7 +154,7 @@ def scan_papers(get, papers, holds, leads):
             "deferred": len(deferred), "eligible": len(eligible)}, deferred + retry
 
 
-def run_scheduled(state, run_dir, last, catalog, removed, added_day):
+def run_scheduled(state, run_dir, last, catalog, removed, added_day, *, projects=None, project_removals=()):
     config = json.loads((state / "discovery-sources.json").read_text())
     first = date.fromisoformat(config["start"])
     holds = set((state / "hold-ids.txt").read_text().split()) | removed
@@ -153,9 +164,55 @@ def run_scheduled(state, run_dir, last, catalog, removed, added_day):
     start = date.fromisoformat(previous["through"]) + timedelta(days=1) if previous else first
     pending = (catalog[identity] for identity in previous["pending"] if identity in catalog) if previous else ()
     new_papers = (row for row in catalog.values() if str(start) <= row["added"] <= added_day)
+    options = {}
+    if config.get("review_github_accounts") is True:
+        if projects is None:
+            raise ValueError("GitHub account discovery requires the current project roster")
+        known = roster_from_public(projects, ROOT)
+        project_holds = set(project_removals) | holds
+
+        def review_accounts(get, paper_holds, links, authors):
+            coverage, updated = scan_pennsylvania_papers(state, get, last, paper_holds, links, authors)
+            result = github_account_discovery.run(ROOT, state, output, added_day, links=links,
+                                                  authors=authors, known=known, held=project_holds)
+            if updated is not None:
+                save(state / "pa-account-paper-progress.json", updated)
+            save(output / "pa-account-paper-review.json", coverage)
+            return {**result, "pennsylvania_papers": coverage}
+
+        options["review_accounts"] = review_accounts
     return stage(state, output, first, last, catalog.values(),
                  holds, config["review_sources"], checkpoints=True,
-                 sources=chain(pending, new_papers), code_through=added_day)
+                 sources=chain(pending, new_papers), code_through=added_day, **options)
+
+
+def scan_pennsylvania_papers(state, get, last, holds, links, authors):
+    """Search statewide paper affiliations with a separate full-text work budget."""
+    progress = state / "pa-account-paper-progress.json"
+    prior = json.loads(progress.read_text()) if progress.is_file() else {}
+    through, pending = prior.get("through"), prior.get("pending", {})
+    first = date.fromisoformat(through) + timedelta(days=1) if through else last
+    acquisition = {"status": "current"}
+    if first <= last:
+        terms = [{"name": "Pennsylvania", "aliases": ["Philadelphia", "University of Pittsburgh",
+                  "Penn State", "Carnegie Mellon University", "Geisinger", "Lehigh University"]}]
+        try:
+            added = {}
+            for paper in collect_pubmed(get, terms, first, first):
+                pmcid = next((item.removeprefix("pmcid:") for item in paper["identifiers"]
+                              if item.startswith("pmcid:")), None)
+                if pmcid and not holds.intersection(paper["identifiers"]):
+                    added["pmid:" + paper["source_id"]] = {"pmcid": pmcid, "identifiers": paper["identifiers"]}
+            pending = {**pending, **added}
+            through = first.isoformat()
+            acquisition = {"status": "complete", "day": through, "pmc_candidates": len(added)}
+        except (MetadataError, CoverageError, TypeError, KeyError, OSError, ValueError) as error:
+            acquisition = {"status": "failed", "day": first.isoformat(), "error": type(error).__name__}
+    eligible = {key: row for key, row in pending.items() if not holds.intersection(row["identifiers"])}
+    papers = ({"id": key, "pmcid": row["pmcid"]} for key, row in eligible.items())
+    coverage, remaining = scan_papers(get, papers, holds, links, authors, limit=18)
+    state_update = {"through": through, "pending": {key: pending[key] for key in remaining}}
+    return {"pubmed": acquisition, "full_text": coverage}, state_update
 
 
 def run_github_review(state, run_dir, last, catalog, removed, added_day):
