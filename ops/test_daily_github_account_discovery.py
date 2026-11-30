@@ -51,6 +51,8 @@ class AccountDiscoveryTests(unittest.TestCase):
                 "kind": "roster", "institution": "Example University"}
         self.assertIsNone(accounts.page_url("https://dept.example.edu/people/%2E%2E/admin", seed))
         self.assertIsNone(accounts.page_url("https://dept.example.edu.evil.test/people/a", seed))
+        self.assertEqual(accounts.page_url("https://dept.example.edu/people//a#work", seed),
+                         "https://dept.example.edu/people/a")
         self.assertIsNone(accounts.github_login("https://github.com@evil.test/person"))
         root = seed["url"]
         children = [root + "/" + name for name in ("a", "b", "c", "d")]

@@ -95,7 +95,8 @@ def page_url(url, seed):
             or re.search(r"\.[a-z0-9]+$", path, re.I) and not re.search(r"\.html?$", path, re.I)
             or len(url) > 2048 or re.search(r"[\x00-\x20]", part.path)):
         return None
-    return urlunsplit((part.scheme, part.netloc, part.path, "", ""))
+    normalized = re.sub(r"/{2,}", "/", part.path)
+    return urlunsplit((part.scheme, part.netloc, normalized, "", ""))
 
 
 def fetch_page(url, seed):
@@ -144,7 +145,7 @@ def page_leads(seeds, previous, fetch):
             return links
 
         links = scan(url)
-        children = sorted({child for link in links if (child := page_url(link, seed)) and child != url})
+        children = sorted({child for link in links if (child := page_url(link, seed)) and child.rstrip("/") != url.rstrip("/")})
         after = previous.get(url, "")
         ordered = [child for child in children if child > after] + [child for child in children if child <= after]
         batch = ordered[:PAGE_BATCH]
