@@ -102,3 +102,29 @@ as a Worker secret and store the matching value in the state directory's
 mode-0600 `notification-token` file. Run `python3 ops/daily_notify.py STATE --test`
 once after deployment. The first three consecutive completed scheduled runs
 write `first-three-nights.txt` and queue the one-time email report.
+
+### GitHub account discovery
+
+Set `"review_github_accounts": true` in `STATE/discovery-sources.json` to
+enable account review inside supplemental discovery. The existing nightly
+timer polls the exact account IDs in `ops/github-account-roster.json` alongside
+the retained roster. The job verifies the GitHub owner ID before using a
+reviewed roster association to qualify a repository.
+
+The review checks code availability links and exact author-linked GitHub
+accounts in validated NCBI PMC EFetch full text. It counts metadata-only
+responses separately from completed full-text checks. It also searches a
+separate daily PubMed window for Pennsylvania affiliations. A paper can establish a connection for
+its exact repository. A Pennsylvania author account needs author-scoped
+affiliation or explicit profile location and an exact author link or ORCID
+match. The statewide search feeds private review under the existing
+nine-county public listing rules.
+
+`ops/github-account-sources.json` lists reviewed lab and institutional pages.
+The review follows bounded, same-site linked pages under each configured path.
+Run receipts record checked, failed, and deferred work. The persistent
+`github-account-review.json` in private state keeps pending work and exact
+source evidence for new account candidates. A link from a roster page can
+also point to a collaborator or third-party tool. Review that evidence before
+adding an account to the tracked roster, and apply the normal repository
+qualification rules to its projects.

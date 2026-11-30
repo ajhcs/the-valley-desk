@@ -235,6 +235,14 @@ def roster_from_public(existing, root=None):
         sys.path.insert(0, str(Path(root) / 'scripts/directory'))
         from regional import build_regional
         roster.update(build_regional(roster_inputs, accounts_only=True))
+        reviewed = Path(root) / 'ops/github-account-roster.json'
+        if reviewed.is_file():
+            for row in json.loads(reviewed.read_text()):
+                login = row['login']
+                if (not re.fullmatch(r'[A-Za-z0-9-]+', login) or row['owner']['login'] != login
+                        or type(row['owner_id']) is not int or row['owner_id'] <= 0):
+                    raise ValueError('Invalid reviewed GitHub account identity')
+                roster[login.casefold()] = row
     return roster
 
 
@@ -255,6 +263,8 @@ def qualify_repository(project_url, root, day, association=None, *, source=None)
             raise
     if source.get('full_name', '').casefold() != (owner + '/' + repo).casefold() or source.get('private') is not False:
         return None, 'repository identity or visibility mismatch'
+    if association.get('owner_id') and source.get('owner', {}).get('id') != association['owner_id']:
+        return None, 'repository owner differs from reviewed GitHub identity'
     try:
         readme = _github('/repos/' + owner + '/' + repo + '/readme')
         import base64

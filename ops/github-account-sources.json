@@ -1,0 +1,12 @@
+[
+  {"kind": "lab", "institution": "University of Pennsylvania", "url": "https://www.med.upenn.edu/kbjohnsonlab/research-projects.html", "path": "/kbjohnsonlab/"},
+  {"kind": "lab", "institution": "University of Pennsylvania", "url": "https://www.med.upenn.edu/cci/silverbushlab/", "path": "/cci/silverbushlab/"},
+  {"kind": "lab", "institution": "Drexel University", "url": "https://soar-lab.github.io/", "path": "/"},
+  {"kind": "roster", "institution": "University of Pennsylvania", "url": "https://www.med.upenn.edu/ccb/people", "path": "/ccb/"},
+  {"kind": "roster", "institution": "University of Pennsylvania", "url": "https://www.med.upenn.edu/cbio/faculty/", "path": "/cbio/"},
+  {"kind": "roster", "institution": "Drexel University", "url": "https://drexel.edu/biomed/research-and-design/labs-research-groups/", "path": "/biomed/research-and-design/"},
+  {"kind": "roster", "institution": "Drexel University", "url": "https://drexel.edu/cci/research/centers-labs/", "path": "/cci/research/centers-labs/"},
+  {"kind": "lab", "institution": "Thomas Jefferson University", "url": "https://cm.jefferson.edu/overview/", "path": "/"},
+  {"kind": "roster", "institution": "Children’s Hospital of Philadelphia", "url": "https://www.chop.edu/centers-programs/department-biomedical-and-health-informatics-dbhi", "path": "/centers-programs/department-biomedical-and-health-informatics-dbhi/"},
+  {"kind": "roster", "institution": "University of Pittsburgh", "url": "https://www.dbmi.pitt.edu/people/", "path": "/"}
+]
