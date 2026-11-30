@@ -69,3 +69,44 @@ test("regional data is public only while enabled, even after a summary refresh",
   for (const route of ["/discover/works", "/api/directory/listings", "/sitemap.xml", "/llms.txt", "/discover/methodology", "/discover/updates.xml"]) assert.doesNotMatch(await text(route),/Fixture regional health data|regional-data-1|id="regional-data"/);
   db.close();
 });
+
+test("regional data shows and sorts by the publisher's last update", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+  for (const m of ["0046_research_directory","0047_clinical_studies","0048_paper_repository_links","0050_datasets","0052_regional_data","0054_research_original_date","0055_regional_data_publisher_dates"]) db.exec(readFileSync(`migrations/${m}.sql`,"utf8"));
+  const insert = db.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+  const add = (id: string, title: string) =>
+    insert.run(id,"regional-data",title,record.added,"",record.topic,id,record.summary,JSON.stringify({...record,id,title}),JSON.stringify({county:["camden"],topic:["public-health"],access:["open"]}));
+  // A check written before the listing loads, one after, and one listing the publisher never dates.
+  db.prepare("INSERT INTO regional_data_checks(id,attempted,checked,publisher_updated) VALUES(?,?,?,?)").run("regional:older","2026-02-02","2026-02-01","2025-06-30");
+  add("regional:older","Older regional data");
+  add("regional:newer","Newer regional data");
+  add("regional:undated","Undated regional data");
+  db.prepare("INSERT INTO regional_data_checks(id,attempted,checked,publisher_updated) VALUES(?,?,?,?)").run("regional:newer","2026-02-02","2026-02-01","2026-01-15");
+  const dates = () => db.prepare("SELECT id,activity,json_extract(record,'$.publisher_updated') updated FROM research_listings ORDER BY id").all().map((row) => ({ ...row }));
+  assert.deepEqual(dates(), [
+    { id: "regional:newer", activity: "2026-01-15", updated: "2026-01-15" },
+    { id: "regional:older", activity: "2025-06-30", updated: "2025-06-30" },
+    { id: "regional:undated", activity: "", updated: null },
+  ]);
+  // The freshness job records a newer publisher date; a reload of the reviewed record keeps it.
+  db.prepare("UPDATE regional_data_checks SET attempted='2026-03-02',publisher_updated='2026-03-01' WHERE id='regional:older'").run();
+  db.prepare("UPDATE research_listings SET activity='',record=? WHERE id='regional:older'").run(JSON.stringify({...record,id:"regional:older",title:"Older regional data"}));
+  assert.deepEqual(dates()[1], { id: "regional:older", activity: "2026-03-01", updated: "2026-03-01" });
+
+  db.exec("UPDATE regional_data_visibility SET enabled=1");
+  const env = {DIRECTORY_PUBLIC_ENABLED:"true",PUBLICATIONS_PUBLIC_ENABLED:"true",VALLEY_DESK_DB:{prepare(sql:string){const all=(...args:(string|number)[])=>({results:db.prepare(sql).all(...args)});return {all:()=>all(),bind:(...args:(string|number)[])=>({all:()=>all(...args)})};}}};
+  const text = async (path:string) => (await worker.fetch(new Request("https://thevalleydesk.org"+path),env,{})).text();
+  const list = await text("/discover/datasets?kind=regional-data&sort=activity");
+  assert.match(list, /<option value="activity" selected>Last updated by publisher<\/option>/);
+  assert.match(list, /<title>Regional data by publisher update · The Valley Desk<\/title>/);
+  const titles = [...list.matchAll(/record-title"><a [^>]*>([^<]+)</g)].map((m) => m[1]);
+  assert.deepEqual(titles, ["Older regional data", "Newer regional data", "Undated regional data"]);
+  assert.match(list, /<span class="nowrap">Last updated <time datetime="2026-03-01">Mar 1, 2026<\/time><\/span>/);
+  const page = await text("/discover/regional-data/" + encodeURIComponent("regional:older"));
+  assert.match(page, /<dt>Last updated by publisher<\/dt><dd><time datetime="2026-03-01">Mar 1, 2026<\/time><\/dd>/);
+  assert.match(page, /"dateModified":"2026-03-01"/);
+  assert.match(await text("/discover/regional-data/" + encodeURIComponent("regional:undated")), /<dt>Last updated by publisher<\/dt><dd>Not stated by the publisher<\/dd>/);
+  const api = JSON.parse(await text("/api/directory/regional-data/" + encodeURIComponent("regional:older")));
+  assert.equal(api.regional_data.publisher_updated, "2026-03-01");
+});

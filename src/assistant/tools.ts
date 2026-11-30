@@ -292,6 +292,7 @@ const regionalListing = {
     api: { anyOf: [{ type: "object", properties: { url: { type: "string" }, type: { type: "string" } }, required: ["url", "type"] }, { type: "null" }] },
     how_to_use: { type: "object", properties: { step: { type: "string" }, url: { type: "string" }, caveats: { type: "array", items: { type: "string" } }, citation: { type: "string" } }, required: ["step", "url", "caveats", "citation"] },
     added: { type: "string" }, checked: { type: "string", description: "Most recent successful source availability check." },
+    publisher_updated: { type: ["string", "null"], description: "The publisher's own last update date, from its metadata." },
     metadata_reviewed: { type: "string", description: "Date the reviewed catalog metadata was verified." }, dates: { type: "object" },
     papers: { type: "array", items: { type: "object", properties: { id: { type: "string" }, title: { type: "string" } }, required: ["id", "title"] } },
   },
@@ -391,7 +392,7 @@ type ApiListing =
 function summarize(item: ApiListing, context: ToolContext, refs: Institution[]) {
   if (item.kind === "regional-data") {
     const d = item.record;
-    return { ...d, kind: item.kind, url: context.origin + regionalDataPath(d.id), resource_url: d.url, dates: { added: d.added, checked: d.checked } };
+    return { ...d, kind: item.kind, url: context.origin + regionalDataPath(d.id), resource_url: d.url, dates: present({ publisher_updated: d.publisher_updated ?? undefined, added: d.added, checked: d.checked }) };
   }
   if (item.kind === "dataset") {
     const d = item.record;
