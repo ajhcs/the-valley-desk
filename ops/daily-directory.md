@@ -112,8 +112,9 @@ the retained roster. The job verifies the GitHub owner ID before using a
 reviewed roster association to qualify a repository.
 
 The review checks code availability links and exact author-linked GitHub
-accounts in validated PMC full text. It also searches a separate daily PubMed
-window for Pennsylvania affiliations. A paper can establish a connection for
+accounts in validated NCBI PMC EFetch full text. It counts metadata-only
+responses separately from completed full-text checks. It also searches a
+separate daily PubMed window for Pennsylvania affiliations. A paper can establish a connection for
 its exact repository. A Pennsylvania author account needs author-scoped
 affiliation or explicit profile location and an exact author link or ORCID
 match. The statewide search feeds private review under the existing

@@ -176,6 +176,23 @@ class SupplementalDiscoveryTests(unittest.TestCase):
         self.assertEqual(summary["deferred"], 3)
         self.assertEqual(pending, ["pmid:61", "pmid:62", "pmid:63"])
 
+    def test_account_pass_distinguishes_pmc_metadata_from_full_text(self):
+        front = """
+            <front><article-meta><article-id pub-id-type="pmc">17</article-id></article-meta></front>
+        """
+        targets = [{"id": "pmid:99", "pmcid": "PMC17"}]
+        metadata = Mock(return_value=supplemental.parse_xml(f"<article>{front}</article>".encode()))
+        summary, retry = discovery.scan_papers(metadata, targets, set(), [], {})
+        self.assertEqual((summary["checked"], summary["unavailable"], retry), (0, 1, []))
+        self.assertEqual(metadata.call_args.args[2]["db"], "pmc")
+        text = supplemental.parse_xml(f"""<article>{front}
+          <body><p>Code is available at https://github.com/example/analysis.</p></body>
+          </article>""".encode())
+        links = []
+        summary, retry = discovery.scan_papers(Mock(return_value=text), targets, set(), links, {})
+        self.assertEqual((summary["checked"], summary["unavailable"], retry), (1, 0, []))
+        self.assertEqual(links[0]["repo"], "https://github.com/example/analysis")
+
     def test_github_push_queue_deduplicates_and_drops_published_or_removed_repositories(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)

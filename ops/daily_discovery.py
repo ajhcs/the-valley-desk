@@ -126,13 +126,23 @@ def scan_papers(get, papers, holds, leads, author_evidence=None, *, limit=60):
     retry = []
     for pmcid, identity in batch[:limit]:
         try:
-            document = get("europepmc", f"/{pmcid}/fullTextXML", {}, decode=parse_xml, accept="application/xml")
+            if author_evidence is None:
+                document = get("europepmc", f"/{pmcid}/fullTextXML", {}, decode=parse_xml, accept="application/xml")
+                source = f"https://europepmc.org/articles/{pmcid}"
+            else:
+                document = get("pubmed", "/efetch.fcgi", {"db": "pmc", "id": pmcid[3:],
+                               "retmode": "xml", "tool": "TheValleyDesk"}, decode=parse_xml,
+                               accept="application/xml")
+                source = f"https://pmc.ncbi.nlm.nih.gov/articles/{pmcid}/"
             urls = jats_repositories(document, pmcid)
-            source = f"https://europepmc.org/articles/{pmcid}"
             if author_evidence is not None:
                 authors = list(github_account_discovery.paper_authors(document))
                 if authors:
                     author_evidence[identity] = {"source": source, "authors": authors}
+                article = document[0] if document.tag == "pmc-articleset" else document
+                if article.find("body") is None:
+                    unavailable += 1
+                    continue
         except MetadataError as error:
             if error.status in (404, 410):
                 unavailable += 1

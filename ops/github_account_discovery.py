@@ -140,8 +140,9 @@ def page_leads(seeds, previous, fetch):
             checked.append({"url": page, "status": "checked"})
             for link in sorted(links):
                 if login := github_login(link, allow_repository=True):
+                    path = urlsplit(link).path.rstrip("/")
                     leads.append({"login": login, "kind": seed["kind"], "source": page,
-                                  "institution": seed["institution"], "link": link})
+                                  "institution": seed["institution"], "link": f"https://github.com{path}"})
             return links
 
         links = scan(url)
