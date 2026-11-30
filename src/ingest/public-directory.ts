@@ -28,6 +28,8 @@ import {
   projectQuery,
   researchQuery,
   researchByActivity,
+  dateOrders,
+  orderWords,
   type Results,
   manyPublications,
   researchFeed,
@@ -280,8 +282,8 @@ function describeQuery(params: URLSearchParams, names: Names, added = false, rep
   if (county.length) parts.push("in " + county.join(" or "));
   const label = params.getAll("label").filter(Boolean);
   if (label.length) parts.push(`with ${label.join(" or ")} evidence`);
-  if (!added && params.get("sort") === "name") parts.push("by title");
-  if (!added && kind !== "regional-data" && params.get("sort") === "activity") parts.push(kind === "dataset" ? "by release date" : "by publication or push date");
+  const order = added ? "" : orderWords(kind, params.get("sort"));
+  if (order) parts.push(order);
   const page = Number(params.get("page"));
   return parts.join(" ") + (page > 1 ? `, page ${page}` : "");
 }
@@ -928,6 +930,10 @@ async function renderPublicDirectory(
       if (datasetList) params.set("kind", "dataset");
       if (regionalList) params.set("kind", "regional-data");
       if (path === feedPath) params.set("sort", "added");
+      // Pages order by source dates; an old page link ordered by date added reads by the latest
+      // date. The JSON listings keep date added as their default order for existing clients.
+      else if (!api && params.get("sort") === "added") params.delete("sort");
+      else if (api && !params.get("sort") && !params.get("q")) params.set("sort", "added");
       // A landing page is the unfiltered first page. Every other combination is a search result.
       const filtered = [...searchParams.keys()].some((key) => key !== "page");
       const pageNo = Number(searchParams.get("page")) > 1;
@@ -1125,7 +1131,7 @@ async function renderPublicDirectory(
                     ...(hasRegionalData ? [{name:"kind", label:"Kind", all:"All datasets", choices: [...(hasDatasets ? [["dataset", "Research datasets"] as [string,string]] : []), ["regional-data", "Regional data"] as [string,string]]}] : []),
                     ...choices.facets,
                   ],
-                  orders: [["activity", "Release date"], ["added", "Date added"], ["name", "Title A–Z"]] as [string, string][],
+                  orders: [...dateOrders(query.get("kind")), ["name", "Title A–Z"]] as [string, string][],
                   feed,
                 }
               : {}),

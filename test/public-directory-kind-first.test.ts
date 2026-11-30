@@ -18,7 +18,7 @@ const shape: Record<string, object> = {
 function directory() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
-  for (const m of ["0046_research_directory", "0047_clinical_studies", "0048_paper_repository_links", "0050_datasets", "0052_regional_data"])
+  for (const m of ["0046_research_directory", "0047_clinical_studies", "0048_paper_repository_links", "0050_datasets", "0052_regional_data", "0054_research_original_date"])
     sqlite.exec(readFileSync(`migrations/${m}.sql`, "utf8"));
   const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
   const add = (kind: string, i: number, facets: Record<string, string[]>) => {
@@ -27,7 +27,14 @@ function directory() {
     const added = `2026-${String(1 + (i % 11)).padStart(2, "0")}-${String(1 + (i % 5)).padStart(2, "0")}`;
     const activity = i % 9 ? `20${String(10 + (i % 7)).padStart(2, "0")}-0${1 + (i % 3)}` : "";
     const title = `${["Alpha", "beta", "Gamma", "delta"][i % 4]} ${kind} ${i % 6}`;
-    insert.run(id, kind, title, added, activity, facets.topic[0], id, title, JSON.stringify({ ...shape[kind], id, title, added, counties: facets.county }), JSON.stringify(facets));
+    // Each kind's original source date, which the `original` column reads from the record.
+    const original = i % 7 ? `20${String(10 + (i % 5)).padStart(2, "0")}-0${1 + (i % 4)}-1${i % 3}` : null;
+    const dates = {
+      publication: { published: activity, type: "article", institutions: [], label: "Verified" },
+      study: { first_posted: original, last_updated: activity, type: "INTERVENTIONAL", status: "RECRUITING", institutions: [] },
+      dataset: { released: original },
+    }[kind] ?? {};
+    insert.run(id, kind, title, added, activity, facets.topic[0], id, title, JSON.stringify({ ...shape[kind], ...dates, id, title, added, counties: facets.county }), JSON.stringify(facets));
   };
   for (let i = 0; i < 900; i++)
     add("publication", i, { county: ["philadelphia"], topic: [i % 2 ? "clinical-care" : "public-health"], institution: i ? ["upenn"] : ["tiny"] });
@@ -85,7 +92,7 @@ test("a small kind within a large facet is read from the kind and lists the same
     ["q=alpha&county=philadelphia&kind=dataset&sort=added", false],
   ];
   for (const [query, byKind] of cases) {
-    for (const sort of ["", "activity", "name", "added"]) {
+    for (const sort of ["", "activity", "original", "name", "added"]) {
       for (const page of ["", "2"]) {
         const params = () => new URLSearchParams(query + (sort && !query.includes("sort=") ? "&sort=" + sort : "") + (page && !query.includes("page=") ? "&page=" + page : ""));
         const label = params().toString();
@@ -135,5 +142,37 @@ test("datasets page filter choices are read from the two data kinds", async () =
   );
   for (const option of ['<option value="camden"', '<option value="philadelphia" selected', '<option value="controlled"', '<option value="geo"'])
     assert.ok(page.includes(option), option);
+  sqlite.close();
+});
+
+test("listings order by source dates: the latest by default, the original on request, never the date added", async () => {
+  const { sqlite, db } = directory();
+  const dates = (items: { record: Record<string, unknown> }[], field: string) => items.map((item) => String(item.record[field] ?? ""));
+  const descending = (values: string[]) => values.every((value, i) => !i || values[i - 1] >= value);
+  const latest = await researchQuery(db(true), new URLSearchParams("kind=study"), []);
+  assert.ok(descending(dates(latest.items, "last_updated")), "registry update, newest first");
+  const original = await researchQuery(db(true), new URLSearchParams("kind=study&sort=original"), []);
+  assert.ok(descending(dates(original.items, "first_posted")), "first posting, newest first");
+  assert.notDeepEqual(dates(original.items, "first_posted"), dates(latest.items, "first_posted"));
+  const datasets = await researchQuery(db(true), new URLSearchParams("kind=dataset&sort=original"), []);
+  assert.ok(descending(dates(datasets.items, "released")), "release, newest first");
+  // A record with no original date sorts after every dated one.
+  assert.equal(sqlite.prepare("SELECT original FROM research_listings WHERE id='study:0000'").get()?.original, "");
+
+  const env = { DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: db(true) };
+  const read = async (path: string) => (await worker.fetch(new Request("https://thevalleydesk.org" + path), env, {})).text();
+  const order = (page: string) => /<select form="research-form" name="sort">([\s\S]*?)<\/select>/.exec(page)?.[1] ?? "";
+  const mixed = order(await read("/discover/works?county=philadelphia"));
+  assert.match(mixed, /^<option value="activity">Published or updated<\/option><option value="original">First published or created<\/option><option value="name">Title A–Z<\/option>$/);
+  assert.doesNotMatch(mixed, /added/i);
+  assert.match(order(await read("/discover/works?kind=study")), /Registry updated<\/option><option value="original">First posted</);
+  assert.match(order(await read("/discover/works?kind=project")), /Last pushed to GitHub<\/option><option value="original">Created on GitHub</);
+  assert.match(order(await read("/discover/works?kind=publication")), /^<option value="activity">Publication date<\/option><option value="name">/);
+  // An old link ordered by date added reads by the latest source date.
+  assert.equal(order(await read("/discover/works?kind=study&sort=added")), order(await read("/discover/works?kind=study")));
+  const studyCards = await read("/discover/works?kind=study&sort=original");
+  assert.match(studyCards, /<title>Clinical studies by first posting · The Valley Desk<\/title>/);
+  assert.match(studyCards, /<option value="original" selected>First posted<\/option>/);
+  assert.match(studyCards, /First posted <time datetime="20[0-9-]+">[^<]+<\/time><\/span><span class="meta-sep" aria-hidden="true"> · <\/span><span class="nowrap">Updated <time/);
   sqlite.close();
 });

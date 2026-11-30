@@ -117,10 +117,10 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
   const tags = project.topics?.map(tag => `<a href="${facetHref("tag", tag)}">${html(tag)}</a>`).join(" · ");
   const pushed = timestamp(project.pushed);
   const updated = timestamp(project.updated);
+  const created = timestamp(project.created);
   const facts = [
     ["License", project.license && `<a href="${facetHref("license", project.license)}">${html(project.license)}</a>`],
     ["Last repository update", updated],
-    ["Created", timestamp(project.created)],
     ["GitHub stars at capture", project.stars != null ? count(project.stars) : ""],
     ["GitHub topics", tags],
   ].filter(([, value]) => value);
@@ -131,7 +131,7 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
       <a href="${browsePath}">Directory</a><span aria-hidden="true">/</span>${entityLink(catalog, "topic", project.topic)}
     </nav>
     <header class="record-head">
-      <p class="record-kind">${kindIcon("software", "Software")}${project.language ? `<a href="${facetHref("language", project.language)}">${html(project.language)}</a>` : ""}${pushed ? `<span>Code pushed ${pushed}</span>` : ""}</p>
+      <p class="record-kind">${kindIcon("software", "Software")}${project.language ? `<a href="${facetHref("language", project.language)}">${html(project.language)}</a>` : ""}${created ? `<span>Created on GitHub ${created}</span>` : ""}${pushed ? `<span>Code pushed ${pushed}</span>` : ""}</p>
       <h1>${html(project.name)}</h1>
       <p class="lede">${html(project.purpose)}</p>
       ${place || county ? `<p class="record-place">${place}${county || ""}</p>` : ""}
@@ -146,7 +146,6 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
           ${project.connection ? `<p>${html(project.connection)}</p>` : ""}
           <p class="detail-links">${externalLink(project.source, "View regional source ↗")}<a href="${methodPath}#regional-evidence">How regional evidence is labelled</a></p>
           ${recordDetails(project.checked ?? "", [
-            ["Added to directory", timestamp(project.added)],
             ["Archive status", project.archived === false ? "Not archived" : ""],
           ])}
         </section>
@@ -189,7 +188,7 @@ function methodology(publications = false, studies = false, datasets = false, re
   return `<article class="frame page prose-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav>
     <h1>Methodology</h1>
-    <p class="lede">How listings are chosen, what the regional evidence labels mean, which dates are recorded, and how to correct or remove a listing. The date added records when a listing entered the directory. Published records when a paper appeared. Pushed records when code last changed.</p>
+    <p class="lede">How listings are chosen, what the regional evidence labels mean, which dates are recorded, and how to correct or remove a listing. Every date shown comes from the source: when a paper was published, when a repository was created on GitHub and when its code was last pushed, when a study was first posted and last updated on ClinicalTrials.gov, and when a dataset was released. Listings can be sorted by the latest of these dates or by the original one.</p>
     <section>
       <h2>What gets listed</h2>
       ${publications ? `<p>A publication needs a persistent DOI, PubMed ID or preprint identifier, a health or life-science subject, and a regional institution named in the affiliation metadata. Corrections and retraction notices are excluded. An eligible paper that has been retracted carries a retraction label. Linked preprint and journal versions have separate records and count once in publication totals.</p>` : ""}

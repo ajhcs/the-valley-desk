@@ -500,10 +500,13 @@ function orderedScan(
   wanted: number,
 ) {
   const { scope, kind } = stored;
-  if (scope ? total * total <= wanted * known.everything : !known.commonKind) return undefined;
+  // A kind alone follows the same share rule as a facet value: clinical studies are a fifth of
+  // the directory and fill a page early in date order, while datasets would be read past
+  // thousands of publications. Production measured 88 rows read against 38,703 for studies.
+  if ((!scope && !kind) || total * total <= wanted * known.everything) return undefined;
   const where = [
     ...(scope ? ["EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=+v.id)"] : []),
-    ...(kind ? [(known.commonKind ? "+" : "") + "kind=?"] : []),
+    ...(kind ? [(known.commonKind || !scope ? "+" : "") + "kind=?"] : []),
   ];
   return {
     sql: "SELECT kind,record FROM research_visible v WHERE " + where.join(" AND ") + " ORDER BY " + order,
@@ -562,6 +565,47 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   const shown = result.slice(0, 24);
   return { page, items: shown.map(readListing), days: shown.map((row) => row.activity), next: result.length > 24 && page < activityPages };
 }
+/**
+ * The column a listing order reads. Pages order by source dates: `activity` is the latest
+ * (publication, push, registry update or release) and `original` the first (publication,
+ * GitHub creation, first registry posting or release). Without a choice, the latest date
+ * leads. `added`, the directory's own date, stays available to the feed and the API.
+ */
+export function sortColumnFor(sort: string | null) {
+  return sort === "name" ? "title" : sort === "original" ? "original" : sort === "added" ? "added" : "activity";
+}
+/** The date orders a kind offers, latest date first. Publications and datasets have one date. */
+export function dateOrders(kind: string | null): [string, string][] {
+  switch (kind) {
+    case "publication":
+      return [["activity", "Publication date"]];
+    case "project":
+      return [["activity", "Last pushed to GitHub"], ["original", "Created on GitHub"]];
+    case "study":
+      return [["activity", "Registry updated"], ["original", "First posted"]];
+    case "dataset":
+    case "__datasets":
+      return [["activity", "Release date"]];
+    case "regional-data":
+      return [];
+    default:
+      return [["activity", "Published or updated"], ["original", "First published or created"]];
+  }
+}
+/** Words for a page title or heading: how the listings are ordered. */
+export function orderWords(kind: string | null, sort: string | null) {
+  if (sort === "name") return "by title";
+  if (kind === "regional-data" || (sort && sort !== "activity" && sort !== "original")) return "";
+  const original = sort === "original" && dateOrders(kind).some(([v]) => v === "original");
+  const words: Record<string, [string, string]> = {
+    publication: ["by publication date", "by publication date"],
+    project: ["by last push", "by GitHub creation date"],
+    study: ["by registry update", "by first posting"],
+    dataset: ["by release date", "by release date"],
+  };
+  const [latest, first] = words[kind ?? ""] ?? ["by latest publication or update", "by first publication or creation"];
+  return original ? first : sort ? latest : "";
+}
 export async function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap) {
   const source = searchSource(params, refs, cap);
   const { facetCount, stored, relevance } = source;
@@ -584,7 +628,7 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
     const result = firstPage ?? await rows<Ranked>(db, relevance.sql, ...relevance.args, (page - 1) * 24);
     return { items: result.map(readListing), counts, page, total, more };
   }
-  const sortColumn = sort === "name" ? "title" : sort === "activity" ? "activity" : "added";
+  const sortColumn = sortColumnFor(sort);
   const order = sortColumn + (sort === "name" ? " COLLATE NOCASE,id" : " DESC,id");
   if (facetCount > 1) {
     // Reuse the facet intersection for exact counts and the sorted page.
@@ -708,6 +752,7 @@ function studyRecord(study: ClinicalStudy) {
     <h3 class="record-title"><a href="${studyPath(study.id)}">${html(study.title)}</a></h3>
     ${cardMeta(kindIcon("study", registryLabel(study.type)), [
       html(registryLabel(study.status)), `<span class="nowrap">${html(study.id)}</span>`,
+      ...sourceDates(["First posted", study.first_posted], ["Updated", study.last_updated]),
       namedLinks(study.institutions.length ? institutionLinks(study.institutions) : countyLinks(study.counties, true)),
       // Every listed study is Verified by its registry site, so the word would repeat on every card.
     ])}
@@ -758,7 +803,17 @@ export function accessionLink(value: string) {
   return (known && externalLink(known[1](value), value)) || html(value);
 }
 const mainId = (d: Dataset) => d.accessions[0] ?? d.id.slice(d.id.indexOf(":") + 1);
-const releaseYear = (d: Dataset) => (d.released && /^\d{4}/.test(d.released) ? d.released.slice(0, 4) : "");
+/**
+ * Dated facts for a card, each with its label, at the source's precision. A later date equal to
+ * the one before it is left out, so a record changed only on its first day shows one date.
+ */
+export function sourceDates(...dates: [string, string | null | undefined][]) {
+  return dates.map(([label, value], i) => {
+    const shown = partialDate(value);
+    if (!shown || (i > 0 && value === dates[i - 1][1])) return "";
+    return `<span class="nowrap">${html(label)} ${shown}</span>`;
+  });
+}
 const countyLinks = (names: string[], long = false) =>
   names.map((c) => `<a href="/discover/county/${facetSlug(c)}">${html(long ? c + " County" : c)}</a>`);
 /** Access on a card's meta line: plain words, explained on the dataset's page. */
@@ -766,13 +821,12 @@ const accessWords: Record<Access, string> = { open: "Open access", registration:
 const accessText = (access: string) => accessWords[access as Access] ?? "";
 const datasetKind = (d: Dataset) => kindIcon("dataset", dataTypeLabel(d.data_type, true));
 function datasetRecord(d: Dataset) {
-  const year = releaseYear(d);
   const more = d.accessions.length > 1 ? ` <span class="meta-more">+${count(d.accessions.length - 1)}</span>` : "";
   return `<li class="record record-dataset">
     <h3 class="record-title"><a href="${html(datasetPath(d.id))}">${html(d.title)}</a></h3>
     ${cardMeta(datasetKind(d), [
       `<span class="record-repository">${html(d.repository)} ${html(mainId(d))}${more}</span>`,
-      year && `<time datetime="${html(year)}">${html(year)}</time>`,
+      ...sourceDates(["Released", d.released]),
       accessText(d.access),
       namedLinks(d.institutions.length ? institutionLinks(d.institutions) : countyLinks(d.counties, true)),
       evidenceMark(d.label),
@@ -836,7 +890,6 @@ export function renderRegionalData(d: PublicRegionalData) {
         </dl>
         ${recordDetails(d.checked, [
           ["Listing ID", html(d.id)],
-          ["Added to directory", timestamp(d.added) || value(d.added)],
           ["Metadata reviewed", d.metadata_reviewed !== d.checked && (timestamp(d.metadata_reviewed) || value(d.metadata_reviewed))],
         ], d.metadata_reviewed === d.checked ? "Source and metadata checked" : "Source checked")}
       </section>
@@ -902,7 +955,7 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
             ${counties.length ? `<div><dt>${counties.length === 1 ? "County" : "Counties"}</dt><dd>${counties.join(", ")}</dd></div>` : ""}
             <div><dt>Topic</dt><dd>${topicLink(d.topic)}</dd></div>
           </dl>
-          ${recordDetails(d.checked, [["Added to directory", timestamp(d.added)]])}
+          ${recordDetails(d.checked, [])}
         </section>
         ${produced.length ? `<section class="record-section" aria-labelledby="papers-title"><h2 id="papers-title">${produced.length === 1 ? "Paper that produced it" : "Papers that produced it"}</h2><ul class="plain-list">${produced.map((paper) => `<li>${paperLink(paper)}</li>`).join("")}</ul></section>` : ""}
         ${linked.length ? `<section class="record-section" aria-labelledby="linked-papers-title"><h2 id="linked-papers-title">${linked.length === 1 ? "Linked paper" : "Linked papers"}</h2><p class="muted">These papers link to or use this data.</p><ul class="plain-list">${linked.map((paper) => `<li>${paperLink(paper)}</li>`).join("")}</ul></section>` : ""}
@@ -962,7 +1015,7 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
       <section class="record-section" aria-labelledby="record-title">
         <h2 id="record-title">Registry record</h2>
         <dl class="facts">${facts.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-        ${recordDetails(study.checked, [["Added to directory", timestamp(study.added)]])}
+        ${recordDetails(study.checked, [])}
       </section>
     </div>
     ${catalog ? similarSection(similar, catalog) : ""}
@@ -1103,11 +1156,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
     !byDate && enabled
       ? `<label class="order-control"><span class="sr-only">Order</span><select form="research-form" name="sort">${[
           ...(params.get("q") ? [["relevance", "Relevance"]] : []),
-          ...(orders ?? [
-            ["added", "Date added"],
-            ["activity", "Date published or updated"],
-            ["name", "Title A–Z"],
-          ]),
+          ...(orders ?? [...dateOrders(params.get("kind")), ["name", "Title A–Z"]]),
         ]
           .map(([v, n]) => `<option value="${v}"${params.get("sort") === v ? " selected" : ""}>${n}</option>`)
           .join("")}</select></label>`
@@ -1213,7 +1262,7 @@ export function renderPublication(
           .filter(([, v]) => v)
           .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
           .join("")}</dl>
-        ${recordDetails(p.checked, [["Added to directory", timestamp(p.added)]])}
+        ${recordDetails(p.checked, [])}
       </section>
     </div>
     ${related.length ? `<section class="record-section related"><h2>Connected research</h2><ul class="plain-list">${related.map((i) => `<li><span class="muted">${i.kind === "project" ? "Software" : "Publication version"}</span> <a href="${html(listingPath(i))}">${html(listingTitle(i))}</a></li>`).join("")}</ul></section>` : ""}

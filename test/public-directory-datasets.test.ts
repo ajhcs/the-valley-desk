@@ -151,9 +151,9 @@ test("dataset cards and pages show how to get the data and describe it as a sche
     const landing = await d.text("/discover/datasets?repository=gene-expression-omnibus");
     const card = /<li class="record record-dataset">[\s\S]*?<\/li>/.exec(landing)![0];
     assert.match(card, /<span class="kind"><svg class="glyph glyph-dataset"[^>]*>[\s\S]*?<\/svg>Gene expression data<\/span>/);
-    // One meta line: repository and ID, year, access in words, institution, Verified, topic.
+    // One meta line: repository and ID, release date, access in words, institution, Verified, topic.
     assert.match(card, /<p class="record-meta">[\s\S]*?<span class="record-repository">Gene Expression Omnibus GSE990001<\/span>/);
-    assert.match(card, /<time datetime="2026">2026<\/time>/);
+    assert.match(card, /<span class="nowrap">Released <time datetime="2026-03-14">Mar 14, 2026<\/time><\/span>/);
     assert.match(card, /aria-hidden="true"> · <\/span>Open access<span/);
     assert.match(card, /<a href="\/discover\/dataset\/geo%3AGSE990001">Fictional Estuary tissue expression atlas<\/a>/);
     assert.match(card, /<p class="record-summary">Bulk RNA profiles/);
@@ -176,8 +176,9 @@ test("dataset cards and pages show how to get the data and describe it as a sche
     assert.match(panel, /<dt>License<\/dt><dd><span class="muted">Not stated in the record<\/span>/);
     assert.match(panel, /<dt>How to cite<\/dt><dd><ol class="cite-list"><li><a href="\/discover\/publication\/doi%3A10.9999%2Ffixture%2F4">Imaging methods for tissue maps 4<\/a><\/li><li>Gene Expression Omnibus GSE990001<\/li><\/ol>/);
     assert.match(html, /<h2 id="connection-title">Regional connection<\/h2>\s*<p class="record-evidence"><a class="evidence evidence-verified"[\s\S]*?Verified<\/a> The GEO series names[^<]*<a href="https:\/\/example.org\/datasets\/geo-990001" rel="noreferrer">Regional source<\/a>/);
-    // Bookkeeping folds into one line with "Record details"; the date added stays on the page.
-    assert.match(html, /<details class="record-details"><summary><span>Source checked <time datetime="[0-9-]+">[^<]+<\/time><\/span><span class="record-details-label">Record details<\/span><\/summary><dl class="facts"><div><dt>Added to directory<\/dt><dd><time datetime="[0-9-]+">/);
+    // Bookkeeping is one quiet line. Pages show source dates, not the date a listing was added.
+    assert.match(html, /<p class="record-details"><span>Source checked <time datetime="[0-9-]+">[^<]+<\/time><\/span><\/p>/);
+    assert.doesNotMatch(html, /Added to directory/);
     assert.match(html, /<dt>County<\/dt><dd><a href="\/discover\/county\/camden">Camden County<\/a>/);
     assert.match(html, /<h2 id="papers-title">Paper that produced it<\/h2><ul class="plain-list"><li><a href="\/discover\/publication\/doi%3A10.9999%2Ffixture%2F4">Imaging methods for tissue maps 4<\/a>/);
     assert.match(html, /id="feedback"/);
