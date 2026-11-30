@@ -171,11 +171,16 @@ export const otherTopicSlug = "other-science";
 export const healthTopic = (topic?: string | null) =>
   !!topic && topic !== otherTopic && topic.toLowerCase().replace(/[^a-z0-9]+/g, "-") !== otherTopicSlug;
 
-/** "Pushed" or "Updated", by whichever date is the project's last recorded activity. */
+/**
+ * When the repository was created on GitHub, then "Pushed" or "Updated" by whichever date is
+ * its last recorded activity. A repository last changed on the day it was created shows one date.
+ */
 function activityDate(project: DirectoryProject) {
   const activity = lastActivity(project);
   const date = timestamp(activity);
-  return date ? `<span class="nowrap">${activity === project.pushed ? "Pushed" : "Updated"} ${date}</span>` : "";
+  const created = timestamp(project.created);
+  const last = date && activity !== project.created ? `<span class="nowrap">${activity === project.pushed ? "Pushed" : "Updated"} ${date}</span>` : "";
+  return [created && `<span class="nowrap">Created ${created}</span>`, last].filter(Boolean).join(metaSep);
 }
 
 /** One catalogue entry for a software project: title, one meta line and a one-line summary. */

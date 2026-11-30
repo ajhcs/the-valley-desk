@@ -140,9 +140,9 @@ Every directory page names its machine-readable equivalent in a <link rel="alter
 
 ## Pages
 
-- [Search](${origin}/discover/works): parameters q (words), kind (one of ${kindParam}), institution, topic, county, sort (added, activity or name) and page. Example: ${origin}/discover/works?q=sickle+cell&county=philadelphia${publications ? "&kind=publication" : ""}
+- [Search](${origin}/discover/works): parameters q (words), kind (one of ${kindParam}), institution, topic, county, sort (activity for the latest source date, original for the first, name, or added for the date a listing entered the directory) and page. Example: ${origin}/discover/works?q=sickle+cell&county=philadelphia${publications ? "&kind=publication" : ""}
 - [Institution pages](${origin}/discover/institution/upenn): /discover/institution/{id}. Each lists counts, leading topics and counties, regional sites, related institutions and the listings.
-- [What's new](${origin}/discover/new): listings by the date they entered the directory.
+- [What's new](${origin}/discover/new): listings by their latest source date: publication, code push, registry update or release.
 - [Methodology](${origin}/discover/methodology): inclusion rule, evidence labels, dates, corrections and removals.
 ${publications ? `- Publication pages: /discover/publication/{percent-encoded ID}, for example ${origin}/discover/publication/doi%3A10.1001%2Fjama.2025.10250
 ` : ""}${datasets ? `- [Datasets](${origin}/discover/datasets): research data from regional work, with filters access (open, registration or controlled), datatype, repository, institution, county and topic. Dataset pages: /discover/dataset/{percent-encoded ID}, with how to get the data and how to cite it.

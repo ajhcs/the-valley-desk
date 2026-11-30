@@ -66,7 +66,7 @@ export const facetLabels = {
 export type FacetKey = keyof typeof facetLabels;
 const facetKeys = Object.keys(facetLabels) as FacetKey[];
 export type Facet = { name: string; count: number };
-type Sort = "updated" | "name" | "relevance" | "stars" | "added";
+type Sort = "updated" | "name" | "relevance" | "stars" | "added" | "created";
 
 export type DirectoryQuery = {
   q: string;
@@ -173,7 +173,7 @@ export function readDirectoryQuery(params: URLSearchParams): DirectoryQuery {
   const page = field("page");
   return {
     q, facets, paper: field("paper") === "1", since: isoDate(field("since")),
-    sort: sort === "name" || sort === "stars" || sort === "added" || (sort === "relevance" && normalizeSearch(q)) ? sort : "updated",
+    sort: sort === "name" || sort === "stars" || sort === "added" || sort === "created" || (sort === "relevance" && normalizeSearch(q)) ? sort : "updated",
     view: view === "compact" || view === "cards" ? view : "",
     page: /^[1-9]\d{0,7}$/.test(page) ? Number(page) : 1,
   };
@@ -237,6 +237,7 @@ const byName = (a: IndexRow, b: IndexRow) => a.project.name.localeCompare(b.proj
   a.project.id.localeCompare(b.project.id);
 const byActivity = (a: IndexRow, b: IndexRow) => b.activity.localeCompare(a.activity) || byName(a, b);
 const byAdded = (a: IndexRow, b: IndexRow) => b.added.localeCompare(a.added) || byActivity(a, b);
+const byCreated = (a: IndexRow, b: IndexRow) => isoDate(b.project.created).localeCompare(isoDate(a.project.created)) || byActivity(a, b);
 const byStars = (a: IndexRow, b: IndexRow) => (b.project.stars ?? -1) - (a.project.stars ?? -1) || byActivity(a, b);
 
 function tally(counts: Map<string, Facet>, { key, name }: { key: string; name: string }) {
@@ -359,7 +360,7 @@ function searchRows(rows: readonly IndexRow[], query: DirectoryQuery) {
   const sort = query.sort;
   if (sort === "relevance") matches.sort((a, b) => b.relevance - a.relevance || byActivity(a.row, b.row));
   else if (sort !== "updated") {
-    const compare = sort === "name" ? byName : sort === "stars" ? byStars : byAdded;
+    const compare = sort === "name" ? byName : sort === "stars" ? byStars : sort === "created" ? byCreated : byAdded;
     matches.sort((a, b) => compare(a.row, b.row));
   }
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));

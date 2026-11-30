@@ -10,9 +10,9 @@ Every directory page names its machine-readable equivalent in a <link rel="alter
 
 ## Pages
 
-- [Search](https://thevalleydesk.org/discover/works): parameters q (words), kind (one of project), institution, topic, county, sort (added, activity or name) and page. Example: https://thevalleydesk.org/discover/works?q=sickle+cell&county=philadelphia
+- [Search](https://thevalleydesk.org/discover/works): parameters q (words), kind (one of project), institution, topic, county, sort (activity for the latest source date, original for the first, name, or added for the date a listing entered the directory) and page. Example: https://thevalleydesk.org/discover/works?q=sickle+cell&county=philadelphia
 - [Institution pages](https://thevalleydesk.org/discover/institution/upenn): /discover/institution/{id}. Each lists counts, leading topics and counties, regional sites, related institutions and the listings.
-- [What's new](https://thevalleydesk.org/discover/new): listings by the date they entered the directory.
+- [What's new](https://thevalleydesk.org/discover/new): listings by their latest source date: publication, code push, registry update or release.
 - [Methodology](https://thevalleydesk.org/discover/methodology): inclusion rule, evidence labels, dates, corrections and removals.
 - Software pages: /discover/work/{GitHub repository ID}, for example https://thevalleydesk.org/discover/work/617168725
 

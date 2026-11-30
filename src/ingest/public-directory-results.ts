@@ -135,11 +135,11 @@ function filterChips(query: DirectoryQuery, base: string) {
 
 function sortControl(view: Results) {
   const options = [
-    ["updated", "Recently updated"],
+    ["updated", "Last pushed to GitHub"],
+    ["created", "Created on GitHub"],
     ["name", "Name A–Z"],
     ...(view.query.q.match(/[\p{L}\p{N}]/u) ? [["relevance", "Relevance"]] : []),
     ...(view.hasStars ? [["stars", "Most stars"]] : []),
-    ...(view.hasAdded ? [["added", "Most recently added"]] : []),
   ];
   return `<div class="sort-control"><label for="directory-sort">Sort</label>
     <select class="sort-value" form="${formId}" name="sort" id="directory-sort">
