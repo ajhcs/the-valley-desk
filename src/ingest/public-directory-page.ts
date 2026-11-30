@@ -188,7 +188,7 @@ function methodology(publications = false, studies = false, datasets = false, re
   return `<article class="frame page prose-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav>
     <h1>Methodology</h1>
-    <p class="lede">How listings are chosen, what the regional evidence labels mean, which dates are recorded, and how to correct or remove a listing. Every date shown comes from the source: when a paper was published, when a repository was created on GitHub and when its code was last pushed, when a study was first posted and last updated on ClinicalTrials.gov, and when a dataset was released. Listings can be sorted by the latest of these dates or by the original one.</p>
+    <p class="lede">How listings are chosen, what the regional evidence labels mean, which dates are recorded, and how to correct or remove a listing. Every date shown comes from the source: when a paper was published, when a repository was created on GitHub and when its code was last pushed, when a study was first posted and last updated on ClinicalTrials.gov, when a dataset was released, and when a publisher last updated a regional dataset. Listings can be sorted by the latest of these dates or by the original one.</p>
     <section>
       <h2>What gets listed</h2>
       ${publications ? `<p>A publication needs a persistent DOI, PubMed ID or preprint identifier, a health or life-science subject, and a regional institution named in the affiliation metadata. Corrections and retraction notices are excluded. An eligible paper that has been retracted carries a retraction label. Linked preprint and journal versions have separate records and count once in publication totals.</p>` : ""}

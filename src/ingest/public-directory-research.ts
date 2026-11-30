@@ -584,10 +584,11 @@ export function dateOrders(kind: string | null): [string, string][] {
     case "study":
       return [["activity", "Registry updated"], ["original", "First posted"]];
     case "dataset":
-    case "__datasets":
       return [["activity", "Release date"]];
+    case "__datasets":
+      return [["activity", "Release or update date"]];
     case "regional-data":
-      return [];
+      return [["activity", "Last updated by publisher"]];
     default:
       return [["activity", "Published or updated"], ["original", "First published or created"]];
   }
@@ -595,13 +596,15 @@ export function dateOrders(kind: string | null): [string, string][] {
 /** Words for a page title or heading: how the listings are ordered. */
 export function orderWords(kind: string | null, sort: string | null) {
   if (sort === "name") return "by title";
-  if (kind === "regional-data" || (sort && sort !== "activity" && sort !== "original")) return "";
+  if (sort && sort !== "activity" && sort !== "original") return "";
   const original = sort === "original" && dateOrders(kind).some(([v]) => v === "original");
   const words: Record<string, [string, string]> = {
     publication: ["by publication date", "by publication date"],
     project: ["by last push", "by GitHub creation date"],
     study: ["by registry update", "by first posting"],
     dataset: ["by release date", "by release date"],
+    "regional-data": ["by publisher update", "by publisher update"],
+    __datasets: ["by release or update date", "by release or update date"],
   };
   const [latest, first] = words[kind ?? ""] ?? ["by latest publication or update", "by first publication or creation"];
   return original ? first : sort ? latest : "";
@@ -845,6 +848,7 @@ function regionalDataCard(d: RegionalData) {
     <h3 class="record-title"><a href="${html(regionalDataPath(d.id))}">${html(d.title)}</a></h3>
     ${cardMeta(kindIcon("regional", "Regional data"), [
       `<span class="record-repository">${html(d.publisher)}</span>`,
+      ...sourceDates(["Last updated", d.publisher_updated]),
       d.update_cadence && `Updated ${html(d.update_cadence.toLowerCase())}`,
       accessText(d.access), regionalPlaces(d.counties),
     ], topicTag(topicLink(topic)))}
@@ -876,6 +880,7 @@ export function renderRegionalData(d: PublicRegionalData) {
           ${field("Topic", topicLink(topic))}
           ${field("Granularity", value(d.granularity))}
           ${field("Time span", value(d.time_span))}
+          ${field("Last updated by publisher", partialDate(d.publisher_updated) || "Not stated by the publisher")}
           ${field("Update cadence", value(d.update_cadence))}
         </dl>
       </section>

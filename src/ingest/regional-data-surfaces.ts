@@ -22,6 +22,7 @@ export function regionalDataSchema(d: RegionalData & { metadata_reviewed?: strin
     includedInDataCatalog: { "@type": "DataCatalog", name: d.portal },
     keywords: [d.topic], spatialCoverage: d.counties.map((name) => ({ "@type": "Place", name, ...(counties.find((county) => county.name === name)?.state ? { address: { "@type": "PostalAddress", addressRegion: counties.find((county) => county.name === name)!.state, addressCountry: "US" } } : {}) })),
     ...(d.time_span ? { temporalCoverage: d.time_span } : {}),
+    ...(d.publisher_updated ? { dateModified: d.publisher_updated } : {}),
     ...(d.license ? { license: d.license } : {}),
     ...(d.access === "open" ? { isAccessibleForFree: true } : { conditionsOfAccess: d.access }),
     ...(d.api ? { distribution: [{ "@type": "DataDownload", contentUrl: d.api.url, name: d.api.type }] } : {}),

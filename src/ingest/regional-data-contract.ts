@@ -24,4 +24,6 @@ export type RegionalData = {
   how_to_use: { step: string; url: string; caveats: string[]; citation: string };
   added: string;
   checked: string;
+  /** The publisher's own last update, copied from the freshness checks (migration 0055). */
+  publisher_updated?: string | null;
 };
