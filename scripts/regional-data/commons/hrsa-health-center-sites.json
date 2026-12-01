@@ -1,0 +1,47 @@
+{
+  "id": "regional:hrsa-health-center-sites",
+  "include": true,
+  "license_basis": "The HRSA Data Warehouse lists no usage limitations for Health Center Service Delivery Sites at https://data.hrsa.gov/data/data-sources. The map excludes domestic violence shelters and rows with unpublished addresses, consistent with https://data.hrsa.gov/data/download?titleFilter=Health+Center.",
+  "notice": "Source: Health Resources and Services Administration, Bureau of Primary Health Care. The Commons includes active, fixed service sites with a published street address and postal code. Hours are reported by the source.",
+  "kind": "places",
+  "key": "BPHC Assigned Number",
+  "name": "Site Name",
+  "category": "Health Center Type",
+  "address": "Site Address",
+  "city": "Site City",
+  "zip": "Site Postal Code",
+  "county": {
+    "field": "State and County Federal Information Processing Standard Code",
+    "fips": true
+  },
+  "lat": "Geocoding Artifact Address Primary Y Coordinate",
+  "lon": "Geocoding Artifact Address Primary X Coordinate",
+  "keep": {
+    "Site Status Description": ["Active"],
+    "Health Center Type Description": ["Service Site"],
+    "Health Center Location Type Description": ["Permanent", "Seasonal"],
+    "Health Center Service Delivery Site Location Setting Description": ["Freestanding", "Co-located with School", "Co-located with Hospital"]
+  },
+  "nonempty": ["BPHC Assigned Number", "Site Name", "Site Address", "Site Postal Code"],
+  "attributes": [
+    {"field": "Operating Hours per Week", "label": "Operating hours per week"},
+    {"field": "Health Center Location Type Description", "label": "Location type"},
+    {"field": "Health Center Service Delivery Site Location Setting Description", "label": "Site setting"}
+  ],
+  "required_fields": [
+    "BPHC Assigned Number",
+    "Site Name",
+    "Health Center Type",
+    "Site Address",
+    "Site City",
+    "Site Postal Code",
+    "State and County Federal Information Processing Standard Code",
+    "Geocoding Artifact Address Primary Y Coordinate",
+    "Geocoding Artifact Address Primary X Coordinate",
+    "Site Status Description",
+    "Health Center Type Description",
+    "Health Center Location Type Description",
+    "Health Center Service Delivery Site Location Setting Description",
+    "Operating Hours per Week"
+  ]
+}

@@ -441,6 +441,10 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
 def places(mapping, rows, dataset_id):
     result = {}
     for row in rows:
+        if any(text(row.get(field)) not in allowed for field, allowed in mapping.get('keep', {}).items()):
+            continue
+        if any(not text(row.get(field)) for field in mapping.get('nonempty', [])):
+            continue
         county = county_fips(mapping['county'], row)
         if not county:
             continue

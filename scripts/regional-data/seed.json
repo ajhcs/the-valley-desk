@@ -1195,6 +1195,46 @@
     "checked": "2026-11-24"
   },
   {
+    "id": "regional:hrsa-health-center-sites",
+    "title": "Health Center Service Delivery and Look-Alike Sites",
+    "summary": "Sites where health centers supported by HRSA and Health Center Program look-alikes deliver care.",
+    "publisher": "Health Resources and Services Administration, Bureau of Primary Health Care",
+    "portal": "HRSA Data Warehouse",
+    "url": "https://data.hrsa.gov/topics/health-centers/",
+    "topic": "Clinical care",
+    "counties": [
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "Service delivery site",
+    "time_span": null,
+    "update_cadence": "Daily",
+    "access": "open",
+    "license": null,
+    "formats": [
+      "CSV",
+      "XLSX"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the CSV and filter the State and County Federal Information Processing Standard Code column to select counties.",
+      "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+      "caveats": [
+        "HRSA suppresses street addresses and ZIP codes for confidential domestic violence shelters.",
+        "The address for a mobile site describes where the unit is parked."
+      ],
+      "citation": "Health Resources and Services Administration, Bureau of Primary Health Care. Health Center Service Delivery and Look-Alike Sites."
+    },
+    "added": "2026-12-01",
+    "checked": "2026-12-01"
+  },
+  {
     "id": "regional:county-health-rankings-2025",
     "title": "2025 County Health Rankings National Data",
     "summary": "County-level measures of health outcomes and the factors that shape them for every U.S. county, published as one analytic file with a data dictionary.",

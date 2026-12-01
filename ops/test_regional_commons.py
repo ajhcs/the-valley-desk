@@ -92,6 +92,46 @@ class Mapping(unittest.TestCase):
         self.assertEqual(sites[0]['attributes'], {'Telephone': '555'})
         self.assertEqual((sites[1]['lat'], sites[1]['lon']), (None, None))
 
+    def test_hrsa_sites_require_public_fixed_service_locations(self):
+        identifier = 'regional:hrsa-health-center-sites'
+        mapping = c.mappings()[identifier]
+        public = {
+            'BPHC Assigned Number': 'BPS-H80-000001',
+            'Site Name': 'Example Clinic',
+            'Health Center Type': 'Federally Qualified Health Center (FQHC)',
+            'Site Status Description': 'Active',
+            'Health Center Type Description': 'Service Site',
+            'Health Center Location Type Description': 'Permanent',
+            'Health Center Service Delivery Site Location Setting Description': 'Freestanding',
+            'State and County Federal Information Processing Standard Code': '34007',
+            'Site Address': '1 Example Street',
+            'Site Postal Code': '08104',
+            'Geocoding Artifact Address Primary Y Coordinate': '39.9',
+            'Geocoding Artifact Address Primary X Coordinate': '-75.1',
+            'Operating Hours per Week': '20.00',
+            'Site Telephone Number': '555-0100',
+            'Site Web Address': 'https://example.org',
+            'Health Center Organization Street Address': '2 Example Street',
+        }
+        variants = (
+            {'Health Center Service Delivery Site Location Setting Description': 'Co-located with a Domestic Violence Shelter'},
+            {'Health Center Service Delivery Site Location Setting Description': 'Unknown'},
+            {'Site Address': ' '},
+            {'Site Postal Code': ''},
+            {'Site Status Description': 'Inactive'},
+            {'Health Center Type Description': 'Administrative Site'},
+            {'Health Center Location Type Description': 'Mobile'},
+            {'State and County Federal Information Processing Standard Code': '10003'},
+        )
+        rows = [public] + [{**public, 'BPHC Assigned Number': f'blocked-{i}', **variant}
+                           for i, variant in enumerate(variants)]
+        [site] = c.places(mapping, rows, identifier)
+        self.assertEqual((site['id'], site['county'], site['zip'], site['lat'], site['lon']),
+                         ('BPS-H80-000001', '34007', '08104', 39.9, -75.1))
+        self.assertEqual(site['attributes'], {'Operating hours per week': '20.00', 'Location type': 'Permanent',
+                                               'Site setting': 'Freestanding'})
+        self.assertNotRegex(json.dumps(site), r'555-0100|example\.org|2 Example Street')
+
 
 class Loading(unittest.TestCase):
     def test_dataset_sql_replaces_one_dataset_atomically(self):
