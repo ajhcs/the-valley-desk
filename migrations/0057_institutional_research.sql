@@ -20,7 +20,7 @@ CREATE INDEX institutional_research_last_seen
 CREATE TABLE institutional_research_links (
   article_url TEXT NOT NULL REFERENCES institutional_research_candidates(url),
   url TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('repository', 'dataset', 'trial', 'doi')),
+  kind TEXT NOT NULL CHECK (kind IN ('repository', 'software-site', 'dataset', 'trial', 'doi', 'publication')),
   first_seen TEXT NOT NULL,
   last_seen TEXT NOT NULL,
   PRIMARY KEY (article_url, url)

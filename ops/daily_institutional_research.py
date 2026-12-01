@@ -179,7 +179,7 @@ def record(source, url, title, source_date, evidence):
                 kind=source["kind"], title=title, source_date=source_date, date_evidence=evidence if source_date else None)
 
 
-def resource_links(links, article):
+def resource_links(links, article, software_sites=()):
     """Retain explicit link evidence from article content and publisher feed descriptions."""
     resources = {}
     for link in links:
@@ -188,7 +188,13 @@ def resource_links(links, article):
         except ValueError:
             continue
         path = parts.path.rstrip("/")
-        if (parts.scheme != "https" or parts.hostname != parts.netloc or not path
+        if parts.scheme != "https" or parts.hostname != parts.netloc:
+            continue
+        url = urlunsplit(("https", parts.netloc, path, "", ""))
+        if url in software_sites:
+            resources[url] = "software-site"
+            continue
+        if (not path
                 or not re.fullmatch(r"/[A-Za-z0-9._~/:;()+-]+", path)
                 or {".", ".."} & set(path.split("/")) or len(path) > 500):
             continue
@@ -206,6 +212,10 @@ def resource_links(links, article):
             kind = "dataset"
         elif host in {"doi.org", "dx.doi.org"} and re.fullmatch(r"/10\.[0-9]{4,9}/[^/].*", path):
             kind, host, path = "doi", "doi.org", path.lower()
+        elif ((host == "www.thelancet.com" and re.fullmatch(r"/journals/[a-z0-9]+/article/PIIS[0-9X()-]+/(?:fulltext|abstract)", path))
+                or (host == "jamanetwork.com" and re.fullmatch(r"/journals/[a-z0-9]+/fullarticle/[0-9]+", path))
+                or (host == "pubmed.ncbi.nlm.nih.gov" and re.fullmatch(r"/[0-9]+", path))):
+            kind = "publication"
         if kind:
             url = urlunsplit(("https", host, path, "", ""))
             resources[url] = kind
@@ -231,7 +241,8 @@ def detail(source, url, page, day, archive_date=None):
     if not source_date and archive_date:
         source_date = normalized_date(archive_date[:10], "%Y-%m-%d", day)
         evidence = "publisher archive card"
-    return {**record(source, url, title, source_date, evidence), "links": resource_links(page.content_links, url)}
+    links = resource_links(page.content_links, url, source.get("software_sites", ()))
+    return {**record(source, url, title, source_date, evidence), "links": links}
 
 
 def feed_items(source, xml, day):

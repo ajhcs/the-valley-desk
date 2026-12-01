@@ -5,7 +5,8 @@
     "kind": "innovation-update",
     "url": "https://sciencecenter.org/",
     "path": "/news/[a-z0-9-]+",
-    "format": "html"
+    "format": "html",
+    "software_sites": ["https://www.accuchart.ai", "https://www.medicalinterfacesolutions.com", "https://patientory.com"]
   },
   {
     "id": "science-center-insights",
@@ -22,7 +23,8 @@
     "url": "https://pennovation.upenn.edu/news",
     "path": "/news/[a-z0-9-]+",
     "format": "html",
-    "dated_card_class": "views-row"
+    "dated_card_class": "views-row",
+    "software_sites": ["https://meetreed.ai"]
   },
   {
     "id": "jefferson-health",

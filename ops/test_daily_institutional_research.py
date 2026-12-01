@@ -75,6 +75,13 @@ class InstitutionalResearchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             institutional.detail(source, url, page, DAY)
 
+    def test_link_types_distinguish_product_sites_and_articles_from_code(self):
+        approved = "https://meetreed.ai"
+        paper = "https://www.thelancet.com/journals/langlo/article/PIIS2214-109X(26)00174-9/fulltext"
+        found = institutional.resource_links([approved + "/?utm_campaign=test", paper, "https://elsewhere.org"], NEWS,
+                                             software_sites={approved})
+        self.assertEqual(found, [{"url": approved, "kind": "software-site"}, {"url": paper, "kind": "publication"}])
+
     def test_pennovation_date_stays_with_its_archive_card(self):
         source = SOURCES[2]
         archive = """<div class="views-row"><div><time class="datetime" datetime="2026-11-11T08:00:00-05:00">
