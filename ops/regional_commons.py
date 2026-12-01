@@ -209,6 +209,8 @@ def number(value, *, allow_large_negative=False):
     value = text(value).replace(',', '')
     if not value:
         return None
+    if re.fullmatch(r'\(\d[\d.]*\)', value):
+        value = '-' + value[1:-1]  # Accounting notation: (1,234) is -1234.
     try:
         result = float(value)
     except ValueError:
@@ -503,6 +505,12 @@ def insert(table, columns, rows, batch=200):
     return statements
 
 
+def period_span(periods):
+    """The earliest start and latest end of a measure's periods. A dated interval is start/end."""
+    spans = [match.groups() if (match := re.fullmatch(r'(\d{4}-\d{2}-\d{2})/(\d{4}-\d{2}-\d{2})', p)) else (p, p) for p in periods]
+    return min((s for s, _ in spans), default=None), max((e for _, e in spans), default=None)
+
+
 def dataset_sql(dataset, measures, records, sites, today):
     """Replace one dataset's rows in a single import."""
     identifier = dataset['id']
@@ -525,8 +533,8 @@ def dataset_sql(dataset, measures, records, sites, today):
         'ON CONFLICT(id) DO UPDATE SET title=excluded.title,publisher=excluded.publisher,source_url=excluded.source_url,'
         'license=excluded.license,citation=excluded.citation,notice=excluded.notice,kind=excluded.kind,loaded=excluded.loaded,'
         'source_updated=excluded.source_updated,row_count=excluded.row_count,revision=excluded.revision;')
-    measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])), 'period_start': min(m['periods'], default=None),
-                     'period_end': max(m['periods'], default=None)} for m in measures]
+    measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])),
+                     **dict(zip(('period_start', 'period_end'), period_span(m['periods'])))} for m in measures]
     statements += insert('measures', ['id', 'dataset_id', 'label', 'unit', 'topic', 'source_field', 'geo_types', 'period_start', 'period_end', 'n'], measure_rows)
     observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records]
     statements += insert('observations', ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips'], observation_rows)
