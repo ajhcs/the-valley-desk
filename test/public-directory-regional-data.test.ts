@@ -24,6 +24,18 @@ test("regional data is public only while enabled, even after a summary refresh",
   db.exec(readFileSync("ops/research-summary.sql","utf8"));
   db.prepare("INSERT INTO regional_data_checks(id,attempted,checked,review_reason) VALUES(?,?,?,?)").run(record.id,"2026-02-02","2026-02-01","private review");
   db.prepare("INSERT INTO regional_data_publications VALUES(?,?,?,?)").run(record.id,pub.id,"private source","private evidence");
+  // The data commons is linked from the menu, footer, home page and dataset listings, and only where its database is bound.
+  const bound = async (route:string) => (await worker.fetch(new Request("https://thevalleydesk.org"+route),{...env,VALLEY_DATA_DB:{prepare(){return {all:async()=>({results:[]}),bind:()=>({all:async()=>({results:[]})})};}}},{})).text();
+  for (const route of ["/","/discover/datasets"]) {
+    const page = await bound(route);
+    assert.match(page,/<a href="\/discover\/datasets"[^>]*>Datasets<\/a><a href="\/discover\/data">Commons<\/a><a href="[^"]*"[^>]*>About<\/a>/,route);
+    assert.match(page,/<a href="\/discover\/data">Data commons<\/a><a href="[^"]*#data">API and feeds<\/a>/,route);
+    assert.doesNotMatch(await text(route),/Data commons|>Commons<|href="\/discover\/data["?]/,route);
+  }
+  const home = await bound("/");
+  for (const way of ["measures","sites","finances"]) assert.match(home,new RegExp(`<section class="home-commons"[\\s\\S]*?href="/discover/data\\?view=${way}">`));
+  assert.match(await bound("/discover/datasets"),/<p class="entity-commons">[^<]*<a href="\/discover\/data">regional data commons<\/a>/);
+  assert.doesNotMatch(await bound("/discover/datasets?kind=dataset"),/entity-commons/,"a filtered listing keeps its own header");
   const detail = await text(path);
   assert.match(detail,/Fixture regional health data/);
   assert.match(detail,/2026-02-01/);

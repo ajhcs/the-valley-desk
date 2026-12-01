@@ -5,7 +5,7 @@ import {
   activityCutoff, apiPath, browsePath, counties, githubAccount, httpsUrl, lastActivity, methodPath, paperUrl, projectPapers, projectPath,
   type DirectoryCatalog, type DirectoryProject,
 } from "./public-directory-data";
-import { datasetsPath, similarSection, type Listing } from "./public-directory-research";
+import { dataCommonsPath, datasetsPath, similarSection, type Listing } from "./public-directory-research";
 import { renderDirectoryHome } from "./public-directory-home";
 import type { DirectorySummary, Names } from "./public-directory-entity";
 import { renderDirectoryResults, resultsHead } from "./public-directory-results";
@@ -37,13 +37,14 @@ const description = "Find and follow healthcare research connected to the nine-c
 
 /** What the request may show, so the masthead offers only the kinds a reader can open. A page rendered
  *  without it (support, suggest, error pages) offers software and the about page only. */
-export type DirectoryNav = { publications?: boolean; studies?: boolean; datasets?: boolean; at?: string };
+export type DirectoryNav = { publications?: boolean; studies?: boolean; datasets?: boolean; commons?: boolean; at?: string };
 
 const sections = [
   ["publication", `${browsePath}?kind=publication`, "Publications"],
   ["project", `${browsePath}?kind=project`, "Software"],
   ["study", `${browsePath}?kind=study`, "Studies"],
-  ["data", datasetsPath, "Data"],
+  ["data", datasetsPath, "Datasets"],
+  ["commons", dataCommonsPath, "Commons"],
   ["about", methodPath, "About"],
 ] as const;
 
@@ -57,6 +58,7 @@ function section(view: DirectoryView, at?: string) {
     const kinds = url.searchParams.getAll("kind");
     return kinds.length === 1 ? kinds[0] : "";
   }
+  if (path === dataCommonsPath) return "commons";
   if (path === datasetsPath || /^\/discover\/(dataset|regional-data)\//.test(path)) return "data";
   const record = /^\/discover\/(publication|work|study)\//.exec(path);
   return record ? (record[1] === "work" ? "project" : record[1]) : "";
@@ -65,7 +67,7 @@ function section(view: DirectoryView, at?: string) {
 function header(view: DirectoryView, nav: DirectoryNav) {
   const here = section(view, nav.at);
   const at = nav.at ?? "";
-  const shown = { publication: nav.publications, project: true, study: nav.studies, data: nav.datasets, about: true };
+  const shown = { publication: nav.publications, project: true, study: nav.studies, data: nav.datasets, commons: nav.commons, about: true };
   const links = sections.filter(([key]) => shown[key]).map(([key, path, label]) => {
     // The section's own page is the current page; a record or a filtered view sits within the section.
     const state = key !== here ? "" : at === path || view.kind === "methodology" ? ' aria-current="page"' : ' aria-current="true"';
@@ -78,14 +80,14 @@ function header(view: DirectoryView, nav: DirectoryNav) {
           <img class="desk-mark" src="/mark-a-fold.svg" alt="" width="32" height="32">
           <span class="desk-wordmark">The Valley Desk</span>
         </a>
-        <nav class="desk-primary" aria-label="Primary">${links.join("")}</nav>
+        <nav class="desk-primary${links.length > 5 ? " is-full" : ""}" aria-label="Primary">${links.join("")}</nav>
       </div>
     </header>`;
 }
 
 /** The full skyline and the supporters stand at the foot of the home page. Every other page keeps a
  *  thin strip of the same city above the links. */
-function footer(view: DirectoryView) {
+function footer(view: DirectoryView, nav: DirectoryNav) {
   const home = view.kind === "home";
   return `<footer class="directory-chrome desk-footer${home ? "" : " is-strip"}">
     <div class="desk-footer-sky">
@@ -95,7 +97,7 @@ function footer(view: DirectoryView) {
     <div class="desk-footer-river">
     <div class="desk-frame desk-footer-inner">
       <nav class="desk-footer-links" aria-label="Footer">
-        <a href="/discover/new">What’s new</a><a href="${browsePath}">Search</a><a href="/discover/updates.xml">RSS</a><a href="${methodPath}#data">Data and API</a><a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
+        <a href="/discover/new">What’s new</a><a href="${browsePath}">Search</a><a href="/discover/updates.xml">RSS</a>${nav.commons ? `<a href="${dataCommonsPath}">Data commons</a>` : ""}<a href="${methodPath}#data">API and feeds</a><a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
       </nav>
       <div class="desk-theme" role="group" aria-label="Colour theme" id="directory-theme">
         <button type="button" data-theme-choice="light" aria-pressed="false">${icon("sun")}Day</button><button type="button" data-theme-choice="dark" aria-pressed="false">${icon("moon")}Night</button><button type="button" data-theme-choice="system" aria-pressed="false" title="Follow this device’s setting">${icon("auto")}Auto</button>
@@ -414,7 +416,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
   let content: string;
   switch (view.kind) {
     case "research": content = view.content; break;
-    case "home": content = renderDirectoryHome(catalog, view.data, view.publications, view.latest, view.summary, view.names, view.now); break;
+    case "home": content = renderDirectoryHome(catalog, view.data, view.publications, view.latest, view.summary, view.names, view.now, nav.commons); break;
     case "results": content = renderDirectoryResults(catalog, view.data); break;
     case "project": content = projectDetail(catalog, view); break;
     case "methodology": content = methodology(view.publications, view.studies, view.datasets, view.regionalData); break;
@@ -470,7 +472,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
   <body class="directory-site">
     ${header(view, nav)}
     <main id="main" tabindex="-1">${content}</main>
-    ${footer(view)}
+    ${footer(view, nav)}
     <p class="directory-pending" role="status" aria-atomic="true"></p>
   </body>
 </html>`;

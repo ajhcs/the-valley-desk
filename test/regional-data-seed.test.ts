@@ -76,7 +76,7 @@ test("the reviewed seed reaches the public Worker surfaces with the same record 
   sqlite.exec("UPDATE regional_data_visibility SET enabled=1");
   sqlite.exec(readFileSync(summaryPath, "utf8"));
   assert.match(JSON.stringify(await searchTools()), /regional-data/);
-  assert.match(await (await get("/")).text(), /<a href="\/discover\/datasets">Data<\/a>/);
+  assert.match(await (await get("/")).text(), /<a href="\/discover\/datasets">Datasets<\/a>/);
   for (const record of seed) {
     const path = regionalDataPath(record.id);
     const response = await get(path);

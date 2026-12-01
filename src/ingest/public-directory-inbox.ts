@@ -150,7 +150,7 @@ export async function handleReaderInbox(request: Request, env: InboxEnv, origin:
 
   if (method === "GET" || method === "HEAD") {
     if (path === feedbackPath) return new Response(null, { status: 308, headers: { ...noStore, location: `${suggestPath}#feedback` } });
-    const nav = method === "GET" ? await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true") : {};
+    const nav = method === "GET" ? await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true", Boolean((env as { VALLEY_DATA_DB?: unknown }).VALLEY_DATA_DB)) : {};
     const body = suggestPage(origin, nonce, url.searchParams.get("sent") ?? "", nav);
     return new Response(method === "HEAD" ? null : body, {
       headers: { ...noStore, "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" },

@@ -14,6 +14,7 @@ import {
   studyPath,
   studyId,
   datasetsApi,
+  dataCommonsPath,
   datasetsPath,
   datasetPath,
   datasetId,
@@ -436,15 +437,15 @@ export async function servePublicDirectory(
   nonce?: string,
   catalog?: ReturnType<typeof createDirectoryCatalog>,
   publicationsEnabled = false,
-  cache: { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; waitUntil?: (work: Promise<unknown>) => void } = {},
+  cache: { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; commons?: boolean; waitUntil?: (work: Promise<unknown>) => void } = {},
 ): Promise<Response> {
   if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
   const timings = new DirectoryTimings(cache.timings === true);
   const store = cache.store ?? defaultCache();
   const render = (projectRevision?: string) =>
-    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings);
+    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true);
   if (request.method !== "GET" || !store) return timings.finish(await render());
-  const version = await timings.measure("version", () => dataVersion(db, `${cache.build ?? ""}:${publicationsEnabled}:${origin}`));
+  const version = await timings.measure("version", () => dataVersion(db, `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`));
   if (!version) return timings.finish(await render());
   const key = cacheKey(request, version.response, request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
   const cached = await timings.measure("edge", () => store.match(key).catch(() => undefined));
@@ -470,6 +471,7 @@ async function renderPublicDirectory(
   projectRevision: string | undefined,
   assetVersion: string | undefined,
   timings: DirectoryTimings,
+  commons = false,
 ): Promise<Response> {
   const head = request.method === "HEAD";
   const { pathname, search, searchParams } = new URL(request.url);
@@ -493,7 +495,7 @@ async function renderPublicDirectory(
         ? null
         : renderFragment
           ? renderResultsRegion(catalog, view.data)
-          : renderDirectoryPage(view, catalog, origin, nonce, navFor({ hasPubs, hasStudies, hasDatasets, hasRegionalData }, pathname + search), assetVersion),
+          : renderDirectoryPage(view, catalog, origin, nonce, navFor({ hasPubs, hasStudies, hasDatasets, hasRegionalData }, pathname + search, commons), assetVersion),
       {
         status,
         headers: { ...headers, ...projectSource(), ...(status >= 400 ? { "x-robots-tag": "noindex" } : {}) },
@@ -1045,7 +1047,7 @@ async function renderPublicDirectory(
           ? hasRegionalData ? introduction : `${kindCounts(result.counts)} connected to the nine-county Delaware Valley, with the repository that holds each one and how to get access.`
           : `${described}. ${resultCount(result) || "No listings"} in The Valley Desk directory of Delaware Valley healthcare research.`;
         header = landing
-          ? `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Datasets</h1><p class="lede">${html(introduction)}</p></header>`
+          ? `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Datasets</h1><p class="lede">${html(introduction)}</p>${commons && hasRegionalData ? `<p class="entity-commons">To query the values inside the regional datasets, with charts, maps and downloads, open the <a href="${dataCommonsPath}">regional data commons</a>: <a href="${dataCommonsPath}?view=measures">measures</a>, <a href="${dataCommonsPath}?view=sites">service sites</a> and <a href="${dataCommonsPath}?view=finances">hospital finances</a>.</p>` : ""}</header>`
           : filteredHeader(crumbs, described);
       } else if (scope) {
         const county = counties.find((c) => facetSlug(c.name) === scope.slug);

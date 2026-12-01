@@ -1163,3 +1163,15 @@ input, select { accent-color: var(--accent); }
 .data-page .nowrap { white-space: nowrap; }
 .data-page .record-section { margin-top: 1.8rem; }
 .data-page .viz-pair > .record-section { min-width: 0; }
+
+/* The data commons from the home page and the dataset listings. */
+.home-commons { grid-column: 1 / -1; }
+.home-commons h2 a { color: inherit; text-decoration: none; }
+.home-commons h2 a:hover { text-decoration: underline; }
+.home-commons h2 a::after { content: " →"; color: var(--accent); font-family: var(--sans); font-weight: 400; }
+.home-commons > p { margin-top: .5rem; font-size: .95rem; }
+.home-commons ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .9rem clamp(1.75rem, 4vw, 3.5rem); margin-top: .8rem; padding: 0; list-style: none; }
+.home-commons li { display: flex; flex-direction: column; gap: .2rem; }
+.home-commons li a { font: 600 1.05rem/1.3 var(--sans); }
+.home-commons li span { color: var(--muted); font-size: .92rem; }
+.entity-commons { max-width: 64ch; margin-top: .6rem; color: var(--muted); font-size: .95rem; }
