@@ -96,6 +96,14 @@ and a committed load resumes at its checks. The snapshot branch
 `data/directory-snapshots` contains public listing projections only. It receives
 a fast-forward commit per completed night. No data pull request is opened.
 
+GitHub requests retry a server error, abuse throttle, timeout or dropped
+connection twice, after 10 and 30 seconds. A GraphQL batch that GitHub returns
+incomplete is retried the same way. Exhausted rate limits, 404s and other client
+errors fail at once. A failed run's private `receipt.json` keeps an
+`error_detail` with the exception message and its cause, with credentials
+redacted. The journal, `daily.log` and alerts still name only the stage and the
+error type.
+
 `daily.log` gives one line per date. Failed or stopped runs queue an email
 through the Worker's `NOTIFY_OPS` binding. Set `DIRECTORY_NOTIFICATION_TOKEN`
 as a Worker secret and store the matching value in the state directory's

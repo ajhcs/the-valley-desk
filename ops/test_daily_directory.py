@@ -79,6 +79,48 @@ class DailyDirectoryTests(unittest.TestCase):
             self.assertEqual((receipt["outcome"], receipt["error"]),
                              ("failed", "Europe PMC (EuropePmcCoverageError)"))
 
+    def test_failed_run_keeps_a_private_error_detail_out_of_the_log_and_alerts(self):
+        day = datetime(2026, 12, 1, 3, 10, tzinfo=daily.NY)
+        failure = RuntimeError("GitHub request failed for /users/lab/repos?page=1: "
+                               "gh: Server Error (HTTP 502)\nAuthorization: token ghp_" + "a" * 36)
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "cursor.json").write_text('{"loaded_through":"2026-11-30"}')
+            (state / "hold-ids.txt").write_text("")
+            (state / "production-rows-read.json").write_text('{"inbox_available":true}')
+            d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", listings=lambda *_: {},
+                                 rows=lambda _, label: [] if label.endswith("removals") else [{"enabled": 1}],
+                                 revision=lambda: "live", execute=Mock())
+            with patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
+                    patch.object(daily, "refresh_projects", return_value=({}, 0)), \
+                    patch.object(daily, "discover_projects", side_effect=failure), \
+                    patch.object(daily, "prepare_load") as load:
+                clock.now.return_value = day
+                self.assertEqual(daily.run(state, d1, plan=False, scheduled=True), 1)
+            load.assert_not_called()
+            receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
+            self.assertEqual((receipt["outcome"], receipt["error"]), ("failed", "GitHub discovery (RuntimeError)"))
+            self.assertEqual(receipt["error_detail"],
+                             "RuntimeError: GitHub request failed for /users/lab/repos?page=1: "
+                             "gh: Server Error (HTTP 502) Authorization: [redacted]")
+            public = (state / "daily.log").read_text() + "".join(
+                notice.read_text() for notice in (state / "notices").glob("*.json"))
+            self.assertIn("GitHub discovery (RuntimeError)", public)
+            self.assertNotIn("HTTP 502", public)
+            self.assertNotIn("ghp_", public)
+
+    def test_error_detail_names_the_cause_and_redacts_credentials(self):
+        try:
+            try:
+                raise ValueError("bad json from github_pat_" + "b" * 30)
+            except ValueError as cause:
+                raise RuntimeError("GitHub GraphQL request failed") from cause
+        except RuntimeError as error:
+            detail = daily.error_detail(error)
+        self.assertEqual(detail, "RuntimeError: GitHub GraphQL request failed "
+                                 "(caused by ValueError: bad json from [redacted])")
+        self.assertLessEqual(len(daily.error_detail(RuntimeError("x" * 2000))), 600)
+
     def test_next_scheduled_window_stops_before_load_on_future_date(self):
         day = datetime(2026, 11, 26, 3, 10, tzinfo=daily.NY)
         bad = {"publication": {"sample": {"published": "2027-01"}}}

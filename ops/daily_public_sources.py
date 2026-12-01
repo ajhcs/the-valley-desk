@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import sys
 import subprocess
+import time
 from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 from urllib.parse import quote
@@ -12,13 +13,58 @@ from urllib.parse import quote
 GITHUB_RE = re.compile(r'^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)$')
 
 
+# GitHub's server errors, abuse throttling and dropped connections usually clear within
+# seconds. Exhausted rate limits and other client errors do not, so they fail at once.
+GITHUB_RETRY_DELAYS = (10, 30)
+TRANSIENT_GITHUB = re.compile(r'HTTP (?:5\d\d|429)\b|secondary rate limit|abuse detection|timed? ?out|timeout|'
+                              r'connection (?:reset|refused|closed)|unexpected EOF|TLS handshake|'
+                              r'temporary failure|no such host|something went wrong', re.I)
+
+
+def _gh(args, transient=lambda response: bool(TRANSIENT_GITHUB.search(response.stderr or ''))):
+    """Run `gh api`, retrying a transient failure twice. Returns None if every attempt timed out."""
+    response = None
+    for delay in (*GITHUB_RETRY_DELAYS, None):
+        try:
+            response = subprocess.run(['gh', 'api', *args], capture_output=True, text=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            response = None
+        else:
+            if not response.returncode or not transient(response):
+                return response
+        if delay is None:
+            return response
+        time.sleep(delay)
+
+
 def _github(path):
-    response = subprocess.run(['gh', 'api', path], capture_output=True, text=True, timeout=120)
+    response = _gh([path])
+    if response is None:
+        raise RuntimeError(f'GitHub request timed out for {path}')
     if response.returncode:
         if 'HTTP 404' in response.stderr:
             raise HTTPError(path, 404, 'not found', {}, None)
-        raise RuntimeError('GitHub request failed: ' + response.stderr[:500])
+        raise RuntimeError(f'GitHub request failed for {path}: ' + response.stderr[:500])
     return json.loads(response.stdout)
+
+
+def _graphql_problem(response):
+    """Describe why a repository batch is unusable, or return None for a usable batch."""
+    if response is None:
+        return 'GitHub GraphQL request timed out'
+    try:
+        payload = json.loads(response.stdout)
+    except (ValueError, TypeError):
+        return 'GitHub GraphQL request failed: ' + (response.stderr or '')[:500]
+    if not isinstance(payload, dict):
+        return 'GitHub GraphQL returned no data'
+    errors = payload.get('errors') or []
+    if (response.returncode and not errors) or any(error.get('type') != 'NOT_FOUND' or len(error.get('path', [])) != 1 for error in errors):
+        kinds = sorted({str(error.get('type') or 'unknown') for error in errors if isinstance(error, dict)})
+        return 'GitHub GraphQL returned an incomplete batch' + (f" ({', '.join(kinds)})" if kinds else '')
+    if not isinstance(payload.get('data'), dict):
+        return 'GitHub GraphQL returned no data'
+    return None
 
 
 def github_license(value):
@@ -48,16 +94,12 @@ def refresh_projects(root, run_dir, existing, removed, day):
             owner, repo = map(json.dumps, match.groups())
             queries.append(f'r{i}: repository(owner:{owner}, name:{repo}) {{ databaseId isPrivate primaryLanguage {{ name }} licenseInfo {{ spdxId }} pushedAt isArchived stargazerCount description defaultBranchRef {{ target {{ ... on Commit {{ oid tree {{ entries {{ name type }} }} }} }} }} }}')
         query = 'query {' + ' '.join(queries) + '}'
-        response = subprocess.run(['gh', 'api', 'graphql', '-f', 'query=' + query], capture_output=True, text=True, timeout=120)
-        try:
-            payload = json.loads(response.stdout)
-        except (ValueError, TypeError) as error:
-            raise RuntimeError('GitHub GraphQL request failed: ' + response.stderr[:500]) from error
-        errors = payload.get('errors') or []
-        if (response.returncode and not errors) or any(error.get('type') != 'NOT_FOUND' or len(error.get('path', [])) != 1 for error in errors):
-            raise RuntimeError('GitHub GraphQL returned an incomplete batch')
-        if not isinstance(payload.get('data'), dict):
-            raise RuntimeError('GitHub GraphQL returned no data')
+        # A batch GitHub could not complete (a server error, timeout or partial result) is retried whole.
+        response = _gh(['graphql', '-f', 'query=' + query], transient=lambda response: _graphql_problem(response) is not None)
+        problem = _graphql_problem(response)
+        if problem:
+            raise RuntimeError(problem)
+        payload = json.loads(response.stdout)
         for i, (identity, previous) in enumerate(chunk):
             source = payload['data'][f'r{i}']
             if source is None:
