@@ -61,7 +61,7 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
 }
 
 export type QueryResult = {
-  total: number; total_is_lower_bound?: true; from: number; size: number;
+  total: number; total_is_lower_bound?: true; from: number; size: number; facets_skipped?: string;
   observations?: Record<string, unknown>[]; places?: Record<string, unknown>[];
   facets?: Record<string, { key: string; n: number }[]>;
   sources: (DatasetRow & { page: string })[];
@@ -70,12 +70,14 @@ export type QueryResult = {
 /** Run a bounded observations or places query. */
 export async function query(db: CommonsDb, entity: Entity, request: QueryRequest): Promise<QueryResult> {
   const planned = plan(entity, request);
-  const [rows, count, ...facets] = await Promise.all([
+  const [rows, count] = await Promise.all([
     all<Record<string, unknown>>(db, planned.page.sql, ...planned.page.args),
     all<{ n: number }>(db, planned.count.sql, ...planned.count.args),
-    ...planned.facets.map((f) => all<{ key: string; n: number }>(db, f.sql, ...f.args)),
   ]);
   const total = count[0]?.n ?? 0;
+  // Facets read every matching row, so they wait until the count shows the match is bounded.
+  const faceted = planned.facets.length > 0 && total <= limits.count;
+  const facets = faceted ? await Promise.all(planned.facets.map((f) => all<{ key: string; n: number }>(db, f.sql, ...f.args))) : [];
   const ids = [...new Set(rows.map((r) => r.dataset_id as string))];
   const sources = ids.length
     ? await all<DatasetRow>(db, `SELECT id,title,publisher,source_url,license,citation,notice,loaded,source_updated FROM datasets WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids)
@@ -84,7 +86,8 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
     total: Math.min(total, limits.count), total_is_lower_bound: total > limits.count || undefined,
     from: planned.from, size: planned.size,
     [entity]: rows.map(present),
-    ...(planned.facets.length ? { facets: Object.fromEntries(planned.facets.map((f, i) => [f.field, facets[i]!.map((b) => ({ key: f.field === "county" ? countyNames[b.key] ?? b.key : b.key, n: b.n }))])) } : {}),
+    ...(faceted ? { facets: Object.fromEntries(planned.facets.map((f, i) => [f.field, facets[i]!.map((b) => ({ key: f.field === "county" ? countyNames[b.key] ?? b.key : b.key, n: b.n }))])) } : {}),
+    ...(planned.facets.length && !faceted ? { facets_skipped: `Facets are computed when ${limits.count.toLocaleString("en-US")} or fewer values match. Narrow the filters to see them.` } : {}),
     sources: sources.map((s) => ({ ...s, page: regionalDataPath(s.id) })),
   };
 }
