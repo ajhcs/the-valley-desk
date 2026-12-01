@@ -64,6 +64,12 @@
       "database_name": "the-valley-desk",
       "database_id": "b2dbcf15-4cbd-4189-8775-a2f51e8eb014",
       "migrations_dir": "migrations"
+    },
+    {
+      "binding": "VALLEY_DATA_DB",
+      "database_name": "valley-desk-data",
+      "database_id": "3343624a-7ade-478e-aee9-dae5225e24ee",
+      "migrations_dir": "migrations-data"
     }
   ]
 }
