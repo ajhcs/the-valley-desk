@@ -16,6 +16,8 @@ const modern = "2026-07-28";
 const meta = { "io.modelcontextprotocol/protocolVersion": modern, "io.modelcontextprotocol/clientCapabilities": {} };
 const removedProject = "474026";
 const keptProject = "565526";
+const projectFixture = "src/content/public-directory-projects.json";
+const projectCount = JSON.parse(readFileSync(projectFixture, "utf8")).length;
 
 function directory(study?: object) {
   const sqlite = new DatabaseSync(":memory:");
@@ -40,7 +42,7 @@ function directory(study?: object) {
   const fixture = execFileSync("python3", ["ops/research-fixture.py", "--count", "30"], { encoding: "utf8" });
   writeFileSync(papers, fixture);
   writeFileSync(refs, execFileSync("python3", ["ops/research-fixture.py", "--institutions"]));
-  load("--publications", papers, "--institutions", refs, "--projects", "src/content/public-directory-projects.json");
+  load("--publications", papers, "--institutions", refs, "--projects", projectFixture);
   if (study) {
     sqlite.exec(readFileSync("migrations/0047_clinical_studies.sql", "utf8"));
     const studies = join(dir, "studies.jsonl");
@@ -243,8 +245,8 @@ test("tools: search, fetch, whats_new and the list tools return labelled public 
     const all = (await call(env, "search")).structuredContent;
     assert.equal(all.page_size, 24);
     assert.equal(all.results.length, 24);
-    assert.equal(all.total_records, 3466 + 30);
-    assert.equal(all.total_pages, Math.ceil(3496 / 24));
+    assert.equal(all.total_records, projectCount + records.length);
+    assert.equal(all.total_pages, Math.ceil((projectCount + records.length) / 24));
     for (const item of all.results) {
       assert.match(item.url, /^https:\/\/thevalleydesk\.org\/discover\/(work|publication)\//);
       assert.match(item.label, /^(Verified|Listed)$/);
@@ -464,7 +466,7 @@ test("publications switched off: projects only, catalog counts, no silent date f
   try {
     env.PUBLICATIONS_PUBLIC_ENABLED = "false";
     const all = (await call(env, "search", {})).structuredContent;
-    assert.equal(all.total_records, 3466);
+    assert.equal(all.total_records, projectCount);
     assert.ok(all.results.every((item: { kind: string }) => item.kind === "project"));
     assert.equal((await call(env, "search", { kind: "publication" })).structuredContent.total_records, 0);
     assert.equal((await call(env, "fetch", { id: "arxiv:9901.00002" })).isError, true);
