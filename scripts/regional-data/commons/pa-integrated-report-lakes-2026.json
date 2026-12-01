@@ -1,7 +1,8 @@
 {
   "id": "regional:pa-integrated-report-lakes-2026",
-  "include": false,
-  "license_basis": "Not loaded: PA DEP open data terms say 'Not for commercial use or resale' with a hold-harmless clause, and the 2026 Integrated Report and WQDS terms are not yet confirmed. Awaiting the owner's decision.",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load for this free, non-commercial public directory under PA DEP open data terms: 'Not for commercial use or resale', as is, with a hold-harmless clause (https://newdata-padep-1.opendata.arcgis.com).",
+  "notice": "Source: Pennsylvania Department of Environmental Protection. Not for commercial use or resale. Provided as is; the Commonwealth is held harmless for any use.",
   "kind": "places",
   "key": "OBJECTID",
   "name": "LAKE_NAME",

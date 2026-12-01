@@ -127,8 +127,8 @@ class Loading(unittest.TestCase):
         seed = {r['id'] for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
         self.assertTrue(included and set(included) <= seed)
         self.assertTrue(all(m['include'] and m['notice'] for m in included.values()))
-        # Datasets whose terms are unresolved stay out until the owner decides.
-        self.assertNotIn('regional:philadelphia-vital-mortality', included)
+        # NJDEP's agreement needs the full metadata and original coordinates with any copy: link-only.
+        self.assertIn('regional:philadelphia-vital-mortality', included)
         self.assertNotIn('regional:nj-contaminated-sites', included)
 
     def test_refresh_stages_due_datasets_and_skips_current_ones(self):
