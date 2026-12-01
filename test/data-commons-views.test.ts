@@ -92,6 +92,11 @@ test("the commons opens with entry points and each dataset's coverage", async (t
   assert.match(landing, /PLACES county<\/a>[\s\S]*?<td>CDC<\/td><td>2021 to 2022<\/td><td class="num">6 values<\/td><td class="nowrap">2025-12-04<\/td>/);
   assert.match(landing, /<script src="[^"]*directory-charts\.js" defer><\/script>/);
   assert.doesNotMatch(landing, /data-measures/, "the measure list waits for a search");
+  // Each entry point previews its own data: topics by measure count, sites on the map, returns by year.
+  assert.match(landing, /<ul class="viz-meters"[^>]*><li><a href="\/discover\/data\?view=measures&amp;topic=Health%20Risk%20Behaviors">Health Risk Behaviors<\/a><svg[\s\S]*?<b>1<\/b><\/li><\/ul>/);
+  assert.equal((landing.match(/<svg class="viz-mini viz-mini-map"[\s\S]*?<\/svg>/)![0].match(/class="viz-dot"/g) ?? []).length, 2);
+  assert.match(landing, /data-tip="2025: 1[0-9] returns"/);
+  assert.match(landing, /<b>3<\/b> datasets from <b>3<\/b> publishers · <b>10<\/b> values in <b>3<\/b> measures · <b>2<\/b> sites in <b>1<\/b> lists/);
   const measures = await (await get("/discover/data?view=measures")).text();
   assert.match(measures, /<h1>Explore measures<\/h1>/);
   assert.match(measures, /measure=cdc-swc5-untb%2Fsleep">Short sleep among adults<\/a>/);
@@ -146,9 +151,13 @@ test("hospital finances start from the reporting entity and never merge the two 
   const filer = await get("/discover/data?view=finances&filer=231352166");
   assert.equal(filer.status, 200);
   const page = await filer.text();
-  assert.match(page, /<dt>Reporting entity<\/dt><dd>The whole filing organization, not one hospital or county<\/dd>/);
-  assert.match(page, /<dt>Total revenue<\/dt><dd>\$4\.17B<\/dd><dd class="viz-tile-note">Fiscal year ended Jun 2025<\/dd>/);
-  assert.match(page, /<dd class="viz-tile-note">Margin 7\.9%<\/dd>/);
+  assert.match(page, /Every amount here covers the whole organization, not one hospital or county\./);
+  assert.match(page, /<h2 class="viz-tiles-title">Fiscal year ended Jun 2025<\/h2>/);
+  // Each headline figure carries its path and how it moved from the fiscal year before.
+  assert.match(page, /<dt>Total revenue<\/dt><dd class="viz-tile-figure"><span>\$4\.17B<\/span><svg class="viz-spark"[^>]*aria-label="Total revenue, 2010 to 2025">[\s\S]*?<\/svg><\/dd><dd class="viz-tile-change">▲ Up 8\.0% from Jun 2024<\/dd>/);
+  assert.match(page, /<dt>Margin<\/dt><dd class="viz-tile-figure"><span>7\.9%<\/span>[\s\S]*?<dd class="viz-tile-change">▲ Up 2\.0 points from Jun 2024<\/dd>/);
+  assert.match(page, /<dt>Net assets<\/dt><dd class="viz-tile-figure"><span>Not reported<\/span><\/dd>/, "a figure with no amounts has no path and no change");
+  assert.match(page, /<dt>Fiscal years with a return<\/dt><dd>16, ended Jun 2010 to Jun 2025<svg class="viz-strip"/);
   assert.match(page, /data-tip="2025\nRevenue: \$4\.17B\nExpenses: \$3\.84B"/);
   assert.match(page, /<th scope="row">2024-07-01 to 2025-06-30<\/th><td>Electronic return<\/td>/);
   assert.match(page, /irs-990\/filings\?object_id=202631279349303503/);

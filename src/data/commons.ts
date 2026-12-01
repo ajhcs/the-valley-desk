@@ -2,7 +2,7 @@ import { compile, countyLabel, countyNames, datasetCountyNames, fields, limits, 
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { directoryCatalog } from "../ingest/public-directory-data";
 import { externalLink, html } from "../ingest/public-directory-ui";
-import { compact, countyMap, distributionStrips, rankedBars, siteMap, sparkline, statTiles, trendChart, type Spread } from "./commons-charts";
+import { countyMap, distributionStrips, meterRows, miniSiteMap, rankedBars, siteMap, sparkline, trendChart, yearColumns, type Spread } from "./commons-charts";
 import { financeView } from "./commons-finance";
 import { regionalDataPath } from "../ingest/regional-data-contract";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
@@ -623,19 +623,31 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
   const total = (sets: DatasetRow[]) => sets.reduce((sum, d) => sum + d.row_count, 0);
   const finance = list.some((d) => d.id === "regional:irs-990-hospital-filings" || d.id === "regional:cms-hospital-cost-report-2024");
   const topTopics = topics.filter((t) => !["Nonprofit finances", "Hospital community benefits", "Hospital finances"].includes(t.topic)).sort((a, b) => b.n - a.n).slice(0, 6);
+  const healthSites = (d: DatasetRow) => /health|hospital|naloxone|food|care/i.test(d.title);
+  const siteRows = siteSets.slice().sort((x, y) => Number(healthSites(y)) - Number(healthSites(x)) || y.row_count - x.row_count);
+  const mapped = siteSets.filter(healthSites).map((d) => d.id);
+  const points = mapped.length ? await all<{ lat: number; lon: number }>(db, `SELECT lat,lon FROM places WHERE dataset_id IN (${marks(mapped)}) AND lat IS NOT NULL AND lon IS NOT NULL LIMIT 900`, ...mapped) : [];
+  const irs = list.find((d) => d.id === irsDatasetId), cms = list.find((d) => d.id === cmsCostReportId);
+  const returnYears = [...new Set(irsFilings.map((f) => f.period_end.slice(0, 4)))].sort();
+  const filerCount = new Set(irsFilings.map((f) => f.ein)).size;
+  const more = (href: string, words: string) => `<p class="data-door-more"><a href="${href}">${words}</a></p>`;
   const doors = `<ul class="data-doors">
         <li><h2><a href="${commonsPath}?view=measures">Explore measures</a></h2>
           <p>Health, population, overdose, infectious disease and access measures for counties, tracts, ZIP codes and block groups.</p>
-          <p class="data-door-figure"><strong>${measureCount.toLocaleString("en-US")}</strong> measures · ${compact(total(valueSets))} values</p>
-          <p class="muted">${topTopics.map((t) => `<a href="${commonsPath}?view=measures&topic=${encodeURIComponent(t.topic)}">${html(t.topic)}</a>`).join(" · ")}</p></li>
+          <h3>Measures by topic</h3>
+          ${meterRows(topTopics.map((t) => ({ label: t.topic, value: t.n, href: `${commonsPath}?view=measures&topic=${encodeURIComponent(t.topic)}` })), "Measures by topic, the six largest topics")}
+          ${more(`${commonsPath}?view=measures`, `All ${measureCount.toLocaleString("en-US")} measures`)}</li>
         ${siteSets.length ? `<li><h2><a href="${commonsPath}?view=sites">Find service sites</a></h2>
-          <p>Health centers, hospitals, pharmacies, food sites and sampling sites, on a map and by county.</p>
-          <p class="data-door-figure"><strong>${total(siteSets).toLocaleString("en-US")}</strong> sites · ${siteSets.length} lists</p>
-          <p class="muted">${siteSets.slice().sort((a, b) => Number(/health|hospital|naloxone|food|care/i.test(b.title)) - Number(/health|hospital|naloxone|food|care/i.test(a.title)) || a.title.localeCompare(b.title)).slice(0, 3).map((d) => `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title.length > 44 ? d.title.slice(0, 42).trimEnd() + "…" : d.title)}</a>`).join(" · ")}</p></li>` : ""}
+          <p>Health centers, hospitals, pharmacies, food sites and sampling sites, each on the county map and counted by county.</p>
+          <div class="data-door-split">${miniSiteMap(points, `${points.length.toLocaleString("en-US")} health, hospital and food sites on the county map`)}
+          <ul class="data-door-rows">${siteRows.slice(0, 4).map((d) => `<li><a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a><b>${d.row_count.toLocaleString("en-US")}</b></li>`).join("")}</ul></div>
+          ${more(`${commonsPath}?view=sites`, `All ${siteSets.length} site lists`)}</li>` : ""}
         ${finance ? `<li><h2><a href="${commonsPath}?view=finances">Hospital finances</a></h2>
-          <p>IRS Form 990 and Schedule H for each filing organization, by fiscal year, and CMS cost reports for each hospital facility.</p>
-          <p class="data-door-figure"><strong>${(list.find((d) => d.id === "regional:irs-990-hospital-filings")?.row_count ?? 0).toLocaleString("en-US")}</strong> reported amounts</p>
-          <p class="muted">Start from a filing organization, a facility county or a hospital.</p></li>` : ""}
+          <p>What each nonprofit hospital organization reports to the IRS by fiscal year, and what each hospital facility reports to Medicare.</p>
+          <h3>IRS returns by fiscal year end</h3>
+          ${yearColumns(returnYears.map((year) => ({ year, value: irsFilings.filter((f) => f.period_end.startsWith(year)).length })), { name: `IRS returns by fiscal year end, ${returnYears[0]} to ${returnYears.at(-1)}`, unit: "returns" })}
+          <ul class="data-door-rows"><li><span>Filing organizations</span><b>${filerCount}</b></li><li><span>IRS reported amounts</span><b>${(irs?.row_count ?? 0).toLocaleString("en-US")}</b></li>${cms ? `<li><span>CMS facility values</span><b>${cms.row_count.toLocaleString("en-US")}</b></li>` : ""}</ul>
+          ${more(`${commonsPath}?view=finances`, "Start from an organization, a county or a hospital")}</li>` : ""}
       </ul>
       <p class="muted">Clinical research software, papers and datasets are in Discover, each linked to the source that ties it to the region: <a href="/discover/works?kind=project">software</a> · <a href="/discover/works?kind=publication">publications</a> · <a href="/discover/datasets">datasets</a>.</p>`;
   const coverage = new Map(spans.map((s) => [s.dataset_id, s]));
@@ -644,15 +656,11 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     status: 200, title: "Regional data commons",
     content: `<h1>Regional data commons</h1>
       <p class="lede">One place to query the values inside the regional datasets: health measures, population, overdose, infectious disease, hospital finances and sites, for counties, tracts, ZIP codes and more across the nine-county Delaware Valley. Values come straight from each publisher, reformatted and never changed, with its citation and notice.</p>
+      <p class="ledger data-ledger"><b>${list.length}</b> datasets from <b>${publishers}</b> publishers · <b>${total(valueSets).toLocaleString("en-US")}</b> values in <b>${measureCount.toLocaleString("en-US")}</b> measures · <b>${total(siteSets).toLocaleString("en-US")}</b> sites in <b>${siteSets.length}</b> lists</p>
       ${doors}
-      ${statTiles([
-        { label: "Datasets", value: String(list.length), note: `${publishers} publishers` },
-        { label: "Values", value: total(valueSets).toLocaleString("en-US"), note: `${measureCount.toLocaleString("en-US")} measures` },
-        { label: "Sites", value: total(siteSets).toLocaleString("en-US"), note: `${siteSets.length} site lists` },
-      ])}
-      ${list.some((d) => places2025Datasets.has(d.id)) ? placesCoverageNote : ""}
       <section class="record-section"><h2>Find a measure</h2>${searchForm}</section>
       <section class="record-section"><h2>Datasets and what they cover</h2>
+      ${list.some((d) => places2025Datasets.has(d.id)) ? placesCoverageNote : ""}
       <div class="table-scroll"><table class="data-table data-catalog"><thead><tr><th scope="col">Dataset</th><th scope="col">Publisher</th><th scope="col">Covers</th><th scope="col" class="num">Size</th><th scope="col">Publisher's update</th><th scope="col">Loaded</th></tr></thead>
       <tbody>${list.map((d) => { const c = coverage.get(d.id); return `<tr><th scope="row">${datasetLink(d)} <a class="muted" href="${html(regionalDataPath(d.id))}">about</a></th><td>${html(d.publisher)}</td><td>${d.kind === "places" ? "Sites" : c?.first ? html(span(c.first.split("/")[0]!.slice(0, 10), (c.last ?? c.first).split("/").at(-1)!.slice(0, 10))) : ""}</td><td class="num">${d.row_count.toLocaleString("en-US")} ${d.kind === "places" ? "sites" : "values"}</td><td class="nowrap">${html(d.source_updated ?? "Not stated")}</td><td class="nowrap">${html(d.loaded)}</td></tr>`; }).join("")}</tbody></table></div></section>
       ${api}`,

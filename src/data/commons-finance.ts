@@ -4,7 +4,7 @@
 import { html } from "../ingest/public-directory-ui";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import unverifiedPaper from "../../scripts/regional-data/irs-990/unverified-paper-periods.json" with { type: "json" };
-import { compact, coverageGrid, rankedBars, sparkline, statTiles, trendChart, type GridCell, type Series } from "./commons-charts";
+import { changeFrom, compact, coverageGrid, rankedBars, sparkline, statTiles, trendChart, yearStrip, type GridCell, type Series } from "./commons-charts";
 import { countyLabel } from "./commons-query";
 
 type Db = { prepare(sql: string): unknown };
@@ -59,6 +59,23 @@ const entityNote = `<div class="finance-entities">
 </div>
 <p class="muted">The two sources use different entities, periods and definitions. They are shown side by side and never added together.</p>`;
 
+const allYears = [...new Set(irsFilings.map((f) => f.period_end.slice(0, 4)))].sort();
+type Filer = { ein: string; name: string; returns: Filing[]; latest: Filing };
+
+/** A filer's fiscal years by the form of the return behind each. */
+function yearCells(filer: Filer, href?: string) {
+  const out: Record<string, GridCell> = {};
+  for (const filing of periods(filer.returns)) {
+    const year = filing.period_end.slice(0, 4);
+    out[year] = { state: filing.source_format === "pdf" ? "scan" : "efile", amended: filer.returns.some((f) => f.period_end === filing.period_end && f.amended_return_marked), href, tip: `${filer.name}\nFiscal year ended ${ended(filing.period_end)} · ${sourceForm(filing)}${filing.amended_return_marked ? " · amended" : ""}` };
+  }
+  for (const period of (unverifiedPaper as { ein: string; unverified_tax_periods: string[] }[]).find((p) => p.ein === filer.ein)?.unverified_tax_periods ?? []) {
+    const year = period.slice(0, 4);
+    if (allYears.includes(year) && !out[year]) out[year] = { state: "unverified", tip: `${filer.name}\nTax period ${period.slice(0, 4)}-${period.slice(4)} · a paper return is indexed but its values are not verified, so none are shown` };
+  }
+  return out;
+}
+
 function valuesByReturn(rows: Value[]) {
   const table = new Map<string, Record<string, number | null>>();
   for (const row of rows) {
@@ -77,7 +94,7 @@ async function hub(db: Db, all: All, paths: { commons: string; api: string }, re
       "SELECT g.name,o.county_fips,o.period,o.other,o.value FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY o.value DESC", `${cmsDataset}/net-patient-revenue`),
   ]);
   const values = valuesByReturn(rows);
-  const years = [...new Set(irsFilings.map((f) => f.period_end.slice(0, 4)))].sort();
+  const years = allYears;
   const lines = filers.map((filer) => {
     const series = periods(filer.returns);
     const latest = values.get(filer.latest.return_id) ?? {};
@@ -90,18 +107,7 @@ async function hub(db: Db, all: All, paths: { commons: string; api: string }, re
   const table = `<div class="table-scroll"><table class="data-table finance-table">
     <thead><tr><th scope="col">Filing organization</th><th scope="col">Mailing county</th><th scope="col">Fiscal year ended</th><th scope="col" class="num">Total revenue</th><th scope="col">Revenue, ${years[0]}–${years.at(-1)}</th><th scope="col" class="num">Margin</th><th scope="col" class="num">Community benefit, share of expenses</th></tr></thead>
     <tbody>${lines.map(({ filer, revenue, expenses, benefits, path }) => `<tr><th scope="row"><a href="${href(filer.ein)}">${html(filer.name)}</a><span class="muted"> EIN ${filer.ein}</span></th><td>${filer.latest.county_fips ? html(countyLabel(filer.latest.county_fips)) : ""}</td><td class="nowrap">${ended(filer.latest.period_end)}</td><td class="num">${money(revenue)}</td><td>${sparkline(path, `${filer.name} total revenue by fiscal year`)}</td><td class="num">${typeof revenue === "number" && typeof expenses === "number" ? percent(revenue - expenses, revenue) : ""}</td><td class="num">${percent(benefits, expenses)}</td></tr>`).join("")}</tbody></table></div>`;
-  const cells = (filer: (typeof filers)[number]) => {
-    const out: Record<string, GridCell> = {};
-    for (const filing of periods(filer.returns)) {
-      const year = filing.period_end.slice(0, 4);
-      out[year] = { state: filing.source_format === "pdf" ? "scan" : "efile", amended: filer.returns.some((f) => f.period_end === filing.period_end && f.amended_return_marked), href: href(filer.ein) + "#filings", tip: `${filer.name}\nFiscal year ended ${ended(filing.period_end)} · ${sourceForm(filing)}${filing.amended_return_marked ? " · amended" : ""}` };
-    }
-    for (const period of (unverifiedPaper as { ein: string; unverified_tax_periods: string[] }[]).find((p) => p.ein === filer.ein)?.unverified_tax_periods ?? []) {
-      const year = period.slice(0, 4);
-      if (years.includes(year) && !out[year]) out[year] = { state: "unverified", tip: `${filer.name}\nTax period ${period.slice(0, 4)}-${period.slice(4)} · a paper return is indexed but its values are not verified, so none are shown` };
-    }
-    return out;
-  };
+  const cells = (filer: Filer) => yearCells(filer, href(filer.ein) + "#filings");
   const grid = coverageGrid(filers.map((filer) => ({ name: filer.name, href: href(filer.ein), cells: cells(filer) })), years, {
     name: "Fiscal years with a return, by filing organization",
     caption: "Each square is a fiscal year ending in that calendar year. An empty column means no return is indexed for that year. Values come only from electronic returns and verified scans.",
@@ -154,6 +160,14 @@ async function profile(db: Db, all: All, ein: string, paths: { commons: string; 
   const line = (name: string, slug: string): Series => ({ name, points: series.map((f) => ({ key: f.period_end, label: f.period_end.slice(0, 4), value: at(f, slug) })) });
   const latest = filer.latest;
   const revenue = at(latest, "total-revenue"), expenses = at(latest, "total-expenses"), benefits = at(latest, "total-community-benefits");
+  const prior = series.at(-2);
+  const since = prior ? ended(prior.period_end) : "";
+  const span = `${allYears[0]} to ${allYears.at(-1)}`;
+  const path = (read: (filing: Filing) => number | null) => allYears.map((year) => { const filing = series.find((f) => f.period_end.startsWith(year)); return filing ? read(filing) : null; });
+  const net = (f: Filing) => { const assets = at(f, "total-assets"), owed = at(f, "total-liabilities"); return typeof assets === "number" && typeof owed === "number" ? assets - owed : null; };
+  const margin = (f: Filing) => { const earned = at(f, "total-revenue"), spent = at(f, "total-expenses"); return typeof earned === "number" && typeof spent === "number" && earned !== 0 ? ((earned - spent) / earned) * 100 : null; };
+  const points = (moved: number) => Math.abs(moved) < 0.05 ? "Level" : `${moved > 0 ? "▲ Up" : "▼ Down"} ${Math.abs(moved).toFixed(1)} points`;
+  const amended = filer.returns.filter((f) => f.amended_return_marked);
   const facilities = [...new Map(filer.returns.flatMap((f) => f.facilities).map((facility) => [facility.name, facility])).values()];
   const benefitBars = rankedBars(benefitLines.flatMap(([slug, label]) => { const value = at(latest, slug); return typeof value === "number" ? [{ label, value, href: `${paths.commons}?measure=${encodeURIComponent(measure(slug))}&geo_id=${encodeURIComponent("filing-organization:" + ein)}` }] : []; }).sort((a, b) => b.value - a.value), {
     unit: "USD", name: `Community benefit net expense by Schedule H line, fiscal year ended ${ended(latest.period_end)}`,
@@ -165,19 +179,21 @@ async function profile(db: Db, all: All, ein: string, paths: { commons: string; 
     status: 200, title: `${filer.name}: Form 990 finances`,
     content: `<p class="record-kind"><a href="${paths.commons}">Data commons</a> · <a href="${paths.commons}?view=finances">Hospital finances</a></p>
       <h1>${html(filer.name)}</h1>
-      <p class="lede">IRS Form 990 filing organization · EIN ${ein}${latest.county_fips ? ` · mails from ${html(countyLabel(latest.county_fips))} County` : ""}</p>
+      <p class="lede">IRS Form 990 filing organization · EIN ${ein}${latest.county_fips ? ` · mails from ${html(countyLabel(latest.county_fips))} County` : ""}. Every amount here covers the whole organization, not one hospital or county.</p>
       <dl class="data-coverage">
-        <div><dt>Reporting entity</dt><dd>The whole filing organization, not one hospital or county</dd></div>
-        <div><dt>Fiscal years</dt><dd>${series.length} with a return, ending ${ended(series[0]!.period_end)} to ${ended(latest.period_end)}</dd></div>
+        <div><dt>Fiscal years with a return</dt><dd>${series.length}, ended ${ended(series[0]!.period_end)} to ${ended(latest.period_end)}${yearStrip(allYears, yearCells(filer), `${filer.name}: fiscal years with a return, ${allYears[0]} to ${allYears.at(-1)}`)}</dd></div>
         <div><dt>Source</dt><dd>IRS e-file returns${filer.returns.some((f) => f.source_format === "pdf") ? " and verified scans" : ""}</dd></div>
-        <div><dt>Amended returns</dt><dd>${filer.returns.filter((f) => f.amended_return_marked).length || "None marked"}</dd></div>
+        <div><dt>Amended returns</dt><dd>${amended.length ? html(amended.map((f) => `fiscal year ended ${ended(f.period_end)}`).join("; ")) : "None marked"}</dd></div>
       </dl>
+      <h2 class="viz-tiles-title">Fiscal year ended ${ended(latest.period_end)}</h2>
       ${statTiles([
-        { label: "Total revenue", value: typeof revenue === "number" ? compact(revenue, "USD") : "Not reported", note: `Fiscal year ended ${ended(latest.period_end)}` },
-        { label: "Total expenses", value: typeof expenses === "number" ? compact(expenses, "USD") : "Not reported", note: typeof revenue === "number" && typeof expenses === "number" ? `Margin ${percent(revenue - expenses, revenue)}` : undefined },
-        { label: "Community benefits", value: typeof benefits === "number" ? compact(benefits, "USD") : "Not reported", note: percent(benefits, expenses) ? `${percent(benefits, expenses)} of expenses · Schedule H net expense` : "Schedule H net expense" },
-        { label: "Net assets", value: typeof at(latest, "total-assets") === "number" && typeof at(latest, "total-liabilities") === "number" ? compact((at(latest, "total-assets") as number) - (at(latest, "total-liabilities") as number), "USD") : "Not reported", note: "Total assets less total liabilities at year end" },
+        { label: "Total revenue", value: typeof revenue === "number" ? compact(revenue, "USD") : "Not reported", trend: path((f) => at(f, "total-revenue")), change: changeFrom(revenue, prior && at(prior, "total-revenue"), since), trendName: `Total revenue, ${span}` },
+        { label: "Total expenses", value: typeof expenses === "number" ? compact(expenses, "USD") : "Not reported", trend: path((f) => at(f, "total-expenses")), change: changeFrom(expenses, prior && at(prior, "total-expenses"), since), trendName: `Total expenses, ${span}` },
+        { label: "Margin", value: typeof revenue === "number" && typeof expenses === "number" ? percent(revenue - expenses, revenue) : "Not reported", trend: path(margin), change: prior && typeof margin(prior) === "number" && typeof margin(latest) === "number" ? `${points(margin(latest)! - margin(prior)!)} from ${since}` : undefined, note: "Revenue less expenses, as a share of revenue", trendName: `Margin, ${span}` },
+        { label: "Community benefits", value: typeof benefits === "number" ? compact(benefits, "USD") : "Not reported", trend: path((f) => at(f, "total-community-benefits")), change: changeFrom(benefits, prior && at(prior, "total-community-benefits"), since), note: percent(benefits, expenses) ? `${percent(benefits, expenses)} of expenses · Schedule H net expense` : "Schedule H net expense", trendName: `Community benefits, ${span}` },
+        { label: "Net assets", value: typeof net(latest) === "number" ? compact(net(latest)!, "USD") : "Not reported", trend: path(net), change: changeFrom(net(latest), prior && net(prior), since), note: "Assets less liabilities at year end", trendName: `Net assets, ${span}` },
       ])}
+      <p class="muted">Each small line runs from ${allYears[0]} to ${allYears.at(-1)}; changes compare with the fiscal year before.</p>
       <div class="viz-pair"><section class="record-section"><h2>Revenue and expenses</h2>
         ${trendChart([line("Revenue", "total-revenue"), line("Expenses", "total-expenses")], { unit: "USD", name: `${filer.name}: total revenue and total expenses by fiscal year`, caption: "Form 990 Part I, total revenue and total expenses. Each point is a fiscal year, placed at the calendar year it ended. A gap means no return is indexed for that year." })}
       </section>
