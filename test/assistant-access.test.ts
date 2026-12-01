@@ -17,7 +17,8 @@ const meta = { "io.modelcontextprotocol/protocolVersion": modern, "io.modelconte
 const removedProject = "474026";
 const keptProject = "565526";
 const projectFixture = "src/content/public-directory-projects.json";
-const projectCount = JSON.parse(readFileSync(projectFixture, "utf8")).length;
+const projectRecords: { added?: string | null }[] = JSON.parse(readFileSync(projectFixture, "utf8"));
+const projectCount = projectRecords.length;
 
 function directory(study?: object) {
   const sqlite = new DatabaseSync(":memory:");
@@ -285,9 +286,11 @@ test("tools: search, fetch, whats_new and the list tools return labelled public 
     assert.equal((await call(env, "search", { added_from: "2026-11-19", added_to: "2026-11-19" })).structuredContent.total_records, 30);
     assert.equal((await call(env, "search", { added_from: "2027" })).structuredContent.total_records, 0);
 
-    const fresh = (await call(env, "whats_new", { since: "2026-11-19" })).structuredContent;
-    assert.equal(fresh.total_records, 30);
-    assert.ok(fresh.results.every((item: any) => item.dates.added >= "2026-11-19"));
+    const since = "2026-11-19";
+    const fresh = (await call(env, "whats_new", { since })).structuredContent;
+    const recentProjects = projectRecords.filter(({ added }) => added && added >= since).length;
+    assert.equal(fresh.total_records, records.length + recentProjects);
+    assert.ok(fresh.results.every((item: any) => item.dates.added >= since));
     assert.match(fresh.browse_url, /\/discover\/new\?added_from=2026-11-19$/);
     assert.equal((await call(env, "whats_new", { since: "2026-11-18", kind: "project", page: 2 })).structuredContent.page, 2);
     assert.match((await call(env, "whats_new", {})).content[0].text, /since is required/);
