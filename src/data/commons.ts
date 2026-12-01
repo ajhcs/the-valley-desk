@@ -60,8 +60,15 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
   return { total: total[0]?.n ?? 0, from, size, measures: rows.map((m) => ({ ...m, geo_types: JSON.parse(m.geo_types) as string[] })) };
 }
 
+export type QueryResult = {
+  total: number; total_is_lower_bound?: true; from: number; size: number;
+  observations?: Record<string, unknown>[]; places?: Record<string, unknown>[];
+  facets?: Record<string, { key: string; n: number }[]>;
+  sources: (DatasetRow & { page: string })[];
+};
+
 /** Run a bounded observations or places query. */
-export async function query(db: CommonsDb, entity: Entity, request: QueryRequest) {
+export async function query(db: CommonsDb, entity: Entity, request: QueryRequest): Promise<QueryResult> {
   const planned = plan(entity, request);
   const [rows, count, ...facets] = await Promise.all([
     all<Record<string, unknown>>(db, planned.page.sql, ...planned.page.args),
@@ -153,7 +160,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
         const format = request.method === "POST" ? undefined : url.searchParams.get("format");
         const result = await query(db, entity, body);
         if (format === "csv") {
-          const rows = result[entity] as Record<string, unknown>[];
+          const rows = result[entity] ?? [];
           const columns = body.fields?.length ? [...new Set([...body.fields, "dataset_id"])] : Object.keys(rows[0] ?? fields[entity]);
           const notices = result.sources.map((s) => `${s.id}: ${s.notice || s.citation}`).join(" | ");
           return new Response(toCsv(rows, columns), { headers: { ...headers, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="valley-data-${entity}.csv"`, "x-data-notice": notices.replace(/[^\x20-\x7e]/g, "-").slice(0, 2000) } });
@@ -227,7 +234,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     const page = Math.max(1, Math.min(500, Number(params.get("page")) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
     const result = await query(db, "observations", { filters, fields: ["geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
-    const rows = result.observations as Record<string, unknown>[];
+    const rows = result.observations ?? [];
     const select = (name: string, label: string, values: string[], words: (v: string) => string = (v) => v) => values.length > 1
       ? `<label>${label} <select name="${name}"><option value="">All</option>${values.map((v) => `<option value="${html(v)}"${params.get(name) === v ? " selected" : ""}>${html(words(v))}</option>`).join("")}</select></label>` : "";
     const apiQuery = `${origin}${commonsApi}/observations?filters=${encodeURIComponent(JSON.stringify(filters))}&size=1000`;
@@ -267,7 +274,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     if (counties.length) content.push({ op: "in", content: { field: "county", value: counties } });
     const page = Math.max(1, Math.min(500, Number(params.get("page")) || 1));
     const result = await query(db, "places", { filters: { op: "and", content }, sort: ["name:asc"], size: 100, from: (page - 1) * 100, facets: ["category"] });
-    const rows = result.places as Record<string, unknown>[];
+    const rows = result.places ?? [];
     const apiQuery = `${origin}${commonsApi}/places?filters=${encodeURIComponent(JSON.stringify({ op: "and", content }))}&size=1000`;
     const pages = Math.ceil(result.total / 100);
     return {
