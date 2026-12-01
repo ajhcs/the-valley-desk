@@ -383,6 +383,18 @@ def collect(d1, state, run_dir, day, first, last, receipt):
     return deltas, decisions, outside
 
 
+SECRET = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})|(?i:bearer|token)\s+[^\s'\"]+")
+
+
+def error_detail(error):
+    """A short private diagnosis for the run receipt. It never goes to the journal or alerts."""
+    text = " ".join(str(error).split())
+    cause = error.__cause__ or error.__context__
+    if cause is not None and not isinstance(cause, StopRun):
+        text += f" (caused by {type(cause).__name__}: {' '.join(str(cause).split())})"
+    return f"{type(error).__name__}: {SECRET.sub('[redacted]', text)}"[:600]
+
+
 def daily_line(receipt):
     counts = " ".join(f"{kind} +{row['added']} ~{row['changed']} -{row['removed']} skip={row['skipped']}"
                       for kind, row in receipt["counts"].items())
@@ -561,14 +573,16 @@ def run(state, d1, *, plan, scheduled):
                         projects=records["project"], project_removals=project_removals)
 
                 except Exception as error:
-                    receipt["supplemental_discovery"] = {"status": "failed", "error": type(error).__name__}
+                    receipt["supplemental_discovery"] = {"status": "failed", "error": type(error).__name__,
+                                                         "detail": error_detail(error)}
                 try:
                     from daily_discovery import run_github_review
                     removed = {row["id"] for row in d1.rows(REMOVALS["project"], "GitHub review removals")}
                     receipt["github_push_review"] = run_github_review(state, run_dir, end, records["project"],
                                                                      removed, receipt["day"])
                 except Exception as error:
-                    receipt["github_push_review"] = {"status": "failed", "error": type(error).__name__}
+                    receipt["github_push_review"] = {"status": "failed", "error": type(error).__name__,
+                                                     "detail": error_detail(error)}
             receipt["stage"] = "weekly timer retirement"
             retire_weekly(state, receipt)
         if receipt.get("dataset_through"):
@@ -581,11 +595,13 @@ def run(state, d1, *, plan, scheduled):
         return 1
     except Exception as error:
         # No reader input or subprocess stderr belongs in the user journal or alerts.
-        receipt.update(outcome="failed", error=f"{receipt['stage']} ({type(error).__name__})")
+        receipt.update(outcome="failed", error=f"{receipt['stage']} ({type(error).__name__})",
+                       error_detail=error_detail(error))
         return 1
     finally:
         if receipt["outcome"] in ("complete", "manual-complete", "recovered"):
             receipt.pop("error", None)
+            receipt.pop("error_detail", None)
         elif receipt.get("error"):
             errors = receipt.setdefault("attempt_errors", [])
             if receipt["error"] not in errors:

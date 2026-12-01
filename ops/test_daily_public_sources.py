@@ -38,6 +38,61 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual([url.args[0].split("sort=")[1].split("&")[0] for url in github.call_args_list],
                          ["created", "pushed"])
 
+    def test_github_retries_transient_failures_and_fails_fast_on_client_errors(self):
+        def result(code, stdout='', stderr=''):
+            return types.SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr)
+
+        with patch.object(module.time, 'sleep') as sleep, patch.object(module.subprocess, 'run', side_effect=[
+                result(1, stderr='gh: Server Error (HTTP 502)'),
+                module.subprocess.TimeoutExpired('gh', 120),
+                result(0, stdout='[{"id": 1}]')]) as gh:
+            self.assertEqual(module._github('/users/lab/repos'), [{'id': 1}])
+        self.assertEqual((gh.call_count, [c.args[0] for c in sleep.call_args_list]), (3, [10, 30]))
+
+        with patch.object(module.time, 'sleep') as sleep, patch.object(module.subprocess, 'run', return_value=result(
+                1, stderr='gh: API rate limit exceeded for user ID 1. (HTTP 403)')) as gh:
+            with self.assertRaisesRegex(RuntimeError, r'failed for /users/lab/repos: .*HTTP 403'):
+                module._github('/users/lab/repos')
+        self.assertEqual((gh.call_count, sleep.call_count), (1, 0))
+
+        with patch.object(module.time, 'sleep'), patch.object(module.subprocess, 'run', return_value=result(
+                1, stderr='gh: Not Found (HTTP 404)')) as gh:
+            with self.assertRaises(module.HTTPError):
+                module._github('/repos/lab/gone')
+        self.assertEqual(gh.call_count, 1)
+
+        with patch.object(module.time, 'sleep'), patch.object(module.subprocess, 'run', side_effect=[
+                result(1, stderr='gh: Bad Gateway (HTTP 502)')] * 3) as gh:
+            with self.assertRaisesRegex(RuntimeError, 'HTTP 502'):
+                module._github('/users/lab/repos')
+        self.assertEqual(gh.call_count, 3)
+
+        with patch.object(module.time, 'sleep'), patch.object(module.subprocess, 'run',
+                                                             side_effect=module.subprocess.TimeoutExpired('gh', 120)):
+            with self.assertRaisesRegex(RuntimeError, 'timed out for /users/lab/repos'):
+                module._github('/users/lab/repos')
+
+    def test_incomplete_graphql_batch_is_retried_but_missing_repositories_are_not(self):
+        previous = {'1': {'id': '1', 'code': 'https://github.com/owner/repo-1'},
+                    '2': {'id': '2', 'code': 'https://github.com/owner/repo-2'}}
+        source = {'databaseId': 1, 'isPrivate': False, 'primaryLanguage': None, 'licenseInfo': None,
+                  'pushedAt': '2026-11-30T00:00:00Z', 'isArchived': False, 'stargazerCount': 3,
+                  'description': None, 'defaultBranchRef': None}
+        timeout = {'data': None, 'errors': [{'type': 'TIMEOUT', 'message': 'Something went wrong'}]}
+        missing = {'data': {'r0': source, 'r1': None}, 'errors': [{'type': 'NOT_FOUND', 'path': ['r1']}]}
+        responses = [types.SimpleNamespace(returncode=1, stdout=json.dumps(timeout), stderr='gh: Something went wrong'),
+                     types.SimpleNamespace(returncode=1, stdout=json.dumps(missing), stderr='gh: Could not resolve')]
+        with tempfile.TemporaryDirectory() as directory, patch.object(module.time, 'sleep') as sleep, \
+                patch.object(module.subprocess, 'run', side_effect=responses) as gh:
+            records, skipped = module.refresh_projects('.', directory, previous, set(), '2026-12-01')
+        self.assertEqual((gh.call_count, sleep.call_count, skipped, records['1']['pushed']), (2, 1, 1, '2026-11-30'))
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(module.time, 'sleep'), \
+                patch.object(module.subprocess, 'run', return_value=responses[0]) as gh:
+            with self.assertRaisesRegex(RuntimeError, r'incomplete batch \(TIMEOUT\)'):
+                module.refresh_projects('.', directory, previous, set(), '2026-12-01')
+        self.assertEqual(gh.call_count, 3)
+
     def test_repositories_with_commit_trees_do_not_truncate_later_batches(self):
         previous = {str(i): {'id': str(i), 'code': f'https://github.com/owner/repo-{i}'} for i in range(1, 42)}
         source = {'isPrivate': False, 'primaryLanguage': None, 'licenseInfo': None,
