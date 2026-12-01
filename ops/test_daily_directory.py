@@ -88,17 +88,21 @@ class DailyDirectoryTests(unittest.TestCase):
             (state / "cursor.json").write_text('{"loaded_through":"2026-11-30"}')
             (state / "hold-ids.txt").write_text("")
             (state / "production-rows-read.json").write_text('{"inbox_available":true}')
+            (state / "discovery-sources.json").write_text('{"review_institutional_sources":true}')
             d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", listings=lambda *_: {},
                                  rows=lambda _, label: [] if label.endswith("removals") else [{"enabled": 1}],
                                  revision=lambda: "live", execute=Mock())
             with patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
                     patch.object(daily, "refresh_projects", return_value=({}, 0)), \
                     patch.object(daily, "discover_projects", side_effect=failure), \
+                    patch.object(daily.daily_institutional_research, "run", return_value={"status": "checked"}) as review, \
                     patch.object(daily, "prepare_load") as load:
                 clock.now.return_value = day
                 self.assertEqual(daily.run(state, d1, plan=False, scheduled=True), 1)
             load.assert_not_called()
             receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
+            review.assert_called_once_with(next((state / "runs").glob("*/")), day.date(), d1=d1)
+            self.assertEqual(receipt["institutional_research"], {"status": "checked"})
             self.assertEqual((receipt["outcome"], receipt["error"]), ("failed", "GitHub discovery (RuntimeError)"))
             self.assertEqual(receipt["error_detail"],
                              "RuntimeError: GitHub request failed for /users/lab/repos?page=1: "
