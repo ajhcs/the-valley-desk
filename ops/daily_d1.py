@@ -47,18 +47,21 @@ def command(root, *args, label, input=None, env=None, timeout=600):
 
 
 class D1:
-    def __init__(self, root):
+    def __init__(self, root, binding="VALLEY_DESK_DB", database=DATABASE):
         self.root = root
         bindings = json.loads((root / "wrangler.jsonc").read_text())["d1_databases"]
-        if len(bindings) != 1 or bindings[0]["binding"] != "VALLEY_DESK_DB" or bindings[0]["database_name"] != DATABASE:
+        # The Worker may bind more than one database; the job writes only the one it names.
+        matches = [b for b in bindings if b["binding"] == binding]
+        if len(matches) != 1 or matches[0]["database_name"] != database:
             raise RuntimeError("Unexpected D1 target")
+        self.database = database
         self.wrangler = str(root / "node_modules/.bin/wrangler")
         self.reads = defaultdict(int)
         self.unmeasured = set()
 
     def execute(self, flag, value, label):
         unattended = ("--yes",) if flag == "--file" else ()
-        response = command(self.root, self.wrangler, "d1", "execute", DATABASE, "--remote",
+        response = command(self.root, self.wrangler, "d1", "execute", self.database, "--remote",
                            "--json", *unattended, flag, str(value), label=label)
         # Imports can print progress before the result array.
         start = re.search(r"^\[\s*(?:\{|\])", response, re.M)
@@ -79,7 +82,7 @@ class D1:
         return self.execute("--command", sql, label)[0]["results"]
 
     def bookmark(self):
-        payload = json.loads(command(self.root, self.wrangler, "d1", "time-travel", "info", DATABASE,
+        payload = json.loads(command(self.root, self.wrangler, "d1", "time-travel", "info", self.database,
                                      "--json", label="D1 bookmark"))
         value = payload.get("bookmark")
         if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f-]{30,100}", value):

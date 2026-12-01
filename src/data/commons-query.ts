@@ -1,0 +1,224 @@
+/**
+ * The Valley Data Commons query language: a subset of the NCI Genomic Data Commons filter
+ * grammar over harmonized regional values. A filter is a tree of
+ *   {"op":"and"|"or","content":[filter, ...]}
+ *   {"op":"="|"!="|"<"|"<="|">"|">=","content":{"field":F,"value":V}}
+ *   {"op":"in"|"exclude","content":{"field":F,"value":[V, ...]}}
+ *   {"op":"is"|"not","content":{"field":F,"value":"missing"}}
+ * compiled to parameterized SQL over an allowlist of fields. Every observation query names
+ * its measures or datasets at the top level, so it reads only the rows it returns.
+ */
+
+export const countyNames: Record<string, string> = {
+  "42017": "Bucks", "42029": "Chester", "42045": "Delaware", "42091": "Montgomery", "42101": "Philadelphia",
+  "34005": "Burlington", "34007": "Camden", "34015": "Gloucester", "34021": "Mercer",
+};
+const countyByName = new Map(Object.entries(countyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
+
+export type Entity = "observations" | "places";
+type FieldSpec = { sql: string; type: "text" | "number"; description: string; sortable?: boolean; facet?: boolean };
+
+export const fields: Record<Entity, Record<string, FieldSpec>> = {
+  observations: {
+    dataset_id: { sql: "m.dataset_id", type: "text", description: "Regional dataset id, such as regional:cdc-swc5-untb.", facet: true },
+    measure_id: { sql: "o.measure_id", type: "text", description: "Measure id, from /measures.", sortable: true },
+    measure: { sql: "m.label", type: "text", description: "Measure label, as the publisher names it.", sortable: true },
+    topic: { sql: "m.topic", type: "text", description: "Topic of the measure.", facet: true },
+    unit: { sql: "m.unit", type: "text", description: "Unit of the value." },
+    geo_id: { sql: "o.geo_id", type: "text", description: "Geography id: type and code, such as county:42101 or tract:42101000100.", sortable: true },
+    geo_type: { sql: "g.type", type: "text", description: "county, tract, block-group, zcta, place, planning-district or city.", facet: true, sortable: true },
+    geo_code: { sql: "g.code", type: "text", description: "FIPS, GEOID, ZIP or the publisher's code." },
+    geo_name: { sql: "g.name", type: "text", description: "Geography name.", sortable: true },
+    county: { sql: "o.county_fips", type: "text", description: "County the geography lies in: a name such as Camden, or its FIPS code.", facet: true, sortable: true },
+    period: { sql: "o.period", type: "text", description: "Year, date or date range (start/end) the value covers.", facet: true, sortable: true },
+    sex: { sql: "o.sex", type: "text", description: "Sex stratum, when the publisher splits by sex.", facet: true },
+    race: { sql: "o.race", type: "text", description: "Race or ethnicity stratum.", facet: true },
+    age: { sql: "o.age", type: "text", description: "Age stratum.", facet: true },
+    other: { sql: "o.other", type: "text", description: "Other publisher strata, such as cause of death or estimate type.", facet: true },
+    value: { sql: "o.value", type: "number", description: "The value. Missing when suppressed or published only as a range.", sortable: true },
+    low: { sql: "o.low", type: "number", description: "Lower confidence limit or range bound." },
+    high: { sql: "o.high", type: "number", description: "Upper confidence limit or range bound." },
+    suppressed: { sql: "o.suppressed", type: "number", description: "1 when the publisher suppressed the value." },
+  },
+  places: {
+    dataset_id: { sql: "p.dataset_id", type: "text", description: "Regional dataset id.", facet: true },
+    id: { sql: "p.id", type: "text", description: "The publisher's id for the site." },
+    name: { sql: "p.name", type: "text", description: "Site name.", sortable: true },
+    category: { sql: "p.category", type: "text", description: "Publisher category.", facet: true, sortable: true },
+    address: { sql: "p.address", type: "text", description: "Street address." },
+    city: { sql: "p.city", type: "text", description: "City or municipality.", facet: true, sortable: true },
+    zip: { sql: "p.zip", type: "text", description: "ZIP code.", facet: true },
+    county: { sql: "p.county_fips", type: "text", description: "County: a name such as Bucks, or its FIPS code.", facet: true, sortable: true },
+    lat: { sql: "p.lat", type: "number", description: "Latitude (WGS 84), when published." },
+    lon: { sql: "p.lon", type: "number", description: "Longitude (WGS 84), when published." },
+    date: { sql: "p.date", type: "text", description: "The publisher's date for the record, such as a sample date.", sortable: true },
+    attributes: { sql: "p.attributes", type: "text", description: "Other public attributes, as a JSON object." },
+  },
+};
+export const operators = ["and", "or", "=", "!=", "<", "<=", ">", ">=", "in", "exclude", "is", "not"] as const;
+export const limits = { size: 1000, defaultSize: 100, from: 50000, leaves: 24, depth: 4, values: 300, count: 100000 };
+
+export class QueryError extends Error {
+  constructor(message: string) { super(message); }
+}
+
+type Filter = { op: string; content: unknown };
+type Leaf = { field: string; value: unknown };
+
+function scalar(entity: Entity, field: string, value: unknown): string | number {
+  if (field === "county" && typeof value === "string") {
+    const fips = /^\d{5}$/.test(value) ? value : countyByName.get(value.trim().toLowerCase());
+    if (!fips || !countyNames[fips]) throw new QueryError(`Unknown county "${value}". Use one of the nine county names or FIPS codes.`);
+    return fips;
+  }
+  const spec = fields[entity][field]!;
+  if (spec.type === "number") {
+    const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+    if (!Number.isFinite(n)) throw new QueryError(`${field} needs a number.`);
+    return n;
+  }
+  if (typeof value !== "string" && typeof value !== "number") throw new QueryError(`${field} needs a text value.`);
+  const text = String(value);
+  if (text.length > 300) throw new QueryError(`${field} value is too long.`);
+  return text;
+}
+
+/** Compile a filter tree. Returns SQL with ? placeholders and its arguments. */
+export function compile(entity: Entity, filter: unknown) {
+  let leaves = 0;
+  const args: (string | number)[] = [];
+  const walk = (node: unknown, depth: number): string => {
+    if (depth > limits.depth) throw new QueryError("The filter is nested too deeply.");
+    if (!node || typeof node !== "object" || Array.isArray(node)) throw new QueryError("Each filter is an object with op and content.");
+    const { op, content } = node as Filter;
+    if (op === "and" || op === "or") {
+      if (!Array.isArray(content) || !content.length) throw new QueryError(`"${op}" needs a list of filters.`);
+      return "(" + content.map((child) => walk(child, depth + 1)).join(op === "and" ? " AND " : " OR ") + ")";
+    }
+    if (!operators.includes(op as (typeof operators)[number])) throw new QueryError(`Unknown operator "${op}".`);
+    if (++leaves > limits.leaves) throw new QueryError(`A filter can have at most ${limits.leaves} conditions.`);
+    const leaf = content as Leaf;
+    if (!leaf || typeof leaf !== "object" || typeof leaf.field !== "string") throw new QueryError("Each condition needs content.field and content.value.");
+    const spec = fields[entity][leaf.field];
+    if (!spec || leaf.field === "attributes") throw new QueryError(`Unknown field "${leaf.field}". See /api/data/v1/_mapping.`);
+    if (op === "is" || op === "not") {
+      if (leaf.value !== "missing") throw new QueryError(`"${op}" takes the value "missing".`);
+      return `${spec.sql} IS ${op === "is" ? "" : "NOT "}NULL`;
+    }
+    if (op === "in" || op === "exclude") {
+      if (!Array.isArray(leaf.value) || !leaf.value.length || leaf.value.length > limits.values) throw new QueryError(`"${op}" takes a list of 1 to ${limits.values} values.`);
+      const values = leaf.value.map((v) => scalar(entity, leaf.field, v));
+      if (entity === "observations" && leaf.field === "dataset_id" && op === "in") {
+        args.push(...values);
+        return `o.measure_id IN (SELECT id FROM measures WHERE dataset_id IN (${values.map(() => "?").join(",")}))`;
+      }
+      args.push(...values);
+      return `${spec.sql} ${op === "in" ? "IN" : "NOT IN"} (${values.map(() => "?").join(",")})`;
+    }
+    const value = scalar(entity, leaf.field, leaf.value);
+    if (entity === "observations" && leaf.field === "dataset_id" && op === "=") {
+      args.push(value);
+      return "o.measure_id IN (SELECT id FROM measures WHERE dataset_id=?)";
+    }
+    args.push(value);
+    return `${spec.sql} ${op} ?`;
+  };
+  if (filter === undefined || filter === null || (typeof filter === "object" && !Array.isArray(filter) && !Object.keys(filter).length)) return { sql: "1=1", args, anchored: false };
+  const sql = walk(filter, 1);
+  return { sql, args, anchored: anchored(entity, filter as Filter) };
+}
+
+/** Does the filter fix its measures or datasets at the top level, so an index bounds the read? */
+function anchored(entity: Entity, filter: Filter): boolean {
+  const keys = entity === "observations" ? ["measure_id", "dataset_id"] : ["dataset_id"];
+  const top = filter.op === "and" && Array.isArray(filter.content) ? filter.content as Filter[] : [filter];
+  return top.some((f) => (f.op === "=" || f.op === "in") && keys.includes((f.content as Leaf)?.field));
+}
+
+export type QueryRequest = { filters?: unknown; fields?: string[]; sort?: string[]; from?: number; size?: number; facets?: string[] };
+
+/** Read a request from query parameters (GET) or a JSON body (POST). */
+export async function readRequest(request: Request, url: URL): Promise<QueryRequest> {
+  const list = (v: unknown) => typeof v === "string" ? v.split(",").map((s) => s.trim()).filter(Boolean) : Array.isArray(v) ? v.map(String) : undefined;
+  let source: Record<string, unknown>;
+  if (request.method === "POST") {
+    if (!(request.headers.get("content-type") ?? "").includes("application/json")) throw new QueryError("POST a JSON body.");
+    const body = await request.text();
+    if (body.length > 32_768) throw new QueryError("The request body is too large.");
+    try { source = JSON.parse(body); } catch { throw new QueryError("The body is not valid JSON."); }
+    if (!source || typeof source !== "object" || Array.isArray(source)) throw new QueryError("The body must be a JSON object.");
+  } else {
+    source = Object.fromEntries(url.searchParams);
+    if (typeof source.filters === "string") {
+      try { source.filters = JSON.parse(source.filters as string); } catch { throw new QueryError("filters is not valid JSON."); }
+    }
+  }
+  const number = (v: unknown, name: string) => {
+    if (v === undefined || v === "") return undefined;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 0) throw new QueryError(`${name} must be a whole number.`);
+    return n;
+  };
+  return { filters: source.filters, fields: list(source.fields), sort: list(source.sort), from: number(source.from, "from"), size: number(source.size, "size"), facets: list(source.facets) };
+}
+
+const tables: Record<Entity, string> = {
+  observations: "observations o JOIN measures m ON m.id=o.measure_id JOIN geographies g ON g.id=o.geo_id",
+  places: "places p",
+};
+const defaultSort: Record<Entity, string> = { observations: "o.measure_id,o.geo_id,o.period,o.sex,o.race,o.age,o.other", places: "p.dataset_id,p.name,p.id" };
+
+/** Plan a bounded query: page SQL, count SQL and facet SQL, all parameterized. */
+export function plan(entity: Entity, query: QueryRequest) {
+  const where = compile(entity, query.filters);
+  if (!where.anchored)
+    throw new QueryError(entity === "observations"
+      ? "Name the measures or datasets: add an \"=\" or \"in\" condition on measure_id or dataset_id at the top level of filters. Find them at /api/data/v1/measures."
+      : "Name the dataset: add an \"=\" or \"in\" condition on dataset_id at the top level of filters. Find them at /api/data/v1/datasets.");
+  const known = fields[entity];
+  const chosen = query.fields?.length ? query.fields : Object.keys(known);
+  for (const f of chosen) if (!known[f]) throw new QueryError(`Unknown field "${f}". See /api/data/v1/_mapping.`);
+  const select = [...new Set([...chosen, "dataset_id"])].map((f) => `${known[f]!.sql} AS ${f}`).join(",");
+  const order = query.sort?.length ? query.sort.map((s) => {
+    const [name, direction = "asc"] = s.split(":");
+    if (!known[name!]?.sortable) throw new QueryError(`Cannot sort by "${name}".`);
+    if (direction !== "asc" && direction !== "desc") throw new QueryError("Sort direction is asc or desc.");
+    return `${known[name!]!.sql} ${direction.toUpperCase()}`;
+  }).join(",") + "," + defaultSort[entity] : defaultSort[entity];
+  const size = Math.min(query.size ?? limits.defaultSize, limits.size);
+  const from = query.from ?? 0;
+  if (from > limits.from) throw new QueryError(`from can be at most ${limits.from}; narrow the filters instead.`);
+  const facets = (query.facets ?? []).map((f) => {
+    if (!known[f]?.facet) throw new QueryError(`Cannot facet by "${f}".`);
+    return { field: f, sql: `SELECT ${known[f]!.sql} AS key,count(*) AS n FROM ${tables[entity]} WHERE ${where.sql} GROUP BY 1 ORDER BY n DESC,1 LIMIT 50` };
+  });
+  return {
+    page: { sql: `SELECT ${select} FROM ${tables[entity]} WHERE ${where.sql} ORDER BY ${order} LIMIT ? OFFSET ?`, args: [...where.args, size, from] },
+    count: { sql: `SELECT count(*) AS n FROM (SELECT 1 FROM ${tables[entity]} WHERE ${where.sql} LIMIT ${limits.count + 1})`, args: where.args },
+    facets: facets.map((f) => ({ field: f.field, sql: f.sql, args: where.args })),
+    size, from,
+  };
+}
+
+/** A row as served: county names instead of FIPS codes, attributes parsed. */
+export function present(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...row };
+  if (typeof out.county === "string") {
+    out.county_fips = out.county;
+    out.county = countyNames[out.county] ?? out.county;
+  }
+  if (typeof out.attributes === "string") {
+    try { out.attributes = JSON.parse(out.attributes); } catch { out.attributes = {}; }
+  }
+  return out;
+}
+
+export function toCsv(rows: Record<string, unknown>[], columns: string[]) {
+  const cell = (v: unknown) => {
+    const text = v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+    // Guard spreadsheet formula injection and quote as needed.
+    const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d/.test(text) ? "'" + text : text;
+    return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  };
+  return [columns.join(","), ...rows.map((r) => columns.map((c) => cell(r[c])).join(","))].join("\r\n") + "\r\n";
+}

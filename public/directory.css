@@ -984,3 +984,29 @@ input, select { accent-color: var(--accent); }
 .regional-page .record-section h3 { margin-top: 1.1rem; margin-bottom: .35rem; font-size: 1rem; }
 .regional-page .use-snippet pre { max-width: 100%; overflow-x: auto; margin: .35rem 0 .6rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 4px; font-size: .84rem; }
 .regional-page .record-note, .regional-page .muted { color: var(--muted); font-size: .86rem; }
+
+/* Regional data commons explorer. */
+.data-page h1 { margin-bottom: .4rem; }
+.data-page .data-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin: 1.1rem 0; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 6px; }
+.data-page .data-filters label { display: flex; flex-direction: column; gap: .25rem; font-size: .88rem; color: var(--muted); }
+.data-page .data-filters :is(input[type=search], select) { min-height: 36px; font: inherit; color: var(--text); }
+.data-page .data-filters input[type=search] { min-width: min(22rem, 80vw); }
+.data-page .data-filters fieldset { display: flex; flex-wrap: wrap; gap: .25rem .8rem; border: 0; margin: 0; padding: 0; width: 100%; }
+.data-page .data-filters legend { font-size: .88rem; color: var(--muted); margin-bottom: .25rem; }
+.data-page .data-filters label.check { flex-direction: row; align-items: center; gap: .3rem; color: var(--text); min-height: 32px; }
+.data-page .data-measures li { padding-block: .3rem; border-bottom: 1px solid var(--line); }
+.data-page .muted, .data-page .data-source { color: var(--muted); font-size: .88rem; }
+.data-page .data-source { margin-top: .6rem; }
+.data-page .table-scroll { max-width: 100%; overflow-x: auto; margin-block: .75rem; }
+.data-page .data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data-page .data-table :is(th, td) { padding: .4rem .6rem .4rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.data-page .data-table thead th { color: var(--muted); font-weight: 600; }
+.data-page .data-table tbody th { font-weight: 400; }
+.data-page .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-page .data-chart { margin: 1rem 0; max-width: 680px; }
+.data-page .data-chart svg { width: 100%; height: auto; font-size: 11px; fill: var(--text); }
+.data-page .data-chart .chart-bar { fill: var(--accent); opacity: .8; }
+.data-page .data-chart .chart-interval { stroke: var(--text); stroke-width: 1.5; }
+.data-page .data-chart figcaption { color: var(--muted); font-size: .84rem; }
+.data-page pre { max-width: 100%; overflow-x: auto; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 4px; font-size: .84rem; }
+.data-page .use-snippet > summary { cursor: pointer; padding-block: .3rem; color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }

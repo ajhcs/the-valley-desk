@@ -1,0 +1,66 @@
+{
+  "id": "regional:pa-water-quality-samples",
+  "include": false,
+  "license_basis": "Not loaded: PA DEP open data terms say 'Not for commercial use or resale' with a hold-harmless clause, and the 2026 Integrated Report and WQDS terms are not yet confirmed. Awaiting the owner's decision.",
+  "kind": "places",
+  "key": "OBJECTID",
+  "name": "WATERBODY_NAME",
+  "category": "SAMPLE_TYPE",
+  "county": {
+    "field": "COUNTY_NAME",
+    "state": "PA"
+  },
+  "coordinates": "geometry",
+  "date": "COLLECTION_DATE",
+  "attributes": [
+    {
+      "field": "SAMPLE_SID",
+      "label": "Sample ID"
+    },
+    {
+      "field": "PROTOCOL",
+      "label": "Protocol"
+    },
+    {
+      "field": "LOCATION_DESCRIPTION",
+      "label": "Location"
+    },
+    {
+      "field": "LABEL1",
+      "label": "Result 1"
+    },
+    {
+      "field": "VALUE1",
+      "label": "Value 1"
+    },
+    {
+      "field": "LABEL2",
+      "label": "Result 2"
+    },
+    {
+      "field": "VALUE2",
+      "label": "Value 2"
+    },
+    {
+      "field": "LABEL3",
+      "label": "Result 3"
+    },
+    {
+      "field": "VALUE3",
+      "label": "Value 3"
+    },
+    {
+      "field": "LABEL4",
+      "label": "Result 4"
+    },
+    {
+      "field": "VALUE4",
+      "label": "Value 4"
+    }
+  ],
+  "required_fields": [
+    "OBJECTID",
+    "COUNTY_NAME",
+    "COLLECTION_DATE"
+  ]
+}

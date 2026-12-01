@@ -1,0 +1,50 @@
+{
+  "id": "regional:pa-influenza-rsv-cases-2026-2027",
+  "include": true,
+  "license_basis": "data.pa.gov data policy (https://data.pa.gov/data-policy): 'Data sets available through data.pa.gov are offered free and without restriction'; credit is requested; no endorsement of analyses.",
+  "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania (data.pa.gov). The Commonwealth does not endorse analyses of these data.",
+  "kind": "observations",
+  "geography": {
+    "type": "county",
+    "county": {
+      "field": "county",
+      "state": "PA"
+    }
+  },
+  "period": {
+    "start": "start_date",
+    "end": "end_date"
+  },
+  "measure": {
+    "columns": [
+      {
+        "field": "influenza_a_case_count",
+        "label": "Influenza A cases",
+        "unit": "cases"
+      },
+      {
+        "field": "influenza_b_case_count",
+        "label": "Influenza B cases",
+        "unit": "cases"
+      },
+      {
+        "field": "influenza_cases",
+        "label": "Influenza cases",
+        "unit": "cases"
+      },
+      {
+        "field": "rsv_cases",
+        "label": "RSV cases",
+        "unit": "cases"
+      }
+    ],
+    "topic": "Infectious disease"
+  },
+  "required_fields": [
+    "county",
+    "influenza_cases",
+    "rsv_cases",
+    "start_date",
+    "end_date"
+  ]
+}

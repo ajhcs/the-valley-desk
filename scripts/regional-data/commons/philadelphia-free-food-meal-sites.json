@@ -1,0 +1,44 @@
+{
+  "id": "regional:philadelphia-free-food-meal-sites",
+  "include": false,
+  "license_basis": "Not loaded: the City of Philadelphia License reserves all rights and grants no explicit right to redistribute (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/). Awaiting the owner's decision or the City's written confirmation.",
+  "kind": "places",
+  "key": "objectid",
+  "name": "site_name",
+  "category": "category_type",
+  "address": "address",
+  "zip": "zip_code",
+  "county": "42101",
+  "lat": "y",
+  "lon": "x",
+  "attributes": [
+    {
+      "field": "category",
+      "label": "Program"
+    },
+    {
+      "field": "status",
+      "label": "Status"
+    },
+    {
+      "field": "temporary_closure",
+      "label": "Temporary closure"
+    },
+    {
+      "field": "seasonally_closed",
+      "label": "Seasonally closed"
+    },
+    {
+      "field": "phone_number",
+      "label": "Telephone"
+    },
+    {
+      "field": "website",
+      "label": "Website"
+    }
+  ],
+  "required_fields": [
+    "site_name",
+    "address"
+  ]
+}

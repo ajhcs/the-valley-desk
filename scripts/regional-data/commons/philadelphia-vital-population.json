@@ -1,0 +1,29 @@
+{
+  "id": "regional:philadelphia-vital-population",
+  "include": false,
+  "license_basis": "Not loaded: the City of Philadelphia License reserves all rights and grants no explicit right to redistribute (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/). Awaiting the owner's decision or the City's written confirmation.",
+  "kind": "observations",
+  "geography": {
+    "type": "planning-district",
+    "name": "geography_name",
+    "county": "42101"
+  },
+  "period": {
+    "field": "year"
+  },
+  "measure": {
+    "patterns": [
+      {
+        "pattern": "(count|percent)_(.+)",
+        "unit": "people",
+        "key": "{1}-{2}"
+      }
+    ],
+    "topic": "Population"
+  },
+  "required_fields": [
+    "geography_name",
+    "year",
+    "count_all_races_ethnicities"
+  ]
+}

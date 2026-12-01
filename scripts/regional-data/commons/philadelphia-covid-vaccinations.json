@@ -1,0 +1,36 @@
+{
+  "id": "regional:philadelphia-covid-vaccinations",
+  "include": false,
+  "license_basis": "Not loaded: the City of Philadelphia License reserves all rights and grants no explicit right to redistribute (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/). Awaiting the owner's decision or the City's written confirmation.",
+  "kind": "observations",
+  "geography": {
+    "type": "city",
+    "name_value": "Philadelphia",
+    "county": "42101"
+  },
+  "period": {
+    "field": "etl_timestamp"
+  },
+  "measure": {
+    "columns": [
+      {
+        "field": "partially_vaccinated",
+        "label": "Partially vaccinated residents"
+      },
+      {
+        "field": "fully_vaccinated",
+        "label": "Fully vaccinated residents"
+      },
+      {
+        "field": "boosted",
+        "label": "Residents with a booster dose"
+      }
+    ],
+    "unit": "people",
+    "topic": "Immunization"
+  },
+  "required_fields": [
+    "fully_vaccinated",
+    "etl_timestamp"
+  ]
+}

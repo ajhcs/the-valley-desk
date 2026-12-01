@@ -1,0 +1,57 @@
+{
+  "id": "regional:pa-integrated-report-lakes-2026",
+  "include": false,
+  "license_basis": "Not loaded: PA DEP open data terms say 'Not for commercial use or resale' with a hold-harmless clause, and the 2026 Integrated Report and WQDS terms are not yet confirmed. Awaiting the owner's decision.",
+  "kind": "places",
+  "key": "OBJECTID",
+  "name": "LAKE_NAME",
+  "category": "ASSESSED_USE_CATEGORY",
+  "city": "MUNICIPALITY_NAME",
+  "zip": "ZIP_CODE",
+  "county": {
+    "field": "COUNTY",
+    "state": "PA"
+  },
+  "attributes": [
+    {
+      "field": "ASSESSMENT_DETERMINATION",
+      "label": "Assessment"
+    },
+    {
+      "field": "DESIGNATED_USE",
+      "label": "Designated use"
+    },
+    {
+      "field": "IMPAIRMENT_CAUSE",
+      "label": "Impairment cause"
+    },
+    {
+      "field": "IMPAIRMENT_SOURCE",
+      "label": "Impairment source"
+    },
+    {
+      "field": "POLLUTANT",
+      "label": "Pollutant"
+    },
+    {
+      "field": "ATTAINS_ID",
+      "label": "ATTAINS ID"
+    },
+    {
+      "field": "HUC_8_NAME",
+      "label": "Watershed"
+    },
+    {
+      "field": "DATE_LISTED_AS_IMPAIRED",
+      "label": "Listed as impaired"
+    }
+  ],
+  "date_fields": [
+    "DATE_LISTED_AS_IMPAIRED"
+  ],
+  "required_fields": [
+    "OBJECTID",
+    "COUNTY",
+    "ASSESSMENT_DETERMINATION"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "regional:philadelphia-health-of-the-city",
+  "include": false,
+  "license_basis": "Not loaded: the City of Philadelphia License reserves all rights and grants no explicit right to redistribute (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/). Awaiting the owner's decision or the City's written confirmation.",
+  "kind": "observations",
+  "geography": {
+    "type_field": "geography",
+    "type_map": {
+      "County": "county",
+      "ZCTA": "zcta",
+      "Planning district": "planning-district"
+    },
+    "name": "geography_name",
+    "county": "42101",
+    "code_by_type": {
+      "zcta": "geography_name"
+    }
+  },
+  "period": {
+    "field": "year"
+  },
+  "measure": {
+    "field": "metric_name",
+    "humanize": true,
+    "topic_field": "category"
+  },
+  "value": "metric_value",
+  "low": "lower_bound",
+  "high": "upper_bound",
+  "strata": {
+    "sex": "sex",
+    "race": "race_ethnicity",
+    "age": "age_category"
+  },
+  "required_fields": [
+    "metric_name",
+    "metric_value",
+    "geography",
+    "geography_name",
+    "year"
+  ]
+}

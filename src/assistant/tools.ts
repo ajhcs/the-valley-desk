@@ -1,3 +1,5 @@
+import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
+import { countyNames as commonsCounties, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
 import { regionalDataEnabled, type PublicRegionalData } from "../ingest/regional-data-read";
@@ -42,7 +44,7 @@ export const limits = {
   facetMemoMs: 300_000,
 };
 
-export type ToolContext = { db?: ResearchDb; origin: string; publicationsEnabled: boolean; now?: Date };
+export type ToolContext = { db?: ResearchDb; dataDb?: CommonsDb; origin: string; publicationsEnabled: boolean; now?: Date };
 type Args = Record<string, string | number | undefined>;
 type Property = {
   type: "string" | "integer";
@@ -350,9 +352,130 @@ const enabledTools = tools.map((tool): Tool => ({
 const enabledDefinitions = definitions(enabledTools);
 const enabledSchemas = new Map(enabledTools.map((tool) => [tool.name, tool.inputSchema]));
 export async function definitionsFor(context: ToolContext) {
-  return await regionalDataEnabled(context.db) ? enabledDefinitions : toolDefinitions;
+  const base = await regionalDataEnabled(context.db) ? enabledDefinitions : toolDefinitions;
+  return context.dataDb ? [...base, ...dataDefinitions] : base;
 }
-export const hasTool = (name: unknown) => tools.some((tool) => tool.name === name);
+export const hasTool = (name: unknown) => tools.some((tool) => tool.name === name) || dataTools.some((tool) => tool.name === name);
+
+// The Valley Data Commons: values inside the regional datasets, through the same query layer as
+// /api/data/v1. Listed only where the data database is bound.
+const geoTypes = ["county", "tract", "block-group", "zcta", "place", "planning-district", "city"] as const;
+function countyList(value: unknown) {
+  if (value === undefined) return undefined;
+  const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, "")).filter(Boolean);
+  const known = Object.values(commonsCounties);
+  const found = names.map((n) => known.find((k) => k.toLowerCase() === n.toLowerCase()));
+  if (found.some((n) => !n)) throw new ToolError(`counties must be names from: ${known.join(", ")}.`);
+  return found as string[];
+}
+function data(context: ToolContext) {
+  if (!context.dataDb) throw new ToolError("The regional data commons is not available on this server.");
+  return context.dataDb;
+}
+async function guarded<T>(work: () => Promise<T>) {
+  try { return await work(); } catch (error) {
+    if (error instanceof QueryError) throw new ToolError(error.message);
+    throw error;
+  }
+}
+const sourceSchema = { type: "array", description: "Each dataset the values come from, with its citation and the publisher's required notice. Show the notice with the values.", items: { type: "object" } };
+const dataTools: Tool[] = [
+  {
+    name: "find_measures",
+    title: "Find measures in the regional data commons",
+    description:
+      "Find measures inside The Valley Desk's regional public datasets for the nine-county Delaware Valley: CDC PLACES health estimates for counties, tracts and towns, American Community Survey tables, overdose deaths, influenza and RSV cases, COVID-19 deaths, DVRPC forecasts and health indicators, and site lists such as hospitals and pharmacies. Returns measure ids to pass to query_data, with each measure's dataset, unit, geography levels and period. Site datasets are queried with query_places.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: text("Words to match in the measure, dataset or topic, for example \"diabetes\" or \"poverty\".", limits.queryLength),
+        topic: text("Exact topic name, from a previous result."),
+        geo_type: { type: "string", description: "Only measures available at this geography level.", enum: geoTypes },
+        dataset_id: text("Only measures from this regional dataset id, such as regional:cdc-swc5-untb."),
+        page: { type: "integer", description: "Result page, 50 measures per page.", minimum: 1, maximum: 100 },
+      },
+      additionalProperties: false,
+    },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, measures: { type: "array", items: { type: "object" } }, datasets_url: { type: "string" } }, required: ["total", "measures"] },
+    run: (args, context) => guarded(async () => {
+      const page = Number(args.page ?? 1);
+      const found = await findMeasures(data(context), { q: args.query as string | undefined, topic: args.topic as string | undefined, geo_type: args.geo_type as string | undefined, dataset_id: args.dataset_id as string | undefined, size: 50, from: (page - 1) * 50 });
+      return {
+        total: found.total,
+        measures: found.measures.map((m) => ({ id: m.id, label: m.label, dataset_id: m.dataset_id, dataset: m.dataset_title, unit: m.unit, topic: m.topic, geo_types: m.geo_types, period_start: m.period_start, period_end: m.period_end, values: m.n, url: context.origin + commonsPath + "?measure=" + encodeURIComponent(m.id) })),
+        datasets_url: context.origin + commonsApi + "/datasets",
+      };
+    }),
+    invoking: "Finding measures",
+    invoked: "Found measures",
+  },
+  {
+    name: "query_data",
+    title: "Query values from the regional data commons",
+    description:
+      "Return values for one measure from The Valley Desk's regional data commons, filtered by county, geography level, period and strata (sex, race or ethnicity, age, other). Get measure_id from find_measures. Each value has its geography, county, period, confidence limits or range where published, and a suppression flag. Cite the returned sources and show their notices.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        measure_id: text("Measure id from find_measures, such as cdc-swc5-untb/diabetes-ageadjprv."),
+        counties: text("Comma-separated county names, for example \"Bucks, Camden\". Default: all nine."),
+        geo_type: { type: "string", description: "Only this geography level.", enum: geoTypes },
+        period: text("Exact period, such as 2023 or 2020-2024."),
+        sex: text("Exact sex stratum."), race: text("Exact race or ethnicity stratum."), age: text("Exact age stratum."), other: text("Exact other stratum."),
+        sort: { type: "string", description: "place (default) or value, highest first.", enum: ["place", "value"] },
+        size: { type: "integer", description: "Values per page, 1 to 200. Default 100.", minimum: 1, maximum: 200 },
+        page: { type: "integer", description: "Result page.", minimum: 1, maximum: 250 },
+      },
+      required: ["measure_id"],
+      additionalProperties: false,
+    },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, observations: { type: "array", items: { type: "object" } }, sources: sourceSchema, url: { type: "string" }, api: { type: "string" } }, required: ["total", "observations", "sources"] },
+    run: (args, context) => guarded(async () => {
+      const content: unknown[] = [{ op: "=", content: { field: "measure_id", value: args.measure_id } }];
+      const counties = countyList(args.counties);
+      if (counties?.length) content.push({ op: "in", content: { field: "county", value: counties } });
+      for (const field of ["geo_type", "period", "sex", "race", "age", "other"]) if (args[field] !== undefined) content.push({ op: "=", content: { field, value: args[field] } });
+      const size = Number(args.size ?? 100);
+      const filters = { op: "and", content };
+      const result = await commonsQuery(data(context), "observations", { filters, size, from: (Number(args.page ?? 1) - 1) * size, sort: args.sort === "value" ? ["value:desc"] : ["geo_name:asc"], fields: ["measure", "unit", "geo_id", "geo_type", "geo_name", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"] });
+      const params = new URLSearchParams({ measure: String(args.measure_id) });
+      for (const c of counties ?? []) params.append("county", c);
+      return { ...result, url: context.origin + commonsPath + "?" + params, api: context.origin + commonsApi + "/observations?filters=" + encodeURIComponent(JSON.stringify(filters)) };
+    }),
+    invoking: "Querying regional data",
+    invoked: "Queried regional data",
+  },
+  {
+    name: "query_places",
+    title: "List sites from the regional data commons",
+    description:
+      "List sites from a regional site dataset in The Valley Desk's data commons, such as Pennsylvania hospitals, New Jersey licensed health care facilities or New Jersey pharmacies offering free naloxone. Filter by county and category. Each site has its name, category, address, county, coordinates when published and public attributes. Find dataset ids with find_measures or the datasets list. Cite the returned sources and show their notices.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dataset_id: text("Regional dataset id, such as regional:pa-hospitals-2025."),
+        counties: text("Comma-separated county names. Default: all nine."),
+        category: text("Exact category."),
+        size: { type: "integer", description: "Sites per page, 1 to 200. Default 100.", minimum: 1, maximum: 200 },
+        page: { type: "integer", description: "Result page.", minimum: 1, maximum: 250 },
+      },
+      required: ["dataset_id"],
+      additionalProperties: false,
+    },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, places: { type: "array", items: { type: "object" } }, sources: sourceSchema }, required: ["total", "places", "sources"] },
+    run: (args, context) => guarded(async () => {
+      const content: unknown[] = [{ op: "=", content: { field: "dataset_id", value: args.dataset_id } }];
+      const counties = countyList(args.counties);
+      if (counties?.length) content.push({ op: "in", content: { field: "county", value: counties } });
+      if (args.category !== undefined) content.push({ op: "=", content: { field: "category", value: args.category } });
+      const size = Number(args.size ?? 100);
+      return { ...(await commonsQuery(data(context), "places", { filters: { op: "and", content }, size, from: (Number(args.page ?? 1) - 1) * size, sort: ["name:asc"] })), url: context.origin + commonsPath + "?places=" + encodeURIComponent(String(args.dataset_id)) };
+    }),
+    invoking: "Listing sites",
+    invoked: "Listed sites",
+  },
+];
+const dataDefinitions = definitions(dataTools);
 
 function validate(schema: InputSchema, input: unknown): Args {
   if (input === undefined || input === null) input = {};
@@ -807,10 +930,11 @@ async function facets(context: ToolContext) {
 }
 
 export async function callTool(name: string, input: unknown, context: ToolContext) {
-  const tool = tools.find((candidate) => candidate.name === name)!;
+  const tool = (tools.find((candidate) => candidate.name === name) ?? dataTools.find((candidate) => candidate.name === name))!;
   const failure = (message: string) => ({ content: [{ type: "text", text: message }], isError: true });
   try {
     // Only kind-bearing tools need a visibility lookup for input validation.
+    if (dataTools.includes(tool) && !context.dataDb) throw new ToolError(`Unknown tool "${name}".`);
     const schema = tool.inputSchema.properties.kind && await regionalDataEnabled(context.db)
       ? enabledSchemas.get(name)! : tool.inputSchema;
     const structuredContent = await tool.run(validate(schema, input), context);

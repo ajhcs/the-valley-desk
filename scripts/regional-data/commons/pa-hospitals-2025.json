@@ -1,0 +1,38 @@
+{
+  "id": "regional:pa-hospitals-2025",
+  "include": true,
+  "license_basis": "PASDA metadata for DOH Hospitals 202511 (https://www.pasda.psu.edu/metadata/DOH_Hospitals202511.xml): access constraints none; any publication or release must include the Department's statement.",
+  "notice": "These data were provided by the Division of Health Informatics, Pennsylvania Department of Health. The Department specifically disclaims responsibility for any analysis, interpretations or conclusions.",
+  "kind": "places",
+  "key": "ID_NUMBER",
+  "name": "NAME",
+  "address": "STREET",
+  "city": "CITY",
+  "zip": "ZIP_CODE",
+  "county": {
+    "field": "COUNTY",
+    "state": "PA"
+  },
+  "lat": "LATITUDE",
+  "lon": "LONGITUDE",
+  "category_value": "Hospital",
+  "attributes": [
+    {
+      "field": "TELEPHONE",
+      "label": "Telephone"
+    },
+    {
+      "field": "WEBSITE",
+      "label": "Website"
+    },
+    {
+      "field": "ID_NUMBER",
+      "label": "Facility ID"
+    }
+  ],
+  "required_fields": [
+    "ID_NUMBER",
+    "NAME",
+    "COUNTY"
+  ]
+}

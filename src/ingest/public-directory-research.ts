@@ -3,6 +3,7 @@ import { datasetUseGuidance } from "./directory-use-guidance";
 import { kindLedger, renderUseGuidance } from "./public-directory-ui";
 import { regionalDataPath, type RegionalData, type RegionalProfile, type DirectoryAccess } from "./regional-data-contract";
 import { pagingNote, useSnippets } from "./regional-data-use";
+import { commonsDatasets } from "../data/commons-datasets";
 import {
   browsePath,
   counties,
@@ -970,6 +971,8 @@ export function renderRegionalData(d: PublicRegionalData) {
     <section class="record-section" aria-labelledby="regional-use-title">
       <h2 id="regional-use-title">How to use it</h2>
       <p>${html(d.how_to_use.step)} ${externalLink(d.how_to_use.url, "Open the starter query or download ↗")}</p>
+      ${commonsDatasets[d.id] ? `<h3>Explore the values here</h3>
+      <p>This dataset's ${commonsDatasets[d.id] === "places" ? "sites are" : "values are"} in The Valley Desk's <a href="/discover/data">regional data commons</a>, with the other regional datasets, in one format. <a href="/discover/data?${commonsDatasets[d.id] === "places" ? "places" : "dataset"}=${encodeURIComponent(d.id)}">Explore ${commonsDatasets[d.id] === "places" ? "the sites" : "its measures"}</a>, or query them through the <a href="/discover/data#api">data API</a>.</p>` : ""}
       ${regionalQueries(d)}
       ${d.how_to_use.caveats.length ? `<h3>Before you use it</h3><ul>${d.how_to_use.caveats.map(c => `<li>${html(c)}</li>`).join("")}</ul>` : ""}
       <h3>How to cite</h3><p>${html(d.how_to_use.citation)}</p>

@@ -1,0 +1,26 @@
+{
+  "id": "regional:philadelphia-vital-social-determinants",
+  "include": false,
+  "license_basis": "Not loaded: the City of Philadelphia License reserves all rights and grants no explicit right to redistribute (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/). Awaiting the owner's decision or the City's written confirmation.",
+  "kind": "observations",
+  "geography": {
+    "type": "planning-district",
+    "name": "geography_name",
+    "county": "42101"
+  },
+  "period": {
+    "field": "year"
+  },
+  "measure": {
+    "field": "metric_name",
+    "humanize": true,
+    "topic": "Social determinants"
+  },
+  "value": "metric_value",
+  "required_fields": [
+    "metric_name",
+    "metric_value",
+    "geography_name",
+    "year"
+  ]
+}

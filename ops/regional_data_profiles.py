@@ -219,6 +219,16 @@ def ckan(config, fetch, today):
     }
 
 
+def census_label(label):
+    """'Estimate!!Total:!!Below poverty level:!!Female' -> 'Below poverty level, Female'."""
+    parts = [part.strip().rstrip(':') for part in label.split('!!') if part.strip()]
+    if parts and parts[0] == 'Estimate':
+        parts = parts[1:]
+    if len(parts) > 1 and parts[0] == 'Total':
+        parts = parts[1:]
+    return ', '.join(parts)
+
+
 def census(config, fetch, today):
     dataset, group = config['dataset'], config['group']
     match = re.fullmatch(r'(\d{4})/acs/acs([15])', dataset)
@@ -226,7 +236,7 @@ def census(config, fetch, today):
         raise ProfileError('invalid Census table')
     variables = fetch(f'https://api.census.gov/data/{dataset}/groups/{group}.json', limit=4_000_000)['variables']
     estimates = sorted((name for name in variables if re.fullmatch(rf'{group}_\d{{3}}E', name)))
-    fields = [field(name, variables[name].get('label', '').replace('!!', ' — ').rstrip(':'), variables[name].get('predicateType'))
+    fields = [field(name, census_label(variables[name].get('label', '')), variables[name].get('predicateType'))
               for name in estimates]
     # Data queries need a free Census API key, so they are listed for readers but not run here.
     queries = [f'https://api.census.gov/data/{dataset}?' + urlencode({'get': f'NAME,group({group})', 'for': 'county:' + ','.join(codes), 'in': f'state:{state}'}, safe='(),:')

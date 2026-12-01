@@ -1,0 +1,44 @@
+{
+  "id": "regional:nj-acute-care-facilities",
+  "include": true,
+  "license_basis": "data.nj.gov follows the State of New Jersey terms (https://www.nj.gov/nj/legal.shtml): 'anyone may view, copy or distribute State information found here without obligation to the State'; information is provided as is; seals and logos are not used.",
+  "notice": "Source: New Jersey Department of Health via the NJOIT Open Data Center (data.nj.gov), provided as is.",
+  "kind": "places",
+  "key": "facid",
+  "name": "licensed_name",
+  "category": "facility_type",
+  "address": "address",
+  "city": "fac_city",
+  "zip": "zip",
+  "county": {
+    "field": "county",
+    "state": "NJ"
+  },
+  "attributes": [
+    {
+      "field": "telephone",
+      "label": "Telephone"
+    },
+    {
+      "field": "lic",
+      "label": "License number"
+    },
+    {
+      "field": "lic_expires",
+      "label": "License expires"
+    },
+    {
+      "field": "hospbedtotal",
+      "label": "Hospital beds"
+    },
+    {
+      "field": "licensed_owner",
+      "label": "Licensed owner"
+    }
+  ],
+  "required_fields": [
+    "facid",
+    "licensed_name",
+    "county"
+  ]
+}

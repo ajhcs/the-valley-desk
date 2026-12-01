@@ -25,6 +25,7 @@ type Env = {
   PUBLICATIONS_PUBLIC_ENABLED?: string;
   OPENAI_APPS_CHALLENGE?: string;
   MCP_RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  VALLEY_DATA_DB?: ConstructorParameters<typeof Object>[0];
   CF_VERSION_METADATA?: { id?: string };
 };
 
@@ -142,6 +143,7 @@ export async function serveAssistantAccess(request: Request, env: Env, origin: s
   if (path === mcpPath) {
     return serveMcp(request, {
       db: env.VALLEY_DESK_DB as never,
+      dataDb: env.VALLEY_DATA_DB as never,
       origin,
       publicationsEnabled: env.PUBLICATIONS_PUBLIC_ENABLED === "true",
       limiter: env.MCP_RATE_LIMITER,
@@ -172,6 +174,7 @@ export async function serveAssistantAccess(request: Request, env: Env, origin: s
   const pagePath = terms ? termsPath : connectPath;
   const tools = terms ? toolDefinitions : await definitionsFor({
     db: env.VALLEY_DESK_DB as never,
+    dataDb: env.VALLEY_DATA_DB as never,
     origin,
     publicationsEnabled: env.PUBLICATIONS_PUBLIC_ENABLED === "true",
   });

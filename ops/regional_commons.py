@@ -1,0 +1,664 @@
+"""Load reviewed regional datasets into the Valley Data Commons, one query layer over them all.
+
+Each included dataset has a reviewed mapping in scripts/regional-data/commons/<slug>.json. The
+mapping says how the publisher's rows become harmonized records:
+
+- observations: one value for a measure, a geography, a period and optional strata (sex, race or
+  ethnicity, age, other), with an optional confidence interval and a suppression flag;
+- places: one site or feature with a name, category, address, county, coordinates and a reviewed
+  set of public attributes.
+
+Rows are fetched with the dataset's reviewed source configuration from profiles.json and the
+freshness checker's approved-URL rules. A dataset loads atomically: its old rows are replaced in
+one D1 import. Loads stop before writing when a dataset's row count falls by more than a quarter
+or the publisher's fields no longer match the mapping.
+"""
+import argparse
+import csv
+import hashlib
+import io
+import ipaddress
+import json
+import re
+import socket
+from datetime import date, datetime, timezone
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, build_opener
+
+import regional_data_freshness as freshness
+import regional_data_profiles as profiles
+from daily_d1 import quote
+
+ROOT = Path(__file__).resolve().parents[1]
+COMMONS = ROOT / 'scripts/regional-data/commons'
+COUNTIES = {
+    '42017': ('Bucks', 'PA'), '42029': ('Chester', 'PA'), '42045': ('Delaware', 'PA'),
+    '42091': ('Montgomery', 'PA'), '42101': ('Philadelphia', 'PA'), '34005': ('Burlington', 'NJ'),
+    '34007': ('Camden', 'NJ'), '34015': ('Gloucester', 'NJ'), '34021': ('Mercer', 'NJ'),
+}
+BY_NAME = {(name.casefold(), state): fips for fips, (name, state) in COUNTIES.items()}
+GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city'}
+KINDS = {'observations', 'places'}
+DROP_LIMIT = 0.25
+STREAM_LIMIT = 400_000_000
+MAX_ROWS = 400_000
+
+
+class CommonsError(ValueError):
+    pass
+
+
+# Fetching ---------------------------------------------------------------------------------
+
+def stream_lines(url):
+    """Yield the lines of a large approved text file without holding it in memory."""
+    if not freshness.valid_url(url):
+        raise CommonsError('unapproved URL')
+    host = urlsplit(url).hostname
+    addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
+        raise CommonsError('nonpublic endpoint')
+    opener = build_opener(freshness.NoRedirect())
+    response = opener.open(Request(url, headers={'User-Agent': 'valley-desk-research/1.0'}), timeout=60)
+    read = 0
+    with response:
+        if response.status != 200:
+            raise CommonsError('HTTP failure')
+        for raw in response:
+            read += len(raw)
+            if read > STREAM_LIMIT:
+                raise CommonsError('oversize')
+            yield raw.decode('utf-8', errors='replace').rstrip('\r\n')
+
+
+def socrata_rows(config, fetch, fields=None):
+    resource = f"https://{config['domain']}/resource/{config['view']}.json"
+    rows, offset = [], 0
+    while True:
+        params = {'$limit': 50000, '$offset': offset, '$order': ':id'}
+        if config.get('region'):
+            params['$where'] = config['region']
+        if fields:
+            params['$select'] = ','.join(fields)
+        page = fetch(resource + '?' + urlencode(params), limit=60_000_000)
+        rows += page
+        if len(page) < 50000:
+            return rows
+        offset += 50000
+
+
+def arcgis_rows(config, fetch, fields=None, geometry=False):
+    layer = config['layer'].rstrip('/')
+    meta = fetch(layer + '?f=json')
+    size = int(meta.get('maxRecordCount') or 1000)
+    order = next((f['name'] for f in meta.get('fields', []) if f.get('type') == 'esriFieldTypeOID'), None)
+    rows, offset = [], 0
+    while True:
+        params = {'where': config.get('region') or '1=1', 'outFields': ','.join(fields) if fields else '*',
+                  'returnGeometry': 'true' if geometry else 'false', 'resultOffset': offset,
+                  'resultRecordCount': size, 'f': 'json'}
+        if geometry:
+            params['outSR'] = 4326
+        if order:
+            params['orderByFields'] = order
+        page = fetch(layer + '/query?' + urlencode(params), limit=60_000_000)
+        if 'error' in page:
+            raise CommonsError('ArcGIS query error')
+        for feature in page.get('features', []):
+            row = dict(feature.get('attributes') or {})
+            point = feature.get('geometry') or {}
+            if geometry and isinstance(point.get('x'), (int, float)) and isinstance(point.get('y'), (int, float)):
+                row['__lon'], row['__lat'] = point['x'], point['y']
+            rows.append(row)
+        if len(page.get('features', [])) < size and not page.get('exceededTransferLimit'):
+            return rows
+        offset += len(page.get('features', []))
+        if not page.get('features'):
+            return rows
+
+
+def carto_rows(config, fetch, fields=None):
+    columns = ','.join(fields) if fields else '*'
+    where = f" WHERE {config['region']}" if config.get('region') else ''
+    return fetch('https://phl.carto.com/api/v2/sql?' + urlencode({'q': f"SELECT {columns} FROM {config['table']}{where}"}),
+                 limit=60_000_000)['rows']
+
+
+def ckan_rows(config, fetch, fields=None):
+    rows, offset = [], 0
+    while True:
+        page = fetch(config['base'] + 'datastore_search?' + urlencode({'resource_id': config['resource'], 'limit': 32000, 'offset': offset}),
+                     limit=60_000_000)['result']['records']
+        rows += page
+        if len(page) < 32000:
+            return rows
+        offset += 32000
+
+
+def census_rows(config, mapping):
+    """Stream the table's summary file and keep the region's counties and tracts."""
+    dataset = config['dataset']
+    vintage = re.fullmatch(r'(\d{4})/acs/acs5', dataset)
+    if not vintage:
+        raise CommonsError('Census summary files are configured for ACS 5-year tables only')
+    url = (f"https://www2.census.gov/programs-surveys/acs/summary_file/{vintage[1]}/table-based-SF/data/5YRData/"
+           f"acsdt5y{vintage[1]}-{config['group'].lower()}.dat")
+    prefixes = tuple(f'{level}US{fips}' for fips in COUNTIES for level in mapping.get('census_levels', ['0500000', '1400000']))
+    lines = stream_lines(url)
+    header = next(lines).split('|')
+    rows = []
+    for line in lines:
+        if line.startswith(prefixes):
+            rows.append(dict(zip(header, line.split('|'))))
+    return rows
+
+
+def csv_rows(config, fetch):
+    """Rows in the region, and the first header row as labels for the second's codes."""
+    body = fetch(config['url'], raw=True, limit=profiles.CSV_LIMIT).decode('utf-8-sig', errors='replace')
+    reader = list(csv.reader(io.StringIO(body)))
+    skip = config.get('header_rows', 1)
+    names = reader[skip - 1] if skip > 1 else reader[0]
+    labels = reader[0]
+    column = labels.index(config['fips_field'])
+    rows = [dict(zip(names, row)) for row in reader[skip:] if len(row) > column and row[column] in set(config['fips'])]
+    return rows, dict(zip(names, labels))
+
+
+def fetch_rows(config, mapping, fetch):
+    """The source's in-region rows, and any labels the source itself gives its columns."""
+    platform = config['platform']
+    if platform == 'csv':
+        return csv_rows(config, fetch)
+    return fetch_platform_rows(config, mapping, fetch), {}
+
+
+def fetch_platform_rows(config, mapping, fetch):
+    platform = config['platform']
+    fields = mapping.get('fields')
+    if platform == 'socrata':
+        return socrata_rows(config, fetch, fields)
+    if platform == 'arcgis':
+        return arcgis_rows(config, fetch, fields, geometry=bool(mapping.get('coordinates') == 'geometry'))
+    if platform == 'carto':
+        return carto_rows(config, fetch, fields)
+    if platform == 'ckan':
+        return ckan_rows(config, fetch, fields)
+    if platform == 'census':
+        return census_rows(config, mapping)
+    if platform == 'csv':
+        return csv_rows(config, fetch)
+    raise CommonsError(f'{platform} sources are not loaded')
+
+
+# Mapping ----------------------------------------------------------------------------------
+
+def text(value):
+    if value is None:
+        return ''
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    value = ' '.join(str(value).split())
+    return '' if value.casefold() in ('none', 'null', 'nan', '(blank)') else value
+
+
+def number(value):
+    value = text(value).replace(',', '')
+    if not value:
+        return None
+    try:
+        result = float(value)
+    except ValueError:
+        return None
+    if result <= -100_000_000:
+        return None  # ACS and other publishers code "not available" as large negative sentinels.
+    return result if result == result and abs(result) != float('inf') else None
+
+
+def humanize(value):
+    """snake_case publisher codes as words: percent_diagnosed_depression -> Percent diagnosed depression."""
+    words = re.sub(r'[_]+', ' ', text(value)).strip()
+    return words[:1].upper() + words[1:]
+
+
+def slug(value):
+    return re.sub(r'[^a-z0-9]+', '-', text(value).casefold()).strip('-')[:80]
+
+
+def county_fips(spec, row, code=''):
+    """The row's county: a constant, the code's prefix, or a named county in a stated state."""
+    if spec is None:
+        return None
+    if isinstance(spec, str):
+        if spec == 'from_code':
+            return code[:5] if code[:5] in COUNTIES else None
+        return spec if spec in COUNTIES else None
+    value = text(row.get(spec['field']))
+    if spec.get('fips'):
+        value = value.zfill(spec.get('width', 5))
+        if spec.get('prefix'):
+            value = spec['prefix'] + value[-3:]
+        return value if value in COUNTIES else None
+    name = re.sub(r'\s+county(,\s*\w\w)?$', '', value, flags=re.I).casefold()
+    state = spec.get('state') or text(row.get(spec.get('state_field', ''))).upper()[:2]
+    state = {'PENNSYLVANIA': 'PA', 'NEW JERSEY': 'NJ'}.get(state.upper(), state.upper())
+    if state:
+        return BY_NAME.get((name, state))
+    found = [fips for (n, s), fips in BY_NAME.items() if n == name]
+    return found[0] if len(found) == 1 else None
+
+
+def geography(spec, row):
+    """Return (geo_id, type, code, name, county) for a row, or None outside the region."""
+    kind = spec.get('type')
+    if spec.get('geoid_field'):
+        # Census GEO_IDs: 0500000US42101 is a county, 1400000US42101000100 a tract.
+        level, _, code = text(row.get(spec['geoid_field'])).partition('US')
+        kind = {'0500000': 'county', '1400000': 'tract', '1500000': 'block-group'}.get(level)
+        if kind is None or code[:5] not in COUNTIES:
+            return None
+        return (f'{kind}:{code}', kind, code, COUNTIES[code][0] if kind == 'county' else
+                f'Census tract {code[5:9].lstrip("0") or "0"}{("." + code[9:11]) if code[9:11] != "00" else ""}', code[:5])
+    if spec.get('type_field'):
+        kind = spec['type_map'].get(text(row.get(spec['type_field'])))
+        if kind is None:
+            return None
+    if kind not in GEO_TYPES:
+        raise CommonsError(f'unknown geography type {kind}')
+    code_field = (spec.get('code_by_type') or {}).get(kind) or spec.get('code')
+    code = text(row.get(code_field)) if code_field else ''
+    name = text(row.get(spec['name'])) if spec.get('name') else spec.get('name_value', '')
+    if spec.get('code_width') and code:
+        code = code.split('.')[0].zfill(spec['code_width'])
+    if spec.get('code_prefix') and code:
+        code = re.sub(spec['code_prefix'], '', code)
+    county = None if kind == 'place' and spec.get('places') else county_fips(spec.get('county', 'from_code'), row, code)
+    if kind == 'place' and spec.get('places'):
+        county = spec['places'].get(name.casefold() + '|' + text(row.get(spec.get('state_field', ''))).upper())
+    if kind == 'county':
+        code = code if code in COUNTIES else county or ''
+        county = code or None
+        name = COUNTIES[code][0] if code in COUNTIES else name
+    if not county:
+        return None
+    if kind in ('planning-district', 'city', 'place') and not code:
+        code = slug(name)
+    if kind in ('tract', 'block-group') and not code.startswith(county):
+        return None
+    if not code:
+        return None
+    if kind in ('planning-district', 'city'):
+        code = county + '-' + code
+    if kind == 'tract' and not name:
+        name = f'Census tract {code[5:9].lstrip("0") or "0"}{("." + code[9:]) if code[9:] != "00" else ""}'
+    if kind == 'block-group' and not name:
+        name = f'Block group {code[-1]}, tract {code[5:11]}'
+    if kind == 'zcta' and not name:
+        name = f'ZIP {code}'
+    return (f'{kind}:{code}', kind, code, name or code, county)
+
+
+def period(spec, row, column=None):
+    if spec is None:
+        return ''
+    if 'value' in spec:
+        return spec['value']
+    if 'from_column' in spec and column:
+        match = re.search(spec['from_column'], column)
+        return match.group(1) if match else ''
+    def one(field):
+        value = row.get(field)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 10_000_000_000:
+            return datetime.fromtimestamp(value / 1000, timezone.utc).date().isoformat()
+        value = text(value)
+        return value[:10] if re.match(r'\d{4}-\d{2}-\d{2}', value) else value
+    if 'start' in spec:
+        start, end = one(spec['start']), one(spec['end'])
+        return start if start == end else f'{start}/{end}'
+    return one(spec['field'])
+
+
+def strata(spec, row):
+    values = {key: text(row.get(field)) for key, field in (spec or {}).items() if key in ('sex', 'race', 'age')}
+    other = [text(row.get(field)) for field in (spec or {}).get('other', [])]
+    return values.get('sex', ''), values.get('race', ''), values.get('age', ''), ' · '.join(v for v in other if v)
+
+
+def expand(template, match):
+    return re.sub(r'\{(\d)\}', lambda m: match.group(int(m.group(1))), template) if template else template
+
+
+def measure_columns(mapping, keys, labels):
+    """Wide sources: the listed columns, plus every source column matching a pattern.
+
+    A pattern's templates use {1}, {2}... for its groups: `key` names the measure (so several
+    columns can be one measure over periods), `label` looks a label up, and `low`, `high`, `moe`
+    and `period` name the matching interval or period.
+    """
+    spec = mapping['measure']
+    columns = [dict(c) for c in spec.get('columns', [])]
+    listed = {c['field'] for c in columns}
+    for rule in spec.get('patterns', []):
+        for name in keys:
+            match = re.fullmatch(rule['pattern'], name)
+            if not match or name in listed:
+                continue
+            label = labels.get(expand(rule.get('label', name), match)) or labels.get(name) or name
+            for old, new in rule.get('label_replace', []):
+                label = re.sub(old, new, label)
+            column = {'field': name, 'key': expand(rule.get('key', name), match), 'label': rule.get('label_text', label).strip(),
+                      'unit': rule.get('unit', spec.get('unit', '')), 'topic': rule.get('topic', spec.get('topic', ''))}
+            for part in ('low', 'high', 'moe', 'period'):
+                if rule.get(part):
+                    column[part] = expand(rule[part], match)
+            columns.append(column)
+            listed.add(name)
+    return columns
+
+
+def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=None):
+    measures, records = {}, {}
+    spec = mapping['measure']
+    long = 'field' in spec
+    names = {f['name']: f.get('label') or f.get('description') for f in profile_fields}
+    names.update(source_labels or {})
+    columns = [] if long else measure_columns(mapping, list(rows[0]) if rows else [], {k: v for k, v in names.items() if v})
+    labels = mapping.get('labels', {})
+    for row in rows:
+        if any(text(row.get(f)) not in allowed for f, allowed in mapping.get('keep', {}).items()):
+            continue
+        geo = geography(mapping['geography'], row)
+        if geo is None:
+            continue
+        sex, race, age, other = strata(mapping.get('strata'), row)
+        items = []
+        if long:
+            key = '/'.join(text(row.get(f)) for f in [spec['field'], *spec.get('key_extra', [])])
+            if not text(row.get(spec['field'])):
+                continue
+            label = text(row.get(spec.get('label_field', spec['field']))) or key
+            if spec.get('humanize'):
+                label = humanize(label)
+            if spec.get('label_extra'):
+                label += ' (' + ', '.join(text(row.get(f)) for f in spec['label_extra']) + ')'
+            items.append((key, labels.get(key, label), text(row.get(spec['unit_field'])) if spec.get('unit_field') else spec.get('unit', ''),
+                          text(row.get(spec['topic_field'])) if spec.get('topic_field') else spec.get('topic', ''),
+                          row.get(mapping['value']), row.get(mapping.get('low', '')), row.get(mapping.get('high', '')), {}))
+        else:
+            for column in columns:
+                key = column.get('key', column['field'])
+                items.append((key, labels.get(key) or labels.get(column['field']) or column.get('label', column['field']),
+                              column.get('unit', spec.get('unit', '')), column.get('topic', spec.get('topic', '')),
+                              row.get(column['field']), row.get(column.get('low', '')), row.get(column.get('high', '')), column))
+        for key, label, unit, topic, raw, low, high, column in items:
+            measure_id = f"{dataset_id.removeprefix('regional:')}/{slug(key)}"
+            value = number(raw)
+            low, high = number(low), number(high)
+            if column.get('range'):
+                # A published range such as "6-7.9" or "30+": its bounds, and no point value.
+                bounds = re.findall(r'\d+(?:\.\d+)?', text(raw))
+                low = float(bounds[0]) if bounds else None
+                high = float(bounds[1]) if len(bounds) > 1 else None
+                value = None
+                if low is None:
+                    continue
+            if column.get('moe') and value is not None:
+                moe = number(row.get(column['moe']))
+                if moe is not None and moe >= 0:
+                    low, high = value - moe, value + moe
+            suppressed = 0
+            rule = mapping.get('suppressed')
+            if rule and (text(row.get(rule['field'])).casefold() in [str(v).casefold() for v in rule['values']]):
+                suppressed, value = 1, None
+            if column.get('suppress_values') and value is not None and value in column['suppress_values']:
+                suppressed, value = 1, None
+            if value is None and low is None and not suppressed and not mapping.get('keep_missing'):
+                continue
+            if column.get('period'):
+                the_period = column['period']
+            elif column.get('period_field'):
+                the_period = text(row.get(column['period_field']))
+            else:
+                the_period = period(mapping.get('period'), row, column.get('field'))
+            measure = measures.setdefault(measure_id, {'id': measure_id, 'dataset_id': dataset_id, 'label': label,
+                                                       'unit': unit, 'topic': topic, 'source_field': key,
+                                                       'geo_types': set(), 'periods': set(), 'n': 0})
+            measure['geo_types'].add(geo[1])
+            if the_period:
+                measure['periods'].add(the_period)
+            record_key = (measure_id, geo[0], the_period, sex, race, age, other)
+            if record_key in records:
+                # The source repeats a combination; keep the first and count none twice.
+                continue
+            measure['n'] += 1
+            records[record_key] = {'measure_id': measure_id, 'geo': geo, 'period': the_period, 'sex': sex, 'race': race,
+                                   'age': age, 'other': other, 'value': value, 'low': low, 'high': high,
+                                   'suppressed': suppressed}
+    return list(measures.values()), list(records.values())
+
+
+def places(mapping, rows, dataset_id):
+    result = {}
+    for row in rows:
+        county = county_fips(mapping['county'], row)
+        if not county:
+            continue
+        key = text(row.get(mapping['key'])) if mapping.get('key') else hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
+        if not key or key in result:
+            continue
+        lat = number(row.get(mapping.get('lat', '__lat')))
+        lon = number(row.get(mapping.get('lon', '__lon')))
+        if lat is not None and lon is not None and not (38.5 <= lat <= 41 and -76.5 <= lon <= -74):
+            lat = lon = None  # Outside the region's bounding box: keep the record without a point.
+        def field(name):
+            return text(row.get(mapping[name])) if mapping.get(name) else ''
+        zip_code = field('zip')
+        if zip_code.isdigit() and len(zip_code) < 5:
+            zip_code = zip_code.zfill(5)
+        attributes = {}
+        for attribute in mapping.get('attributes', []):
+            name, label = (attribute, attribute) if isinstance(attribute, str) else (attribute['field'], attribute['label'])
+            value = row.get(name)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and name in mapping.get('date_fields', []):
+                value = datetime.fromtimestamp(value / 1000, timezone.utc).date().isoformat()
+            value = text(value)
+            if value:
+                attributes[label] = value
+        when = row.get(mapping['date']) if mapping.get('date') else None
+        if isinstance(when, (int, float)) and not isinstance(when, bool):
+            when = datetime.fromtimestamp(when / 1000, timezone.utc).date().isoformat()
+        result[key] = {'dataset_id': dataset_id, 'id': key, 'name': field('name') or key, 'category': field('category') or mapping.get('category_value', ''),
+                       'address': field('address'), 'city': field('city'), 'zip': zip_code, 'county': county,
+                       'lat': lat, 'lon': lon, 'date': text(when)[:10], 'attributes': attributes}
+    return list(result.values())
+
+
+# Loading ----------------------------------------------------------------------------------
+
+def literal(value):
+    if value is None:
+        return 'NULL'
+    if isinstance(value, bool):
+        return str(int(value))
+    if isinstance(value, (int, float)):
+        return repr(round(value, 6)) if isinstance(value, float) else str(value)
+    return quote(str(value))
+
+
+def insert(table, columns, rows, batch=200):
+    statements = []
+    for start in range(0, len(rows), batch):
+        values = ','.join('(' + ','.join(literal(row[c]) for c in columns) + ')' for row in rows[start:start + batch])
+        statements.append(f"INSERT INTO {table}({','.join(columns)}) VALUES {values};")
+    return statements
+
+
+def dataset_sql(dataset, measures, records, sites, today):
+    """Replace one dataset's rows in a single import."""
+    identifier = dataset['id']
+    statements = [
+        f'DELETE FROM observations WHERE measure_id IN (SELECT id FROM measures WHERE dataset_id={quote(identifier)});',
+        f'DELETE FROM measures WHERE dataset_id={quote(identifier)};',
+        f'DELETE FROM places WHERE dataset_id={quote(identifier)};',
+    ]
+    geographies = {}
+    for record in records:
+        geo_id, kind, code, name, county = record['geo']
+        geographies[geo_id] = {'id': geo_id, 'type': kind, 'code': code, 'name': name, 'county_fips': county}
+    statements += [f"INSERT INTO geographies(id,type,code,name,county_fips) VALUES({','.join(literal(g[c]) for c in ('id', 'type', 'code', 'name', 'county_fips'))}) "
+                   "ON CONFLICT(id) DO UPDATE SET name=CASE WHEN excluded.name<>excluded.code THEN excluded.name ELSE geographies.name END;"
+                   for g in geographies.values()]
+    statements.append(
+        'INSERT INTO datasets(id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count,revision) VALUES('
+        + ','.join(literal(dataset[c]) for c in ('id', 'title', 'publisher', 'source_url', 'license', 'citation', 'notice', 'kind'))
+        + f",{quote(today)},{literal(dataset.get('source_updated'))},{len(records) + len(sites)},{quote(dataset['revision'])}) "
+        'ON CONFLICT(id) DO UPDATE SET title=excluded.title,publisher=excluded.publisher,source_url=excluded.source_url,'
+        'license=excluded.license,citation=excluded.citation,notice=excluded.notice,kind=excluded.kind,loaded=excluded.loaded,'
+        'source_updated=excluded.source_updated,row_count=excluded.row_count,revision=excluded.revision;')
+    measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])), 'period_start': min(m['periods'], default=None),
+                     'period_end': max(m['periods'], default=None)} for m in measures]
+    statements += insert('measures', ['id', 'dataset_id', 'label', 'unit', 'topic', 'source_field', 'geo_types', 'period_start', 'period_end', 'n'], measure_rows)
+    observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records]
+    statements += insert('observations', ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips'], observation_rows)
+    site_rows = [{**s, 'county_fips': s['county'], 'attributes': json.dumps(s['attributes'], ensure_ascii=False, separators=(',', ':'))} for s in sites]
+    statements += insert('places', ['dataset_id', 'id', 'name', 'category', 'address', 'city', 'zip', 'county_fips', 'lat', 'lon', 'date', 'attributes'], site_rows)
+    statements.append(f"UPDATE commons_meta SET version={quote(dataset['revision'])},updated={quote(today)} WHERE id=1;")
+    return '\n'.join(statements) + '\n'
+
+
+def validate_mapping(mapping, identifier, allow_pending=False):
+    if mapping.get('id') != identifier or mapping.get('kind') not in KINDS:
+        raise CommonsError(f'{identifier}: invalid mapping')
+    if not isinstance(mapping.get('include'), bool):
+        raise CommonsError(f'{identifier}: include must be true or false')
+    if mapping['include'] and not isinstance(mapping.get('notice'), str):
+        raise CommonsError(f'{identifier}: an included dataset needs its publisher notice')
+    basis = mapping.get('license_basis')
+    if not isinstance(basis, str) or len(basis) < 20 or (basis.startswith('PENDING') and not allow_pending):
+        raise CommonsError(f'{identifier}: a reviewed license basis is required to republish values')
+    if mapping['kind'] == 'observations' and ('geography' not in mapping or 'measure' not in mapping):
+        raise CommonsError(f'{identifier}: observations need geography and measure')
+    if mapping['kind'] == 'places' and 'county' not in mapping:
+        raise CommonsError(f'{identifier}: places need a county rule')
+
+
+def mappings(allow_pending=False):
+    found = {}
+    for path in sorted(COMMONS.glob('*.json')):
+        mapping = json.loads(path.read_text())
+        validate_mapping(mapping, mapping.get('id'), allow_pending)
+        if mapping['include'] or allow_pending:
+            found[mapping['id']] = mapping
+    return found
+
+
+def build(identifier, mapping, source_config, record, profile, fetch, today):
+    """Fetch and map one dataset. Returns (dataset, measures, observations, places)."""
+    rows, source_labels = fetch_rows(source_config, mapping, fetch)
+    if len(rows) > MAX_ROWS:
+        raise CommonsError('more rows than the commons accepts for one dataset')
+    missing = [f for f in mapping.get('required_fields', []) if rows and f not in rows[0]]
+    if missing:
+        raise CommonsError('publisher fields changed: ' + ', '.join(missing))
+    measures, records, sites = [], [], []
+    if mapping['kind'] == 'observations':
+        measures, records = observations(mapping, rows, identifier, (profile or {}).get('fields', []), source_labels)
+    else:
+        sites = places(mapping, rows, identifier)
+    digest = hashlib.sha256(json.dumps([measures, records, sites], sort_keys=True, default=lambda v: sorted(v) if isinstance(v, set) else str(v)).encode()).hexdigest()[:16]
+    dataset = {'id': identifier, 'title': record['title'], 'publisher': record['publisher'], 'source_url': record['url'],
+               'license': record.get('license'), 'citation': record['how_to_use']['citation'], 'notice': mapping.get('notice') or '',
+               'kind': mapping['kind'],
+               'source_updated': (profile or {}).get('publisher_updated'), 'revision': f'{today}-{digest}'}
+    return dataset, measures, records, sites
+
+
+def gate(previous, count, identifier):
+    if previous and count < previous * (1 - DROP_LIMIT):
+        raise CommonsError(f'{identifier}: row count fell from {previous} to {count}; review before loading')
+    if count == 0:
+        raise CommonsError(f'{identifier}: no rows mapped')
+
+
+DATA_BINDING, DATA_DATABASE = 'VALLEY_DATA_DB', 'valley-desk-data'
+
+
+def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
+    """Stage and, unless planning, load each included dataset that is due.
+
+    A dataset is due when it is not yet loaded, its publisher update date differs from the one
+    it was loaded with, it was loaded seven or more days ago, or `force` is set.
+    """
+    seed = {r['id']: r for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
+    sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
+    live = {r['id']: r for r in d1.rows('SELECT id,row_count,loaded,source_updated FROM datasets', 'commons datasets')} if d1 else {}
+    out.mkdir(parents=True, exist_ok=True)
+    receipt = {}
+    for identifier, mapping in mappings().items():
+        if ids and identifier not in ids:
+            continue
+        try:
+            profile = profiles.harvest(identifier, sources[identifier], date.fromisoformat(today), fetch=fetch or profiles.default_fetch)
+            prior = live.get(identifier)
+            fresh = prior and prior.get('source_updated') == profile.get('publisher_updated') and \
+                (date.fromisoformat(today) - date.fromisoformat(prior['loaded'])).days < 7
+            if fresh and not force:
+                receipt[identifier] = {'status': 'current'}
+                continue
+            dataset, measures, records, sites = build(identifier, mapping, sources[identifier], seed[identifier], profile,
+                                                      fetch or profiles.default_fetch, today)
+            gate((prior or {}).get('row_count'), len(records) + len(sites), identifier)
+            path = out / (identifier.removeprefix('regional:') + '.sql')
+            path.write_text(dataset_sql(dataset, measures, records, sites, today), encoding='utf-8')
+            if not plan:
+                d1.execute('--file', path, f'commons load {identifier}')
+            receipt[identifier] = {'status': 'staged' if plan else 'loaded', 'measures': len(measures),
+                                   'observations': len(records), 'places': len(sites)}
+        except Exception as error:  # Each dataset loads on its own; one failure keeps the others.
+            receipt[identifier] = {'status': 'failed', 'error': f'{type(error).__name__}: {error}'[:300]}
+    (out / 'commons-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
+    return receipt
+
+
+def nightly(state, run_dir, today, receipt):
+    """The daily job's opt-in step: `commons-config.json` with {"enabled": true} in its state."""
+    config = state / 'commons-config.json'
+    if not config.is_file() or json.loads(config.read_text()).get('enabled') is not True:
+        return
+    from daily_d1 import D1
+    try:
+        result = refresh(D1(ROOT, DATA_BINDING, DATA_DATABASE), run_dir / 'commons', today)
+        failed = sorted(k for k, v in result.items() if v['status'] == 'failed')
+        receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed}
+        if failed:
+            receipt.setdefault('attempt_errors', []).append('Regional data commons: ' + ', '.join(failed))
+    except Exception as error:
+        receipt['regional_commons'] = {'status': 'failed', 'error': type(error).__name__}
+        receipt.setdefault('attempt_errors', []).append('Regional data commons failed')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('out', type=Path, help='Directory for staged SQL and the receipt')
+    parser.add_argument('ids', nargs='*', help='Regional ids (default: every included dataset)')
+    parser.add_argument('--load', action='store_true', help='Load into the valley-desk-data D1 database (default: stage only)')
+    parser.add_argument('--force', action='store_true', help='Reload datasets even when current')
+    parser.add_argument('--allow-pending', action='store_true', help='Also stage datasets not yet cleared to load (local review only)')
+    args = parser.parse_args()
+    today = date.today().isoformat()
+    if args.load:
+        from daily_d1 import D1
+        d1 = D1(ROOT, DATA_BINDING, DATA_DATABASE)
+        print(json.dumps(refresh(d1, args.out, today, args.ids, force=args.force), indent=2))
+        return
+    # Staging needs no database; previous counts and dates are unknown, so everything is due.
+    global mappings
+    if args.allow_pending:
+        include_all = mappings
+        mappings = lambda: include_all(True)  # noqa: E731
+    print(json.dumps(refresh(None, args.out, today, args.ids, plan=True, force=True), indent=2))
+
+
+if __name__ == '__main__':
+    main()

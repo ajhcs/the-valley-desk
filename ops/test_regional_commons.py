@@ -1,0 +1,165 @@
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+import regional_commons as c
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def database():
+    db = sqlite3.connect(':memory:')
+    db.executescript((ROOT / 'migrations-data/0001_valley_data_commons.sql').read_text())
+    return db
+
+
+DATASET = {'id': 'regional:x', 'title': 'X', 'publisher': 'P', 'source_url': 'https://example.org', 'license': None,
+           'citation': 'Cite X', 'notice': 'Source: P.', 'kind': 'observations', 'source_updated': '2026-11-01', 'revision': 'r1'}
+
+
+class Geography(unittest.TestCase):
+    def test_counties_tracts_places_and_census_geoids(self):
+        self.assertEqual(c.geography({'type': 'county', 'code': 'f'}, {'f': '42101'})[0], 'county:42101')
+        self.assertEqual(c.geography({'type': 'county', 'county': {'field': 'n', 'state': 'PA'}}, {'n': 'Bucks County'})[0:4],
+                         ('county:42017', 'county', '42017', 'Bucks'))
+        self.assertEqual(c.geography({'type': 'county', 'county': {'field': 'n', 'state': 'NJ'}}, {'n': 'CAMDEN'})[0], 'county:34007')
+        # A county outside the nine is not in the region.
+        self.assertIsNone(c.geography({'type': 'county', 'code': 'f'}, {'f': '42003'}))
+        tract = c.geography({'type': 'tract', 'code': 'g', 'county': 'from_code'}, {'g': '42101000100'})
+        self.assertEqual(tract, ('tract:42101000100', 'tract', '42101000100', 'Census tract 1', '42101'))
+        self.assertEqual(c.geography({'type': 'tract', 'code': 'g', 'county': 'from_code'}, {'g': '34007601102'})[3], 'Census tract 6011.02')
+        place = {'type': 'place', 'code': 'id', 'name': 'n', 'state_field': 's', 'places': {'chester|PA': '42045'}}
+        self.assertEqual(c.geography(place, {'id': '4213208', 'n': 'Chester', 's': 'PA'})[4], '42045')
+        self.assertIsNone(c.geography(place, {'id': '1', 'n': 'Chester', 's': 'NJ'}))
+        self.assertEqual(c.geography({'geoid_field': 'G'}, {'G': '1400000US34007601102'})[0:2], ('tract:34007601102', 'tract'))
+        self.assertEqual(c.geography({'geoid_field': 'G'}, {'G': '0500000US42029'})[3], 'Chester')
+        self.assertIsNone(c.geography({'geoid_field': 'G'}, {'G': '0400000US42'}))
+        district = c.geography({'type': 'planning-district', 'name': 'n', 'county': '42101'}, {'n': 'Lower North'})
+        self.assertEqual(district[:4], ('planning-district:42101-lower-north', 'planning-district', '42101-lower-north', 'Lower North'))
+        mixed = {'type_field': 't', 'type_map': {'ZCTA': 'zcta', 'County': 'county'}, 'code_by_type': {'zcta': 'n'}, 'name': 'n', 'county': '42101'}
+        self.assertEqual(c.geography(mixed, {'t': 'ZCTA', 'n': '19104'})[0], 'zcta:19104')
+        self.assertEqual(c.geography(mixed, {'t': 'County', 'n': 'Philadelphia'})[0], 'county:42101')
+        self.assertIsNone(c.geography(mixed, {'t': 'State', 'n': 'PA'}))
+
+
+class Mapping(unittest.TestCase):
+    def test_long_rows_with_strata_intervals_and_duplicates(self):
+        mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'field': 'y'}, 'value': 'v', 'low': 'lo', 'high': 'hi',
+                   'measure': {'field': 'm', 'key_extra': ['t'], 'label_field': 'label', 'label_extra': ['t'], 'unit': '%', 'topic': 'Health'},
+                   'strata': {'sex': 'sex'}}
+        rows = [{'f': '42101', 'y': '2023', 'm': 'OBESITY', 't': 'AgeAdj', 'label': 'Obesity', 'v': '31.5', 'lo': '30', 'hi': '33', 'sex': 'Female'},
+                {'f': '42101', 'y': '2023', 'm': 'OBESITY', 't': 'AgeAdj', 'label': 'Obesity', 'v': '99', 'lo': '', 'hi': '', 'sex': 'Female'},
+                {'f': '42003', 'y': '2023', 'm': 'OBESITY', 't': 'AgeAdj', 'label': 'Obesity', 'v': '20'},
+                {'f': '34007', 'y': '2023', 'm': 'OBESITY', 't': 'AgeAdj', 'label': 'Obesity', 'v': 'NaN'}]
+        measures, records = c.observations(mapping, rows, 'regional:x')
+        self.assertEqual([(m['id'], m['label'], m['n']) for m in measures], [('x/obesity-ageadj', 'Obesity (AgeAdj)', 1)])
+        self.assertEqual(len(records), 1)
+        self.assertEqual((records[0]['value'], records[0]['low'], records[0]['high'], records[0]['sex']), (31.5, 30.0, 33.0, 'Female'))
+
+    def test_wide_patterns_periods_ranges_moe_and_suppression(self):
+        forecast = {'geography': {'type': 'county', 'code': 'c', 'code_width': 5},
+                    'measure': {'patterns': [{'pattern': 'pop(\\d{4})', 'key': 'population', 'label_text': 'Population', 'period': '{1}'}]}}
+        measures, records = c.observations(forecast, [{'c': '34005', 'pop2020': '461860', 'pop2050': '500000', 'other': '1'}], 'regional:f')
+        self.assertEqual(len(measures), 1)
+        self.assertEqual(sorted((r['period'], r['value']) for r in records), [('2020', 461860.0), ('2050', 500000.0)])
+        acs = {'geography': {'geoid_field': 'GEO_ID'}, 'period': {'value': '2020-2024'},
+               'measure': {'patterns': [{'pattern': 'B17001_E(\\d{3})', 'key': 'B17001_{1}', 'label': 'B17001_{1}E', 'moe': 'B17001_M{1}'}]}}
+        _, records = c.observations(acs, [{'GEO_ID': '0500000US42101', 'B17001_E002': '350000', 'B17001_M002': '5000',
+                                           'B17001_E003': '-666666666', 'B17001_M003': '-555555555'}], 'regional:acs',
+                                    [{'name': 'B17001_002E', 'label': 'Below poverty level'}])
+        self.assertEqual([(r['measure_id'], r['value'], r['low'], r['high']) for r in records], [('acs/b17001-002', 350000.0, 345000.0, 355000.0)])
+        ranges = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'field': 'y'},
+                  'measure': {'columns': [{'field': 'rate', 'range': True}, {'field': 'deaths', 'suppress_values': [0]}]}}
+        _, records = c.observations(ranges, [{'f': '42017', 'y': '2016', 'rate': '6-7.9', 'deaths': '0'},
+                                             {'f': '42029', 'y': '2016', 'rate': '30+', 'deaths': '12'}], 'regional:r')
+        found = {(r['geo'][2], r['measure_id']): r for r in records}
+        self.assertEqual((found['42017', 'r/rate']['value'], found['42017', 'r/rate']['low'], found['42017', 'r/rate']['high']), (None, 6.0, 7.9))
+        self.assertEqual((found['42029', 'r/rate']['low'], found['42029', 'r/rate']['high']), (30.0, None))
+        self.assertEqual((found['42017', 'r/deaths']['suppressed'], found['42017', 'r/deaths']['value']), (1, None))
+        self.assertEqual(found['42029', 'r/deaths']['value'], 12.0)
+
+    def test_places_keep_only_reviewed_attributes_and_regional_points(self):
+        mapping = {'key': 'id', 'name': 'n', 'zip': 'z', 'county': {'field': 'c', 'state': 'NJ'}, 'lat': 'lat', 'lon': 'lon',
+                   'category_value': 'Pharmacy', 'attributes': [{'field': 'phone', 'label': 'Telephone'}]}
+        sites = c.places(mapping, [
+            {'id': '1', 'n': 'A', 'z': '8022', 'c': 'Burlington', 'lat': '40.0', 'lon': '-74.7', 'phone': '555', 'owner': 'A Person'},
+            {'id': '2', 'n': 'B', 'z': '07001', 'c': 'Middlesex', 'lat': '40.5', 'lon': '-74.3'},
+            {'id': '3', 'n': 'C', 'z': '08101', 'c': 'Camden', 'lat': '0', 'lon': '0'},
+        ], 'regional:p')
+        self.assertEqual([(s['id'], s['zip'], s['county'], s['category']) for s in sites], [('1', '08022', '34005', 'Pharmacy'), ('3', '08101', '34007', 'Pharmacy')])
+        self.assertEqual(sites[0]['attributes'], {'Telephone': '555'})
+        self.assertEqual((sites[1]['lat'], sites[1]['lon']), (None, None))
+
+
+class Loading(unittest.TestCase):
+    def test_dataset_sql_replaces_one_dataset_atomically(self):
+        db = database()
+        mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'value': '2023'}, 'measure': {'columns': [{'field': 'v', 'label': "Ratio's value"}]}}
+        measures, records = c.observations(mapping, [{'f': '42101', 'v': '1.5'}, {'f': '34007', 'v': '2'}], 'regional:x')
+        db.executescript(c.dataset_sql(DATASET, measures, records, [], '2026-12-01'))
+        db.executescript(c.dataset_sql({**DATASET, 'revision': 'r2'}, measures, records[:1], [], '2026-12-02'))
+        self.assertEqual(db.execute('SELECT count(*) FROM observations').fetchone()[0], 1)
+        self.assertEqual(db.execute('SELECT label,geo_types,period_start FROM measures').fetchone(), ("Ratio's value", '["county"]', '2023'))
+        self.assertEqual(db.execute('SELECT row_count,revision,notice,loaded FROM datasets').fetchone(), (1, 'r2', 'Source: P.', '2026-12-02'))
+        self.assertEqual(db.execute('SELECT version FROM commons_meta').fetchone()[0], 'r2')
+        site = {'dataset_id': 'regional:p', 'id': 's1', 'name': 'Site', 'category': '', 'address': '', 'city': '', 'zip': '', 'county': '42101',
+                'lat': None, 'lon': None, 'date': '', 'attributes': {'Website': 'https://example.org'}}
+        db.executescript(c.dataset_sql({**DATASET, 'id': 'regional:p', 'kind': 'places'}, [], [], [site], '2026-12-02'))
+        self.assertEqual(db.execute('SELECT attributes FROM places').fetchone()[0], '{"Website":"https://example.org"}')
+
+    def test_gate_stops_large_drops_and_empty_loads(self):
+        c.gate(100, 80, 'regional:x')
+        c.gate(None, 5, 'regional:x')
+        with self.assertRaises(c.CommonsError):
+            c.gate(100, 70, 'regional:x')
+        with self.assertRaises(c.CommonsError):
+            c.gate(None, 0, 'regional:x')
+
+    def test_reviewed_mappings_need_license_basis_and_notice(self):
+        base = {'id': 'regional:x', 'kind': 'places', 'county': '42101', 'include': True, 'license_basis': 'x' * 30, 'notice': 'Source: P.'}
+        c.validate_mapping(base, 'regional:x')
+        for broken in ({**base, 'license_basis': 'PENDING: review'}, {**base, 'notice': None}, {**base, 'include': 'yes'}, {**base, 'kind': 'rows'}):
+            with self.assertRaises(c.CommonsError):
+                c.validate_mapping({k: v for k, v in broken.items() if v is not None}, 'regional:x')
+        included = c.mappings()
+        seed = {r['id'] for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
+        self.assertTrue(included and set(included) <= seed)
+        self.assertTrue(all(m['include'] and m['notice'] for m in included.values()))
+        # Datasets whose terms are unresolved stay out until the owner decides.
+        self.assertNotIn('regional:philadelphia-vital-mortality', included)
+        self.assertNotIn('regional:nj-contaminated-sites', included)
+
+    def test_refresh_stages_due_datasets_and_skips_current_ones(self):
+        rows = [{'county_fips_code': '42101', 'covid_death': '10', 'total_death': '100', 'start_week': '2020-01-01T00:00:00.000', 'end_week': '2023-06-24T00:00:00.000'}]
+
+        def fetch(url, *, raw=False, limit=None, head=False):
+            if '/api/views/' in url:
+                return {'createdAt': 1587427200, 'rowsUpdatedAt': 1687910400, 'columns': [{'fieldName': 'covid_death', 'dataTypeName': 'number'}]}
+            if 'count%28' in url:
+                return [{'n': '1'}]
+            return rows
+
+        class D1:
+            def __init__(self, live):
+                self.live, self.files = live, []
+            def rows(self, sql, label):
+                return self.live
+            def execute(self, flag, value, label):
+                self.files.append(Path(value).name)
+        with tempfile.TemporaryDirectory() as out:
+            d1 = D1([])
+            receipt = c.refresh(d1, Path(out), '2026-12-01', ['regional:cdc-kn79-hsxy'], fetch=fetch)
+            self.assertEqual(receipt['regional:cdc-kn79-hsxy'], {'status': 'loaded', 'measures': 2, 'observations': 2, 'places': 0})
+            self.assertEqual(d1.files, ['cdc-kn79-hsxy.sql'])
+            current = D1([{'id': 'regional:cdc-kn79-hsxy', 'row_count': 2, 'loaded': '2026-11-30', 'source_updated': '2023-06-28'}])
+            self.assertEqual(c.refresh(current, Path(out), '2026-12-01', ['regional:cdc-kn79-hsxy'], fetch=fetch)['regional:cdc-kn79-hsxy'], {'status': 'current'})
+            self.assertEqual(current.files, [])
+            shrunk = D1([{'id': 'regional:cdc-kn79-hsxy', 'row_count': 50, 'loaded': '2026-11-01', 'source_updated': '2023-06-28'}])
+            self.assertEqual(c.refresh(shrunk, Path(out), '2026-12-01', ['regional:cdc-kn79-hsxy'], fetch=fetch)['regional:cdc-kn79-hsxy']['status'], 'failed')
+            self.assertEqual(shrunk.files, [])
+
+
+if __name__ == '__main__':
+    unittest.main()
