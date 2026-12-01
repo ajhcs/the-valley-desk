@@ -150,6 +150,51 @@ test("the Worker's list of loaded datasets matches the reviewed mappings", () =>
   assert.deepEqual(commonsDatasets, included);
 });
 
+test("hospital filings are filterable by EIN and link to the loaded IRS provenance", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const dataset = "regional:irs-990-hospital-filings";
+  const measure = "irs-990-hospital-filings/financial-assistance";
+  const chop = "202511269349301781";
+  const cooper = "202503219349324655";
+  db.exec(`
+    INSERT INTO datasets VALUES('${dataset}','IRS Form 990 and Schedule H','IRS','https://www.irs.gov/',NULL,'Cite IRS','County is the reviewed mailing county.','observations','2026-12-01',NULL,2,'r1');
+    INSERT INTO measures VALUES('${measure}','${dataset}','Schedule H financial assistance','USD','Hospital community benefits','financial-assistance','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',2);
+    INSERT INTO geographies VALUES
+      ('filing-organization:231352166','filing-organization','231352166','CHOP','42101'),
+      ('filing-organization:210634462','filing-organization','210634462','The Cooper Health System','34007');
+    INSERT INTO observations VALUES
+      ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','${chop}',7485010,NULL,NULL,0,'42101'),
+      ('${measure}','filing-organization:210634462','2024-01-01/2024-12-31','','','','${cooper}',41484501,NULL,NULL,0,'34007');
+  `);
+  const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
+  const params = new URLSearchParams({
+    filters: JSON.stringify({ op: "and", content: [
+      { op: "=", content: { field: "measure_id", value: measure } },
+      { op: "=", content: { field: "geo_id", value: "filing-organization:231352166" } },
+    ] }),
+    fields: "geo_code,period,other,value",
+  });
+  const { observations, total } = await (await get("/api/data/v1/observations?" + params)).json();
+  assert.equal(total, 1);
+  assert.deepEqual(observations, [{ geo_code: "231352166", period: "2023-07-01/2024-06-30", other: chop, value: 7485010, dataset_id: dataset }]);
+  assert.match(await (await get("/api/data/v1/observations?format=csv&" + params)).text(), new RegExp(chop + ",7485010"));
+  const page = await (await get("/discover/data?" + new URLSearchParams({ measure, geo_id: "filing-organization:231352166" }))).text();
+  assert.match(page, /Filing organization <select name="geo_id">/);
+  assert.match(page, /Mailing county/);
+  assert.match(page, new RegExp(`/api/data/v1/irs-990/filings\\?object_id=${chop}`));
+  assert.doesNotMatch(page, new RegExp(`/api/data/v1/irs-990/filings\\?object_id=${cooper}`));
+  const { filings } = await (await get("/api/data/v1/irs-990/filings?object_id=" + cooper)).json();
+  assert.equal(filings.length, 1);
+  assert.equal(filings[0].ein, "210634462");
+  assert.match(filings[0].archive, /2025_TEOS_XML_11A\.zip$/);
+  assert.match(filings[0].member, new RegExp(cooper + "_public\\.xml$"));
+  assert.match(filings[0].sha256, /^[0-9a-f]{64}$/);
+  assert.equal(filings[0].values, undefined);
+  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?object_id=200000000000000000")).json(), { filings: [] });
+  assert.equal((await get("/api/data/v1/irs-990/filings?object_id=invalid")).status, 400);
+});
+
 test("wide queries stop counting at 10,000, skip facets, and count without joins when they can", async () => {
   const { db, env } = commons();
   const insert = db.prepare("INSERT INTO observations VALUES('cdc-swc5-untb/obesity-ageadjprv',?,'2023','','','','',?,NULL,NULL,0,?)");

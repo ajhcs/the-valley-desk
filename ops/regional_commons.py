@@ -28,6 +28,7 @@ from urllib.request import Request, build_opener
 
 import regional_data_freshness as freshness
 import regional_data_profiles as profiles
+import irs_990
 from daily_d1 import quote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +39,7 @@ COUNTIES = {
     '34007': ('Camden', 'NJ'), '34015': ('Gloucester', 'NJ'), '34021': ('Mercer', 'NJ'),
 }
 BY_NAME = {(name.casefold(), state): fips for fips, (name, state) in COUNTIES.items()}
-GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city', 'facility'}
+GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city', 'facility', 'filing-organization'}
 KINDS = {'observations', 'places'}
 DROP_LIMIT = 0.25
 STREAM_LIMIT = 400_000_000
@@ -167,6 +168,8 @@ def csv_rows(config, fetch):
 
 def fetch_rows(config, mapping, fetch):
     """The source's in-region rows, and any labels the source itself gives its columns."""
+    if mapping.get('irs_filing_snapshot'):
+        return irs_990.rows_from_snapshot(irs_990.SOURCE_DIR / 'filings.json', COUNTIES), {}
     platform = config['platform']
     if platform == 'csv':
         return csv_rows(config, fetch)

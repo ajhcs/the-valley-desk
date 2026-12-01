@@ -1,0 +1,138 @@
+{
+  "id": "regional:irs-990-hospital-filings",
+  "include": true,
+  "irs_filing_snapshot": true,
+  "license_basis": "The IRS makes the selected exempt-organization filings publicly available at https://www.irs.gov/charities-non-profits/form-990-series-downloads. Only factual aggregate values and source identifiers are reproduced.",
+  "notice": "Source: Internal Revenue Service, Tax Exempt Organization Search. Values are reported by the filing organization. County is the reviewed mailing county. Schedule H values are Part I net expenses. Schedule H lines, subtotals and related filings can overlap. An omitted amount is shown as blank. IRS Object ID is in the other field.",
+  "kind": "observations",
+  "geography": {
+    "type": "filing-organization",
+    "code": "ein",
+    "name": "name",
+    "county": {
+      "field": "county_fips",
+      "fips": true
+    }
+  },
+  "period": {
+    "start": "period_start",
+    "end": "period_end"
+  },
+  "strata": {
+    "other": [
+      "object_id"
+    ]
+  },
+  "allow_large_negative_values": true,
+  "keep_missing": true,
+  "measure": {
+    "columns": [
+      {
+        "field": "total-revenue",
+        "label": "Form 990 total revenue",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "total-expenses",
+        "label": "Form 990 total expenses",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "total-assets",
+        "label": "Form 990 total assets at year end",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "total-liabilities",
+        "label": "Form 990 total liabilities at year end",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "financial-assistance",
+        "label": "Schedule H net expense: Financial assistance at cost",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "unreimbursed-medicaid",
+        "label": "Schedule H net expense: Unreimbursed Medicaid",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "financial-assistance-and-means-tested-programs",
+        "label": "Schedule H net expense: Total financial assistance and means-tested programs",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "community-health-improvement",
+        "label": "Schedule H net expense: Community health improvement services and community benefit operations",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "health-professions-education",
+        "label": "Schedule H net expense: Health professions education",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "subsidized-health-services",
+        "label": "Schedule H net expense: Subsidized health services",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "research",
+        "label": "Schedule H net expense: Research",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "cash-and-in-kind-contributions",
+        "label": "Schedule H net expense: Cash and in-kind contributions for community benefit",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "other-benefits",
+        "label": "Schedule H net expense: Total other community benefits",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "total-community-benefits",
+        "label": "Schedule H net expense: Total community benefits",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      }
+    ]
+  },
+  "required_fields": [
+    "ein",
+    "name",
+    "county_fips",
+    "period_start",
+    "period_end",
+    "object_id",
+    "total-revenue",
+    "total-expenses",
+    "total-assets",
+    "total-liabilities",
+    "financial-assistance",
+    "unreimbursed-medicaid",
+    "financial-assistance-and-means-tested-programs",
+    "community-health-improvement",
+    "health-professions-education",
+    "subsidized-health-services",
+    "research",
+    "cash-and-in-kind-contributions",
+    "other-benefits",
+    "total-community-benefits"
+  ]
+}

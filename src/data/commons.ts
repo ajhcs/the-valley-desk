@@ -3,9 +3,12 @@ import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directo
 import { directoryCatalog } from "../ingest/public-directory-data";
 import { externalLink, html } from "../ingest/public-directory-ui";
 import { regionalDataPath } from "../ingest/regional-data-contract";
+import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 
 export const commonsApi = "/api/data/v1";
 export const commonsPath = "/discover/data";
+const irsDatasetId = "regional:irs-990-hospital-filings";
+const irsFilingsRoute = "/irs-990/filings";
 
 type Statement = { bind(...args: unknown[]): { all<T>(): Promise<{ results: T[] }> }; all<T>(): Promise<{ results: T[] }> };
 export type CommonsDb = { prepare(sql: string): Statement };
@@ -119,6 +122,7 @@ function index(origin: string) {
       geographies: origin + commonsApi + "/geographies?type=county",
       observations: origin + commonsApi + "/observations",
       places: origin + commonsApi + "/places",
+      irs_filings: origin + commonsApi + irsFilingsRoute,
     },
     filters: "GDC-style JSON: {\"op\":\"and\",\"content\":[{\"op\":\"=\",\"content\":{\"field\":\"measure_id\",\"value\":\"...\"}}]}. GET with ?filters=<JSON> or POST a JSON body with filters, fields, sort (field:asc|desc), from, size (at most 1000), facets and format.",
   };
@@ -143,6 +147,16 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case "/": return json(index(origin));
       case "/_mapping": return json(mapping());
       case "/datasets": return json({ datasets: (await datasets(db)).map((d) => ({ ...d, page: origin + regionalDataPath(d.id) })) });
+      case irsFilingsRoute: {
+        const objectId = url.searchParams.get("object_id");
+        if (objectId !== null && !/^\d{18}$/.test(objectId)) throw new QueryError("Invalid IRS Object ID.");
+        const rows = await all<{ object_id: string }>(db,
+          "SELECT DISTINCT o.other AS object_id FROM observations o JOIN measures m ON m.id=o.measure_id WHERE m.dataset_id=? AND (? IS NULL OR o.other=?)",
+          irsDatasetId, objectId, objectId);
+        const loaded = new Set(rows.map((r) => r.object_id));
+        const filings = irsFilings.filter((filing) => loaded.has(filing.object_id)).map(({ values: _values, ...source }) => source);
+        return json({ filings });
+      }
       case "/measures": {
         const p = url.searchParams;
         const number = (name: string) => p.get(name) ? Number(p.get(name)) : undefined;
@@ -180,7 +194,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
 
 // Explorer -----------------------------------------------------------------------------------
 
-const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility" };
+const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
 const fmt = (v: unknown) => typeof v === "number" ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(Math.round(v * 1000) / 1000)) : v === null || v === undefined ? "" : String(v);
 
 function sourceNote(sources: { id: string; title: string; notice: string; citation: string; source_url: string; source_updated?: string | null; loaded?: string }[]) {
@@ -218,7 +232,7 @@ function filterTree(params: URLSearchParams, measure: string) {
   const content: unknown[] = [{ op: "=", content: { field: "measure_id", value: measure } }];
   const counties = params.getAll("county").filter((c) => Object.values(countyNames).includes(c));
   if (counties.length) content.push({ op: "in", content: { field: "county", value: counties } });
-  for (const field of ["geo_type", "period", "sex", "race", "age", "other"]) {
+  for (const field of ["geo_id", "geo_type", "period", "sex", "race", "age", "other"]) {
     const value = params.get(field);
     if (value) content.push({ op: "=", content: { field, value } });
   }
@@ -240,7 +254,13 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       "SELECT m.*,d.title AS dataset_title,d.notice,d.citation,d.source_url FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id=?", measureId);
     if (!measure) return { status: 404, title: "Measure not found", content: `<p>That measure is not in the data commons. <a href="${commonsPath}">Search the measures</a>.</p>` };
     const geoTypes = JSON.parse(measure.geo_types) as string[];
-    const [periods, sexes, races, ages, others] = await Promise.all(["period", "sex", "race", "age", "other"].map((f) => distinct(db, f, measure.id)));
+    const isIrs = measure.dataset_id === irsDatasetId;
+    const [[periods, sexes, races, ages, others], filers] = await Promise.all([
+      Promise.all(["period", "sex", "race", "age", "other"].map((f) => distinct(db, f, measure.id))),
+      isIrs ? all<{ id: string; code: string; name: string }>(db,
+        "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure.id) : [],
+    ]);
+    const filingNames = new Map(filers.map((filer) => [filer.id, `${filer.name} (EIN ${filer.code})`]));
     const filters = filterTree(params, measure.id);
     const page = Math.max(1, Math.min(500, Number(params.get("page")) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
@@ -252,8 +272,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     const strata = (r: Record<string, unknown>) => [r.sex, r.race, r.age, r.other].filter(Boolean).map((v) => html(String(v))).join(" · ");
     const showStrata = rows.some((r) => r.sex || r.race || r.age || r.other);
     const table = rows.length ? `<div class="table-scroll"><table class="data-table">
-      <thead><tr><th scope="col">Place</th><th scope="col">County</th><th scope="col">Period</th>${showStrata ? '<th scope="col">Group</th>' : ""}<th scope="col" class="num">Value</th><th scope="col" class="num">Interval</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county))}</td><td>${html(String(r.period || ""))}</td>${showStrata ? `<td>${strata(r)}</td>` : ""}<td class="num">${r.suppressed ? "Suppressed" : html(fmt(r.value))}</td><td class="num">${typeof r.low === "number" ? html(fmt(r.low)) + "–" + (typeof r.high === "number" ? html(fmt(r.high)) : "") : ""}</td></tr>`).join("")}</tbody>
+      <thead><tr><th scope="col">${isIrs ? "Filing organization" : "Place"}</th><th scope="col">${isIrs ? "Mailing county" : "County"}</th><th scope="col">Period</th>${showStrata ? `<th scope="col">${isIrs ? "IRS Object ID" : "Group"}</th>` : ""}<th scope="col" class="num">Value</th><th scope="col" class="num">Interval</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county))}</td><td>${html(String(r.period || ""))}</td>${showStrata ? `<td>${isIrs ? `<a href="${commonsApi + irsFilingsRoute}?object_id=${encodeURIComponent(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${r.suppressed ? "Suppressed" : html(fmt(r.value))}</td><td class="num">${typeof r.low === "number" ? html(fmt(r.low)) + "–" + (typeof r.high === "number" ? html(fmt(r.high)) : "") : ""}</td></tr>`).join("")}</tbody>
     </table></div>` : "<p>No values match these filters.</p>";
     const pages = Math.ceil(result.total / 100);
     const pager = pages > 1 ? `<p class="data-pager">${page > 1 ? `<a href="?${new URLSearchParams([...params.entries()].filter(([k]) => k !== "page").concat([["page", String(page - 1)]]))}">Previous</a> · ` : ""}Page ${page} of ${pages}${page < pages ? ` · <a href="?${new URLSearchParams([...params.entries()].filter(([k]) => k !== "page").concat([["page", String(page + 1)]]))}">Next</a>` : ""}</p>` : "";
@@ -264,9 +284,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       <p class="lede">${html([measure.unit, measure.topic].filter(Boolean).join(" · "))}${measure.period_start ? ` · ${html(measure.period_start === measure.period_end ? measure.period_start : `${measure.period_start} to ${measure.period_end}`)}` : ""} · ${measure.n.toLocaleString("en-US")} values</p>
       <form class="data-filters" method="get" action="${commonsPath}">
         <input type="hidden" name="measure" value="${html(measure.id)}">
-        <fieldset><legend>Counties</legend>${Object.values(countyNames).map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
+        <fieldset><legend>${isIrs ? "Mailing counties" : "Counties"}</legend>${Object.values(countyNames).map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
         ${select("geo_type", "Geography", geoTypes, (v) => geoLabels[v] ?? v)}
-        ${select("period", "Period", periods)}${select("sex", "Sex", sexes)}${select("race", "Race or ethnicity", races)}${select("age", "Age", ages)}${select("other", "Other group", others)}
+        ${select("geo_id", "Filing organization", [...filingNames.keys()], (id) => filingNames.get(id) ?? id)}
+        ${select("period", "Period", periods)}${select("sex", "Sex", sexes)}${select("race", "Race or ethnicity", races)}${select("age", "Age", ages)}${select("other", isIrs ? "IRS Object ID" : "Other group", others)}
         <label>Order <select name="sort"><option value="">By place</option><option value="value"${params.get("sort") === "value" ? " selected" : ""}>Highest value first</option></select></label>
         <button class="button primary" type="submit">Show values</button>
       </form>

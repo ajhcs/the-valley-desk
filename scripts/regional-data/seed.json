@@ -1509,11 +1509,17 @@
     "portal": "Tax Exempt Organization Search",
     "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
     "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
       "Philadelphia",
-      "Camden"
+      "Burlington",
+      "Camden",
+      "Mercer"
     ],
     "granularity": "Filing organization EIN and tax period",
-    "time_span": "Verified examples with tax periods ending in 2024",
+    "time_span": "Selected tax periods ending in 2024",
     "license": null,
     "formats": [
       "CSV index",
@@ -1525,6 +1531,7 @@
       "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
       "caveats": [
         "The index year and the filer’s tax period are separate fields.",
+        "The county identifies the address on the return. An organization may operate facilities in several counties.",
         "Schedule H Part I reports activities of the filing organization, which can operate several facilities."
       ],
       "citation": "Internal Revenue Service. Tax Exempt Organization Search, Form 990 series downloads and 2025 index."

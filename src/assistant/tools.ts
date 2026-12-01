@@ -359,7 +359,7 @@ export const hasTool = (name: unknown) => tools.some((tool) => tool.name === nam
 
 // The Valley Data Commons: values inside the regional datasets, through the same query layer as
 // /api/data/v1. Listed only where the data database is bound.
-const geoTypes = ["county", "tract", "block-group", "zcta", "place", "planning-district", "city", "facility"] as const;
+const geoTypes = ["county", "tract", "block-group", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
 function countyList(value: unknown) {
   if (value === undefined) return undefined;
   const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, "")).filter(Boolean);
@@ -413,12 +413,13 @@ const dataTools: Tool[] = [
     name: "query_data",
     title: "Query values from the regional data commons",
     description:
-      "Return values for one measure from The Valley Desk's regional data commons, filtered by county, geography level, period and strata (sex, race or ethnicity, age, other). Get measure_id from find_measures. Each value has its geography, county, period, confidence limits or range where published, and a suppression flag. Cite the returned sources and show their notices.",
+      "Return values for one measure from The Valley Desk's regional data commons, filtered by county, geography ID, geography level, period and strata (sex, race or ethnicity, age, other). Get measure_id from find_measures. Each value has its geography, county, period, confidence limits or range where published, and a suppression flag. Cite the returned sources and show their notices.",
     inputSchema: {
       type: "object",
       properties: {
         measure_id: text("Measure id from find_measures, such as cdc-swc5-untb/diabetes-ageadjprv."),
         counties: text("Comma-separated county names, for example \"Bucks, Camden\". Default: all nine."),
+        geo_id: text("Exact geography ID, for example filing-organization:231352166 for CHOP."),
         geo_type: { type: "string", description: "Only this geography level.", enum: geoTypes },
         period: text("Exact period, such as 2023 or 2020-2024."),
         sex: text("Exact sex stratum."), race: text("Exact race or ethnicity stratum."), age: text("Exact age stratum."), other: text("Exact other stratum."),
@@ -434,12 +435,14 @@ const dataTools: Tool[] = [
       const content: unknown[] = [{ op: "=", content: { field: "measure_id", value: args.measure_id } }];
       const counties = countyList(args.counties);
       if (counties?.length) content.push({ op: "in", content: { field: "county", value: counties } });
-      for (const field of ["geo_type", "period", "sex", "race", "age", "other"]) if (args[field] !== undefined) content.push({ op: "=", content: { field, value: args[field] } });
+      const exactFields = ["geo_id", "geo_type", "period", "sex", "race", "age", "other"];
+      for (const field of exactFields) if (args[field] !== undefined) content.push({ op: "=", content: { field, value: args[field] } });
       const size = Number(args.size ?? 100);
       const filters = { op: "and", content };
       const result = await commonsQuery(data(context), "observations", { filters, size, from: (Number(args.page ?? 1) - 1) * size, sort: args.sort === "value" ? ["value:desc"] : ["geo_name:asc"], fields: ["measure", "unit", "geo_id", "geo_type", "geo_name", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"] });
       const params = new URLSearchParams({ measure: String(args.measure_id) });
       for (const c of counties ?? []) params.append("county", c);
+      for (const field of exactFields) if (args[field] !== undefined) params.set(field, String(args[field]));
       return { ...result, url: context.origin + commonsPath + "?" + params, api: context.origin + commonsApi + "/observations?filters=" + encodeURIComponent(JSON.stringify(filters)) };
     }),
     invoking: "Querying regional data",
