@@ -2,7 +2,7 @@
   "id": "regional:hrsa-health-center-sites",
   "include": true,
   "license_basis": "The HRSA Data Warehouse lists no usage limitations for Health Center Service Delivery Sites at https://data.hrsa.gov/data/data-sources. The map excludes domestic violence shelters and rows with unpublished addresses, consistent with https://data.hrsa.gov/data/download?titleFilter=Health+Center.",
-  "notice": "Source: Health Resources and Services Administration, Bureau of Primary Health Care. The Commons includes active, fixed service sites with a published street address and postal code. Hours are reported by the source.",
+  "notice": "Source: Health Resources and Services Administration, Bureau of Primary Health Care. This covers Health Center Program sites only, meaning HRSA-funded health centers and look-alikes, not every clinic. The Commons includes active service sites that HRSA lists as permanent or seasonal and whose setting is freestanding, co-located with a school or co-located with a hospital, with a published street address and postal code. Seasonal sites, which are school-based in HRSA's 1 December 2026 file, are included. Mobile units and every other setting are excluded, including sites co-located with a domestic violence shelter. HRSA classifies some sites inside homeless shelters or residential programs as freestanding, and those sites are included. HRSA's 1 December 2026 file listed no health center service delivery sites in Bucks County. Hours are reported by the source.",
   "kind": "places",
   "key": "BPHC Assigned Number",
   "name": "Site Name",

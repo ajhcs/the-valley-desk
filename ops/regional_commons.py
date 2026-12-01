@@ -460,6 +460,10 @@ def places(mapping, rows, dataset_id):
         zip_code = field('zip')
         if zip_code.isdigit() and len(zip_code) < 5:
             zip_code = zip_code.zfill(5)
+        elif re.fullmatch(r'\d{5}-\d{4}', zip_code):
+            zip_code = zip_code[:5]  # ZIP+4: the field holds the five-digit ZIP code.
+        elif zip_code.isdigit() and len(zip_code) in (8, 9):
+            zip_code = zip_code.zfill(9)[:5]  # ZIP+4 without its hyphen; a number loses a leading zero.
         attributes = {}
         for attribute in mapping.get('attributes', []):
             name, label = (attribute, attribute) if isinstance(attribute, str) else (attribute['field'], attribute['label'])

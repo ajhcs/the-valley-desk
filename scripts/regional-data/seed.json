@@ -1226,8 +1226,11 @@
       "step": "Download the CSV and filter the State and County Federal Information Processing Standard Code column to select counties.",
       "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
       "caveats": [
+        "The file lists Health Center Program sites only, meaning HRSA-funded health centers and look-alikes, not every clinic.",
+        "HRSA's 1 December 2026 file lists no health center service delivery sites in Bucks County.",
         "HRSA suppresses street addresses and ZIP codes for confidential domestic violence shelters.",
-        "The address for a mobile site describes where the unit is parked."
+        "The file also lists mobile units. The Data Commons copy leaves them out and keeps permanent and seasonal sites.",
+        "HRSA classifies some sites inside homeless shelters or residential programs as freestanding."
       ],
       "citation": "Health Resources and Services Administration, Bureau of Primary Health Care. Health Center Service Delivery and Look-Alike Sites."
     },

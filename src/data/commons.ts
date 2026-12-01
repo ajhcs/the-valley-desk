@@ -288,10 +288,11 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
         <fieldset><legend>Counties</legend>${Object.values(countyNames).map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
         <button class="button primary" type="submit">Show sites</button></form>
       <p>${result.total.toLocaleString("en-US")} sites. <a href="${html(apiQuery)}&format=csv">Download CSV</a> · <a href="${html(apiQuery)}">JSON</a></p>
+      ${rows.length ? "" : "<p>No sites match these filters.</p>"}
       <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Address</th><th scope="col">County</th><th scope="col">Date</th><th scope="col">Details</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.name))}</th><td>${html(String(r.category || ""))}</td><td>${html([r.address, r.city, r.zip].filter(Boolean).join(", "))}</td><td>${html(String(r.county))}</td><td>${html(String(r.date || ""))}</td><td>${Object.entries(r.attributes as Record<string, string>).map(([k, v]) => `${html(k)}: ${/^https?:\/\//.test(v) ? externalLink(v, v.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)) || html(v) : html(v)}`).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
       ${pages > 1 ? `<p class="data-pager">Page ${page} of ${pages}${page < pages ? ` · <a href="?${new URLSearchParams([...params.entries()].filter(([k]) => k !== "page").concat([["page", String(page + 1)]]))}">Next</a>` : ""}</p>` : ""}
-      ${sourceNote(result.sources)}`,
+      ${sourceNote(result.sources.length ? result.sources : [dataset])}`,
     };
   }
   const q = params.get("q") ?? "";
