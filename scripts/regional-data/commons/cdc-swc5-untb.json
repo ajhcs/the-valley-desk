@@ -2,7 +2,7 @@
   "id": "regional:cdc-swc5-untb",
   "include": true,
   "license_basis": "CDC data are public domain (dataset license 'Public Domain'); https://www.cdc.gov/other/agencymaterials.html permits reuse with attribution, a no-endorsement disclaimer, no change to substantive content, and a statement that the material is available free from CDC.",
-  "notice": "Source: Centers for Disease Control and Prevention. Values are reformatted, not changed. This use does not imply endorsement by CDC, ATSDR, HHS or the United States Government. The original data are available free at data.cdc.gov.",
+  "notice": "Source: Centers for Disease Control and Prevention. Values are reformatted, not changed. This use does not imply endorsement by CDC, ATSDR, HHS or the United States Government. The original data are available free at data.cdc.gov. For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable. Each value's period is its BRFSS survey year; this dataset_id is the CDC 2025 release.",
   "kind": "observations",
   "measure": {
     "field": "measureid",

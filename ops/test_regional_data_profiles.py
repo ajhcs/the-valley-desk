@@ -141,6 +141,20 @@ class Adapters(unittest.TestCase):
         profile = p.harvest('regional:doc', {'platform': 'document', 'url': 'https://www.pa.gov/content/dam/copapwp-pagov/en/health/profile.pdf', 'last_modified': True}, TODAY, doc)
         self.assertEqual((profile['publisher_updated'], profile['fields'], profile['sample']), ('2025-11-19', [], None))
 
+    def test_hrsa_csv_ignores_the_trailing_header_delimiter_and_reads_the_publisher_date(self):
+        config = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())['regional:hrsa-health-center-sites']
+
+        def fetch(url, *, raw=False, limit=None, head=False):
+            self.assertTrue(freshness.valid_url(url))
+            if head:
+                return {'last-modified': 'Tue, 01 Dec 2026 12:03:52 GMT'}
+            self.assertTrue(raw)
+            return f"{config['fips_field']},Site Name,\n34007,Example Clinic\n10003,Outside Region\n".encode()
+
+        profile = p.harvest('regional:hrsa-health-center-sites', config, TODAY, fetch)
+        self.assertEqual([f['name'] for f in profile['fields']], [config['fips_field'], 'Site Name'])
+        self.assertEqual((profile['publisher_updated'], profile['row_count'], profile['regional_row_count']), ('2026-12-01', 2, 1))
+
     def test_empty_sample_fails_and_bad_period_is_dropped(self):
         fetch = fake([
             ('MapServer/1?f=json', {'fields': []}),

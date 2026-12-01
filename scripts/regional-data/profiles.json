@@ -24,6 +24,16 @@
     "dataset": "2024/acs/acs5",
     "group": "B25070"
   },
+  "regional:cdc-ai6z-tcin": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "ai6z-tcin",
+    "region": "countyfips in ('42017','42029','42045','42091','42101','34005','34007','34015','34021')",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
   "regional:cdc-cwsq-ngmh": {
     "platform": "socrata",
     "domain": "data.cdc.gov",
@@ -39,6 +49,16 @@
     "domain": "data.cdc.gov",
     "view": "eav7-hnsx",
     "region": "(stateabbr='PA' AND locationname in ('Levittown','West Chester','Chester','Norristown','Philadelphia')) OR (stateabbr='NJ' AND locationname in ('Marlton','Camden','Glassboro','Trenton'))",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
+  "regional:cdc-fu4u-a9bh": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "fu4u-a9bh",
+    "region": "locationid in ('42017','42029','42045','42091','42101','34005','34007','34015','34021')",
     "period": {
       "field": "year",
       "type": "year"
@@ -108,11 +128,24 @@
       "package": "regional-health-indicators"
     }
   },
+  "regional:dvrpc-chstp-priority-score": {
+    "platform": "arcgis",
+    "layer": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0",
+    "region": null,
+    "item": false
+  },
   "regional:nj-acute-care-facilities": {
     "platform": "socrata",
     "domain": "data.nj.gov",
     "view": "mrzk-zrvp",
     "region": "county in ('BURLINGTON','CAMDEN','GLOUCESTER','MERCER')"
+  },
+  "regional:hrsa-health-center-sites": {
+    "platform": "csv",
+    "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+    "fips_field": "State and County Federal Information Processing Standard Code",
+    "fips": ["42017", "42029", "42045", "42091", "42101", "34005", "34007", "34015", "34021"],
+    "last_modified": true
   },
   "regional:nj-contaminated-sites": {
     "platform": "arcgis",

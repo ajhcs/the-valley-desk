@@ -441,6 +441,10 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
 def places(mapping, rows, dataset_id):
     result = {}
     for row in rows:
+        if any(text(row.get(field)) not in allowed for field, allowed in mapping.get('keep', {}).items()):
+            continue
+        if any(not text(row.get(field)) for field in mapping.get('nonempty', [])):
+            continue
         county = county_fips(mapping['county'], row)
         if not county:
             continue
@@ -456,6 +460,10 @@ def places(mapping, rows, dataset_id):
         zip_code = field('zip')
         if zip_code.isdigit() and len(zip_code) < 5:
             zip_code = zip_code.zfill(5)
+        elif re.fullmatch(r'\d{5}-\d{4}', zip_code):
+            zip_code = zip_code[:5]  # ZIP+4: the field holds the five-digit ZIP code.
+        elif zip_code.isdigit() and len(zip_code) in (8, 9):
+            zip_code = zip_code.zfill(9)[:5]  # ZIP+4 without its hyphen; a number loses a leading zero.
         attributes = {}
         for attribute in mapping.get('attributes', []):
             name, label = (attribute, attribute) if isinstance(attribute, str) else (attribute['field'], attribute['label'])

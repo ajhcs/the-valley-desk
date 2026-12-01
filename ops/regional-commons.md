@@ -14,9 +14,17 @@ Each regional dataset has a reviewed mapping in `scripts/regional-data/commons/<
 
 Owner names, contact people and other fields not listed in a mapping are never loaded.
 
-As of 2026-12-01, 33 datasets are included: CDC (PLACES county, tract and place; COVID-19 deaths; drug poisoning mortality), Census ACS (five tables, counties and tracts), Open Data Pennsylvania (overdose deaths; influenza and RSV), NJ Open Data (licensed facilities; Naloxone365 pharmacies), DVRPC (forecasts; regional health indicators), the PA DOH hospital list, and, by the owner's decision on 2026-12-01, the City of Philadelphia datasets, the PA DEP water datasets (non-commercial use) and County Health Rankings (non-profit use), each with its publisher's notice. NJDEP contaminated sites stay link-only because its agreement requires the full metadata and original coordinate system with any redistribution. The tree-canopy polygons and the two PDF reports have no values to load. `src/data/commons-datasets.ts` mirrors the `include` flags for the Worker; a test keeps them in step.
+As of 2026-12-01, 37 datasets are included: CDC (PLACES county, tract and place for the 2025 release, county and tract for the 2024 release; COVID-19 deaths; drug poisoning mortality), Census ACS (five tables, counties and tracts), Open Data Pennsylvania (overdose deaths; influenza and RSV), NJ Open Data (licensed facilities; Naloxone365 pharmacies), DVRPC (forecasts; regional health indicators; transit accessibility priority scores), HRSA (health center sites), the PA DOH hospital list, and, by the owner's decision on 2026-12-01, the City of Philadelphia datasets, the PA DEP water datasets (non-commercial use) and County Health Rankings (non-profit use), each with its publisher's notice. NJDEP contaminated sites stay link-only because its agreement requires the full metadata and original coordinate system with any redistribution. The tree-canopy polygons and the two PDF reports have no values to load. `src/data/commons-datasets.ts` mirrors the `include` flags for the Worker; a test keeps them in step.
 
 ## Loading
+
+CDC PLACES 2024 county and census tract data use separate dataset and measure IDs from the 2025 release. Each observation retains its BRFSS survey year. The 2025 release has five carryover measures for Pennsylvania. The 2024 release has 33 measures in the county and tract data for each of the five Pennsylvania counties, and 40 in the four New Jersey counties. See the [CDC release notes](https://www.cdc.gov/places/current-release-notes/).
+
+Stage the historical releases and the current releases with updated notices locally:
+
+```
+python3 ops/regional_commons.py RUN_DIR regional:cdc-fu4u-a9bh regional:cdc-ai6z-tcin regional:cdc-swc5-untb regional:cdc-cwsq-ngmh regional:cdc-eav7-hnsx
+```
 
 `ops/regional_commons.py` fetches each dataset's in-region rows with its reviewed source configuration (`profiles.json`) and the freshness checker's approved-URL rules, maps them and writes one SQL file per dataset that replaces its rows in a single D1 import. ACS tables stream the Census summary file and keep the region's counties and tracts. A load stops before writing when a dataset's rows fall by more than a quarter, no rows map, or a field the mapping needs is missing.
 

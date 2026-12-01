@@ -259,13 +259,16 @@ def csv_source(config, fetch, today):
     if not headers or not headers[0]:
         raise ProfileError('CSV without a header')
     labels, codes = headers[0], headers[1] if len(headers) > 1 else headers[0]
+    # Some publisher exports end the header with an extra delimiter.
+    if labels[-1] == '' and codes and codes[-1] == '':
+        labels, codes = labels[:-1], codes[:-1]
     fields = [field(code or label, label) for label, code in zip(labels, codes)]
     data = rows[len(headers):]
     column = labels.index(config['fips_field'])
     regional = sum(1 for row in data if len(row) > column and row[column] in set(config['fips']))
     skip = len(headers) - 1
     return {
-        'publisher_created': None, 'publisher_updated': None,
+        'publisher_created': None, 'publisher_updated': file_updated(config, fetch),
         'fields': fields, 'row_count': len(data), 'regional_row_count': regional,
         'sample': config['url'], 'query': config['url'], 'csv_skip': skip,
         'note': (f"Row 1 holds the column names and row 2 their short codes; data starts on row {skip + 2}. "
@@ -273,14 +276,17 @@ def csv_source(config, fetch, today):
     }
 
 
+def file_updated(config, fetch):
+    if not config.get('last_modified'):
+        return None
+    from email.utils import parsedate_to_datetime
+    headers = fetch(config['url'], head=True)
+    value = next((v for k, v in headers.items() if k.lower() == 'last-modified'), None)
+    return parsedate_to_datetime(value).date().isoformat() if value else None
+
+
 def document(config, fetch, today):
-    updated = None
-    if config.get('last_modified'):
-        from email.utils import parsedate_to_datetime
-        headers = fetch(config['url'], head=True)
-        value = next((v for k, v in headers.items() if k.lower() == 'last-modified'), None)
-        updated = parsedate_to_datetime(value).date().isoformat() if value else None
-    return {'publisher_created': None, 'publisher_updated': updated, 'fields': [], 'row_count': None,
+    return {'publisher_created': None, 'publisher_updated': file_updated(config, fetch), 'fields': [], 'row_count': None,
             'regional_row_count': None, 'sample': None, 'query': config['url']}
 
 
