@@ -122,6 +122,139 @@ test("the explorer finds measures, shows values with their source notice, and li
   assert.equal(unavailable.status, 503);
 });
 
+test("the PLACES example returns both counties and historical values stay in their own release", async () => {
+  const { db, env } = commons();
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:cdc-fu4u-a9bh','PLACES County Data 2024 release','CDC','https://data.cdc.gov/d/fu4u-a9bh','Public Domain','Cite PLACES 2024','Source: CDC. 2024 release.','observations','2026-12-01','2025-09-11',1,'r2');
+    INSERT INTO measures VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','regional:cdc-fu4u-a9bh','Diagnosed diabetes among adults (Age-adjusted prevalence)','%','Health Outcomes','DIABETES/AgeAdjPrv','["county"]','2022','2022',1);
+    INSERT INTO measures VALUES('cdc-swc5-untb/sleep-ageadjprv','regional:cdc-swc5-untb','Short sleep duration among adults (Age-adjusted prevalence)','%','Health Risk Behaviors','SLEEP/AgeAdjPrv','["county"]','2022','2022',2);
+    INSERT INTO observations VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','county:42101','2022','','','','',14.4,13.1,15.8,0,'42101');
+    INSERT INTO observations VALUES('cdc-swc5-untb/sleep-ageadjprv','county:42017','2022','','','','',38.6,37,40.1,0,'42017');
+    INSERT INTO observations VALUES('cdc-swc5-untb/sleep-ageadjprv','county:34007','2022','','','','',40.8,39.1,42.3,0,'34007');
+  `);
+  const get = (path: string, init?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org" + path, init), env, {});
+  const { example } = await (await get("/api/data/v1/_mapping")).json();
+  const response = await get("/api/data/v1/observations", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(example),
+  });
+  const values = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(values.observations.map((o: { geo_name: string; period: string }) => [o.geo_name, o.period]), [["Camden", "2022"], ["Bucks", "2022"]]);
+  const landing = await (await get("/discover/data")).text();
+  assert.match(landing, /CDC PLACES 2025 coverage/);
+  assert.match(landing, /cdc-swc5-untb\/sleep-ageadjprv/);
+  assert.match(landing, /PLACES County Data 2024 release/);
+  const empty = await (await get("/discover/data?measure=cdc-swc5-untb%2Fobesity-ageadjprv&county=Bucks")).text();
+  assert.match(empty, /CDC PLACES 2025 coverage/);
+  assert.match(empty, /No values match these filters/);
+  const historical = await (await get("/api/data/v1/measures?q=diabetes&dataset_id=regional:cdc-fu4u-a9bh")).json();
+  assert.deepEqual(historical.measures.map((m: { id: string }) => m.id), ["cdc-fu4u-a9bh/diabetes-ageadjprv"]);
+});
+
+test("a query with no rows still names the datasets it targeted, in JSON, the CSV header and MCP", async () => {
+  const { db, env } = commons();
+  db.exec("UPDATE datasets SET notice='Source: CDC. For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures.' WHERE id='regional:cdc-swc5-untb'");
+  const statements: string[] = [];
+  const d1 = env.VALLEY_DATA_DB as { prepare(sql: string): unknown };
+  const counted = { ...env, VALLEY_DATA_DB: { prepare: (sql: string) => { statements.push(sql); return d1.prepare(sql); } } };
+  const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), counted, {});
+  const observations = (filters: unknown, extra: Record<string, string> = {}) => get("/api/data/v1/observations?" + new URLSearchParams({ filters: JSON.stringify(filters), ...extra }));
+  const obesity = { op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/obesity-ageadjprv" } };
+
+  const byMeasure = await (await observations({ op: "and", content: [obesity, { op: "=", content: { field: "county", value: "Bucks" } }] })).json();
+  assert.equal(byMeasure.total, 0);
+  assert.deepEqual(byMeasure.sources.map((s: { id: string }) => s.id), ["regional:cdc-swc5-untb"]);
+  assert.match(byMeasure.sources[0].notice, /Pennsylvania/);
+  assert.equal(byMeasure.sources[0].page, "/discover/regional-data/regional%3Acdc-swc5-untb");
+  assert.equal(statements.filter((sql) => /FROM datasets/.test(sql)).length, 1, "one source lookup on the empty path");
+
+  const byDataset = await (await observations({ op: "and", content: [{ op: "in", content: { field: "dataset_id", value: ["regional:cdc-swc5-untb"] } }, { op: "=", content: { field: "period", value: "1999" } }] })).json();
+  assert.deepEqual(byDataset.sources.map((s: { id: string }) => s.id), ["regional:cdc-swc5-untb"]);
+  const pastTheEnd = await (await observations({ op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/diabetes-ageadjprv" } }, { from: "500" })).json();
+  assert.equal(pastTheEnd.total, 4);
+  assert.deepEqual(pastTheEnd.sources.map((s: { id: string }) => s.id), ["regional:cdc-swc5-untb"]);
+  assert.deepEqual((await (await observations({ op: "=", content: { field: "measure_id", value: "nope" } })).json()).sources, []);
+
+  const csv = await observations(obesity, { format: "csv", fields: "geo_name,period,value" });
+  assert.equal(await csv.text(), "geo_name,period,value,dataset_id\r\n");
+  assert.match(csv.headers.get("x-data-notice")!, /^regional:cdc-swc5-untb: Source: CDC\. For Pennsylvania/);
+
+  const sites = await get("/api/data/v1/places?" + new URLSearchParams({ format: "csv", filters: JSON.stringify({ op: "and", content: [{ op: "=", content: { field: "dataset_id", value: "regional:pa-hospitals-2025" } }, { op: "=", content: { field: "county", value: "Mercer" } }] }) }));
+  assert.match(sites.headers.get("x-data-notice")!, /Provided by PA DOH/);
+
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
+  const call = async (name: string, args: Record<string, unknown>) => (await (await worker.fetch(new Request("https://thevalleydesk.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": name }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args, _meta: meta } }) }), env, {})).json()).result;
+  const values = await call("query_data", { measure_id: "cdc-swc5-untb/obesity-ageadjprv", counties: "Bucks" });
+  assert.deepEqual(values.structuredContent.observations, []);
+  assert.match(values.structuredContent.sources[0].notice, /Pennsylvania/);
+  const none = await call("query_places", { dataset_id: "regional:pa-hospitals-2025", counties: "Mercer" });
+  assert.equal(none.structuredContent.sources[0].id, "regional:pa-hospitals-2025");
+  const tools = await call("query_data", { measure_id: "cdc-swc5-untb/diabetes-ageadjprv" });
+  assert.equal(tools.isError, false);
+});
+
+test("PLACES pages name the CDC release and the BRFSS survey year, list the newer release first, and keep the coverage note for empty selections", async () => {
+  const { db, env } = commons();
+  db.exec(`
+    UPDATE datasets SET title='PLACES County Data, 2025 release' WHERE id='regional:cdc-swc5-untb';
+    INSERT INTO datasets VALUES('regional:cdc-fu4u-a9bh','PLACES County Data 2024 release','CDC','https://data.cdc.gov/d/fu4u-a9bh','Public Domain','Cite PLACES 2024','Source: CDC. 2024 release.','observations','2026-12-01','2025-09-11',1,'r2');
+    INSERT INTO datasets VALUES('regional:acs-2024-poverty','Poverty','Census','https://example.org/p',NULL,'Cite ACS','Source: Census.','observations','2026-12-01',NULL,1,'r1');
+    INSERT INTO measures VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','regional:cdc-fu4u-a9bh','Diagnosed diabetes among adults (Age-adjusted prevalence)','%','Health Outcomes','DIABETES/AgeAdjPrv','["county"]','2022','2022',1);
+    INSERT INTO measures VALUES('acs-2024-poverty/below','regional:acs-2024-poverty','People below poverty','people','Income','B17001_002E','["county"]','2020-2024','2020-2024',1);
+    INSERT INTO observations VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','county:42101','2022','','','','',14.4,13.1,15.8,0,'42101');
+    INSERT INTO observations VALUES('acs-2024-poverty/below','county:42101','2020-2024','','','','',300000,NULL,NULL,0,'42101');
+  `);
+  const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
+  const text = async (path: string) => (await get(path)).text();
+
+  const found = await (await get("/api/data/v1/measures?q=diabetes")).json();
+  assert.deepEqual(found.measures.map((m: { id: string }) => m.id), ["cdc-swc5-untb/diabetes-ageadjprv", "cdc-fu4u-a9bh/diabetes-ageadjprv"]);
+  const listed = (await (await get("/api/data/v1/datasets")).json()).datasets.map((d: { id: string }) => d.id);
+  assert.deepEqual(listed, ["regional:pa-hospitals-2025", "regional:cdc-swc5-untb", "regional:cdc-fu4u-a9bh", "regional:acs-2024-poverty"]);
+  const landing = await text("/discover/data?q=diabetes");
+  assert.ok(landing.indexOf("measure=cdc-swc5-untb%2Fdiabetes") < landing.indexOf("measure=cdc-fu4u-a9bh%2Fdiabetes"));
+  assert.match(landing, /PLACES County Data, 2025 release · County · BRFSS survey year 2022 to 2023</);
+  assert.match(landing, /PLACES County Data 2024 release · County · BRFSS survey year 2022</);
+  db.exec("UPDATE datasets SET title='PLACES county' WHERE id='regional:cdc-swc5-untb'");
+  assert.match(await text("/discover/data?q=diabetes"), /PLACES county · CDC release 2025 · County · BRFSS survey year 2022 to 2023</);
+  assert.match(await text("/discover/data?q=poverty"), /Poverty · County · 2020-2024</);
+
+  const current = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv");
+  assert.match(current, /<strong>CDC release 2025 · BRFSS survey year 2022\/2023\.<\/strong> The year beside each value is the BRFSS survey year, not the CDC release year\. CSV and JSON give it as <code>period<\/code>; <code>dataset_id<\/code> \(regional:cdc-swc5-untb\) identifies the release\./);
+  assert.match(current, /<th scope="col">Survey year<\/th>/);
+  assert.match(current, /<label>Survey year <select name="period">/);
+  assert.match(current, /Health Outcomes · BRFSS survey year 2022 to 2023 · 4 values/);
+  assert.doesNotMatch(current, /CDC PLACES 2025 coverage/);
+  assert.match(await text("/discover/data?measure=cdc-fu4u-a9bh%2Fdiabetes-ageadjprv"), /<strong>CDC release 2024 · BRFSS survey year 2022\.<\/strong>/);
+  const other = await text("/discover/data?measure=acs-2024-poverty%2Fbelow");
+  assert.match(other, /<th scope="col">Period<\/th>/);
+  assert.doesNotMatch(other, /CDC release|Survey year/);
+
+  const pastTheEnd = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&page=9");
+  assert.match(pastTheEnd, /No values match these filters/);
+  assert.doesNotMatch(pastTheEnd, /CDC PLACES 2025 coverage/);
+  assert.match(pastTheEnd, /Source: CDC\. No endorsement\./, "the source notice stays on an out-of-range page");
+  const empty = await text("/discover/data?measure=cdc-swc5-untb%2Fobesity-ageadjprv&page=9");
+  assert.match(empty, /CDC PLACES 2025 coverage/);
+  assert.match(empty, /<strong>CDC release 2025 · BRFSS survey year 2023\.<\/strong>/);
+  assert.match(empty, /Source: CDC\. No endorsement\./);
+});
+
+test("the reviewed PLACES records say which BRFSS years each state's values use and which release a dataset is", () => {
+  const seed = JSON.parse(readFileSync("scripts/regional-data/seed.json", "utf8")) as { id: string; how_to_use: { caveats: string[] } }[];
+  for (const id of ["regional:cdc-swc5-untb", "regional:cdc-cwsq-ngmh", "regional:cdc-eav7-hnsx"]) {
+    const caveats = seed.find((r) => r.id === id)!.how_to_use.caveats.join(" ");
+    assert.match(caveats, /2023 or 2022 BRFSS survey data/);
+    assert.match(caveats, /New Jersey values use the 2023 BRFSS/);
+    assert.match(caveats, /Pennsylvania estimates based on the 2023 BRFSS were unavailable/);
+  }
+  for (const [slug, release] of [["swc5-untb", "2025"], ["cwsq-ngmh", "2025"], ["eav7-hnsx", "2025"], ["fu4u-a9bh", "2024"], ["ai6z-tcin", "2024"]])
+    assert.match(JSON.parse(readFileSync(`scripts/regional-data/commons/cdc-${slug}.json`, "utf8")).notice, new RegExp(`period is its BRFSS survey year; this dataset_id is the CDC ${release} release\\.$`));
+  assert.match(readFileSync("ops/regional-commons.md", "utf8"), new RegExp(`${Object.keys(commonsDatasets).length} datasets are included`));
+});
+
 test("MCP lists and runs the data tools only where the data database is bound", async () => {
   const { env } = commons();
   const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
@@ -132,6 +265,8 @@ test("MCP lists and runs the data tools only where the data database is bound", 
     return (await response.json()).result;
   };
   const names = (await rpc(env, "tools/list")).tools.map((t: { name: string }) => t.name);
+  const tools = (await rpc(env, "tools/list")).tools as { name: string; inputSchema: { properties: { measure_id?: { description: string } } } }[];
+  assert.match(tools.find((t) => t.name === "query_data")!.inputSchema.properties.measure_id!.description, /cdc-swc5-untb\/sleep-ageadjprv/, "the example measure has values in both states");
   assert.ok(["find_measures", "query_data", "query_places"].every((n) => names.includes(n)));
   assert.ok(!(await rpc({ DIRECTORY_PUBLIC_ENABLED: "true" }, "tools/list")).tools.some((t: { name: string }) => t.name === "query_data"));
   const found = await rpc(env, "tools/call", { name: "find_measures", arguments: { query: "diabetes" } });

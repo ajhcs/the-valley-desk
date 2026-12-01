@@ -36,6 +36,9 @@
       ],
       "time_span": [
         "https://data.cdc.gov/api/views/swc5-untb.json"
+      ],
+      "how_to_use": [
+        "https://www.cdc.gov/places/current-release-notes/"
       ]
     },
     "query": {
@@ -96,6 +99,9 @@
       ],
       "time_span": [
         "https://data.cdc.gov/api/views/cwsq-ngmh.json"
+      ],
+      "how_to_use": [
+        "https://www.cdc.gov/places/current-release-notes/"
       ]
     },
     "query": {
@@ -156,6 +162,9 @@
       ],
       "time_span": [
         "https://data.cdc.gov/api/views/eav7-hnsx.json"
+      ],
+      "how_to_use": [
+        "https://www.cdc.gov/places/current-release-notes/"
       ]
     },
     "query": {
@@ -177,6 +186,136 @@
       "http_status": 200,
       "content_type": "application/json;charset=utf-8",
       "result_description": "One place in each regional county returned: Levittown (Bucks), West Chester (Chester), Chester (Delaware), Norristown (Montgomery), Philadelphia, Marlton (Burlington), Camden, Glassboro (Gloucester) and Trenton (Mercer)."
+    }
+  },
+  "regional:cdc-fu4u-a9bh": {
+    "fields": {
+      "title": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "summary": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "publisher": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "granularity": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "license": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "time_span": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "url": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "portal": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "access": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "formats": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "api": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "counties": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24select=locationid%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=locationid+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=locationid&%24limit=9"
+      ],
+      "how_to_use": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json",
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24select=locationid%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=locationid+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=locationid&%24limit=9",
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ]
+    },
+    "query": {
+      "url": "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
+      "fetched_at": "2026-12-01T19:43:33.353599+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "One 2022 BRFSS diabetes estimate returned for Philadelphia County."
+    },
+    "freshness": {
+      "url": "https://data.cdc.gov/api/views/fu4u-a9bh.json",
+      "format": "json",
+      "path": "/rowsUpdatedAt",
+      "observed": 1757595142
+    },
+    "coverage_query": {
+      "url": "https://data.cdc.gov/resource/fu4u-a9bh.json?%24select=locationid%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=locationid+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=locationid&%24limit=9",
+      "fetched_at": "2026-12-01T19:43:33.563201+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "All nine county FIPS codes returned, with 33 distinct measures per PA county and 40 per NJ county across 650 rows."
+    }
+  },
+  "regional:cdc-ai6z-tcin": {
+    "fields": {
+      "title": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "summary": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "publisher": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "granularity": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "license": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "time_span": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "url": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "portal": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "access": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "formats": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "api": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "counties": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24select=countyfips%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=countyfips+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=countyfips&%24limit=9"
+      ],
+      "how_to_use": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json",
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24select=countyfips%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=countyfips+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=countyfips&%24limit=9",
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ]
+    },
+    "query": {
+      "url": "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
+      "fetched_at": "2026-12-01T19:43:33.985627+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "One 2022 BRFSS diabetes estimate returned for Philadelphia County."
+    },
+    "freshness": {
+      "url": "https://data.cdc.gov/api/views/ai6z-tcin.json",
+      "format": "json",
+      "path": "/rowsUpdatedAt",
+      "observed": 1757596023
+    },
+    "coverage_query": {
+      "url": "https://data.cdc.gov/resource/ai6z-tcin.json?%24select=countyfips%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=countyfips+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=countyfips&%24limit=9",
+      "fetched_at": "2026-12-01T19:43:34.522012+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "All nine county FIPS codes returned, with 33 distinct measures per PA county and 40 per NJ county across 49,784 rows."
     }
   },
   "regional:cdc-p56q-jrxg": {
