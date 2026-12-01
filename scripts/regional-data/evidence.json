@@ -36,6 +36,9 @@
       ],
       "time_span": [
         "https://data.cdc.gov/api/views/swc5-untb.json"
+      ],
+      "how_to_use": [
+        "https://www.cdc.gov/places/current-release-notes/"
       ]
     },
     "query": {
@@ -96,6 +99,9 @@
       ],
       "time_span": [
         "https://data.cdc.gov/api/views/cwsq-ngmh.json"
+      ],
+      "how_to_use": [
+        "https://www.cdc.gov/places/current-release-notes/"
       ]
     },
     "query": {
@@ -156,6 +162,9 @@
       ],
       "time_span": [
         "https://data.cdc.gov/api/views/eav7-hnsx.json"
+      ],
+      "how_to_use": [
+        "https://www.cdc.gov/places/current-release-notes/"
       ]
     },
     "query": {
@@ -177,6 +186,136 @@
       "http_status": 200,
       "content_type": "application/json;charset=utf-8",
       "result_description": "One place in each regional county returned: Levittown (Bucks), West Chester (Chester), Chester (Delaware), Norristown (Montgomery), Philadelphia, Marlton (Burlington), Camden, Glassboro (Gloucester) and Trenton (Mercer)."
+    }
+  },
+  "regional:cdc-fu4u-a9bh": {
+    "fields": {
+      "title": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "summary": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "publisher": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "granularity": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "license": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "time_span": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "url": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "portal": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json"
+      ],
+      "access": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "formats": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "api": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "counties": [
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24select=locationid%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=locationid+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=locationid&%24limit=9"
+      ],
+      "how_to_use": [
+        "https://data.cdc.gov/api/views/fu4u-a9bh.json",
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24select=locationid%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=locationid+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=locationid&%24limit=9",
+        "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ]
+    },
+    "query": {
+      "url": "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
+      "fetched_at": "2026-12-01T19:43:33.353599+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "One 2022 BRFSS diabetes estimate returned for Philadelphia County."
+    },
+    "freshness": {
+      "url": "https://data.cdc.gov/api/views/fu4u-a9bh.json",
+      "format": "json",
+      "path": "/rowsUpdatedAt",
+      "observed": 1757595142
+    },
+    "coverage_query": {
+      "url": "https://data.cdc.gov/resource/fu4u-a9bh.json?%24select=locationid%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=locationid+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=locationid&%24limit=9",
+      "fetched_at": "2026-12-01T19:43:33.563201+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "All nine county FIPS codes returned, with 33 distinct measures per PA county and 40 per NJ county across 650 rows."
+    }
+  },
+  "regional:cdc-ai6z-tcin": {
+    "fields": {
+      "title": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "summary": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "publisher": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "granularity": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "license": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "time_span": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "url": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "portal": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json"
+      ],
+      "access": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "formats": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "api": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ],
+      "counties": [
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24select=countyfips%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=countyfips+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=countyfips&%24limit=9"
+      ],
+      "how_to_use": [
+        "https://data.cdc.gov/api/views/ai6z-tcin.json",
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24select=countyfips%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=countyfips+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=countyfips&%24limit=9",
+        "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1"
+      ]
+    },
+    "query": {
+      "url": "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
+      "fetched_at": "2026-12-01T19:43:33.985627+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "One 2022 BRFSS diabetes estimate returned for Philadelphia County."
+    },
+    "freshness": {
+      "url": "https://data.cdc.gov/api/views/ai6z-tcin.json",
+      "format": "json",
+      "path": "/rowsUpdatedAt",
+      "observed": 1757596023
+    },
+    "coverage_query": {
+      "url": "https://data.cdc.gov/resource/ai6z-tcin.json?%24select=countyfips%2Ccount%28%2A%29+as+rows%2Ccount%28distinct+measureid%29+as+measures&%24where=countyfips+in+%28%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%2C%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%29&%24group=countyfips&%24limit=9",
+      "fetched_at": "2026-12-01T19:43:34.522012+00:00",
+      "http_status": 200,
+      "content_type": "application/json;charset=utf-8",
+      "result_description": "All nine county FIPS codes returned, with 33 distinct measures per PA county and 40 per NJ county across 49,784 rows."
     }
   },
   "regional:cdc-p56q-jrxg": {
@@ -1827,6 +1966,85 @@
       "result_description": "Tract counts returned for all nine regional county FIPS prefixes."
     }
   },
+  "regional:dvrpc-chstp-priority-score": {
+    "fields": {
+      "title": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "summary": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://catalog.dvrpc.org/api/3/action/package_show?id=coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://github.com/dvrpc/gis-chstp/blob/main/readme.md"
+      ],
+      "publisher": [
+        "https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default"
+      ],
+      "portal": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "url": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "topic": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "counties": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22objectid%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&groupByFieldsForStatistics=substring%28geoid%2C1%2C5%29&f=json"
+      ],
+      "granularity": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0?f=json",
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json",
+        "https://github.com/dvrpc/gis-chstp/blob/main/readme.md",
+        "https://github.com/dvrpc/gis-chstp/blob/main/source/data_sources.json"
+      ],
+      "time_span": [
+        "https://catalog.dvrpc.org/api/3/action/package_show?id=coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "update_cadence": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "access": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json"
+      ],
+      "license": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default",
+        "https://catalog.dvrpc.org/dvrpc_data_license.html",
+        "https://cdla.dev/permissive-2-0/"
+      ],
+      "formats": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "api": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0"
+      ],
+      "how_to_use": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json",
+        "https://catalog.dvrpc.org/api/3/action/package_show?id=coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default",
+        "https://github.com/dvrpc/gis-chstp/blob/main/readme.md",
+        "https://github.com/dvrpc/gis-chstp/blob/main/sql/scoring.sql",
+        "https://github.com/dvrpc/gis-chstp/blob/main/sql/analysis.sql",
+        "https://github.com/dvrpc/gis-chstp/blob/main/source/data_sources.json"
+      ]
+    },
+    "query": {
+      "url": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json",
+      "fetched_at": "2026-12-01T19:42:02.210796+00:00",
+      "http_status": 200,
+      "content_type": "application/json; charset=UTF-8",
+      "result_description": "Philadelphia block group 421010001011 returned all seven reviewed fields. The publisher reported an hc_cnt of 1 and 705 modeled travel analysis zones reachable by transit in 45 minutes."
+    },
+    "freshness": null,
+    "coverage_query": {
+      "url": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22objectid%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&groupByFieldsForStatistics=substring%28geoid%2C1%2C5%29&f=json",
+      "fetched_at": "2026-12-01T19:42:02.210796+00:00",
+      "http_status": 200,
+      "content_type": "application/json; charset=UTF-8",
+      "result_description": "The ArcGIS layer returned 4,348 records across all nine county GEOID prefixes. A paged read confirmed 4,348 distinct 12-digit block group GEOIDs."
+    }
+  },
   "regional:dvrpc-2050-population-employment-forecasts": {
     "fields": {
       "title": [
@@ -2107,6 +2325,68 @@
       "http_status": 200,
       "content_type": "application/json;charset=utf-8",
       "result_description": "Burlington, Camden, Gloucester and Mercer returned in grouped results."
+    }
+  },
+  "regional:hrsa-health-center-sites": {
+    "fields": {
+      "title": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "summary": [
+        "https://data.hrsa.gov/topics/health-centers/",
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center"
+      ],
+      "publisher": [
+        "https://data.hrsa.gov/data/data-sources"
+      ],
+      "portal": [
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center"
+      ],
+      "url": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "topic": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "counties": [
+        "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv"
+      ],
+      "granularity": [
+        "https://bphc.hrsa.gov/compliance/scope-project/instructions-form-5b-service-sites"
+      ],
+      "update_cadence": [
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center"
+      ],
+      "access": [
+        "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv"
+      ],
+      "formats": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "how_to_use": [
+        "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center",
+        "https://bphc.hrsa.gov/compliance/scope-project/instructions-form-5b-service-sites"
+      ]
+    },
+    "query": {
+      "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+      "fetched_at": "2026-12-01T19:46:25.530360+00:00",
+      "http_status": 200,
+      "content_type": "application/octet-stream",
+      "result_description": "The CSV includes a BPHC Assigned Number, site status, service site type, location type, site setting, street address, postal code and county FIPS for the reviewed records."
+    },
+    "freshness": {
+      "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+      "format": "http-last-modified",
+      "observed": "Tue, 01 Dec 2026 12:11:24 GMT"
+    },
+    "coverage_query": {
+      "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+      "fetched_at": "2026-12-01T19:46:25.530360+00:00",
+      "http_status": 200,
+      "content_type": "application/octet-stream",
+      "result_description": "The source contained 128 site rows in eight of the nine county FIPS. Of these, 121 were fixed permanent or seasonal sites with a published street address and postal code and a reviewed setting. Bucks did not appear in the reviewed extract."
     }
   },
   "regional:county-health-rankings-2025": {

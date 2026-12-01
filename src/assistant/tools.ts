@@ -417,7 +417,7 @@ const dataTools: Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        measure_id: text("Measure id from find_measures, such as cdc-swc5-untb/diabetes-ageadjprv."),
+        measure_id: text("Measure id from find_measures, such as cdc-swc5-untb/sleep-ageadjprv."),
         counties: text("Comma-separated county names, for example \"Bucks, Camden\". Default: all nine."),
         geo_id: text("Exact geography ID, for example filing-organization:231352166 for CHOP."),
         geo_type: { type: "string", description: "Only this geography level.", enum: geoTypes },

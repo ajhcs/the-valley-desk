@@ -139,6 +139,15 @@ function anchored(entity: Entity, filter: Filter): boolean {
   return top.some((f) => (f.op === "=" || f.op === "in") && keys.includes((f.content as Leaf)?.field));
 }
 
+/** The datasets and measures a filter names at its top level: what a query targets even when no row matches. */
+export function targets(filter: unknown): { datasets: string[]; measures: string[] } {
+  const node = filter as Filter | undefined;
+  const top = node?.op === "and" && Array.isArray(node.content) ? node.content as Filter[] : node ? [node] : [];
+  const named = (field: string) => [...new Set(top.filter((f) => (f?.op === "=" || f?.op === "in") && (f.content as Leaf)?.field === field)
+    .flatMap((f) => (f.content as Leaf).value).filter((v): v is string => typeof v === "string"))].slice(0, 40);
+  return { datasets: named("dataset_id"), measures: named("measure_id") };
+}
+
 export type QueryRequest = { filters?: unknown; fields?: string[]; sort?: string[]; from?: number; size?: number; facets?: string[] };
 
 /** Read a request from query parameters (GET) or a JSON body (POST). */

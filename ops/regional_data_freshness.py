@@ -46,12 +46,14 @@ APPROVED_HOSTS = {'data.cdc.gov', 'data.nj.gov', 'gisdata-njdep.opendata.arcgis.
                   'mapsdep.nj.gov', 'www.arcgis.com', 'gis.dep.pa.gov',
                   'opendataphilly.org', 'www2.census.gov', 'www.census.gov', 'api.census.gov',
                   'data.pa.gov', 'catalog.dvrpc.org', 'www.countyhealthrankings.org', 'www.pasda.psu.edu'}
-# On shared ArcGIS hosting, allow only the reviewed Philadelphia layer metadata.
+# Allow exact reviewed URLs where no broader host or path access is needed.
 APPROVED_METADATA_URLS = {
     'https://www.irs.gov/charities-non-profits/form-990-series-downloads',
     'https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report',
     'https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv',
     'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/NeighborhoodFoodRetail/FeatureServer/0?f=json',
+    'https://data.hrsa.gov/topics/health-centers/',
+    'https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv',
 }
 # Reviewed publisher API paths on hosts that serve many organizations or sites. Only these
 # path prefixes are approved there, never the whole host.
