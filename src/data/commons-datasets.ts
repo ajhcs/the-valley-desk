@@ -20,6 +20,7 @@ export const commonsDatasets: Record<string, "observations" | "places"> = {
   "regional:dvrpc-regional-health-indicators": "observations",
   "regional:dvrpc-chstp-priority-score": "observations",
   "regional:nj-acute-care-facilities": "places",
+  "regional:hrsa-health-center-sites": "places",
   "regional:nj-naloxone365": "places",
   "regional:pa-estimated-drug-overdose-deaths": "observations",
   "regional:pa-hospitals-2025": "places",

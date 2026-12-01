@@ -140,6 +140,13 @@
     "view": "mrzk-zrvp",
     "region": "county in ('BURLINGTON','CAMDEN','GLOUCESTER','MERCER')"
   },
+  "regional:hrsa-health-center-sites": {
+    "platform": "csv",
+    "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+    "fips_field": "State and County Federal Information Processing Standard Code",
+    "fips": ["42017", "42029", "42045", "42091", "42101", "34005", "34007", "34015", "34021"],
+    "last_modified": true
+  },
   "regional:nj-contaminated-sites": {
     "platform": "arcgis",
     "layer": "https://mapsdep.nj.gov/arcgis/rest/services/Features/Environmental_NJEMS/MapServer/0",

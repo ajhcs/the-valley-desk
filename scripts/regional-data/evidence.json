@@ -2327,6 +2327,68 @@
       "result_description": "Burlington, Camden, Gloucester and Mercer returned in grouped results."
     }
   },
+  "regional:hrsa-health-center-sites": {
+    "fields": {
+      "title": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "summary": [
+        "https://data.hrsa.gov/topics/health-centers/",
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center"
+      ],
+      "publisher": [
+        "https://data.hrsa.gov/data/data-sources"
+      ],
+      "portal": [
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center"
+      ],
+      "url": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "topic": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "counties": [
+        "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv"
+      ],
+      "granularity": [
+        "https://bphc.hrsa.gov/compliance/scope-project/instructions-form-5b-service-sites"
+      ],
+      "update_cadence": [
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center"
+      ],
+      "access": [
+        "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv"
+      ],
+      "formats": [
+        "https://data.hrsa.gov/topics/health-centers/"
+      ],
+      "how_to_use": [
+        "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+        "https://data.hrsa.gov/data/download?titleFilter=Health+Center",
+        "https://bphc.hrsa.gov/compliance/scope-project/instructions-form-5b-service-sites"
+      ]
+    },
+    "query": {
+      "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+      "fetched_at": "2026-12-01T19:46:25.530360+00:00",
+      "http_status": 200,
+      "content_type": "application/octet-stream",
+      "result_description": "The CSV includes a BPHC Assigned Number, site status, service site type, location type, site setting, street address, postal code and county FIPS for the reviewed records."
+    },
+    "freshness": {
+      "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+      "format": "http-last-modified",
+      "observed": "Tue, 01 Dec 2026 12:11:24 GMT"
+    },
+    "coverage_query": {
+      "url": "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv",
+      "fetched_at": "2026-12-01T19:46:25.530360+00:00",
+      "http_status": 200,
+      "content_type": "application/octet-stream",
+      "result_description": "The source contained 128 site rows in eight of the nine county FIPS. Of these, 121 were fixed permanent or seasonal sites with a published street address and postal code and a reviewed setting. Bucks did not appear in the reviewed extract."
+    }
+  },
   "regional:county-health-rankings-2025": {
     "fields": {
       "title": [

@@ -113,6 +113,10 @@ test("the explorer finds measures, shows values with their source notice, and li
   assert.match(sites, /Abington Hospital/);
   assert.doesNotMatch(sites, /cmd\(\) Clinic/);
   assert.match(sites, /Provided by PA DOH\./);
+  const none = await text("/discover/data?places=regional%3Apa-hospitals-2025&county=Bucks");
+  assert.match(none, /<p>0 sites\./);
+  assert.match(none, /No sites match these filters\./);
+  assert.match(none, /Provided by PA DOH\./);
   assert.match(await text("/discover/data?measure=nope"), /not in the data commons/);
   const unavailable = await worker.fetch(new Request("https://thevalleydesk.org/discover/data"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {});
   assert.equal(unavailable.status, 503);
