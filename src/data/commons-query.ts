@@ -33,10 +33,11 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
     geo_name: { sql: "g.name", type: "text", description: "Geography name.", sortable: true },
     county: { sql: "o.county_fips", type: "text", description: "County the geography lies in: a name such as Camden, or its FIPS code.", facet: true, sortable: true },
     period: { sql: "o.period", type: "text", description: "Year, date or date range (start/end) the value covers.", facet: true, sortable: true },
+    fiscal_end_year: { sql: "CASE WHEN length(o.period)=21 AND substr(o.period,11,1)='/' THEN substr(o.period,12,4) END", type: "text", description: "Ending year for observations with an exact start/end date." },
     sex: { sql: "o.sex", type: "text", description: "Sex stratum, when the publisher splits by sex.", facet: true },
     race: { sql: "o.race", type: "text", description: "Race or ethnicity stratum.", facet: true },
     age: { sql: "o.age", type: "text", description: "Age stratum.", facet: true },
-    other: { sql: "o.other", type: "text", description: "Other publisher dimensions, such as estimate type, report number or IRS Object ID.", facet: true },
+    other: { sql: "o.other", type: "text", description: "Other publisher dimensions, such as estimate type, report number or IRS return reference.", facet: true },
     value: { sql: "o.value", type: "number", description: "Null when the publisher omits or suppresses the value or reports only a range.", sortable: true },
     low: { sql: "o.low", type: "number", description: "Lower confidence limit or range bound." },
     high: { sql: "o.high", type: "number", description: "Upper confidence limit or range bound." },
@@ -213,8 +214,8 @@ export function plan(entity: Entity, query: QueryRequest) {
 export function present(row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...row };
   if (typeof out.county === "string") {
-    out.county_fips = out.county;
-    out.county = countyLabel(out.county);
+    out.county_fips = out.county || null;
+    out.county = out.county ? countyLabel(out.county) : null;
   }
   if (typeof out.attributes === "string") {
     try { out.attributes = JSON.parse(out.attributes); } catch { out.attributes = {}; }

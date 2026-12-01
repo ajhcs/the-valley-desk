@@ -9,10 +9,11 @@ export const commonsApi = "/api/data/v1";
 export const commonsPath = "/discover/data";
 const irsDatasetId = "regional:irs-990-hospital-filings";
 const irsFilingsRoute = "/irs-990/filings";
+const irsTraceMeasure = "irs-990-hospital-filings/total-revenue";
 const irsFacilityCounties = [...new Set(irsFilings.flatMap((filing) => filing.facilities.map((facility) => facility.county_fips)))].sort();
 
 function irsFacilityObjectIds(county: string) {
-  return irsFilings.filter((filing) => filing.facilities.some((facility) => facility.county_fips === county)).map((filing) => filing.object_id);
+  return irsFilings.filter((filing) => filing.facilities.some((facility) => facility.county_fips === county)).map((filing) => filing.return_id);
 }
 
 type Statement = { bind(...args: unknown[]): { all<T>(): Promise<{ results: T[] }> }; all<T>(): Promise<{ results: T[] }> };
@@ -155,17 +156,23 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case irsFilingsRoute: {
         const objectId = url.searchParams.get("object_id");
         if (objectId !== null && !/^\d{18}$/.test(objectId)) throw new QueryError("Invalid IRS Object ID.");
+        const returnId = url.searchParams.get("return_id");
+        if (returnId !== null && !/^(?:\d{18}|pdf-\d{16})$/.test(returnId)) throw new QueryError("Invalid IRS return reference.");
+        if (objectId && returnId && objectId !== returnId) throw new QueryError("The two IRS return references differ.");
+        const selected = returnId ?? objectId;
+        const fiscalYear = url.searchParams.get("fiscal_end_year");
+        if (fiscalYear !== null && !/^\d{4}$/.test(fiscalYear)) throw new QueryError("Invalid fiscal end year.");
         const facilityCounty = url.searchParams.get("facility_county");
         const county = facilityCounty === null ? undefined : Object.keys(countyNames).find((fips) =>
           fips === facilityCounty || countyNames[fips]!.toLowerCase() === facilityCounty.trim().toLowerCase());
         if (facilityCounty !== null && !county) throw new QueryError("Unknown facility county.");
         const linked = county ? new Set(irsFacilityObjectIds(county)) : undefined;
         const rows = await all<{ object_id: string }>(db,
-          "SELECT DISTINCT o.other AS object_id FROM observations o JOIN measures m ON m.id=o.measure_id WHERE m.dataset_id=? AND (? IS NULL OR o.other=?)",
-          irsDatasetId, objectId, objectId);
+          "SELECT other AS object_id FROM observations WHERE measure_id=? AND (? IS NULL OR other=?)",
+          irsTraceMeasure, selected, selected);
         const loaded = new Set(rows.map((r) => r.object_id));
-        const filings = irsFilings.filter((filing) => loaded.has(filing.object_id) && (!linked || linked.has(filing.object_id)))
-          .map(({ values: _values, ...source }) => source);
+        const filings = irsFilings.filter((filing) => loaded.has(filing.return_id) && (!linked || linked.has(filing.return_id))
+          && (!fiscalYear || filing.period_end.startsWith(fiscalYear + "-")));
         return json({ filings });
       }
       case "/measures": {
@@ -207,6 +214,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
 
 const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
 const fmt = (v: unknown) => typeof v === "number" ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(Math.round(v * 1000) / 1000)) : v === null || v === undefined ? "" : String(v);
+const fmtMeasure = (v: unknown, unit: string) => unit === "ratio" && typeof v === "number" ? String(v) : fmt(v);
 
 function sourceNote(sources: { id: string; title: string; notice: string; citation: string; source_url: string; source_updated?: string | null; loaded?: string }[]) {
   return sources.map((s) => `<p class="data-source"><a href="${html(regionalDataPath(s.id))}">${html(s.title)}</a>. ${html(s.notice || s.citation)}${s.loaded ? ` Loaded ${html(s.loaded)}${s.source_updated ? `; publisher's update ${html(s.source_updated)}` : ""}.` : ""}</p>`).join("");
@@ -231,10 +239,10 @@ function chart(rows: Record<string, unknown>[], unit: string) {
     const y = i * rowHeight;
     const v = r.value as number;
     const end = x(v);
-    const place = r.geo_type === "county" ? r.geo_name : `${r.geo_name}, ${r.county}`;
+    const place = r.geo_type === "county" || !r.county ? r.geo_name : `${r.geo_name}, ${r.county}`;
     const label = [place, r.period, r.sex, r.race, r.age].filter(Boolean).join(" · ");
     const interval = typeof r.low === "number" && typeof r.high === "number" ? `<line x1="${x(r.low)}" x2="${x(r.high)}" y1="${y + 10}" y2="${y + 10}" class="chart-interval"/>` : "";
-    return `<g><text x="${labelWidth - 8}" y="${y + 14}" text-anchor="end">${html(label.length > 34 ? label.slice(0, 33) + "…" : label)}</text><rect x="${Math.min(zero, end)}" y="${y + 4}" width="${Math.max(1, Math.abs(end - zero))}" height="12" class="chart-bar"/>${interval}<text x="${end + (v < 0 ? -6 : 6)}" y="${y + 14}" text-anchor="${v < 0 ? "end" : "start"}">${html(fmt(v))}</text></g>`;
+    return `<g><text x="${labelWidth - 8}" y="${y + 14}" text-anchor="end">${html(label.length > 34 ? label.slice(0, 33) + "…" : label)}</text><rect x="${Math.min(zero, end)}" y="${y + 4}" width="${Math.max(1, Math.abs(end - zero))}" height="12" class="chart-bar"/>${interval}<text x="${end + (v < 0 ? -6 : 6)}" y="${y + 14}" text-anchor="${v < 0 ? "end" : "start"}">${html(fmtMeasure(v, unit))}</text></g>`;
   }).join("");
   return `<figure class="data-chart"><svg viewBox="0 0 ${width} ${bars.length * rowHeight}" role="img" aria-label="Bar chart of the values shown in the table${unit ? ", in " + html(unit) : ""}">${zeroLine}${items}</svg><figcaption>${unit ? html(unit) + ". " : ""}Lines show confidence limits or ranges where the publisher gives them.</figcaption></figure>`;
 }
@@ -243,7 +251,7 @@ function filterTree(params: URLSearchParams, measure: string, facilityCounty: st
   const content: unknown[] = [{ op: "=", content: { field: "measure_id", value: measure } }];
   const counties = params.getAll("county").filter((c) => Object.values(countyNames).includes(c));
   if (counties.length) content.push({ op: "in", content: { field: "county", value: counties } });
-  for (const field of ["geo_id", "geo_type", "period", "sex", "race", "age", "other"]) {
+  for (const field of ["geo_id", "geo_type", "period", "fiscal_end_year", "sex", "race", "age", "other"]) {
     const value = params.get(field);
     if (value) content.push({ op: "=", content: { field, value } });
   }
@@ -271,8 +279,9 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     if (!measure) return { status: 404, title: "Measure not found", content: `<p>That measure is not in the data commons. <a href="${commonsPath}">Search the measures</a>.</p>` };
     const geoTypes = JSON.parse(measure.geo_types) as string[];
     const isIrs = measure.dataset_id === irsDatasetId;
+    const facetFields = isIrs ? ["fiscal_end_year"] : ["period", "sex", "race", "age", "other"];
     const [[periods, sexes, races, ages, others], filers] = await Promise.all([
-      Promise.all(["period", "sex", "race", "age", "other"].map((f) => distinct(db, f, measure.id))),
+      Promise.all(facetFields.map((f) => distinct(db, f, measure.id))),
       isIrs ? all<{ id: string; code: string; name: string }>(db,
         "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure.id) : [],
     ]);
@@ -288,9 +297,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     const apiQuery = `${origin}${commonsApi}/observations?filters=${encodeURIComponent(JSON.stringify(filters))}&size=1000`;
     const strata = (r: Record<string, unknown>) => [r.sex, r.race, r.age, r.other].filter(Boolean).map((v) => html(String(v))).join(" · ");
     const showStrata = rows.some((r) => r.sex || r.race || r.age || r.other);
+    const filingLink = (source: string) => commonsApi + irsFilingsRoute + (source.startsWith("pdf-") ? "?return_id=" : "?object_id=") + encodeURIComponent(source);
     const table = rows.length ? `<div class="table-scroll"><table class="data-table">
-      <thead><tr><th scope="col">${isIrs ? "Filing organization" : "Place"}</th><th scope="col">${isIrs ? "Mailing county" : "County"}</th><th scope="col">Period</th>${showStrata ? `<th scope="col">${isIrs ? "IRS Object ID" : "Group"}</th>` : ""}<th scope="col" class="num">Value</th><th scope="col" class="num">Interval</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county))}</td><td>${html(String(r.period || ""))}</td>${showStrata ? `<td>${isIrs ? `<a href="${commonsApi + irsFilingsRoute}?object_id=${encodeURIComponent(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${r.suppressed ? "Suppressed" : html(fmt(r.value))}</td><td class="num">${typeof r.low === "number" ? html(fmt(r.low)) + "–" + (typeof r.high === "number" ? html(fmt(r.high)) : "") : ""}</td></tr>`).join("")}</tbody>
+      <thead><tr><th scope="col">${isIrs ? "Filing organization" : "Place"}</th><th scope="col">${isIrs ? "Mailing county" : "County"}</th><th scope="col">Period</th>${showStrata ? `<th scope="col">${isIrs ? "IRS return" : "Group"}</th>` : ""}<th scope="col" class="num">Value</th><th scope="col" class="num">Interval</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county ?? ""))}</td><td>${html(String(r.period || ""))}</td>${showStrata ? `<td>${isIrs ? `<a href="${filingLink(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${r.suppressed ? "Suppressed" : html(fmtMeasure(r.value, measure.unit))}</td><td class="num">${typeof r.low === "number" ? html(fmt(r.low)) + "–" + (typeof r.high === "number" ? html(fmt(r.high)) : "") : ""}</td></tr>`).join("")}</tbody>
     </table></div>` : "<p>No values match these filters.</p>";
     const pages = Math.ceil(result.total / 100);
     const pager = pages > 1 ? `<p class="data-pager">${page > 1 ? `<a href="?${new URLSearchParams([...params.entries()].filter(([k]) => k !== "page").concat([["page", String(page - 1)]]))}">Previous</a> · ` : ""}Page ${page} of ${pages}${page < pages ? ` · <a href="?${new URLSearchParams([...params.entries()].filter(([k]) => k !== "page").concat([["page", String(page + 1)]]))}">Next</a>` : ""}</p>` : "";
@@ -305,13 +315,15 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
         ${isIrs && irsFacilityCounties.length ? `<label>Verified facility county <select name="facility_county"><option value="">All</option>${irsFacilityCounties.map((fips) => `<option value="${fips}"${facilityCounty === fips ? ' selected' : ''}>${html(countyLabel(fips))}</option>`).join("")}</select></label>` : ""}
         ${select("geo_type", "Geography", geoTypes, (v) => geoLabels[v] ?? v)}
         ${select("geo_id", "Filing organization", [...filingNames.keys()], (id) => filingNames.get(id) ?? id)}
-        ${select("period", "Period", periods)}${select("sex", "Sex", sexes)}${select("race", "Race or ethnicity", races)}${select("age", "Age", ages)}${select("other", isIrs ? "IRS Object ID" : "Other group", others)}
+        ${isIrs ? select("fiscal_end_year", "Fiscal year end", [...(periods ?? [])].reverse())
+          : `${select("period", "Period", periods ?? [])}${select("sex", "Sex", sexes ?? [])}${select("race", "Race or ethnicity", races ?? [])}${select("age", "Age", ages ?? [])}${select("other", "Other group", others ?? [])}`}
         <label>Order <select name="sort"><option value="">By place</option><option value="value"${params.get("sort") === "value" ? " selected" : ""}>Highest value first</option></select></label>
         <button class="button primary" type="submit">Show values</button>
       </form>
       <p>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} values. <a href="${html(apiQuery)}&format=csv">Download CSV</a> · <a href="${html(apiQuery)}">JSON</a></p>
       ${chart(rows, measure.unit)}
       ${table}${pager}
+      ${isIrs ? `<details class="use-snippet"><summary>IRS source fields</summary><p>${html(measure.source_field)}</p></details>` : ""}
       <details class="use-snippet"><summary>The same query through the API</summary><pre><code>curl -s ${html(JSON.stringify(apiQuery))}</code></pre></details>
       ${sourceNote(result.sources)}`,
     };
@@ -345,12 +357,20 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
   const topic = params.get("topic") ?? "";
   const geoType = params.get("geo_type") ?? "";
   const datasetFilter = params.get("dataset") ?? "";
+  const measuresPage = Math.max(1, Math.min(26, Number.parseInt(params.get("measures_page") ?? "", 10) || 1));
   const [list, found, topics] = await Promise.all([
     datasets(db),
-    findMeasures(db, { q, topic: topic || undefined, geo_type: geoType || undefined, dataset_id: datasetFilter || undefined, size: 200 }),
+    findMeasures(db, { q, topic: topic || undefined, geo_type: geoType || undefined, dataset_id: datasetFilter || undefined, size: 200, from: (measuresPage - 1) * 200 }),
     all<{ topic: string; n: number }>(db, "SELECT topic,count(*) AS n FROM measures WHERE topic<>'' GROUP BY topic ORDER BY topic"),
   ]);
   const searched = Boolean(q || topic || geoType || datasetFilter);
+  const measurePageUrl = (page: number) => {
+    const link = new URLSearchParams(params);
+    link.set("measures_page", String(page));
+    return html("?" + link.toString());
+  };
+  const measuresPager = measuresPage > 1 || found.total > found.size
+    ? `<p class="data-pager">${measuresPage > 1 ? `<a href="${measurePageUrl(measuresPage - 1)}">Previous measures</a> · ` : ""}Page ${measuresPage}${found.from + found.size < found.total && measuresPage < 26 ? ` · <a href="${measurePageUrl(measuresPage + 1)}">Next measures</a>` : ""}</p>` : "";
   return {
     status: 200, title: "Regional data commons",
     content: `<h1>Regional data commons</h1>
@@ -364,7 +384,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       </form>
       <h2>${searched ? `${found.total.toLocaleString("en-US")} measures` : "Measures"}</h2>
       <ul class="plain-list data-measures">${found.measures.map((m) => `<li><a href="${commonsPath}?measure=${encodeURIComponent(m.id)}">${html(m.label)}</a> <span class="muted">${html(m.dataset_title)} · ${m.geo_types.map((g) => geoLabels[g] ?? g).join(", ")}${m.period_start ? ` · ${html(m.period_start === m.period_end ? m.period_start : m.period_start + " to " + m.period_end)}` : ""}</span></li>`).join("")}</ul>
-      ${found.total > found.measures.length ? `<p class="muted">Showing ${found.measures.length} of ${found.total}. Narrow the search to see more.</p>` : ""}
+      ${measuresPager}
       <h2>Datasets</h2>
       <ul class="plain-list">${list.map((d) => `<li>${d.kind === "places" ? `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a>` : `<a href="${commonsPath}?dataset=${encodeURIComponent(d.id)}">${html(d.title)}</a>`} <span class="muted">${html(d.publisher)} · ${d.row_count.toLocaleString("en-US")} ${d.kind === "places" ? "sites" : "values"} · <a href="${html(regionalDataPath(d.id))}">about</a></span></li>`).join("")}</ul>
       <section id="api" class="record-section"><h2>API</h2>

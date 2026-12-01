@@ -160,12 +160,14 @@ test("hospital filings are filterable by EIN and link to the loaded IRS provenan
   db.exec(`
     INSERT INTO datasets VALUES('${dataset}','IRS Form 990 and Schedule H','IRS','https://www.irs.gov/',NULL,'Cite IRS','County is the reviewed mailing county.','observations','2026-12-01',NULL,2,'r1');
     INSERT INTO measures VALUES('${measure}','${dataset}','Schedule H financial assistance','USD','Hospital community benefits','financial-assistance','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',2);
+    INSERT INTO measures VALUES('irs-990-hospital-filings/total-revenue','${dataset}','Form 990 total revenue','USD','Nonprofit finances','IRS990/CYTotalRevenueAmt','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',2);
     INSERT INTO geographies VALUES
       ('filing-organization:231352166','filing-organization','231352166','CHOP','42101'),
       ('filing-organization:210634462','filing-organization','210634462','The Cooper Health System','34007');
     INSERT INTO observations VALUES
       ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','${chop}',7485010,NULL,NULL,0,'42101'),
       ('${measure}','filing-organization:210634462','2024-01-01/2024-12-31','','','','${cooper}',41484501,NULL,NULL,0,'34007');
+    INSERT INTO observations SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
   `);
   const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
   const params = new URLSearchParams({
@@ -191,8 +193,23 @@ test("hospital filings are filterable by EIN and link to the loaded IRS provenan
   assert.match(filings[0].member, new RegExp(cooper + "_public\\.xml$"));
   assert.match(filings[0].sha256, /^[0-9a-f]{64}$/);
   assert.equal(filings[0].values, undefined);
+  assert.equal(filings[0].schedule_h_present, true);
+  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?fiscal_end_year=2010")).json(), { filings: [] });
+  assert.equal((await get("/api/data/v1/irs-990/filings?fiscal_end_year=bad")).status, 400);
   assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?object_id=200000000000000000")).json(), { filings: [] });
   assert.equal((await get("/api/data/v1/irs-990/filings?object_id=invalid")).status, 400);
+  db.exec(`
+    INSERT INTO geographies VALUES('filing-organization:210635001','filing-organization','210635001','Virtua Our Lady of Lourdes Hospital, Inc.','34005');
+    INSERT INTO observations VALUES('irs-990-hospital-filings/total-revenue','filing-organization:210635001','2019-07-01/2019-12-31','','','','pdf-2022030819703689',162268248,NULL,NULL,0,'34005');
+  `);
+  const historical = await (await get("/api/data/v1/irs-990/filings?return_id=pdf-2022030819703689&fiscal_end_year=2019")).json();
+  assert.equal(historical.filings.length, 1);
+  assert.equal(historical.filings[0].object_id, null);
+  assert.equal(historical.filings[0].source_format, "pdf");
+  assert.deepEqual(historical.filings[0].verified_lines["total-revenue"], { page: 1, line: "Form 990 Part I line 12 CY" });
+  const year = { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "irs-990-hospital-filings/total-revenue" } }, { op: "=", content: { field: "fiscal_end_year", value: "2019" } }] };
+  const results = await (await get("/api/data/v1/observations?" + new URLSearchParams({ filters: JSON.stringify(year) }))).json();
+  assert.deepEqual(results.observations.map((r: { value: number }) => r.value), [162268248]);
 });
 
 test("Gloucester facility coverage selects filers without changing their mailing county or duplicating amounts", async (t) => {
@@ -202,6 +219,7 @@ test("Gloucester facility coverage selects filers without changing their mailing
   db.exec(`
     INSERT INTO datasets VALUES('regional:irs-990-hospital-filings','IRS Form 990 and Schedule H','IRS','https://www.irs.gov/',NULL,'Cite IRS','Filing-organization amounts.','observations','2026-12-01',NULL,3,'r1');
     INSERT INTO measures VALUES('${measure}','regional:irs-990-hospital-filings','Total community benefits','USD','Hospital community benefits','total-community-benefits','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',3);
+    INSERT INTO measures VALUES('irs-990-hospital-filings/total-revenue','regional:irs-990-hospital-filings','Form 990 total revenue','USD','Nonprofit finances','IRS990/CYTotalRevenueAmt','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',3);
     INSERT INTO geographies VALUES
       ('filing-organization:221773439','filing-organization','221773439','Kennedy University Hospital, Inc.','42101'),
       ('filing-organization:210634484','filing-organization','210634484','Inspira Medical Centers, Inc.','34011'),
@@ -210,9 +228,10 @@ test("Gloucester facility coverage selects filers without changing their mailing
       ('${measure}','filing-organization:221773439','2023-07-01/2024-06-30','','','','202521349349308057',69232025,NULL,NULL,0,'42101'),
       ('${measure}','filing-organization:210634484','2024-01-01/2024-12-31','','','','202523189349306272',176111982,NULL,NULL,0,'34011'),
       ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','202511269349301781',549843476,NULL,NULL,0,'42101');
+    INSERT INTO observations SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
   `);
   const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
-  const { filings } = await (await get("/api/data/v1/irs-990/filings?facility_county=Gloucester")).json();
+  const { filings } = await (await get("/api/data/v1/irs-990/filings?facility_county=Gloucester&fiscal_end_year=2024")).json();
   assert.deepEqual(filings.map((f: { ein: string; county_fips: string }) => [f.ein, f.county_fips]), [["210634484", "34011"], ["221773439", "42101"]]);
   assert.deepEqual(filings[0].facilities.map((f: { section: string; name: string }) => [f.section, f.name]), [
     ["A", "Inspira Medical Center Mullica Hill"], ["D", "Inspira Health Center Woodbury"],

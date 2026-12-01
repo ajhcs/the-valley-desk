@@ -1520,18 +1520,20 @@
       "Mercer"
     ],
     "granularity": "Filing organization EIN and tax period",
-    "time_span": "Selected tax periods ending in 2024",
+    "time_span": "Verified tax periods ending in 2010–2025, with coverage varying by filing organization",
     "license": null,
     "formats": [
       "CSV index",
-      "ZIP (XML filings)"
+      "ZIP (XML filings)",
+      "PDF scans"
     ],
     "api": null,
     "how_to_use": {
-      "step": "Filter the 2025 index CSV to EIN 231352166 for CHOP or 210634462 for Cooper. Use the batch name and Object ID to locate the XML.",
+      "step": "Filter the Data Commons by filing organization and fiscal end year. Follow the return reference to see the source and fiscal dates.",
       "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
       "caveats": [
         "The index year and the filer’s tax period are separate fields.",
+        "Scans contributed selected verified lines. The filing history varies by organization.",
         "The observation county identifies the mailing address on the return. Schedule H Part V documents the reviewed facility connections to Gloucester County.",
         "Schedule H Part I reports activities of the filing organization, which can operate several facilities."
       ],

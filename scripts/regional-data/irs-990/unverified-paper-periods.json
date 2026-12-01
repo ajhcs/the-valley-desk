@@ -1,0 +1,348 @@
+[
+  {
+    "ein": "210634462",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/210634462.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912"
+    ]
+  },
+  {
+    "ein": "210634484",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/210634484.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912",
+      "201212"
+    ]
+  },
+  {
+    "ein": "210634532",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/210634532.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912"
+    ]
+  },
+  {
+    "ein": "210634562",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/210634562.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912"
+    ]
+  },
+  {
+    "ein": "210635001",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/210635001.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912",
+      "201306"
+    ]
+  },
+  {
+    "ein": "221773439",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/221773439.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912"
+    ]
+  },
+  {
+    "ein": "223548695",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/223548695.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912"
+    ]
+  },
+  {
+    "ein": "223612265",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/223612265.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912",
+      "201306"
+    ]
+  },
+  {
+    "ein": "230469150",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/230469150.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231352152",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231352152.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200112",
+      "200206",
+      "200212",
+      "200306",
+      "200312",
+      "200406",
+      "200412",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231352160",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231352160.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231352166",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231352166.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231352174",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231352174.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231352181",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231352181.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231352191",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231352191.json",
+    "unverified_tax_periods": [
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912",
+      "201306"
+    ]
+  },
+  {
+    "ein": "231352685",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231352685.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231534300",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231534300.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "231913910",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/231913910.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200112",
+      "200212",
+      "200312",
+      "200412",
+      "200512",
+      "200612",
+      "200712",
+      "200812",
+      "200912",
+      "201306"
+    ]
+  },
+  {
+    "ein": "232810852",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/232810852.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "232825878",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/232825878.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "232829095",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/232829095.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "311538725",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/311538725.json",
+    "unverified_tax_periods": [
+      "200106",
+      "200206",
+      "200306",
+      "200406",
+      "200506",
+      "200606",
+      "200706",
+      "200806",
+      "200906"
+    ]
+  },
+  {
+    "ein": "465338502",
+    "paper_index": "https://projects.propublica.org/nonprofits/api/v2/organizations/465338502.json",
+    "unverified_tax_periods": [
+      "201306"
+    ]
+  }
+]

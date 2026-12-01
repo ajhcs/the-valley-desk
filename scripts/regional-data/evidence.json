@@ -2554,7 +2554,8 @@
         "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
       ],
       "formats": [
-        "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+        "https://www.irs.gov/charities-non-profits/copies-of-eo-returns-available"
       ],
       "granularity": [
         "https://www.irs.gov/instructions/i990sh",
@@ -2591,15 +2592,17 @@
         "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_05B.zip",
         "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11A.zip",
         "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11B.zip",
-        "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11C.zip"
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11C.zip",
+        "https://990data.givingtuesday.org/asset-bank/",
+        "https://nccsgit.urban.org/nccs/catalogs/catalog-efile-v3_1.html"
       ]
     },
     "query": {
       "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
-      "fetched_at": "2026-12-01T20:36:28.424299+00:00",
+      "fetched_at": "2026-12-01T21:09:16.323757+00:00",
       "http_status": 200,
       "content_type": "text/csv",
-      "result_description": "The index identifies 23 selected returns with tax periods ending in 2024. Two IRS returns list three reviewed Gloucester facilities in Schedule H Part V."
+      "result_description": "The source indexes identify verified electronic returns from the 23 listed EINs with periods ending in 2010–2025. Verified scan lines carry their source pages."
     }
   }
 }

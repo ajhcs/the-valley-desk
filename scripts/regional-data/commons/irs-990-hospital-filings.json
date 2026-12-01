@@ -3,7 +3,7 @@
   "include": true,
   "irs_filing_snapshot": true,
   "license_basis": "The IRS makes the selected exempt-organization filings publicly available at https://www.irs.gov/charities-non-profits/form-990-series-downloads. Only factual aggregate values and source identifiers are reproduced.",
-  "notice": "Source: Internal Revenue Service, Tax Exempt Organization Search. County is the filing organization's mailing county. The verified facility county filter finds returns that list a facility there. All dollar amounts cover the filing organization. Schedule H values are Part I net expenses. Lines, subtotals and related filings can overlap. An omitted amount is shown as blank. IRS Object ID is in the other field.",
+  "notice": "Source: IRS Tax Exempt Organization Search and public mirrors of IRS returns. The verified facility county filter finds returns that list a reviewed facility there. Dollar amounts cover the filing organization unless the source field identifies a specific component. Lines, subtotals, and related filings can overlap. Each fiscal period and return remains distinct.",
   "kind": "observations",
   "geography": {
     "type": "filing-organization",
@@ -111,7 +111,12 @@
         "unit": "USD",
         "topic": "Hospital community benefits"
       }
-    ]
+    ],
+    "field": "measure_code",
+    "label_field": "measure_label",
+    "unit_field": "measure_unit",
+    "topic_field": "measure_topic",
+    "source_field": "source_path"
   },
   "required_fields": [
     "ein",
@@ -120,19 +125,12 @@
     "period_start",
     "period_end",
     "object_id",
-    "total-revenue",
-    "total-expenses",
-    "total-assets",
-    "total-liabilities",
-    "financial-assistance",
-    "unreimbursed-medicaid",
-    "financial-assistance-and-means-tested-programs",
-    "community-health-improvement",
-    "health-professions-education",
-    "subsidized-health-services",
-    "research",
-    "cash-and-in-kind-contributions",
-    "other-benefits",
-    "total-community-benefits"
-  ]
+    "measure_code",
+    "measure_label",
+    "measure_unit",
+    "measure_topic",
+    "source_path",
+    "value"
+  ],
+  "value": "value"
 }

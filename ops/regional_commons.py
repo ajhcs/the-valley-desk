@@ -29,6 +29,7 @@ from urllib.request import Request, build_opener
 import regional_data_freshness as freshness
 import regional_data_profiles as profiles
 import irs_990
+import irs_990_history
 from daily_d1 import quote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -169,7 +170,7 @@ def csv_rows(config, fetch):
 def fetch_rows(config, mapping, fetch):
     """The source's in-region rows, and any labels the source itself gives its columns."""
     if mapping.get('irs_filing_snapshot'):
-        return irs_990.rows_from_snapshot(irs_990.SOURCE_DIR / 'filings.json', COUNTIES), {}
+        return list(irs_990_history.rows_from_history(irs_990.SOURCE_DIR, COUNTIES)), {}
     platform = config['platform']
     if platform == 'csv':
         return csv_rows(config, fetch)
@@ -285,7 +286,7 @@ def geography(spec, row):
         code = code if code in COUNTIES else county or ''
         county = code or None
         name = COUNTIES[code][0] if code in COUNTIES else name
-    if not county:
+    if not county and kind != 'filing-organization':
         return None
     if kind in ('planning-district', 'city', 'place') and not code:
         code = slug(name)
@@ -431,7 +432,7 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
             else:
                 the_period = period(mapping.get('period'), row, column.get('field'))
             measure = measures.setdefault(measure_id, {'id': measure_id, 'dataset_id': dataset_id, 'label': label,
-                                                       'unit': unit, 'topic': topic, 'source_field': key,
+                                                       'unit': unit, 'topic': topic, 'source_field': text(row[spec['source_field']]) if 'source_field' in spec else key,
                                                        'geo_types': set(), 'periods': set(), 'n': 0})
             measure['geo_types'].add(geo[1])
             if the_period:
@@ -485,20 +486,20 @@ def places(mapping, rows, dataset_id):
 
 # Loading ----------------------------------------------------------------------------------
 
-def literal(value):
+def literal(value, *, exact_float=False):
     if value is None:
         return 'NULL'
     if isinstance(value, bool):
         return str(int(value))
     if isinstance(value, (int, float)):
-        return repr(round(value, 6)) if isinstance(value, float) else str(value)
+        return repr(value if exact_float else round(value, 6)) if isinstance(value, float) else str(value)
     return quote(str(value))
 
 
-def insert(table, columns, rows, batch=200):
+def insert(table, columns, rows, batch=200, *, exact_float=False):
     statements = []
     for start in range(0, len(rows), batch):
-        values = ','.join('(' + ','.join(literal(row[c]) for c in columns) + ')' for row in rows[start:start + batch])
+        values = ','.join('(' + ','.join(literal(row[c], exact_float=exact_float) for c in columns) + ')' for row in rows[start:start + batch])
         statements.append(f"INSERT INTO {table}({','.join(columns)}) VALUES {values};")
     return statements
 
@@ -529,7 +530,8 @@ def dataset_sql(dataset, measures, records, sites, today):
                      'period_end': max(m['periods'], default=None)} for m in measures]
     statements += insert('measures', ['id', 'dataset_id', 'label', 'unit', 'topic', 'source_field', 'geo_types', 'period_start', 'period_end', 'n'], measure_rows)
     observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records]
-    statements += insert('observations', ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips'], observation_rows)
+    statements += insert('observations', ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips'],
+                         observation_rows, exact_float=identifier == 'regional:irs-990-hospital-filings')
     site_rows = [{**s, 'county_fips': s['county'], 'attributes': json.dumps(s['attributes'], ensure_ascii=False, separators=(',', ':'))} for s in sites]
     statements += insert('places', ['dataset_id', 'id', 'name', 'category', 'address', 'city', 'zip', 'county_fips', 'lat', 'lon', 'date', 'attributes'], site_rows)
     statements.append(f"UPDATE commons_meta SET version={quote(dataset['revision'])},updated={quote(today)} WHERE id=1;")
