@@ -2232,5 +2232,242 @@
       "content_type": "application/json;charset=UTF-8",
       "result_description": "Bucks, Chester, Delaware, Montgomery and Philadelphia returned in grouped results."
     }
+  },
+  "regional:pa-birth-standard-output": {
+    "fields": {
+      "title": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "summary": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "publisher": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "portal": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "url": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "topic": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "counties": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "granularity": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "access": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ],
+      "formats": [
+        "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+      ]
+    },
+    "query": {
+      "url": "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics",
+      "fetched_at": "2026-12-01T15:08:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "result_description": "Publisher document or landing page returned."
+    },
+    "freshness": null
+  },
+  "regional:pa-county-injury-profiles": {
+    "fields": {
+      "title": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "summary": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "publisher": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "portal": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "url": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "topic": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "counties": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "granularity": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "access": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "formats": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ],
+      "time_span": [
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+      ]
+    },
+    "query": {
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf",
+      "fetched_at": "2026-12-01T15:08:30+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "result_description": "Publisher document or landing page returned."
+    },
+    "freshness": null
+  },
+  "regional:philadelphia-health-of-the-city": {
+    "fields": {
+      "title": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "summary": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "publisher": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "portal": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "url": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "topic": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "counties": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "granularity": [
+        "https://opendataphilly.org/datasets/health-of-the-city/",
+        "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/health_of_the_city/FeatureServer/0?f=json"
+      ],
+      "access": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "license": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "formats": [
+        "https://opendataphilly.org/datasets/health-of-the-city/"
+      ],
+      "api": [
+        "https://opendataphilly.org/datasets/health-of-the-city/",
+        "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/health_of_the_city/FeatureServer/0?f=json"
+      ]
+    },
+    "query": {
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/health_of_the_city/FeatureServer/0/query?where=1%3D1&outFields=%2A&returnGeometry=false&resultRecordCount=1&f=json",
+      "fetched_at": "2026-12-01T15:08:30+00:00",
+      "http_status": 200,
+      "content_type": "application/json",
+      "result_description": "One feature returned without geometry."
+    },
+    "freshness": null
+  },
+  "regional:philadelphia-overdose-deaths-outreach": {
+    "fields": {
+      "title": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "summary": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "publisher": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "portal": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "url": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "topic": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "counties": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "granularity": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/",
+        "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/overdose_deaths_oru_canvassing_zipcode/FeatureServer/0?f=json"
+      ],
+      "access": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "license": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "formats": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+      ],
+      "api": [
+        "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/",
+        "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/overdose_deaths_oru_canvassing_zipcode/FeatureServer/0?f=json"
+      ]
+    },
+    "query": {
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/overdose_deaths_oru_canvassing_zipcode/FeatureServer/0/query?where=1%3D1&outFields=%2A&returnGeometry=false&resultRecordCount=1&f=json",
+      "fetched_at": "2026-12-01T15:08:30+00:00",
+      "http_status": 200,
+      "content_type": "application/json",
+      "result_description": "One feature returned without geometry."
+    },
+    "freshness": null
+  },
+  "regional:philadelphia-vital-population": {
+    "fields": {
+      "title": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "summary": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "publisher": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "portal": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "url": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "topic": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "counties": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "granularity": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/",
+        "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Population_PD/FeatureServer/0?f=json"
+      ],
+      "access": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "license": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "formats": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+      ],
+      "api": [
+        "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/",
+        "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Population_PD/FeatureServer/0?f=json"
+      ]
+    },
+    "query": {
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Population_PD/FeatureServer/0/query?where=1%3D1&outFields=%2A&returnGeometry=false&resultRecordCount=1&f=json",
+      "fetched_at": "2026-12-01T15:08:30+00:00",
+      "http_status": 200,
+      "content_type": "application/json",
+      "result_description": "One feature returned without geometry."
+    },
+    "freshness": null
   }
 }

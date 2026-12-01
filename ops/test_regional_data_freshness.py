@@ -73,7 +73,11 @@ class Tests(unittest.TestCase):
             'editingInfo': {'dataLastEditDate': 1748553797895, 'schemaLastEditDate': 1764000000000},
         })
         self.assertEqual(f.publisher_date(value, TODAY), '2025-05-29')
-        self.assertFalse(f.valid_url(locator['url'].replace('/0?', '/1?')))
+        # The City of Philadelphia's organization is approved; other organizations on the shared host are not.
+        self.assertTrue(f.valid_url(locator['url'].replace('/0?', '/1?')))
+        self.assertFalse(f.valid_url(locator['url'].replace('fLeGjb7u4uXqeF9q', 'AnotherOrg123')))
+        self.assertFalse(f.valid_url('https://services.arcgis.com/fLeGjb7u4uXqeF9q/../AnotherOrg123/x?f=json'))
+        self.assertFalse(f.valid_url('https://www.pa.gov/agencies/revenue/'))
 
     def test_retry_after_is_capped(self):
         class Response:

@@ -1,7 +1,8 @@
 import type { PublicRegionalData } from "./regional-data-read";
 import { datasetUseGuidance } from "./directory-use-guidance";
 import { kindLedger, renderUseGuidance } from "./public-directory-ui";
-import { regionalDataPath, type RegionalData, type DirectoryAccess } from "./regional-data-contract";
+import { regionalDataPath, type RegionalData, type RegionalProfile, type DirectoryAccess } from "./regional-data-contract";
+import { pagingNote, useSnippets } from "./regional-data-use";
 import {
   browsePath,
   counties,
@@ -21,6 +22,7 @@ import {
   kindIcon,
   namedLinks,
   partialDate,
+  partialDateText,
   projectRecord,
   recordDetails,
   regionalLabel,
@@ -588,7 +590,7 @@ export function dateOrders(kind: string | null): [string, string][] {
     case "__datasets":
       return [["activity", "Release or update date"]];
     case "regional-data":
-      return [["activity", "Last updated by publisher"]];
+      return [["activity", "Last updated by publisher"], ["original", "First published by publisher"]];
     default:
       return [["activity", "Published or updated"], ["original", "First published or created"]];
   }
@@ -603,7 +605,7 @@ export function orderWords(kind: string | null, sort: string | null) {
     project: ["by last push", "by GitHub creation date"],
     study: ["by registry update", "by first posting"],
     dataset: ["by release date", "by release date"],
-    "regional-data": ["by publisher update", "by publisher update"],
+    "regional-data": ["by publisher update", "by first publication"],
     __datasets: ["by release or update date", "by release or update date"],
   };
   const [latest, first] = words[kind ?? ""] ?? ["by latest publication or update", "by first publication or creation"];
@@ -848,12 +850,75 @@ function regionalDataCard(d: RegionalData) {
     <h3 class="record-title"><a href="${html(regionalDataPath(d.id))}">${html(d.title)}</a></h3>
     ${cardMeta(kindIcon("regional", "Regional data"), [
       `<span class="record-repository">${html(d.publisher)}</span>`,
-      ...sourceDates(["Last updated", d.publisher_updated]),
+      ...sourceDates(["First published", d.publisher_created], ["Last updated", d.publisher_updated]),
       d.update_cadence && `Updated ${html(d.update_cadence.toLowerCase())}`,
       accessText(d.access), regionalPlaces(d.counties),
     ], topicTag(topicLink(topic)))}
     ${d.summary ? `<p class="record-summary">${html(d.summary)}</p>` : ""}
   </li>`;
+}
+
+const numberText = (n: number) => n.toLocaleString("en-US");
+/** The period the rows themselves cover, at the precision the data gives. */
+function periodText(period: RegionalProfile["period"]) {
+  if (!period) return "";
+  const start = partialDateText(period.start), end = partialDateText(period.end);
+  return start === end ? html(start) : `${html(start)}–${html(end)}`;
+}
+const platformNames: Record<string, string> = {
+  socrata: "Socrata open data API", arcgis: "ArcGIS REST API", carto: "CARTO SQL API", ckan: "CKAN DataStore API",
+  census: "Census Data API", csv: "CSV download", document: "Document",
+};
+/** What a dataset contains: its rows, in the region and in all, and the publisher's field dictionary. */
+function regionalContents(d: PublicRegionalData) {
+  const profile = d.profile;
+  if (!profile) return "";
+  if (profile.platform === "document")
+    return `<section class="record-section" aria-labelledby="regional-contents-title">
+      <h2 id="regional-contents-title">What's in it</h2>
+      <p>This resource is a published document, so it has no machine-readable fields to list. Its tables are inside the document.</p>
+    </section>`;
+  const rows = profile.regional_row_count !== null && profile.row_count !== null && profile.row_count !== profile.regional_row_count
+    ? `${numberText(profile.regional_row_count)} in the nine-county region, of ${numberText(profile.row_count)} in the full dataset`
+    : profile.regional_row_count !== null ? `${numberText(profile.regional_row_count)}, all in the region` : "";
+  const fields = profile.fields ?? [];
+  const shown = fields.length < profile.field_count ? `The first ${numberText(fields.length)} of ${numberText(profile.field_count)} fields` : `${numberText(profile.field_count)} fields`;
+  const table = fields.length ? `<details class="field-dictionary"${fields.length <= 12 ? " open" : ""}>
+        <summary>${shown}, as the publisher describes them</summary>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Field</th><th scope="col">Description</th><th scope="col">Type</th></tr></thead>
+          <tbody>${fields.map((f) => `<tr><th scope="row"><code>${html(f.name)}</code></th><td>${html([f.label, f.description].filter(Boolean).join(". ")) || "<span class=\"muted\">Not described</span>"}</td><td>${html(f.type)}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </details>` : "";
+  return `<section class="record-section" aria-labelledby="regional-contents-title">
+      <h2 id="regional-contents-title">What's in it</h2>
+      <dl class="facts">
+        ${rows ? `<div><dt>Rows</dt><dd>${rows}</dd></div>` : ""}
+        <div><dt>Fields</dt><dd>${numberText(profile.field_count)}</dd></div>
+        ${profile.platform ? `<div><dt>Source API</dt><dd>${html(platformNames[profile.platform] ?? profile.platform)}</dd></div>` : ""}
+      </dl>
+      ${table}
+      ${profile.checked ? `<p class="record-note">Read from the publisher's metadata on ${timestamp(profile.checked) || html(profile.checked)}.</p>` : ""}
+    </section>`;
+}
+/** Plain text with its https addresses linked. */
+const linkText = (text: string) =>
+  text.split(/(https:\/\/[^\s]+?)(?=[.,;)]?(?:\s|$))/).map((part, i) => i % 2 ? externalLink(part, part.replace(/^https:\/\//, "")) || html(part) : html(part)).join("");
+/** Tested in-region queries and short code to load them. */
+function regionalQueries(d: PublicRegionalData) {
+  const profile = d.profile;
+  if (!profile?.queries?.length || profile.platform === "document") return "";
+  const snippets = useSnippets(profile);
+  const paging = pagingNote(profile);
+  const links = [
+    profile.sample && profile.sample !== profile.queries[0] ? externalLink(profile.sample, "Preview five rows from the region ↗") : "",
+    ...profile.queries.map((url, i) => externalLink(url, profile.platform === "csv" ? "Download the full file ↗" : profile.queries!.length > 1 ? `All rows for the region, part ${i + 1} ↗` : "All rows for the region ↗")),
+  ].filter(Boolean);
+  return `<h3>Query the regional rows</h3>
+      <p>${links.join(" · ")}</p>
+      ${profile.note ? `<p>${linkText(profile.note)}</p>` : ""}
+      ${paging ? `<p>${html(paging)}</p>` : ""}
+      ${snippets.map((s) => `<details class="use-snippet"><summary>${s.language}</summary><pre><code>${html(s.code)}</code></pre></details>`).join("")}`;
 }
 
 export function renderRegionalData(d: PublicRegionalData) {
@@ -864,6 +929,7 @@ export function renderRegionalData(d: PublicRegionalData) {
   const level = accessLevels[d.access];
   const source = externalLink(d.url, "View public record ↗", "button primary");
   const api = d.api ? `${externalLink(d.api.url, d.api.type) || html(d.api.type)}` : "Not stated";
+  const covers = periodText(d.profile?.period ?? null) || value(d.time_span);
   return `<article class="frame page record-page dataset-page regional-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${datasetsPath}?kind=regional-data">Regional data</a></nav>
     <header class="record-head">
@@ -879,7 +945,8 @@ export function renderRegionalData(d: PublicRegionalData) {
           ${field("Counties", countyNames.length ? countyLinks(countyNames).join(", ") : "Not stated")}
           ${field("Topic", topicLink(topic))}
           ${field("Granularity", value(d.granularity))}
-          ${field("Time span", value(d.time_span))}
+          ${field("Data covers", covers)}
+          ${field("First published", partialDate(d.publisher_created) || "Not stated by the publisher")}
           ${field("Last updated by publisher", partialDate(d.publisher_updated) || "Not stated by the publisher")}
           ${field("Update cadence", value(d.update_cadence))}
         </dl>
@@ -899,11 +966,12 @@ export function renderRegionalData(d: PublicRegionalData) {
         ], d.metadata_reviewed === d.checked ? "Source and metadata checked" : "Source checked")}
       </section>
     </div>
+    ${regionalContents(d)}
     <section class="record-section" aria-labelledby="regional-use-title">
       <h2 id="regional-use-title">How to use it</h2>
-      <p>${html(d.how_to_use.step)}</p>
-      <p>${externalLink(d.how_to_use.url, "Open the starter query or download ↗")}</p>
-      ${d.how_to_use.caveats.length ? `<ul>${d.how_to_use.caveats.map(c => `<li>${html(c)}</li>`).join("")}</ul>` : ""}
+      <p>${html(d.how_to_use.step)} ${externalLink(d.how_to_use.url, "Open the starter query or download ↗")}</p>
+      ${regionalQueries(d)}
+      ${d.how_to_use.caveats.length ? `<h3>Before you use it</h3><ul>${d.how_to_use.caveats.map(c => `<li>${html(c)}</li>`).join("")}</ul>` : ""}
       <h3>How to cite</h3><p>${html(d.how_to_use.citation)}</p>
     </section>
     ${d.papers?.length ? `<section class="record-section"><h2>Publications</h2><ul class="plain-list">${d.papers.map(p => `<li><a href="${html(pubPath(p.id))}">${html(p.title)}</a></li>`).join("")}</ul></section>` : ""}

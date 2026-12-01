@@ -480,7 +480,8 @@ def regional_freshness(state, d1, run_dir, today, *, plan, receipt):
         if json.loads(config_path.read_text()).get("enabled") is not True:
             return
         evidence = json.loads((ROOT / "scripts/regional-data/evidence.json").read_text())
-        sql = regional_data_freshness.stage(d1, evidence, today)
+        profiles = json.loads((ROOT / "scripts/regional-data/profiles.json").read_text())
+        sql = regional_data_freshness.stage(d1, evidence, today, profiles=profiles)
         path = run_dir / "regional-data-checks.sql"
         path.write_text(sql, encoding="utf-8")
         if sql and not plan:

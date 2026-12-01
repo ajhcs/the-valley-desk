@@ -1,5 +1,5 @@
 import { counties } from "./public-directory-data";
-import { regionalDataPath, type RegionalData } from "./regional-data-contract";
+import { regionalDataPath, type RegionalData, type RegionalProfile } from "./regional-data-contract";
 
 /** Append only after the public regional-data availability gate has passed. */
 export function regionalDataLlms(origin: string, records: readonly Pick<RegionalData, "id" | "title">[] = []): string {
@@ -12,7 +12,7 @@ export function regionalDataLlms(origin: string, records: readonly Pick<Regional
 }
 
 /** Structured data mirrors the public record, including its source and use guidance. */
-export function regionalDataSchema(d: RegionalData & { metadata_reviewed?: string; papers?: { id: string; title: string }[] }, origin: string) {
+export function regionalDataSchema(d: RegionalData & { metadata_reviewed?: string; papers?: { id: string; title: string }[]; profile?: RegionalProfile }, origin: string) {
   const extra = (name: string, value: unknown) => ({ "@type": "PropertyValue", name, value });
   return {
     "@type": "Dataset", "@id": origin + regionalDataPath(d.id) + "#dataset",
@@ -21,12 +21,14 @@ export function regionalDataSchema(d: RegionalData & { metadata_reviewed?: strin
     publisher: { "@type": "Organization", name: d.publisher },
     includedInDataCatalog: { "@type": "DataCatalog", name: d.portal },
     keywords: [d.topic], spatialCoverage: d.counties.map((name) => ({ "@type": "Place", name, ...(counties.find((county) => county.name === name)?.state ? { address: { "@type": "PostalAddress", addressRegion: counties.find((county) => county.name === name)!.state, addressCountry: "US" } } : {}) })),
-    ...(d.time_span ? { temporalCoverage: d.time_span } : {}),
+    ...(d.profile?.period ? { temporalCoverage: `${d.profile.period.start}/${d.profile.period.end}` } : d.time_span ? { temporalCoverage: d.time_span } : {}),
+    ...(d.publisher_created ? { dateCreated: d.publisher_created } : {}),
     ...(d.publisher_updated ? { dateModified: d.publisher_updated } : {}),
+    ...(d.profile?.fields?.length ? { variableMeasured: d.profile.fields.slice(0, 50).map((f) => ({ "@type": "PropertyValue", name: f.name, ...(f.label || f.description ? { description: [f.label, f.description].filter(Boolean).join(". ") } : {}) })) } : {}),
     ...(d.license ? { license: d.license } : {}),
     ...(d.access === "open" ? { isAccessibleForFree: true } : { conditionsOfAccess: d.access }),
     ...(d.api ? { distribution: [{ "@type": "DataDownload", contentUrl: d.api.url, name: d.api.type }] } : {}),
     ...(d.papers?.length ? { citation: d.papers.map((p) => origin + "/discover/publication/" + encodeURIComponent(p.id)) } : {}),
-    additionalProperty: [extra("directory added", d.added), extra("formats", d.formats), extra("granularity", d.granularity), extra("update cadence", d.update_cadence), extra("source availability checked", d.checked), extra("metadata reviewed", d.metadata_reviewed ?? d.checked), extra("how to use", d.how_to_use.step), extra("guidance URL", d.how_to_use.url), extra("caveats", d.how_to_use.caveats), extra("citation guidance", d.how_to_use.citation)].filter((p) => p.value !== null),
+    additionalProperty: [extra("formats", d.formats), extra("granularity", d.granularity), extra("update cadence", d.update_cadence), extra("source availability checked", d.checked), extra("metadata reviewed", d.metadata_reviewed ?? d.checked), extra("how to use", d.how_to_use.step), extra("guidance URL", d.how_to_use.url), extra("caveats", d.how_to_use.caveats), extra("citation guidance", d.how_to_use.citation)].filter((p) => p.value !== null),
   };
 }

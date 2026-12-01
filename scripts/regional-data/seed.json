@@ -1280,5 +1280,176 @@
     },
     "added": "2026-11-24",
     "checked": "2026-11-24"
+  },
+  {
+    "id": "regional:pa-birth-standard-output",
+    "title": "Pennsylvania Birth Statistics Standard Output Reports",
+    "summary": "These reports contain various tables of birth statistics organized by levels of geography available and the primary topic for each report.",
+    "publisher": "Pennsylvania Department of Health",
+    "portal": "Pennsylvania Health Statistics",
+    "url": "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia"
+    ],
+    "granularity": "County and municipality",
+    "time_span": null,
+    "update_cadence": null,
+    "access": "open",
+    "license": null,
+    "formats": [
+      "PDF"
+    ],
+    "api": null,
+    "how_to_use": {
+      "caveats": [],
+      "citation": "Pennsylvania Department of Health, Pennsylvania Birth Statistics Standard Output Reports.",
+      "step": "Open the PDF resource from Pennsylvania Health Statistics.",
+      "url": "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics"
+    },
+    "added": "2026-11-30",
+    "checked": "2026-12-01"
+  },
+  {
+    "id": "regional:pa-county-injury-profiles",
+    "title": "2024 County Injury Profiles",
+    "summary": "This report provides detailed county-specific hospitalization data.",
+    "publisher": "Pennsylvania Department of Health",
+    "portal": "Pennsylvania Health Statistics",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia"
+    ],
+    "granularity": "County",
+    "time_span": "2024",
+    "update_cadence": null,
+    "access": "open",
+    "license": null,
+    "formats": [
+      "PDF"
+    ],
+    "api": null,
+    "how_to_use": {
+      "caveats": [],
+      "citation": "Pennsylvania Department of Health, 2024 County Injury Profiles, released November 17, 2025.",
+      "step": "Open the PDF resource from Pennsylvania Health Statistics.",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf"
+    },
+    "added": "2026-11-30",
+    "checked": "2026-12-01"
+  },
+  {
+    "id": "regional:philadelphia-health-of-the-city",
+    "title": "Health of the City, Philadelphia Department of Public Health",
+    "summary": "The Health of the City table contains aggregate metrics on population statistics, social determinants of health, and health outcomes that were used to build this report.",
+    "publisher": "Philadelphia Department of Public Health",
+    "portal": "OpenDataPhilly",
+    "url": "https://opendataphilly.org/datasets/health-of-the-city/",
+    "topic": "Public health",
+    "counties": [
+      "Philadelphia"
+    ],
+    "granularity": "Philadelphia",
+    "time_span": null,
+    "update_cadence": null,
+    "access": "open",
+    "license": "City of Philadelphia License",
+    "formats": [
+      "CSV",
+      "ArcGIS REST API"
+    ],
+    "api": {
+      "type": "ArcGIS REST API",
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/health_of_the_city/FeatureServer/0"
+    },
+    "how_to_use": {
+      "caveats": [],
+      "citation": "Philadelphia Department of Public Health, Health of the City, Philadelphia Department of Public Health.",
+      "step": "Open the CSV resource from OpenDataPhilly.",
+      "url": "https://opendataphilly.org/datasets/health-of-the-city/"
+    },
+    "added": "2026-11-30",
+    "checked": "2026-12-01"
+  },
+  {
+    "id": "regional:philadelphia-overdose-deaths-outreach",
+    "title": "Overdose deaths and outreach by ZIP code",
+    "summary": "Overdose deaths and Opioid Response Unit canvasing by ZIP code.",
+    "publisher": "Philadelphia Department of Public Health",
+    "portal": "OpenDataPhilly",
+    "url": "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/",
+    "topic": "Public health",
+    "counties": [
+      "Philadelphia"
+    ],
+    "granularity": "ZIP code",
+    "time_span": null,
+    "update_cadence": null,
+    "access": "open",
+    "license": "City of Philadelphia License",
+    "formats": [
+      "CSV",
+      "SHP",
+      "GeoJSON",
+      "ArcGIS REST API"
+    ],
+    "api": {
+      "type": "ArcGIS REST API",
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/overdose_deaths_oru_canvassing_zipcode/FeatureServer/0"
+    },
+    "how_to_use": {
+      "caveats": [
+        "The publisher uses 0 for counts suppressed below 10."
+      ],
+      "citation": "Philadelphia Department of Public Health, Overdose deaths and outreach by ZIP code.",
+      "step": "Open the CSV resource from OpenDataPhilly.",
+      "url": "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/"
+    },
+    "added": "2026-11-30",
+    "checked": "2026-12-01"
+  },
+  {
+    "id": "regional:philadelphia-vital-population",
+    "title": "Philadelphia Vital Statistics - Population Metrics",
+    "summary": "Population metrics are provided at the census tract, planning district, and citywide levels of geography.",
+    "publisher": "Philadelphia Department of Public Health",
+    "portal": "OpenDataPhilly",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/",
+    "topic": "Public health",
+    "counties": [
+      "Philadelphia"
+    ],
+    "granularity": "City, census tract and planning district",
+    "time_span": null,
+    "update_cadence": null,
+    "access": "open",
+    "license": "City of Philadelphia License",
+    "formats": [
+      "CSV",
+      "SHP",
+      "GeoJSON",
+      "ArcGIS REST API"
+    ],
+    "api": {
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Population_PD/FeatureServer/0",
+      "type": "ArcGIS Feature Service"
+    },
+    "how_to_use": {
+      "caveats": [],
+      "citation": "Philadelphia Department of Public Health, Philadelphia Vital Statistics - Population Metrics.",
+      "step": "Open the CSV resource from OpenDataPhilly.",
+      "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/"
+    },
+    "added": "2026-11-30",
+    "checked": "2026-12-01"
   }
 ]

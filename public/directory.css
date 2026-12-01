@@ -971,3 +971,16 @@ input, select { accent-color: var(--accent); }
 }
 
 /* ---- end home ---- */
+
+/* Regional data pages: the publisher's field dictionary and short query snippets. */
+.regional-page .field-dictionary { margin-top: .9rem; }
+.regional-page .field-dictionary > summary, .regional-page .use-snippet > summary { cursor: pointer; padding-block: .3rem; font-size: .94rem; }
+.regional-page .use-snippet > summary { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+.regional-page .table-scroll { max-width: 100%; overflow-x: auto; margin-top: .5rem; }
+.regional-page .field-dictionary table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.regional-page .field-dictionary :is(th, td) { padding: .4rem .6rem .4rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.regional-page .field-dictionary thead th { color: var(--muted); font-weight: 600; }
+.regional-page .field-dictionary tbody th { font-weight: 400; white-space: nowrap; }
+.regional-page .record-section h3 { margin-top: 1.1rem; margin-bottom: .35rem; font-size: 1rem; }
+.regional-page .use-snippet pre { max-width: 100%; overflow-x: auto; margin: .35rem 0 .6rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 4px; font-size: .84rem; }
+.regional-page .record-note, .regional-page .muted { color: var(--muted); font-size: .86rem; }
