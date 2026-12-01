@@ -311,3 +311,45 @@ test("wide queries stop counting at 10,000, skip facets, and count without joins
   assert.equal(narrow.total, 100);
   assert.deepEqual(narrow.facets.county, [{ key: "Camden", n: 50 }, { key: "Philadelphia", n: 50 }]);
 });
+
+test("the explorer charts signed values around zero, including an all-negative county selection", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:dvrpc-chstp-priority-score','CHSTP Priority Score','DVRPC','https://example.org/chstp',NULL,'Cite DVRPC','Source: DVRPC.','observations','2026-12-01',NULL,4,'r1');
+    INSERT INTO measures VALUES('dvrpc-chstp-priority-score/eta-score','regional:dvrpc-chstp-priority-score','eta_score: access gap × transit access need rank','score','Transit accessibility','eta_score','["block-group"]','2024','2024',4);
+    INSERT INTO geographies VALUES
+      ('block-group:421010001011','block-group','421010001011','Block group 1, tract 000101','42101'),
+      ('block-group:421010001012','block-group','421010001012','Block group 2, tract 000101','42101'),
+      ('block-group:340057001021','block-group','340057001021','Block group 1, tract 700102','34005'),
+      ('block-group:340057001031','block-group','340057001031','Block group 1, tract 700103','34005');
+    INSERT INTO observations VALUES
+      ('dvrpc-chstp-priority-score/eta-score','block-group:421010001011','2024','','','','',-6,NULL,NULL,0,'42101'),
+      ('dvrpc-chstp-priority-score/eta-score','block-group:421010001012','2024','','','','',-9,NULL,NULL,0,'42101'),
+      ('dvrpc-chstp-priority-score/eta-score','block-group:340057001021','2024','','','','',0,NULL,NULL,0,'34005'),
+      ('dvrpc-chstp-priority-score/eta-score','block-group:340057001031','2024','','','','',8,NULL,NULL,0,'34005');
+  `);
+  const measure = "dvrpc-chstp-priority-score%2Feta-score";
+  const get = async (county: string) => {
+    const response = await worker.fetch(new Request(`https://thevalleydesk.org/discover/data?measure=${measure}&sort=value${county}`), env, {});
+    assert.equal(response.status, 200);
+    const body = await response.text();
+    const [, zeroPosition] = body.match(/<line x1="([^"]+)" [^>]+class="chart-zero"/) ?? [];
+    assert.ok(zeroPosition);
+    const bars = [...body.matchAll(/<rect x="([^"]+)" y="[^"]+" width="([^"]+)" height="12" class="chart-bar"/g)];
+    return { zero: Number(zeroPosition), bars: bars.map(([, start, width]) => [Number(start), Number(width)]) };
+  };
+  const mixed = await get("");
+  assert.equal(mixed.bars.length, 4);
+  assert.equal(mixed.bars[0]![0], mixed.zero);
+  assert.ok(mixed.bars[0]![1]! > 1);
+  assert.deepEqual(mixed.bars[1], [mixed.zero, 1]);
+  assert.ok(mixed.bars[2]![0]! < mixed.zero);
+  assert.ok(mixed.bars[3]![0]! < mixed.bars[2]![0]!);
+
+  const negative = await get("&county=Philadelphia");
+  assert.equal(negative.bars.length, 2);
+  for (const [start, width] of negative.bars) {
+    assert.ok(Math.abs(start! + width! - negative.zero) < 1e-6);
+  }
+});

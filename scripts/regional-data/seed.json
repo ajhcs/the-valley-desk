@@ -1117,6 +1117,59 @@
     "checked": "2026-11-24"
   },
   {
+    "id": "regional:dvrpc-chstp-priority-score",
+    "title": "Coordinated Human Services Transportation Plan (CHSTP) Priority Score",
+    "summary": "Measures for 2020 Census block groups from the DVRPC transit planning analysis. The analysis identifies potential gaps in access to essential services, including hospitals, health clinics and senior centers.",
+    "publisher": "Delaware Valley Regional Planning Commission",
+    "portal": "DVRPC Data Catalog",
+    "url": "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+    "topic": "Rehabilitation and accessibility",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "2020 Census block group",
+    "time_span": "2024 analysis using 2018–2022 ACS estimates, 2023 travel models and 2024 Overture Maps",
+    "update_cadence": "As needed",
+    "access": "open",
+    "license": "DVRPC Data License and Overture Maps CDLA Permissive 2.0",
+    "formats": [
+      "JSON",
+      "GeoJSON",
+      "GeoParquet",
+      "Shapefile"
+    ],
+    "api": {
+      "url": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0",
+      "type": "ArcGIS REST"
+    },
+    "how_to_use": {
+      "step": "Run the bounded query for one Philadelphia census block group.",
+      "url": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json",
+      "caveats": [
+        "Block groups use 2020 Census boundaries. Their ids are not comparable id-for-id with datasets on 2010 block group boundaries.",
+        "Every value is labelled 2024, the year of the analysis. The inputs are 2018–2022 ACS estimates, 2023 DVRPC travel models and 2024 Overture Maps places.",
+        "The ranks are decile ranks from 1 to 10, whole-number averages of decile groups, so many block groups share a value. They are not orderings.",
+        "vul_pop_rank: 10 = most vulnerable. transit_access_rank: 10 = least transit access, and DVRPC sets block groups with no transit value to 10.",
+        "access_gap_rank is the vulnerable population rank minus the rank of essential services and jobs in the block group.",
+        "eta_score, as published in the layer, equals access_gap_rank multiplied by transit_access_rank (observed range −90 to 80; higher = higher priority). DVRPC's metadata names its priority score chstp_score and does not document eta_score.",
+        "The 45-minute transit measures use DVRPC's AM transit travel matrix between travel analysis zones, area-weighted to block groups. The essential services count covers senior services, food stores, health care and schools.",
+        "hc_cnt counts 2024 Overture Maps health_and_medical points in the block group.",
+        "168 block groups with zero population still receive ranks and a score."
+      ],
+      "citation": "Delaware Valley Regional Planning Commission. Coordinated Human Services Transportation Plan (CHSTP) Priority Score."
+    },
+    "added": "2026-12-01",
+    "checked": "2026-12-01"
+  },
+  {
     "id": "regional:dvrpc-2050-population-employment-forecasts",
     "title": "Adopted 2050 v2.1 Population & Employment Forecasts",
     "summary": "Population, household and employment forecasts to 2050 in five-year steps for counties, municipalities and Philadelphia planning districts, built on the 2020 Census with a county-level age-cohort model.",
