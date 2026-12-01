@@ -21,6 +21,7 @@ from daily_d1 import (
 from daily_public_sources import collect_publications, discover_projects, qualify_repository, refresh_projects, roster_from_public
 from daily_notify import queue
 import daily_datasets
+import daily_institutional_research
 import regional_data_freshness
 
 NY = ZoneInfo("America/New_York")
@@ -523,6 +524,13 @@ def run(state, d1, *, plan, scheduled):
                 report(state, receipt)
                 return 1
             return 0
+    discovery_config = state / "discovery-sources.json"
+    if scheduled and not plan and not resuming and discovery_config.is_file():
+        try:
+            if json.loads(discovery_config.read_text()).get("review_institutional_sources") is True:
+                receipt["institutional_research"] = daily_institutional_research.run(run_dir, today, d1=d1)
+        except Exception as error:
+            receipt["institutional_research"] = {"status": "failed", "detail": error_detail(error)}
     try:
         if not plan:
             measured = state / "production-rows-read.json"

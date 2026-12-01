@@ -1,0 +1,51 @@
+[
+  {
+    "id": "science-center-news",
+    "publisher": "University City Science Center",
+    "kind": "innovation-update",
+    "url": "https://sciencecenter.org/",
+    "path": "/news/[a-z0-9-]+",
+    "format": "html"
+  },
+  {
+    "id": "science-center-insights",
+    "publisher": "University City Science Center",
+    "kind": "innovation-update",
+    "url": "https://sciencecenter.org/blog",
+    "path": "/blog/[a-z0-9-]+",
+    "format": "html"
+  },
+  {
+    "id": "pennovation-news",
+    "publisher": "Pennovation Works",
+    "kind": "innovation-update",
+    "url": "https://pennovation.upenn.edu/news",
+    "path": "/news/[a-z0-9-]+",
+    "format": "html",
+    "dated_card_class": "views-row"
+  },
+  {
+    "id": "jefferson-health",
+    "publisher": "Thomas Jefferson University",
+    "kind": "university-update",
+    "url": "https://www.jefferson.edu/news/health.html",
+    "path": "/news/[0-9]{4}/[0-9]{2}/[a-z0-9-]+[.]html",
+    "format": "html"
+  },
+  {
+    "id": "chop-research",
+    "publisher": "Children's Hospital of Philadelphia",
+    "kind": "hospital-update",
+    "url": "https://www.chop.edu/newsroom/research",
+    "path": "/news/[a-z0-9-]+",
+    "format": "html"
+  },
+  {
+    "id": "jefferson-medicine-forum",
+    "publisher": "Thomas Jefferson University",
+    "kind": "journal-item",
+    "url": "https://jdc.jefferson.edu/tmf/recent.rss",
+    "path": "/tmf/vol[0-9]+/iss[0-9]+/[0-9]+",
+    "format": "rss"
+  }
+]

@@ -72,6 +72,34 @@ under their existing coverage requirements.
 
 ## BuilderBob cutover
 
+### Institutional research sources
+
+`ops/institutional-research-sources.json` lists the first-party pages and RSS
+feeds for university health updates, hospital research news, institutional
+journals, and local life-science innovation. The collector bounds each source
+to its linked articles or recent feed, records the publisher's own title and
+date evidence where available, and keys the record by its HTTPS publisher URL.
+Article and feed dates stay distinct from listing discovery dates. Coverage is
+limited to each observed source page or feed. A cap, blocked publisher, or
+individual article failure appears in the source report.
+
+For a preview with no database access, run
+`python3 -B ops/daily_institutional_research.py NEW_PRIVATE_OUTPUT`. The
+directory receives a JSON review and a staged SQL load for local rehearsal.
+
+After applying migration `0057` and installing the reviewed runner, enable
+`"review_institutional_sources": true` in the existing
+`STATE/discovery-sources.json`. The same scheduled run upserts candidates
+into `institutional_research_candidates` in the main D1 database and writes
+`institutional-research-review.json` with the last seven days of first
+observations, counts by kind, and current per-source coverage. The file is
+private. Candidates still need item-level relevance and linkage checks before
+they qualify for public research listings. A blog post, press release, and a
+journal article can describe the same work. The analysis counts the source
+items and retains their publisher links for review.
+
+### Directory runner
+
 Use a clean checkout of the reviewed code at
 `/workspace/build/builderbob/tvd-daily-directory/checkout` with its locked npm
 dependencies. The private state directory uses mode 0700. Provision the existing
