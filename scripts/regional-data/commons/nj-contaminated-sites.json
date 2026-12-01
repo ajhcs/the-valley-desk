@@ -1,0 +1,56 @@
+{
+  "id": "regional:nj-contaminated-sites",
+  "include": false,
+  "license_basis": "Not loaded: the NJDEP Data Distribution Agreement requires redistributing all metadata and keeping the coordinate reference system intact, which a harmonized copy cannot meet. Link-only.",
+  "kind": "places",
+  "key": "SITE_ID",
+  "name": "PI_NAME",
+  "category": "STATUS",
+  "address": "ADDRESS",
+  "city": "MUNIC",
+  "zip": "ZIP_CODE",
+  "county": {
+    "field": "COUNTY",
+    "state": "NJ"
+  },
+  "coordinates": "geometry",
+  "attributes": [
+    {
+      "field": "PI_NUMBER",
+      "label": "Program interest number"
+    },
+    {
+      "field": "LEAD",
+      "label": "Lead program"
+    },
+    {
+      "field": "REM_LEVEL",
+      "label": "Remedial level"
+    },
+    {
+      "field": "CATEGORY",
+      "label": "Category"
+    },
+    {
+      "field": "CEA_STATUS",
+      "label": "Classification Exception Area"
+    },
+    {
+      "field": "NPL_STATUS",
+      "label": "National Priorities List"
+    },
+    {
+      "field": "STATUS_DT",
+      "label": "Status date"
+    }
+  ],
+  "date_fields": [
+    "STATUS_DT"
+  ],
+  "date": "STATUS_DT",
+  "required_fields": [
+    "SITE_ID",
+    "PI_NAME",
+    "COUNTY"
+  ]
+}

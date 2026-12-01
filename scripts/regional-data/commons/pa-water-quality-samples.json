@@ -1,0 +1,67 @@
+{
+  "id": "regional:pa-water-quality-samples",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load for this free, non-commercial public directory under PA DEP open data terms: 'Not for commercial use or resale', as is, with a hold-harmless clause (https://newdata-padep-1.opendata.arcgis.com).",
+  "notice": "Source: Pennsylvania Department of Environmental Protection. Not for commercial use or resale. Provided as is; the Commonwealth is held harmless for any use.",
+  "kind": "places",
+  "key": "OBJECTID",
+  "name": "WATERBODY_NAME",
+  "category": "SAMPLE_TYPE",
+  "county": {
+    "field": "COUNTY_NAME",
+    "state": "PA"
+  },
+  "coordinates": "geometry",
+  "date": "COLLECTION_DATE",
+  "attributes": [
+    {
+      "field": "SAMPLE_SID",
+      "label": "Sample ID"
+    },
+    {
+      "field": "PROTOCOL",
+      "label": "Protocol"
+    },
+    {
+      "field": "LOCATION_DESCRIPTION",
+      "label": "Location"
+    },
+    {
+      "field": "LABEL1",
+      "label": "Result 1"
+    },
+    {
+      "field": "VALUE1",
+      "label": "Value 1"
+    },
+    {
+      "field": "LABEL2",
+      "label": "Result 2"
+    },
+    {
+      "field": "VALUE2",
+      "label": "Value 2"
+    },
+    {
+      "field": "LABEL3",
+      "label": "Result 3"
+    },
+    {
+      "field": "VALUE3",
+      "label": "Value 3"
+    },
+    {
+      "field": "LABEL4",
+      "label": "Result 4"
+    },
+    {
+      "field": "VALUE4",
+      "label": "Value 4"
+    }
+  ],
+  "required_fields": [
+    "OBJECTID",
+    "COUNTY_NAME",
+    "COLLECTION_DATE"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "regional:county-health-rankings-2025",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load for non-profit public health use under the County Health Rankings & Roadmaps terms (https://www.countyhealthrankings.org/terms-use), with their citation and no implied affiliation or endorsement.",
+  "notice": "Source: University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps 2025. www.countyhealthrankings.org. Used for non-profit public health purposes; no affiliation with or endorsement by CHR&R is implied.",
+  "kind": "observations",
+  "geography": {
+    "type": "county",
+    "code": "fipscode"
+  },
+  "measure": {
+    "patterns": [
+      {
+        "pattern": "(v\\d{3})_rawvalue",
+        "key": "{1}",
+        "low": "{1}_cilow",
+        "high": "{1}_cihigh",
+        "label_replace": [
+          [
+            " raw value$",
+            ""
+          ]
+        ]
+      }
+    ],
+    "topic": "County health"
+  },
+  "required_fields": [
+    "fipscode",
+    "v001_rawvalue"
+  ]
+}

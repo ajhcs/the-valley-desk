@@ -55,7 +55,8 @@
   },
   "ratelimits": [
     { "name": "MCP_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
-    { "name": "READER_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 6, "period": 60 } }
+    { "name": "READER_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 6, "period": 60 } },
+    { "name": "DATA_RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } }
   ],
   "d1_databases": [
     {
@@ -63,6 +64,12 @@
       "database_name": "the-valley-desk",
       "database_id": "b2dbcf15-4cbd-4189-8775-a2f51e8eb014",
       "migrations_dir": "migrations"
+    },
+    {
+      "binding": "VALLEY_DATA_DB",
+      "database_name": "valley-desk-data",
+      "database_id": "3343624a-7ade-478e-aee9-dae5225e24ee",
+      "migrations_dir": "migrations-data"
     }
   ]
 }

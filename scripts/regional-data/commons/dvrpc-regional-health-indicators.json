@@ -1,0 +1,67 @@
+{
+  "id": "regional:dvrpc-regional-health-indicators",
+  "include": true,
+  "license_basis": "DVRPC Data License (https://catalog.dvrpc.org/dvrpc_data_license.html) requires crediting DVRPC as the source and places no limit on redistribution; the Regional Health Indicators catalog entry states 'Unrestricted: can be shared internally and externally'.",
+  "notice": "Source: Delaware Valley Regional Planning Commission (DVRPC).",
+  "kind": "observations",
+  "geography": {
+    "type": "tract",
+    "code": "geoid",
+    "county": "from_code"
+  },
+  "measure": {
+    "patterns": [
+      {
+        "pattern": "([a-z0-9_]+)_prv",
+        "key": "{1}",
+        "unit": "proportion of adults"
+      }
+    ],
+    "topic": "Health outcomes"
+  },
+  "labels": {
+    "access2": "Current lack of health insurance among adults aged 18-64 years",
+    "arthritis": "Arthritis among adults",
+    "binge": "Binge drinking among adults",
+    "bphigh": "High blood pressure among adults",
+    "bpmed": "Taking medicine to control high blood pressure among adults with high blood pressure",
+    "cancer": "Cancer (non-skin) or melanoma among adults",
+    "casthma": "Current asthma among adults",
+    "chd": "Coronary heart disease among adults",
+    "checkup": "Visits to doctor for routine checkup within the past year among adults",
+    "cholscreen": "Cholesterol screening among adults",
+    "cognition": "Cognitive disability among adults",
+    "colon_screen": "Colorectal cancer screening among adults aged 45–75 years",
+    "copd": "Chronic obstructive pulmonary disease among adults",
+    "csmoking": "Current cigarette smoking among adults",
+    "dental": "Visited dentist or dental clinic in the past year among adults",
+    "depression": "Depression among adults",
+    "diabetes": "Diagnosed diabetes among adults",
+    "disability": "Any disability among adults",
+    "emotionspt": "Lack of social and emotional support among adults",
+    "foodinsecu": "Food insecurity in the past 12 months among adults",
+    "foodstamp": "Received food stamps in the past 12 months among adults",
+    "ghlth": "Fair or poor self-rated health status among adults",
+    "hearing": "Hearing disability among adults",
+    "highchol": "High cholesterol among adults who have ever been screened",
+    "housinsecu": "Housing insecurity in the past 12 months among adults",
+    "lacktrpt": "Lack of reliable transportation in the past 12 months among adults",
+    "lpa": "No leisure-time physical activity among adults",
+    "mammouse": "Mammography use among women aged 50-74 years",
+    "mhlth": "Frequent mental distress among adults",
+    "mobility": "Mobility disability among adults",
+    "obesity": "Obesity among adults",
+    "phlth": "Frequent physical distress among adults",
+    "selfcare": "Self-care disability among adults",
+    "shututility": "Utility services shut-off threat in the past 12 months among adults",
+    "sleep": "Short sleep duration among adults",
+    "stroke": "Stroke among adults",
+    "teethlost": "All teeth lost among adults aged >=65 years",
+    "vision": "Vision disability among adults",
+    "indeplive": "Independent living disability among adults"
+  },
+  "required_fields": [
+    "geoid",
+    "access2_prv"
+  ]
+}

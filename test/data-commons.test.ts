@@ -1,0 +1,151 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import worker from "../worker.js";
+import { compile, plan, QueryError } from "../src/data/commons-query";
+import { commonsDatasets } from "../src/data/commons-datasets";
+import { readdirSync } from "node:fs";
+
+function commons() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:cdc-swc5-untb','PLACES county','CDC','https://data.cdc.gov/d/swc5-untb','Public Domain','Cite PLACES','Source: CDC. No endorsement.','observations','2026-12-01','2025-12-04',4,'r1');
+    INSERT INTO datasets VALUES('regional:pa-hospitals-2025','Hospitals','PA DOH','https://example.org/h',NULL,'Cite DOH','Provided by PA DOH.','places','2026-12-01',NULL,2,'r1');
+    INSERT INTO measures VALUES('cdc-swc5-untb/diabetes-ageadjprv','regional:cdc-swc5-untb','Diagnosed diabetes among adults (Age-adjusted prevalence)','%','Health Outcomes','DIABETES/AgeAdjPrv','["county"]','2022','2023',4);
+    INSERT INTO measures VALUES('cdc-swc5-untb/obesity-ageadjprv','regional:cdc-swc5-untb','Obesity among adults (Age-adjusted prevalence)','%','Health Outcomes','OBESITY/AgeAdjPrv','["county"]','2023','2023',0);
+    INSERT INTO geographies VALUES('county:42101','county','42101','Philadelphia','42101'),('county:34007','county','34007','Camden','34007'),('county:42017','county','42017','Bucks','42017');
+    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42101','2022','','','','',13.1,12,14.2,0,'42101');
+    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','2023','','','','',9.9,8.6,11.3,0,'34007');
+    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42017','2022','','','','',8.1,7,9.3,0,'42017');
+    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','2022','','','','',NULL,NULL,NULL,1,'34007');
+    INSERT INTO places VALUES('regional:pa-hospitals-2025','1','Abington Hospital','Hospital','1200 Old York Road','Abington','19001','42091',40.1,-75.1,'','{"Website":"https://www.jeffersonhealth.org"}');
+    INSERT INTO places VALUES('regional:pa-hospitals-2025','2','=cmd() Clinic','Hospital','1 Main St','Philadelphia','19104','42101',NULL,NULL,'','{}');
+  `);
+  const d1 = { prepare(sql: string) { const all = (...a: unknown[]) => ({ results: db.prepare(sql).all(...(a as never[])) }); return { all: async () => all(), bind: (...a: unknown[]) => ({ all: async () => all(...a) }) }; } };
+  return { db, env: { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: d1 } as Record<string, unknown> };
+}
+
+test("the filter grammar compiles to bounded, parameterized SQL and rejects unsafe or unanchored queries", () => {
+  const filters = { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "m" } }, { op: "in", content: { field: "county", value: ["Camden", "42101"] } }, { op: "not", content: { field: "value", value: "missing" } }] };
+  const compiled = compile("observations", filters);
+  assert.equal(compiled.sql, "(o.measure_id = ? AND o.county_fips IN (?,?) AND o.value IS NOT NULL)");
+  assert.deepEqual(compiled.args, ["m", "34007", "42101"]);
+  assert.equal(compiled.anchored, true);
+  assert.match(compile("observations", { op: "=", content: { field: "dataset_id", value: "regional:x" } }).sql, /measure_id IN \(SELECT id FROM measures WHERE dataset_id=\?\)/);
+  for (const [bad, message] of [
+    [{ op: "=", content: { field: "value; DROP TABLE x", value: 1 } }, /Unknown field/],
+    [{ op: "like", content: { field: "geo_name", value: "%" } }, /Unknown operator/],
+    [{ op: "in", content: { field: "county", value: ["Allegheny"] } }, /Unknown county/],
+    [{ op: "=", content: { field: "value", value: "high" } }, /needs a number/],
+    [{ op: "is", content: { field: "value", value: "zero" } }, /missing/],
+    [{ op: "and", content: [{ op: "and", content: [{ op: "and", content: [{ op: "and", content: [{ op: "=", content: { field: "period", value: "1" } }] }] }] }] }, /nested too deeply/],
+  ] as const) assert.throws(() => compile("observations", bad), message as RegExp);
+  assert.throws(() => plan("observations", { filters: { op: "=", content: { field: "county", value: "Bucks" } } }), /Name the measures or datasets/);
+  assert.throws(() => plan("observations", { filters: { op: "or", content: [{ op: "=", content: { field: "measure_id", value: "m" } }, { op: "=", content: { field: "period", value: "1" } }] } }), /Name the measures/);
+  assert.throws(() => plan("places", { filters: { op: "=", content: { field: "dataset_id", value: "d" } }, size: 10, from: 60000 }), /from can be at most/);
+  assert.throws(() => plan("places", { filters: { op: "=", content: { field: "dataset_id", value: "d" } }, sort: ["attributes"] }), /Cannot sort/);
+  assert.equal(plan("places", { filters: { op: "=", content: { field: "dataset_id", value: "d" } }, size: 5000 }).size, 1000);
+  assert.ok(new QueryError("x") instanceof Error);
+});
+
+test("the data API serves measures, observations, places, CSV and its mapping with notices and CORS", async () => {
+  const { env } = commons();
+  const get = (path: string, init?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org" + path, init), env, {});
+  const index = await get("/api/data/v1");
+  assert.equal(index.headers.get("access-control-allow-origin"), "*");
+  assert.match(await index.text(), /Valley Data Commons/);
+  assert.equal((await get("/api/data/v1/observations", { method: "OPTIONS" })).status, 204);
+  const mapping = await (await get("/api/data/v1/_mapping")).json();
+  assert.ok(mapping.observations.fields.measure_id && mapping.places.fields.category && mapping.operators.includes("in"));
+
+  const measures = await (await get("/api/data/v1/measures?q=diabetes")).json();
+  assert.equal(measures.total, 1);
+  assert.deepEqual(measures.measures[0].geo_types, ["county"]);
+  assert.equal((await (await get("/api/data/v1/measures?geo_type=tract")).json()).total, 0);
+
+  const filters = JSON.stringify({ op: "and", content: [{ op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/diabetes-ageadjprv" } }, { op: "in", content: { field: "county", value: ["Camden", "Philadelphia"] } }] });
+  const result = await (await get("/api/data/v1/observations?" + new URLSearchParams({ filters, fields: "geo_name,period,value,low,high,suppressed,county", sort: "value:desc", facets: "county,period" }))).json();
+  assert.equal(result.total, 3);
+  assert.deepEqual(result.observations.map((o: { geo_name: string; value: number | null }) => [o.geo_name, o.value]), [["Philadelphia", 13.1], ["Camden", 9.9], ["Camden", null]]);
+  assert.equal(result.observations[0].county, "Philadelphia");
+  assert.deepEqual(result.facets.county, [{ key: "Camden", n: 2 }, { key: "Philadelphia", n: 1 }]);
+  assert.equal(result.sources[0].notice, "Source: CDC. No endorsement.");
+
+  const posted = await get("/api/data/v1/observations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ filters: JSON.parse(filters), size: 1 }) });
+  assert.equal((await posted.json()).observations.length, 1);
+  const unanchored = await get("/api/data/v1/observations?" + new URLSearchParams({ filters: JSON.stringify({ op: "=", content: { field: "county", value: "Bucks" } }) }));
+  assert.equal(unanchored.status, 400);
+  assert.match((await unanchored.json()).message, /measure_id or dataset_id/);
+  assert.equal((await get("/api/data/v1/observations?filters=%7Bnot-json")).status, 400);
+  assert.equal((await get("/api/data/v1/datasets", { method: "POST" })).status, 405);
+
+  const csv = await get("/api/data/v1/places?" + new URLSearchParams({ filters: JSON.stringify({ op: "=", content: { field: "dataset_id", value: "regional:pa-hospitals-2025" } }), fields: "name,county,attributes", format: "csv" }));
+  assert.equal(csv.headers.get("content-type"), "text/csv; charset=utf-8");
+  const body = await csv.text();
+  assert.match(body, /^name,county,attributes,dataset_id\r\n/);
+  assert.match(body, /'=cmd\(\) Clinic,Philadelphia/, "spreadsheet formulas are neutralized");
+  assert.match(body, /Abington Hospital,Montgomery,"\{""Website"":""https:\/\/www.jeffersonhealth.org""\}"/);
+  assert.match(csv.headers.get("x-data-notice")!, /Provided by PA DOH/);
+  const geographies = await (await get("/api/data/v1/geographies?county=Camden")).json();
+  assert.deepEqual(geographies.geographies.map((g: { id: string }) => g.id), ["county:34007"]);
+  assert.equal((await get("/api/data/v1/nope")).status, 404);
+  assert.equal((await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/datasets"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {})).status, 503);
+});
+
+test("the explorer finds measures, shows values with their source notice, and lists sites", async () => {
+  const { env } = commons();
+  const text = async (path: string) => (await worker.fetch(new Request("https://thevalleydesk.org" + path), env, {})).text();
+  const landing = await text("/discover/data?q=diabetes");
+  assert.match(landing, /Regional data commons/);
+  assert.match(landing, /href="\/discover\/data\?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv">Diagnosed diabetes/);
+  assert.match(landing, /Hospitals<\/a>/);
+  const page = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&county=Camden&county=Philadelphia&sort=value");
+  assert.match(page, /<h1>Diagnosed diabetes among adults \(Age-adjusted prevalence\)<\/h1>/);
+  assert.match(page, /<th scope="row">Philadelphia<\/th><td>Philadelphia<\/td><td>2022<\/td><td class="num">13.1<\/td><td class="num">12–14.2<\/td>/);
+  assert.match(page, /<td class="num">Suppressed<\/td>/);
+  assert.match(page, /<svg viewBox="0 0 640 44" role="img"/);
+  assert.match(page, /Source: CDC\. No endorsement\./);
+  assert.match(page, /format=csv/);
+  assert.match(page, /<option value="2023">2023<\/option>/);
+  const sites = await text("/discover/data?places=regional%3Apa-hospitals-2025&county=Montgomery");
+  assert.match(sites, /Abington Hospital/);
+  assert.doesNotMatch(sites, /cmd\(\) Clinic/);
+  assert.match(sites, /Provided by PA DOH\./);
+  assert.match(await text("/discover/data?measure=nope"), /not in the data commons/);
+  const unavailable = await worker.fetch(new Request("https://thevalleydesk.org/discover/data"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {});
+  assert.equal(unavailable.status, 503);
+});
+
+test("MCP lists and runs the data tools only where the data database is bound", async () => {
+  const { env } = commons();
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
+  const rpc = async (environment: Record<string, unknown>, method: string, params: Record<string, unknown> = {}) => {
+    const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": method };
+    if (params.name) headers["mcp-name"] = String(params.name);
+    const response = await worker.fetch(new Request("https://thevalleydesk.org/mcp", { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: meta } }) }), environment, {});
+    return (await response.json()).result;
+  };
+  const names = (await rpc(env, "tools/list")).tools.map((t: { name: string }) => t.name);
+  assert.ok(["find_measures", "query_data", "query_places"].every((n) => names.includes(n)));
+  assert.ok(!(await rpc({ DIRECTORY_PUBLIC_ENABLED: "true" }, "tools/list")).tools.some((t: { name: string }) => t.name === "query_data"));
+  const found = await rpc(env, "tools/call", { name: "find_measures", arguments: { query: "diabetes" } });
+  assert.equal(found.structuredContent.measures[0].id, "cdc-swc5-untb/diabetes-ageadjprv");
+  const values = await rpc(env, "tools/call", { name: "query_data", arguments: { measure_id: "cdc-swc5-untb/diabetes-ageadjprv", counties: "Bucks, Philadelphia County", sort: "value" } });
+  assert.equal(values.isError, false);
+  assert.deepEqual(values.structuredContent.observations.map((o: { geo_name: string }) => o.geo_name), ["Philadelphia", "Bucks"]);
+  assert.match(values.structuredContent.sources[0].notice, /No endorsement/);
+  assert.match(values.structuredContent.url, /\/discover\/data\?measure=/);
+  const bad = await rpc(env, "tools/call", { name: "query_data", arguments: { measure_id: "x", counties: "Allegheny" } });
+  assert.equal(bad.isError, true);
+  assert.match(bad.content[0].text, /counties must be names/);
+  const sites = await rpc(env, "tools/call", { name: "query_places", arguments: { dataset_id: "regional:pa-hospitals-2025", counties: "Montgomery" } });
+  assert.equal(sites.structuredContent.places[0].name, "Abington Hospital");
+});
+
+test("the Worker's list of loaded datasets matches the reviewed mappings", () => {
+  const included = Object.fromEntries(readdirSync("scripts/regional-data/commons").filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(`scripts/regional-data/commons/${f}`, "utf8"))).filter((m) => m.include).map((m) => [m.id, m.kind]));
+  assert.deepEqual(commonsDatasets, included);
+});

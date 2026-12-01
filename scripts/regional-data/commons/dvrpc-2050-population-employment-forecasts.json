@@ -1,0 +1,36 @@
+{
+  "id": "regional:dvrpc-2050-population-employment-forecasts",
+  "include": true,
+  "license_basis": "DVRPC Data License (https://catalog.dvrpc.org/dvrpc_data_license.html) requires crediting DVRPC as the source and places no limit on redistribution; the Regional Health Indicators catalog entry states 'Unrestricted: can be shared internally and externally'.",
+  "notice": "Source: Delaware Valley Regional Planning Commission (DVRPC).",
+  "kind": "observations",
+  "geography": {
+    "type": "county",
+    "code": "county_id",
+    "code_width": 5
+  },
+  "measure": {
+    "patterns": [
+      {
+        "pattern": "pop(\\d{4})",
+        "key": "population",
+        "label_text": "Population (forecast after 2020)",
+        "unit": "people",
+        "period": "{1}"
+      },
+      {
+        "pattern": "hh(\\d{4})",
+        "key": "households",
+        "label_text": "Households (forecast after 2020)",
+        "unit": "households",
+        "period": "{1}"
+      }
+    ],
+    "topic": "Population"
+  },
+  "required_fields": [
+    "county_id",
+    "pop2020",
+    "pop2050"
+  ]
+}

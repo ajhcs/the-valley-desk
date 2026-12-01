@@ -601,6 +601,12 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     if (supportOpen()) return handleSupport(request, origin, nonce, undefined, method === "GET" ? await publicNav(env) : {});
   }
 
+  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/data/v1" || path.startsWith("/api/data/v1/") || path === "/discover/data" || path === "/discover/data/")) {
+    const { serveCommonsApi, serveCommonsPage } = await import("./src/data/commons.ts");
+    if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin);
+    return serveCommonsPage(request, env, origin, nonce, method === "GET" ? await publicNav(env) : {});
+  }
+
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/openapi.json" || path === "/api/openapi.json/")) {
     const { serveOpenApi } = await import("./src/ingest/public-directory-openapi.ts");
     return serveOpenApi(request, origin);

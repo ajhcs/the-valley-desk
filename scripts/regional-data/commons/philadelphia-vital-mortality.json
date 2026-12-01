@@ -1,0 +1,36 @@
+{
+  "id": "regional:philadelphia-vital-mortality",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "kind": "observations",
+  "geography": {
+    "type": "planning-district",
+    "name": "geography_name",
+    "county": "42101"
+  },
+  "period": {
+    "field": "year"
+  },
+  "measure": {
+    "field": "metric_name",
+    "humanize": true,
+    "topic": "Mortality"
+  },
+  "value": "metric_value",
+  "strata": {
+    "sex": "sex",
+    "race": "race_ethnicity",
+    "age": "age_category",
+    "other": [
+      "leading_cause_death",
+      "estimate_type"
+    ]
+  },
+  "required_fields": [
+    "metric_name",
+    "metric_value",
+    "geography_name",
+    "year"
+  ]
+}

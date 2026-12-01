@@ -1,0 +1,43 @@
+{
+  "id": "regional:philadelphia-health-of-the-city",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "kind": "observations",
+  "geography": {
+    "type_field": "geography",
+    "type_map": {
+      "County": "county",
+      "ZCTA": "zcta",
+      "Planning district": "planning-district"
+    },
+    "name": "geography_name",
+    "county": "42101",
+    "code_by_type": {
+      "zcta": "geography_name"
+    }
+  },
+  "period": {
+    "field": "year"
+  },
+  "measure": {
+    "field": "metric_name",
+    "humanize": true,
+    "topic_field": "category"
+  },
+  "value": "metric_value",
+  "low": "lower_bound",
+  "high": "upper_bound",
+  "strata": {
+    "sex": "sex",
+    "race": "race_ethnicity",
+    "age": "age_category"
+  },
+  "required_fields": [
+    "metric_name",
+    "metric_value",
+    "geography",
+    "geography_name",
+    "year"
+  ]
+}

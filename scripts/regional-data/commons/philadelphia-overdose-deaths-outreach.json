@@ -1,0 +1,50 @@
+{
+  "id": "regional:philadelphia-overdose-deaths-outreach",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "kind": "observations",
+  "geography": {
+    "type": "zcta",
+    "code": "zipcode",
+    "county": "42101"
+  },
+  "measure": {
+    "columns": [
+      {
+        "field": "overdose_deaths",
+        "label": "Overdose deaths (0 means fewer than 10, suppressed)",
+        "unit": "deaths",
+        "period_field": "overdose_year",
+        "suppress_values": [
+          0
+        ]
+      },
+      {
+        "field": "sum_engagement",
+        "label": "Opioid Response Unit engagements",
+        "unit": "engagements",
+        "period_field": "calendar_year"
+      },
+      {
+        "field": "sum_fts",
+        "label": "Fentanyl test strips distributed",
+        "unit": "strips",
+        "period_field": "calendar_year"
+      },
+      {
+        "field": "sum_narcan",
+        "label": "Naloxone (Narcan) distributed",
+        "unit": "kits",
+        "period_field": "calendar_year"
+      }
+    ],
+    "topic": "Overdose"
+  },
+  "required_fields": [
+    "zipcode",
+    "overdose_deaths",
+    "calendar_year",
+    "overdose_year"
+  ]
+}

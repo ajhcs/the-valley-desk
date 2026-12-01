@@ -1,0 +1,33 @@
+{
+  "id": "regional:acs-2024-poverty",
+  "include": true,
+  "license_basis": "Census Bureau data are open data, free for use and re-use (https://www.census.gov/about/policies/open-gov.html). Terms require a no-endorsement notice, no implied endorsement, no misrepresentation, and no use to identify a person, household or business.",
+  "notice": "Source: U.S. Census Bureau, American Community Survey 5-year estimates, from the Census Bureau summary files. This product is not endorsed or certified by the Census Bureau. Lower and upper values are the estimate minus and plus its 90% margin of error.",
+  "kind": "observations",
+  "geography": {
+    "geoid_field": "GEO_ID"
+  },
+  "period": {
+    "value": "2020-2024"
+  },
+  "census_levels": [
+    "0500000",
+    "1400000"
+  ],
+  "measure": {
+    "patterns": [
+      {
+        "pattern": "B17001_E(\\d{3})",
+        "key": "B17001_{1}",
+        "label": "B17001_{1}E",
+        "moe": "B17001_M{1}",
+        "unit": "estimate"
+      }
+    ],
+    "topic": "American Community Survey"
+  },
+  "required_fields": [
+    "GEO_ID",
+    "B17001_E001"
+  ]
+}

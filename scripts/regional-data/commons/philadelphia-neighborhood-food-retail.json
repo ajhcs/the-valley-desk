@@ -1,0 +1,62 @@
+{
+  "id": "regional:philadelphia-neighborhood-food-retail",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "kind": "observations",
+  "geography": {
+    "type": "block-group",
+    "code": "geoid10",
+    "county": "from_code"
+  },
+  "measure": {
+    "columns": [
+      {
+        "field": "total_lpss",
+        "label": "Low-produce supply stores",
+        "unit": "stores"
+      },
+      {
+        "field": "lpss_per1000",
+        "label": "Low-produce supply stores per 1,000 people",
+        "unit": "per 1,000 people"
+      },
+      {
+        "field": "total_hpss",
+        "label": "High-produce supply stores",
+        "unit": "stores"
+      },
+      {
+        "field": "hpss_per1000",
+        "label": "High-produce supply stores per 1,000 people",
+        "unit": "per 1,000 people"
+      },
+      {
+        "field": "pct_hpss",
+        "label": "Share of stores with high produce supply",
+        "unit": "percent"
+      },
+      {
+        "field": "pct_vehicle_availability",
+        "label": "Households with a vehicle available",
+        "unit": "percent"
+      },
+      {
+        "field": "total_restaurants",
+        "label": "Restaurants",
+        "unit": "restaurants"
+      },
+      {
+        "field": "pct_poverty",
+        "label": "Population in poverty",
+        "unit": "percent"
+      }
+    ],
+    "topic": "Food access"
+  },
+  "required_fields": [
+    "geoid10",
+    "total_lpss",
+    "pct_hpss"
+  ]
+}

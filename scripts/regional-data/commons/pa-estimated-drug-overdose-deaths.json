@@ -1,0 +1,29 @@
+{
+  "id": "regional:pa-estimated-drug-overdose-deaths",
+  "include": true,
+  "license_basis": "data.pa.gov data policy (https://data.pa.gov/data-policy): 'Data sets available through data.pa.gov are offered free and without restriction'; credit is requested; no endorsement of analyses.",
+  "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania (data.pa.gov). The Commonwealth does not endorse analyses of these data.",
+  "kind": "observations",
+  "geography": {
+    "type": "county",
+    "county": {
+      "field": "county",
+      "state": "PA"
+    }
+  },
+  "period": {
+    "field": "year"
+  },
+  "measure": {
+    "field": "estimate_description",
+    "unit": "deaths",
+    "topic": "Overdose"
+  },
+  "value": "count",
+  "required_fields": [
+    "county",
+    "year",
+    "count",
+    "estimate_description"
+  ]
+}

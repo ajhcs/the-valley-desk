@@ -487,6 +487,9 @@ def regional_freshness(state, d1, run_dir, today, *, plan, receipt):
         if sql and not plan:
             d1.execute("--file", path, "regional data freshness")
         receipt["regional_data_freshness"] = "staged" if plan else "complete"
+        if not plan:
+            import regional_commons
+            regional_commons.nightly(state, run_dir, today.isoformat(), receipt)
     except Exception:
         # Do not retain source bodies, URLs or command stderr in the receipt.
         receipt["regional_data_freshness"] = "failed"

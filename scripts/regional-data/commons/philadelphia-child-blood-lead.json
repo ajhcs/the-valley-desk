@@ -1,0 +1,43 @@
+{
+  "id": "regional:philadelphia-child-blood-lead",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "kind": "observations",
+  "geography": {
+    "type": "zcta",
+    "code": "zip_code",
+    "county": "42101"
+  },
+  "suppressed": {
+    "field": "data_redacted",
+    "values": [
+      "true"
+    ]
+  },
+  "measure": {
+    "columns": [
+      {
+        "field": "num_screen",
+        "label": "Children screened for lead",
+        "unit": "children"
+      },
+      {
+        "field": "num_bll_5plus",
+        "label": "Children with blood lead of 5 µg/dL or more",
+        "unit": "children"
+      },
+      {
+        "field": "perc_5plus",
+        "label": "Share of screened children with blood lead of 5 µg/dL or more",
+        "unit": "percent"
+      }
+    ],
+    "topic": "Environmental health"
+  },
+  "required_fields": [
+    "zip_code",
+    "num_screen",
+    "data_redacted"
+  ]
+}

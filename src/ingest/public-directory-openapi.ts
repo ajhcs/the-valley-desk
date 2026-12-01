@@ -270,7 +270,7 @@ export function openApiDocument(origin: string) {
       version: serverVersion,
       summary: "Read-only JSON for healthcare research and regional public data connected to the nine-county Delaware Valley.",
       description:
-        `Public, read-only and unauthenticated. Every response allows any origin (Access-Control-Allow-Origin: *), and OPTIONS answers CORS preflight. List routes return ${directoryPageSize} records a page; the page size is fixed. Responses are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. For agents, the same records are available from the MCP server at ${origin}/mcp.`,
+        `Public, read-only and unauthenticated. Every response allows any origin (Access-Control-Allow-Origin: *), and OPTIONS answers CORS preflight. List routes return ${directoryPageSize} records a page; the page size is fixed. Responses are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. For agents, the same records are available from the MCP server at ${origin}/mcp. The values inside the regional datasets have their own query API at ${origin}/api/data/v1, described by ${origin}/api/data/v1/_mapping.`,
       license: { name: "MIT", identifier: "MIT" },
     },
     externalDocs: { description: "Setup for assistants and the REST API", url: origin + "/discover/connect#rest" },

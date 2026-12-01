@@ -1,0 +1,21 @@
+{
+  "id": "regional:nj-naloxone365",
+  "include": true,
+  "license_basis": "data.nj.gov follows the State of New Jersey terms (https://www.nj.gov/nj/legal.shtml): 'anyone may view, copy or distribute State information found here without obligation to the State'; information is provided as is; seals and logos are not used.",
+  "notice": "Source: New Jersey Department of Health via the NJOIT Open Data Center (data.nj.gov), provided as is.",
+  "kind": "places",
+  "name": "pharmacy_name",
+  "address": "address",
+  "city": "city",
+  "zip": "zip_code",
+  "county": {
+    "field": "county",
+    "state": "NJ"
+  },
+  "category_value": "Pharmacy offering free naloxone",
+  "attributes": [],
+  "required_fields": [
+    "pharmacy_name",
+    "county"
+  ]
+}

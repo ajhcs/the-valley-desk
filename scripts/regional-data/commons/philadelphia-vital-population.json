@@ -1,0 +1,80 @@
+{
+  "id": "regional:philadelphia-vital-population",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "kind": "observations",
+  "geography": {
+    "type": "planning-district",
+    "name": "geography_name",
+    "county": "42101"
+  },
+  "period": {
+    "field": "year"
+  },
+  "measure": {
+    "columns": [
+      {
+        "field": "count_all_races_ethnicities",
+        "label": "Population, all races and ethnicities",
+        "unit": "people"
+      },
+      {
+        "field": "count_asian_pi_nh",
+        "label": "Population, Asian or Pacific Islander, non-Hispanic",
+        "unit": "people"
+      },
+      {
+        "field": "count_black_nh",
+        "label": "Population, Black, non-Hispanic",
+        "unit": "people"
+      },
+      {
+        "field": "count_hispanic",
+        "label": "Population, Hispanic",
+        "unit": "people"
+      },
+      {
+        "field": "count_multiracial_nh",
+        "label": "Population, Multiracial, non-Hispanic",
+        "unit": "people"
+      },
+      {
+        "field": "count_white_nh",
+        "label": "Population, White, non-Hispanic",
+        "unit": "people"
+      },
+      {
+        "field": "percent_asian_pi_nh",
+        "label": "Share of population, Asian or Pacific Islander, non-Hispanic",
+        "unit": "percent"
+      },
+      {
+        "field": "percent_black_nh",
+        "label": "Share of population, Black, non-Hispanic",
+        "unit": "percent"
+      },
+      {
+        "field": "percent_hispanic",
+        "label": "Share of population, Hispanic",
+        "unit": "percent"
+      },
+      {
+        "field": "percent_multiracial_nh",
+        "label": "Share of population, Multiracial, non-Hispanic",
+        "unit": "percent"
+      },
+      {
+        "field": "percent_white_nh",
+        "label": "Share of population, White, non-Hispanic",
+        "unit": "percent"
+      }
+    ],
+    "topic": "Population"
+  },
+  "required_fields": [
+    "geography_name",
+    "year",
+    "count_all_races_ethnicities"
+  ]
+}
