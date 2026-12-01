@@ -1,0 +1,77 @@
+{
+  "id": "regional:dvrpc-chstp-priority-score",
+  "include": true,
+  "license_basis": "DVRPC lists unrestricted internal and external sharing without a data sharing agreement (https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score). Its dataset metadata (https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default) names the DVRPC Data License (https://catalog.dvrpc.org/dvrpc_data_license.html), CDLA Permissive 2.0 (https://cdla.dev/permissive-2-0/) for Overture Maps, and public domain for federal sources.",
+  "notice": "Source: Delaware Valley Regional Planning Commission (DVRPC). DVRPC provides these data as is for planning purposes. Contains Overture Maps data under CDLA Permissive 2.0 (https://cdla.dev/permissive-2-0/).",
+  "kind": "observations",
+  "fields": [
+    "geoid",
+    "hc_cnt",
+    "t_45min_zone_cnt",
+    "t_es_cnt",
+    "vul_pop_rank",
+    "access_gap_rank",
+    "transit_access_rank",
+    "eta_score"
+  ],
+  "geography": {
+    "type": "block-group",
+    "code": "geoid",
+    "county": "from_code"
+  },
+  "period": {
+    "value": "2024"
+  },
+  "measure": {
+    "columns": [
+      {
+        "field": "hc_cnt",
+        "label": "Health care facilities in the block group",
+        "unit": "facilities",
+        "topic": "Health care access"
+      },
+      {
+        "field": "t_45min_zone_cnt",
+        "label": "Travel analysis zones accessible in 45 minutes by transit",
+        "unit": "zones",
+        "period": "2023"
+      },
+      {
+        "field": "t_es_cnt",
+        "label": "Essential services in zones accessible in 45 minutes by transit",
+        "unit": "services"
+      },
+      {
+        "field": "vul_pop_rank",
+        "label": "Vulnerable population rank",
+        "unit": "rank"
+      },
+      {
+        "field": "access_gap_rank",
+        "label": "Population–services access gap",
+        "unit": "rank difference"
+      },
+      {
+        "field": "transit_access_rank",
+        "label": "Transit accessibility rank",
+        "unit": "rank"
+      },
+      {
+        "field": "eta_score",
+        "label": "CHSTP priority score",
+        "unit": "score"
+      }
+    ],
+    "topic": "Transit accessibility"
+  },
+  "required_fields": [
+    "geoid",
+    "hc_cnt",
+    "t_45min_zone_cnt",
+    "t_es_cnt",
+    "vul_pop_rank",
+    "access_gap_rank",
+    "transit_access_rank",
+    "eta_score"
+  ]
+}
