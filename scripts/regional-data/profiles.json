@@ -24,6 +24,16 @@
     "dataset": "2024/acs/acs5",
     "group": "B25070"
   },
+  "regional:cdc-ai6z-tcin": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "ai6z-tcin",
+    "region": "countyfips in ('42017','42029','42045','42091','42101','34005','34007','34015','34021')",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
   "regional:cdc-cwsq-ngmh": {
     "platform": "socrata",
     "domain": "data.cdc.gov",
@@ -39,6 +49,16 @@
     "domain": "data.cdc.gov",
     "view": "eav7-hnsx",
     "region": "(stateabbr='PA' AND locationname in ('Levittown','West Chester','Chester','Norristown','Philadelphia')) OR (stateabbr='NJ' AND locationname in ('Marlton','Camden','Glassboro','Trenton'))",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
+  "regional:cdc-fu4u-a9bh": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "fu4u-a9bh",
+    "region": "locationid in ('42017','42029','42045','42091','42101','34005','34007','34015','34021')",
     "period": {
       "field": "year",
       "type": "year"

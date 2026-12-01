@@ -1,4 +1,4 @@
-import { compile, countyNames, fields, limits, operators, plan, present, QueryError, readRequest, toCsv, type Entity, type QueryRequest } from "./commons-query";
+import { compile, countyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { directoryCatalog } from "../ingest/public-directory-data";
 import { externalLink, html } from "../ingest/public-directory-ui";
@@ -6,6 +6,25 @@ import { regionalDataPath } from "../ingest/regional-data-contract";
 
 export const commonsApi = "/api/data/v1";
 export const commonsPath = "/discover/data";
+
+const places2025Datasets = new Set(["regional:cdc-swc5-untb", "regional:cdc-cwsq-ngmh", "regional:cdc-eav7-hnsx"]);
+const placesCoverageNote = `<p class="data-source"><strong>CDC PLACES 2025 coverage.</strong> Pennsylvania has the five measures carried over from the 2022 BRFSS. The CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable. <a href="https://www.cdc.gov/places/current-release-notes/">CDC release notes</a></p>`;
+// The CDC release each PLACES dataset carries. Its values' periods are BRFSS survey years.
+const placesReleases: Record<string, string> = { "regional:cdc-swc5-untb": "2025", "regional:cdc-cwsq-ngmh": "2025", "regional:cdc-eav7-hnsx": "2025", "regional:cdc-fu4u-a9bh": "2024", "regional:cdc-ai6z-tcin": "2024" };
+const span = (start: string, end: string | null) => start === end || !end ? start : `${start} to ${end}`;
+// Releases of one dataset list together, newest first: a title ending "2025 release" sorts ahead of its "2024 release".
+const releaseOrder = (title: string) => `CASE WHEN ${title} GLOB '*[0-9][0-9][0-9][0-9] release' THEN rtrim(replace(substr(${title},1,length(${title})-12),',','')) ELSE ${title} END,CASE WHEN ${title} GLOB '*[0-9][0-9][0-9][0-9] release' THEN substr(${title},-12,4) END DESC`;
+const observationsExample = {
+  filters: {
+    op: "and",
+    content: [
+      { op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/sleep-ageadjprv" } },
+      { op: "in", content: { field: "county", value: ["Bucks", "Camden"] } },
+    ],
+  },
+  fields: ["geo_name", "period", "value", "low", "high"],
+  sort: ["value:desc"],
+};
 
 type Statement = { bind(...args: unknown[]): { all<T>(): Promise<{ results: T[] }> }; all<T>(): Promise<{ results: T[] }> };
 export type CommonsDb = { prepare(sql: string): Statement };
@@ -35,7 +54,7 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
 const problem = (status: number, error: string, message: string) => json({ error, message }, status, { "cache-control": "no-store" });
 
 export async function datasets(db: CommonsDb): Promise<DatasetRow[]> {
-  return all<DatasetRow>(db, "SELECT id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count FROM datasets ORDER BY title");
+  return all<DatasetRow>(db, `SELECT id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count FROM datasets ORDER BY ${releaseOrder("title")},title`);
 }
 
 /** Find measures by words, topic, dataset, geography level or county. */
@@ -54,7 +73,7 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
   const from = Math.min(Math.max(options.from ?? 0, 0), 5000);
   const filter = where.length ? " WHERE " + where.join(" AND ") : "";
   const [rows, total] = await Promise.all([
-    all<MeasureRow & { dataset_title: string }>(db, `SELECT m.*,d.title AS dataset_title FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter} ORDER BY d.title,m.label LIMIT ? OFFSET ?`, ...args, size, from),
+    all<MeasureRow & { dataset_title: string }>(db, `SELECT m.*,d.title AS dataset_title FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter} ORDER BY ${releaseOrder("d.title")},d.title,m.label LIMIT ? OFFSET ?`, ...args, size, from),
     all<{ n: number }>(db, `SELECT count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter}`, ...args),
   ]);
   return { total: total[0]?.n ?? 0, from, size, measures: rows.map((m) => ({ ...m, geo_types: JSON.parse(m.geo_types) as string[] })) };
@@ -79,9 +98,15 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
   const faceted = planned.facets.length > 0 && total <= limits.count;
   const facets = faceted ? await Promise.all(planned.facets.map((f) => all<{ key: string; n: number }>(db, f.sql, ...f.args))) : [];
   const ids = [...new Set(rows.map((r) => r.dataset_id as string))];
+  // With no rows to name the datasets, the sources are the ones the request names, so their notices still reach the reader.
+  const named = ids.length ? { datasets: [], measures: [] } : targets(request.filters);
+  const marks = (values: string[]) => values.map(() => "?").join(",");
+  const sourceColumns = "SELECT id,title,publisher,source_url,license,citation,notice,loaded,source_updated FROM datasets WHERE ";
   const sources = ids.length
-    ? await all<DatasetRow>(db, `SELECT id,title,publisher,source_url,license,citation,notice,loaded,source_updated FROM datasets WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids)
-    : [];
+    ? await all<DatasetRow>(db, `${sourceColumns}id IN (${marks(ids)})`, ...ids)
+    : named.datasets.length || named.measures.length
+      ? await all<DatasetRow>(db, sourceColumns + [named.datasets.length ? `id IN (${marks(named.datasets)})` : "", named.measures.length ? `id IN (SELECT dataset_id FROM measures WHERE id IN (${marks(named.measures)}))` : ""].filter(Boolean).join(" OR ") + " ORDER BY id", ...named.datasets, ...named.measures)
+      : [];
   return {
     total: Math.min(total, limits.count), total_is_lower_bound: total > limits.count || undefined,
     from: planned.from, size: planned.size,
@@ -99,11 +124,7 @@ function mapping() {
     limits,
     observations: { fields: describe("observations"), required: "An \"=\" or \"in\" condition on measure_id or dataset_id at the top level." },
     places: { fields: describe("places"), required: "An \"=\" or \"in\" condition on dataset_id at the top level." },
-    example: {
-      filters: { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/obesity-ageadjprv" } }, { op: "in", content: { field: "county", value: ["Bucks", "Camden"] } }] },
-      fields: ["geo_name", "period", "value", "low", "high"],
-      sort: ["value:desc"],
-    },
+    example: observationsExample,
   };
 }
 
@@ -115,7 +136,7 @@ function index(origin: string) {
     endpoints: {
       mapping: origin + commonsApi + "/_mapping",
       datasets: origin + commonsApi + "/datasets",
-      measures: origin + commonsApi + "/measures?q=diabetes",
+      measures: origin + commonsApi + "/measures?q=sleep",
       geographies: origin + commonsApi + "/geographies?type=county",
       observations: origin + commonsApi + "/observations",
       places: origin + commonsApi + "/places",
@@ -246,13 +267,17 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
     const result = await query(db, "observations", { filters, fields: ["geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
     const rows = result.observations ?? [];
+    const release = placesReleases[measure.dataset_id];
+    const periodLabel = release ? "Survey year" : "Period";
+    const surveyYears = periods.length ? periods : [measure.period_start, measure.period_end].filter((p, i, list): p is string => Boolean(p) && list.indexOf(p) === i);
+    const releaseNote = release ? `<p class="data-source"><strong>CDC release ${release}${surveyYears.length ? ` · BRFSS survey year ${html(surveyYears.join("/"))}` : ""}.</strong> The year beside each value is the BRFSS survey year, not the CDC release year. CSV and JSON give it as <code>period</code>; <code>dataset_id</code> (${html(measure.dataset_id)}) identifies the release.</p>` : "";
     const select = (name: string, label: string, values: string[], words: (v: string) => string = (v) => v) => values.length > 1
       ? `<label>${label} <select name="${name}"><option value="">All</option>${values.map((v) => `<option value="${html(v)}"${params.get(name) === v ? " selected" : ""}>${html(words(v))}</option>`).join("")}</select></label>` : "";
     const apiQuery = `${origin}${commonsApi}/observations?filters=${encodeURIComponent(JSON.stringify(filters))}&size=1000`;
     const strata = (r: Record<string, unknown>) => [r.sex, r.race, r.age, r.other].filter(Boolean).map((v) => html(String(v))).join(" · ");
     const showStrata = rows.some((r) => r.sex || r.race || r.age || r.other);
     const table = rows.length ? `<div class="table-scroll"><table class="data-table">
-      <thead><tr><th scope="col">Place</th><th scope="col">County</th><th scope="col">Period</th>${showStrata ? '<th scope="col">Group</th>' : ""}<th scope="col" class="num">Value</th><th scope="col" class="num">Interval</th></tr></thead>
+      <thead><tr><th scope="col">Place</th><th scope="col">County</th><th scope="col">${periodLabel}</th>${showStrata ? '<th scope="col">Group</th>' : ""}<th scope="col" class="num">Value</th><th scope="col" class="num">Interval</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county))}</td><td>${html(String(r.period || ""))}</td>${showStrata ? `<td>${strata(r)}</td>` : ""}<td class="num">${r.suppressed ? "Suppressed" : html(fmt(r.value))}</td><td class="num">${typeof r.low === "number" ? html(fmt(r.low)) + "–" + (typeof r.high === "number" ? html(fmt(r.high)) : "") : ""}</td></tr>`).join("")}</tbody>
     </table></div>` : "<p>No values match these filters.</p>";
     const pages = Math.ceil(result.total / 100);
@@ -261,16 +286,18 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       status: 200, title: measure.label,
       content: `<p class="record-kind"><a href="${commonsPath}">Data commons</a> · <a href="${html(regionalDataPath(measure.dataset_id))}">${html(measure.dataset_title)}</a></p>
       <h1>${html(measure.label)}</h1>
-      <p class="lede">${html([measure.unit, measure.topic].filter(Boolean).join(" · "))}${measure.period_start ? ` · ${html(measure.period_start === measure.period_end ? measure.period_start : `${measure.period_start} to ${measure.period_end}`)}` : ""} · ${measure.n.toLocaleString("en-US")} values</p>
+      <p class="lede">${html([measure.unit, measure.topic].filter(Boolean).join(" · "))}${measure.period_start ? ` · ${release ? "BRFSS survey year " : ""}${html(span(measure.period_start, measure.period_end))}` : ""} · ${measure.n.toLocaleString("en-US")} values</p>
+      ${result.total === 0 && places2025Datasets.has(measure.dataset_id) ? placesCoverageNote : ""}
       <form class="data-filters" method="get" action="${commonsPath}">
         <input type="hidden" name="measure" value="${html(measure.id)}">
         <fieldset><legend>Counties</legend>${Object.values(countyNames).map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
         ${select("geo_type", "Geography", geoTypes, (v) => geoLabels[v] ?? v)}
-        ${select("period", "Period", periods)}${select("sex", "Sex", sexes)}${select("race", "Race or ethnicity", races)}${select("age", "Age", ages)}${select("other", "Other group", others)}
+        ${select("period", periodLabel, periods)}${select("sex", "Sex", sexes)}${select("race", "Race or ethnicity", races)}${select("age", "Age", ages)}${select("other", "Other group", others)}
         <label>Order <select name="sort"><option value="">By place</option><option value="value"${params.get("sort") === "value" ? " selected" : ""}>Highest value first</option></select></label>
         <button class="button primary" type="submit">Show values</button>
       </form>
       <p>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} values. <a href="${html(apiQuery)}&format=csv">Download CSV</a> · <a href="${html(apiQuery)}">JSON</a></p>
+      ${releaseNote}
       ${chart(rows, measure.unit)}
       ${table}${pager}
       <details class="use-snippet"><summary>The same query through the API</summary><pre><code>curl -s ${html(JSON.stringify(apiQuery))}</code></pre></details>
@@ -316,6 +343,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     status: 200, title: "Regional data commons",
     content: `<h1>Regional data commons</h1>
       <p class="lede">One place to query the values inside the regional datasets: health measures, population, overdose, infectious disease and sites, for counties, tracts, ZIP codes and more across the nine-county Delaware Valley. Values come straight from each publisher, reformatted and never changed, with its citation and notice.</p>
+      ${list.some((d) => places2025Datasets.has(d.id)) ? placesCoverageNote : ""}
       <form class="data-filters" method="get" action="${commonsPath}" role="search">
         <label>Find a measure <input type="search" name="q" value="${html(q)}" placeholder="diabetes, poverty, overdose"></label>
         <label>Topic <select name="topic"><option value="">All topics</option>${topics.map((t) => `<option${t.topic === topic ? " selected" : ""}>${html(t.topic)}</option>`).join("")}</select></label>
@@ -324,15 +352,15 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
         <button class="button primary" type="submit">Find measures</button>
       </form>
       <h2>${searched ? `${found.total.toLocaleString("en-US")} measures` : "Measures"}</h2>
-      <ul class="plain-list data-measures">${found.measures.map((m) => `<li><a href="${commonsPath}?measure=${encodeURIComponent(m.id)}">${html(m.label)}</a> <span class="muted">${html(m.dataset_title)} · ${m.geo_types.map((g) => geoLabels[g] ?? g).join(", ")}${m.period_start ? ` · ${html(m.period_start === m.period_end ? m.period_start : m.period_start + " to " + m.period_end)}` : ""}</span></li>`).join("")}</ul>
+      <ul class="plain-list data-measures">${found.measures.map((m) => `<li><a href="${commonsPath}?measure=${encodeURIComponent(m.id)}">${html(m.label)}</a> <span class="muted">${html(m.dataset_title)}${placesReleases[m.dataset_id] && !m.dataset_title.includes(placesReleases[m.dataset_id] + " release") ? ` · CDC release ${placesReleases[m.dataset_id]}` : ""} · ${m.geo_types.map((g) => geoLabels[g] ?? g).join(", ")}${m.period_start ? ` · ${placesReleases[m.dataset_id] ? "BRFSS survey year " : ""}${html(span(m.period_start, m.period_end))}` : ""}</span></li>`).join("")}</ul>
       ${found.total > found.measures.length ? `<p class="muted">Showing ${found.measures.length} of ${found.total}. Narrow the search to see more.</p>` : ""}
       <h2>Datasets</h2>
       <ul class="plain-list">${list.map((d) => `<li>${d.kind === "places" ? `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a>` : `<a href="${commonsPath}?dataset=${encodeURIComponent(d.id)}">${html(d.title)}</a>`} <span class="muted">${html(d.publisher)} · ${d.row_count.toLocaleString("en-US")} ${d.kind === "places" ? "sites" : "values"} · <a href="${html(regionalDataPath(d.id))}">about</a></span></li>`).join("")}</ul>
       <section id="api" class="record-section"><h2>API</h2>
-        <p>The same data is available as JSON or CSV at <code>${html(origin + commonsApi)}</code>, with filters in the style of the NCI Genomic Data Commons. Start with <a href="${commonsApi}/_mapping">the field mapping</a>, find a measure at <a href="${commonsApi}/measures?q=diabetes">/measures</a>, then query values:</p>
+        <p>The same data is available as JSON or CSV at <code>${html(origin + commonsApi)}</code>, with filters in the style of the NCI Genomic Data Commons. Start with <a href="${commonsApi}/_mapping">the field mapping</a>, find a measure at <a href="${commonsApi}/measures?q=sleep">/measures</a>, then query values:</p>
         <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
   -H 'content-type: application/json' \\
-  -d '{"filters":{"op":"and","content":[{"op":"=","content":{"field":"measure_id","value":"cdc-swc5-untb/diabetes-ageadjprv"}},{"op":"in","content":{"field":"county","value":["Bucks","Camden"]}}]},"fields":["geo_name","period","value","low","high"]}'`)}</code></pre>
+  -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
         <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code> and <code>query_places</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
       </section>`,
   };
