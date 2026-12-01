@@ -1966,6 +1966,85 @@
       "result_description": "Tract counts returned for all nine regional county FIPS prefixes."
     }
   },
+  "regional:dvrpc-chstp-priority-score": {
+    "fields": {
+      "title": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "summary": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://catalog.dvrpc.org/api/3/action/package_show?id=coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://github.com/dvrpc/gis-chstp/blob/main/readme.md"
+      ],
+      "publisher": [
+        "https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default"
+      ],
+      "portal": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "url": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "topic": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "counties": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22objectid%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&groupByFieldsForStatistics=substring%28geoid%2C1%2C5%29&f=json"
+      ],
+      "granularity": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0?f=json",
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json",
+        "https://github.com/dvrpc/gis-chstp/blob/main/readme.md",
+        "https://github.com/dvrpc/gis-chstp/blob/main/source/data_sources.json"
+      ],
+      "time_span": [
+        "https://catalog.dvrpc.org/api/3/action/package_show?id=coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "update_cadence": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "access": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json"
+      ],
+      "license": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default",
+        "https://catalog.dvrpc.org/dvrpc_data_license.html",
+        "https://cdla.dev/permissive-2-0/"
+      ],
+      "formats": [
+        "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score"
+      ],
+      "api": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0"
+      ],
+      "how_to_use": [
+        "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json",
+        "https://catalog.dvrpc.org/api/3/action/package_show?id=coordinated-human-services-transportation-plan-chstp-priority-score",
+        "https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default",
+        "https://github.com/dvrpc/gis-chstp/blob/main/readme.md",
+        "https://github.com/dvrpc/gis-chstp/blob/main/sql/scoring.sql",
+        "https://github.com/dvrpc/gis-chstp/blob/main/sql/analysis.sql",
+        "https://github.com/dvrpc/gis-chstp/blob/main/source/data_sources.json"
+      ]
+    },
+    "query": {
+      "url": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=geoid%3D%27421010001011%27&outFields=geoid%2Chc_cnt%2Ct_45min_zone_cnt%2Ct_es_cnt%2Cvul_pop_rank%2Caccess_gap_rank%2Ctransit_access_rank%2Ceta_score&returnGeometry=false&resultRecordCount=1&f=json",
+      "fetched_at": "2026-12-01T19:42:02.210796+00:00",
+      "http_status": 200,
+      "content_type": "application/json; charset=UTF-8",
+      "result_description": "Philadelphia block group 421010001011 returned all seven reviewed fields. The publisher reported an hc_cnt of 1 and 705 modeled travel analysis zones reachable by transit in 45 minutes."
+    },
+    "freshness": null,
+    "coverage_query": {
+      "url": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22objectid%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&groupByFieldsForStatistics=substring%28geoid%2C1%2C5%29&f=json",
+      "fetched_at": "2026-12-01T19:42:02.210796+00:00",
+      "http_status": 200,
+      "content_type": "application/json; charset=UTF-8",
+      "result_description": "The ArcGIS layer returned 4,348 records across all nine county GEOID prefixes. A paged read confirmed 4,348 distinct 12-digit block group GEOIDs."
+    }
+  },
   "regional:dvrpc-2050-population-employment-forecasts": {
     "fields": {
       "title": [

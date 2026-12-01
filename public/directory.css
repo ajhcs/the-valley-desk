@@ -1006,6 +1006,7 @@ input, select { accent-color: var(--accent); }
 .data-page .data-chart { margin: 1rem 0; max-width: 680px; }
 .data-page .data-chart svg { width: 100%; height: auto; font-size: 11px; fill: var(--text); }
 .data-page .data-chart .chart-bar { fill: var(--accent); opacity: .8; }
+.data-page .data-chart .chart-zero { stroke: var(--muted); }
 .data-page .data-chart .chart-interval { stroke: var(--text); stroke-width: 1.5; }
 .data-page .data-chart figcaption { color: var(--muted); font-size: .84rem; }
 .data-page pre { max-width: 100%; overflow-x: auto; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 4px; font-size: .84rem; }

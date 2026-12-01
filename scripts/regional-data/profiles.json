@@ -128,6 +128,12 @@
       "package": "regional-health-indicators"
     }
   },
+  "regional:dvrpc-chstp-priority-score": {
+    "platform": "arcgis",
+    "layer": "https://arcgis.dvrpc.org/portal/rest/services/planning/chstp_priority_score/FeatureServer/0",
+    "region": null,
+    "item": false
+  },
   "regional:nj-acute-care-facilities": {
     "platform": "socrata",
     "domain": "data.nj.gov",
