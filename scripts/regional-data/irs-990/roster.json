@@ -11,6 +11,39 @@
     "regional_evidence": "https://www.cooperhealth.org/cooper-university-health-care-financial-reporting"
   },
   {
+    "ein": "210634484",
+    "name": "Inspira Medical Centers, Inc.",
+    "county_fips": "34011",
+    "mailing_city": "Bridgeton",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202523189349306272",
+    "archive_batch": "2025_TEOS_XML_11C",
+    "regional_evidence": "https://www.inspirahealthnetwork.org/locations/inspira-health-center-bridgeton/inspira-outpatient-laboratory-services-bridgeton",
+    "facilities": [
+      {
+        "name": "Inspira Medical Center Mullica Hill",
+        "filed_name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+        "city": "MULLICA HILL",
+        "state": "NJ",
+        "zip": "08062",
+        "county_fips": "34015",
+        "section": "A",
+        "regional_evidence": "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2"
+      },
+      {
+        "name": "Inspira Health Center Woodbury",
+        "filed_name": "INSPIRA HEALTH CENTER WOODBURY",
+        "city": "WOODBURY",
+        "state": "NJ",
+        "zip": "08096",
+        "county_fips": "34015",
+        "section": "D",
+        "regional_evidence": "https://www.nj.gov/health/healthfacilities/documents/certificate-need/transfer_agreements/Inspira_Hospital%20to%20CooperHospital%20Level%20I.pdf#page=1"
+      }
+    ]
+  },
+  {
     "ein": "210634532",
     "name": "Virtua-West Jersey Health System, Inc.",
     "county_fips": "34005",
@@ -53,7 +86,19 @@
     "object_id": "202521349349308057",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us"
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us",
+    "facilities": [
+      {
+        "name": "Jefferson Washington Township Hospital",
+        "filed_name": "JEFFERSON WASHINGTON TWNSHIP HOSPITAL",
+        "city": "TURNERSVILLE",
+        "state": "NJ",
+        "zip": "08012",
+        "county_fips": "34015",
+        "section": "A",
+        "regional_evidence": "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2"
+      }
+    ]
   },
   {
     "ein": "223548695",

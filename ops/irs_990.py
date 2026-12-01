@@ -42,6 +42,10 @@ SCHEDULE_FIELDS = {
 }
 SCHEDULE_NET = 'NetCommunityBenefitExpnsAmt'
 MEASURE_CODES = (*FORM_FIELDS, *SCHEDULE_FIELDS)
+FACILITY_GROUPS = {
+    'A': 'HospitalFacilitiesGrp',
+    'D': 'OthHlthCareFcltsNotHospitalGrp/OthHlthCareFcltsGrp',
+}
 
 
 class HttpRangeFile(io.RawIOBase):
@@ -149,6 +153,31 @@ def amount(element, name):
     return int(value) if value not in (None, '') else None
 
 
+def reviewed_facilities(schedule, specs):
+    """Match local facilities against the return's own Schedule H Part V entries."""
+    facilities = []
+    for spec in specs:
+        path = '/'.join('irs:' + part for part in FACILITY_GROUPS[spec['section']].split('/'))
+        matches = []
+        for entry in schedule.findall(path, NS):
+            name = field(entry, 'BusinessName/BusinessNameLine1Txt')
+            city = field(entry, 'USAddress/CityNm')
+            state = field(entry, 'USAddress/StateAbbreviationCd')
+            zip_code = field(entry, 'USAddress/ZIPCd')
+            if (name, city, state, zip_code) == (spec['filed_name'], spec['city'], spec['state'], spec['zip']):
+                matches.append(entry)
+        if len(matches) != 1:
+            raise ValueError(f'Expected one Schedule H match for {spec["name"]}')
+        entry = matches[0]
+        facilities.append({
+            **spec,
+            'address': field(entry, 'USAddress/AddressLine1Txt'),
+            'state_license': field(entry, 'StateLicenseNum'),
+            'reported_type': field(entry, 'FacilityTxt'),
+        })
+    return facilities
+
+
 def extract(spec, xml, member):
     doc = ET.fromstring(xml)
     header = doc.find('irs:ReturnHeader', NS)
@@ -178,6 +207,7 @@ def extract(spec, xml, member):
         'index_batch': index_batch(spec), 'archive': archive_url(spec), 'member': member,
         'sha256': hashlib.sha256(xml).hexdigest(),
         'regional_evidence': spec['regional_evidence'], 'values': values,
+        'facilities': reviewed_facilities(schedule, spec.get('facilities', [])),
     }
 
 
@@ -206,7 +236,7 @@ def rows_from_snapshot(path, counties):
         object_id = record['object_id']
         parsed = urlsplit(record['regional_evidence'])
         if (not re.fullmatch(r'\d{18}', object_id) or object_id in seen
-                or not re.fullmatch(r'\d{9}', record['ein']) or record['county_fips'] not in counties
+                or not re.fullmatch(r'\d{9}', record['ein']) or not re.fullmatch(r'\d{5}', record['county_fips'])
                 or not re.fullmatch(r'[a-f0-9]{64}', record['sha256'])
                 or not re.fullmatch(ARCHIVE_BATCH, record['index_batch'])
                 or not re.fullmatch(re.escape(ARCHIVE) + '/' + record['index_batch'][:4] + '/' + ARCHIVE_BATCH + r'\.zip', record['archive'])
@@ -219,6 +249,15 @@ def rows_from_snapshot(path, counties):
         start, end = (date.fromisoformat(record[k]) for k in ('period_start', 'period_end'))
         if start > end or not record['name'] or not any(value is not None for value in record['values'].values()):
             raise ValueError(f'Invalid period, name or values in IRS filing {object_id}')
+        facilities = record['facilities']
+        if record['county_fips'] not in counties and not facilities:
+            raise ValueError(f'Missing regional facility for out-of-region filer {object_id}')
+        for facility in facilities:
+            evidence = urlsplit(facility['regional_evidence'])
+            if (facility['county_fips'] not in counties or facility['section'] not in FACILITY_GROUPS
+                    or not facility['address'] or not facility['name']
+                    or evidence.scheme != 'https' or not evidence.hostname or evidence.username or evidence.password):
+                raise ValueError(f'Invalid regional facility in IRS filing {object_id}')
         seen.add(object_id)
         rows.append({**{k: record[k] for k in ('object_id', 'ein', 'name', 'county_fips', 'period_start', 'period_end')},
                      **record['values']})

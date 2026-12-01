@@ -14,6 +14,8 @@ export const countyNames: Record<string, string> = {
   "34005": "Burlington", "34007": "Camden", "34015": "Gloucester", "34021": "Mercer",
 };
 const countyByName = new Map(Object.entries(countyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
+const extraFilingCountyNames: Record<string, string> = { "34011": "Cumberland" };
+export const countyLabel = (fips: string) => countyNames[fips] ?? extraFilingCountyNames[fips] ?? fips;
 
 export type Entity = "observations" | "places";
 type FieldSpec = { sql: string; type: "text" | "number"; description: string; sortable?: boolean; facet?: boolean };
@@ -212,7 +214,7 @@ export function present(row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...row };
   if (typeof out.county === "string") {
     out.county_fips = out.county;
-    out.county = countyNames[out.county] ?? out.county;
+    out.county = countyLabel(out.county);
   }
   if (typeof out.attributes === "string") {
     try { out.attributes = JSON.parse(out.attributes); } catch { out.attributes = {}; }

@@ -1516,6 +1516,7 @@
       "Philadelphia",
       "Burlington",
       "Camden",
+      "Gloucester",
       "Mercer"
     ],
     "granularity": "Filing organization EIN and tax period",
@@ -1531,7 +1532,7 @@
       "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
       "caveats": [
         "The index year and the filer’s tax period are separate fields.",
-        "The county identifies the address on the return. An organization may operate facilities in several counties.",
+        "The observation county identifies the mailing address on the return. Schedule H Part V documents the reviewed facility connections to Gloucester County.",
         "Schedule H Part I reports activities of the filing organization, which can operate several facilities."
       ],
       "citation": "Internal Revenue Service. Tax Exempt Organization Search, Form 990 series downloads and 2025 index."

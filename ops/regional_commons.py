@@ -252,7 +252,7 @@ def county_fips(spec, row, code=''):
 
 
 def geography(spec, row):
-    """Return (geo_id, type, code, name, county) for a row, or None outside the region."""
+    """Return identity and county for a row eligible for regional coverage."""
     kind = spec.get('type')
     if spec.get('geoid_field'):
         # Census GEO_IDs: 0500000US42101 is a county, 1400000US42101000100 a tract.
@@ -276,6 +276,9 @@ def geography(spec, row):
     if spec.get('code_prefix') and code:
         code = re.sub(spec['code_prefix'], '', code)
     county = None if kind == 'place' and spec.get('places') else county_fips(spec.get('county', 'from_code'), row, code)
+    if kind == 'filing-organization':
+        # The reviewed IRS snapshot has already checked regional eligibility by mailing address or facility.
+        county = text(row.get('county_fips'))
     if kind == 'place' and spec.get('places'):
         county = spec['places'].get(name.casefold() + '|' + text(row.get(spec.get('state_field', ''))).upper())
     if kind == 'county':

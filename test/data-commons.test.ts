@@ -195,6 +195,39 @@ test("hospital filings are filterable by EIN and link to the loaded IRS provenan
   assert.equal((await get("/api/data/v1/irs-990/filings?object_id=invalid")).status, 400);
 });
 
+test("Gloucester facility coverage selects filers without changing their mailing county or duplicating amounts", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const measure = "irs-990-hospital-filings/total-community-benefits";
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:irs-990-hospital-filings','IRS Form 990 and Schedule H','IRS','https://www.irs.gov/',NULL,'Cite IRS','Filing-organization amounts.','observations','2026-12-01',NULL,3,'r1');
+    INSERT INTO measures VALUES('${measure}','regional:irs-990-hospital-filings','Total community benefits','USD','Hospital community benefits','total-community-benefits','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',3);
+    INSERT INTO geographies VALUES
+      ('filing-organization:221773439','filing-organization','221773439','Kennedy University Hospital, Inc.','42101'),
+      ('filing-organization:210634484','filing-organization','210634484','Inspira Medical Centers, Inc.','34011'),
+      ('filing-organization:231352166','filing-organization','231352166','CHOP','42101');
+    INSERT INTO observations VALUES
+      ('${measure}','filing-organization:221773439','2023-07-01/2024-06-30','','','','202521349349308057',69232025,NULL,NULL,0,'42101'),
+      ('${measure}','filing-organization:210634484','2024-01-01/2024-12-31','','','','202523189349306272',176111982,NULL,NULL,0,'34011'),
+      ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','202511269349301781',549843476,NULL,NULL,0,'42101');
+  `);
+  const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
+  const { filings } = await (await get("/api/data/v1/irs-990/filings?facility_county=Gloucester")).json();
+  assert.deepEqual(filings.map((f: { ein: string; county_fips: string }) => [f.ein, f.county_fips]), [["210634484", "34011"], ["221773439", "42101"]]);
+  assert.deepEqual(filings[0].facilities.map((f: { section: string; name: string }) => [f.section, f.name]), [
+    ["A", "Inspira Medical Center Mullica Hill"], ["D", "Inspira Health Center Woodbury"],
+  ]);
+  assert.equal(filings[1].facilities[0].state_license, "10802");
+  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?facility_county=Camden")).json(), { filings: [] });
+  assert.equal((await get("/api/data/v1/irs-990/filings?facility_county=Cumberland")).status, 400);
+  const page = await (await get("/discover/data?" + new URLSearchParams({ measure, facility_county: "34015" }))).text();
+  assert.match(page, /<option value="34015" selected>Gloucester<\/option>/);
+  assert.match(page, /2 values\. <a href=/);
+  assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
+  assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia<\/td>/);
+  assert.doesNotMatch(page, /object_id=202511269349301781/);
+});
+
 test("wide queries stop counting at 10,000, skip facets, and count without joins when they can", async () => {
   const { db, env } = commons();
   const insert = db.prepare("INSERT INTO observations VALUES('cdc-swc5-untb/obesity-ageadjprv',?,'2023','','','','',?,NULL,NULL,0,?)");

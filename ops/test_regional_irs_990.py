@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from irs_990 import extract, rows_from_snapshot
+from regional_commons import geography
 
 
 SPEC = {
@@ -32,6 +33,11 @@ XML = b"""<Return xmlns="http://www.irs.gov/efile" returnVersion="2023v5.0">
     <IRS990ScheduleH>
       <FinancialAssistanceAtCostTyp><NetCommunityBenefitExpnsAmt>0</NetCommunityBenefitExpnsAmt></FinancialAssistanceAtCostTyp>
       <UnreimbursedMedicaidGrp><NetCommunityBenefitExpnsAmt>-178902123</NetCommunityBenefitExpnsAmt></UnreimbursedMedicaidGrp>
+      <HospitalFacilitiesGrp>
+        <BusinessName><BusinessNameLine1Txt>EXAMPLE HOSPITAL</BusinessNameLine1Txt></BusinessName>
+        <USAddress><AddressLine1Txt>100 MAIN STREET</AddressLine1Txt><CityNm>WOODBURY</CityNm><StateAbbreviationCd>NJ</StateAbbreviationCd><ZIPCd>08096</ZIPCd></USAddress>
+        <StateLicenseNum>12345</StateLicenseNum>
+      </HospitalFacilitiesGrp>
     </IRS990ScheduleH>
   </ReturnData>
 </Return>"""
@@ -69,3 +75,23 @@ class IrsFilingTests(unittest.TestCase):
             snapshot.write_text(json.dumps([first, first]))
             with self.assertRaisesRegex(ValueError, 'duplicate reviewed IRS filing'):
                 rows_from_snapshot(snapshot, {'42101'})
+
+    def test_outside_mailing_county_requires_a_verified_regional_facility(self):
+        facility = {
+            'name': 'Example Hospital', 'filed_name': 'EXAMPLE HOSPITAL', 'city': 'WOODBURY',
+            'state': 'NJ', 'zip': '08096', 'county_fips': '34015', 'section': 'A',
+            'regional_evidence': 'https://example.org/woodbury',
+        }
+        record = self.extract({**SPEC, 'county_fips': '34011', 'facilities': [facility]})
+        self.assertEqual(record['facilities'][0]['state_license'], '12345')
+        with self.assertRaisesRegex(ValueError, 'Expected one Schedule H match'):
+            self.extract({**SPEC, 'facilities': [{**facility, 'zip': '00000'}]})
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / 'filings.json'
+            snapshot.write_text(json.dumps([record]))
+            row, = rows_from_snapshot(snapshot, {'34015'})
+            spec = {'type': 'filing-organization', 'code': 'ein', 'name': 'name'}
+            self.assertEqual(geography(spec, row), ('filing-organization:123456789', 'filing-organization', '123456789', 'Example Hospital', '34011'))
+            snapshot.write_text(json.dumps([{**record, 'facilities': []}]))
+            with self.assertRaisesRegex(ValueError, 'Missing regional facility'):
+                rows_from_snapshot(snapshot, {'34015'})

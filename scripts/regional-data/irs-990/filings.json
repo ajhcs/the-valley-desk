@@ -30,7 +30,69 @@
       "cash-and-in-kind-contributions": 1287175,
       "other-benefits": 129594124,
       "total-community-benefits": 274046078
-    }
+    },
+    "facilities": []
+  },
+  {
+    "object_id": "202523189349306272",
+    "ein": "210634484",
+    "name": "Inspira Medical Centers, Inc.",
+    "county_fips": "34011",
+    "mailing_city": "BRIDGETON",
+    "mailing_state": "NJ",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "amended_return_marked": false,
+    "xml_version": "2024v5.2",
+    "index_batch": "2025_TEOS_XML_11C",
+    "archive": "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11C.zip",
+    "member": "202523189349306272_public.xml",
+    "sha256": "523a782ee4dcc224f4627e8d01cd29a667e390681f859bd2d99d2b1b83c087e3",
+    "regional_evidence": "https://www.inspirahealthnetwork.org/locations/inspira-health-center-bridgeton/inspira-outpatient-laboratory-services-bridgeton",
+    "values": {
+      "total-revenue": 1290785441,
+      "total-expenses": 1243263409,
+      "total-assets": 2097429531,
+      "total-liabilities": 1006449281,
+      "financial-assistance": 9067437,
+      "unreimbursed-medicaid": 64785023,
+      "financial-assistance-and-means-tested-programs": 73852460,
+      "community-health-improvement": 6611300,
+      "health-professions-education": 17136814,
+      "subsidized-health-services": 78113807,
+      "research": 2678,
+      "cash-and-in-kind-contributions": 394923,
+      "other-benefits": 102259522,
+      "total-community-benefits": 176111982
+    },
+    "facilities": [
+      {
+        "name": "Inspira Medical Center Mullica Hill",
+        "filed_name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+        "city": "MULLICA HILL",
+        "state": "NJ",
+        "zip": "08062",
+        "county_fips": "34015",
+        "section": "A",
+        "regional_evidence": "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2",
+        "address": "700 MULLICA HILL ROAD",
+        "state_license": "10803",
+        "reported_type": null
+      },
+      {
+        "name": "Inspira Health Center Woodbury",
+        "filed_name": "INSPIRA HEALTH CENTER WOODBURY",
+        "city": "WOODBURY",
+        "state": "NJ",
+        "zip": "08096",
+        "county_fips": "34015",
+        "section": "D",
+        "regional_evidence": "https://www.nj.gov/health/healthfacilities/documents/certificate-need/transfer_agreements/Inspira_Hospital%20to%20CooperHospital%20Level%20I.pdf#page=1",
+        "address": "509 NORTH BROAD STREET",
+        "state_license": null,
+        "reported_type": "SATELLITE ER & VARIOUS OUTPATIENT SVCS"
+      }
+    ]
   },
   {
     "object_id": "202523219349322932",
@@ -63,7 +125,8 @@
       "cash-and-in-kind-contributions": 450465,
       "other-benefits": 33864640,
       "total-community-benefits": 100511643
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202543219349323369",
@@ -96,7 +159,8 @@
       "cash-and-in-kind-contributions": 181369,
       "other-benefits": 5948549,
       "total-community-benefits": 34239285
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202533219349324388",
@@ -129,7 +193,8 @@
       "cash-and-in-kind-contributions": 158463,
       "other-benefits": 15882049,
       "total-community-benefits": 71124725
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202521349349308057",
@@ -162,7 +227,22 @@
       "cash-and-in-kind-contributions": 93533,
       "other-benefits": 52067650,
       "total-community-benefits": 69232025
-    }
+    },
+    "facilities": [
+      {
+        "name": "Jefferson Washington Township Hospital",
+        "filed_name": "JEFFERSON WASHINGTON TWNSHIP HOSPITAL",
+        "city": "TURNERSVILLE",
+        "state": "NJ",
+        "zip": "08012",
+        "county_fips": "34015",
+        "section": "A",
+        "regional_evidence": "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2",
+        "address": "435 HURFFVILLE-CROSS KEYS ROAD",
+        "state_license": "10802",
+        "reported_type": null
+      }
+    ]
   },
   {
     "object_id": "202523189349311227",
@@ -195,7 +275,8 @@
       "cash-and-in-kind-contributions": 899951,
       "other-benefits": 35627389,
       "total-community-benefits": 197206255
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202533219349323633",
@@ -228,7 +309,8 @@
       "cash-and-in-kind-contributions": 40480,
       "other-benefits": 4594708,
       "total-community-benefits": 18980084
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202501349349311255",
@@ -261,7 +343,8 @@
       "cash-and-in-kind-contributions": null,
       "other-benefits": 2027295,
       "total-community-benefits": 33775588
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202531349349311603",
@@ -294,7 +377,8 @@
       "cash-and-in-kind-contributions": 9760,
       "other-benefits": 50518026,
       "total-community-benefits": 106146691
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202531349349312973",
@@ -327,7 +411,8 @@
       "cash-and-in-kind-contributions": 209359,
       "other-benefits": 52648631,
       "total-community-benefits": 129462978
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202511269349301781",
@@ -360,7 +445,8 @@
       "cash-and-in-kind-contributions": 2495281,
       "other-benefits": 310784596,
       "total-community-benefits": 549843476
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202511289349302236",
@@ -393,7 +479,8 @@
       "cash-and-in-kind-contributions": 1076519,
       "other-benefits": 21928795,
       "total-community-benefits": 31671119
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202501359349305715",
@@ -426,7 +513,8 @@
       "cash-and-in-kind-contributions": 20000,
       "other-benefits": 17626376,
       "total-community-benefits": 28253932
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202531349349303983",
@@ -459,7 +547,8 @@
       "cash-and-in-kind-contributions": 79667,
       "other-benefits": 10145679,
       "total-community-benefits": 12247550
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202541349349311824",
@@ -492,7 +581,8 @@
       "cash-and-in-kind-contributions": null,
       "other-benefits": 238789388,
       "total-community-benefits": 458900438
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202511359349304866",
@@ -525,7 +615,8 @@
       "cash-and-in-kind-contributions": null,
       "other-benefits": 1216785,
       "total-community-benefits": 16393400
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202501349349303935",
@@ -558,7 +649,8 @@
       "cash-and-in-kind-contributions": 138417,
       "other-benefits": 20589774,
       "total-community-benefits": 27577947
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202541349349311679",
@@ -591,7 +683,8 @@
       "cash-and-in-kind-contributions": null,
       "other-benefits": 21714738,
       "total-community-benefits": 75196115
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202501299349303065",
@@ -624,7 +717,8 @@
       "cash-and-in-kind-contributions": 4999999,
       "other-benefits": 205929566,
       "total-community-benefits": 243424550
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202541349349308729",
@@ -657,7 +751,8 @@
       "cash-and-in-kind-contributions": 354721,
       "other-benefits": 152064861,
       "total-community-benefits": 340889315
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202501349349312040",
@@ -690,7 +785,8 @@
       "cash-and-in-kind-contributions": null,
       "other-benefits": 22149396,
       "total-community-benefits": 67587381
-    }
+    },
+    "facilities": []
   },
   {
     "object_id": "202521349349309452",
@@ -723,6 +819,7 @@
       "cash-and-in-kind-contributions": 6300,
       "other-benefits": 84083424,
       "total-community-benefits": 168298551
-    }
+    },
+    "facilities": []
   }
 ]

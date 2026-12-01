@@ -1,4 +1,4 @@
-import { compile, countyNames, fields, limits, operators, plan, present, QueryError, readRequest, toCsv, type Entity, type QueryRequest } from "./commons-query";
+import { compile, countyLabel, countyNames, fields, limits, operators, plan, present, QueryError, readRequest, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { directoryCatalog } from "../ingest/public-directory-data";
 import { externalLink, html } from "../ingest/public-directory-ui";
@@ -9,6 +9,11 @@ export const commonsApi = "/api/data/v1";
 export const commonsPath = "/discover/data";
 const irsDatasetId = "regional:irs-990-hospital-filings";
 const irsFilingsRoute = "/irs-990/filings";
+const irsFacilityCounties = [...new Set(irsFilings.flatMap((filing) => filing.facilities.map((facility) => facility.county_fips)))].sort();
+
+function irsFacilityObjectIds(county: string) {
+  return irsFilings.filter((filing) => filing.facilities.some((facility) => facility.county_fips === county)).map((filing) => filing.object_id);
+}
 
 type Statement = { bind(...args: unknown[]): { all<T>(): Promise<{ results: T[] }> }; all<T>(): Promise<{ results: T[] }> };
 export type CommonsDb = { prepare(sql: string): Statement };
@@ -89,7 +94,7 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
     total: Math.min(total, limits.count), total_is_lower_bound: total > limits.count || undefined,
     from: planned.from, size: planned.size,
     [entity]: rows.map(present),
-    ...(faceted ? { facets: Object.fromEntries(planned.facets.map((f, i) => [f.field, facets[i]!.map((b) => ({ key: f.field === "county" ? countyNames[b.key] ?? b.key : b.key, n: b.n }))])) } : {}),
+    ...(faceted ? { facets: Object.fromEntries(planned.facets.map((f, i) => [f.field, facets[i]!.map((b) => ({ key: f.field === "county" ? countyLabel(b.key) : b.key, n: b.n }))])) } : {}),
     ...(planned.facets.length && !faceted ? { facets_skipped: `Facets are computed when ${limits.count.toLocaleString("en-US")} or fewer values match. Narrow the filters to see them.` } : {}),
     sources: sources.map((s) => ({ ...s, page: regionalDataPath(s.id) })),
   };
@@ -150,11 +155,17 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case irsFilingsRoute: {
         const objectId = url.searchParams.get("object_id");
         if (objectId !== null && !/^\d{18}$/.test(objectId)) throw new QueryError("Invalid IRS Object ID.");
+        const facilityCounty = url.searchParams.get("facility_county");
+        const county = facilityCounty === null ? undefined : Object.keys(countyNames).find((fips) =>
+          fips === facilityCounty || countyNames[fips]!.toLowerCase() === facilityCounty.trim().toLowerCase());
+        if (facilityCounty !== null && !county) throw new QueryError("Unknown facility county.");
+        const linked = county ? new Set(irsFacilityObjectIds(county)) : undefined;
         const rows = await all<{ object_id: string }>(db,
           "SELECT DISTINCT o.other AS object_id FROM observations o JOIN measures m ON m.id=o.measure_id WHERE m.dataset_id=? AND (? IS NULL OR o.other=?)",
           irsDatasetId, objectId, objectId);
         const loaded = new Set(rows.map((r) => r.object_id));
-        const filings = irsFilings.filter((filing) => loaded.has(filing.object_id)).map(({ values: _values, ...source }) => source);
+        const filings = irsFilings.filter((filing) => loaded.has(filing.object_id) && (!linked || linked.has(filing.object_id)))
+          .map(({ values: _values, ...source }) => source);
         return json({ filings });
       }
       case "/measures": {
@@ -228,13 +239,18 @@ function chart(rows: Record<string, unknown>[], unit: string) {
   return `<figure class="data-chart"><svg viewBox="0 0 ${width} ${bars.length * rowHeight}" role="img" aria-label="Bar chart of the values shown in the table${unit ? ", in " + html(unit) : ""}">${zeroLine}${items}</svg><figcaption>${unit ? html(unit) + ". " : ""}Lines show confidence limits or ranges where the publisher gives them.</figcaption></figure>`;
 }
 
-function filterTree(params: URLSearchParams, measure: string) {
+function filterTree(params: URLSearchParams, measure: string, facilityCounty: string | null) {
   const content: unknown[] = [{ op: "=", content: { field: "measure_id", value: measure } }];
   const counties = params.getAll("county").filter((c) => Object.values(countyNames).includes(c));
   if (counties.length) content.push({ op: "in", content: { field: "county", value: counties } });
   for (const field of ["geo_id", "geo_type", "period", "sex", "race", "age", "other"]) {
     const value = params.get(field);
     if (value) content.push({ op: "=", content: { field, value } });
+  }
+  if (facilityCounty) {
+    const ids = irsFacilityObjectIds(facilityCounty);
+    // An IRS observation always has an Object ID. An empty ID matches an empty coverage selection.
+    content.push(ids.length ? { op: "in", content: { field: "other", value: ids } } : { op: "=", content: { field: "other", value: "" } });
   }
   return { op: "and", content };
 }
@@ -261,7 +277,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
         "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure.id) : [],
     ]);
     const filingNames = new Map(filers.map((filer) => [filer.id, `${filer.name} (EIN ${filer.code})`]));
-    const filters = filterTree(params, measure.id);
+    const facilityCounty = isIrs ? params.get("facility_county") : null;
+    const filters = filterTree(params, measure.id, facilityCounty);
     const page = Math.max(1, Math.min(500, Number(params.get("page")) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
     const result = await query(db, "observations", { filters, fields: ["geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
@@ -285,6 +302,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       <form class="data-filters" method="get" action="${commonsPath}">
         <input type="hidden" name="measure" value="${html(measure.id)}">
         <fieldset><legend>${isIrs ? "Mailing counties" : "Counties"}</legend>${Object.values(countyNames).map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
+        ${isIrs && irsFacilityCounties.length ? `<label>Verified facility county <select name="facility_county"><option value="">All</option>${irsFacilityCounties.map((fips) => `<option value="${fips}"${facilityCounty === fips ? ' selected' : ''}>${html(countyLabel(fips))}</option>`).join("")}</select></label>` : ""}
         ${select("geo_type", "Geography", geoTypes, (v) => geoLabels[v] ?? v)}
         ${select("geo_id", "Filing organization", [...filingNames.keys()], (id) => filingNames.get(id) ?? id)}
         ${select("period", "Period", periods)}${select("sex", "Sex", sexes)}${select("race", "Race or ethnicity", races)}${select("age", "Age", ages)}${select("other", isIrs ? "IRS Object ID" : "Other group", others)}

@@ -2581,7 +2581,9 @@
         "https://www.trinityhealthma.org/togethercare/langhorne",
         "https://www.pennmedicine.org/locations/penn-presbyterian-medical-center",
         "https://www.pennmedicine.org/locations/pennsylvania-hospital/directions-parking",
-        "https://990.templehealth.org/T3%20990%20-%20FY24%20Final%20Public.pdf#page=31"
+        "https://990.templehealth.org/T3%20990%20-%20FY24%20Final%20Public.pdf#page=31",
+        "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2",
+        "https://www.nj.gov/health/healthfacilities/documents/certificate-need/transfer_agreements/Inspira_Hospital%20to%20CooperHospital%20Level%20I.pdf#page=1"
       ],
       "time_span": [
         "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
@@ -2594,10 +2596,10 @@
     },
     "query": {
       "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
-      "fetched_at": "2026-12-01T20:28:37.478785+00:00",
+      "fetched_at": "2026-12-01T20:36:28.424299+00:00",
       "http_status": 200,
       "content_type": "text/csv",
-      "result_description": "The index identifies 22 selected returns with tax periods ending in 2024. Return identity, periods and mailing geography were verified against the XML in five IRS archives."
+      "result_description": "The index identifies 23 selected returns with tax periods ending in 2024. Two IRS returns list three reviewed Gloucester facilities in Schedule H Part V."
     }
   }
 }

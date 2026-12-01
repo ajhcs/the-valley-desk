@@ -3,7 +3,7 @@
   "include": true,
   "irs_filing_snapshot": true,
   "license_basis": "The IRS makes the selected exempt-organization filings publicly available at https://www.irs.gov/charities-non-profits/form-990-series-downloads. Only factual aggregate values and source identifiers are reproduced.",
-  "notice": "Source: Internal Revenue Service, Tax Exempt Organization Search. Values are reported by the filing organization. County is the reviewed mailing county. Schedule H values are Part I net expenses. Schedule H lines, subtotals and related filings can overlap. An omitted amount is shown as blank. IRS Object ID is in the other field.",
+  "notice": "Source: Internal Revenue Service, Tax Exempt Organization Search. County is the filing organization's mailing county. The verified facility county filter finds returns that list a facility there. All dollar amounts cover the filing organization. Schedule H values are Part I net expenses. Lines, subtotals and related filings can overlap. An omitted amount is shown as blank. IRS Object ID is in the other field.",
   "kind": "observations",
   "geography": {
     "type": "filing-organization",
