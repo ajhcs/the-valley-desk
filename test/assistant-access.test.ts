@@ -16,6 +16,9 @@ const modern = "2026-07-28";
 const meta = { "io.modelcontextprotocol/protocolVersion": modern, "io.modelcontextprotocol/clientCapabilities": {} };
 const removedProject = "474026";
 const keptProject = "565526";
+const projectFixture = "src/content/public-directory-projects.json";
+const projectRecords: { added?: string | null }[] = JSON.parse(readFileSync(projectFixture, "utf8"));
+const projectCount = projectRecords.length;
 
 function directory(study?: object) {
   const sqlite = new DatabaseSync(":memory:");
@@ -40,7 +43,7 @@ function directory(study?: object) {
   const fixture = execFileSync("python3", ["ops/research-fixture.py", "--count", "30"], { encoding: "utf8" });
   writeFileSync(papers, fixture);
   writeFileSync(refs, execFileSync("python3", ["ops/research-fixture.py", "--institutions"]));
-  load("--publications", papers, "--institutions", refs, "--projects", "src/content/public-directory-projects.json");
+  load("--publications", papers, "--institutions", refs, "--projects", projectFixture);
   if (study) {
     sqlite.exec(readFileSync("migrations/0047_clinical_studies.sql", "utf8"));
     const studies = join(dir, "studies.jsonl");
@@ -243,8 +246,8 @@ test("tools: search, fetch, whats_new and the list tools return labelled public 
     const all = (await call(env, "search")).structuredContent;
     assert.equal(all.page_size, 24);
     assert.equal(all.results.length, 24);
-    assert.equal(all.total_records, 3466 + 30);
-    assert.equal(all.total_pages, Math.ceil(3496 / 24));
+    assert.equal(all.total_records, projectCount + records.length);
+    assert.equal(all.total_pages, Math.ceil((projectCount + records.length) / 24));
     for (const item of all.results) {
       assert.match(item.url, /^https:\/\/thevalleydesk\.org\/discover\/(work|publication)\//);
       assert.match(item.label, /^(Verified|Listed)$/);
@@ -283,9 +286,11 @@ test("tools: search, fetch, whats_new and the list tools return labelled public 
     assert.equal((await call(env, "search", { added_from: "2026-11-19", added_to: "2026-11-19" })).structuredContent.total_records, 30);
     assert.equal((await call(env, "search", { added_from: "2027" })).structuredContent.total_records, 0);
 
-    const fresh = (await call(env, "whats_new", { since: "2026-11-19" })).structuredContent;
-    assert.equal(fresh.total_records, 30);
-    assert.ok(fresh.results.every((item: any) => item.dates.added >= "2026-11-19"));
+    const since = "2026-11-19";
+    const fresh = (await call(env, "whats_new", { since })).structuredContent;
+    const recentProjects = projectRecords.filter(({ added }) => added && added >= since).length;
+    assert.equal(fresh.total_records, records.length + recentProjects);
+    assert.ok(fresh.results.every((item: any) => item.dates.added >= since));
     assert.match(fresh.browse_url, /\/discover\/new\?added_from=2026-11-19$/);
     assert.equal((await call(env, "whats_new", { since: "2026-11-18", kind: "project", page: 2 })).structuredContent.page, 2);
     assert.match((await call(env, "whats_new", {})).content[0].text, /since is required/);
@@ -464,7 +469,7 @@ test("publications switched off: projects only, catalog counts, no silent date f
   try {
     env.PUBLICATIONS_PUBLIC_ENABLED = "false";
     const all = (await call(env, "search", {})).structuredContent;
-    assert.equal(all.total_records, 3466);
+    assert.equal(all.total_records, projectCount);
     assert.ok(all.results.every((item: { kind: string }) => item.kind === "project"));
     assert.equal((await call(env, "search", { kind: "publication" })).structuredContent.total_records, 0);
     assert.equal((await call(env, "fetch", { id: "arxiv:9901.00002" })).isError, true);
