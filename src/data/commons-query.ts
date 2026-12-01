@@ -14,6 +14,12 @@ export const countyNames: Record<string, string> = {
   "34005": "Burlington", "34007": "Camden", "34015": "Gloucester", "34021": "Mercer",
 };
 const countyByName = new Map(Object.entries(countyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
+/** Counties outside the nine that one dataset's rows carry: an IRS filer's mailing county. */
+const extraCounties: Record<string, Record<string, string>> = { "regional:irs-990-hospital-filings": { "34011": "Cumberland" } };
+const extraCountyNames: Record<string, string> = Object.assign({}, ...Object.values(extraCounties));
+export const countyLabel = (fips: string) => countyNames[fips] ?? extraCountyNames[fips] ?? fips;
+/** Every county a dataset's rows can carry, and so every county its filter accepts. */
+export const datasetCountyNames = (datasetId: string): Record<string, string> => ({ ...countyNames, ...extraCounties[datasetId] });
 
 export type Entity = "observations" | "places";
 type FieldSpec = { sql: string; type: "text" | "number"; description: string; sortable?: boolean; facet?: boolean };
@@ -26,16 +32,17 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
     topic: { sql: "m.topic", type: "text", description: "Topic of the measure.", facet: true },
     unit: { sql: "m.unit", type: "text", description: "Unit of the value." },
     geo_id: { sql: "o.geo_id", type: "text", description: "Geography id: type and code, such as county:42101 or tract:42101000100.", sortable: true },
-    geo_type: { sql: "g.type", type: "text", description: "county, tract, block-group, zcta, place, planning-district or city.", facet: true, sortable: true },
-    geo_code: { sql: "g.code", type: "text", description: "FIPS, GEOID, ZIP or the publisher's code." },
+    geo_type: { sql: "g.type", type: "text", description: "county, tract, block-group, zcta, place, planning-district, city, facility or filing-organization.", facet: true, sortable: true },
+    geo_code: { sql: "g.code", type: "text", description: "FIPS, GEOID, ZIP, EIN or the publisher's code." },
     geo_name: { sql: "g.name", type: "text", description: "Geography name.", sortable: true },
     county: { sql: "o.county_fips", type: "text", description: "County the geography lies in: a name such as Camden, or its FIPS code.", facet: true, sortable: true },
     period: { sql: "o.period", type: "text", description: "Year, date or date range (start/end) the value covers.", facet: true, sortable: true },
+    fiscal_end_year: { sql: "CASE WHEN length(o.period)=21 AND substr(o.period,11,1)='/' THEN substr(o.period,12,4) END", type: "text", description: "Ending year for observations with an exact start/end date." },
     sex: { sql: "o.sex", type: "text", description: "Sex stratum, when the publisher splits by sex.", facet: true },
     race: { sql: "o.race", type: "text", description: "Race or ethnicity stratum.", facet: true },
     age: { sql: "o.age", type: "text", description: "Age stratum.", facet: true },
-    other: { sql: "o.other", type: "text", description: "Other publisher strata, such as cause of death or estimate type.", facet: true },
-    value: { sql: "o.value", type: "number", description: "The value. Missing when suppressed or published only as a range.", sortable: true },
+    other: { sql: "o.other", type: "text", description: "Other publisher dimensions, such as estimate type, report number or IRS return reference.", facet: true },
+    value: { sql: "o.value", type: "number", description: "Null when the publisher omits or suppresses the value or reports only a range.", sortable: true },
     low: { sql: "o.low", type: "number", description: "Lower confidence limit or range bound." },
     high: { sql: "o.high", type: "number", description: "Upper confidence limit or range bound." },
     suppressed: { sql: "o.suppressed", type: "number", description: "1 when the publisher suppressed the value." },
@@ -66,11 +73,18 @@ export class QueryError extends Error {
 type Filter = { op: string; content: unknown };
 type Leaf = { field: string; value: unknown };
 
-function scalar(entity: Entity, field: string, value: unknown): string | number {
+const unknownCounty = (value: string) => new QueryError(`Unknown county "${value}". Use one of the nine county names or FIPS codes.`);
+
+/** `outside` collects counties beyond the nine; compile() accepts them only for a dataset that carries them. */
+function scalar(entity: Entity, field: string, value: unknown, outside: Map<string, string>): string | number {
   if (field === "county" && typeof value === "string") {
-    const fips = /^\d{5}$/.test(value) ? value : countyByName.get(value.trim().toLowerCase());
-    if (!fips || !countyNames[fips]) throw new QueryError(`Unknown county "${value}". Use one of the nine county names or FIPS codes.`);
-    return fips;
+    const key = value.trim().toLowerCase();
+    const fips = /^\d{5}$/.test(key) ? key : countyByName.get(key);
+    if (fips && countyNames[fips]) return fips;
+    const extra = Object.keys(extraCountyNames).find((code) => code === key || extraCountyNames[code]!.toLowerCase() === key);
+    if (!extra) throw unknownCounty(value);
+    outside.set(extra, value);
+    return extra;
   }
   const spec = fields[entity][field]!;
   if (spec.type === "number") {
@@ -88,6 +102,7 @@ function scalar(entity: Entity, field: string, value: unknown): string | number 
 export function compile(entity: Entity, filter: unknown) {
   let leaves = 0;
   const args: (string | number)[] = [];
+  const outside = new Map<string, string>();
   const walk = (node: unknown, depth: number): string => {
     if (depth > limits.depth) throw new QueryError("The filter is nested too deeply.");
     if (!node || typeof node !== "object" || Array.isArray(node)) throw new QueryError("Each filter is an object with op and content.");
@@ -108,7 +123,7 @@ export function compile(entity: Entity, filter: unknown) {
     }
     if (op === "in" || op === "exclude") {
       if (!Array.isArray(leaf.value) || !leaf.value.length || leaf.value.length > limits.values) throw new QueryError(`"${op}" takes a list of 1 to ${limits.values} values.`);
-      const values = leaf.value.map((v) => scalar(entity, leaf.field, v));
+      const values = leaf.value.map((v) => scalar(entity, leaf.field, v, outside));
       if (entity === "observations" && leaf.field === "dataset_id" && op === "in") {
         args.push(...values);
         return `o.measure_id IN (SELECT id FROM measures WHERE dataset_id IN (${values.map(() => "?").join(",")}))`;
@@ -116,7 +131,7 @@ export function compile(entity: Entity, filter: unknown) {
       args.push(...values);
       return `${spec.sql} ${op === "in" ? "IN" : "NOT IN"} (${values.map(() => "?").join(",")})`;
     }
-    const value = scalar(entity, leaf.field, leaf.value);
+    const value = scalar(entity, leaf.field, leaf.value, outside);
     if (entity === "observations" && leaf.field === "dataset_id" && op === "=") {
       args.push(value);
       return "o.measure_id IN (SELECT id FROM measures WHERE dataset_id=?)";
@@ -126,14 +141,22 @@ export function compile(entity: Entity, filter: unknown) {
   };
   if (filter === undefined || filter === null || (typeof filter === "object" && !Array.isArray(filter) && !Object.keys(filter).length)) return { sql: "1=1", args, anchored: false };
   const sql = walk(filter, 1);
-  return { sql, args, anchored: anchored(entity, filter as Filter) };
+  const named = anchors(entity, filter as Filter);
+  // A county outside the nine is a value only where every dataset one top-level condition names carries it.
+  for (const [fips, value] of outside) {
+    if (!named.some((ids) => ids.length > 0 && ids.every((id) => extraCounties[id]?.[fips]))) throw unknownCounty(value);
+  }
+  return { sql, args, anchored: named.length > 0 };
 }
 
-/** Does the filter fix its measures or datasets at the top level, so an index bounds the read? */
-function anchored(entity: Entity, filter: Filter): boolean {
+/** The datasets each top-level measure or dataset condition names. One such condition lets an index bound the read. */
+function anchors(entity: Entity, filter: Filter): string[][] {
   const keys = entity === "observations" ? ["measure_id", "dataset_id"] : ["dataset_id"];
   const top = filter.op === "and" && Array.isArray(filter.content) ? filter.content as Filter[] : [filter];
-  return top.some((f) => (f.op === "=" || f.op === "in") && keys.includes((f.content as Leaf)?.field));
+  return top.filter((f) => (f.op === "=" || f.op === "in") && keys.includes((f.content as Leaf)?.field)).map((f) => {
+    const { field, value } = f.content as Leaf;
+    return (Array.isArray(value) ? value : [value]).map((v) => field === "measure_id" ? "regional:" + String(v).split("/")[0] : String(v));
+  });
 }
 
 /** The datasets and measures a filter names at its top level: what a query targets even when no row matches. */
@@ -220,8 +243,8 @@ export function plan(entity: Entity, query: QueryRequest) {
 export function present(row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...row };
   if (typeof out.county === "string") {
-    out.county_fips = out.county;
-    out.county = countyNames[out.county] ?? out.county;
+    out.county_fips = out.county || null;
+    out.county = out.county ? countyLabel(out.county) : null;
   }
   if (typeof out.attributes === "string") {
     try { out.attributes = JSON.parse(out.attributes); } catch { out.attributes = {}; }

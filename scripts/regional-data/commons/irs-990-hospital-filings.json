@@ -1,0 +1,136 @@
+{
+  "id": "regional:irs-990-hospital-filings",
+  "include": true,
+  "irs_filing_snapshot": true,
+  "license_basis": "The IRS makes the selected exempt-organization filings publicly available at https://www.irs.gov/charities-non-profits/form-990-series-downloads. Only factual aggregate values and source identifiers are reproduced.",
+  "notice": "Source: IRS Tax Exempt Organization Search and public mirrors of IRS returns. The verified facility county filter finds returns that list a reviewed facility there. Dollar amounts cover the filing organization unless the source field identifies a specific component. Lines, subtotals, and related filings can overlap. Each fiscal period and return remains distinct.",
+  "kind": "observations",
+  "geography": {
+    "type": "filing-organization",
+    "code": "ein",
+    "name": "name",
+    "county": {
+      "field": "county_fips",
+      "fips": true
+    }
+  },
+  "period": {
+    "start": "period_start",
+    "end": "period_end"
+  },
+  "strata": {
+    "other": [
+      "object_id"
+    ]
+  },
+  "allow_large_negative_values": true,
+  "keep_missing": true,
+  "measure": {
+    "columns": [
+      {
+        "field": "total-revenue",
+        "label": "Form 990 total revenue",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "total-expenses",
+        "label": "Form 990 total expenses",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "total-assets",
+        "label": "Form 990 total assets at year end",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "total-liabilities",
+        "label": "Form 990 total liabilities at year end",
+        "unit": "USD",
+        "topic": "Nonprofit finances"
+      },
+      {
+        "field": "financial-assistance",
+        "label": "Schedule H net expense: Financial assistance at cost",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "unreimbursed-medicaid",
+        "label": "Schedule H net expense: Unreimbursed Medicaid",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "financial-assistance-and-means-tested-programs",
+        "label": "Schedule H net expense: Total financial assistance and means-tested programs",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "community-health-improvement",
+        "label": "Schedule H net expense: Community health improvement services and community benefit operations",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "health-professions-education",
+        "label": "Schedule H net expense: Health professions education",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "subsidized-health-services",
+        "label": "Schedule H net expense: Subsidized health services",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "research",
+        "label": "Schedule H net expense: Research",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "cash-and-in-kind-contributions",
+        "label": "Schedule H net expense: Cash and in-kind contributions for community benefit",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "other-benefits",
+        "label": "Schedule H net expense: Total other community benefits",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      },
+      {
+        "field": "total-community-benefits",
+        "label": "Schedule H net expense: Total community benefits",
+        "unit": "USD",
+        "topic": "Hospital community benefits"
+      }
+    ],
+    "field": "measure_code",
+    "label_field": "measure_label",
+    "unit_field": "measure_unit",
+    "topic_field": "measure_topic",
+    "source_field": "source_path"
+  },
+  "required_fields": [
+    "ein",
+    "name",
+    "county_fips",
+    "period_start",
+    "period_end",
+    "object_id",
+    "measure_code",
+    "measure_label",
+    "measure_unit",
+    "measure_topic",
+    "source_path",
+    "value"
+  ],
+  "value": "value"
+}

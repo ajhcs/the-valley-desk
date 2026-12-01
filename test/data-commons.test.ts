@@ -289,6 +289,158 @@ test("the Worker's list of loaded datasets matches the reviewed mappings", () =>
   assert.deepEqual(commonsDatasets, included);
 });
 
+test("hospital filings are filterable by EIN and link to the loaded IRS provenance", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const dataset = "regional:irs-990-hospital-filings";
+  const measure = "irs-990-hospital-filings/financial-assistance";
+  const chop = "202511269349301781";
+  const cooper = "202503219349324655";
+  db.exec(`
+    INSERT INTO datasets VALUES('${dataset}','IRS Form 990 and Schedule H','IRS','https://www.irs.gov/',NULL,'Cite IRS','County is the reviewed mailing county.','observations','2026-12-01',NULL,2,'r1');
+    INSERT INTO measures VALUES('${measure}','${dataset}','Schedule H financial assistance','USD','Hospital community benefits','financial-assistance','["filing-organization"]','2023-07-01','2024-12-31',2);
+    INSERT INTO measures VALUES('irs-990-hospital-filings/total-revenue','${dataset}','Form 990 total revenue','USD','Nonprofit finances','IRS990/CYTotalRevenueAmt','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',2);
+    INSERT INTO geographies VALUES
+      ('filing-organization:231352166','filing-organization','231352166','CHOP','42101'),
+      ('filing-organization:210634462','filing-organization','210634462','The Cooper Health System','34007');
+    INSERT INTO observations VALUES
+      ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','${chop}',7485010,NULL,NULL,0,'42101'),
+      ('${measure}','filing-organization:210634462','2024-01-01/2024-12-31','','','','${cooper}',41484501,NULL,NULL,0,'34007');
+    INSERT INTO observations SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
+  `);
+  const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
+  const params = new URLSearchParams({
+    filters: JSON.stringify({ op: "and", content: [
+      { op: "=", content: { field: "measure_id", value: measure } },
+      { op: "=", content: { field: "geo_id", value: "filing-organization:231352166" } },
+    ] }),
+    fields: "geo_code,period,other,value",
+  });
+  const { observations, total } = await (await get("/api/data/v1/observations?" + params)).json();
+  assert.equal(total, 1);
+  assert.deepEqual(observations, [{ geo_code: "231352166", period: "2023-07-01/2024-06-30", other: chop, value: 7485010, dataset_id: dataset }]);
+  assert.match(await (await get("/api/data/v1/observations?format=csv&" + params)).text(), new RegExp(chop + ",7485010"));
+  const page = await (await get("/discover/data?" + new URLSearchParams({ measure, geo_id: "filing-organization:231352166" }))).text();
+  assert.match(page, /Filing organization <select name="geo_id">/);
+  assert.match(page, /Mailing county/);
+  assert.match(page, new RegExp(`/api/data/v1/irs-990/filings\\?object_id=${chop}`));
+  assert.doesNotMatch(page, new RegExp(`/api/data/v1/irs-990/filings\\?object_id=${cooper}`));
+  const { filings } = await (await get("/api/data/v1/irs-990/filings?object_id=" + cooper)).json();
+  assert.equal(filings.length, 1);
+  assert.equal(filings[0].ein, "210634462");
+  assert.match(filings[0].archive, /2025_TEOS_XML_11A\.zip$/);
+  assert.match(filings[0].member, new RegExp(cooper + "_public\\.xml$"));
+  assert.match(filings[0].sha256, /^[0-9a-f]{64}$/);
+  assert.equal(filings[0].values, undefined);
+  assert.equal(filings[0].schedule_h_present, true);
+  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?fiscal_end_year=2010")).json(), { filings: [], reviewed_facility_counties: [{ fips: "34015", name: "Gloucester" }] });
+  assert.equal((await get("/api/data/v1/irs-990/filings?fiscal_end_year=bad")).status, 400);
+  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?object_id=200000000000000000")).json(), { filings: [], reviewed_facility_counties: [{ fips: "34015", name: "Gloucester" }] });
+  assert.match(page, /· 2023-07-01 to 2024-12-31 ·/);
+  assert.match(page, /<th scope="col">IRS return<\/th><th scope="col" class="num">Organization total \(IRS return\)<\/th>/);
+  assert.equal((await get("/api/data/v1/irs-990/filings?object_id=invalid")).status, 400);
+  db.exec(`
+    INSERT INTO geographies VALUES('filing-organization:210635001','filing-organization','210635001','Virtua Our Lady of Lourdes Hospital, Inc.','34005');
+    INSERT INTO observations VALUES('irs-990-hospital-filings/total-revenue','filing-organization:210635001','2019-07-01/2019-12-31','','','','pdf-2022030819703689',162268248,NULL,NULL,0,'34005');
+  `);
+  const historical = await (await get("/api/data/v1/irs-990/filings?return_id=pdf-2022030819703689&fiscal_end_year=2019")).json();
+  assert.equal(historical.filings.length, 1);
+  assert.equal(historical.filings[0].object_id, null);
+  assert.equal(historical.filings[0].source_format, "pdf");
+  assert.deepEqual(historical.filings[0].verified_lines["total-revenue"], { page: 1, line: "Form 990 Part I line 12 CY" });
+  const year = { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "irs-990-hospital-filings/total-revenue" } }, { op: "=", content: { field: "fiscal_end_year", value: "2019" } }] };
+  const results = await (await get("/api/data/v1/observations?" + new URLSearchParams({ filters: JSON.stringify(year) }))).json();
+  assert.deepEqual(results.observations.map((r: { value: number }) => r.value), [162268248]);
+});
+
+test("Gloucester facility coverage selects filers without changing their mailing county or duplicating amounts", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const measure = "irs-990-hospital-filings/total-community-benefits";
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:irs-990-hospital-filings','IRS Form 990 and Schedule H','IRS','https://www.irs.gov/',NULL,'Cite IRS','Filing-organization amounts.','observations','2026-12-01',NULL,3,'r1');
+    INSERT INTO measures VALUES('${measure}','regional:irs-990-hospital-filings','Total community benefits','USD','Hospital community benefits','total-community-benefits','["filing-organization"]','2023-07-01','2024-12-31',3);
+    INSERT INTO measures VALUES('irs-990-hospital-filings/total-revenue','regional:irs-990-hospital-filings','Form 990 total revenue','USD','Nonprofit finances','IRS990/CYTotalRevenueAmt','["filing-organization"]','2023-07-01/2024-06-30','2024-01-01/2024-12-31',3);
+    INSERT INTO geographies VALUES
+      ('filing-organization:221773439','filing-organization','221773439','Kennedy University Hospital, Inc.','42101'),
+      ('filing-organization:210634484','filing-organization','210634484','Inspira Medical Centers, Inc.','34011'),
+      ('filing-organization:231352166','filing-organization','231352166','CHOP','42101');
+    INSERT INTO observations VALUES
+      ('${measure}','filing-organization:221773439','2023-07-01/2024-06-30','','','','202521349349308057',69232025,NULL,NULL,0,'42101'),
+      ('${measure}','filing-organization:210634484','2024-01-01/2024-12-31','','','','202523189349306272',176111982,NULL,NULL,0,'34011'),
+      ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','202511269349301781',549843476,NULL,NULL,0,'42101');
+    INSERT INTO observations SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
+  `);
+  const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
+  const { filings, reviewed_facility_counties } = await (await get("/api/data/v1/irs-990/filings?facility_county=Gloucester&fiscal_end_year=2024")).json();
+  assert.deepEqual(reviewed_facility_counties, [{ fips: "34015", name: "Gloucester" }]);
+  assert.deepEqual((await (await get("/api/data/v1/irs-990/filings?facility_county=34015&fiscal_end_year=2024")).json()).filings, filings);
+  assert.deepEqual(filings.map((f: { ein: string; county_fips: string }) => [f.ein, f.county_fips]), [["210634484", "34011"], ["221773439", "42101"]]);
+  assert.deepEqual(filings[0].facilities.map((f: { section: string; name: string }) => [f.section, f.name]), [
+    ["A", "Inspira Medical Center Mullica Hill"], ["D", "Inspira Health Center Woodbury"],
+  ]);
+  assert.equal(filings[1].facilities[0].state_license, "10802");
+  // A county nobody has reviewed is not a county with no filers: Cooper and Kennedy have hospitals in Camden.
+  const unreviewed = await get("/api/data/v1/irs-990/filings?facility_county=Camden");
+  assert.equal(unreviewed.status, 400);
+  const detail = await unreviewed.json();
+  assert.equal(detail.error, "facility_county_not_reviewed");
+  assert.equal(detail.filings, undefined);
+  assert.match(detail.message, /have not been reviewed for Camden County.+Reviewed facility counties: Gloucester\./);
+  assert.deepEqual(detail.facility_county, { fips: "34007", name: "Camden" });
+  assert.deepEqual(detail.reviewed_facility_counties, [{ fips: "34015", name: "Gloucester" }]);
+  const outside = await get("/api/data/v1/irs-990/filings?facility_county=Cumberland");
+  assert.equal(outside.status, 400);
+  assert.equal((await outside.json()).error, "invalid_query");
+  const page = await (await get("/discover/data?" + new URLSearchParams({ measure, facility_county: "34015" }))).text();
+  // The explorer takes the county's name as the API does, and offers only reviewed counties.
+  const byName = await (await get("/discover/data?" + new URLSearchParams({ measure, facility_county: "Gloucester" }))).text();
+  assert.equal(byName.replaceAll("facility_county=Gloucester", "facility_county=34015"), page);
+  assert.deepEqual([...page.matchAll(/<select name="facility_county"[^>]*>(.*?)<\/select>/g)].map((m) => [...m[1]!.matchAll(/<option value="(\d+)"/g)].map((o) => o[1])), [["34015"]]);
+  assert.match(page, /id="facility-county-note">[^<]*lists a reviewed facility in that county\. Their mailing county can differ: Gloucester returns organizations that mail from Philadelphia and Cumberland\. Amounts cover the whole filing organization, not the facility or the county\. Reviewed facilities are a subset of the sites each return lists, and only Gloucester has been reviewed\./);
+  assert.match(page, /<th scope="col">Reviewed facility in Gloucester County<\/th>/);
+  assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td><td>Inspira Medical Center Mullica Hill, Mullica Hill<br>Inspira Health Center Woodbury, Woodbury<\/td>/);
+  assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia<\/td><td>Jefferson Washington Township Hospital, Turnersville<\/td>/);
+  const all = await (await get("/discover/data?" + new URLSearchParams({ measure }))).text();
+  assert.doesNotMatch(all, /Reviewed facility in/);
+  const camden = await get("/discover/data?" + new URLSearchParams({ measure, facility_county: "Camden" }));
+  assert.equal(camden.status, 200);
+  const camdenPage = await camden.text();
+  assert.match(camdenPage, /<p class="data-notice" role="status">Facility links have not been reviewed for Camden County/);
+  assert.doesNotMatch(camdenPage, /No values match|<table class="data-table"/);
+  assert.equal((await get("/discover/data?" + new URLSearchParams({ measure, facility_county: "Atlantis" }))).status, 400);
+
+  // Mailing county: every county the facet returns filters this dataset, by name and by FIPS code.
+  const byCounty = async (value: string, id = measure) => get("/api/data/v1/observations?" + new URLSearchParams({ facets: "county", fields: "geo_code,county",
+    filters: JSON.stringify({ op: "and", content: [{ op: "=", content: { field: "measure_id", value: id } }, ...(value ? [{ op: "=", content: { field: "county", value } }] : [])] }) }));
+  const facet = (await (await byCounty("")).json()).facets.county as { key: string }[];
+  assert.deepEqual(facet.map((f) => f.key), ["Philadelphia", "Cumberland"]);
+  for (const value of ["Cumberland", "cumberland", "34011"]) {
+    const response = await byCounty(value);
+    assert.equal(response.status, 200, value);
+    assert.deepEqual((await response.json()).observations, [{ geo_code: "210634484", county: "Cumberland", county_fips: "34011", dataset_id: "regional:irs-990-hospital-filings" }]);
+  }
+  const byDataset = { op: "and", content: [{ op: "in", content: { field: "dataset_id", value: ["regional:irs-990-hospital-filings"] } }, { op: "in", content: { field: "county", value: ["34011", "Philadelphia"] } }] };
+  assert.equal((await (await get("/api/data/v1/observations?filters=" + encodeURIComponent(JSON.stringify(byDataset)))).json()).observations.length, (await (await byCounty("")).json()).total * 2); // the fixture loads two measures over the same three filings
+  // Other datasets keep the nine counties, alone or beside the IRS dataset.
+  assert.equal((await byCounty("Cumberland", "cdc-swc5-untb/diabetes-ageadjprv")).status, 400);
+  assert.throws(() => compile("observations", { op: "and", content: [{ op: "in", content: { field: "dataset_id", value: ["regional:irs-990-hospital-filings", "regional:cdc-swc5-untb"] } }, { op: "=", content: { field: "county", value: "Cumberland" } }] }), /Unknown county "Cumberland"/);
+  assert.throws(() => compile("observations", { op: "=", content: { field: "county", value: "34011" } }), /Unknown county/);
+  assert.throws(() => compile("places", { op: "and", content: [{ op: "=", content: { field: "dataset_id", value: "regional:pa-hospitals-2025" } }, { op: "=", content: { field: "county", value: "Cumberland" } }] }), /Unknown county/);
+  assert.match(all, /<input type="checkbox" name="county" value="Cumberland">/);
+  const mailed = await (await get("/discover/data?" + new URLSearchParams({ measure, county: "Cumberland" }))).text();
+  assert.match(mailed, /1 values\. <a href=/);
+  assert.match(mailed, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
+  assert.doesNotMatch(await (await get("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv")).text(), /value="Cumberland"/);
+  for (const filing of JSON.parse(readFileSync("scripts/regional-data/irs-990/filings.json", "utf8")) as { county_fips: string | null }[])
+    if (filing.county_fips) assert.doesNotThrow(() => compile("observations", { op: "and", content: [{ op: "=", content: { field: "measure_id", value: measure } }, { op: "=", content: { field: "county", value: filing.county_fips } }] }));
+  assert.match(page, /<option value="34015" selected>Gloucester<\/option>/);
+  assert.match(page, /2 values\. <a href=/);
+  assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
+  assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia<\/td>/);
+  assert.doesNotMatch(page, /object_id=202511269349301781/);
+});
+
 test("wide queries stop counting at 10,000, skip facets, and count without joins when they can", async () => {
   const { db, env } = commons();
   const insert = db.prepare("INSERT INTO observations VALUES('cdc-swc5-untb/obesity-ageadjprv',?,'2023','','','','',?,NULL,NULL,0,?)");
@@ -356,4 +508,79 @@ test("the explorer charts signed values around zero, including an all-negative c
   for (const [start, width] of negative.bars) {
     assert.ok(Math.abs(start! + width! - negative.zero) < 1e-6);
   }
+});
+
+test("CMS cost-report values are labelled as facility figures with their report record number", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const measure = "cms-hospital-cost-report-2024/net-patient-revenue";
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:cms-hospital-cost-report-2024','Hospital Provider Cost Report','CMS','https://data.cms.gov/',NULL,'Cite CMS','Source: CMS.','observations','2026-12-01',NULL,2,'r1');
+    INSERT INTO measures VALUES('${measure}','regional:cms-hospital-cost-report-2024','Net Patient Revenue','USD','Hospital finances','Net Patient Revenue','["facility"]','2023-07-01','2024-12-31',2);
+    INSERT INTO geographies VALUES('facility:390111','facility','390111','Hospital A','42101'),('facility:310014','facility','310014','Hospital B','34007');
+    INSERT INTO observations VALUES
+      ('${measure}','facility:390111','2023-07-01/2024-06-30','','','','827301',8131937980,NULL,NULL,0,'42101'),
+      ('${measure}','facility:310014','2024-01-01/2024-12-31','','','','830122',2550029191,NULL,NULL,0,'34007');
+  `);
+  const page = await (await worker.fetch(new Request("https://thevalleydesk.org/discover/data?measure=" + encodeURIComponent(measure)), env, {})).text();
+  assert.match(page, /<th scope="col">Hospital<\/th><th scope="col">County<\/th><th scope="col">Period<\/th><th scope="col">CMS report record number<\/th><th scope="col" class="num">Facility value \(CMS cost report\)<\/th>/);
+  assert.match(page, /<label>CMS report record number <select name="other">/);
+  assert.match(page, /<td>827301<\/td><td class="num">8,131,937,980<\/td>/);
+  assert.doesNotMatch(page, />Group<|Other group|Organization total|irs-990\/filings/);
+  assert.match(page, /· 2023-07-01 to 2024-12-31 ·/);
+});
+
+test("the chart keeps long value labels and organization names inside its frame", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const long = "Presbyterian Medical Center of the University of Pennsylvania Health System";
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:x-finance','Finance','X','https://example.org/x',NULL,'Cite X','Source: X.','observations','2026-12-01',NULL,6,'r1');
+    INSERT INTO measures VALUES('x-finance/net','regional:x-finance','Net income','USD','Hospital finances','net','["facility"]','2023-07-01','2024-06-30',6);
+    INSERT INTO geographies VALUES
+      ('facility:1','facility','1','${long}','42101'),
+      ('facility:2','facility','2','Hospital B','34007'),
+      ('facility:3','facility','3','Hospital C','42017');
+    INSERT INTO observations VALUES
+      ('x-finance/net','facility:1','2023-07-01/2024-06-30','','','','p',8131937980,NULL,NULL,0,'42101'),
+      ('x-finance/net','facility:2','2023-07-01/2024-06-30','','','','p',176111982,NULL,NULL,0,'34007'),
+      ('x-finance/net','facility:3','2023-07-01/2024-06-30','','','','p',1234,NULL,NULL,0,'42017'),
+      ('x-finance/net','facility:1','2023-07-01/2024-06-30','','','','n',-8131937980,NULL,NULL,0,'42101'),
+      ('x-finance/net','facility:2','2023-07-01/2024-06-30','','','','n',-176111982,NULL,NULL,0,'34007'),
+      ('x-finance/net','facility:3','2023-07-01/2024-06-30','','','','n',-12,NULL,NULL,0,'42017');
+  `);
+  // An 11px digit is at most about 6.6px wide and a comma about 3.5px; label text averages about 5.3px a character.
+  const digits = (text: string) => [...text].reduce((w, c) => w + (c === "," ? 3.5 : 6.6), 0);
+  const draw = async (other: string) => {
+    const body = await (await worker.fetch(new Request(`https://thevalleydesk.org/discover/data?measure=x-finance%2Fnet&sort=value${other && "&other=" + other}`), env, {})).text();
+    const [, width] = body.match(/<svg viewBox="0 0 (\d+) \d+" role="img"/) ?? [];
+    const rows = [...body.matchAll(/<g><title>([^<]*)<\/title><text x="([^"]+)" y="[^"]+" text-anchor="end">([^<]*)<\/text><rect x="([^"]+)" y="[^"]+" width="([^"]+)" height="12" class="chart-bar"\/><text x="([^"]+)" y="[^"]+" text-anchor="(start|end)">([^<]*)<\/text><\/g>/g)]
+      .map(([, title, labelEnd, label, barStart, barWidth, valueX, anchor, value]) => ({ title: title!, labelEnd: Number(labelEnd), label: label!, barStart: Number(barStart), barEnd: Number(barStart) + Number(barWidth), valueX: Number(valueX), anchor, value: value! }));
+    for (const row of rows) {
+      const [left, right] = row.anchor === "start" ? [row.valueX, row.valueX + digits(row.value)] : [row.valueX - digits(row.value), row.valueX];
+      assert.ok(right <= Number(width), `${row.value} ends at ${right} of ${width}`);
+      assert.ok(left >= row.labelEnd, `${row.value} starts at ${left}, over the row label ending at ${row.labelEnd}`);
+      assert.ok(row.anchor === "start" ? left >= row.barEnd : right <= row.barStart, `${row.value} sits beside its bar`);
+      assert.ok(row.labelEnd - row.label.length * 5.5 >= 0, `"${row.label}" fits left of ${row.labelEnd}`);
+      assert.ok(row.barEnd - row.barStart >= 1 && row.barStart >= row.labelEnd);
+    }
+    return { width: Number(width), rows, plot: Math.max(...rows.map((r) => r.barEnd)) - Math.min(...rows.map((r) => r.barStart)) };
+  };
+  const positive = await draw("p");
+  assert.equal(positive.width, 640);
+  assert.deepEqual(positive.rows.map((r) => [r.value, r.anchor]), [["8,131,937,980", "start"], ["176,111,982", "start"], ["1,234", "start"]]);
+  assert.ok(positive.plot >= 150);
+  // The full name, county and fiscal period stay available to hover and assistive technology when the row label is cut.
+  assert.equal(positive.rows[0]!.title, `${long}, Philadelphia · 2023-07-01/2024-06-30: 8,131,937,980 USD`);
+  assert.match(positive.rows[0]!.label, /^Presbyterian Medical Center of the Univers.*…$/);
+  assert.ok(positive.rows[0]!.label.length > 34);
+  assert.equal(positive.rows[1]!.label, "Hospital B, Camden · 2023-07-01/2024-06-30");
+  const negative = await draw("n");
+  assert.deepEqual(negative.rows.map((r) => [r.value, r.anchor]), [["-12", "end"], ["-176,111,982", "end"], ["-8,131,937,980", "end"]]);
+  assert.ok(negative.plot >= 150);
+  const mixed = await draw("");
+  assert.equal(mixed.rows.length, 6);
+  assert.deepEqual([mixed.rows[0]!.value, mixed.rows[5]!.value], ["8,131,937,980", "-8,131,937,980"]);
+  assert.ok(mixed.plot >= 150);
+  assert.equal(mixed.rows[0]!.barStart, mixed.rows[5]!.barEnd, "bars meet at the zero baseline");
 });

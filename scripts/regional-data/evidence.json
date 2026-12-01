@@ -2749,5 +2749,140 @@
       "result_description": "One feature returned without geometry."
     },
     "freshness": null
+  },
+  "regional:cms-hospital-cost-report-2024": {
+    "fields": {
+      "title": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+      ],
+      "summary": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+      ],
+      "publisher": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+      ],
+      "portal": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+      ],
+      "url": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+      ],
+      "access": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+      ],
+      "granularity": [
+        "https://data.cms.gov/resources/hospital-provider-cost-report-methodology",
+        "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data?filter%5Brpt_rec_num%5D=827301&size=5"
+      ],
+      "time_span": [
+        "https://data.cms.gov/resources/hospital-provider-cost-report-methodology",
+        "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data?filter%5Brpt_rec_num%5D=827301&size=5"
+      ],
+      "how_to_use": [
+        "https://data.cms.gov/resources/hospital-provider-cost-report-methodology",
+        "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data?filter%5Brpt_rec_num%5D=827301&size=5"
+      ],
+      "formats": [
+        "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data",
+        "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+      ],
+      "api": [
+        "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data",
+        "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+      ],
+      "counties": [
+        "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+      ]
+    },
+    "query": {
+      "url": "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data?filter%5Brpt_rec_num%5D=827301&size=5",
+      "fetched_at": "2026-12-01T20:07:15.386655+00:00",
+      "http_status": 200,
+      "content_type": "application/json",
+      "result_description": "Returned CMS report 827301 for Children’s Hospital of Philadelphia (CCN 393303)."
+    },
+    "coverage_query": {
+      "url": "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv",
+      "fetched_at": "2026-12-01T20:07:15.315892+00:00",
+      "http_status": 200,
+      "content_type": "text/csv",
+      "result_description": "The 2024 CMS CSV contains 70 distinct reporting CCNs across all nine regional counties."
+    },
+    "reuse_basis": [
+      "https://data.cms.gov/about",
+      "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+    ]
+  },
+  "regional:irs-990-hospital-filings": {
+    "fields": {
+      "title": [
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+      ],
+      "summary": [
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+      ],
+      "publisher": [
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+      ],
+      "portal": [
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+      ],
+      "url": [
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+      ],
+      "access": [
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+      ],
+      "formats": [
+        "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+        "https://www.irs.gov/charities-non-profits/copies-of-eo-returns-available"
+      ],
+      "granularity": [
+        "https://www.irs.gov/instructions/i990sh",
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv"
+      ],
+      "how_to_use": [
+        "https://www.irs.gov/instructions/i990sh",
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv"
+      ],
+      "counties": [
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+        "https://www.cooperhealth.org/cooper-university-health-care-financial-reporting",
+        "https://www.virtua.org/About/Financial-Statements",
+        "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us",
+        "https://www.capitalhealth.org/sites/default/files/2024-11/2024%20GMPHP%20Community%20Health%20Needs%20Assessment.pdf#page=153",
+        "https://www.pennmedicine.org/locations/chester-county-hospital",
+        "https://www.mainlinehealth.org/about/policies/terms-of-use",
+        "https://www.chop.edu/locations/main-hospital",
+        "https://prod-cm.doylestownhealth.org/-/media/files/doylestown-health/financial-assistance/plain/doylestownhospitalfinancialassistancepolicy.pdf#page=1",
+        "https://www.gvh.org/wp-content/uploads/2019/08/19_08_area_map_wdirections.pdf#page=2",
+        "https://www.trinityhealthma.org/accountable-care/for-providers/join-us",
+        "https://researchservices.upenn.edu/resources/penn-data-for-proposals/",
+        "https://www.abingtonpa.gov/DocumentCenter/View/1169/August-2022-PDF#page=3",
+        "https://www.trinityhealthma.org/togethercare/langhorne",
+        "https://www.pennmedicine.org/locations/penn-presbyterian-medical-center",
+        "https://www.pennmedicine.org/locations/pennsylvania-hospital/directions-parking",
+        "https://990.templehealth.org/T3%20990%20-%20FY24%20Final%20Public.pdf#page=31",
+        "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2",
+        "https://www.nj.gov/health/healthfacilities/documents/certificate-need/transfer_agreements/Inspira_Hospital%20to%20CooperHospital%20Level%20I.pdf#page=1"
+      ],
+      "time_span": [
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_05A.zip",
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_05B.zip",
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11A.zip",
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11B.zip",
+        "https://apps.irs.gov/pub/epostcard/990/xml/2025/2025_TEOS_XML_11C.zip",
+        "https://990data.givingtuesday.org/asset-bank/",
+        "https://nccsgit.urban.org/nccs/catalogs/catalog-efile-v3_1.html"
+      ]
+    },
+    "query": {
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+      "fetched_at": "2026-12-01T21:09:16.323757+00:00",
+      "http_status": 200,
+      "content_type": "text/csv",
+      "result_description": "The source indexes identify verified electronic returns from the 23 listed EINs with periods ending in 2010–2025. Verified scan lines carry their source pages."
+    }
   }
 }

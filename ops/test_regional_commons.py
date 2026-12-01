@@ -45,6 +45,33 @@ class Geography(unittest.TestCase):
 
 
 class Mapping(unittest.TestCase):
+    def test_cms_facility_keeps_fiscal_dates_negative_dollars_and_unreported_cells(self):
+        path = ROOT / 'scripts/regional-data/commons/cms-hospital-cost-report-2024.json'
+        mapping = json.loads(path.read_text())
+        row = {'Provider CCN': '393303', 'Hospital Name': 'Example Hospital', 'County': 'PHILADELPHIA',
+               'State Code': 'PA', 'Fiscal Year Begin Date': '07/01/2024', 'Fiscal Year End Date': '06/30/2025',
+               'rpt_rec_num': '827301', 'Net Income from Service to Patients': '-145000000', 'Cost of Charity Care': ''}
+        _, records = c.observations(mapping, [row, {**row, 'State Code': 'NY'}], mapping['id'])
+        self.assertEqual(len(records), 6)
+        results = {r['measure_id'].split('/')[-1]: r for r in records}
+        net = results['net-income-from-service-to-patients']
+        self.assertEqual(net['geo'], ('facility:393303', 'facility', '393303', 'Example Hospital', '42101'))
+        self.assertEqual((net['period'], net['other'], net['value']), ('2024-07-01/2025-06-30', '827301', -145000000))
+        self.assertIsNone(results['cost-of-charity-care']['value'])
+        self.assertEqual(results['cost-of-charity-care']['suppressed'], 0)
+        self.assertIsNone(c.number('-666666666'))
+        with self.assertRaises(c.CommonsError):
+            c.observations(mapping, [{**row, 'Fiscal Year End Date': '06/30/2024'}], mapping['id'])
+
+    def test_accounting_negatives_parse_as_negative_numbers(self):
+        self.assertEqual(c.number('(1,234)'), -1234)
+        self.assertEqual(c.number('(12.5)'), -12.5)
+        self.assertEqual(c.number('-1,234'), -1234)
+        self.assertEqual(c.number('(145,000,000)', allow_large_negative=True), -145000000)
+        self.assertIsNone(c.number('(145,000,000)'))
+        for other in ('(X)', '(blank)', '()', '(-5)', '(1) (2)', '1 (2)', '(1e3)'):
+            self.assertIsNone(c.number(other), other)
+
     def test_long_rows_with_strata_intervals_and_duplicates(self):
         mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'field': 'y'}, 'value': 'v', 'low': 'lo', 'high': 'hi',
                    'measure': {'field': 'm', 'key_extra': ['t'], 'label_field': 'label', 'label_extra': ['t'], 'unit': '%', 'topic': 'Health'},
@@ -158,6 +185,21 @@ class Loading(unittest.TestCase):
                 'lat': None, 'lon': None, 'date': '', 'attributes': {'Website': 'https://example.org'}}
         db.executescript(c.dataset_sql({**DATASET, 'id': 'regional:p', 'kind': 'places'}, [], [], [site], '2026-12-02'))
         self.assertEqual(db.execute('SELECT attributes FROM places').fetchone()[0], '{"Website":"https://example.org"}')
+
+    def test_measure_period_spans_earliest_start_to_latest_end(self):
+        self.assertEqual(c.period_span({'2023-07-01/2024-06-30', '2024-01-01/2024-12-31'}), ('2023-07-01', '2024-12-31'))
+        self.assertEqual(c.period_span({'2024-10-01/2025-09-30', '2024-01-01/2024-12-31', '2024-07-01'}), ('2024-01-01', '2025-09-30'))
+        self.assertEqual(c.period_span({'2021', '2023', '2019'}), ('2019', '2023'))
+        self.assertEqual(c.period_span({'2020-2024'}), ('2020-2024', '2020-2024'))
+        self.assertEqual(c.period_span({'2019/20', '2020/21'}), ('2019/20', '2020/21'))
+        self.assertEqual(c.period_span(set()), (None, None))
+        db = database()
+        mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'start': 's', 'end': 'e'}, 'measure': {'columns': [{'field': 'v'}]}}
+        rows = [{'f': '42101', 'v': '1', 's': '2023-07-01', 'e': '2024-06-30'}, {'f': '34007', 'v': '2', 's': '2024-01-01', 'e': '2024-12-31'}]
+        measures, records = c.observations(mapping, rows, 'regional:x')
+        db.executescript(c.dataset_sql(DATASET, measures, records, [], '2026-12-01'))
+        self.assertEqual(db.execute('SELECT period_start,period_end FROM measures').fetchone(), ('2023-07-01', '2024-12-31'))
+        self.assertEqual([r[0] for r in db.execute('SELECT period FROM observations ORDER BY 1')], ['2023-07-01/2024-06-30', '2024-01-01/2024-12-31'])
 
     def test_gate_stops_large_drops_and_empty_loads(self):
         c.gate(100, 80, 'regional:x')

@@ -15,6 +15,8 @@ export const commonsDatasets: Record<string, "observations" | "places"> = {
   "regional:cdc-kn79-hsxy": "observations",
   "regional:cdc-p56q-jrxg": "observations",
   "regional:cdc-swc5-untb": "observations",
+  "regional:cms-hospital-cost-report-2024": "observations",
+  "regional:irs-990-hospital-filings": "observations",
   "regional:county-health-rankings-2025": "observations",
   "regional:dvrpc-2050-population-employment-forecasts": "observations",
   "regional:dvrpc-regional-health-indicators": "observations",

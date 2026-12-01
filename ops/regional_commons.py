@@ -28,6 +28,8 @@ from urllib.request import Request, build_opener
 
 import regional_data_freshness as freshness
 import regional_data_profiles as profiles
+import irs_990
+import irs_990_history
 from daily_d1 import quote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +40,7 @@ COUNTIES = {
     '34007': ('Camden', 'NJ'), '34015': ('Gloucester', 'NJ'), '34021': ('Mercer', 'NJ'),
 }
 BY_NAME = {(name.casefold(), state): fips for fips, (name, state) in COUNTIES.items()}
-GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city'}
+GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city', 'facility', 'filing-organization'}
 KINDS = {'observations', 'places'}
 DROP_LIMIT = 0.25
 STREAM_LIMIT = 400_000_000
@@ -161,13 +163,14 @@ def csv_rows(config, fetch):
     skip = config.get('header_rows', 1)
     names = reader[skip - 1] if skip > 1 else reader[0]
     labels = reader[0]
-    column = labels.index(config['fips_field'])
-    rows = [dict(zip(names, row)) for row in reader[skip:] if len(row) > column and row[column] in set(config['fips'])]
+    rows = [dict(zip(names, row)) for row in profiles.csv_regional_rows(config, labels, reader[skip:])]
     return rows, dict(zip(names, labels))
 
 
 def fetch_rows(config, mapping, fetch):
     """The source's in-region rows, and any labels the source itself gives its columns."""
+    if mapping.get('irs_filing_snapshot'):
+        return list(irs_990_history.rows_from_history(irs_990.SOURCE_DIR, COUNTIES)), {}
     platform = config['platform']
     if platform == 'csv':
         return csv_rows(config, fetch)
@@ -203,15 +206,17 @@ def text(value):
     return '' if value.casefold() in ('none', 'null', 'nan', '(blank)') else value
 
 
-def number(value):
+def number(value, *, allow_large_negative=False):
     value = text(value).replace(',', '')
     if not value:
         return None
+    if re.fullmatch(r'\(\d[\d.]*\)', value):
+        value = '-' + value[1:-1]  # Accounting notation: (1,234) is -1234.
     try:
         result = float(value)
     except ValueError:
         return None
-    if result <= -100_000_000:
+    if not allow_large_negative and result <= -100_000_000:
         return None  # ACS and other publishers code "not available" as large negative sentinels.
     return result if result == result and abs(result) != float('inf') else None
 
@@ -250,7 +255,7 @@ def county_fips(spec, row, code=''):
 
 
 def geography(spec, row):
-    """Return (geo_id, type, code, name, county) for a row, or None outside the region."""
+    """Return identity and county for a row eligible for regional coverage."""
     kind = spec.get('type')
     if spec.get('geoid_field'):
         # Census GEO_IDs: 0500000US42101 is a county, 1400000US42101000100 a tract.
@@ -274,13 +279,16 @@ def geography(spec, row):
     if spec.get('code_prefix') and code:
         code = re.sub(spec['code_prefix'], '', code)
     county = None if kind == 'place' and spec.get('places') else county_fips(spec.get('county', 'from_code'), row, code)
+    if kind == 'filing-organization':
+        # The reviewed IRS snapshot has already checked regional eligibility by mailing address or facility.
+        county = text(row.get('county_fips'))
     if kind == 'place' and spec.get('places'):
         county = spec['places'].get(name.casefold() + '|' + text(row.get(spec.get('state_field', ''))).upper())
     if kind == 'county':
         code = code if code in COUNTIES else county or ''
         county = code or None
         name = COUNTIES[code][0] if code in COUNTIES else name
-    if not county:
+    if not county and kind != 'filing-organization':
         return None
     if kind in ('planning-district', 'city', 'place') and not code:
         code = slug(name)
@@ -312,9 +320,13 @@ def period(spec, row, column=None):
         if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 10_000_000_000:
             return datetime.fromtimestamp(value / 1000, timezone.utc).date().isoformat()
         value = text(value)
+        if 'input_format' in spec:
+            return datetime.strptime(value, spec['input_format']).date().isoformat()
         return value[:10] if re.match(r'\d{4}-\d{2}-\d{2}', value) else value
     if 'start' in spec:
         start, end = one(spec['start']), one(spec['end'])
+        if 'input_format' in spec and start > end:
+            raise CommonsError('publisher period ends before it starts')
         return start if start == end else f'{start}/{end}'
     return one(spec['field'])
 
@@ -393,7 +405,7 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
                               row.get(column['field']), row.get(column.get('low', '')), row.get(column.get('high', '')), column))
         for key, label, unit, topic, raw, low, high, column in items:
             measure_id = f"{dataset_id.removeprefix('regional:')}/{slug(key)}"
-            value = number(raw)
+            value = number(raw, allow_large_negative=mapping.get('allow_large_negative_values', False))
             low, high = number(low), number(high)
             if column.get('range'):
                 # A published range such as "6-7.9" or "30+": its bounds, and no point value.
@@ -422,7 +434,7 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
             else:
                 the_period = period(mapping.get('period'), row, column.get('field'))
             measure = measures.setdefault(measure_id, {'id': measure_id, 'dataset_id': dataset_id, 'label': label,
-                                                       'unit': unit, 'topic': topic, 'source_field': key,
+                                                       'unit': unit, 'topic': topic, 'source_field': text(row[spec['source_field']]) if 'source_field' in spec else key,
                                                        'geo_types': set(), 'periods': set(), 'n': 0})
             measure['geo_types'].add(geo[1])
             if the_period:
@@ -484,22 +496,28 @@ def places(mapping, rows, dataset_id):
 
 # Loading ----------------------------------------------------------------------------------
 
-def literal(value):
+def literal(value, *, exact_float=False):
     if value is None:
         return 'NULL'
     if isinstance(value, bool):
         return str(int(value))
     if isinstance(value, (int, float)):
-        return repr(round(value, 6)) if isinstance(value, float) else str(value)
+        return repr(value if exact_float else round(value, 6)) if isinstance(value, float) else str(value)
     return quote(str(value))
 
 
-def insert(table, columns, rows, batch=200):
+def insert(table, columns, rows, batch=200, *, exact_float=False):
     statements = []
     for start in range(0, len(rows), batch):
-        values = ','.join('(' + ','.join(literal(row[c]) for c in columns) + ')' for row in rows[start:start + batch])
+        values = ','.join('(' + ','.join(literal(row[c], exact_float=exact_float) for c in columns) + ')' for row in rows[start:start + batch])
         statements.append(f"INSERT INTO {table}({','.join(columns)}) VALUES {values};")
     return statements
+
+
+def period_span(periods):
+    """The earliest start and latest end of a measure's periods. A dated interval is start/end."""
+    spans = [match.groups() if (match := re.fullmatch(r'(\d{4}-\d{2}-\d{2})/(\d{4}-\d{2}-\d{2})', p)) else (p, p) for p in periods]
+    return min((s for s, _ in spans), default=None), max((e for _, e in spans), default=None)
 
 
 def dataset_sql(dataset, measures, records, sites, today):
@@ -524,11 +542,12 @@ def dataset_sql(dataset, measures, records, sites, today):
         'ON CONFLICT(id) DO UPDATE SET title=excluded.title,publisher=excluded.publisher,source_url=excluded.source_url,'
         'license=excluded.license,citation=excluded.citation,notice=excluded.notice,kind=excluded.kind,loaded=excluded.loaded,'
         'source_updated=excluded.source_updated,row_count=excluded.row_count,revision=excluded.revision;')
-    measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])), 'period_start': min(m['periods'], default=None),
-                     'period_end': max(m['periods'], default=None)} for m in measures]
+    measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])),
+                     **dict(zip(('period_start', 'period_end'), period_span(m['periods'])))} for m in measures]
     statements += insert('measures', ['id', 'dataset_id', 'label', 'unit', 'topic', 'source_field', 'geo_types', 'period_start', 'period_end', 'n'], measure_rows)
     observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records]
-    statements += insert('observations', ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips'], observation_rows)
+    statements += insert('observations', ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips'],
+                         observation_rows, exact_float=identifier == 'regional:irs-990-hospital-filings')
     site_rows = [{**s, 'county_fips': s['county'], 'attributes': json.dumps(s['attributes'], ensure_ascii=False, separators=(',', ':'))} for s in sites]
     statements += insert('places', ['dataset_id', 'id', 'name', 'category', 'address', 'city', 'zip', 'county_fips', 'lat', 'lon', 'date', 'attributes'], site_rows)
     statements.append(f"UPDATE commons_meta SET version={quote(dataset['revision'])},updated={quote(today)} WHERE id=1;")

@@ -1,0 +1,83 @@
+{
+  "id": "regional:cms-hospital-cost-report-2024",
+  "include": true,
+  "license_basis": "CMS provides the Hospital Provider Cost Report as a free Public Use File. Its data site describes reuse of U.S. Government works with agency attribution at https://data.cms.gov/about. This mapping uses only the published provider totals.",
+  "notice": "Source: Centers for Medicare & Medicaid Services, 2024 Hospital Provider Cost Report. County is the reporting provider’s location. Period is the reported fiscal year. Blank fields have no value in the public use file. Values are reformatted. This use does not imply endorsement by CMS.",
+  "kind": "observations",
+  "geography": {
+    "type": "facility",
+    "code": "Provider CCN",
+    "name": "Hospital Name",
+    "county": {
+      "field": "County",
+      "state_field": "State Code"
+    }
+  },
+  "period": {
+    "start": "Fiscal Year Begin Date",
+    "end": "Fiscal Year End Date",
+    "input_format": "%m/%d/%Y"
+  },
+  "strata": {
+    "other": [
+      "rpt_rec_num"
+    ]
+  },
+  "keep_missing": true,
+  "allow_large_negative_values": true,
+  "measure": {
+    "columns": [
+      {
+        "field": "Net Patient Revenue",
+        "label": "Net Patient Revenue",
+        "unit": "USD",
+        "topic": "Hospital finances"
+      },
+      {
+        "field": "Less Total Operating Expense",
+        "label": "Less Total Operating Expense",
+        "unit": "USD",
+        "topic": "Hospital finances"
+      },
+      {
+        "field": "Net Income from Service to Patients",
+        "label": "Net Income from Service to Patients",
+        "unit": "USD",
+        "topic": "Hospital finances"
+      },
+      {
+        "field": "Total Assets",
+        "label": "Total Assets",
+        "unit": "USD",
+        "topic": "Hospital finances"
+      },
+      {
+        "field": "Cost of Charity Care",
+        "label": "Cost of Charity Care",
+        "unit": "USD",
+        "topic": "Hospital finances"
+      },
+      {
+        "field": "Cost of Uncompensated Care",
+        "label": "Cost of Uncompensated Care",
+        "unit": "USD",
+        "topic": "Hospital finances"
+      }
+    ]
+  },
+  "required_fields": [
+    "Provider CCN",
+    "Hospital Name",
+    "County",
+    "State Code",
+    "Fiscal Year Begin Date",
+    "Fiscal Year End Date",
+    "rpt_rec_num",
+    "Net Patient Revenue",
+    "Less Total Operating Expense",
+    "Net Income from Service to Patients",
+    "Total Assets",
+    "Cost of Charity Care",
+    "Cost of Uncompensated Care"
+  ]
+}

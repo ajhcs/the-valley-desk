@@ -1003,8 +1003,11 @@ input, select { accent-color: var(--accent); }
 .data-page .data-table thead th { color: var(--muted); font-weight: 600; }
 .data-page .data-table tbody th { font-weight: 400; }
 .data-page .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.data-page .data-chart { margin: 1rem 0; max-width: 680px; }
-.data-page .data-chart svg { width: 100%; height: auto; font-size: 11px; fill: var(--text); }
+.data-page .data-filters .filter-note { flex-basis: 100%; margin: 0; max-width: 46rem; }
+.data-page .data-notice { margin: .75rem 0; padding: .6rem .8rem; border-left: 3px solid var(--accent); }
+/* The chart's text scales with its viewBox, so a narrow screen scrolls the chart instead of shrinking the labels. */
+.data-page .data-chart { margin: 1rem 0; max-width: 680px; overflow-x: auto; }
+.data-page .data-chart svg { width: 100%; min-width: 560px; height: auto; font-size: 11px; fill: var(--text); }
 .data-page .data-chart .chart-bar { fill: var(--accent); opacity: .8; }
 .data-page .data-chart .chart-zero { stroke: var(--muted); }
 .data-page .data-chart .chart-interval { stroke: var(--text); stroke-width: 1.5; }

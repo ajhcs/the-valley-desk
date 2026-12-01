@@ -1,0 +1,297 @@
+[
+  {
+    "ein": "210634462",
+    "name": "The Cooper Health System",
+    "county_fips": "34007",
+    "mailing_city": "Camden",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202503219349324655",
+    "archive_batch": "2025_TEOS_XML_11A",
+    "regional_evidence": "https://www.cooperhealth.org/cooper-university-health-care-financial-reporting"
+  },
+  {
+    "ein": "210634484",
+    "name": "Inspira Medical Centers, Inc.",
+    "county_fips": "34011",
+    "mailing_city": "Bridgeton",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202523189349306272",
+    "archive_batch": "2025_TEOS_XML_11C",
+    "regional_evidence": "https://www.inspirahealthnetwork.org/locations/inspira-health-center-bridgeton/inspira-outpatient-laboratory-services-bridgeton",
+    "facilities": [
+      {
+        "name": "Inspira Medical Center Mullica Hill",
+        "filed_name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+        "city": "MULLICA HILL",
+        "state": "NJ",
+        "zip": "08062",
+        "county_fips": "34015",
+        "section": "A",
+        "regional_evidence": "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2"
+      },
+      {
+        "name": "Inspira Health Center Woodbury",
+        "filed_name": "INSPIRA HEALTH CENTER WOODBURY",
+        "city": "WOODBURY",
+        "state": "NJ",
+        "zip": "08096",
+        "county_fips": "34015",
+        "section": "D",
+        "regional_evidence": "https://www.nj.gov/health/healthfacilities/documents/certificate-need/transfer_agreements/Inspira_Hospital%20to%20CooperHospital%20Level%20I.pdf#page=1"
+      }
+    ]
+  },
+  {
+    "ein": "210634532",
+    "name": "Virtua-West Jersey Health System, Inc.",
+    "county_fips": "34005",
+    "mailing_city": "Marlton",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202523219349322932",
+    "archive_batch": "2025_TEOS_XML_11C",
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+  },
+  {
+    "ein": "210634562",
+    "name": "Virtua-Memorial Hospital Burlington County, Inc.",
+    "county_fips": "34005",
+    "mailing_city": "Marlton",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202543219349323369",
+    "archive_batch": "2025_TEOS_XML_11B",
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+  },
+  {
+    "ein": "210635001",
+    "name": "Virtua Our Lady of Lourdes Hospital, Inc.",
+    "county_fips": "34005",
+    "mailing_city": "Marlton",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202533219349324388",
+    "archive_batch": "2025_TEOS_XML_11B",
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+  },
+  {
+    "ein": "221773439",
+    "name": "Kennedy University Hospital, Inc.",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202521349349308057",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us",
+    "facilities": [
+      {
+        "name": "Jefferson Washington Township Hospital",
+        "filed_name": "JEFFERSON WASHINGTON TWNSHIP HOSPITAL",
+        "city": "TURNERSVILLE",
+        "state": "NJ",
+        "zip": "08012",
+        "county_fips": "34015",
+        "section": "A",
+        "regional_evidence": "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2"
+      }
+    ]
+  },
+  {
+    "ein": "223548695",
+    "name": "Capital Health System, Inc.",
+    "county_fips": "34021",
+    "mailing_city": "Trenton",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202523189349311227",
+    "archive_batch": "2025_TEOS_XML_11C",
+    "regional_evidence": "https://www.capitalhealth.org/sites/default/files/2024-11/2024%20GMPHP%20Community%20Health%20Needs%20Assessment.pdf#page=153"
+  },
+  {
+    "ein": "223612265",
+    "name": "Virtua Willingboro Hospital, Inc.",
+    "county_fips": "34005",
+    "mailing_city": "Marlton",
+    "mailing_state": "NJ",
+    "tax_period": "202412",
+    "object_id": "202533219349323633",
+    "archive_batch": "2025_TEOS_XML_11B",
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+  },
+  {
+    "ein": "230469150",
+    "name": "Chester County Hospital",
+    "county_fips": "42029",
+    "mailing_city": "West Chester",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202501349349311255",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://www.pennmedicine.org/locations/chester-county-hospital"
+  },
+  {
+    "ein": "231352152",
+    "name": "Abington Memorial Hospital",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202531349349311603",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us"
+  },
+  {
+    "ein": "231352160",
+    "name": "Main Line Hospitals, Inc.",
+    "county_fips": "42045",
+    "mailing_city": "Radnor",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202531349349312973",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://www.mainlinehealth.org/about/policies/terms-of-use"
+  },
+  {
+    "ein": "231352166",
+    "name": "The Children's Hospital of Philadelphia",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202511269349301781",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://www.chop.edu/locations/main-hospital"
+  },
+  {
+    "ein": "231352174",
+    "name": "Doylestown Hospital",
+    "county_fips": "42017",
+    "mailing_city": "Doylestown",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202511289349302236",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://prod-cm.doylestownhealth.org/-/media/files/doylestown-health/financial-assistance/plain/doylestownhospitalfinancialassistancepolicy.pdf#page=1"
+  },
+  {
+    "ein": "231352181",
+    "name": "Grand View Hospital",
+    "county_fips": "42017",
+    "mailing_city": "Sellersville",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202501359349305715",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://www.gvh.org/wp-content/uploads/2019/08/19_08_area_map_wdirections.pdf#page=2"
+  },
+  {
+    "ein": "231352191",
+    "name": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+    "county_fips": "42045",
+    "mailing_city": "Newtown Square",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202531349349303983",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://www.trinityhealthma.org/accountable-care/for-providers/join-us"
+  },
+  {
+    "ein": "231352685",
+    "name": "Trustees of the University of Pennsylvania",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202541349349311824",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://researchservices.upenn.edu/resources/penn-data-for-proposals/"
+  },
+  {
+    "ein": "231534300",
+    "name": "Holy Redeemer Health System",
+    "county_fips": "42091",
+    "mailing_city": "Huntingdon Valley",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202511359349304866",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://www.abingtonpa.gov/DocumentCenter/View/1169/August-2022-PDF#page=3"
+  },
+  {
+    "ein": "231913910",
+    "name": "St. Mary Medical Center",
+    "county_fips": "42017",
+    "mailing_city": "Langhorne",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202501349349303935",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://www.trinityhealthma.org/togethercare/langhorne"
+  },
+  {
+    "ein": "232810852",
+    "name": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202541349349311679",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://www.pennmedicine.org/locations/penn-presbyterian-medical-center"
+  },
+  {
+    "ein": "232825878",
+    "name": "Temple University Hospital, Inc.",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202501299349303065",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://990.templehealth.org/T3%20990%20-%20FY24%20Final%20Public.pdf#page=31"
+  },
+  {
+    "ein": "232829095",
+    "name": "Thomas Jefferson University Hospitals, Inc.",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202541349349308729",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us"
+  },
+  {
+    "ein": "311538725",
+    "name": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202501349349312040",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "regional_evidence": "https://www.pennmedicine.org/locations/pennsylvania-hospital/directions-parking"
+  },
+  {
+    "ein": "465338502",
+    "name": "Albert Einstein Healthcare Network Group Letter Ruling",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202521349349309452",
+    "index_batch": "2025_TEOS_XML_05A",
+    "archive_batch": "2025_TEOS_XML_05B",
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us"
+  }
+]
