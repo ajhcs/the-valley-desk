@@ -128,8 +128,8 @@ test("datasets page lists the newest releases first and filters by access, data 
     // The mixed search offers the kind, and the other surfaces count and list datasets.
     assert.match(await d.text("/discover/works"), /<option value="dataset">Datasets<\/option>/);
     assert.match(await d.text("/"), /6 datasets/);
-    assert.match(await d.text("/"), /<nav class="desk-primary"[^>]*>[\s\S]*?<a href="\/discover\/datasets">Data<\/a>/);
-    assert.match(landing, /<a href="\/discover\/datasets" aria-current="page">Data<\/a>/);
+    assert.match(await d.text("/"), /<nav class="desk-primary"[^>]*>[\s\S]*?<a href="\/discover\/datasets">Datasets<\/a>/);
+    assert.match(landing, /<a href="\/discover\/datasets" aria-current="page">Datasets<\/a>/);
     assert.match(await d.text("/discover/institution/fixture-institute"), /6 datasets/);
     assert.match(await d.text("/llms.txt"), /discover\/datasets/);
     assert.match(await d.text("/discover/methodology"), /api\/directory\/datasets/);
@@ -423,7 +423,7 @@ test("pages outside the directory handler offer the same masthead, and a hidden 
     assert.deepEqual(nav(await missing()), off);
 
     d.sqlite.exec("UPDATE dataset_visibility SET enabled=1");
-    const on = ["Publications", "Software", "Data", "About"];
+    const on = ["Publications", "Software", "Datasets", "About"];
     for (const path of ["/discover/works", "/discover/suggest", "/discover/connect", ...(supportOpen() ? ["/support"] : [])])
       assert.deepEqual(nav(await d.text(path)), on, path);
     assert.deepEqual(nav(await missing()), on);

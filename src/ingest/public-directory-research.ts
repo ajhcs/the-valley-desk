@@ -48,6 +48,8 @@ export const studyPath = (id: string) => "/discover/study/" + encodeURIComponent
 export const studyId = /^NCT[0-9]{8}$/;
 export const datasetsApi = "/api/directory/datasets";
 export const datasetsPath = "/discover/datasets";
+/** The regional data commons: the values inside the regional datasets, queried in one place. */
+export const dataCommonsPath = "/discover/data";
 export const datasetPath = (id: string) => "/discover/dataset/" + encodeURIComponent(id);
 /** The identifier forms of the dataset contract; ops/load-research.py checks the same set. */
 export const datasetId =

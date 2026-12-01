@@ -45,7 +45,7 @@ function notFoundHeaders() {
 /** Masthead sections for directory pages served outside the directory handler. */
 async function publicNav(env) {
   const { directoryNav } = await import("./src/ingest/public-directory-kinds.ts");
-  return directoryNav(env.VALLEY_DESK_DB, env.PUBLICATIONS_PUBLIC_ENABLED === "true");
+  return directoryNav(env.VALLEY_DESK_DB, env.PUBLICATIONS_PUBLIC_ENABLED === "true", Boolean(env.VALLEY_DATA_DB));
 }
 
 async function notFound(env, request, path, origin, nonce) {
@@ -617,6 +617,7 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     if (isPublicDirectoryPath(path)) return servePublicDirectory(request, env.VALLEY_DESK_DB, origin, nonce, undefined, env.PUBLICATIONS_PUBLIC_ENABLED === "true", {
       build: env.CF_VERSION_METADATA?.id ?? env.BUILD_SHA ?? "",
       assetVersion: env.CF_VERSION_METADATA?.id,
+      commons: Boolean(env.VALLEY_DATA_DB),
       timings: method === "GET" && (path.replace(/\/$/, "") === "/discover/works" || path.startsWith("/discover/publication/")),
       waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined,
     });
