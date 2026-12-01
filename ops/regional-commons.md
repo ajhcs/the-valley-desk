@@ -18,6 +18,14 @@ As of 2026-12-01, 33 datasets are included: CDC (PLACES county, tract and place;
 
 ## Loading
 
+CDC PLACES 2024 county and census tract data use separate dataset and measure IDs from the 2025 release. Each observation retains its BRFSS survey year. The 2025 release has five carryover measures for Pennsylvania. The 2024 release has 33 measures in the county and tract data for each of the five Pennsylvania counties, and 40 in the four New Jersey counties. See the [CDC release notes](https://www.cdc.gov/places/current-release-notes/).
+
+Stage the historical releases and the current releases with updated notices locally:
+
+```
+python3 ops/regional_commons.py RUN_DIR regional:cdc-fu4u-a9bh regional:cdc-ai6z-tcin regional:cdc-swc5-untb regional:cdc-cwsq-ngmh regional:cdc-eav7-hnsx
+```
+
 `ops/regional_commons.py` fetches each dataset's in-region rows with its reviewed source configuration (`profiles.json`) and the freshness checker's approved-URL rules, maps them and writes one SQL file per dataset that replaces its rows in a single D1 import. ACS tables stream the Census summary file and keep the region's counties and tracts. A load stops before writing when a dataset's rows fall by more than a quarter, no rows map, or a field the mapping needs is missing.
 
 - Review without D1: `python3 ops/regional_commons.py OUT [regional:id ...]` stages SQL and a receipt. Add `--allow-pending` to stage datasets not yet cleared.

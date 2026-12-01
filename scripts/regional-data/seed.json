@@ -35,7 +35,7 @@
       "url": "https://data.cdc.gov/resource/swc5-untb.json?%24where=locationid%3D%2742101%27&%24limit=1",
       "caveats": [
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
-        "The 2025 release uses 2023 or 2022 BRFSS survey data; review confidence intervals and geographic boundaries before comparisons."
+        "For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable."
       ],
       "citation": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health. PLACES: Local Data for Better Health, County Data, 2025 release."
     },
@@ -78,7 +78,7 @@
       "url": "https://data.cdc.gov/resource/cwsq-ngmh.json?%24where=countyfips%3D%2742101%27&%24limit=1",
       "caveats": [
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
-        "The 2025 release uses 2023 or 2022 BRFSS survey data; review confidence intervals and geographic boundaries before comparisons."
+        "For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable."
       ],
       "citation": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health. PLACES: Local Data for Better Health, Census Tract Data, 2025 release."
     },
@@ -121,12 +121,98 @@
       "url": "https://data.cdc.gov/resource/eav7-hnsx.json?%24where=stateabbr%3D%27PA%27+AND+locationname%3D%27Philadelphia%27&%24limit=1",
       "caveats": [
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
-        "The 2025 release uses 2023 or 2022 BRFSS survey data; review confidence intervals and geographic boundaries before comparisons."
+        "For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable."
       ],
       "citation": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health. PLACES: Local Data for Better Health, Place Data, 2025 release."
     },
     "added": "2026-11-24",
     "checked": "2026-11-24"
+  },
+  {
+    "id": "regional:cdc-fu4u-a9bh",
+    "title": "PLACES: Local Data for Better Health, County Data 2024 release",
+    "summary": "Model-based county estimates for 40 measures of health outcomes, preventive services use, chronic disease-related health risk behaviors, disabilities, health status and health-related social needs.",
+    "publisher": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health",
+    "portal": "CDC Data",
+    "url": "https://data.cdc.gov/d/fu4u-a9bh",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "county",
+    "time_span": "2021–2022 BRFSS survey years",
+    "update_cadence": null,
+    "access": "open",
+    "license": "Public Domain",
+    "formats": [
+      "JSON"
+    ],
+    "api": {
+      "url": "https://data.cdc.gov/resource/fu4u-a9bh.json",
+      "type": "Socrata"
+    },
+    "how_to_use": {
+      "step": "Run the bounded Philadelphia query to inspect a 2022 BRFSS diabetes estimate.",
+      "url": "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
+      "caveats": [
+        "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
+        "The 2024 release uses 2021 and 2022 BRFSS data. The Pennsylvania portion of the release has 33 measures, and the New Jersey portion has 40."
+      ],
+      "citation": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health. PLACES: Local Data for Better Health, County Data 2024 release."
+    },
+    "added": "2026-12-01",
+    "checked": "2026-12-01"
+  },
+  {
+    "id": "regional:cdc-ai6z-tcin",
+    "title": "PLACES: Local Data for Better Health, Census Tract Data 2024 release",
+    "summary": "Model-based census tract estimates for 40 measures of health outcomes, preventive services use, chronic disease-related health risk behaviors, disabilities, health status and health-related social needs.",
+    "publisher": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health",
+    "portal": "CDC Data",
+    "url": "https://data.cdc.gov/d/ai6z-tcin",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "census tract",
+    "time_span": "2021–2022 BRFSS survey years",
+    "update_cadence": null,
+    "access": "open",
+    "license": "Public Domain",
+    "formats": [
+      "JSON"
+    ],
+    "api": {
+      "url": "https://data.cdc.gov/resource/ai6z-tcin.json",
+      "type": "Socrata"
+    },
+    "how_to_use": {
+      "step": "Run the bounded Philadelphia query to inspect a 2022 BRFSS diabetes estimate.",
+      "url": "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
+      "caveats": [
+        "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
+        "The 2024 release uses 2021 and 2022 BRFSS data. The Pennsylvania portion of the release has 33 measures, and the New Jersey portion has 40."
+      ],
+      "citation": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health. PLACES: Local Data for Better Health, Census Tract Data 2024 release."
+    },
+    "added": "2026-12-01",
+    "checked": "2026-12-01"
   },
   {
     "id": "regional:cdc-p56q-jrxg",

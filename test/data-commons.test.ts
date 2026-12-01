@@ -118,6 +118,37 @@ test("the explorer finds measures, shows values with their source notice, and li
   assert.equal(unavailable.status, 503);
 });
 
+test("the PLACES example returns both counties and historical values stay in their own release", async () => {
+  const { db, env } = commons();
+  db.exec(`
+    INSERT INTO datasets VALUES('regional:cdc-fu4u-a9bh','PLACES County Data 2024 release','CDC','https://data.cdc.gov/d/fu4u-a9bh','Public Domain','Cite PLACES 2024','Source: CDC. 2024 release.','observations','2026-12-01','2025-09-11',1,'r2');
+    INSERT INTO measures VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','regional:cdc-fu4u-a9bh','Diagnosed diabetes among adults (Age-adjusted prevalence)','%','Health Outcomes','DIABETES/AgeAdjPrv','["county"]','2022','2022',1);
+    INSERT INTO measures VALUES('cdc-swc5-untb/sleep-ageadjprv','regional:cdc-swc5-untb','Short sleep duration among adults (Age-adjusted prevalence)','%','Health Risk Behaviors','SLEEP/AgeAdjPrv','["county"]','2022','2022',2);
+    INSERT INTO observations VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','county:42101','2022','','','','',14.4,13.1,15.8,0,'42101');
+    INSERT INTO observations VALUES('cdc-swc5-untb/sleep-ageadjprv','county:42017','2022','','','','',38.6,37,40.1,0,'42017');
+    INSERT INTO observations VALUES('cdc-swc5-untb/sleep-ageadjprv','county:34007','2022','','','','',40.8,39.1,42.3,0,'34007');
+  `);
+  const get = (path: string, init?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org" + path, init), env, {});
+  const { example } = await (await get("/api/data/v1/_mapping")).json();
+  const response = await get("/api/data/v1/observations", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(example),
+  });
+  const values = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(values.observations.map((o: { geo_name: string; period: string }) => [o.geo_name, o.period]), [["Camden", "2022"], ["Bucks", "2022"]]);
+  const landing = await (await get("/discover/data")).text();
+  assert.match(landing, /CDC PLACES 2025 coverage/);
+  assert.match(landing, /cdc-swc5-untb\/sleep-ageadjprv/);
+  assert.match(landing, /PLACES County Data 2024 release/);
+  const empty = await (await get("/discover/data?measure=cdc-swc5-untb%2Fobesity-ageadjprv&county=Bucks")).text();
+  assert.match(empty, /CDC PLACES 2025 coverage/);
+  assert.match(empty, /No values match these filters/);
+  const historical = await (await get("/api/data/v1/measures?q=diabetes&dataset_id=regional:cdc-fu4u-a9bh")).json();
+  assert.deepEqual(historical.measures.map((m: { id: string }) => m.id), ["cdc-fu4u-a9bh/diabetes-ageadjprv"]);
+});
+
 test("MCP lists and runs the data tools only where the data database is bound", async () => {
   const { env } = commons();
   const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };

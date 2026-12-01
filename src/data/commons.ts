@@ -7,6 +7,20 @@ import { regionalDataPath } from "../ingest/regional-data-contract";
 export const commonsApi = "/api/data/v1";
 export const commonsPath = "/discover/data";
 
+const places2025Datasets = new Set(["regional:cdc-swc5-untb", "regional:cdc-cwsq-ngmh", "regional:cdc-eav7-hnsx"]);
+const placesCoverageNote = `<p class="data-source"><strong>CDC PLACES 2025 coverage.</strong> Pennsylvania has the five measures carried over from the 2022 BRFSS. The CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable. <a href="https://www.cdc.gov/places/current-release-notes/">CDC release notes</a></p>`;
+const observationsExample = {
+  filters: {
+    op: "and",
+    content: [
+      { op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/sleep-ageadjprv" } },
+      { op: "in", content: { field: "county", value: ["Bucks", "Camden"] } },
+    ],
+  },
+  fields: ["geo_name", "period", "value", "low", "high"],
+  sort: ["value:desc"],
+};
+
 type Statement = { bind(...args: unknown[]): { all<T>(): Promise<{ results: T[] }> }; all<T>(): Promise<{ results: T[] }> };
 export type CommonsDb = { prepare(sql: string): Statement };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -99,11 +113,7 @@ function mapping() {
     limits,
     observations: { fields: describe("observations"), required: "An \"=\" or \"in\" condition on measure_id or dataset_id at the top level." },
     places: { fields: describe("places"), required: "An \"=\" or \"in\" condition on dataset_id at the top level." },
-    example: {
-      filters: { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/obesity-ageadjprv" } }, { op: "in", content: { field: "county", value: ["Bucks", "Camden"] } }] },
-      fields: ["geo_name", "period", "value", "low", "high"],
-      sort: ["value:desc"],
-    },
+    example: observationsExample,
   };
 }
 
@@ -115,7 +125,7 @@ function index(origin: string) {
     endpoints: {
       mapping: origin + commonsApi + "/_mapping",
       datasets: origin + commonsApi + "/datasets",
-      measures: origin + commonsApi + "/measures?q=diabetes",
+      measures: origin + commonsApi + "/measures?q=sleep",
       geographies: origin + commonsApi + "/geographies?type=county",
       observations: origin + commonsApi + "/observations",
       places: origin + commonsApi + "/places",
@@ -254,6 +264,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       content: `<p class="record-kind"><a href="${commonsPath}">Data commons</a> · <a href="${html(regionalDataPath(measure.dataset_id))}">${html(measure.dataset_title)}</a></p>
       <h1>${html(measure.label)}</h1>
       <p class="lede">${html([measure.unit, measure.topic].filter(Boolean).join(" · "))}${measure.period_start ? ` · ${html(measure.period_start === measure.period_end ? measure.period_start : `${measure.period_start} to ${measure.period_end}`)}` : ""} · ${measure.n.toLocaleString("en-US")} values</p>
+      ${!rows.length && places2025Datasets.has(measure.dataset_id) ? placesCoverageNote : ""}
       <form class="data-filters" method="get" action="${commonsPath}">
         <input type="hidden" name="measure" value="${html(measure.id)}">
         <fieldset><legend>Counties</legend>${Object.values(countyNames).map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
@@ -308,6 +319,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     status: 200, title: "Regional data commons",
     content: `<h1>Regional data commons</h1>
       <p class="lede">One place to query the values inside the regional datasets: health measures, population, overdose, infectious disease and sites, for counties, tracts, ZIP codes and more across the nine-county Delaware Valley. Values come straight from each publisher, reformatted and never changed, with its citation and notice.</p>
+      ${list.some((d) => places2025Datasets.has(d.id)) ? placesCoverageNote : ""}
       <form class="data-filters" method="get" action="${commonsPath}" role="search">
         <label>Find a measure <input type="search" name="q" value="${html(q)}" placeholder="diabetes, poverty, overdose"></label>
         <label>Topic <select name="topic"><option value="">All topics</option>${topics.map((t) => `<option${t.topic === topic ? " selected" : ""}>${html(t.topic)}</option>`).join("")}</select></label>
@@ -321,10 +333,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       <h2>Datasets</h2>
       <ul class="plain-list">${list.map((d) => `<li>${d.kind === "places" ? `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a>` : `<a href="${commonsPath}?dataset=${encodeURIComponent(d.id)}">${html(d.title)}</a>`} <span class="muted">${html(d.publisher)} · ${d.row_count.toLocaleString("en-US")} ${d.kind === "places" ? "sites" : "values"} · <a href="${html(regionalDataPath(d.id))}">about</a></span></li>`).join("")}</ul>
       <section id="api" class="record-section"><h2>API</h2>
-        <p>The same data is available as JSON or CSV at <code>${html(origin + commonsApi)}</code>, with filters in the style of the NCI Genomic Data Commons. Start with <a href="${commonsApi}/_mapping">the field mapping</a>, find a measure at <a href="${commonsApi}/measures?q=diabetes">/measures</a>, then query values:</p>
+        <p>The same data is available as JSON or CSV at <code>${html(origin + commonsApi)}</code>, with filters in the style of the NCI Genomic Data Commons. Start with <a href="${commonsApi}/_mapping">the field mapping</a>, find a measure at <a href="${commonsApi}/measures?q=sleep">/measures</a>, then query values:</p>
         <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
   -H 'content-type: application/json' \\
-  -d '{"filters":{"op":"and","content":[{"op":"=","content":{"field":"measure_id","value":"cdc-swc5-untb/diabetes-ageadjprv"}},{"op":"in","content":{"field":"county","value":["Bucks","Camden"]}}]},"fields":["geo_name","period","value","low","high"]}'`)}</code></pre>
+  -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
         <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code> and <code>query_places</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
       </section>`,
   };
