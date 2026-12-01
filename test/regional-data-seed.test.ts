@@ -84,12 +84,14 @@ test("the reviewed seed reaches the public Worker surfaces with the same record 
     const body = await response.text();
     assert.match(body, /How to use/i);
     for (const value of [
-      record.title, record.summary, record.publisher, record.portal, record.checked, record.added,
+      record.title, record.summary, record.publisher, record.portal, record.checked,
       record.url, record.how_to_use.step, record.how_to_use.url, record.how_to_use.citation,
       ...record.counties, ...record.how_to_use.caveats, record.api?.url, record.api?.type,
     ]) {
       if (value) assert.ok(body.includes(html(value)), `${record.id}: ${value}`);
     }
+    // Readers see source dates only; the directory's own added date stays out of the page.
+    assert.doesNotMatch(body, /directory added/i, record.id);
     const script = /<script id="directory-schema" type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(body);
     assert.ok(script, record.id);
     const structured = JSON.parse(script[1]);

@@ -50,6 +50,17 @@ APPROVED_HOSTS = {'data.cdc.gov', 'data.nj.gov', 'gisdata-njdep.opendata.arcgis.
 APPROVED_METADATA_URLS = {
     'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/NeighborhoodFoodRetail/FeatureServer/0?f=json',
 }
+# Reviewed publisher API paths on hosts that serve many organizations or sites. Only these
+# path prefixes are approved there, never the whole host.
+APPROVED_PREFIXES = (
+    'https://services.arcgis.com/fLeGjb7u4uXqeF9q/',  # City of Philadelphia's ArcGIS Online organization
+    'https://www.arcgis.com/sharing/rest/content/items/',  # ArcGIS Online item metadata (created dates)
+    'https://phl.carto.com/api/v2/sql',  # City of Philadelphia's CARTO SQL API
+    'https://arcgis.dvrpc.org/portal/rest/services/',
+    'https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/',
+    'https://www.pa.gov/content/dam/copapwp-pagov/en/health/',
+    'https://www.pa.gov/agencies/health/',
+)
 # A publisher's stated cadence with no schedule to hold it to.
 UNSCHEDULED = {'as needed'}
 
@@ -58,15 +69,20 @@ def valid_url(url):
     from urllib.parse import urlsplit
     try:
         parsed = urlsplit(url)
-        return (parsed.scheme == 'https' and (parsed.hostname in APPROVED_HOSTS or url in APPROVED_METADATA_URLS)
+        approved = (parsed.hostname in APPROVED_HOSTS or url in APPROVED_METADATA_URLS
+                    or any(url.startswith(prefix) for prefix in APPROVED_PREFIXES))
+        return (parsed.scheme == 'https' and approved and '..' not in parsed.path
                 and parsed.netloc == parsed.hostname and not parsed.fragment
                 and len(url) <= 2048 and not any(c in url for c in '\r\n'))
     except (TypeError, ValueError):
         return False
 
 
-def request(url, *, metadata=False):
-    """Bounded requests with same-host redirects; no response bodies retained."""
+def request(url, *, metadata=False, limit=MAX_BYTES, raw=False):
+    """Bounded requests with same-host redirects; no response bodies retained.
+
+    With metadata, GET and return parsed JSON, or the bytes when raw, up to limit bytes.
+    """
     import socket
     import ipaddress
     from urllib.parse import urljoin
@@ -84,7 +100,7 @@ def request(url, *, metadata=False):
             raise ValueError('DNS failure') from None
         for attempt in range(3):
             method = 'GET' if metadata else 'HEAD'
-            headers = {'User-Agent': 'valley-desk-research/1.0', 'Accept': 'application/json' if metadata else '*/*'}
+            headers = {'User-Agent': 'valley-desk-research/1.0', 'Accept': 'application/json' if metadata and not raw else '*/*'}
             try:
                 try:
                     response = opener.open(Request(url, headers=headers, method=method), timeout=20)
@@ -99,10 +115,10 @@ def request(url, *, metadata=False):
                         raise ValueError('HTTP failure')
                     if not metadata:
                         return dict(response.headers)
-                    body = response.read(MAX_BYTES + 1)
-                    if len(body) > MAX_BYTES:
+                    body = response.read(limit + 1)
+                    if len(body) > limit:
                         raise ValueError('oversize')
-                    return json.loads(body)
+                    return body if raw else json.loads(body)
             except HTTPError as error:
                 if error.code in (301, 302, 303, 307, 308):
                     target = urljoin(url, error.headers.get('Location', ''))
@@ -163,15 +179,25 @@ def metadata_value(locator, fetcher):
     raise ValueError('invalid locator')
 
 
-def stage(d1, evidence, today, fetcher=request):
-    """Return SQL only. Read all loaded listings, including hidden ones."""
+def stage(d1, evidence, today, fetcher=request, profiles=None, profile_fetch=None):
+    """Return SQL only. Read all loaded listings, including hidden ones.
+
+    With reviewed profile configuration (scripts/regional-data/profiles.json) and the
+    profiles table, each listing is also profiled when due. A listing without a reviewed
+    freshness locator then takes its publisher update date from its profile.
+    """
+    import regional_data_profiles
     required = {'regional_data_checks', 'regional_data_removals'}
-    present = {r['name'] for r in d1.rows("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('regional_data_checks','regional_data_removals')", 'regional data schema')}
+    present = {r['name'] for r in d1.rows("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('regional_data_checks','regional_data_removals','regional_data_profiles')", 'regional data schema')}
     if not required <= present:
         return ''
+    profiled = profiles is not None and 'regional_data_profiles' in present
+    prior_profiles = {r['id']: r for r in d1.rows('SELECT id,attempted,checked,publisher_updated FROM regional_data_profiles', 'regional data profiles')} if profiled else {}
     rows = d1.rows("SELECT id,record FROM research_listings WHERE kind='regional-data' ORDER BY id LIMIT 10001", 'regional data inventory')
     if len(rows) > 10000 or any(not ID.fullmatch(r['id']) for r in rows):
         raise ValueError('regional inventory invalid')
+    if profiled:
+        regional_data_profiles.validate_config(profiles, [r['id'] for r in rows])
     previous = {r['id']: r for r in d1.rows('SELECT id,attempted,checked,publisher_updated,review_reason FROM regional_data_checks', 'regional data checks')}
     removed = {r['id'] for r in d1.rows('SELECT id FROM regional_data_removals', 'regional data removals')}
     sql = []
@@ -191,6 +217,15 @@ def stage(d1, evidence, today, fetcher=request):
         threshold = cadence_days.get(cadence.lower().strip()) if isinstance(cadence, str) else None
         scheduled = isinstance(cadence, str) and cadence.lower().strip() not in UNSCHEDULED
         reason, updated, checked = None, prior.get('publisher_updated'), prior.get('checked')
+        profile_updated = (prior_profiles.get(identifier) or {}).get('publisher_updated')
+        if profiled and regional_data_profiles.due(prior_profiles.get(identifier), today, prior.get('publisher_updated')):
+            try:
+                profile = regional_data_profiles.harvest(identifier, profiles[identifier], today, fetch=profile_fetch or regional_data_profiles.default_fetch)
+                profile_updated = profile['publisher_updated']
+                sql.append(regional_data_profiles.success_sql(profile, today))
+            except Exception:
+                # A failed profile keeps the last good one; source bodies and errors are not retained.
+                sql.append(regional_data_profiles.failure_sql(identifier, today))
         try:
             if not approved_landing(identifier, record, entry):
                 raise ValueError('unreviewed landing')
@@ -200,6 +235,8 @@ def stage(d1, evidence, today, fetcher=request):
                 if not isinstance(locator, dict):
                     raise ValueError('invalid locator')
                 updated = publisher_date(metadata_value(locator, fetcher), today)
+            elif profile_updated:
+                updated = publisher_date(profile_updated, today)
             elif cadence and scheduled:
                 reason = 'publisher update unavailable for stated cadence; review'
             else:

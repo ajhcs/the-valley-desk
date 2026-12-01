@@ -17,3 +17,16 @@ Review the resulting SQL and apply only through a separately authorized load. ID
 On 2026-11-24, Europe PMC indexed full-text searches for `Naloxone365` and `Philadelphia Child Blood Lead Levels` returned no hits. The full-text query combining `PLACES` and `2025 release` timed out; it remains unresolved. A broader Europe PMC search for those two PLACES terms returned 31 hits, none among the locally listed PMCID records, but it does not replace a full-text search. The empty link manifest is not a claim that no papers use these sources.
 
 Further review found a preprint whose methods use 2022 PLACES tract estimates while its data-availability URL points to the county product. That evidence leaves the exact catalog release unresolved, and the preprint was absent from the checked-in publication inventory. It remains unlinked. The listed studies of county poverty and working-age mortality use other source tables or extracts. [Preprint](https://www.medrxiv.org/content/10.64898/2026.08.06.26359856v1.full), [county poverty study](https://pmc.ncbi.nlm.nih.gov/articles/PMC13760060/), [mortality study](https://pmc.ncbi.nlm.nih.gov/articles/PMC13695075/).
+
+## Dataset profiles
+
+When `regional_data_profiles` exists (migration 0056), the same opt-in freshness step also profiles each listing from its publisher's own metadata. `scripts/regional-data/profiles.json` sets, per dataset, the platform (Socrata, ArcGIS, CARTO, CKAN, Census, CSV or document), the reviewed endpoint, an optional in-region filter, and the field that dates the rows. `ops/regional_data_profiles.py` reads:
+
+- the publisher's first-published and last-updated dates (Socrata `createdAt`/`rowsUpdatedAt`; ArcGIS Online item `created` and layer `dataLastEditDate`; CKAN `metadata_created`/`metadata_modified`; a document's `Last-Modified`),
+- the field dictionary (names, labels, types, descriptions; at most 400 fields are kept, with the total count),
+- total and in-region row counts and the period the rows cover,
+- a five-row in-region sample, which must return rows, and the full in-region query.
+
+A listing is profiled when it has no profile, weekly, and whenever its publisher update date changes. A listing without a reviewed freshness locator takes its publisher update date from its profile. A failed profile keeps the last good one and records `profile check failed; review`. Migration 0056 copies the first-published date into the listing's record and its `original` column, so regional data can be ordered by first publication. Profile requests follow the freshness checker's rules: HTTPS, approved hosts or the reviewed path prefixes in `APPROVED_PREFIXES`, same-host redirects, public DNS, bounded bodies (25 MB for the County Health Rankings CSV). Census data queries need a free key, so they are shown to readers but not run.
+
+Review a configuration change without D1 by printing the profiles: `cd ops && python3 regional_data_profiles.py [regional:id ...]`.

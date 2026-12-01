@@ -110,3 +110,69 @@ test("regional data shows and sorts by the publisher's last update", async () =>
   const api = JSON.parse(await text("/api/directory/regional-data/" + encodeURIComponent("regional:older")));
   assert.equal(api.regional_data.publisher_updated, "2026-03-01");
 });
+
+test("regional data shows its profile: dates, contents and tested queries, and sorts by first publication", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+  for (const m of ["0046_research_directory","0047_clinical_studies","0048_paper_repository_links","0050_datasets","0052_regional_data","0054_research_original_date","0055_regional_data_publisher_dates","0056_regional_data_profiles"]) db.exec(readFileSync(`migrations/${m}.sql`,"utf8"));
+  const insert = db.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+  const add = (id: string, title: string) =>
+    insert.run(id,"regional-data",title,record.added,"",record.topic,id,record.summary,JSON.stringify({...record,id,title}),JSON.stringify({county:["camden"],topic:["public-health"],access:["open"]}));
+  const profile = db.prepare(`INSERT INTO regional_data_profiles(id,attempted,checked,platform,publisher_created,publisher_updated,fields,row_count,regional_row_count,period_start,period_end,queries)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const fields = JSON.stringify([{ name: "year", type: "text", label: "Year" }, { name: "data_value", type: "number", label: "Data value", description: "Crude prevalence <percent>" }]);
+  const queries = (base: string) => JSON.stringify({ sample: base + "?%24limit=5", queries: [base + "?%24limit=50000"], note: null, field_count: 2 });
+  // One profile written before its listing loads, one after; the third dataset is a document.
+  profile.run("regional:places","2026-12-01","2026-12-01","socrata","2020-09-25","2025-12-04",fields,229298,370,"2022","2023",queries("https://data.cdc.gov/resource/swc5-untb.json"));
+  add("regional:places","PLACES county data");
+  add("regional:vital","Vital statistics");
+  add("regional:report","Injury report");
+  profile.run("regional:vital","2026-12-01","2026-12-01","arcgis","2022-05-10","2026-10-01",fields,12240,12240,"2012","2025",queries("https://services.arcgis.com/x/FeatureServer/0/query"));
+  profile.run("regional:report","2026-12-01","2026-12-01","document",null,"2025-11-19","[]",null,null,null,null,JSON.stringify({ sample: null, queries: ["https://www.pa.gov/report.pdf"], note: null, field_count: 0 }));
+  assert.deepEqual(db.prepare("SELECT id,original FROM research_listings ORDER BY id").all().map((row) => ({ ...row })), [
+    { id: "regional:places", original: "2020-09-25" },
+    { id: "regional:report", original: "" },
+    { id: "regional:vital", original: "2022-05-10" },
+  ]);
+  db.exec("UPDATE regional_data_visibility SET enabled=1");
+  const env = {DIRECTORY_PUBLIC_ENABLED:"true",PUBLICATIONS_PUBLIC_ENABLED:"true",VALLEY_DESK_DB:{prepare(sql:string){const all=(...args:(string|number)[])=>({results:db.prepare(sql).all(...args)});return {all:()=>all(),bind:(...args:(string|number)[])=>({all:()=>all(...args)})};}}};
+  const text = async (path:string) => (await worker.fetch(new Request("https://thevalleydesk.org"+path),env,{})).text();
+
+  const list = await text("/discover/datasets?kind=regional-data&sort=original");
+  assert.match(list, /<option value="original" selected>First published by publisher<\/option>/);
+  assert.match(list, /<title>Regional data by first publication · The Valley Desk<\/title>/);
+  assert.deepEqual([...list.matchAll(/record-title"><a [^>]*>([^<]+)</g)].map((m) => m[1]), ["Vital statistics", "PLACES county data", "Injury report"]);
+  assert.match(list, /First published <time datetime="2022-05-10">May 10, 2022<\/time>/);
+
+  const page = await text("/discover/regional-data/" + encodeURIComponent("regional:places"));
+  assert.match(page, /<dt>First published<\/dt><dd><time datetime="2020-09-25">Sep 25, 2020<\/time><\/dd>/);
+  assert.match(page, /<dt>Data covers<\/dt><dd>2022–2023<\/dd>/);
+  assert.match(page, /<dt>Rows<\/dt><dd>370 in the nine-county region, of 229,298 in the full dataset<\/dd>/);
+  assert.match(page, /<code>data_value<\/code><\/th><td>Data value\. Crude prevalence &lt;percent&gt;<\/td><td>number<\/td>/);
+  assert.match(page, /Preview five rows from the region ↗/);
+  assert.match(page, /<summary>Python<\/summary><pre><code>import pandas as pd\ndf = pd.read_json\(&quot;https:\/\/data.cdc.gov\/resource\/swc5-untb.json\?%24limit=50000&quot;\)<\/code><\/pre>/);
+  assert.doesNotMatch(page, /directory added/i);
+  const schema = JSON.parse(/<script id="directory-schema" type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(page)![1]);
+  const dataset = (schema["@graph"] ?? [schema]).find((node: { "@type"?: string }) => node["@type"] === "Dataset") ?? schema;
+  assert.equal(dataset.dateCreated, "2020-09-25");
+  assert.equal(dataset.temporalCoverage, "2022/2023");
+  assert.deepEqual(dataset.variableMeasured.map((v: { name: string }) => v.name), ["year", "data_value"]);
+
+  const vital = await text("/discover/regional-data/" + encodeURIComponent("regional:vital"));
+  assert.match(vital, /<dt>Rows<\/dt><dd>12,240, all in the region<\/dd>/);
+  assert.match(vital, /Add &amp;resultOffset=1000/);
+  assert.match(vital, /\[&quot;features&quot;\]/);
+  const report = await text("/discover/regional-data/" + encodeURIComponent("regional:report"));
+  assert.match(report, /This resource is a published document/);
+  assert.doesNotMatch(report, /Query the regional rows/);
+
+  const detail = JSON.parse(await text("/api/directory/regional-data/" + encodeURIComponent("regional:places")));
+  assert.equal(detail.regional_data.publisher_created, "2020-09-25");
+  assert.deepEqual(detail.regional_data.profile.period, { start: "2022", end: "2023" });
+  assert.equal(detail.regional_data.profile.fields.length, 2);
+  assert.equal(detail.regional_data.profile.sample, "https://data.cdc.gov/resource/swc5-untb.json?%24limit=5");
+  const listed = JSON.parse(await text("/api/directory/regional-data?sort=original"));
+  const summary = listed.regional_data.find((r: { id: string }) => r.id === "regional:places").profile;
+  assert.equal(summary.field_count, 2);
+  assert.equal(summary.fields, undefined);
+});

@@ -26,4 +26,29 @@ export type RegionalData = {
   checked: string;
   /** The publisher's own last update, copied from the freshness checks (migration 0055). */
   publisher_updated?: string | null;
+  /** When the publisher first published the dataset, copied from its profile (migration 0056). */
+  publisher_created?: string | null;
+};
+
+/** One column or variable, as the publisher describes it. */
+export type RegionalField = { name: string; label?: string; type: string; description?: string };
+
+/**
+ * What a dataset contains, read from the publisher's own metadata by the nightly profile step
+ * (`ops/regional_data_profiles.py`). Lists carry the summary; detail adds fields and queries.
+ */
+export type RegionalProfile = {
+  checked: string | null;
+  platform: string | null;
+  period: { start: string; end: string } | null;
+  row_count: number | null;
+  regional_row_count: number | null;
+  field_count: number;
+  fields?: RegionalField[];
+  /** Five in-region rows, checked to return data when profiled. */
+  sample?: string | null;
+  /** The full in-region query or download, one per state where the source needs it. */
+  queries?: string[];
+  note?: string | null;
+  csv_skip?: number;
 };

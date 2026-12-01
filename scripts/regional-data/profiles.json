@@ -1,0 +1,288 @@
+{
+  "regional:acs-2024-commute": {
+    "platform": "census",
+    "dataset": "2024/acs/acs5",
+    "group": "B08301"
+  },
+  "regional:acs-2024-disability": {
+    "platform": "census",
+    "dataset": "2024/acs/acs5",
+    "group": "B18101"
+  },
+  "regional:acs-2024-health-insurance": {
+    "platform": "census",
+    "dataset": "2024/acs/acs5",
+    "group": "B27010"
+  },
+  "regional:acs-2024-poverty": {
+    "platform": "census",
+    "dataset": "2024/acs/acs5",
+    "group": "B17001"
+  },
+  "regional:acs-2024-rent-burden": {
+    "platform": "census",
+    "dataset": "2024/acs/acs5",
+    "group": "B25070"
+  },
+  "regional:cdc-cwsq-ngmh": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "cwsq-ngmh",
+    "region": "countyfips in ('42017','42029','42045','42091','42101','34005','34007','34015','34021')",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
+  "regional:cdc-eav7-hnsx": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "eav7-hnsx",
+    "region": "(stateabbr='PA' AND locationname in ('Levittown','West Chester','Chester','Norristown','Philadelphia')) OR (stateabbr='NJ' AND locationname in ('Marlton','Camden','Glassboro','Trenton'))",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
+  "regional:cdc-kn79-hsxy": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "kn79-hsxy",
+    "region": "county_fips_code in (42017,42029,42045,42091,42101,34005,34007,34015,34021)",
+    "period": {
+      "field": "start_week",
+      "end_field": "end_week",
+      "type": "date"
+    }
+  },
+  "regional:cdc-p56q-jrxg": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "p56q-jrxg",
+    "region": "fips in (42017,42029,42045,42091,42101,34005,34007,34015,34021)",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
+  "regional:cdc-swc5-untb": {
+    "platform": "socrata",
+    "domain": "data.cdc.gov",
+    "view": "swc5-untb",
+    "region": "locationid in ('42017','42029','42045','42091','42101','34005','34007','34015','34021')",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
+  "regional:county-health-rankings-2025": {
+    "platform": "csv",
+    "url": "https://www.countyhealthrankings.org/sites/default/files/media/document/analytic_data2025_v3.csv",
+    "header_rows": 2,
+    "fips_field": "5-digit FIPS Code",
+    "fips": [
+      "42017",
+      "42029",
+      "42045",
+      "42091",
+      "42101",
+      "34005",
+      "34007",
+      "34015",
+      "34021"
+    ]
+  },
+  "regional:dvrpc-2050-population-employment-forecasts": {
+    "platform": "ckan",
+    "base": "https://catalog.dvrpc.org/api/3/action/",
+    "package": "adopted-2050-v2-0-population-employment-forecasts",
+    "resource": "d5aae044-7fb5-4a40-b810-41353ab714af"
+  },
+  "regional:dvrpc-regional-health-indicators": {
+    "platform": "arcgis",
+    "layer": "https://arcgis.dvrpc.org/portal/rest/services/demographics/regional_health_indicators/FeatureServer/0",
+    "region": null,
+    "item": false,
+    "catalog": {
+      "base": "https://catalog.dvrpc.org/api/3/action/",
+      "package": "regional-health-indicators"
+    }
+  },
+  "regional:nj-acute-care-facilities": {
+    "platform": "socrata",
+    "domain": "data.nj.gov",
+    "view": "mrzk-zrvp",
+    "region": "county in ('BURLINGTON','CAMDEN','GLOUCESTER','MERCER')"
+  },
+  "regional:nj-contaminated-sites": {
+    "platform": "arcgis",
+    "layer": "https://mapsdep.nj.gov/arcgis/rest/services/Features/Environmental_NJEMS/MapServer/0",
+    "region": "COUNTY IN ('BURLINGTON','CAMDEN','GLOUCESTER','MERCER')",
+    "item": false
+  },
+  "regional:nj-naloxone365": {
+    "platform": "socrata",
+    "domain": "data.nj.gov",
+    "view": "nfsa-3664",
+    "region": "county in ('Burlington','Camden','Gloucester','Mercer')"
+  },
+  "regional:pa-birth-standard-output": {
+    "platform": "document",
+    "url": "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics",
+    "last_modified": false
+  },
+  "regional:pa-county-injury-profiles": {
+    "platform": "document",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf",
+    "last_modified": true
+  },
+  "regional:pa-estimated-drug-overdose-deaths": {
+    "platform": "socrata",
+    "domain": "data.pa.gov",
+    "view": "azzc-q64m",
+    "region": "county in ('Bucks','Chester','Delaware','Montgomery','Philadelphia')",
+    "period": {
+      "field": "year",
+      "type": "year"
+    }
+  },
+  "regional:pa-hospitals-2025": {
+    "platform": "arcgis",
+    "layer": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6",
+    "region": "COUNTY IN ('Bucks','Chester','Delaware','Montgomery','Philadelphia')",
+    "item": false
+  },
+  "regional:pa-influenza-rsv-cases-2026-2027": {
+    "platform": "socrata",
+    "domain": "data.pa.gov",
+    "view": "mrpb-ugjv",
+    "region": "upper(county) in ('BUCKS','CHESTER','DELAWARE','MONTGOMERY','PHILADELPHIA')"
+  },
+  "regional:pa-integrated-report-lakes-2026": {
+    "platform": "arcgis",
+    "layer": "https://gis.dep.pa.gov/depgisprd/rest/services/BureauOfCleanWater/IR_2026_DATA/MapServer/0",
+    "region": "COUNTY IN ('Bucks','Chester','Delaware','Montgomery','Philadelphia')",
+    "item": false
+  },
+  "regional:pa-integrated-report-streams-2026": {
+    "platform": "arcgis",
+    "layer": "https://gis.dep.pa.gov/depgisprd/rest/services/BureauOfCleanWater/IR_2026_DATA/MapServer/1",
+    "region": "COUNTY IN ('Bucks','Chester','Delaware','Montgomery','Philadelphia')",
+    "item": false
+  },
+  "regional:pa-water-quality-samples": {
+    "platform": "arcgis",
+    "layer": "https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_WaterSamples/MapServer/1",
+    "region": "COUNTY_NAME IN ('Bucks','Chester','Delaware','Montgomery','Philadelphia')",
+    "period": {
+      "field": "COLLECTION_DATE",
+      "type": "date"
+    },
+    "item": false
+  },
+  "regional:philadelphia-child-blood-lead": {
+    "platform": "carto",
+    "table": "child_blood_lead_levels_by_zip",
+    "region": null
+  },
+  "regional:philadelphia-covid-vaccinations": {
+    "platform": "carto",
+    "table": "covid_vaccine_totals",
+    "region": null,
+    "updated_field": "etl_timestamp"
+  },
+  "regional:philadelphia-free-food-meal-sites": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/free_meal_sites/FeatureServer/0",
+    "region": null,
+    "item": true
+  },
+  "regional:philadelphia-health-of-the-city": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/health_of_the_city/FeatureServer/0",
+    "region": null,
+    "period": {
+      "field": "year",
+      "type": "year"
+    },
+    "item": true
+  },
+  "regional:philadelphia-heat-vulnerability": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/heat_vulnerability_ct/FeatureServer/0",
+    "region": null,
+    "period": {
+      "field": "year",
+      "type": "year"
+    },
+    "item": true
+  },
+  "regional:philadelphia-neighborhood-food-retail": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/NeighborhoodFoodRetail/FeatureServer/0",
+    "region": null,
+    "item": true
+  },
+  "regional:philadelphia-overdose-deaths-outreach": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/overdose_deaths_oru_canvassing_zipcode/FeatureServer/0",
+    "region": null,
+    "period": {
+      "field": "calendar_year",
+      "type": "year"
+    },
+    "item": true
+  },
+  "regional:philadelphia-tree-canopy-change": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/TreeCanopyChange_2008_2018/FeatureServer/0",
+    "region": null,
+    "item": true
+  },
+  "regional:philadelphia-vacant-property-indicators": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vacant_Indicators_Bldg/FeatureServer/0",
+    "region": null,
+    "item": true
+  },
+  "regional:philadelphia-vital-mortality": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Mortality_PD/FeatureServer/0",
+    "region": null,
+    "period": {
+      "field": "year",
+      "type": "year"
+    },
+    "item": true
+  },
+  "regional:philadelphia-vital-natality": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Natality_PD/FeatureServer/0",
+    "region": null,
+    "period": {
+      "field": "year",
+      "type": "year"
+    },
+    "item": true
+  },
+  "regional:philadelphia-vital-population": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Population_PD/FeatureServer/0",
+    "region": null,
+    "period": {
+      "field": "year",
+      "type": "year"
+    },
+    "item": true
+  },
+  "regional:philadelphia-vital-social-determinants": {
+    "platform": "arcgis",
+    "layer": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/Vital_Social_Determinants_PD/FeatureServer/0",
+    "region": null,
+    "period": {
+      "field": "year",
+      "type": "year"
+    },
+    "item": true
+  }
+}

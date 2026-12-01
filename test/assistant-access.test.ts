@@ -594,7 +594,8 @@ test("regional discovery metadata distinguishes the resource page and API", asyn
   assert.equal(schema.sameAs, record.url);
   assert.equal(schema.distribution, undefined);
   assert.equal(schema.spatialCoverage[0].address?.addressRegion, "PA");
-  assert.ok(schema.additionalProperty.some((p) => p.name === "directory added" && p.value === record.added));
+  // Readers and search engines see source dates only, never the directory's added date.
+  assert.ok(!schema.additionalProperty.some((p: { name: string }) => p.name === "directory added"));
   assert.ok(schema.additionalProperty.some((p) => p.name === "formats"));
   assert.equal(regionalDataSchema({ ...record, api: { url: "https://example.org/api", type: "JSON" } }, origin).distribution?.[0].contentUrl, "https://example.org/api");
   assert.match(regionalDataLlms(origin), /\/discover\/datasets\?kind=regional-data/);
