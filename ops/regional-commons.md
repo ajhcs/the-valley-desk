@@ -44,6 +44,16 @@ Queries are bounded: observations need a measure or dataset at the top level of 
 
 Rows read in production on 2026-12-01, after tuning: one measure for two counties under 10; a tract measure across all counties about 2,000 for a 1,000-row page and 1,460 for its count; a whole ACS table about 3,000 for a page and 10,000 for its count, with facets skipped; a page of stream sites by name about 200–500.
 
+## Explorer views
+
+`/discover/data` opens with three entry points and each dataset's coverage. `?view=measures` is the measure search, `?view=sites` lists the site datasets, and `?view=finances` is the hospital finance hub, with `&filer=<EIN>` for one filing organization's profile.
+
+A measure page states its source, period, geography and dates above the results, then draws the chart its selection calls for: a county map beside ranked bars for one value per county, a trend where the measure spans periods, and a spread by county for tracts, block groups and ZIP codes. A site list shows its sites on the county map and counts them by county. Charts are drawn on the server in `src/data/commons-charts.ts`; `public/directory-charts.js` adds the hover readout, and every chart has its table. Chart colours were checked with a colour-vision validator against the page background in both themes.
+
+Rows read in production on 2026-12-01 for the new queries: the finance hub about 1,300; a filer profile about 215; the landing page's coverage table 2,476; a spread across block groups 4,349 and across tracts 400 to 1,500; a county trend about 200; a site map at most 2,000.
+
+The county map's projection constants are fitted by `scripts/regional-data/fit-county-map.py` against sites with known counties.
+
 ## Hospital finances
 
 The CMS 2024 Hospital Provider Cost Report loads six reported dollar measures. A facility ID is `facility:<CMS Certification Number>`. The county field locates the reporting provider. The observation period preserves the reported fiscal start and end dates, and `other` carries the CMS report record number. The release year identifies the file. The fiscal period identifies the report. Blank source fields stay null and signed amounts are preserved. See the [CMS methodology](https://data.cms.gov/resources/hospital-provider-cost-report-methodology).

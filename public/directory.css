@@ -1014,3 +1014,152 @@ input, select { accent-color: var(--accent); }
 .data-page .data-chart figcaption { color: var(--muted); font-size: .84rem; }
 .data-page pre { max-width: 100%; overflow-x: auto; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 4px; font-size: .84rem; }
 .data-page .use-snippet > summary { cursor: pointer; padding-block: .3rem; color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+
+/* Data commons: entry points, coverage and charts. Chart colours were checked with the palette
+   validator against --paper in both themes; text always uses the text tokens, never a series colour. */
+.data-page {
+  --viz-1: light-dark(#4558c9, #7f8ce6);
+  --viz-2: light-dark(#d2622a, #d9692f);
+  --viz-3: light-dark(#12957f, #1f9e86);
+  --viz-grid: light-dark(#e6e2d8, #2a2c33);
+  --viz-soft: light-dark(#eeeaf9, #23263a);
+}
+.data-page .data-ledger { margin: .9rem 0 0; max-width: none; color: var(--muted); font-size: 1rem; }
+.data-page .data-ledger b { color: var(--text); }
+.data-page .data-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 2rem 2.5rem; margin: 1.6rem 0 1.1rem; padding: 0; list-style: none; }
+.data-page .data-doors > li { display: flex; flex-direction: column; gap: .5rem; padding-top: .85rem; border-top: 2px solid var(--rule); }
+.data-page .data-doors h2 { font-size: 1.45rem; }
+.data-page .data-doors h2 a { color: var(--text); text-decoration: none; }
+.data-page .data-doors h2 a:hover { color: var(--accent); text-decoration: underline; }
+.data-page .data-doors h2 a::after { content: " →"; color: var(--accent); font-family: var(--sans); font-weight: 400; }
+.data-page .data-doors > li > p { font-size: .95rem; }
+.data-page .data-doors h3 { margin-top: .5rem; color: var(--muted); font: 600 .75rem/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.data-page .data-door-more { margin-top: auto; padding-top: .55rem; font-size: .93rem; }
+.data-page .data-door-more a::after { content: " →"; }
+.data-page :is(.viz-meters, .data-door-rows) { margin: 0; padding: 0; list-style: none; font-size: .92rem; }
+.data-page .viz-meters li { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3rem, 1fr) 3.2rem; align-items: center; gap: .7rem; padding: .32rem 0; border-bottom: 1px solid var(--line); }
+.data-page .viz-meters svg { width: 100%; height: 6px; overflow: visible; }
+.data-page .viz-meters line { fill: none; stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.data-page .viz-meter-track { stroke: var(--surface); }
+.data-page .viz-meter { stroke: var(--viz-1); }
+.data-page :is(.viz-meters, .data-door-rows) b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.data-page .data-door-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .32rem 0; border-bottom: 1px solid var(--line); }
+.data-page .data-door-split { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1.1rem; align-items: start; margin-top: .6rem; }
+.data-page .viz-mini { display: block; width: 100%; max-width: 20rem; height: auto; overflow: visible; font: 10px var(--sans); }
+.data-page .viz-mini text { fill: var(--muted); }
+.data-page .viz-mini .viz-bar { fill: var(--viz-1); }
+.data-page .viz-mini .viz-axis { stroke: var(--line); }
+.data-page .viz-mini .viz-hit { fill: transparent; }
+.data-page .viz-mini g:hover .viz-bar { fill: var(--text); }
+.data-page .viz-mini-map .viz-outlines path { fill: var(--surface); stroke: var(--map-line); stroke-width: 1.2; }
+.data-page .viz-mini-map .viz-dot { fill: var(--viz-3); stroke: var(--paper); stroke-width: 1.2; }
+.data-page .data-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .9rem; margin: 1.2rem 0; padding: 0; list-style: none; }
+.data-page .data-cards > li { padding: .9rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.data-page .data-cards h2 { font-size: 1.08rem; margin-bottom: .2rem; }
+.data-page .data-cards p { font-size: .9rem; }
+
+.data-page .data-coverage { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1.5rem; margin: 1rem 0 .4rem; padding: .2rem 0; border-block: 1px solid var(--line); }
+.data-page .data-coverage > div { padding: .55rem 0; }
+.data-page .data-coverage dt { color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.data-page .data-coverage dd { font-size: .95rem; }
+
+.data-page .viz-tiles-title { margin: 1.6rem 0 0; color: var(--muted); font: 600 .78rem/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.data-page .viz-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: 1px; margin: .5rem 0 .6rem; background: var(--line); border: 1px solid var(--line); border-top: 2px solid var(--rule); border-radius: 0 0 6px 6px; overflow: hidden; }
+.data-page .viz-tiles > div { display: flex; flex-direction: column; gap: .15rem; padding: .85rem 1.1rem 1rem; background: var(--card); }
+.data-page .viz-tiles dt { color: var(--muted); font-size: .86rem; }
+.data-page .viz-tile-figure { display: flex; align-items: flex-end; justify-content: space-between; gap: .6rem; font: 600 1.75rem/1.2 var(--sans); font-variant-numeric: normal; letter-spacing: -.015em; }
+.data-page .viz-tile-figure .viz-spark { flex: 0 1 96px; width: 96px; height: 28px; margin-bottom: .2rem; }
+.data-page .viz-tile-change { color: var(--text); font-size: .84rem; font-weight: 600; }
+.data-page .viz-tile-note { color: var(--muted); font-size: .82rem; line-height: 1.4; }
+.data-page .viz-strip { display: block; margin-top: .45rem; overflow: visible; font: 9.5px var(--sans); }
+.data-page .viz-strip text { fill: var(--muted); }
+.data-page .viz-strip .viz-none { fill: var(--field); }
+.data-page .viz-strip .viz-amended { fill: var(--viz-2); stroke: var(--paper); stroke-width: 1.2; }
+.data-page .viz-strip .viz-file.viz-unverified { fill: none; stroke: var(--field); stroke-width: 1.5; }
+.data-page .viz { margin: 1.1rem 0 1.3rem; max-width: 46rem; }
+.data-page .viz > svg { display: block; width: 100%; height: auto; overflow: visible; font: 11.5px var(--sans); }
+.data-page .viz figcaption, .data-page .data-chart figcaption { margin-top: .45rem; max-width: 42rem; color: var(--muted); font-size: .84rem; }
+.data-page .viz text { fill: var(--text); }
+.data-page .viz .viz-tick { fill: var(--muted); font-size: 10.5px; }
+.data-page .viz .viz-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.data-page .viz a text { fill: var(--accent); text-decoration: underline; }
+.data-page .viz .viz-grid { stroke: var(--viz-grid); stroke-width: 1; }
+.data-page .viz .viz-axis { stroke: var(--field); stroke-width: 1; }
+.data-page .viz .viz-hit { fill: transparent; outline-offset: -2px; }
+.data-page .viz .viz-row:hover .viz-hit { fill: var(--viz-soft); }
+.data-page .viz .viz-bar { fill: var(--viz-1); }
+.data-page .viz .viz-interval { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.data-page .viz .viz-line { fill: none; stroke: var(--viz-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.data-page .viz .viz-area { fill: var(--viz-1); opacity: .1; }
+.data-page .viz .viz-point { fill: var(--viz-1); }
+.data-page .viz .viz-end { fill: var(--viz-1); stroke: var(--paper); stroke-width: 2; }
+.data-page .viz .viz-s2 :is(.viz-point, .viz-end) { fill: var(--viz-2); }
+.data-page .viz .viz-s2 .viz-line { stroke: var(--viz-2); }
+.data-page .viz .viz-s3 :is(.viz-point, .viz-end) { fill: var(--viz-3); }
+.data-page .viz .viz-s3 .viz-line { stroke: var(--viz-3); }
+.data-page .viz .viz-cross { stroke: var(--field); stroke-width: 1; pointer-events: none; }
+.data-page .viz-legend { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: 0 0 .5rem; padding: 0; list-style: none; color: var(--muted); font-size: .86rem; }
+.data-page .viz-legend li { display: flex; align-items: center; gap: .4rem; }
+.data-page .viz-key { width: 1.1rem; height: 0; border-top: 2px solid var(--viz-1); }
+.data-page .viz-key.viz-s2 { border-color: var(--viz-2); }
+.data-page .viz-key.viz-s3 { border-color: var(--viz-3); }
+.data-page .viz-swatch { width: .8rem; height: .8rem; border-radius: 3px; }
+.data-page :is(.viz-swatch, .viz-file).viz-efile { background: var(--viz-1); fill: var(--viz-1); }
+.data-page :is(.viz-swatch, .viz-file).viz-scan { background: var(--map-2); fill: var(--map-2); }
+.data-page .viz-swatch.viz-unverified { background: none; box-shadow: inset 0 0 0 1.5px var(--field); }
+.data-page .viz-file.viz-unverified { fill: none; stroke: var(--field); stroke-width: 1.5; }
+.data-page .viz-swatch.viz-amended-key { width: .55rem; height: .55rem; border-radius: 50%; background: var(--viz-2); }
+.data-page .viz .viz-amended { fill: var(--viz-2); stroke: var(--paper); stroke-width: 1.5; }
+.data-page .viz .viz-none { fill: var(--line); }
+.data-page .viz a:hover .viz-file { stroke: var(--text); stroke-width: 1.5; }
+.data-page .viz .viz-track { fill: var(--surface); }
+.data-page .viz .viz-median { stroke: var(--text); stroke-width: 2; }
+.data-page .viz [data-tone="0"] path { fill: var(--map-0); }
+.data-page .viz :is([data-tone="1"] path, .viz-cell[data-tone="1"]), .data-page .viz-scale [data-tone="1"] { fill: var(--map-1); background: var(--map-1); }
+.data-page .viz :is([data-tone="2"] path, .viz-cell[data-tone="2"]), .data-page .viz-scale [data-tone="2"] { fill: var(--map-2); background: var(--map-2); }
+.data-page .viz :is([data-tone="3"] path, .viz-cell[data-tone="3"]), .data-page .viz-scale [data-tone="3"] { fill: var(--map-3); background: var(--map-3); }
+.data-page .viz :is([data-tone="4"] path, .viz-cell[data-tone="4"]), .data-page .viz-scale [data-tone="4"] { fill: var(--map-4); background: var(--map-4); }
+.data-page .viz-map > svg, .data-page .viz-sites > svg { max-width: 26rem; }
+.data-page .viz .viz-map-shapes path, .data-page .viz .viz-outlines path { stroke: var(--paper); stroke-width: 1.5; }
+.data-page .viz .viz-outlines path { fill: var(--surface); stroke: var(--map-line); stroke-width: .7; }
+.data-page .viz .viz-map-shapes g:hover path { stroke: var(--text); }
+.data-page .viz .viz-map-label { font-size: 9.5px; text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 2.5px; pointer-events: none; }
+.data-page .viz .viz-map-value { font-weight: 600; font-size: 10.5px; }
+.data-page .viz-scale { display: flex; align-items: center; gap: 2px; margin-top: .4rem; color: var(--muted); font-size: .8rem; }
+.data-page .viz-scale i { width: 2rem; height: .6rem; }
+.data-page .viz-scale span:first-child { margin-right: .4rem; }
+.data-page .viz-scale span:last-child { margin-left: .4rem; }
+.data-page .viz .viz-dot { fill: var(--viz-3); stroke: var(--paper); stroke-width: 1; }
+.data-page .viz .viz-dot:hover { stroke: var(--text); stroke-width: 1.5; }
+.data-page .viz-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 2rem; align-items: start; }
+.data-page .viz-sparks ul { margin: 0; padding: 0; list-style: none; max-width: 30rem; }
+.data-page .viz-sparks li { display: grid; grid-template-columns: minmax(7rem, 1fr) 120px 5rem 5rem; align-items: center; gap: .8rem; padding: .25rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.data-page .viz-spark { width: 120px; height: 30px; }
+.data-page .viz-spark .viz-line, .data-page .finance-table .viz-spark .viz-line { fill: none; stroke: var(--field); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.data-page .viz-spark .viz-end { fill: var(--viz-1); stroke: var(--paper); stroke-width: 1.5; }
+.data-page .num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-page .finance-entities { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin: 1.2rem 0 .6rem; }
+.data-page .finance-entities { gap: 1rem 2.5rem; }
+.data-page .finance-entities section { padding-top: .8rem; border-top: 2px solid var(--rule); }
+.data-page .finance-entities h3 { margin-bottom: .3rem; }
+.data-page .finance-entities p { font-size: .93rem; }
+.data-page .finance-table td { vertical-align: middle; }
+.data-page .finance-table th .muted { display: block; font-size: .8rem; }
+.data-page .finance-amended { color: var(--text); font-weight: 600; }
+.data-page .data-catalog th a.muted { margin-left: .3rem; font-size: .82rem; }
+.data-page .data-chart .chart-bar { fill: var(--viz-1); opacity: 1; rx: 3px; }
+.viz-tooltip { position: fixed; z-index: 20; max-width: 20rem; padding: .45rem .6rem; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgb(0 0 0 / .16); font: .84rem/1.4 var(--sans); pointer-events: none; }
+.viz-tooltip strong { display: block; font-weight: 600; }
+.viz-tooltip span { display: block; color: var(--muted); }
+@media (max-width: 40rem) {
+  .data-page .viz-bars > svg, .data-page .viz-trend > svg, .data-page .viz-spread > svg, .data-page .viz-grid > svg { min-width: 34rem; }
+  .data-page .viz:is(.viz-bars, .viz-trend, .viz-spread, .viz-grid) { overflow-x: auto; }
+  .data-page .viz-sparks li { grid-template-columns: 1fr 120px 4rem; }
+  .data-page .viz-sparks li .muted { display: none; }
+}
+@media (forced-colors: active) {
+  .data-page .viz :is(.viz-bar, .viz-cell, .viz-file, .viz-dot) { forced-color-adjust: none; }
+}
+.data-page .nowrap { white-space: nowrap; }
+.data-page .record-section { margin-top: 1.8rem; }
+.data-page .viz-pair > .record-section { min-width: 0; }

@@ -2,7 +2,7 @@ const assetPrefix = "/_directory-assets/";
 const versionPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const directoryAssets = new Set([
   "directory-chrome.css", "directory.css", "theme.js", "directory-theme.js",
-  "webmcp.js", "directory-feedback.js", "directory-search.js",
+  "webmcp.js", "directory-feedback.js", "directory-search.js", "directory-charts.js",
 ]);
 
 export function directoryAssetPath(name: string, version?: string) {
