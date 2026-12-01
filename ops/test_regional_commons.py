@@ -45,6 +45,24 @@ class Geography(unittest.TestCase):
 
 
 class Mapping(unittest.TestCase):
+    def test_cms_facility_keeps_fiscal_dates_negative_dollars_and_unreported_cells(self):
+        path = ROOT / 'scripts/regional-data/commons/cms-hospital-cost-report-2024.json'
+        mapping = json.loads(path.read_text())
+        row = {'Provider CCN': '393303', 'Hospital Name': 'Example Hospital', 'County': 'PHILADELPHIA',
+               'State Code': 'PA', 'Fiscal Year Begin Date': '07/01/2024', 'Fiscal Year End Date': '06/30/2025',
+               'rpt_rec_num': '827301', 'Net Income from Service to Patients': '-145000000', 'Cost of Charity Care': ''}
+        _, records = c.observations(mapping, [row, {**row, 'State Code': 'NY'}], mapping['id'])
+        self.assertEqual(len(records), 6)
+        results = {r['measure_id'].split('/')[-1]: r for r in records}
+        net = results['net-income-from-service-to-patients']
+        self.assertEqual(net['geo'], ('facility:393303', 'facility', '393303', 'Example Hospital', '42101'))
+        self.assertEqual((net['period'], net['other'], net['value']), ('2024-07-01/2025-06-30', '827301', -145000000))
+        self.assertIsNone(results['cost-of-charity-care']['value'])
+        self.assertEqual(results['cost-of-charity-care']['suppressed'], 0)
+        self.assertIsNone(c.number('-666666666'))
+        with self.assertRaises(c.CommonsError):
+            c.observations(mapping, [{**row, 'Fiscal Year End Date': '06/30/2024'}], mapping['id'])
+
     def test_long_rows_with_strata_intervals_and_duplicates(self):
         mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'field': 'y'}, 'value': 'v', 'low': 'lo', 'high': 'hi',
                    'measure': {'field': 'm', 'key_extra': ['t'], 'label_field': 'label', 'label_extra': ['t'], 'unit': '%', 'topic': 'Health'},

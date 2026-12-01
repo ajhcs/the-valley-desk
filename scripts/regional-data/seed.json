@@ -1451,5 +1451,83 @@
     },
     "added": "2026-11-30",
     "checked": "2026-12-01"
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-01",
+    "checked": "2026-12-01",
+    "id": "regional:cms-hospital-cost-report-2024",
+    "title": "Hospital Provider Cost Report, 2024 release",
+    "summary": "Selected financial statement, cost and utilization measures from annual hospital cost reports organized by CMS Certification Number.",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "portal": "CMS Data",
+    "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "CMS Certification Number and hospital fiscal reporting period",
+    "time_span": "CMS 2024 report release. Fiscal start and end dates vary by reporting provider.",
+    "license": null,
+    "formats": [
+      "CSV",
+      "JSON"
+    ],
+    "api": {
+      "url": "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data",
+      "type": "CMS Data API"
+    },
+    "how_to_use": {
+      "step": "Run the sample API query for report 827301 or download the 2024 CSV from CMS.",
+      "url": "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data?filter%5Brpt_rec_num%5D=827301&size=5",
+      "caveats": [
+        "The county identifies the reporting provider’s location. Each report has its own fiscal start and end dates.",
+        "The public use file includes selected cost report fields. Blank cells have no value in the public use file."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services. Hospital Provider Cost Report, 2024 public use file."
+    }
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-01",
+    "checked": "2026-12-01",
+    "id": "regional:irs-990-hospital-filings",
+    "title": "IRS Form 990 and Schedule H filings for regional hospital organizations",
+    "summary": "Public Form 990 electronic filings and hospital schedules. Schedule H covers hospital activities, policies and community benefits.",
+    "publisher": "Internal Revenue Service",
+    "portal": "Tax Exempt Organization Search",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "counties": [
+      "Philadelphia",
+      "Camden"
+    ],
+    "granularity": "Filing organization EIN and tax period",
+    "time_span": "Verified examples with tax periods ending in 2024",
+    "license": null,
+    "formats": [
+      "CSV index",
+      "ZIP (XML filings)"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Filter the 2025 index CSV to EIN 231352166 for CHOP or 210634462 for Cooper. Use the batch name and Object ID to locate the XML.",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+      "caveats": [
+        "The index year and the filer’s tax period are separate fields.",
+        "Schedule H Part I reports activities of the filing organization, which can operate several facilities."
+      ],
+      "citation": "Internal Revenue Service. Tax Exempt Organization Search, Form 990 series downloads and 2025 index."
+    }
   }
 ]

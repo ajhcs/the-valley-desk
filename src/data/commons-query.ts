@@ -26,7 +26,7 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
     topic: { sql: "m.topic", type: "text", description: "Topic of the measure.", facet: true },
     unit: { sql: "m.unit", type: "text", description: "Unit of the value." },
     geo_id: { sql: "o.geo_id", type: "text", description: "Geography id: type and code, such as county:42101 or tract:42101000100.", sortable: true },
-    geo_type: { sql: "g.type", type: "text", description: "county, tract, block-group, zcta, place, planning-district or city.", facet: true, sortable: true },
+    geo_type: { sql: "g.type", type: "text", description: "county, tract, block-group, zcta, place, planning-district, city or facility.", facet: true, sortable: true },
     geo_code: { sql: "g.code", type: "text", description: "FIPS, GEOID, ZIP or the publisher's code." },
     geo_name: { sql: "g.name", type: "text", description: "Geography name.", sortable: true },
     county: { sql: "o.county_fips", type: "text", description: "County the geography lies in: a name such as Camden, or its FIPS code.", facet: true, sortable: true },

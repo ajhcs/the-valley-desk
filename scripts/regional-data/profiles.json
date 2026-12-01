@@ -284,5 +284,55 @@
       "type": "year"
     },
     "item": true
+  },
+  "regional:cms-hospital-cost-report-2024": {
+    "platform": "csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv",
+    "region_columns": [
+      "State Code",
+      "County"
+    ],
+    "region_values": [
+      [
+        "PA",
+        "BUCKS"
+      ],
+      [
+        "PA",
+        "CHESTER"
+      ],
+      [
+        "PA",
+        "DELAWARE"
+      ],
+      [
+        "PA",
+        "MONTGOMERY"
+      ],
+      [
+        "PA",
+        "PHILADELPHIA"
+      ],
+      [
+        "NJ",
+        "BURLINGTON"
+      ],
+      [
+        "NJ",
+        "CAMDEN"
+      ],
+      [
+        "NJ",
+        "GLOUCESTER"
+      ],
+      [
+        "NJ",
+        "MERCER"
+      ]
+    ]
+  },
+  "regional:irs-990-hospital-filings": {
+    "platform": "document",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
   }
 }

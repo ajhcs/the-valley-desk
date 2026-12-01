@@ -252,6 +252,18 @@ def census(config, fetch, today):
     }
 
 
+def csv_regional_rows(config, labels, rows):
+    if 'region_columns' in config:
+        columns = [labels.index(name) for name in config['region_columns']]
+        last_column = max(columns)
+        allowed = {tuple(values) for values in config['region_values']}
+        return [row for row in rows if len(row) > last_column
+                and tuple(row[column].strip().upper() for column in columns) in allowed]
+    column = labels.index(config['fips_field'])
+    allowed = set(config['fips'])
+    return [row for row in rows if len(row) > column and row[column] in allowed]
+
+
 def csv_source(config, fetch, today):
     body = fetch(config['url'], raw=True, limit=CSV_LIMIT).decode('utf-8-sig', errors='replace')
     rows = list(csv.reader(io.StringIO(body)))
@@ -261,8 +273,7 @@ def csv_source(config, fetch, today):
     labels, codes = headers[0], headers[1] if len(headers) > 1 else headers[0]
     fields = [field(code or label, label) for label, code in zip(labels, codes)]
     data = rows[len(headers):]
-    column = labels.index(config['fips_field'])
-    regional = sum(1 for row in data if len(row) > column and row[column] in set(config['fips']))
+    regional = len(csv_regional_rows(config, labels, data))
     skip = len(headers) - 1
     return {
         'publisher_created': None, 'publisher_updated': None,

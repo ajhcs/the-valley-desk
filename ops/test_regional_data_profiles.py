@@ -160,6 +160,14 @@ class Adapters(unittest.TestCase):
         profile = p.harvest('regional:x', {**config, 'period': {'field': 'D', 'type': 'date'}}, TODAY, fetch)
         self.assertEqual((profile['period_start'], profile['period_end']), (None, None))
 
+    def test_csv_counties_use_the_state_and_county_pair(self):
+        source = 'https://data.cdc.gov/reports.csv'
+        body = b'State Code,County,Net Patient Revenue\nPA, Delaware,10\nNY,Delaware,20\nNJ,Camden,30\nPA\n'
+        config = {'platform': 'csv', 'url': source, 'region_columns': ['State Code', 'County'],
+                  'region_values': [['PA', 'DELAWARE'], ['NJ', 'CAMDEN']]}
+        profile = p.harvest('regional:reports', config, TODAY, fake([('reports.csv', body)]))
+        self.assertEqual((profile['row_count'], profile['regional_row_count']), (4, 2))
+
     def test_reviewed_configuration_covers_the_seed_and_only_approved_urls(self):
         config = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
         seed = [r['id'] for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())]

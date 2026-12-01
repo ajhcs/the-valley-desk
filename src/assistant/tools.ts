@@ -359,7 +359,7 @@ export const hasTool = (name: unknown) => tools.some((tool) => tool.name === nam
 
 // The Valley Data Commons: values inside the regional datasets, through the same query layer as
 // /api/data/v1. Listed only where the data database is bound.
-const geoTypes = ["county", "tract", "block-group", "zcta", "place", "planning-district", "city"] as const;
+const geoTypes = ["county", "tract", "block-group", "zcta", "place", "planning-district", "city", "facility"] as const;
 function countyList(value: unknown) {
   if (value === undefined) return undefined;
   const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, "")).filter(Boolean);

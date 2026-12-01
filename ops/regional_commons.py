@@ -38,7 +38,7 @@ COUNTIES = {
     '34007': ('Camden', 'NJ'), '34015': ('Gloucester', 'NJ'), '34021': ('Mercer', 'NJ'),
 }
 BY_NAME = {(name.casefold(), state): fips for fips, (name, state) in COUNTIES.items()}
-GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city'}
+GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city', 'facility'}
 KINDS = {'observations', 'places'}
 DROP_LIMIT = 0.25
 STREAM_LIMIT = 400_000_000
@@ -161,8 +161,7 @@ def csv_rows(config, fetch):
     skip = config.get('header_rows', 1)
     names = reader[skip - 1] if skip > 1 else reader[0]
     labels = reader[0]
-    column = labels.index(config['fips_field'])
-    rows = [dict(zip(names, row)) for row in reader[skip:] if len(row) > column and row[column] in set(config['fips'])]
+    rows = [dict(zip(names, row)) for row in profiles.csv_regional_rows(config, labels, reader[skip:])]
     return rows, dict(zip(names, labels))
 
 
@@ -203,7 +202,7 @@ def text(value):
     return '' if value.casefold() in ('none', 'null', 'nan', '(blank)') else value
 
 
-def number(value):
+def number(value, *, allow_large_negative=False):
     value = text(value).replace(',', '')
     if not value:
         return None
@@ -211,7 +210,7 @@ def number(value):
         result = float(value)
     except ValueError:
         return None
-    if result <= -100_000_000:
+    if not allow_large_negative and result <= -100_000_000:
         return None  # ACS and other publishers code "not available" as large negative sentinels.
     return result if result == result and abs(result) != float('inf') else None
 
@@ -312,9 +311,13 @@ def period(spec, row, column=None):
         if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 10_000_000_000:
             return datetime.fromtimestamp(value / 1000, timezone.utc).date().isoformat()
         value = text(value)
+        if 'input_format' in spec:
+            return datetime.strptime(value, spec['input_format']).date().isoformat()
         return value[:10] if re.match(r'\d{4}-\d{2}-\d{2}', value) else value
     if 'start' in spec:
         start, end = one(spec['start']), one(spec['end'])
+        if 'input_format' in spec and start > end:
+            raise CommonsError('publisher period ends before it starts')
         return start if start == end else f'{start}/{end}'
     return one(spec['field'])
 
@@ -393,7 +396,7 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
                               row.get(column['field']), row.get(column.get('low', '')), row.get(column.get('high', '')), column))
         for key, label, unit, topic, raw, low, high, column in items:
             measure_id = f"{dataset_id.removeprefix('regional:')}/{slug(key)}"
-            value = number(raw)
+            value = number(raw, allow_large_negative=mapping.get('allow_large_negative_values', False))
             low, high = number(low), number(high)
             if column.get('range'):
                 # A published range such as "6-7.9" or "30+": its bounds, and no point value.
