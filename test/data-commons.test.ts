@@ -149,3 +149,30 @@ test("the Worker's list of loaded datasets matches the reviewed mappings", () =>
     .map((f) => JSON.parse(readFileSync(`scripts/regional-data/commons/${f}`, "utf8"))).filter((m) => m.include).map((m) => [m.id, m.kind]));
   assert.deepEqual(commonsDatasets, included);
 });
+
+test("wide queries stop counting at 10,000, skip facets, and count without joins when they can", async () => {
+  const { db, env } = commons();
+  const insert = db.prepare("INSERT INTO observations VALUES('cdc-swc5-untb/obesity-ageadjprv',?,'2023','','','','',?,NULL,NULL,0,?)");
+  db.exec("BEGIN");
+  for (let i = 0; i < 10050; i++) {
+    const county = i % 2 ? "42101" : "34007";
+    db.prepare("INSERT OR IGNORE INTO geographies VALUES(?, 'tract', ?, ?, ?)").run(`tract:${county}${String(i).padStart(6, "0")}`, `${county}${String(i).padStart(6, "0")}`, `Tract ${i}`, county);
+    insert.run(`tract:${county}${String(i).padStart(6, "0")}`, i, county);
+  }
+  db.exec("COMMIT");
+  const measure = { op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/obesity-ageadjprv" } };
+  const lean = plan("observations", { filters: measure, facets: ["county", "geo_type"] });
+  assert.doesNotMatch(lean.count.sql, /JOIN/);
+  assert.doesNotMatch(lean.facets[0]!.sql, /JOIN/);
+  assert.match(lean.facets[1]!.sql, /JOIN geographies/, "a geography facet still needs the join");
+  assert.match(plan("observations", { filters: { op: "and", content: [measure, { op: "=", content: { field: "geo_type", value: "tract" } }] } }).count.sql, /JOIN/);
+  const get = async (filters: unknown) => (await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/observations?" + new URLSearchParams({ filters: JSON.stringify(filters), facets: "county", size: "1" })), env, {})).json();
+  const wide = await get(measure);
+  assert.equal(wide.total, 10000);
+  assert.equal(wide.total_is_lower_bound, true);
+  assert.equal(wide.facets, undefined);
+  assert.match(wide.facets_skipped, /10,000 or fewer/);
+  const narrow = await get({ op: "and", content: [measure, { op: "<", content: { field: "value", value: 100 } }] });
+  assert.equal(narrow.total, 100);
+  assert.deepEqual(narrow.facets.county, [{ key: "Camden", n: 50 }, { key: "Philadelphia", n: 50 }]);
+});

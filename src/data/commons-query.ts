@@ -56,7 +56,8 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
   },
 };
 export const operators = ["and", "or", "=", "!=", "<", "<=", ">", ">=", "in", "exclude", "is", "not"] as const;
-export const limits = { size: 1000, defaultSize: 100, from: 50000, leaves: 24, depth: 4, values: 300, count: 100000 };
+/** count: exact totals stop here; facets are computed only when no more rows than this match. */
+export const limits = { size: 1000, defaultSize: 100, from: 50000, leaves: 24, depth: 4, values: 300, count: 10000 };
 
 export class QueryError extends Error {
   constructor(message: string) { super(message); }
@@ -179,7 +180,9 @@ export function plan(entity: Entity, query: QueryRequest) {
   const chosen = query.fields?.length ? query.fields : Object.keys(known);
   for (const f of chosen) if (!known[f]) throw new QueryError(`Unknown field "${f}". See /api/data/v1/_mapping.`);
   const select = [...new Set([...chosen, "dataset_id"])].map((f) => `${known[f]!.sql} AS ${f}`).join(",");
-  const order = query.sort?.length ? query.sort.map((s) => {
+  // Sites sort within their dataset first, so the (dataset_id, name, id) index serves name order.
+  const lead = entity === "places" ? "p.dataset_id," : "";
+  const order = query.sort?.length ? lead + query.sort.map((s) => {
     const [name, direction = "asc"] = s.split(":");
     if (!known[name!]?.sortable) throw new QueryError(`Cannot sort by "${name}".`);
     if (direction !== "asc" && direction !== "desc") throw new QueryError("Sort direction is asc or desc.");
@@ -188,13 +191,17 @@ export function plan(entity: Entity, query: QueryRequest) {
   const size = Math.min(query.size ?? limits.defaultSize, limits.size);
   const from = query.from ?? 0;
   if (from > limits.from) throw new QueryError(`from can be at most ${limits.from}; narrow the filters instead.`);
+  // Counts and facets that touch only the values table skip the joins to measures and geographies.
+  const lean = entity === "observations" && !/\b[mg]\./.test(where.sql);
+  const countFrom = lean ? "observations o" : tables[entity];
   const facets = (query.facets ?? []).map((f) => {
     if (!known[f]?.facet) throw new QueryError(`Cannot facet by "${f}".`);
-    return { field: f, sql: `SELECT ${known[f]!.sql} AS key,count(*) AS n FROM ${tables[entity]} WHERE ${where.sql} GROUP BY 1 ORDER BY n DESC,1 LIMIT 50` };
+    const from = lean && known[f]!.sql.startsWith("o.") ? "observations o" : tables[entity];
+    return { field: f, sql: `SELECT ${known[f]!.sql} AS key,count(*) AS n FROM ${from} WHERE ${where.sql} GROUP BY 1 ORDER BY n DESC,1 LIMIT 50` };
   });
   return {
     page: { sql: `SELECT ${select} FROM ${tables[entity]} WHERE ${where.sql} ORDER BY ${order} LIMIT ? OFFSET ?`, args: [...where.args, size, from] },
-    count: { sql: `SELECT count(*) AS n FROM (SELECT 1 FROM ${tables[entity]} WHERE ${where.sql} LIMIT ${limits.count + 1})`, args: where.args },
+    count: { sql: `SELECT count(*) AS n FROM (SELECT 1 FROM ${countFrom} WHERE ${where.sql} LIMIT ${limits.count + 1})`, args: where.args },
     facets: facets.map((f) => ({ field: f.field, sql: f.sql, args: where.args })),
     size, from,
   };
