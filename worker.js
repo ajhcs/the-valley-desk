@@ -601,6 +601,11 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     if (supportOpen()) return handleSupport(request, origin, nonce, undefined, method === "GET" ? await publicNav(env) : {});
   }
 
+  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/openapi.json" || path === "/api/openapi.json/")) {
+    const { serveOpenApi } = await import("./src/ingest/public-directory-openapi.ts");
+    return serveOpenApi(request, origin);
+  }
+
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/" || path === "/llms.txt" || path.startsWith("/discover") || path.startsWith("/api/directory/") || stripSlash(decodedPublicPath(path)) === "/sitemap.xml")) {
     const { isPublicDirectoryPath, servePublicDirectory } = await import("./src/ingest/public-directory.ts");
     if (isPublicDirectoryPath(path)) return servePublicDirectory(request, env.VALLEY_DESK_DB, origin, nonce, undefined, env.PUBLICATIONS_PUBLIC_ENABLED === "true", {
@@ -706,7 +711,11 @@ async function handleFetch(request, env, origin, nonce, ctx) {
       });
     }
     if (path === "/llms.txt") {
-      return new Response(llmsTxt(origin, env.DIRECTORY_PUBLIC_ENABLED === "true"), {
+      // The directory handler serves /llms.txt with only the visible kinds whenever the directory is
+      // on, so this fallback is normally reached with it off. If it is ever reached with the
+      // directory on, describe every kind the directory can list, as the static copy does.
+      const directory = env.DIRECTORY_PUBLIC_ENABLED === "true";
+      return new Response(llmsTxt(origin, directory, directory, directory, directory, directory), {
         headers: { ...PUBLIC_HEADERS, "content-type": "text/plain; charset=utf-8" },
       });
     }

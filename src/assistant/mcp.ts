@@ -3,16 +3,28 @@
 // legacy initialize handshake that 2025-era clients still send. One POST, one JSON response.
 import { regionalDataEnabled } from "../ingest/regional-data-read";
 import { callTool, hasTool, definitionsFor, type ToolContext } from "./tools";
+import { serverVersion } from "./version";
 
 export const modernVersion = "2026-07-28";
 export const legacyVersions = ["2025-11-25", "2025-06-18", "2025-03-26"];
-export const serverInfo = { name: "the-valley-desk", title: "The Valley Desk", version: "1.0.0" };
+export const serverInfo = { name: "the-valley-desk", title: "The Valley Desk", version: serverVersion };
 export const maxRequestBytes = 16_384;
 // Visibility may change without a server restart or a list-changed notification.
 const listTtlMs = 0;
 const metaPrefix = "io.modelcontextprotocol/";
-const instructions =
-  "The Valley Desk lists healthcare research software projects and publications connected to the nine-county Delaware Valley. Use search to find records, fetch for one record, whats_new for recent additions, and the two list tools for filter values. Cite each record's url. A Verified label means a source ties the work to the region; Listed means an observed association. A listing does not establish employment, ownership or clinical validation. Dates are labelled: published (paper appeared), pushed (code last changed), added (entered the directory).";
+const dateGuide =
+  "Dates are labelled by source: published (a paper appeared), pushed (code last changed), last_updated (a study registry update), released (a repository released a dataset) and publisher_updated (a regional data publisher's last update). added is only the date a record entered the directory. date_from, date_to and sort=date use the source dates and are the recommended way to find recent work; added_from, added_to and whats_new use the date added.";
+const evidenceGuide =
+  "A Verified label means a source ties the work to the region; Listed means an observed association. A listing does not establish employment, ownership or clinical validation.";
+/** Server instructions. Regional public data is described only while it is visible. */
+export const instructionsFor = (regional: boolean) =>
+  (regional
+    ? "The Valley Desk lists healthcare research (software projects, publications, clinical studies and research datasets) and regional public data resources for the nine-county Delaware Valley. "
+    : "The Valley Desk lists healthcare research software projects, publications, clinical studies and research datasets connected to the nine-county Delaware Valley. ") +
+  "Use search to find records, fetch for one record, whats_new for recent additions to the directory, and the two list tools for filter values. Cite each record's url. " +
+  evidenceGuide +
+  (regional ? " Regional data resources carry no label; they describe their publisher, geographic coverage, access and how to use them. " : " ") +
+  dateGuide;
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -129,9 +141,7 @@ export async function serveMcp(request: Request, env: McpEnv): Promise<Response>
     reply(200, { jsonrpc: "2.0", id, result: modern ? { resultType: "complete", ...value, _meta: { ...(value._meta as object), ...info } } : value });
   const capabilities = { tools: { listChanged: false } };
 
-  const serverInstructions = async () => await regionalDataEnabled(env.db)
-    ? "The Valley Desk lists research and regional public data connected to the nine-county Delaware Valley. Use search, fetch and whats_new to find records, and the list tools for filter values. Cite each record URL. Research listings use Verified or Listed labels for regional evidence; regional data resources describe geographic coverage and access. Dates distinguish publication, code changes and directory additions."
-    : instructions;
+  const serverInstructions = async () => instructionsFor(await regionalDataEnabled(env.db));
 
   switch (method) {
     case "server/discover":

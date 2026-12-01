@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { canonicalPath, canonicalUrl, llmsTxt, publicOrigin, robotsTxt } from "../src/lib/canonical.ts";
+import { regionalDataLlms } from "../src/ingest/regional-data-surfaces.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const items = JSON.parse(readFileSync(join(root, "fixtures/catalog.json"), "utf8"));
@@ -157,7 +158,8 @@ writeFileSync(join(root, "public/feed.json"), JSON.stringify(doc, null, 2) + "\n
 writeFileSync(join(root, "public/feed.xml"), rss);
 writeFileSync(join(root, "public/sitemap.xml"), sitemap);
 writeFileSync(join(root, "public/robots.txt"), robotsTxt(SITE));
-writeFileSync(join(root, "public/llms.txt"), llmsTxt(SITE));
+// The static copy describes every kind the directory can list; the live /llms.txt names only the visible ones.
+writeFileSync(join(root, "public/llms.txt"), llmsTxt(SITE, true, true, true, true, true) + regionalDataLlms(SITE));
 writeFileSync(join(root, "worker-published.js"), publishedRoutes);
 writeFileSync(join(root, "src/content/published-catalog.json"), JSON.stringify(published, null, 2) + "\n");
 console.log(
