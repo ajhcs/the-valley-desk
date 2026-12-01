@@ -308,7 +308,7 @@ test('Worker sitemap, JSON and fragments apply the same fresh removal set and fa
   removed = [{ github_id: '617168725' }];
   assert.equal((await get('/api/directory/projects/617168725')).status, 410);
   assert.equal((await get('/api/directory/projects/1')).status, 404);
-  assert.equal((await get('/api/directory/projects', 'POST')).headers.get('allow'), 'GET, HEAD');
+  assert.equal((await get('/api/directory/projects', 'POST')).headers.get('allow'), 'GET, HEAD, OPTIONS');
   assert.doesNotMatch(await (await get('/sitemap.xml')).text(), /\/discover\/work\/617168725<\/loc>/);
   assert.doesNotMatch(await (await get('/api/directory/projects')).text(), /617168725/);
   assert.doesNotMatch(await (await get('/discover/works?q=SleepBoost', 'GET', { 'X-Valley-Desk-Fragment': 'results' })).text(), /href="\/discover\/work\/617168725"/);

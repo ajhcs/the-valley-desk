@@ -7,7 +7,9 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
 import { limits, toolDefinitions } from "../src/assistant/tools";
-import { maxRequestBytes } from "../src/assistant/mcp";
+import { maxRequestBytes, serverInfo } from "../src/assistant/mcp";
+import { serverCard, serverDescription } from "../src/assistant/access";
+import { serverVersion } from "../src/assistant/version";
 
 const origin = "https://thevalleydesk.org";
 const modern = "2026-07-28";
@@ -552,6 +554,7 @@ test("WebMCP script registers the server's tools and is inert without the API", 
     for (const tool of registered) {
       assert.match(tool.name, /^[A-Za-z0-9_.-]{1,128}$/);
       assert.ok(tool.description && tool.inputSchema.type === "object");
+      assert.equal(tool.outputSchema?.type, "object", tool.name + " registers its output schema");
       assert.equal(tool.annotations.readOnlyHint, true);
     }
     const search = registered.find((tool) => tool.name === "search");
@@ -628,4 +631,152 @@ test("regional facets reflect visibility and removals without cached contributio
     env.PUBLICATIONS_PUBLIC_ENABLED = "true";
     assert.equal((await topics()).topics.some((t: {name: string}) => t.name === "Unique topic"), false);
   } finally { close(); }
+});
+
+test("search date filters cover regional data by the publisher's last update", async () => {
+  const { env, sqlite, close } = directory();
+  try {
+    for (const m of ["0047_clinical_studies", "0048_paper_repository_links", "0050_datasets", "0052_regional_data", "0054_research_original_date", "0055_regional_data_publisher_dates"]) {
+      sqlite.exec(readFileSync(`migrations/${m}.sql`, "utf8"));
+    }
+    const summary = "County counts of public health measures, updated by the publisher. ".repeat(8).trim();
+    const add = (id: string, updated?: string) => {
+      if (updated) {
+        sqlite.prepare("INSERT INTO regional_data_checks(id,attempted,checked,publisher_updated) VALUES(?,?,?,?)").run(id, "2026-11-30", "2026-11-30", updated);
+      }
+      const record = {
+        id, title: "Regional " + id.slice(9), summary, publisher: "Example agency", portal: "Example portal", url: "https://example.org/" + id.slice(9),
+        topic: "public-health", counties: ["Philadelphia"], granularity: null, time_span: null, update_cadence: null, access: "open", license: null,
+        formats: null, api: null, how_to_use: { step: "Download the table", url: "https://example.org/help", caveats: [], citation: "Cite the agency" },
+        added: "2026-11-01", checked: "2026-11-30",
+      };
+      sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)").run(
+        id, "regional-data", record.title, record.added, "", record.topic, id, "county public health measures", JSON.stringify(record),
+        JSON.stringify({ county: ["philadelphia"], topic: ["public-health"], access: ["open"] }),
+      );
+    };
+    add("regional:recent", "2026-12-01");
+    add("regional:old", "2025-03-15");
+    add("regional:undated");
+    sqlite.exec("UPDATE regional_data_visibility SET enabled=1");
+    sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+    const ids = async (args: Record<string, unknown>) => {
+      const result = await call(env, "search", args);
+      assert.equal(result.isError, false, result.content[0].text);
+      return result.structuredContent.results.map((r: { id: string }) => r.id);
+    };
+    assert.deepEqual(await ids({ kind: "regional-data", date_from: "2026-06" }), ["regional:recent"]);
+    assert.deepEqual(await ids({ kind: "regional-data", date_to: "2025" }), ["regional:old"]);
+    assert.deepEqual(await ids({ kind: "regional-data", date_from: "2025", date_to: "2026", sort: "date" }), ["regional:recent", "regional:old"]);
+    // Mixed kinds: regional records sit beside publications and are checked by their own source date.
+    const mixed = (await call(env, "search", { date_from: "2025", sort: "date" })).structuredContent;
+    const regional = mixed.results.find((r: { id: string }) => r.id === "regional:recent");
+    assert.ok(regional, "the newest source date leads");
+    assert.ok(mixed.results.some((r: { kind: string }) => r.kind !== "regional-data"), JSON.stringify(mixed.results.map((r: { kind: string }) => r.kind)));
+    assert.deepEqual(regional.dates, { publisher_updated: "2026-12-01", added: "2026-11-01", checked: "2026-11-30" });
+    // Regional items are trimmed like the other kinds: clipped summaries, no empty fields.
+    assert.ok(regional.summary.length <= 300 && regional.summary.length < summary.length);
+    assert.ok(regional.summary.endsWith("…"));
+    for (const key of ["granularity", "license", "formats", "api", "papers"]) assert.ok(!(key in regional), key);
+    const definition = (await rpc(env, "tools/list")).body.result.tools.find((t: { name: string }) => t.name === "search");
+    for (const key of definition.outputSchema.properties.results.items.oneOf[1].required) assert.ok(key in regional, key);
+    assert.match(definition.inputSchema.properties.date_from.description, /regional data publisher's last update/);
+    assert.match(definition.inputSchema.properties.sort.description, /date \(recommended\)/);
+    assert.match(definition.inputSchema.properties.added_from.description, /date the record was added to the directory, not a source date/);
+    // fetch still returns the full record, including fields the search item omits.
+    const fetched = (await call(env, "fetch", { id: "regional:recent" })).structuredContent;
+    assert.equal(fetched.metadata.summary, summary);
+    assert.equal(fetched.metadata.granularity, null);
+  } finally {
+    close();
+  }
+});
+
+test("descriptions cover research datasets and regional data and label the date added", async () => {
+  const { env, sqlite, close } = directory();
+  try {
+    const discover = async () => (await rpc(env, "server/discover")).body.result.instructions as string;
+    assert.match(await discover(), /research datasets/);
+    assert.doesNotMatch(await discover(), /regional public data/);
+    sqlite.exec("CREATE TABLE regional_data_visibility (id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL); INSERT INTO regional_data_visibility VALUES (1,1)");
+    const instructions = await discover();
+    assert.match(instructions, /research datasets\) and regional public data/);
+    assert.match(instructions, /publisher_updated/);
+    assert.match(instructions, /added is only the date a record entered the directory/);
+    const tools = (await rpc(env, "tools/list")).body.result.tools as { name: string; description: string; inputSchema: any }[];
+    for (const tool of tools) assert.match(tool.description, /regional data/, tool.name);
+    const whatsNew = tools.find((tool) => tool.name === "whats_new")!;
+    assert.match(whatsNew.inputSchema.properties.since.description, /date added to the directory/);
+    assert.match(whatsNew.description, /sort=date/);
+    for (const tool of toolDefinitions.filter((t) => ["search", "fetch"].includes(t.name))) assert.match(tool.description, /research dataset/);
+  } finally {
+    close();
+  }
+});
+
+test("one server version and description across MCP, the server card, the registry entry and WebMCP", () => {
+  const registry = JSON.parse(readFileSync("ops/mcp-registry/server.json", "utf8"));
+  assert.equal(serverVersion, "1.1.0");
+  assert.equal(serverInfo.version, serverVersion);
+  assert.equal(registry.version, serverVersion);
+  assert.equal(serverCard(origin).version, serverVersion);
+  assert.ok(readFileSync("public/webmcp.js", "utf8").includes(`{ name: "valley-desk-webmcp", version: "${serverVersion}" }`));
+  assert.equal(registry.description, serverDescription);
+  assert.equal(serverCard(origin).description, serverDescription);
+  assert.ok(serverDescription.length <= 100);
+  assert.match(serverDescription, /regional public data/);
+  assert.doesNotMatch(readFileSync("ops/mcp-registry/README.md", "utf8"), /never published|Nothing has been published/i);
+});
+
+test("connect and terms pages load the versioned WebMCP script and document the JSON API", async () => {
+  const { env, close } = directory();
+  const id = "0123abcd-4567-89ab-cdef-0123456789ab";
+  try {
+    for (const path of ["/discover/connect", "/discover/terms"]) {
+      const page = await (await get({ ...env, CF_VERSION_METADATA: { id } }, path)).text();
+      assert.match(page, new RegExp(`<script src="/_directory-assets/${id}/webmcp\\.js" defer></script>`), path);
+    }
+    const html = await (await get(env, "/discover/connect")).text();
+    assert.match(html, /<section id="rest">/);
+    for (const name of ["q", "kind", "institution", "topic", "county", "label", "access", "datatype", "repository", "date_from", "date_to", "added_from", "added_to", "sort", "page"]) {
+      assert.ok(html.includes(`<dt><code>${name}</code></dt>`), name);
+    }
+    for (const route of ["/api/directory/listings", "/api/directory/regional-data/{id}"]) assert.ok(html.includes(`<code>GET ${route}</code>`), route);
+    assert.match(html, /Access-Control-Allow-Origin: \*/);
+    assert.match(html, /href="\/api\/openapi\.json"/);
+    assert.match(html, /href="\/llms\.txt"/);
+    assert.match(html, /returns 24 records a page\. The page size is fixed/);
+  } finally {
+    close();
+  }
+});
+
+test("the directory JSON API allows any origin and answers preflight", async () => {
+  const { env, close } = directory();
+  try {
+    for (const path of ["/api/directory/listings", "/api/directory/projects", "/api/directory/publications", "/api/directory/publications/doi%3A10.0000%2Fabsent"]) {
+      const response = await get(env, path);
+      assert.equal(response.headers.get("access-control-allow-origin"), "*", path);
+      assert.match(response.headers.get("content-type")!, /application\/json/, path);
+    }
+    const preflight = await worker.fetch(
+      new Request(origin + "/api/directory/listings?q=x", { method: "OPTIONS", headers: { origin: "https://example.org", "access-control-request-method": "GET" } }),
+      env,
+      {},
+    );
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+    assert.match(preflight.headers.get("access-control-allow-methods")!, /GET/);
+    assert.equal((await get(env, "/api/directory/listings", "POST")).headers.get("access-control-allow-origin"), "*");
+    assert.equal((await get(env, "/discover/works")).headers.get("access-control-allow-origin"), null, "HTML pages are unchanged");
+  } finally {
+    close();
+  }
+});
+
+test("static llms.txt describes every kind and the OpenAPI document", () => {
+  const llms = readFileSync("public/llms.txt", "utf8");
+  assert.match(llms, /kind \(one of publication, project, study, dataset, regional-data\)/);
+  assert.match(llms, /\/api\/openapi\.json/);
+  assert.match(llms, /\/api\/directory\/regional-data/);
 });

@@ -2,6 +2,7 @@ import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
 import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
 import { regionalDataRecord, regionalDataRecords } from "./regional-data-read";
 import { decodedPublicPath } from "../lib/editorial-retirement";
+import { directoryApiCors, directoryPreflight } from "./public-directory-openapi";
 import { html } from "./public-directory-ui";
 import { supportOpen, supportPath } from "./public-support-data";
 import {
@@ -108,7 +109,9 @@ const entityRoute = /^\/discover\/(institution|lab|topic|county)\/([^/]+)\/?$/;
 const fragmentHeader = "X-Valley-Desk-Fragment";
 const noStore = { "cache-control": "no-store", "cdn-cache-control": "no-store" };
 const htmlHeaders = { ...noStore, "content-type": "text/html; charset=utf-8" };
-const jsonHeaders = { ...noStore, "content-type": "application/json; charset=utf-8", "x-robots-tag": "noindex" };
+// Every JSON response is public and uncredentialed, so any web origin may read it.
+const jsonHeaders = { ...noStore, ...directoryApiCors, "content-type": "application/json; charset=utf-8", "x-robots-tag": "noindex" };
+const isDirectoryApi = (pathname: string) => pathname.startsWith("/api/directory/");
 
 export function isPublicDirectoryPath(path: string) {
   return (
@@ -435,6 +438,7 @@ export async function servePublicDirectory(
   publicationsEnabled = false,
   cache: { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; waitUntil?: (work: Promise<unknown>) => void } = {},
 ): Promise<Response> {
+  if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
   const timings = new DirectoryTimings(cache.timings === true);
   const store = cache.store ?? defaultCache();
   const render = (projectRevision?: string) =>
@@ -468,12 +472,12 @@ async function renderPublicDirectory(
   timings: DirectoryTimings,
 ): Promise<Response> {
   const head = request.method === "HEAD";
-  if (request.method !== "GET" && !head) {
-    return new Response(null, { status: 405, headers: { ...noStore, allow: "GET, HEAD" } });
-  }
   const { pathname, search, searchParams } = new URL(request.url);
+  const api = isDirectoryApi(pathname);
+  if (request.method !== "GET" && !head) {
+    return new Response(null, { status: 405, headers: api ? { ...noStore, ...directoryApiCors, allow: "GET, HEAD, OPTIONS" } : { ...noStore, allow: "GET, HEAD" } });
+  }
   const path = pathname.replace(/\/$/, "") || "/";
-  const api = pathname.startsWith("/api/directory/");
   const fragment = request.headers.get(fragmentHeader) === "results";
   let catalog = suppliedCatalog ?? directoryCatalog;
   let source: "fallback" | "d1" | undefined;

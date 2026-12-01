@@ -1,6 +1,7 @@
 // WebMCP page tools (W3C Web Machine Learning CG draft, 19 November 2026).
-// Offers the site's read-only MCP tools to an in-browser agent through document.modelContext.
-// Does nothing in a browser without the API, and pages never depend on it.
+// Offers the site's read-only MCP tools to an in-browser agent through document.modelContext,
+// falling back to navigator.modelContext from earlier drafts. Does nothing in a browser without
+// the API, and pages never depend on it. clientInfo.version matches src/assistant/version.ts.
 (() => {
   const context = document.modelContext || navigator.modelContext;
   if (!context || typeof context.registerTool !== "function") return;
@@ -8,7 +9,7 @@
   const meta = {
     "io.modelcontextprotocol/protocolVersion": version,
     "io.modelcontextprotocol/clientCapabilities": {},
-    "io.modelcontextprotocol/clientInfo": { name: "valley-desk-webmcp", version: "1.0.0" },
+    "io.modelcontextprotocol/clientInfo": { name: "valley-desk-webmcp", version: "1.1.0" },
   };
   let next = 0;
   async function rpc(method, params, signal) {
@@ -34,6 +35,7 @@
             title: tool.title,
             description: tool.description,
             inputSchema: tool.inputSchema,
+            ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
             annotations: { readOnlyHint: true },
             async execute(input, options) {
               const result = await rpc("tools/call", { name: tool.name, arguments: input || {} }, options && options.signal);
