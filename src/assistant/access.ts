@@ -4,6 +4,7 @@ import { directoryCatalog } from "../ingest/public-directory-data";
 import { directoryNav } from "../ingest/public-directory-kinds";
 import { renderDirectoryPage } from "../ingest/public-directory-page";
 import { contactLink, html } from "../ingest/public-directory-ui";
+import { directoryApiRoutes, directoryPageSize, directoryQueryParameters, openApiPath } from "../ingest/public-directory-openapi";
 import { legacyVersions, maxRequestBytes, modernVersion, serveMcp, serverInfo } from "./mcp";
 import { definitionsFor, limits, toolDefinitions } from "./tools";
 
@@ -12,7 +13,9 @@ export const mcpPath = "/mcp";
 const cardPath = mcpPath + "/server-card";
 const challengePath = "/.well-known/openai-apps-challenge";
 const termsPath = "/discover/terms";
-const summary = "Search healthcare research connected to the Delaware Valley from Claude, ChatGPT and other AI assistants.";
+const summary = "Search healthcare research and regional public data for the Delaware Valley from Claude, ChatGPT, other AI assistants or the JSON API.";
+// Also the MCP Registry description (ops/mcp-registry/server.json), which allows 100 characters.
+export const serverDescription = "Search healthcare research and regional public data for the nine-county Delaware Valley. Read-only.";
 
 export const isAssistantPath = (path: string) =>
   [mcpPath, cardPath, connectPath, challengePath, termsPath].includes(path.replace(/(.)\/$/, "$1"));
@@ -22,6 +25,7 @@ type Env = {
   PUBLICATIONS_PUBLIC_ENABLED?: string;
   OPENAI_APPS_CHALLENGE?: string;
   MCP_RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  CF_VERSION_METADATA?: { id?: string };
 };
 
 // MCP Server Card (SEP-2127), served beside the endpoint it describes.
@@ -30,7 +34,7 @@ export const serverCard = (origin: string) => ({
   name: "org.thevalleydesk/directory",
   version: serverInfo.version,
   title: serverInfo.title,
-  description: "Search healthcare research connected to the nine-county Delaware Valley. Read-only.",
+  description: serverDescription,
   websiteUrl: origin + connectPath,
   repository: { url: "https://github.com/ajhcs/the-valley-desk", source: "github" },
   remotes: [{ type: "streamable-http", url: origin + mcpPath, supportedProtocolVersions: [modernVersion, ...legacyVersions] }],
@@ -43,7 +47,7 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
   return `<article class="frame page prose-page">
     <nav class="breadcrumb" aria-label="Directory breadcrumb"><a href="/discover/works">Research directory</a></nav>
     <h1>Connect an AI assistant</h1>
-    <p class="prose-intro">Search the directory from the assistant you already use. The Valley Desk runs a public, read-only <a href="https://modelcontextprotocol.io/">Model Context Protocol</a> server. It needs no account or key, and the assistant runs on your own subscription and device.</p>
+    <p class="prose-intro">Search the directory’s healthcare research and regional public data from the assistant you already use. The Valley Desk runs a public, read-only <a href="https://modelcontextprotocol.io/">Model Context Protocol</a> server. It needs no account or key, and the assistant runs on your own subscription and device. Developers can read the same records from the <a href="#rest">JSON API</a>.</p>
     <section>
       <h2>Server address</h2>
       ${code(endpoint)}
@@ -77,8 +81,9 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
     </section>
     <section id="limits">
       <h2>Limits</h2>
-      <p>Results come ${limits.pageSize} to a page, up to page ${limits.maxPage.toLocaleString("en")}. A response is capped near ${Math.round(limits.resultBytes / 1000)} kB and a request at ${Math.round(maxRequestBytes / 1024)} kB. Bylines show the first ${limits.bylineNames} names. Tool calls are limited to 60 a minute per IP address. Listing counts in the two list tools can lag by up to ${limits.facetMemoMs / 60_000} minutes. Responses are not cached. The tools search research records. They do not search by author.</p>
+      <p>Results come ${limits.pageSize} to a page, up to page ${limits.maxPage.toLocaleString("en")}. A response is capped near ${Math.round(limits.resultBytes / 1000)} kB and a request at ${Math.round(maxRequestBytes / 1024)} kB. Bylines show the first ${limits.bylineNames} names. Tool calls are limited to 60 a minute per IP address. Listing counts in the two list tools can lag by up to ${limits.facetMemoMs / 60_000} minutes. Responses are not cached. The tools search research listings and regional data resources. They do not search by author.</p>
     </section>
+    ${restSection(origin)}
     <section id="in-browser">
       <h2>In-browser agents</h2>
       <p>Directory pages offer the same tools to browser agents through the WebMCP proposal (<code>document.modelContext</code>) where the browser supports it. Pages work the same without it and without JavaScript.</p>
@@ -91,6 +96,31 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
       <p><a href="${termsPath}">Terms of use</a></p>
     </section>
   </article>`;
+}
+
+/** The JSON API, described from the same tables as the OpenAPI document. */
+function restSection(origin: string) {
+  const code = (value: string) => `<pre><code>${html(value)}</code></pre>`;
+  const routes = directoryApiRoutes
+    .map((route) => `<div><dt><code>GET ${html(route.path)}</code></dt><dd>${html(route.summary)}.</dd></div>`)
+    .join("");
+  const parameters = directoryQueryParameters
+    .map((parameter) => `<div><dt><code>${html(parameter.name)}</code></dt><dd>${html(parameter.description)}</dd></div>`)
+    .join("");
+  return `<section id="rest">
+      <h2>JSON API</h2>
+      <p>The directory’s records are also plain JSON over HTTPS. The API is read-only and needs no account or key. Every response carries <code>Access-Control-Allow-Origin: *</code>, so a web page on any site can call it, and <code>OPTIONS</code> answers CORS preflight requests. Responses are not cached, so a removal takes effect on the next request. The <a href="${openApiPath}">OpenAPI 3.1 description</a> lists every route, parameter and response field, and <a href="/llms.txt">llms.txt</a> summarizes the site for language models.</p>
+      <h3>Routes</h3>
+      <dl class="definition-list definition-list-stacked">${routes}</dl>
+      <p>Put a percent-encoded directory id in place of <code>{id}</code>. A removed record returns 410, and an unknown id 404. If removal records cannot be read, every route returns 503 and no records.</p>
+      <h3>Query parameters</h3>
+      <p>The search routes accept these parameters. Only <code>/api/directory/listings</code> reads <code>kind</code>; the other search routes have a fixed kind.</p>
+      <dl class="definition-list definition-list-stacked">${parameters}</dl>
+      <h3>Responses</h3>
+      <p>A search route returns ${directoryPageSize} records a page. The page size is fixed; use <code>page</code> for more. Beside its records, each page has <code>page</code>, <code>page_size</code>, <code>total</code> (works, counting versions of one paper once), <code>record_total</code>, <code>total_pages</code> and, when a text search stops counting, <code>total_is_lower_bound</code>. <code>/api/directory/listings</code> returns <code>listings</code>, each a <code>kind</code> and its <code>record</code>; the other search routes return <code>publications</code>, <code>studies</code>, <code>datasets</code> or <code>regional_data</code>. A single-record route returns the record under <code>project</code>, <code>publication</code>, <code>study</code>, <code>dataset</code> or <code>regional_data</code>. Errors are <code>{"error": "code"}</code>.</p>
+      <p>Records carry their source dates: <code>published</code>, <code>pushed</code>, <code>last_updated</code>, <code>released</code> and <code>publisher_updated</code>. <code>added</code> is the date a record was added to the directory, not a source date.</p>
+      ${code(`curl '${origin}/api/directory/listings?q=sepsis&county=philadelphia&date_from=2025&sort=activity'`)}
+    </section>`;
 }
 
 function termsPage() {
@@ -158,6 +188,7 @@ export async function serveAssistantAccess(request: Request, env: Env, origin: s
     origin,
     nonce,
     head ? {} : await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true"),
+    env.CF_VERSION_METADATA?.id,
   );
   return send(page, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "cdn-cache-control": "no-store" });
 }

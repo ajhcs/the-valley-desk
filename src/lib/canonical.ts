@@ -159,7 +159,8 @@ ${COUNTIES.map(([c, s]) => `- [${c} County, ${s}](${origin}/discover/county/${sl
 
 ## Data
 
-- [Listings JSON](${origin}/api/directory/listings): 24 kind-tagged records per page with the same filters as search.
+- [Listings JSON](${origin}/api/directory/listings): 24 kind-tagged records per page (fixed). Filters: q, kind, institution, topic, county, label, access, datatype, repository, date_from and date_to (source dates: publication, code push, registry update, release or publisher update), added_from and added_to (date added to the directory), sort (activity, original, name or added) and page.
+- [OpenAPI](${origin}/api/openapi.json): OpenAPI 3.1 description of every /api/directory route, parameter and response. The JSON API is read-only, needs no key and allows any origin (CORS).
 ${publications ? `- [Publication JSON](${origin}/api/directory/publications): 24 records per page. Filters: q, institution, topic, county, kind. Use page=2 for the next page. Append a percent-encoded publication ID for one record.
 ` : ""}${datasets ? `- [Dataset JSON](${origin}/api/directory/datasets): 24 records per page with the datasets page filters. Append a percent-encoded dataset ID for one record.
 ` : ""}${studies ? `- [Clinical study JSON](${origin}/api/directory/studies): 24 records per page with the search filters. Append an NCT number for one record.

@@ -72,12 +72,27 @@ const text = (description: string, maxLength = limits.filterLength): Property =>
   maxLength,
 });
 const filters = {
-  kind: { type: "string", description: "Limit to software projects, publications, clinical studies or datasets.", enum: ["project", "publication", "study", "dataset"] },
+  kind: { type: "string", description: "Limit to software projects, publications, clinical studies or research datasets.", enum: ["project", "publication", "study", "dataset"] },
   institution: text("Institution name or id, for example \"Drexel University\". list_institutions returns the names."),
   topic: text("Topic name, for example \"Medical imaging\". list_topics_and_counties returns the names."),
   county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
   page: { type: "integer", description: "Page number. Each page holds up to 24 records.", minimum: 1, maximum: limits.maxPage },
 } satisfies Record<string, Property>;
+
+// Source dates are the dates the work's own source records. The date added is the directory's own.
+const sourceDates = (regional: boolean) =>
+  "a paper's publication date, a project's last code push, a study's last registry update" +
+  (regional ? ", a research dataset's release date or a regional data publisher's last update" : " or a research dataset's release date");
+const dateRange = (regional: boolean) => ({
+  date_from: { type: "string", description: `Earliest source date, inclusive: ${sourceDates(regional)}. Records without a source date are left out. YYYY, YYYY-MM or YYYY-MM-DD.`, pattern: datePattern },
+  date_to: { type: "string", description: `Latest source date, inclusive: ${sourceDates(regional)}. Records without a source date are left out. YYYY, YYYY-MM or YYYY-MM-DD.`, pattern: datePattern },
+}) satisfies Record<string, Property>;
+const sortArgument = (regional: boolean): Property => ({
+  type: "string",
+  description: `date (recommended): newest source date first (${sourceDates(regional)}), the same dates date_from and date_to use. title: A to Z. added: newest additions to the directory first, by the date added to the directory rather than a source date; this is the order when sort is omitted and there is no query. A query without sort is ordered by relevance.`,
+  enum: ["added", "date", "title"],
+});
+const addedNote = "This is the date the record was added to the directory, not a source date; prefer date_from or date_to with sort=date to find recent work.";
 
 const listing = {
   type: "object",
@@ -94,7 +109,7 @@ const listing = {
     counties: { type: "array", items: { type: "string" } },
     dates: {
       type: "object",
-      description: "published: when a paper appeared. pushed: when project code last changed. last_updated: when the registry last updated a study. released: when a repository released a dataset. added: when the record entered the directory.",
+      description: "Source dates: published (a paper appeared), pushed (project code last changed), last_updated (the registry last updated a study), released (a repository released a dataset). added: the date the record was added to the directory, not a source date.",
       properties: { published: { type: "string" }, pushed: { type: "string" }, last_updated: { type: "string" }, released: { type: "string" }, added: { type: "string" } },
     },
     type: { type: "string" },
@@ -153,18 +168,17 @@ const tools: Tool[] = [
     name: "search",
     title: "Search the research directory",
     description:
-      "Search The Valley Desk directory of research software, publications and clinical studies connected to the nine-county Delaware Valley (Philadelphia region). Matches titles, topics, institutions and keywords. Every filter is optional. Returns up to 24 records per page with the site URL, the Verified or Listed evidence label and labelled dates.",
+      "Search The Valley Desk directory of healthcare research software, publications, clinical studies and research datasets connected to the nine-county Delaware Valley (Philadelphia region). Matches titles, topics, institutions and keywords. Every filter is optional. Returns up to 24 records per page with the site URL, the Verified or Listed evidence label and labelled source dates. For recent work, filter with date_from or date_to and use sort=date.",
     inputSchema: {
       type: "object",
       properties: {
         query: text("Words to match, for example \"sepsis prediction\".", limits.queryLength),
         ...filters,
         label: { type: "string", description: "Limit to one regional evidence label.", enum: ["Verified", "Listed"] },
-        date_from: { type: "string", description: "Earliest publication, last code push or study registry update date. YYYY, YYYY-MM or YYYY-MM-DD.", pattern: datePattern },
-        date_to: { type: "string", description: "Latest published date or last code push. YYYY, YYYY-MM or YYYY-MM-DD.", pattern: datePattern },
-        added_from: { type: "string", description: "Earliest date added to the directory. YYYY, YYYY-MM or YYYY-MM-DD.", pattern: datePattern },
-        added_to: { type: "string", description: "Latest date added to the directory. YYYY, YYYY-MM or YYYY-MM-DD.", pattern: datePattern },
-        sort: { type: "string", description: "added: newest directory additions first (default). date: newest published or pushed first. title: A to Z.", enum: ["added", "date", "title"] },
+        ...dateRange(false),
+        added_from: { type: "string", description: "Earliest date added to the directory, inclusive. " + addedNote + " YYYY, YYYY-MM or YYYY-MM-DD.", pattern: datePattern },
+        added_to: { type: "string", description: "Latest date added to the directory, inclusive. " + addedNote + " YYYY, YYYY-MM or YYYY-MM-DD.", pattern: datePattern },
+        sort: sortArgument(false),
       },
       additionalProperties: false,
     },
@@ -177,7 +191,7 @@ const tools: Tool[] = [
     name: "fetch",
     title: "Get one directory record",
     description:
-      "Get one publication, software project or clinical study by its directory id (from search or whats_new) or its thevalleydesk.org URL. Returns the regional connection and its source alongside kind-specific details.",
+      "Get one publication, software project, clinical study or research dataset by its directory id (from search or whats_new) or its thevalleydesk.org URL. Returns the regional connection and its source alongside kind-specific details.",
     inputSchema: {
       type: "object",
       properties: { id: text("Directory id such as \"doi:10.1000/example\" or \"474026\", or the record's thevalleydesk.org URL.", 600) },
@@ -203,11 +217,11 @@ const tools: Tool[] = [
     name: "whats_new",
     title: "New listings since a date",
     description:
-      "List records added to The Valley Desk directory on or after a date, newest additions first. The date is when the record entered the directory, which can differ from when the research was published.",
+      "List records added to The Valley Desk directory on or after a date, newest additions first. since is the date added to the directory, not a publication, release or update date. To find recently published or updated work, use search with date_from and sort=date instead.",
     inputSchema: {
       type: "object",
       properties: {
-        since: { type: "string", description: "Earliest date added, as YYYY-MM-DD.", pattern: dayPattern },
+        since: { type: "string", description: "Earliest date added to the directory, inclusive, as YYYY-MM-DD. This is not a source date such as a publication or release date.", pattern: dayPattern },
         ...filters,
       },
       required: ["since"],
@@ -291,12 +305,19 @@ const regionalListing = {
     license: { type: ["string", "null"] }, formats: { anyOf: [{ type: "array", items: { type: "string" } }, { type: "null" }] },
     api: { anyOf: [{ type: "object", properties: { url: { type: "string" }, type: { type: "string" } }, required: ["url", "type"] }, { type: "null" }] },
     how_to_use: { type: "object", properties: { step: { type: "string" }, url: { type: "string" }, caveats: { type: "array", items: { type: "string" } }, citation: { type: "string" } }, required: ["step", "url", "caveats", "citation"] },
-    added: { type: "string" }, checked: { type: "string", description: "Most recent successful source availability check." },
-    publisher_updated: { type: ["string", "null"], description: "The publisher's own last update date, from its metadata." },
-    metadata_reviewed: { type: "string", description: "Date the reviewed catalog metadata was verified." }, dates: { type: "object" },
+    added: { type: "string", description: "Date the resource was added to the directory, not a source date." },
+    checked: { type: "string", description: "Most recent successful source availability check." },
+    publisher_updated: { type: ["string", "null"], description: "The publisher's own last update date, from its metadata. The source date that date_from, date_to and sort=date use." },
+    metadata_reviewed: { type: "string", description: "Date the reviewed catalog metadata was verified." },
+    dates: {
+      type: "object",
+      description: "publisher_updated: the publisher's last update, the source date. added: the date added to the directory, not a source date. checked: the latest successful availability check.",
+      properties: { publisher_updated: { type: "string" }, added: { type: "string" }, checked: { type: "string" } },
+    },
     papers: { type: "array", items: { type: "object", properties: { id: { type: "string" }, title: { type: "string" } }, required: ["id", "title"] } },
   },
-  required: ["id", "kind", "title", "url", "resource_url", "summary", "publisher", "portal", "topic", "counties", "granularity", "time_span", "update_cadence", "access", "license", "formats", "api", "how_to_use", "added", "checked", "metadata_reviewed", "papers"],
+  // Search results omit empty fields, as they do for the other kinds; fetch returns the full record.
+  required: ["id", "kind", "title", "url", "resource_url", "summary", "publisher", "portal", "topic", "counties", "access", "how_to_use", "added", "checked", "dates"],
 };
 const enabledPageSchema = {
   ...pageSchema,
@@ -307,15 +328,22 @@ const enabledFetchSchema = {
   properties: { ...(tools[1].outputSchema.properties as Record<string, unknown>), metadata: { type: "object", description: "Kind-specific record fields. A regional data record includes the fields below; metadata.url is its publisher URL.", properties: { ...regionalListing.properties, url: { type: "string", description: "Publisher resource URL." } } } },
 };
 const enabledDescriptions: Record<string, string> = {
-  search: "Search research software, publications, clinical studies, datasets and regional data resources in the Delaware Valley. Research listings carry Verified or Listed evidence labels; regional data resources describe their geographic coverage and access. Use the Valley Desk URL to cite a listing.",
-  fetch: "Get one directory record by id or Valley Desk URL. Research listings include regional evidence; regional data resources include geographic coverage, source and access guidance.",
-  whats_new: "List directory records added on or after a date. Research listings include evidence labels; regional data resources describe geographic coverage. The added date can differ from the research or data release date.",
+  search: "Search The Valley Desk directory of healthcare research (software, publications, clinical studies and research datasets) and regional public data resources for the nine-county Delaware Valley (Philadelphia region). Matches titles, topics, institutions and keywords. Every filter is optional. Returns up to 24 records per page with the site URL and labelled source dates. Research listings carry Verified or Listed evidence labels; regional data resources describe their publisher, geographic coverage and access. For recent work, filter with date_from or date_to and use sort=date.",
+  fetch: "Get one directory record by its id (from search or whats_new) or its thevalleydesk.org URL. A research listing returns its regional connection and source with kind-specific details; a regional data resource returns its publisher, geographic coverage, access, formats and how-to-use guidance.",
+  whats_new: "List research listings and regional data resources added to The Valley Desk directory on or after a date, newest additions first. since is the date added to the directory, not a publication, release or publisher update date. To find recently published or updated work, use search with date_from and sort=date instead.",
+  list_institutions: "List the regional institutions in The Valley Desk directory with the number of research listings and regional data resources recorded for each. Use a returned name as the institution filter in search.",
+  list_topics_and_counties: "List the topics and the nine Delaware Valley counties in The Valley Desk directory with the number of research listings and regional data resources recorded for each. Use a returned name as the topic or county filter in search.",
 };
+// Argument text that names regional data, used only while it is visible.
+const enabledProperties: Record<string, Property> = { kind: regionalKind, ...dateRange(true), sort: sortArgument(true) };
 const enabledTools = tools.map((tool): Tool => ({
   ...tool,
   description: enabledDescriptions[tool.name] ?? tool.description,
   inputSchema: tool.inputSchema.properties.kind
-    ? { ...tool.inputSchema, properties: { ...tool.inputSchema.properties, kind: regionalKind } }
+    ? {
+        ...tool.inputSchema,
+        properties: Object.fromEntries(Object.entries(tool.inputSchema.properties).map(([key, value]) => [key, enabledProperties[key] ?? value])),
+      }
     : tool.inputSchema,
   outputSchema: tool.name === "search" || tool.name === "whats_new" ? enabledPageSchema : tool.name === "fetch" ? enabledFetchSchema : tool.outputSchema,
 }));
@@ -392,7 +420,14 @@ type ApiListing =
 function summarize(item: ApiListing, context: ToolContext, refs: Institution[]) {
   if (item.kind === "regional-data") {
     const d = item.record;
-    return { ...d, kind: item.kind, url: context.origin + regionalDataPath(d.id), resource_url: d.url, dates: present({ publisher_updated: d.publisher_updated ?? undefined, added: d.added, checked: d.checked }) };
+    return present({
+      ...d,
+      kind: item.kind,
+      url: context.origin + regionalDataPath(d.id),
+      resource_url: d.url,
+      summary: clip(d.summary, 300),
+      dates: present({ publisher_updated: d.publisher_updated ?? undefined, added: d.added, checked: d.checked }),
+    });
   }
   if (item.kind === "dataset") {
     const d = item.record;
@@ -497,11 +532,14 @@ async function search(args: Args, context: ToolContext, browse = "/discover/work
   const refs = await refsFor(context);
   const results = (body.listings as ApiListing[]).map((item) => summarize(item, context, refs));
   // The project-only fallback has no date index. Refuse to present unfiltered records as filtered.
+  // The source date is the one the directory's activity index holds for each kind.
   const within = (value: string | undefined, key: string) =>
     (!args[key + "_from"] || (!!value && value >= String(args[key + "_from"]))) &&
     (!args[key + "_to"] || (!!value && value <= args[key + "_to"] + "~"));
-  const dated = (r: { dates?: object }) => (r.dates ?? {}) as { published?: string; pushed?: string; last_updated?: string; released?: string; added?: string };
-  if (!results.every((r) => within(dated(r).added, "added") && within(dated(r).published ?? dated(r).pushed ?? dated(r).last_updated ?? dated(r).released, "date"))) {
+  type Dates = { published?: string; pushed?: string; last_updated?: string; released?: string; publisher_updated?: string; added?: string };
+  const dated = (r: { dates?: object }) => (r.dates ?? {}) as Dates;
+  const sourceDate = (d: Dates) => d.published ?? d.pushed ?? d.last_updated ?? d.released ?? d.publisher_updated;
+  if (!results.every((r) => within(dated(r).added, "added") && within(sourceDate(dated(r)), "date"))) {
     throw new ToolError("Date filters are unavailable right now. Search again without date_from, date_to, added_from, added_to or since.");
   }
   const view = new URLSearchParams(params);
