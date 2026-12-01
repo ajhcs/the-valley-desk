@@ -1,8 +1,8 @@
 # MCP Registry entry
 
-`server.json` is The Valley Desk's entry in the public [MCP Registry](https://registry.modelcontextprotocol.io/). The entry is live and active as `org.thevalleydesk/directory`. Version 1.0.0 was published on 2026-11-22.
+`server.json` is The Valley Desk's entry in the public [MCP Registry](https://registry.modelcontextprotocol.io/). The entry is live and active as `org.thevalleydesk/directory`. Version 1.0.0 was published on 2026-11-22, and version 1.1.0, the current latest, on 2026-12-01.
 
-This file now describes version 1.1.0, which matches the server's `serverInfo.version` (`src/assistant/version.ts`). The registry keeps showing 1.0.0 until the owner republishes. Republishing is an owner step and needs approval. It uses the registry's `mcp-publisher` tool with HTTP proof of control of `thevalleydesk.org`, served from `public/.well-known/mcp-registry-auth`.
+The version in this file matches the server's `serverInfo.version` (`src/assistant/version.ts`). When the version changes, the owner republishes. Republishing is an owner step and needs approval. It uses the registry's `mcp-publisher` tool with HTTP proof of control of `thevalleydesk.org`, served from `public/.well-known/mcp-registry-auth`: validate `server.json`, log in with the domain's private key from a file, publish, then log out.
 
 To check the live entry:
 
