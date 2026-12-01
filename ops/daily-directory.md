@@ -93,8 +93,11 @@ After applying migration `0057` and installing the reviewed runner, enable
 into `institutional_research_candidates` in the main D1 database and writes
 `institutional-research-review.json` with the last seven days of first
 observations, counts by kind, and current per-source coverage. The file is
-private. Candidates still need item-level relevance and linkage checks before
-they qualify for public research listings. A blog post, press release, and a
+private. It includes links to GitHub repositories, datasets, trial records
+and DOIs found in article content or feed descriptions, with the originating
+item URL for each link. The nightly receipt records the item and link counts
+verified by a database readback. Candidates still need item-level relevance
+and linkage checks before they qualify for public research listings. A blog post, press release, and a
 journal article can describe the same work. The analysis counts the source
 items and retains their publisher links for review.
 

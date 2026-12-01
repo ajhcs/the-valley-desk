@@ -35,10 +35,14 @@ def fetch(url, kind):
                          '<a href="https://other.test/news/local-research">Off-site</a>'
                          '<a href="/news/blocked">Blocked</a>',
         NEWS: f'<link rel="canonical" href="{NEWS}"><h1>A children’s research award</h1>'
-              '<div slot="publication-date"><div>November 18, 2026</div></div>',
+              '<main><div slot="publication-date"><div>November 18, 2026</div></div>'
+              '<a href="https://github.com/Lab/Analysis/tree/main?source=test">Code</a>'
+              '<a href="https://clinicaltrials.gov/ct2/show/NCT12345678">Registry record</a></main>'
+              '<footer><a href="https://github.com/Site/Template">Site code</a></footer>',
         JOURNAL["url"]: '<rss version="2.0"><channel><item><title>A clinical case report</title>'
                         f'<link>{JOURNAL_ITEM}</link><pubDate>Wed, 01 Jul 2026 06:23:12 PDT</pubDate>'
-                        '<description>Abstract to omit</description></item></channel></rss>',
+                        '<description><![CDATA[Abstract to omit '
+                        '<a href="https://zenodo.org/records/1234">Data</a>]]></description></item></channel></rss>',
     }
     if url.endswith("/blocked"):
         raise HTTPError(url, 403, "Forbidden", None, None)
@@ -52,6 +56,11 @@ class InstitutionalResearchTests(unittest.TestCase):
         self.assertEqual(rows[NEWS]["source_date"], "2026-11-18")
         self.assertEqual(rows[JOURNAL_ITEM]["source_date"], "2026-07-01")
         self.assertEqual(rows[JOURNAL_ITEM]["kind"], "journal-item")
+        self.assertEqual(rows[NEWS]["links"], [
+            {"url": "https://clinicaltrials.gov/study/NCT12345678", "kind": "trial"},
+            {"url": "https://github.com/lab/analysis", "kind": "repository"},
+        ])
+        self.assertEqual(rows[JOURNAL_ITEM]["links"], [{"url": "https://zenodo.org/records/1234", "kind": "dataset"}])
         self.assertNotIn("Abstract to omit", json.dumps(rows))
         self.assertEqual(coverage[HOSPITAL["id"]]["status"], "partial")
         self.assertEqual(coverage[HOSPITAL["id"]]["failed"]["https://www.chop.edu/news/blocked"]["status"], "blocked")
@@ -98,6 +107,8 @@ class InstitutionalResearchTests(unittest.TestCase):
             self.assertEqual({row["last_seen"] for row in items}, {"2026-12-02"})
             report = json.loads((output / "institutional-research-review.json").read_text())
             self.assertEqual(report["counts_by_kind"], {"journal-item": 1, "hospital-update": 1})
+            self.assertEqual(report["link_counts_by_kind"], {"repository": 1, "trial": 1, "dataset": 1})
+            self.assertEqual(report["database_readback"], {"items": 2, "links": 3})
             self.assertEqual(report["window"]["first_seen_through"], "2026-12-02")
             self.assertEqual(report["window"]["first_seen_from"], "2026-11-26")
             institutional.run(output, date(2026, 12, 8), d1=d1, fetch=fetch, sources=[HOSPITAL, JOURNAL])

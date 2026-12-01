@@ -29,6 +29,12 @@ FROM institutional_research_candidates
 WHERE first_seen BETWEEN {start} AND {end}
 ORDER BY first_seen DESC, source_id, url
 """
+RECENT_LINKS = """
+SELECT article_url, url, kind, first_seen
+FROM institutional_research_links
+WHERE first_seen BETWEEN {start} AND {end}
+ORDER BY first_seen DESC, article_url, url
+"""
 
 
 class BlockedSource(ValueError):
@@ -39,6 +45,8 @@ class Page(HTMLParser):
     def __init__(self, dated_card_class=None):
         super().__init__()
         self.links = []
+        self.content_links = []
+        self.content_depth = 0
         self.archive_dates = {}
         self.dated_card_class = dated_card_class
         self.card_depth = 0
@@ -54,6 +62,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag in {"main", "article"}:
+            self.content_depth += 1
         classes = (attrs.get("class") or "").split()
         if tag == "div" and (self.card_depth or self.dated_card_class in classes):
             self.card_depth += 1
@@ -61,6 +71,8 @@ class Page(HTMLParser):
             self.card_date = attrs.get("datetime")
         if tag == "a" and attrs.get("href"):
             self.links.append(attrs["href"])
+            if self.content_depth:
+                self.content_links.append(attrs["href"])
             if self.card_depth:
                 self.card_links.append(attrs["href"])
         if tag == "link" and attrs.get("rel") == "canonical":
@@ -75,6 +87,8 @@ class Page(HTMLParser):
             self.date_tag = tag
 
     def handle_endtag(self, tag):
+        if tag in {"main", "article"} and self.content_depth:
+            self.content_depth -= 1
         if tag == "div" and self.card_depth:
             self.card_depth -= 1
             if self.card_depth == 0:
@@ -165,6 +179,39 @@ def record(source, url, title, source_date, evidence):
                 kind=source["kind"], title=title, source_date=source_date, date_evidence=evidence if source_date else None)
 
 
+def resource_links(links, article):
+    """Retain explicit link evidence from article content and publisher feed descriptions."""
+    resources = {}
+    for link in links:
+        try:
+            parts = urlsplit(urljoin(article, link))
+        except ValueError:
+            continue
+        path = parts.path.rstrip("/")
+        if (parts.scheme != "https" or parts.hostname != parts.netloc or not path
+                or not re.fullmatch(r"/[A-Za-z0-9._~/:;()+-]+", path)
+                or {".", ".."} & set(path.split("/")) or len(path) > 500):
+            continue
+        host = parts.hostname
+        kind = None
+        if host == "github.com" and (repo := re.match(
+                r"^/([A-Za-z0-9-]{1,39})/([A-Za-z0-9_.-]{1,100})(?:/|$)", path)):
+            if repo[1].lower() not in {"apps", "collections", "features", "marketplace", "orgs", "topics", "users"}:
+                kind, path = "repository", repo[0].rstrip("/").removesuffix(".git").lower()
+        elif host == "clinicaltrials.gov" and re.fullmatch(r"/(?:study|ct2/show)/NCT[0-9]{8}", path, re.I):
+            kind, path = "trial", "/study/" + path.rsplit("/", 1)[1].upper()
+        elif ((host in {"zenodo.org", "www.zenodo.org"} and re.fullmatch(r"/records?/[0-9]+", path))
+                or (host in {"datadryad.org", "www.datadryad.org"} and re.match(r"^/dataset/doi:", path))
+                or (host == "figshare.com" and re.match(r"^/articles/dataset/", path))):
+            kind = "dataset"
+        elif host in {"doi.org", "dx.doi.org"} and re.fullmatch(r"/10\.[0-9]{4,9}/[^/].*", path):
+            kind, host, path = "doi", "doi.org", path.lower()
+        if kind:
+            url = urlunsplit(("https", host, path, "", ""))
+            resources[url] = kind
+    return [{"url": url, "kind": kind} for url, kind in sorted(resources.items())]
+
+
 def detail(source, url, page, day, archive_date=None):
     canonical = page.canonical or page.meta.get("og:url")
     if not canonical or candidate_url(canonical, source) != url:
@@ -184,7 +231,7 @@ def detail(source, url, page, day, archive_date=None):
     if not source_date and archive_date:
         source_date = normalized_date(archive_date[:10], "%Y-%m-%d", day)
         evidence = "publisher archive card"
-    return record(source, url, title, source_date, evidence)
+    return {**record(source, url, title, source_date, evidence), "links": resource_links(page.content_links, url)}
 
 
 def feed_items(source, xml, day):
@@ -204,7 +251,9 @@ def feed_items(source, xml, day):
         except (AttributeError, TypeError, ValueError):
             published = None
         source_date = published.isoformat() if published and published <= day else None
-        items[url] = record(source, url, item.findtext("title") or "", source_date, "RSS pubDate")
+        links = parse_page(item.findtext("description") or "").links
+        items[url] = {**record(source, url, item.findtext("title") or "", source_date, "RSS pubDate"),
+                      "links": resource_links(links, url)}
     return items
 
 
@@ -266,6 +315,13 @@ ON CONFLICT(url) DO UPDATE SET
   last_seen=excluded.last_seen
 WHERE excluded.last_seen >= institutional_research_candidates.last_seen;
 """)
+        for resource in row["links"]:
+            fields = ", ".join(quote(value) for value in (row["url"], resource["url"], resource["kind"], day, day))
+            statements.append(f"""
+INSERT INTO institutional_research_links (article_url, url, kind, first_seen, last_seen)
+VALUES ({fields})
+ON CONFLICT(article_url, url) DO UPDATE SET last_seen=MAX(last_seen, excluded.last_seen);
+""")
     return "".join(statements)
 
 
@@ -276,19 +332,35 @@ def run(output, day, *, d1=None, fetch=None, sources=None):
     sql = output / "institutional-research-load.sql"
     sql.write_text(load_sql(items, day.isoformat()), encoding="utf-8")
     first = day - timedelta(days=6)
+    range_args = {"start": quote(first.isoformat()), "end": quote(day.isoformat())}
+    expected_links = {(url, link["url"]) for url, row in items.items() for link in row["links"]}
+    readback = None
     if d1 is not None:
         if items:
             d1.execute("--file", sql, "institutional research intake")
-        recent = d1.rows(RECENT.format(start=quote(first.isoformat()), end=quote(day.isoformat())),
-                         "institutional research analysis")
+        seen = d1.rows("SELECT url FROM institutional_research_candidates WHERE last_seen=" + range_args["end"],
+                       "institutional research article readback")
+        seen_links = d1.rows("SELECT article_url, url FROM institutional_research_links WHERE last_seen=" + range_args["end"],
+                             "institutional research link readback")
+        if not items.keys() <= {row["url"] for row in seen} or not expected_links <= {
+            (row["article_url"], row["url"]) for row in seen_links
+        }:
+            raise RuntimeError("Institutional research database readback is incomplete")
+        readback = {"items": len(items), "links": len(expected_links)}
+        recent = d1.rows(RECENT.format(**range_args), "institutional research analysis")
+        links = d1.rows(RECENT_LINKS.format(**range_args), "institutional research link analysis")
     else:
         recent = list(items.values())
+        links = [{"article_url": url, **link} for url, row in items.items() for link in row["links"]]
     counts = dict(Counter(row["kind"] for row in recent))
+    link_counts = dict(Counter(row["kind"] for row in links))
     status = "checked" if all(item["status"] == "checked" for item in coverage.values()) else "partial"
-    report = {"status": status, "sources": coverage, "counts_by_kind": counts, "candidates": recent}
+    report = {"status": status, "sources": coverage, "counts_by_kind": counts, "candidates": recent,
+              "link_counts_by_kind": link_counts, "links": links, "database_readback": readback}
     report["window"] = {"first_seen_from": first.isoformat(), "first_seen_through": day.isoformat()} if d1 else None
     save(output / "institutional-research-review.json", report)
-    return {"status": status, "sources": {key: row["status"] for key, row in coverage.items()}, "counts_by_kind": counts}
+    return {"status": status, "sources": {key: row["status"] for key, row in coverage.items()},
+            "counts_by_kind": counts, "link_counts_by_kind": link_counts, "database_readback": readback}
 
 
 if __name__ == "__main__":
