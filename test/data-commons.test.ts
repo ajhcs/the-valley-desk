@@ -182,7 +182,7 @@ test("the explorer charts signed values around zero, including an all-negative c
   t.after(() => db.close());
   db.exec(`
     INSERT INTO datasets VALUES('regional:dvrpc-chstp-priority-score','CHSTP Priority Score','DVRPC','https://example.org/chstp',NULL,'Cite DVRPC','Source: DVRPC.','observations','2026-12-01',NULL,4,'r1');
-    INSERT INTO measures VALUES('dvrpc-chstp-priority-score/eta-score','regional:dvrpc-chstp-priority-score','CHSTP priority score','score','Transit accessibility','eta_score','["block-group"]','2024','2024',4);
+    INSERT INTO measures VALUES('dvrpc-chstp-priority-score/eta-score','regional:dvrpc-chstp-priority-score','eta_score: access gap × transit access need rank','score','Transit accessibility','eta_score','["block-group"]','2024','2024',4);
     INSERT INTO geographies VALUES
       ('block-group:421010001011','block-group','421010001011','Block group 1, tract 000101','42101'),
       ('block-group:421010001012','block-group','421010001012','Block group 2, tract 000101','42101'),
