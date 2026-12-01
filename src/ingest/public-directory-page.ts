@@ -463,6 +463,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     <script src="${asset("webmcp.js")}" defer></script>
     ${view.kind === "project" || view.kind === "research" ? `<script src="${asset("directory-feedback.js")}" defer></script>` : ""}
     <script src="${asset("directory-search.js")}" defer></script>
+    ${view.kind === "research" && view.path === "/discover/data" ? `<script src="${asset("directory-charts.js")}" defer></script>` : ""}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   </head>
