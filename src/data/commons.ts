@@ -191,19 +191,27 @@ function sourceNote(sources: { id: string; title: string; notice: string; citati
 function chart(rows: Record<string, unknown>[], unit: string) {
   const bars = rows.filter((r) => typeof r.value === "number").slice(0, 30);
   if (bars.length < 2) return "";
+  const min = Math.min(...bars.map((r) => Math.min(r.value as number, typeof r.low === "number" ? r.low : 0)));
   const max = Math.max(...bars.map((r) => Math.max(r.value as number, typeof r.high === "number" ? r.high : 0)));
-  if (!(max > 0)) return "";
-  const rowHeight = 22, labelWidth = 230, width = 640, plot = width - labelWidth - 60;
-  const x = (v: number) => labelWidth + (v / max) * plot;
+  const lower = Math.min(min, 0);
+  const upper = Math.max(max, 0);
+  if (lower === upper) return "";
+  const rowHeight = 22, labelWidth = 230, width = 640;
+  const plotLeft = labelWidth + (lower < 0 ? 60 : 0);
+  const plotWidth = width - plotLeft - 60;
+  const x = (v: number) => plotLeft + ((v - lower) / (upper - lower)) * plotWidth;
+  const zero = x(0);
+  const zeroLine = lower < 0 ? `<line x1="${zero}" x2="${zero}" y1="0" y2="${bars.length * rowHeight}" class="chart-zero"/>` : "";
   const items = bars.map((r, i) => {
     const y = i * rowHeight;
     const v = r.value as number;
+    const end = x(v);
     const place = r.geo_type === "county" ? r.geo_name : `${r.geo_name}, ${r.county}`;
     const label = [place, r.period, r.sex, r.race, r.age].filter(Boolean).join(" · ");
     const interval = typeof r.low === "number" && typeof r.high === "number" ? `<line x1="${x(r.low)}" x2="${x(r.high)}" y1="${y + 10}" y2="${y + 10}" class="chart-interval"/>` : "";
-    return `<g><text x="${labelWidth - 8}" y="${y + 14}" text-anchor="end">${html(label.length > 34 ? label.slice(0, 33) + "…" : label)}</text><rect x="${labelWidth}" y="${y + 4}" width="${Math.max(1, x(v) - labelWidth)}" height="12" class="chart-bar"/>${interval}<text x="${x(v) + 6}" y="${y + 14}">${html(fmt(v))}</text></g>`;
+    return `<g><text x="${labelWidth - 8}" y="${y + 14}" text-anchor="end">${html(label.length > 34 ? label.slice(0, 33) + "…" : label)}</text><rect x="${Math.min(zero, end)}" y="${y + 4}" width="${Math.max(1, Math.abs(end - zero))}" height="12" class="chart-bar"/>${interval}<text x="${end + (v < 0 ? -6 : 6)}" y="${y + 14}" text-anchor="${v < 0 ? "end" : "start"}">${html(fmt(v))}</text></g>`;
   }).join("");
-  return `<figure class="data-chart"><svg viewBox="0 0 ${width} ${bars.length * rowHeight}" role="img" aria-label="Bar chart of the values shown in the table${unit ? ", in " + html(unit) : ""}">${items}</svg><figcaption>${unit ? html(unit) + ". " : ""}Lines show confidence limits or ranges where the publisher gives them.</figcaption></figure>`;
+  return `<figure class="data-chart"><svg viewBox="0 0 ${width} ${bars.length * rowHeight}" role="img" aria-label="Bar chart of the values shown in the table${unit ? ", in " + html(unit) : ""}">${zeroLine}${items}</svg><figcaption>${unit ? html(unit) + ". " : ""}Lines show confidence limits or ranges where the publisher gives them.</figcaption></figure>`;
 }
 
 function filterTree(params: URLSearchParams, measure: string) {
