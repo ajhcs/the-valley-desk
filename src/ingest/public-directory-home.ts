@@ -1,4 +1,4 @@
-import type { Listing } from "./public-directory-research";
+import { dataCommonsPath, type Listing } from "./public-directory-research";
 import { countyGeometry, countyViewBox } from "./public-directory-counties";
 import { browsePath, counties, type DirectoryCatalog } from "./public-directory-data";
 import { entityHref, summaryLedger, type DirectorySummary, type Names } from "./public-directory-entity";
@@ -56,6 +56,17 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
   </section>`;
 }
 
+/** The data commons, from the home page: its three ways in, each with what a reader finds there. */
+const commonsWays = `<section class="home-commons" aria-labelledby="home-commons-title">
+    <h2 id="home-commons-title"><a href="${dataCommonsPath}">Regional data commons</a></h2>
+    <p class="muted">The values inside the region's public datasets, straight from each publisher, with charts, maps and downloads.</p>
+    <ul>
+      <li><a href="${dataCommonsPath}?view=measures">Explore measures</a><span>Health, population, overdose and access measures for counties, tracts, ZIP codes and block groups.</span></li>
+      <li><a href="${dataCommonsPath}?view=sites">Find service sites</a><span>Health centers, hospitals, pharmacies and food sites, on the county map and by county.</span></li>
+      <li><a href="${dataCommonsPath}?view=finances">Hospital finances</a><span>What each hospital organization reports to the IRS by fiscal year, and each facility to Medicare.</span></li>
+    </ul>
+  </section>`;
+
 export function renderDirectoryHome(
   catalog: DirectoryCatalog,
   home: Home,
@@ -64,6 +75,7 @@ export function renderDirectoryHome(
   summary?: DirectorySummary,
   names?: Names,
   _now = new Date(),
+  commons = false,
 ) {
   const research = summary && names && publications;
   const topicRows: Row[] = (research
@@ -107,6 +119,7 @@ export function renderDirectoryHome(
       ${tally("types", "Types", typeRows, Infinity, weekLink)}
       ${tally("topics", "Topics", topicRows)}
       ${tally("institutions", `Institutions <span class="muted">${count(institutionRows.length)}</span>`, institutionRows, 15)}
+      ${commons ? commonsWays : ""}
     </div>
   </div>`;
 }

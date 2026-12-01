@@ -225,3 +225,13 @@
   .directory-chrome .desk-primary { column-gap: .35rem; }
   .directory-chrome .desk-primary a { font-size: .8rem; }
 }
+
+/* All six sections on a phone: tighter type and gaps keep them on one row. */
+@media (max-width: 34rem) {
+  .directory-chrome .desk-primary.is-full { column-gap: .25rem; }
+  .directory-chrome .desk-primary.is-full a { font-size: .78rem; }
+}
+@media (max-width: 23rem) {
+  .directory-chrome .desk-primary.is-full { column-gap: .15rem; }
+  .directory-chrome .desk-primary.is-full a { font-size: .72rem; }
+}

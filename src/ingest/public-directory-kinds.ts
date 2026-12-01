@@ -74,16 +74,18 @@ export async function readKinds(db: ResearchDb, publicationsEnabled: boolean): P
   return { hasPubs, hasStudies, hasDatasets, hasRegionalData, regionalEnabled };
 }
 
-export const navFor = (kinds: DirectoryKinds, at?: string): DirectoryNav => ({
-  publications: kinds.hasPubs, studies: kinds.hasStudies, datasets: kinds.hasDatasets || kinds.hasRegionalData, at,
+/** `commons` says the data commons database is bound; its link shows only while regional data is public. */
+export const navFor = (kinds: DirectoryKinds, at?: string, commons = false): DirectoryNav => ({
+  publications: kinds.hasPubs, studies: kinds.hasStudies, datasets: kinds.hasDatasets || kinds.hasRegionalData,
+  commons: commons && kinds.hasRegionalData, at,
 });
 
 /** The masthead sections for a page rendered outside the directory handler. A missing or failing
  *  database offers only what never hides: software and the about page. */
-export async function directoryNav(db: ResearchDb | undefined, publicationsEnabled: boolean): Promise<DirectoryNav> {
+export async function directoryNav(db: ResearchDb | undefined, publicationsEnabled: boolean, commons = false): Promise<DirectoryNav> {
   if (!db) return {};
   try {
-    return navFor(await readKinds(db, publicationsEnabled));
+    return navFor(await readKinds(db, publicationsEnabled), undefined, commons);
   } catch {
     return {};
   }
