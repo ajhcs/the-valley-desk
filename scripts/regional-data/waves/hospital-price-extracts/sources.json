@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "hospital-ledger-standardized-prices-2026-12",
+    "publisher": "Hospital Ledger",
+    "title": "Standardized hospital price extracts, December 2026 retrieval",
+    "url": "https://hospitalledger.com/api/prices-index",
+    "reuse_evidence_url": "https://hospitalledger.com/",
+    "attribution": "Hospital Ledger CC0 factual outputs, based on hospital price disclosures. Complete downloads retain the standardized items from each accepted file. Local browse records select a subset. Source URLs, extractor timestamps and payer fields follow Hospital Ledger."
+  }
+]

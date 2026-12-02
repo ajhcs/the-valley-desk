@@ -6,6 +6,8 @@ import { countyMap, distributionStrips, meterRows, miniSiteMap, siteMap, sparkli
 import { comparisonLinks, countyFeature, overviewSources, recordsIndex } from "./commons-overview";
 import { comparisonView } from "./commons-comparisons";
 import { recordsView } from "./commons-records-view";
+import { hospitalPricesApi, hospitalPricesView } from "./commons-hospital-prices";
+import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-coverage";
 import { hospitalReportingView } from "./commons-hospitals";
 import { infectionView } from "./commons-infections";
 import { financeView } from "./commons-finance";
@@ -194,6 +196,9 @@ function index(origin: string) {
       observations: origin + commonsApi + "/observations",
       places: origin + commonsApi + "/places",
       records: origin + commonsApi + "/records",
+      hospital_prices: origin + commonsApi + "/hospital-prices",
+      hospital_coverage: origin + commonsApi + "/hospital-coverage",
+      hospital_site_coverage_csv: origin + commonsApi + "/hospital-coverage?format=csv&layout=sites",
       record_sources: origin + commonsApi + "/record-sources",
       irs_filings: origin + commonsApi + irsFilingsRoute,
     },
@@ -211,7 +216,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
-  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records")) {
+  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/hospital-prices" || route === "/hospital-coverage")) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
@@ -220,6 +225,11 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case "/": return json(index(origin));
       case "/_mapping": return json(mapping());
       case "/datasets": return json({ datasets: (await datasets(db)).map((d) => ({ ...d, page: origin + regionalDataPath(d.id) })) });
+      case "/hospital-prices":
+      case "/hospital-coverage": {
+        const answer = route === "/hospital-prices" ? await hospitalPricesApi(db, url.searchParams) : await hospitalCoverageApi(db, url.searchParams);
+        return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
+      }
       case "/record-sources": return json(await reviewSources(db), 200, { "cache-control": "no-store" });
       case "/records": {
         const result = await reviewedRecords(db, url.searchParams);
@@ -550,6 +560,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
   const view = params.get("view") ?? "";
   if (!measureId && !datasetId) {
     if (view === "records") return recordsView(db, params);
+    if (view === "prices") return hospitalPricesView(db, params);
+    if (view === "hospital-coverage") return hospitalCoverageView(db, params);
     if (view === "hospitals") return hospitalReportingView(db, params, await datasets(db));
     if (view === "comparisons") return comparisonView(db, url);
     if (view === "infections") return infectionView(db, params);
@@ -855,15 +867,15 @@ export async function serveCommonsPage(request: Request, env: CommonsEnv, origin
   }
   const p = url.searchParams;
   const section = p.get("measure") ? "measure" : p.get("places") ? "sites"
-    : ["records", "hospitals", "infections", "finances", "sites", "comparisons"].includes(view) ? view
+    : ["records", "hospitals", "prices", "hospital-coverage", "infections", "finances", "sites", "comparisons"].includes(view) ? view
     : view === "measures" || ["q", "topic", "dataset", "geo_type"].some((key) => p.get(key)) ? "catalog" : "overview";
   const sectionSheets: Record<string, string> = {
     catalog: "commons-catalog.css", finances: "commons-finance.css", infections: "commons-infections.css",
-    measure: "commons-measure.css", records: "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css",
+    measure: "commons-measure.css", records: "commons-reviewed-records.css", prices: "commons-reviewed-records.css", "hospital-coverage": "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css",
   };
   const stylesheets = ["commons.css"];
   if (sectionSheets[section]) stylesheets.push(sectionSheets[section]);
-  const hasReviewedRecords = ["overview", "records", "comparisons", "infections", "hospitals"].includes(section);
+  const hasReviewedRecords = ["overview", "records", "comparisons", "infections", "hospitals", "prices", "hospital-coverage"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
     directoryCatalog, origin, nonce, { ...nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,

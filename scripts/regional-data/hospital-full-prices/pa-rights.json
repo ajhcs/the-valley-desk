@@ -1,0 +1,163 @@
+{
+  "Belmont Behavioral Health Hospital": {
+    "status": "lookup_only",
+    "reason": "The publisher links a 2026 MRF. The linked file returned HTTP 403 when checked.",
+    "terms_url": "https://www.belmontbehavioral.com/admissions/insurance-payment/price-transparency/"
+  },
+  "Brooke Glen Hospital": {
+    "status": "lookup_only",
+    "reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN.",
+    "terms_url": "https://uhs.com/compliance-ethics-program/online-terms-of-use/"
+  },
+  "Children’s Hospital of Philadelphia": {
+    "status": "lookup_only",
+    "reason": "The CHOP terms limit downloads and reprints of materials from its services to one personal, noncommercial copy and require permission for other uses. The price file is hosted on media.chop.edu.",
+    "terms_url": "https://www.chop.edu/terms-use",
+    "lookup_url": "https://www.chop.edu/"
+  },
+  "ChristianaCare Hospital, West Grove": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://christianacareneighborhoodhospitals.org/price-transparency/"
+  },
+  "Devereux PA Acute Care Psychiatric Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.devereux.org/site/SPageServer/?pagename=DPACS_price_transparency"
+  },
+  "Eagleville Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://eagleville.org/price-transparency/"
+  },
+  "Encompass Health Rehabilitation Hospital of Concordville": {
+    "status": "lookup_only",
+    "reason": "Encompass limits website information to personal, noncommercial use and restricts electronic reproduction or use of information. The file is an asset of the Encompass website on its delivery host.",
+    "terms_url": "https://www.encompasshealth.com/legal"
+  },
+  "Fairmount Behavioral Health System": {
+    "status": "lookup_only",
+    "reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN.",
+    "terms_url": "https://uhs.com/compliance-ethics-program/online-terms-of-use/"
+  },
+  "Foundations Behavioral Health": {
+    "status": "lookup_only",
+    "reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN.",
+    "terms_url": "https://uhs.com/compliance-ethics-program/online-terms-of-use/"
+  },
+  "Friends Hospital": {
+    "status": "lookup_only",
+    "reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN.",
+    "terms_url": "https://uhs.com/compliance-ethics-program/online-terms-of-use/"
+  },
+  "Haven Behavioral Hospital of Philadelphia": {
+    "status": "lookup_only",
+    "reason": "Oceans limits the site to personal or other noncommercial use and expressly prohibits copying, redistribution and derivative uses of the content without permission. It hosts the files.",
+    "terms_url": "https://oceanshealthcare.com/terms-of-use/"
+  },
+  "Haven Behavioral Hospital of West Chester": {
+    "status": "lookup_only",
+    "reason": "Oceans limits the site to personal or other noncommercial use and expressly prohibits copying, redistribution and derivative uses of the content without permission. It hosts the files.",
+    "terms_url": "https://oceanshealthcare.com/terms-of-use/"
+  },
+  "Jefferson Health": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.jeffersonhealth.org/pay-my-bill/charge-description"
+  },
+  "Kindred Hospital Philadelphia": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.kindredhospitals.com/terms-of-use"
+  },
+  "Kindred Hospital Philadelphia - Havertown": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.kindredhospitals.com/terms-of-use"
+  },
+  "Lower Bucks Hospital": {
+    "status": "lookup_only",
+    "reason": "The Prime site disclaimer requires express permission to copy, redistribute, republish or transmit materials on the hospital site, which hosts this file.",
+    "terms_url": "https://lowerbuckshosp.com/patients-visitors/site-disclaimer/"
+  },
+  "Main Line Health": {
+    "status": "lookup_only",
+    "reason": "Main Line terms apply to materials and associated files. Redistribution or republication is permitted only for expressly designated material. The MRF download link has no express republication permission.",
+    "terms_url": "https://www.mainlinehealth.org/about/policies/terms-of-use"
+  },
+  "Malvern Behavioral Health": {
+    "status": "lookup_only",
+    "reason": "Malvern requires prior written permission to publish or distribute any materials on its site. Its source is a legacy XLSX workbook.",
+    "terms_url": "https://www.malvernbh.com/terms-of-use/"
+  },
+  "Penn Medicine": {
+    "status": "lookup_only",
+    "reason": "Penn’s terms cover its site and associated files and require express permission to redistribute or republish them. Penn directly links the original files on its delivery host.",
+    "terms_url": "https://www.pennmedicine.org/patient-resources/policies/terms-of-use"
+  },
+  "Philadelphia Post-Acute Partners LLC": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://pennrehab.org/terms-of-use"
+  },
+  "Physicians Care Surgical Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.phycarehospital.com/price-transparency/"
+  },
+  "Redeemer Health": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://search.hospitalpriceindex.com/hpi2/machineReadable/RedeemerHealth/8118"
+  },
+  "Rothman Orthopaedic Specialty Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://rothmanorthohospital.com/for-patients/financial-services/"
+  },
+  "Roxborough Memorial Hospital": {
+    "status": "lookup_only",
+    "reason": "The Prime site disclaimer requires express permission to copy, redistribute, republish or transmit materials on the hospital site, which hosts this file.",
+    "terms_url": "https://roxboroughmemorial.com/patients-visitors/site-disclaimer/"
+  },
+  "Shriners Children's Philadelphia": {
+    "status": "lookup_only",
+    "reason": "Shriners permits one copy for personal, noncommercial use and requires written permission for other uses of materials from its site. Its linked price index distributes the file through Craneware.",
+    "terms_url": "https://www.shrinerschildrens.org/en/terms-of-use"
+  },
+  "St. Luke’s University Health Network": {
+    "status": "lookup_only",
+    "reason": "The pricing page conditions access on being a patient seeking prices. The terms also restrict reproduction and redistribution. A separately authorized public source for Upper Bucks or Grand View has not been identified.",
+    "terms_url": "https://www.slhn.org/billing/patient-billing/price-transparency"
+  },
+  "St. Mary Rehabilitation Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.stmaryrehabilitationhospital.com/patients-and-caregivers/financial-assistance"
+  },
+  "Temple Health": {
+    "status": "lookup_only",
+    "reason": "Temple’s linked terms cover materials on the site and associated files and require express permission for republication. Temple hosts the price files on that site.",
+    "terms_url": "https://hub.templehealth.org/web/guest/disclaimer_termsofuse.html"
+  },
+  "The Horsham Clinic": {
+    "status": "lookup_only",
+    "reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN.",
+    "terms_url": "https://uhs.com/compliance-ethics-program/online-terms-of-use/"
+  },
+  "Tower Health": {
+    "status": "lookup_only",
+    "reason": "Tower’s terms require written permission to reuse information on its websites and limit use to personal, noncommercial purposes. The hospital files are served by towerhealth.org.",
+    "terms_url": "https://towerhealth.org/terms-use"
+  },
+  "Trinity Health Mid-Atlantic": {
+    "status": "lookup_only",
+    "reason": "Trinity limits use or publication of materials furnished through or available for download through its site to authorized uses. It hosts these files on its pricing subdomain.",
+    "terms_url": "https://www.trinityhealthma.org/terms-of-use-and-online-privacy"
+  },
+  "Wills Eye Hospital": {
+    "status": "lookup_only",
+    "reason": "The publisher lists a March 2026 MRF. The linked file returned HTTP 403 when checked.",
+    "terms_url": "https://www.willseye.org/patients-visitors/current-standard-charges/"
+  }
+}

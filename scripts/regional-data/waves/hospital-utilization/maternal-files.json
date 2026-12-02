@@ -1,0 +1,322 @@
+[
+  {
+    "year": 2016,
+    "file": "H253_2016_Capital_Health_Medical_Center_Hopewell.pdf",
+    "bitstream": "8f587b9b-d750-43bb-99cd-95fd070bffa8",
+    "nj_facility_id": "NJ11104",
+    "county": "Mercer",
+    "sha256": "133d3551e78ac1248b0a614607d1757d0c5b17578167658e52fc6eb178b06059"
+  },
+  {
+    "year": 2016,
+    "file": "H253_2016_Cooper_University_Hospital.pdf",
+    "bitstream": "68341c6c-1892-4c82-b5bb-7b072d6c8d05",
+    "nj_facility_id": "NJ10402",
+    "county": "Camden",
+    "sha256": "9e08d63a390e22f8cc8aac37d5f56563b4bccb10631a637bf198f99461332d5f"
+  },
+  {
+    "year": 2016,
+    "file": "H253_2016_Inspira_Medical_Center-Woodbury.pdf",
+    "bitstream": "525ddd1c-4ccf-48e4-969e-31ef1dab182e",
+    "nj_facility_id": null,
+    "county": "Gloucester",
+    "sha256": "2357168d718a0a593289f56cc761278da990d90014937f0012a92abafce333e1"
+  },
+  {
+    "year": 2016,
+    "file": "H253_2016_Jefferson_Washington_Township_Hospital-Washington-Township.pdf",
+    "bitstream": "ecf0e7f3-5c48-49b2-be46-90ecbc9071e0",
+    "nj_facility_id": "NJ10802-1",
+    "county": "Gloucester",
+    "sha256": "55ee8ecac3ef0df6810e60cc88211daaba5f0dc158dc432607e36291f1736030"
+  },
+  {
+    "year": 2016,
+    "file": "H253_2016_Memorial_Hospital_of_Burlington_County.pdf",
+    "bitstream": "eb679a27-e58c-4e90-ad06-37f40fd3f0ad",
+    "nj_facility_id": "NJ10301",
+    "county": "Burlington",
+    "sha256": "7753508f66964bd19cf2439ecf1f575bbb8e7151df3cfe25059f9886236b37bf"
+  },
+  {
+    "year": 2016,
+    "file": "H253_2016_Our_Lady_of_Lourdes_Medical_Center.pdf",
+    "bitstream": "44a5ab3e-cc09-4556-a194-f8c5210a81d8",
+    "nj_facility_id": "NJ10404",
+    "county": "Camden",
+    "sha256": "5074b9f803bbee92b94bacab88162d8f0a7aa63ca856a754fdcf72dff6322111"
+  },
+  {
+    "year": 2016,
+    "file": "H253_2016_West_Jersey_Hospital-Voorhees.pdf",
+    "bitstream": "a923ba6a-3d01-4996-a757-c80fb6833ac2",
+    "nj_facility_id": "NJ310022",
+    "county": "Camden",
+    "sha256": "62d72af41a0d755f28b6febe51a1c8e5c7a88f3a0eb4c4aa2ed80eaeb78abac8"
+  },
+  {
+    "year": 2018,
+    "file": "H253_2018_Capital_Health_Medical_Center-Hopewell.pdf",
+    "bitstream": "7ea725df-11ce-418e-81aa-ab46d66e755d",
+    "nj_facility_id": "NJ11104",
+    "county": "Mercer",
+    "sha256": "e55bab3593ff150a4674d3db587863b0ac2697a07f3a2dd89017620dc30f8ffa"
+  },
+  {
+    "year": 2018,
+    "file": "H253_2018_Cooper_University_Hospital.pdf",
+    "bitstream": "18ff452d-82f5-41cc-83be-e60cc36fb08e",
+    "nj_facility_id": "NJ10402",
+    "county": "Camden",
+    "sha256": "5eb267a130513540d2f16465312744c637f88f6edd71ad8798b821ada89d952f"
+  },
+  {
+    "year": 2018,
+    "file": "H253_2018_BPC_Jefferson_Washington_Township_Hospital.pdf",
+    "bitstream": "970f94d2-30f6-4a6d-8ad9-eb81d2dae336",
+    "nj_facility_id": "NJ10802-1",
+    "county": "Gloucester",
+    "sha256": "0388c7bed1fc4ebb6183671a9fbb9cb8398a0873194f738603e905391fa374ff"
+  },
+  {
+    "year": 2018,
+    "file": "H253_2018_Virtua-Mount-Holly-Hospital.pdf",
+    "bitstream": "da60c209-a7b4-4cbc-a4f8-69107b86120b",
+    "nj_facility_id": "NJ10301",
+    "county": "Burlington",
+    "sha256": "4f45ff542d37ad6bfa178610036aed399751306a814e64a721e796c4ca4f7a9e"
+  },
+  {
+    "year": 2018,
+    "file": "H253_2018_Virtua-Our-Lady-of-Lourdes-Hospital.pdf",
+    "bitstream": "193a487c-6835-48fa-97fb-da2b1f8a15b1",
+    "nj_facility_id": "NJ10404",
+    "county": "Camden",
+    "sha256": "b26e7eb106f1765db828f6e5c13c4c5a048091aceccb401b82b94b29fd660bf3"
+  },
+  {
+    "year": 2018,
+    "file": "H253_2018_Virtua-Voorhees-Hospital.pdf",
+    "bitstream": "021ade20-2a4a-4eb0-80fd-ffb5c19e643e",
+    "nj_facility_id": "NJ310022",
+    "county": "Camden",
+    "sha256": "a25e46fd70f2dc2a744f75995743beded9f28d95fd4be1949616baa995c40a53"
+  },
+  {
+    "year": 2019,
+    "file": "H253_2019_DM_Capital_Health_Medical_Center-Hopewell.pdf",
+    "bitstream": "7af04841-79eb-4a7f-9c48-ce3d8ecfe983",
+    "nj_facility_id": "NJ11104",
+    "county": "Mercer",
+    "sha256": "fb16ba8cc930654d925d5a4525b43da0293a5337e06b7285aba8cb9633a376d8"
+  },
+  {
+    "year": 2019,
+    "file": "H253_2019_DM_Cooper_University_Hospital.pdf",
+    "bitstream": "924b545a-f2eb-4541-9c6d-0804228a3e97",
+    "nj_facility_id": "NJ10402",
+    "county": "Camden",
+    "sha256": "87ed2cc5f96b16efc6996da74818ecdd6ec21271fc1708620cd60b9ff074dd1a"
+  },
+  {
+    "year": 2019,
+    "file": "H253_2019_DM_Jefferson_Washington_Township_Hospital.pdf",
+    "bitstream": "c4dbaf77-dda6-4999-8509-7ae5ce4871a1",
+    "nj_facility_id": "NJ10802-1",
+    "county": "Gloucester",
+    "sha256": "2779e5f4b6d4367d904fb988751d2eb28f2b86504f06d1508c0d00753dcf2947"
+  },
+  {
+    "year": 2019,
+    "file": "H253_2019_DM_Virtua-Mount-Holly-Hospital.pdf",
+    "bitstream": "7e5dd2c4-3f78-4833-91cb-6510213800d0",
+    "nj_facility_id": "NJ10301",
+    "county": "Burlington",
+    "sha256": "7d6342d85b1073d733740bf7dff3ea99a488b882408db5d83b3e3e1e6d93e091"
+  },
+  {
+    "year": 2019,
+    "file": "H253_2019_DM_Virtua-Our-Lady-of-Lourdes-Camden.pdf",
+    "bitstream": "ec69286a-6912-4912-a3b9-25a8f9de8035",
+    "nj_facility_id": "NJ10404",
+    "county": "Camden",
+    "sha256": "c8b7d1d1ed99de231396b23cc2e3d2286bdd7eaac01bdb0c3e702b7eb0c7bc4a"
+  },
+  {
+    "year": 2019,
+    "file": "H253_2019_DM_Virtua-Voorhees-Hospital.pdf",
+    "bitstream": "1eebf18d-8f05-4a4a-b17b-9f4b649972f7",
+    "nj_facility_id": "NJ310022",
+    "county": "Camden",
+    "sha256": "924582c557987edaaa3cb089fd2a68d91b3144e4c9da2519b9b5e1f5d4858b47"
+  },
+  {
+    "year": 2020,
+    "file": "H253_2020_DM_Capital_Health_Medical_Center-Hopewell.pdf",
+    "bitstream": "758f85a9-f288-4ea0-864c-ae7d86aa450d",
+    "nj_facility_id": "NJ11104",
+    "county": "Mercer",
+    "sha256": "9f993df661aebda4794c72d646cf702134a523007239a8cbe48c2aec301f648a"
+  },
+  {
+    "year": 2020,
+    "file": "H253_2020_DM_Cooper_University_Hospital.pdf",
+    "bitstream": "a41bcd06-e1ee-44c5-b582-af82a4d0639d",
+    "nj_facility_id": "NJ10402",
+    "county": "Camden",
+    "sha256": "36c70faad884527ffadf55450f619044a0f480a8468b620c024f57e3b69e77a7"
+  },
+  {
+    "year": 2020,
+    "file": "H253_2020_DM_Inspira_Medical_Center_Mullica_Hill.pdf",
+    "bitstream": "8cf79d0b-9cee-4ca3-90b4-945fe743832f",
+    "nj_facility_id": "NJ310069",
+    "county": "Gloucester",
+    "sha256": "3b66723c2828b15f32ad0ebb6dac6d86041083a26515fa9ed22274139fecf0c5"
+  },
+  {
+    "year": 2020,
+    "file": "H253_2020_DM_Jefferson_Washington_Township_Hospital.pdf",
+    "bitstream": "27848a9f-dec1-4296-98f1-ed78db09d84e",
+    "nj_facility_id": "NJ10802-1",
+    "county": "Gloucester",
+    "sha256": "447c09fdbb7a4913ce54065f0f856ad1f4496be79a9b20751227393b4e433b1e"
+  },
+  {
+    "year": 2020,
+    "file": "H253_2020_DM_Virtua_Mount_Holy_Hospital.pdf",
+    "bitstream": "213ca646-59e9-442e-a50e-eef3f5054ea3",
+    "nj_facility_id": "NJ10301",
+    "county": "Burlington",
+    "sha256": "e4c2a97b2f793a9ebd785a3b7776a52630e37219736577cea35c4c2d2cba585b"
+  },
+  {
+    "year": 2020,
+    "file": "H253_2020_DM_Virtua_Our_Lady_of_Lourdes_Hospital.pdf",
+    "bitstream": "4d40268f-b217-4edc-9735-6ef2adca39f8",
+    "nj_facility_id": "NJ10404",
+    "county": "Camden",
+    "sha256": "2457a02df8565fd80b325d44131f52f16e70270f6cb08f557552cc3067c340f1"
+  },
+  {
+    "year": 2020,
+    "file": "H253_2020_DM_Virtua_Voorhees_Hospital.pdf",
+    "bitstream": "0f58874e-328c-406e-8a5e-fc9fb4293f1f",
+    "nj_facility_id": "NJ310022",
+    "county": "Camden",
+    "sha256": "7fab9f7ae30dbe15af3955aa0ba42df8ab1ad94988acc90c28b1d5b5c588a188"
+  },
+  {
+    "year": 2021,
+    "file": "H253_2021_DM_Capital_Health_Medical_Center_Hopewell.pdf",
+    "bitstream": "6d1b3f0a-6653-4d4a-83ef-e75df0396142",
+    "nj_facility_id": "NJ11104",
+    "county": "Mercer",
+    "sha256": "dcabdb1770853297b6874717ced973fc515d77516907d54cb1add0bdb2198ded"
+  },
+  {
+    "year": 2021,
+    "file": "H253_2021_DM_Cooper_University_Hospital.pdf",
+    "bitstream": "067fe8c4-01cb-40fa-9a18-b8236369cc86",
+    "nj_facility_id": "NJ10402",
+    "county": "Camden",
+    "sha256": "7cb27272d76f350950bea2546bf841c0119f13208a4e6b7704d91b5459f596ee"
+  },
+  {
+    "year": 2021,
+    "file": "H253_2021_DM_Inspira_Medical_Center_Mullica_Hill.pdf",
+    "bitstream": "e7b9283a-419e-45c3-b8bc-4ead3c0e8aff",
+    "nj_facility_id": "NJ310069",
+    "county": "Gloucester",
+    "sha256": "d6de3f65a42a97efac3ec6238d248e569679fa9ffd434eadcae4661814611fcf"
+  },
+  {
+    "year": 2021,
+    "file": "H253_2021_DM_Jefferson_Washington_Township_Hospital.pdf",
+    "bitstream": "049bb0df-f0e3-4210-96ce-7f490bd54a2d",
+    "nj_facility_id": "NJ10802-1",
+    "county": "Gloucester",
+    "sha256": "e10720e920323200fcfdcc8bbb06f6aa4b74776d3dcc916731438f8540f9c7f7"
+  },
+  {
+    "year": 2021,
+    "file": "H253_2021_DM_Virtua_Mount_Holly_Hospital.pdf",
+    "bitstream": "749c24fa-28d3-4cac-b13e-997fa2169427",
+    "nj_facility_id": "NJ10301",
+    "county": "Burlington",
+    "sha256": "f031910fee5bacad37b3afceefe3c737907f0514ab96772e492f7e7d9075b302"
+  },
+  {
+    "year": 2021,
+    "file": "H253_2021_DM_Virtua_Our_Lady_of_Lourdes_Camden.pdf",
+    "bitstream": "37c430b5-e993-4f66-9b70-e027af73a5ee",
+    "nj_facility_id": "NJ10404",
+    "county": "Camden",
+    "sha256": "c5f5155a6e660bbd066e4144b30c7fcc32f311c85143bcd5da63493283c1aca2"
+  },
+  {
+    "year": 2021,
+    "file": "H253_2021_DM_Virtua_Voorhees_Hospital.pdf",
+    "bitstream": "c795ae9a-4c5f-4874-95d2-ae29cad156ef",
+    "nj_facility_id": "NJ310022",
+    "county": "Camden",
+    "sha256": "f2b40344667b8e90ed7a0132779ec287d2df4e27add33a1e7d256f04f7090eac"
+  },
+  {
+    "year": 2022,
+    "file": "H253_2022_DM_Capital_Health_Medical_Center_Hopewell.pdf",
+    "bitstream": "f6206c86-5e9f-4a21-b38b-bbef17ac641e",
+    "nj_facility_id": "NJ11104",
+    "county": "Mercer",
+    "sha256": "cca1ee613754c1b8241e54cf43a35779e038006bf864f8334b15ffe821a15e49"
+  },
+  {
+    "year": 2022,
+    "file": "H253_2022_DM_Cooper_University_Hospital.pdf",
+    "bitstream": "246e543c-3bdc-44c0-925c-51e4d48ec670",
+    "nj_facility_id": "NJ10402",
+    "county": "Camden",
+    "sha256": "d863056324975eef040d250a6e3c068e841fd03ffd9a50e3f26417e559ba909f"
+  },
+  {
+    "year": 2022,
+    "file": "H253_2022_DM_Inspira_Medical_Center_Mullica_Hill.pdf",
+    "bitstream": "2797c803-c248-4bfd-887d-ffa74825061b",
+    "nj_facility_id": "NJ310069",
+    "county": "Gloucester",
+    "sha256": "b3180d58e880a1b99dd302d2cc1621c46fc7db032dd0f2f2f7cd1d391c0fdc1b"
+  },
+  {
+    "year": 2022,
+    "file": "H253_2022_DM_Jefferson_Washington_Township_Hospital_Turnersville.pdf",
+    "bitstream": "96648a4a-ab61-46f9-a14c-63b0769a29f1",
+    "nj_facility_id": "NJ10802-1",
+    "county": "Gloucester",
+    "sha256": "c7be624301712ccfe07abfb260c8ad2168a1ef2f6214284f95141a14e31df192"
+  },
+  {
+    "year": 2022,
+    "file": "H253_2022_DM_Virtua_Mount_Holly_Hospital.pdf",
+    "bitstream": "35f297ad-810b-4170-b2e9-efd00a2ad1cd",
+    "nj_facility_id": "NJ10301",
+    "county": "Burlington",
+    "sha256": "5cdf8092ffd5b586e7aa19fdfb5b0b6af9338aee999de50863d04b91cb0f8bf8"
+  },
+  {
+    "year": 2022,
+    "file": "H253_2022_DM_Virtua_Our_Lady_of_Lourdes_Hospital_Camden.pdf",
+    "bitstream": "50dd753c-8023-45ca-8f92-776172fbe9e4",
+    "nj_facility_id": "NJ10404",
+    "county": "Camden",
+    "sha256": "c389c9cfbe2307a8df4910a9e4fb42c193092341731465dabd42d2a4ac064221"
+  },
+  {
+    "year": 2022,
+    "file": "H253_2022_DM_Virtua_Voorhees_Hospital.pdf",
+    "bitstream": "50a42340-056d-4f96-8c5b-3664ae2e8812",
+    "nj_facility_id": "NJ310022",
+    "county": "Camden",
+    "sha256": "3b4983f1c79a7f5552bdad4620b0db2df0f6afc130ce7b37a2ef54e0cbbfec50"
+  }
+]

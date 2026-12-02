@@ -1,5 +1,21 @@
 [
   {
+    "source_id": "prices-belmont-behavioral-health-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.belmontbehavioral.com/admissions/insurance-payment/price-transparency/"
+    ]
+  },
+  {
+    "source_id": "prices-buttonwood-behavioral-health-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://buttonwoodbhh.com/cms-hpt.txt"
+    ]
+  },
+  {
     "source_id": "prices-capital-health",
     "mode": "review",
     "interval_days": 30,
@@ -16,6 +32,14 @@
     ]
   },
   {
+    "source_id": "prices-christianacare-hospital-west-grove",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://christianacareneighborhoodhospitals.org/price-transparency/"
+    ]
+  },
+  {
     "source_id": "prices-cooper-university-health-care",
     "mode": "review",
     "interval_days": 30,
@@ -24,19 +48,43 @@
     ]
   },
   {
-    "source_id": "prices-deborah-heart-and-lung-center",
+    "source_id": "prices-devereux-pa-acute-care-psychiatric-hospital",
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://demanddeborah.org/cms-hpt.txt"
+      "https://www.devereux.org/cms-hpt.txt"
     ]
   },
   {
-    "source_id": "prices-fairmount-behavioral-health-system",
+    "source_id": "prices-eagleville-hospital",
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://www.fairmountbhs.com/cms-hpt.txt"
+      "https://eagleville.org/price-transparency/"
+    ]
+  },
+  {
+    "source_id": "prices-encompass-health-rehabilitation-hospital-of-concordville",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.encompasshealth.com/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-haven-behavioral-hospital-of-philadelphia",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://oceanshealthcare.com/financial-guidance/"
+    ]
+  },
+  {
+    "source_id": "prices-haven-behavioral-hospital-of-west-chester",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://oceanshealthcare.com/financial-guidance/"
     ]
   },
   {
@@ -56,6 +104,38 @@
     ]
   },
   {
+    "source_id": "prices-kessler-institute-for-rehabilitation",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.kessler-rehab.com/patients-and-caregivers/admissions/price-transparency/"
+    ]
+  },
+  {
+    "source_id": "prices-kindred-hospital-philadelphia",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.kindredhospitals.com/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-kindred-hospital-philadelphia-havertown",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.kindredhospitals.com/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-lawrence-rehabilitation-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://lawrencerehabhospital.com/cms-hpt.txt"
+    ]
+  },
+  {
     "source_id": "prices-lower-bucks-hospital",
     "mode": "review",
     "interval_days": 30,
@@ -72,11 +152,43 @@
     ]
   },
   {
+    "source_id": "prices-malvern-behavioral-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.malvernbh.com/admissions/insurance-payment-information/"
+    ]
+  },
+  {
+    "source_id": "prices-northbrook-behavioral-health-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://northbrookbhh.com/cms-hpt.txt"
+    ]
+  },
+  {
     "source_id": "prices-penn-medicine",
     "mode": "review",
     "interval_days": 30,
     "probes": [
       "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
+    ]
+  },
+  {
+    "source_id": "prices-philadelphia-post-acute-partners-llc",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://pennrehab.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-physicians-care-surgical-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.phycarehospital.com/cms-hpt.txt"
     ]
   },
   {
@@ -96,6 +208,14 @@
     ]
   },
   {
+    "source_id": "prices-rothman-orthopaedic-specialty-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://rothmanorthohospital.com/cms-hpt.txt"
+    ]
+  },
+  {
     "source_id": "prices-roxborough-memorial-hospital",
     "mode": "review",
     "interval_days": 30,
@@ -104,11 +224,35 @@
     ]
   },
   {
+    "source_id": "prices-select-specialty-hospitals",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.selectspecialtyhospitals.com/locations-and-tours/nj/willingboro/willingboro/"
+    ]
+  },
+  {
+    "source_id": "prices-shriners-children-s-philadelphia",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.shrinerschildrens.org/cms-hpt.txt"
+    ]
+  },
+  {
     "source_id": "prices-st-luke-s-university-health-network",
     "mode": "review",
     "interval_days": 30,
     "probes": [
       "https://www.slhn.org/billing/patient-billing/price-transparency"
+    ]
+  },
+  {
+    "source_id": "prices-st-mary-rehabilitation-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.stmaryrehabilitationhospital.com/cms-hpt.txt"
     ]
   },
   {
@@ -141,6 +285,14 @@
     "interval_days": 30,
     "probes": [
       "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates"
+    ]
+  },
+  {
+    "source_id": "prices-wills-eye-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.willseye.org/patients-visitors/current-standard-charges/"
     ]
   }
 ]

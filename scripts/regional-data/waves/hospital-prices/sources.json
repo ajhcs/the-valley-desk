@@ -1,5 +1,29 @@
 [
   {
+    "source_id": "prices-belmont-behavioral-health-hospital",
+    "title": "Belmont Behavioral Health Hospital hospital standard charges",
+    "publisher": "Belmont Behavioral Health Hospital",
+    "url": "https://www.belmontbehavioral.com/admissions/insurance-payment/price-transparency/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Belmont Behavioral Health Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-brooke-glen-hospital",
+    "title": "Brooke Glen Hospital hospital standard charges",
+    "publisher": "Brooke Glen Hospital",
+    "url": "https://www.brookeglenhospital.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Brooke Glen Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-buttonwood-behavioral-health-hospital",
+    "title": "Buttonwood Behavioral Health Hospital hospital standard charges",
+    "publisher": "Buttonwood Behavioral Health Hospital",
+    "url": "https://buttonwoodbhh.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Buttonwood Behavioral Health Hospital. Selected published hospital standard-charge facts."
+  },
+  {
     "source_id": "prices-capital-health",
     "title": "Capital Health hospital standard charges",
     "publisher": "Capital Health",
@@ -14,6 +38,14 @@
     "url": "https://www.chop.edu/cms-hpt.txt",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Children’s Hospital of Philadelphia. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-christianacare-hospital-west-grove",
+    "title": "ChristianaCare Hospital, West Grove hospital standard charges",
+    "publisher": "ChristianaCare Hospital, West Grove",
+    "url": "https://christianacareneighborhoodhospitals.org/price-transparency/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "ChristianaCare Hospital, West Grove. Selected published hospital standard-charge facts."
   },
   {
     "source_id": "prices-cooper-university-health-care",
@@ -32,12 +64,76 @@
     "attribution": "Deborah Heart and Lung Center. Selected published hospital standard-charge facts."
   },
   {
+    "source_id": "prices-devereux-pa-acute-care-psychiatric-hospital",
+    "title": "Devereux PA Acute Care Psychiatric Hospital hospital standard charges",
+    "publisher": "Devereux PA Acute Care Psychiatric Hospital",
+    "url": "https://www.devereux.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Devereux PA Acute Care Psychiatric Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-eagleville-hospital",
+    "title": "Eagleville Hospital hospital standard charges",
+    "publisher": "Eagleville Hospital",
+    "url": "https://eagleville.org/price-transparency/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Eagleville Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-encompass-health-rehabilitation-hospital-of-concordville",
+    "title": "Encompass Health Rehabilitation Hospital of Concordville hospital standard charges",
+    "publisher": "Encompass Health Rehabilitation Hospital of Concordville",
+    "url": "https://www.encompasshealth.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Encompass Health Rehabilitation Hospital of Concordville. Selected published hospital standard-charge facts."
+  },
+  {
     "source_id": "prices-fairmount-behavioral-health-system",
     "title": "Fairmount Behavioral Health System hospital standard charges",
     "publisher": "Fairmount Behavioral Health System",
     "url": "https://www.fairmountbhs.com/cms-hpt.txt",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Fairmount Behavioral Health System. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-foundations-behavioral-health",
+    "title": "Foundations Behavioral Health hospital standard charges",
+    "publisher": "Foundations Behavioral Health",
+    "url": "https://fbh.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Foundations Behavioral Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-friends-hospital",
+    "title": "Friends Hospital hospital standard charges",
+    "publisher": "Friends Hospital",
+    "url": "https://friendshospital.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Friends Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-hampton-behavioral-health-center",
+    "title": "Hampton Behavioral Health Center hospital standard charges",
+    "publisher": "Hampton Behavioral Health Center",
+    "url": "https://hamptonhospital.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Hampton Behavioral Health Center. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-haven-behavioral-hospital-of-philadelphia",
+    "title": "Haven Behavioral Hospital of Philadelphia hospital standard charges",
+    "publisher": "Haven Behavioral Hospital of Philadelphia",
+    "url": "https://oceanshealthcare.com/financial-guidance/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Haven Behavioral Hospital of Philadelphia. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-haven-behavioral-hospital-of-west-chester",
+    "title": "Haven Behavioral Hospital of West Chester hospital standard charges",
+    "publisher": "Haven Behavioral Hospital of West Chester",
+    "url": "https://oceanshealthcare.com/financial-guidance/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Haven Behavioral Hospital of West Chester. Selected published hospital standard-charge facts."
   },
   {
     "source_id": "prices-inspira-health",
@@ -56,6 +152,38 @@
     "attribution": "Jefferson Health. Selected published hospital standard-charge facts."
   },
   {
+    "source_id": "prices-kessler-institute-for-rehabilitation",
+    "title": "Kessler Institute for Rehabilitation hospital standard charges",
+    "publisher": "Kessler Institute for Rehabilitation",
+    "url": "https://www.kessler-rehab.com/patients-and-caregivers/admissions/price-transparency/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Kessler Institute for Rehabilitation. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-kindred-hospital-philadelphia",
+    "title": "Kindred Hospital Philadelphia hospital standard charges",
+    "publisher": "Kindred Hospital Philadelphia",
+    "url": "https://www.kindredhospitals.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Kindred Hospital Philadelphia. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-kindred-hospital-philadelphia-havertown",
+    "title": "Kindred Hospital Philadelphia - Havertown hospital standard charges",
+    "publisher": "Kindred Hospital Philadelphia - Havertown",
+    "url": "https://www.kindredhospitals.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Kindred Hospital Philadelphia - Havertown. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-lawrence-rehabilitation-hospital",
+    "title": "Lawrence Rehabilitation Hospital hospital standard charges",
+    "publisher": "Lawrence Rehabilitation Hospital",
+    "url": "https://lawrencerehabhospital.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Lawrence Rehabilitation Hospital. Selected published hospital standard-charge facts."
+  },
+  {
     "source_id": "prices-lower-bucks-hospital",
     "title": "Lower Bucks Hospital hospital standard charges",
     "publisher": "Lower Bucks Hospital",
@@ -72,12 +200,44 @@
     "attribution": "Main Line Health. Selected published hospital standard-charge facts."
   },
   {
+    "source_id": "prices-malvern-behavioral-health",
+    "title": "Malvern Behavioral Health hospital standard charges",
+    "publisher": "Malvern Behavioral Health",
+    "url": "https://www.malvernbh.com/admissions/insurance-payment-information/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Malvern Behavioral Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-northbrook-behavioral-health-hospital",
+    "title": "Northbrook Behavioral Health Hospital hospital standard charges",
+    "publisher": "Northbrook Behavioral Health Hospital",
+    "url": "https://northbrookbhh.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Northbrook Behavioral Health Hospital. Selected published hospital standard-charge facts."
+  },
+  {
     "source_id": "prices-penn-medicine",
     "title": "Penn Medicine hospital standard charges",
     "publisher": "Penn Medicine",
     "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Penn Medicine. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-philadelphia-post-acute-partners-llc",
+    "title": "Philadelphia Post-Acute Partners LLC hospital standard charges",
+    "publisher": "Philadelphia Post-Acute Partners LLC",
+    "url": "https://pennrehab.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Philadelphia Post-Acute Partners LLC. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-physicians-care-surgical-hospital",
+    "title": "Physicians Care Surgical Hospital hospital standard charges",
+    "publisher": "Physicians Care Surgical Hospital",
+    "url": "https://www.phycarehospital.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Physicians Care Surgical Hospital. Selected published hospital standard-charge facts."
   },
   {
     "source_id": "prices-rwjbarnabas-health",
@@ -96,12 +256,36 @@
     "attribution": "Redeemer Health. Selected published hospital standard-charge facts."
   },
   {
+    "source_id": "prices-rothman-orthopaedic-specialty-hospital",
+    "title": "Rothman Orthopaedic Specialty Hospital hospital standard charges",
+    "publisher": "Rothman Orthopaedic Specialty Hospital",
+    "url": "https://rothmanorthohospital.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Rothman Orthopaedic Specialty Hospital. Selected published hospital standard-charge facts."
+  },
+  {
     "source_id": "prices-roxborough-memorial-hospital",
     "title": "Roxborough Memorial Hospital hospital standard charges",
     "publisher": "Roxborough Memorial Hospital",
     "url": "https://www.roxboroughmemorial.com/cms-hpt.txt",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Roxborough Memorial Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-select-specialty-hospitals",
+    "title": "Select Specialty Hospitals hospital standard charges",
+    "publisher": "Select Specialty Hospitals",
+    "url": "https://www.selectspecialtyhospitals.com/locations-and-tours/nj/willingboro/willingboro/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Select Specialty Hospitals. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-shriners-children-s-philadelphia",
+    "title": "Shriners Children's Philadelphia hospital standard charges",
+    "publisher": "Shriners Children's Philadelphia",
+    "url": "https://www.shrinerschildrens.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Shriners Children's Philadelphia. Selected published hospital standard-charge facts."
   },
   {
     "source_id": "prices-st-luke-s-university-health-network",
@@ -112,12 +296,28 @@
     "attribution": "St. Luke’s University Health Network. Selected published hospital standard-charge facts."
   },
   {
+    "source_id": "prices-st-mary-rehabilitation-hospital",
+    "title": "St. Mary Rehabilitation Hospital hospital standard charges",
+    "publisher": "St. Mary Rehabilitation Hospital",
+    "url": "https://www.stmaryrehabilitationhospital.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "St. Mary Rehabilitation Hospital. Selected published hospital standard-charge facts."
+  },
+  {
     "source_id": "prices-temple-health",
     "title": "Temple Health hospital standard charges",
     "publisher": "Temple Health",
     "url": "https://www.templehealth.org/cms-hpt.txt",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Temple Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-the-horsham-clinic",
+    "title": "The Horsham Clinic hospital standard charges",
+    "publisher": "The Horsham Clinic",
+    "url": "https://www.horshamclinic.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "The Horsham Clinic. Selected published hospital standard-charge facts."
   },
   {
     "source_id": "prices-tower-health",
@@ -142,5 +342,21 @@
     "url": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Virtua Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-weisman-children-s",
+    "title": "Weisman Children’s hospital standard charges",
+    "publisher": "Weisman Children’s",
+    "url": "https://weismanchildrens.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Weisman Children’s. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-wills-eye-hospital",
+    "title": "Wills Eye Hospital hospital standard charges",
+    "publisher": "Wills Eye Hospital",
+    "url": "https://www.willseye.org/patients-visitors/current-standard-charges/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Wills Eye Hospital. Selected published hospital standard-charge facts."
   }
 ]

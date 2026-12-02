@@ -30,5 +30,76 @@
   "njminutes8.pdf": {
     "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/February%2026%202026%20Minutes.pdf",
     "sha256": "673dff13eb09296bf50c4657ac83ae42045c6022e484854b7304db5e11b446da"
+  },
+  "temple2022.pdf": {
+    "url": "https://tuhsfinance.templehealth.org/OFFICIAL%20STATEMENTS/2022%20Official_Statement.pdf",
+    "sha256": "a76ae8dc45f6fb81566a8a2c573242d81ed0c9e31045445f7f370a6b0b1ea7f9"
+  },
+  "deborah2014.pdf": {
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2014_March27.pdf",
+    "sha256": "8e2a4f8b91782e69b0fb1437cf7a7e71d810af518700022e6260fa89f5f243ec"
+  },
+  "capital2003.pdf": {
+    "url": "https://www.nj.gov/njhcffa/pdf/12030104newsletter.pdf",
+    "sha256": "cc27ae1b39d2c3716d5379658d376891b13edaa8c2e75d2e0cac3944ed6ab6dd"
+  },
+  "cooper-fitch2024.html": {
+    "url": "https://blogs.cooperhealth.org/news/2024/02/cooper-university-health-care-earns-an-a-credit-rating-from-fitch-ratings-coopers-highest-credit-rating-in-137-year-history/",
+    "sha256": "0e085cb814da11dd9f3381cfb1bc4298c7baf979b0cd7e88dcef5803ec0db2c6",
+    "article_sha256": "1eaded94f9d0c991502b7d0da22a9466a4ba472c8c134383ddd7ff14f1531b00"
+  },
+  "cooper2024.html": {
+    "url": "https://blogs.cooperhealth.org/news/2024/02/sp-global-improves-coopers-credit-rating-to-a-with-positive-outlook/",
+    "sha256": "e93d8c7c5c946a5962cdea9817b59fbf6c847d20bed640d2e6e018fe223b4282",
+    "article_sha256": "4656b421ac5c1941415cdf1733afe10282ec697857870af60e543fe5241344dd"
+  },
+  "cooper2025.html": {
+    "url": "https://blogs.cooperhealth.org/news/2025/06/sp-global-ratings-raised-cooper-university-health-care-credit-rating-to-a/",
+    "sha256": "be7adf088ad857fe00f6d6b6920150b26901273d49f5827e348576c6b180cf84",
+    "article_sha256": "4c922226b66942e115324e9498e3cb8f11331bcc818e013d477720dad3ba97d1"
+  },
+  "rwj2024.pdf": {
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2024/March%2028%202024%20Minutes.pdf",
+    "sha256": "7e76344bde007c877e5262eccd6028dff6a90389a926ef6232f2f5424b3ec8ef"
+  },
+  "rwj2026.pdf": {
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/March_26_2026_Minutes.pdf",
+    "sha256": "76c28c3e523cc548dd89a9a30abfb32126f2db7c477b15cd47d93a1933f4f369"
+  },
+  "trinity2026.pdf": {
+    "url": "https://hfsrb.illinois.gov/content/dam/soi/en/web/hfsrb/projects/projectdocuments/2026/26-049-loyola-medicine-support-service-building/2026-10-26%2026-049%20Loyola%20Medicine%20Support%20Service%20Building%20APP.pdf",
+    "sha256": "50bf130147de023b13c698f4b50cba6297ee0ecdfe19be6478b8853fa4c5dbf0"
+  },
+  "capital2025.pdf": {
+    "url": "https://www.capitalhealth.org/sites/default/files/2026-06/Capital%20Health%20Yearly%20Financial%20Statements%20%282024%20and%202025%29.pdf",
+    "sha256": "e4752402079a88bea73853cee25e698a2227ab96155e52e717226cf7cf35e7bb"
+  },
+  "uhs10k.htm": {
+    "url": "https://www.sec.gov/Archives/edgar/data/352915/000119312526071676/uhs-20251231.htm",
+    "sha256": "d0922652bad22f9d3f833389cde195d4dcbd46acee7b8f5ea74996d74baa595a"
+  },
+  "acadia10k.htm": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1520697/000119312526078266/achc-20251231.htm",
+    "sha256": "e2044fa668dcafdae0872575540c7dbddedd4b9012b8552f03427d5cdb202dde"
+  },
+  "mainline2019.pdf": {
+    "url": "https://delcopa.gov/sites/default/files/2024-08/050119minutes.pdf",
+    "sha256": "2d17c94f2a3eb7c1862189cd0268aedc771a675c40a39a46a2f5e088dec188e6"
+  },
+  "mainline2020.pdf": {
+    "url": "https://www.chesco.org/AgendaCenter/ViewFile/Agenda/_10082020-417",
+    "sha256": "5d863aadf3bcd6ae13caf20f73126cf7c0225c42c08dbe61e23181bea66eecde"
+  },
+  "phila2024.pdf": {
+    "url": "https://www.phila.gov/media/20241121162806/bond-ratings-general-bonds-moodys-2024-11-19.pdf",
+    "sha256": "2326a7f9ac23eb24d2ab50f130b5b914eff60408903ab925cdc693573e0c7afd"
+  },
+  "mainline-holder.htm": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1018972/000119312521030472/d23378dncsrs.htm",
+    "sha256": "3d5187af990a8e7623b603f24e23b007ae17dd56882a5abfc605ec3e2ed62b8f"
+  },
+  "tower-offer.pdf": {
+    "url": "https://s24.q4cdn.com/538403808/files/doc_news/Tower-Health-Announces-Results-of-Offer-to-Exchange-and-Consent-Solicitation-2024.pdf",
+    "sha256": "b61e9e918eac89e6527ed5eb67f3a5f08163976347e4f61a5042bd83d73814db"
   }
 }

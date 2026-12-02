@@ -1,0 +1,38 @@
+{
+  "310014|NJ|CAMDEN|ONE COOPER PLAZA|08103": {
+    "county_fips": "34007",
+    "evidence_url": "https://data.nj.gov/resource/mrzk-zrvp.json?facid=NJ10402"
+  },
+  "390025|PA|PHILADELPHIA|136 DIAMOND STREET|19122": {
+    "county_fips": "42101",
+    "evidence_url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/QAsurvey.asp?FACID=111101&PAGE=1&SurveyType=H"
+  },
+  "390081|PA|DREXEL HILL|501 N. LANSDOWNE AVE.|19026": {
+    "county_fips": "42045",
+    "evidence_url": "https://www.delcopa.gov/health/prospect-medical-bankruptcy-update"
+  },
+  "390156|PA|DARBY|LANSDOWNE AVE & BAILEY RD.|19023": {
+    "county_fips": "42045",
+    "evidence_url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/QAsurvey.asp?FACID=391901&PAGE=1&SurveyType=H"
+  },
+  "390180|PA|UPLAND|ONE MEDICAL CENTER BLVD.|19013": {
+    "county_fips": "42045",
+    "evidence_url": "https://www.delcopa.gov/health/prospect-medical-bankruptcy-update"
+  },
+  "393309|PA|PHILADELPHIA|3551 N BROAD ST|19140": {
+    "county_fips": "42101",
+    "evidence_url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/QAsurvey.asp?FACID=07470100&PAGE=1&SurveyType=H"
+  },
+  "393309|PA|PHILADELPHIA|3551 N. BROAD STREET|19140": {
+    "county_fips": "42101",
+    "evidence_url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/QAsurvey.asp?FACID=07470100&PAGE=1&SurveyType=H"
+  },
+  "394038|PA|DOYLESTOWN|833 BUTLER AVENUE|18901": {
+    "county_fips": "42017",
+    "evidence_url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/QAsurvey.asp?FACID=04830100&PAGE=1&SurveyType=H"
+  },
+  "394038|PA|DOYLESTOWN|833 E BUTLER AVE|18901": {
+    "county_fips": "42017",
+    "evidence_url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/QAsurvey.asp?FACID=04830100&PAGE=1&SurveyType=H"
+  }
+}

@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -15,6 +16,19 @@ class HospitalReporting(unittest.TestCase):
     def test_all_hospital_sources_load_with_regional_scope_and_refresh_policies(self):
         policies, errors = load_policies(WAVES)
         self.assertFalse(errors)
+        manual_prices = json.loads((ROOT / 'scripts/regional-data/hospital-full-prices/manual-checks.json').read_text())
+        manual_price_keys = {"hospital-prices:prices-" + re.sub("[^a-z0-9]+", "-", publisher.lower()).strip("-")
+                             for publisher in manual_prices}
+        self.assertTrue(all(url.startswith("https://") for url in manual_prices.values()))
+        # The terms for both Leapfrog sites prohibit automated retrieval. Even an HTML HEAD
+        # policy can fall back to GET, so review the terms manually for each lookup.
+        leapfrog_dir = WAVES / 'hospital-safety-grades'
+        manual_leapfrog = json.loads((leapfrog_dir / 'manual-checks.json').read_text())
+        self.assertEqual(manual_leapfrog, {
+            source['source_id']: source['reuse_evidence_url']
+            for source in json.loads((leapfrog_dir / 'sources.json').read_text())
+        })
+        manual_keys = manual_price_keys | {f'hospital-safety-grades:{source}' for source in manual_leapfrog}
         folders = sorted(WAVES.glob('hospital-*/sources.json'))
         keys = {f"{p.parent.name}:{s['source_id']}" for p in folders
                 for s in json.loads(p.read_text())}
@@ -28,7 +42,9 @@ class HospitalReporting(unittest.TestCase):
             for key, receipt in sources.items():
                 track, source = key.split(':', 1)
                 with self.subTest(source=source):
-                    if key == 'hospital-workforce:osha-ita-300a':
+                    if key in manual_keys:
+                        self.assertNotIn(source, policies)
+                    elif key == 'hospital-workforce:osha-ita-300a':
                         # OSHA blocks the automated probe. Refresh uses its pinned files.
                         self.assertNotIn(source, policies)
                         releases = json.loads((WAVES / track / 'releases.json').read_text())

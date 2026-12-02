@@ -1,0 +1,50 @@
+[
+  {
+    "source_id": "va-vac3-fy2021",
+    "publisher": "U.S. Department of Veterans Affairs",
+    "title": "VA Community Care Comparison  (VAC3)  - FY2021 All Facilities - Formerly Why Not the Best VA",
+    "url": "https://www.data.va.gov/d/dk4k-6q54",
+    "reuse_evidence_url": "https://www.data.va.gov/api/views/dk4k-6q54",
+    "attribution": "Veterans Health Administration, VA Community Care Comparison. The agency catalog designates this release CC0."
+  },
+  {
+    "source_id": "va-vac3-fy2022",
+    "publisher": "U.S. Department of Veterans Affairs",
+    "title": "VA Community Care Comparison (VAC3) - FY2022 All Facilities",
+    "url": "https://www.data.va.gov/d/twqi-8g6f",
+    "reuse_evidence_url": "https://www.data.va.gov/api/views/twqi-8g6f",
+    "attribution": "Veterans Health Administration, VA Community Care Comparison. The agency catalog designates this release CC0."
+  },
+  {
+    "source_id": "va-vac3-fy2023",
+    "publisher": "U.S. Department of Veterans Affairs",
+    "title": "VA Community Care Comparison (VAC3) - FY2023 All Facilities",
+    "url": "https://www.data.va.gov/d/acry-f5hs",
+    "reuse_evidence_url": "https://www.data.va.gov/api/views/acry-f5hs",
+    "attribution": "Veterans Health Administration, VA Community Care Comparison. The agency catalog designates this release CC0."
+  },
+  {
+    "source_id": "va-vac3-fy2024",
+    "publisher": "U.S. Department of Veterans Affairs",
+    "title": "VA Community Care Comparison (VAC3) - FY2024 All Facilities",
+    "url": "https://www.data.va.gov/d/y7hu-8w78",
+    "reuse_evidence_url": "https://www.data.va.gov/api/views/y7hu-8w78",
+    "attribution": "Veterans Health Administration, VA Community Care Comparison. The agency catalog designates this release CC0."
+  },
+  {
+    "source_id": "va-vac3-fy2025",
+    "publisher": "U.S. Department of Veterans Affairs",
+    "title": "VA Community Care Comparison (VAC3) - FY2025 All Facilities",
+    "url": "https://www.data.va.gov/d/becq-8bcc",
+    "reuse_evidence_url": "https://www.data.va.gov/api/views/becq-8bcc",
+    "attribution": "Veterans Health Administration, VA Community Care Comparison. The agency catalog designates this release CC0."
+  },
+  {
+    "source_id": "va-vac3-fy2026",
+    "publisher": "U.S. Department of Veterans Affairs",
+    "title": "VA Community Care Comparison (VAC3) - FY2026 All Facilities",
+    "url": "https://www.data.va.gov/d/sg4t-7ysd",
+    "reuse_evidence_url": "https://www.data.va.gov/api/views/sg4t-7ysd",
+    "attribution": "Veterans Health Administration, VA Community Care Comparison. The agency catalog designates this release CC0."
+  }
+]

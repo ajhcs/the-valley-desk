@@ -15,5 +15,62 @@
     "probes": [
       "https://www.energystar.gov/buildings/certified_buildings_and_plants/results/export.csv?q=index_id%3Arr&fq=is_BUILDING_TYPE_ID%3A34&wt=json&rows=50000"
     ]
+  },
+  {
+    "source_id": "epa-nei-hospital-emissions-2023",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.epa.gov/air-emissions-inventories/2023-nei-supporting-data-and-summaries"
+    ]
+  },
+  {
+    "source_id": "epa-ghgrp-hospital-direct-emissions",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.epa.gov/ghgreporting/data-sets"
+    ]
+  },
+  {
+    "source_id": "doe-hospital-onsite-installations",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://onsite-energy-installations.ornl.gov/download"
+    ]
+  },
+  {
+    "source_id": "eia-hospital-plant-operation",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.eia.gov/electricity/data/eia923/"
+    ]
+  },
+  {
+    "source_id": "main-line-hospital-sustainability-2025",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.mainlinehealth.org/-/media/files/pdf/basic-content/about/sustainability/fy25-sustainability-report.pdf"
+    ]
+  },
+  {
+    "source_id": "philadelphia-hospital-property-links-2024",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://opendataphilly.org/datasets/large-building-energy-benchmarking-data/"
+    ]
+  },
+  {
+    "source_id": "doe-femp-va-facility-use",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.energy.gov/cmei/femp/eisa-federal-covered-facility-management-and-benchmarking-data",
+      "https://ctsedwweb.ee.doe.gov/ctsdataanalysis/DataDownload"
+    ]
   }
 ]

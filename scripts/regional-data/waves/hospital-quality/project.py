@@ -223,14 +223,17 @@ def make_record(spec, row, geo, county, joined_url, measure, period, locator=Non
     }
 
 
-def quality_records(spec, path, registry):
+def quality_records(spec, path, registry, *, counties=COUNTIES, facility_ids=None):
     for row in csv_rows(path):
+        if facility_ids is not None and row['Facility ID'] not in facility_ids:
+            continue
         geo, url = geography(row, registry, VBP)
         if geo is None:
             continue
-        county = COUNTIES.get((geo['State'], geo['County/Parish']))
-        if county is None:
+        geography_key = (geo['State'], geo['County/Parish'])
+        if geography_key not in counties:
             continue
+        county = counties[geography_key]
         period = (None, None)
         if 'Start Date' in row:
             period = (date_of(row['Start Date']), date_of(row['End Date']))
@@ -239,7 +242,7 @@ def quality_records(spec, path, registry):
         yield make_record(spec, row, geo, county, url, project_measure(spec['key'], row), period)
 
 
-def payment_records(spec, path, registry):
+def payment_records(spec, path, registry, *, counties=COUNTIES, facility_ids=None):
     year = spec['year']
     preferred = VBP if year == 2026 else REGISTRY
     with ZipFile(path) as archive:
@@ -248,13 +251,16 @@ def payment_records(spec, path, registry):
         if not cells or not re.fullmatch(r'\d{6}', cells[0]):
             continue
         fid, raw = cells[:2]
+        if facility_ids is not None and fid not in facility_ids:
+            continue
         row = {'Facility ID': fid, 'Payment adjustment factor': raw, 'Fiscal Year': str(year)}
         geo, url = geography(row, registry, preferred)
         if geo is None:
             continue
-        county = COUNTIES.get((geo['State'], geo['County/Parish']))
-        if county is None:
+        geography_key = (geo['State'], geo['County/Parish'])
+        if geography_key not in counties:
             continue
+        county = counties[geography_key]
         if not NUMERIC.fullmatch(raw):
             raise ValueError(f'Unexpected CMS payment factor {raw}')
         code = 'HRRP' if spec['key'].endswith('hrrp') else 'VBP'

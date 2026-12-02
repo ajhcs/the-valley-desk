@@ -1,0 +1,56 @@
+[
+  {
+    "dataset": "dk4k-6q54",
+    "title": "VA Community Care Comparison  (VAC3)  - FY2021 All Facilities - Formerly Why Not the Best VA",
+    "filename": "VAC3_FY21_Q1_Q2_Q3_Q4.zip",
+    "url": "https://www.data.va.gov/api/views/dk4k-6q54/files/33f02b5d-21f3-43b8-bd95-a76fdd9b2e9f?download=true&filename=VAC3_FY21_Q1_Q2_Q3_Q4.zip",
+    "metadata": "https://www.data.va.gov/api/views/dk4k-6q54",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "ae758046057d8c905b50cb3228b37ed4e16ce4862200ad7274bf72b5326a4157"
+  },
+  {
+    "dataset": "twqi-8g6f",
+    "title": "VA Community Care Comparison (VAC3) - FY2022 All Facilities",
+    "filename": "VAC3_FY22_Q1_Q2_Q3_Q4.zip",
+    "url": "https://www.data.va.gov/api/views/twqi-8g6f/files/4f9fd1b3-de47-4d07-b6b1-1884440e9453?download=true&filename=VAC3_FY22_Q1_Q2_Q3_Q4.zip",
+    "metadata": "https://www.data.va.gov/api/views/twqi-8g6f",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "486087e13d610108ac5e4f67f8962b6773aeeb4685a32d81a66b3713436d0ecf"
+  },
+  {
+    "dataset": "acry-f5hs",
+    "title": "VA Community Care Comparison (VAC3) - FY2023 All Facilities",
+    "filename": "VAC3_FY23_Q1_Q2_Q3_Q4.zip",
+    "url": "https://www.data.va.gov/api/views/acry-f5hs/files/2ba597ad-fde3-44ef-a667-7b4fd415a210?download=true&filename=VAC3_FY23_Q1_Q2_Q3_Q4.zip",
+    "metadata": "https://www.data.va.gov/api/views/acry-f5hs",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "16865850773389cfa900076e1f4c21bfd1daf19292317702df5d3d69824fc8e7"
+  },
+  {
+    "dataset": "y7hu-8w78",
+    "title": "VA Community Care Comparison (VAC3) - FY2024 All Facilities",
+    "filename": "VAC3_FY24_Q1_Q2_Q3_Q4.zip",
+    "url": "https://www.data.va.gov/api/views/y7hu-8w78/files/4ab50a14-5508-447c-8cdc-30fedf28ecb9?download=true&filename=VAC3_FY24_Q1_Q2_Q3_Q4.zip",
+    "metadata": "https://www.data.va.gov/api/views/y7hu-8w78",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "4c815640ed17fc9d124145d6d5fd6fb47e5c4eb66125f245e9af55c79f50fa37"
+  },
+  {
+    "dataset": "becq-8bcc",
+    "title": "VA Community Care Comparison (VAC3) - FY2025 All Facilities",
+    "filename": "VAC3_FY25_Q1_Q2_Q3_Q4.zip",
+    "url": "https://www.data.va.gov/api/views/becq-8bcc/files/e287ecd1-0be7-4efa-a116-c473aa8ddd59?download=true&filename=VAC3_FY25_Q1_Q2_Q3_Q4.zip",
+    "metadata": "https://www.data.va.gov/api/views/becq-8bcc",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "a1dcbf16202862c5a4df3a076eea87e86e06cf23804694fdcacd1253bbf9fa6a"
+  },
+  {
+    "dataset": "sg4t-7ysd",
+    "title": "VA Community Care Comparison (VAC3) - FY2026 All Facilities",
+    "filename": "VAC3_FY26_Q1.zip",
+    "url": "https://www.data.va.gov/api/views/sg4t-7ysd/files/61e0138a-cb6a-4694-9253-0bce3e52f37e?download=true&filename=VAC3_FY26_Q1.zip",
+    "metadata": "https://www.data.va.gov/api/views/sg4t-7ysd",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "5652b770c67e66bae74975b77a3fb4657b667a0b4dff33cefd1cf36a1e9f29c5"
+  }
+]

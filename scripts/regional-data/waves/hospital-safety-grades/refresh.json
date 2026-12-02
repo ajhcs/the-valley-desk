@@ -1,8 +1,1 @@
-[
-  {
-    "source_id": "leapfrog-hospital-safety-grade-lookup",
-    "mode": "review",
-    "interval_days": 90,
-    "probes": ["https://www.hospitalsafetygrade.org/terms-of-use"]
-  }
-]
+[]

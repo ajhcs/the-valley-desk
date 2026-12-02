@@ -1,0 +1,61 @@
+{
+  "reviewed_on": "2026-12-02",
+  "sources": [
+    {
+      "file": "pa.json",
+      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=1%3D1&outFields=%2A&returnGeometry=false&f=json",
+      "sha256": "330564992ee62ab16add1e22372c70f39d8b0154a76b9b77c27d559bbfec3b42"
+    },
+    {
+      "file": "nj.json",
+      "url": "https://data.nj.gov/resource/mrzk-zrvp.json?%24select=facid%2Clic%2Clicensed_name%2Cfacility_type%2Caddress%2Cfac_addr_2%2Cfac_city%2Cfac_st%2Czip%2Ccounty%2Chospbedtotal%2Clic_expires&%24limit=50000",
+      "sha256": "49be1085bd68dccf2153a9d71573fe75eb6e6ea6bd70ca6f344168c06cdd6d99"
+    },
+    {
+      "file": "cms-additional.csv",
+      "url": "https://data.cms.gov/sites/default/files/2026-11/Hospital_Additional_Addresses_2026.11.12.csv",
+      "sha256": "09c1ca0913df93477d76909ffb6f0d67b269c178da42df605f4a6eae7b764aa8"
+    },
+    {
+      "file": "cms-enrollments.csv",
+      "url": "https://data.cms.gov/sites/default/files/2026-11/68a679e0-ec3c-4c6f-98cf-566084547755/Hospital_Enrollments_2026.11.12.csv",
+      "sha256": "d7ce302f73195b3ce6018291f3ee82af0ec026e51a3145bb9af41be8fbaa194e"
+    },
+    {
+      "file": "cms-pos.csv",
+      "url": "https://data.cms.gov/sites/default/files/2026-10/e5a8afbb-a1f4-4d3b-bdb9-3968e194da0e/Hospital_and_other.DATA.Q3_2026.csv",
+      "sha256": "8c83318826efc7de996811c22b67f5422ad639581e94830817645d5c0585bf7c"
+    },
+    {
+      "file": "pa-dir-Bucks.html",
+      "url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/commonpocselect.asp?factype=01&formSubmitted=normalSearch&selCty=BUCKS",
+      "sha256": "02bc9e8b20dc2a36ee0ca59138c465865755abace13f3007fa82b5b3cbb9b2b9"
+    },
+    {
+      "file": "pa-dir-Chester.html",
+      "url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/commonpocselect.asp?factype=01&formSubmitted=normalSearch&selCty=CHESTER",
+      "sha256": "66a4913bf0cdb7386dc06f1f9c02980637ed337235c2260168a4d73cbbdd2c3b"
+    },
+    {
+      "file": "pa-dir-Delaware.html",
+      "url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/commonpocselect.asp?factype=01&formSubmitted=normalSearch&selCty=DELAWARE",
+      "sha256": "580ad0be9d0320a2d6b51e40990c716a51f78033e92903598d6153fda7a5debb"
+    },
+    {
+      "file": "pa-dir-Montgomery.html",
+      "url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/commonpocselect.asp?factype=01&formSubmitted=normalSearch&selCty=MONTGOMERY",
+      "sha256": "997242f080e32e0acd7494b61d7d6eced416091b3b9109b0ea0c7baa7697a667"
+    },
+    {
+      "file": "pa-dir-Philadelphia.html",
+      "url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/commonpocselect.asp?factype=01&formSubmitted=normalSearch&selCty=PHILADELPHIA",
+      "sha256": "d9c726ca34ce2cc7f8944c24f020a86a9988edfc6ec643107e3d2bbb0a78cbf5"
+    },
+    {
+      "file": "nj-hosp-dir.html",
+      "url": "https://healthapps.nj.gov/facilities/acSetSearch.aspx?by=name",
+      "checked_rows": 21,
+      "regional_listing_sha256": "d80c9fe023f53232d1311a72e76ddfa65656979e77f4bd9110cbd4faba70629d"
+    }
+  ]
+}

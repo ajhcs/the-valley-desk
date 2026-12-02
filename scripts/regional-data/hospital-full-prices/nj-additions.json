@@ -1,0 +1,111 @@
+[
+  {
+    "publisher": "Buttonwood Behavioral Health Hospital",
+    "index": "https://buttonwoodbhh.com/cms-hpt.txt",
+    "mrf_url": "https://buttonwoodbhh.com/cms-hpt.txt.csv",
+    "locations": [
+      {
+        "location": "Buttonwood Behavioral Health Hospital",
+        "county_fips": "34005",
+        "source_page": "https://buttonwoodbhh.com/price-transparency"
+      }
+    ],
+    "sha256": "b8233d23acadf9bc25bfa51e80f1e2e993077c88ea1e2174b0a8c43fb4352a37"
+  },
+  {
+    "publisher": "Hampton Behavioral Health Center",
+    "index": "https://hamptonhospital.com/cms-hpt.txt",
+    "mrf_url": "https://uhsfilecdn.eskycity.net/bh/232985430_hampton_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Hampton Behavioral Health Center",
+        "county_fips": "34005",
+        "source_page": "https://hamptonhospital.com/standard-services/"
+      }
+    ],
+    "sha256": "d4096986a60712ffba14edbbf4745be6e02b789306673b8cfedd0c0fa56676f7"
+  },
+  {
+    "publisher": "Kessler Institute for Rehabilitation",
+    "index": "https://www.kessler-rehab.com/patients-and-caregivers/admissions/price-transparency/",
+    "mrf_url": "https://resources.selectmedical.com/Pricing-Transparency/inpatient-rehabilitation/22-3486125_Kessler_Institute_for_Rehabilitation-Marlton_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Kessler Institute for Rehabilitation - Marlton",
+        "county_fips": "34005",
+        "source_page": "https://www.kessler-rehab.com/patients-and-caregivers/admissions/price-transparency/"
+      }
+    ],
+    "sha256": null,
+    "unavailable_reason": "Publisher-listed standard-charge file returned HTTP 403 on 2026-12-02."
+  },
+  {
+    "publisher": "Lawrence Rehabilitation Hospital",
+    "index": "https://lawrencerehabhospital.com/cms-hpt.txt",
+    "mrf_url": "https://secure.claraprice.net/price-transparency/JVBA-1741623867178/machine-readable/882935009_lawrence-rehabilitation-center_standardcharges.json",
+    "locations": [
+      {
+        "location": "Lawrence Rehabilitation Hospital",
+        "county_fips": "34021",
+        "source_page": "https://secure.claraprice.net/price-transparency/lawrence-rehabilitation-center-nj"
+      }
+    ],
+    "sha256": "336156079a7147beabf29c2ec75af109dc07396d2c81f2ee5fa5d00988343d5a"
+  },
+  {
+    "publisher": "Northbrook Behavioral Health Hospital",
+    "index": "https://northbrookbhh.com/cms-hpt.txt",
+    "mrf_url": "https://northbrookbhh.com/wp-content/uploads/2026/03/cms-hpt-1.csv",
+    "locations": [
+      {
+        "location": "Northbrook Behavioral Health Hospital",
+        "county_fips": "34007",
+        "source_page": "https://northbrookbhh.com/price-transparency/"
+      }
+    ],
+    "sha256": "a98149a11386c3bbea8bb9e8b57d8992a792c3dc8575717e45b1260ed0da1458"
+  },
+  {
+    "publisher": "Select Specialty Hospitals",
+    "index": "https://www.selectspecialtyhospitals.com/locations-and-tours/nj/willingboro/willingboro/",
+    "mrf_url": "https://resources.selectmedical.com/Pricing-Transparency/critical-illness-recovery/86-1139477_Acuity_Specialty_Hospital-Willingboro_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Select Specialty Hospital - Willingboro",
+        "county_fips": "34005",
+        "source_page": "https://www.selectspecialtyhospitals.com/locations-and-tours/nj/willingboro/willingboro/"
+      }
+    ],
+    "sha256": null,
+    "unavailable_reason": "Publisher-listed standard-charge file returned HTTP 403 on 2026-12-02."
+  },
+  {
+    "publisher": "Weisman Children’s",
+    "index": "https://weismanchildrens.com/cms-hpt.txt",
+    "mrf_url": "https://weismanchildrens.com/wp-content/uploads/2026/09/WCRH-Hospital-Standard-Charges.csv",
+    "locations": [
+      {
+        "location": "Weisman Children's Rehabilitation Hospital",
+        "county_fips": "34005",
+        "source_page": "https://weismanchildrens.com/price-transparency"
+      },
+      {
+        "location": "Weisman Children's Outpatient Rehabilitation Center Marlton",
+        "county_fips": "34005",
+        "source_page": "https://weismanchildrens.com/price-transparency"
+      },
+      {
+        "location": "Weisman Children's Outpatient Rehabilitation Center Pennsauken",
+        "county_fips": "34007",
+        "source_page": "https://weismanchildrens.com/price-transparency"
+      },
+      {
+        "location": "Weisman Children's Outpatient Rehabilitation Center Washington Township",
+        "county_fips": "34015",
+        "source_page": "https://weismanchildrens.com/price-transparency"
+      }
+    ],
+    "sha256": "e53671bc7e9da667e2393abc103b7fe42dbd63702f57166e1729cad11816d9c3",
+    "encoding": "cp1252"
+  }
+]
