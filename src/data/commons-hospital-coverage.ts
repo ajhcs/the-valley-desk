@@ -215,7 +215,7 @@ function siteDetail(site: Matrix["sites"][number], matrix: Matrix) {
     });
     return `<tr><th scope="row">${html(d.label)}</th><td>${html(d.id === "prices" && site.price_coverage ? priceLevels[site.price_coverage] : statuses[cell.status])}</td><td>${cell.note ? html(cell.note) : ""}${evidence.length ? "<ul>" + evidence.join("") + "</ul>" : ""}</td></tr>`;
   }).join("");
-  return `<h2>${html(site.name)}</h2><p>${html([site.address,site.city,site.state,site.zip].filter(Boolean).join(", "))} · ${html(site.id)} · ${externalLink(site.roster_url,"State roster")} · ${html(site.roster_locator)}</p><p>${html(scopeName(site.site_kind))} · ${html(scopeName(site.status))} · ${site.in_hospital_denominator ? "Included in the inpatient hospital count" : "Outside the inpatient hospital count"}</p>
+  return `<h2>${html(site.name)}</h2><p>${html([site.address,site.city,site.state,site.zip].filter(Boolean).join(", "))} · ${html(site.id)} · ${externalLink(site.roster_url,"Facility source")} · ${html(site.roster_locator)}</p><p>${html(scopeName(site.site_kind))} · ${html(scopeName(site.status))} · ${site.in_hospital_denominator ? "Included in the inpatient hospital count" : "Outside the inpatient hospital count"}</p>
     <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Reporting domain</th><th scope="col">Coverage</th><th scope="col">Evidence</th></tr></thead><tbody>${sections}</tbody></table></div>`;
 }
 
