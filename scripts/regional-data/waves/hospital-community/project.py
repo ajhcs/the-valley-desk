@@ -28,6 +28,9 @@ LOCAL_SITES = {
     'washington-township': ('nj-hospital:NJ10802-1', 'Jefferson Washington Township Hospital', '34015', NJ_LICENSE+'?facid=NJ10802-1'),
     'marlton': ('nj-hospital:NJ10302', 'Virtua Marlton Hospital', '34005', NJ_LICENSE+'?facid=NJ10302'),
     'voorhees': ('nj-hospital:NJ310022', 'Virtua Voorhees Hospital', '34007', NJ_LICENSE+'?facid=NJ310022'),
+    'mullica-hill': ('nj-hospital:NJ310069', 'Inspira Medical Center Mullica Hill', '34015', NJ_LICENSE+'?facid=NJ310069'),
+    'woodbury-pavilion': ('hospital-site:inspira-woodbury-pavilion', 'Inspira Health Center Woodbury Pavilion', '34015', 'https://www.inspirahealthnetwork.org/locations/inspira-health-center-woodbury-pavilion/inpatient-behavioral-health'),
+    'princeton-house': ('hospital-site:princeton-house-behavioral-health', 'Princeton House Behavioral Health – Inpatient Princeton', '34021', 'https://www.pennmedicine.org/practices/princeton-house-behavioral-health-inpatient'),
     'chop-kop': ('hospital-site:chop-king-of-prussia', 'Middleman Family Pavilion at CHOP, King of Prussia', '42091', 'https://www.chop.edu/locations/king-prussia-hospital'),
 }
 STATE_ATTRIBUTION = 'These data were provided by the Division of Health Informatics, Pennsylvania Department of Health. The Department specifically disclaims responsibility for any analysis, interpretations or conclusions.'

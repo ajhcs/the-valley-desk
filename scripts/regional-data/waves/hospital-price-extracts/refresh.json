@@ -1,0 +1,12 @@
+[
+  {
+    "source_id": "hospital-ledger-standardized-prices-2026-12",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://hospitalledger.com/api/prices-index",
+      "https://hospitalledger.com/api/coverage",
+      "https://hospitalledger.com/"
+    ]
+  }
+]

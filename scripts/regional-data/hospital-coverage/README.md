@@ -1,0 +1,23 @@
+# Hospital reporting coverage
+
+The unit of the matrix is one roster entry and one reporting domain. The roster carries the state directory or supplemental publisher evidence, physical address, county, operational status and inclusion in the current inpatient denominator. Historical hospitals, programs and outpatient campuses have separate entries. County totals count each included physical site once.
+
+Each match carries the source and subject IDs, reporting scope, source record URL and locator, and the evidence for the site association. A provider can report for several sites. An organization, establishment, property or bond issue can relate to a hospital without reporting the individual hospital’s finances, injuries, consumption or credit rating. When multiple sites share a provider identifier, documents joined on that identifier retain provider scope. A named campus can have a separate documented relationship.
+
+A matched cell has at least one reported value or assessment. A lookup-only cell has a publisher lookup or a record with no reportable value. A site with an expressly documented program exclusion is marked not applicable. An unlinked source subject remains in the unmatched list. The price domain specifies indexed machine-readable files, selected billing-code prices, normalized price extracts and file-only lookups separately. The source record and its reporting period govern interpretation of a value.
+
+Run from the checkout root with Python 3.11 or later. The default build and checks use only checked-in source projections.
+
+```sh
+python3 -B scripts/regional-data/hospital-coverage/build.py
+python3 -B scripts/regional-data/hospital-coverage/build.py --check
+python3 -B -m unittest discover -s scripts/regional-data/hospital-coverage -p 'test_coverage.py'
+```
+
+To rebuild individual inputs:
+
+- Run `roster/collect.py --cache CACHE` from this directory using the verified state registry, CMS enrollment and supplemental crosswalk inputs. The roster producer documents its fetch and source snapshot options in `--help`.
+- Run `python3 -B project_inputs.py baseline COST_REPORT_2024.csv UNPLANNED_HOSPITAL_VISITS.csv` here to reconstruct the compact hospital lists for the existing numeric datasets. The producer checks the publisher hashes and original dataset filters.
+- Run `python3 -B project_inputs.py prices PUBLIC_CATALOG.json` here with the released complete price catalog. It checks the public factual-price projection and preserves file-level publication status, numeric coverage, and the release tag.
+- Run `python3 -B ../waves/hospital-quality-linked/project.py CACHE` here for CMS quality rows whose reporting address is outside the region. CACHE holds the pinned raw CMS inputs enumerated by both quality waves. The site's source-backed CCN associates the reporting provider with its local campus. The linked rows retain the original reporting county in the fields and leave regional observation FIPS empty.
+- Rebuild the relevant reviewed wave and its source-specific linkage file when a publisher revises a source. Each JSON line under `links/` requires `site_id`, `source_id`, `subject_id`, `scope`, `evidence_url` and `source_locator`. Unknown sites or subjects stop the matrix build.

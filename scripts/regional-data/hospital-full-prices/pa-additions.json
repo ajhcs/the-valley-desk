@@ -1,0 +1,340 @@
+[
+  {
+    "publisher": "Kindred Hospital Philadelphia - Havertown",
+    "index": "https://www.kindredhospitals.com/cms-hpt.txt",
+    "mrf_url": "https://hospitalpricedisclosure.com/download.aspx?pi=54DqTHX*_**_*OYEwP*_*wkCJ9HA*-*",
+    "locations": [
+      {
+        "location": "Kindred Hospital Philadelphia - Havertown",
+        "county_fips": "42045",
+        "source_page": "https://hospitalpricedisclosure.com/default.aspx?pi=54DqTHX*_**_*OYEwP*_*wkCJ9HA*-*"
+      }
+    ],
+    "file_county_fips": "42045",
+    "sha256": "dfb4fde75015ee19727404cd224d3ac4ecfca9d3a6a1ce9d84f96b93ab8e8953"
+  },
+  {
+    "publisher": "Kindred Hospital Philadelphia",
+    "index": "https://www.kindredhospitals.com/cms-hpt.txt",
+    "mrf_url": "https://hospitalpricedisclosure.com/download.aspx?pi=3kVS2Td25bZKGB*_*j1lIVLQ*-*",
+    "locations": [
+      {
+        "location": "Kindred Hospital Philadelphia",
+        "county_fips": "42101",
+        "source_page": "https://hospitalpricedisclosure.com/default.aspx?pi=3kVS2Td25bZKGB*_*j1lIVLQ*-*"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": "4f0ccf65d373967d9ff6a781f85570d17ab0d31a17c82f1a2680a4c746b20c2f"
+  },
+  {
+    "publisher": "Brooke Glen Hospital",
+    "index": "https://www.brookeglenhospital.com/cms-hpt.txt",
+    "mrf_url": "https://uhsfilecdn.eskycity.net/bh/200085660_brooke-glen_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Brooke Glen Hospital",
+        "county_fips": "42091",
+        "source_page": "https://brookeglenhospital.com/standard-services/"
+      }
+    ],
+    "file_county_fips": "42091",
+    "sha256": null,
+    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+  },
+  {
+    "publisher": "Philadelphia Post-Acute Partners LLC",
+    "index": "https://pennrehab.org/cms-hpt.txt",
+    "mrf_url": "https://goodshepherdrehab.slicedhealth.io/pricer/208283421-1427232818_good-shepherd-rehabilitation-network_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Philadelphia Post-Acute Partners LLC",
+        "county_fips": "42101",
+        "source_page": "https://goodshepherdrehab.slicedhealth.io/home"
+      }
+    ],
+    "file_county_fips": null,
+    "sha256": "015478412db96d5524b6701b0ce9f13d949b3cc566080da858af470ec717b3a8"
+  },
+  {
+    "publisher": "Rothman Orthopaedic Specialty Hospital",
+    "index": "https://rothmanorthohospital.com/cms-hpt.txt",
+    "mrf_url": "https://rothmanorthohospital.com/270260289_rothman-orthopaedic-specialty-hospital-llc_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Rothman Orthopaedic Specialty Hospital",
+        "county_fips": "42017",
+        "source_page": "https://rothmanorthohospital.com/for-patients/financial-services/"
+      }
+    ],
+    "file_county_fips": "42017",
+    "sha256": "b753a9f7d8cadeca7749d3e9d254585aa8580389efa9354e21ce0a688c774a02"
+  },
+  {
+    "publisher": "Physicians Care Surgical Hospital",
+    "index": "https://www.phycarehospital.com/cms-hpt.txt",
+    "mrf_url": "https://www.phycarehospital.com/documents/261239962_Physicians-Care-Surgical-Hospital_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Physicians Care Surgical Hospital",
+        "county_fips": "42091",
+        "source_page": "https://www.phycarehospital.com/price-transparency/"
+      }
+    ],
+    "file_county_fips": "42091",
+    "sha256": "d857377bd248c9d36a3c9dabf420d70d0223242a69ed8cb509f23e154743678a"
+  },
+  {
+    "publisher": "St. Mary Rehabilitation Hospital",
+    "index": "https://www.stmaryrehabilitationhospital.com/cms-hpt.txt",
+    "mrf_url": "https://www.stmaryrehabilitationhospital.com/docs/irfstmaryrehabilitationhospitallibraries/mar2026/273938747_st-mary-rehabilitation-hospital_standardcharges.csv.zip",
+    "locations": [
+      {
+        "location": "St. Mary Rehabilitation Hospital",
+        "county_fips": "42017",
+        "source_page": "https://www.stmaryrehabilitationhospital.com/patients-and-caregivers/financial-assistance"
+      }
+    ],
+    "file_county_fips": "42017",
+    "sha256": "8f0a9cce3682bb39766a82aaacbc6cfc65b6847c2f4b0e79a09901a1bcd8e090"
+  },
+  {
+    "publisher": "Foundations Behavioral Health",
+    "index": "https://fbh.com/cms-hpt.txt",
+    "mrf_url": "https://uhsfilecdn.eskycity.net/bh/208179692_foundations_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Foundations Behavioral Health",
+        "county_fips": "42017",
+        "source_page": "https://fbh.com/standard-services/"
+      }
+    ],
+    "file_county_fips": "42017",
+    "sha256": null,
+    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+  },
+  {
+    "publisher": "Friends Hospital",
+    "index": "https://friendshospital.com/cms-hpt.txt",
+    "mrf_url": "https://uhsfilecdn.eskycity.net/bh/202523648_friends_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Friends Hospital",
+        "county_fips": "42101",
+        "source_page": "https://friendshospital.com/standard-services/"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": null,
+    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+  },
+  {
+    "publisher": "Shriners Children's Philadelphia",
+    "index": "https://www.shrinerschildrens.org/cms-hpt.txt",
+    "mrf_url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/7c93d4ea279eee36743b98172f7de455/charges/mrf",
+    "locations": [
+      {
+        "location": "Shriners Children's Philadelphia",
+        "county_fips": "42101",
+        "source_page": "https://www.shrinerschildrens.org/en/price-transparency"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": null,
+    "unavailable_reason": "Shriners permits one copy for personal, noncommercial use and requires written permission for other uses of materials from its site. Its linked price index distributes the file through Craneware."
+  },
+  {
+    "publisher": "The Horsham Clinic",
+    "index": "https://www.horshamclinic.com/cms-hpt.txt",
+    "mrf_url": "https://uhsfilecdn.eskycity.net/bh/232842434_horsham_standardcharges.csv",
+    "locations": [
+      {
+        "location": "The Horsham Clinic",
+        "county_fips": "42091",
+        "source_page": "https://horshamclinic.com/standard-services/"
+      }
+    ],
+    "file_county_fips": "42091",
+    "sha256": null,
+    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+  },
+  {
+    "publisher": "Malvern Behavioral Health",
+    "index": "https://www.malvernbh.com/admissions/insurance-payment-information/",
+    "mrf_url": "https://www.malvernbh.com/wp-content/uploads/2020/12/MALVERN-BEHAVIORAL-HEALTH-STANDARD-CHARGES.xlsx",
+    "locations": [
+      {
+        "location": "Malvern Behavioral Health",
+        "county_fips": "42101",
+        "source_page": "https://www.malvernbh.com/admissions/insurance-payment-information/"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": null,
+    "unavailable_reason": "Malvern requires prior written permission to publish or distribute any materials on its site. Its source is a legacy XLSX workbook."
+  },
+  {
+    "publisher": "Haven Behavioral Hospital of Philadelphia",
+    "index": "https://oceanshealthcare.com/financial-guidance/",
+    "mrf_url": "https://oceanshealthcare.com/wp-content/uploads/2026/11/371707104_Haven-Behavioral-Hospital-Philadelphia_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Haven Behavioral Hospital of Philadelphia",
+        "county_fips": "42101",
+        "source_page": "https://oceanshealthcare.com/financial-guidance/"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": null,
+    "unavailable_reason": "Oceans limits the site to personal or other noncommercial use and expressly prohibits copying, redistribution and derivative uses of the content without permission. It hosts the files."
+  },
+  {
+    "publisher": "Haven Behavioral Hospital of West Chester",
+    "index": "https://oceanshealthcare.com/financial-guidance/",
+    "mrf_url": "https://oceanshealthcare.com/wp-content/uploads/2026/11/881405126_Haven-Behavioral-Hospital-of-West-Chester_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Haven Behavioral Hospital of West Chester",
+        "county_fips": "42029",
+        "source_page": "https://oceanshealthcare.com/financial-guidance/"
+      }
+    ],
+    "file_county_fips": "42029",
+    "sha256": null,
+    "unavailable_reason": "Oceans limits the site to personal or other noncommercial use and expressly prohibits copying, redistribution and derivative uses of the content without permission. It hosts the files."
+  },
+  {
+    "publisher": "Wills Eye Hospital",
+    "index": "https://www.willseye.org/patients-visitors/current-standard-charges/",
+    "mrf_url": "https://www.willseye.org/wp-content/uploads/2026/03/236000204_wills-eye-hospital_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Wills Eye Hospital",
+        "county_fips": "42101",
+        "source_page": "https://www.willseye.org/patients-visitors/current-standard-charges/"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": null,
+    "unavailable_reason": "The publisher lists a March 2026 MRF. The linked file returned HTTP 403 when checked."
+  },
+  {
+    "publisher": "Eagleville Hospital",
+    "index": "https://eagleville.org/price-transparency/",
+    "mrf_url": "https://eagleville.org/wp-content/uploads/2026/11/CHARGEMASTER2023_02.csv",
+    "locations": [
+      {
+        "location": "Eagleville Hospital",
+        "county_fips": "42091",
+        "source_page": "https://eagleville.org/price-transparency/"
+      }
+    ],
+    "file_county_fips": "42091",
+    "sha256": "3538a6b304067484a46f9346d9f3eac161b441dd1b2ec52175e8bf473bb57fa8"
+  },
+  {
+    "publisher": "Devereux PA Acute Care Psychiatric Hospital",
+    "index": "https://www.devereux.org/cms-hpt.txt",
+    "mrf_url": "https://www.devereux.org/site/DocServer/DPACS_Price_Transparency_040126.csv",
+    "locations": [
+      {
+        "location": "Devereux PA Acute Care Psychiatric Hospital",
+        "county_fips": "42029",
+        "source_page": "https://www.devereux.org/site/SPageServer/?pagename=DPACS_price_transparency"
+      }
+    ],
+    "file_county_fips": "42029",
+    "sha256": "638ff8699c70bd8a7172f94371826a4ae8e55c54a91f67dadb1454c60a7d8738"
+  },
+  {
+    "publisher": "Belmont Behavioral Health Hospital",
+    "index": "https://www.belmontbehavioral.com/admissions/insurance-payment/price-transparency/",
+    "mrf_url": "https://www.belmontbehavioral.com/wp-content/uploads/pricing/2026/361/30-0827397_Belmont-Behavioral-Hospital-LLC_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Belmont Behavioral Health Hospital",
+        "county_fips": "42101",
+        "source_page": "https://www.belmontbehavioral.com/admissions/insurance-payment/price-transparency/"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": null,
+    "unavailable_reason": "The publisher links a 2026 MRF. The linked file returned HTTP 403 when checked."
+  },
+  {
+    "publisher": "Rothman Orthopaedic Specialty Hospital",
+    "index": "https://rothmanorthohospital.com/for-patients/financial-services/",
+    "mrf_url": "https://rothmanorthohospital.com/wp-content/uploads/2026/11/270260289_Rothman_RSH_PAT_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Rothman Orthopaedic Specialty Hospital — Pre-admission testing",
+        "county_fips": "42017",
+        "source_page": "https://rothmanorthohospital.com/for-patients/financial-services/"
+      }
+    ],
+    "file_county_fips": "42017",
+    "sha256": "58e8bdd327c0b8db9304a36c21fed9c15131bea7271b3cb36e211e6b5bdea6cb"
+  },
+  {
+    "publisher": "Rothman Orthopaedic Specialty Hospital",
+    "index": "https://rothmanorthohospital.com/for-patients/financial-services/",
+    "mrf_url": "https://rothmanorthohospital.com/wp-content/uploads/2026/11/270260289_Rothman_RSH_MRI_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Rothman Orthopaedic Specialty Hospital — MRI",
+        "county_fips": "42017",
+        "source_page": "https://rothmanorthohospital.com/for-patients/financial-services/"
+      }
+    ],
+    "file_county_fips": "42017",
+    "sha256": "8e379aa8f199d8dc94180c2fab73c66df1a2a21542ef189035e24f2a3f23043d"
+  },
+  {
+    "publisher": "Rothman Orthopaedic Specialty Hospital",
+    "index": "https://rothmanorthohospital.com/for-patients/financial-services/",
+    "mrf_url": "https://rothmanorthohospital.com/wp-content/uploads/2026/11/270260289_Rothman_RSH_Surgery_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Rothman Orthopaedic Specialty Hospital — Surgery",
+        "county_fips": "42017",
+        "source_page": "https://rothmanorthohospital.com/for-patients/financial-services/"
+      }
+    ],
+    "file_county_fips": "42017",
+    "sha256": "333ef3b0f67ea2735677c316fdbfcc8f096e58f8a28b395cbf5af7837ccc35b7"
+  },
+  {
+    "publisher": "ChristianaCare Hospital, West Grove",
+    "index": "https://christianacareneighborhoodhospitals.org/price-transparency/",
+    "mrf_url": "https://mrfs.hyvehealthcare.com/Emerus/934487584_christiana-care-emerus-neighborhood-hospital-pennsylvania-llc_standardcharges.csv",
+    "locations": [
+      {
+        "location": "ChristianaCare Hospital, West Grove",
+        "county_fips": "42029",
+        "source_page": "https://christianacareneighborhoodhospitals.org/price-transparency/"
+      },
+      {
+        "location": "ChristianaCare Aston Campus",
+        "county_fips": "42045",
+        "source_page": "https://christianacareneighborhoodhospitals.org/price-transparency/"
+      }
+    ],
+    "file_county_fips": null,
+    "sha256": "7a2c64b43d9cc8f52315dc0eccfb430e2ea25eeb2454e2228a6b7c0faea010dd"
+  },
+  {
+    "publisher": "Encompass Health Rehabilitation Hospital of Concordville",
+    "index": "https://www.encompasshealth.com/cms-hpt.txt",
+    "mrf_url": "https://edge.sitecorecloud.io/encompasshee178-encompasshed9db-prodb258-07da/media/Project/EncompassHealth/encompasshealth/Files/1-price-transparency/932117695_Encompass-Health-Rehabilitation-Hospital-of-Concordville_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Encompass Health Rehabilitation Hospital of Concordville",
+        "county_fips": "42045",
+        "source_page": "https://www.encompasshealth.com/locations/concordville-rehab/financial-information/price-transparency"
+      }
+    ],
+    "file_county_fips": "42045",
+    "sha256": null,
+    "unavailable_reason": "Encompass limits website information to personal, noncommercial use and restricts electronic reproduction or use of information. The file is an asset of the Encompass website on its delivery host."
+  }
+]

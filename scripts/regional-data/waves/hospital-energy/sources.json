@@ -14,5 +14,61 @@
     "url": "https://www.energystar.gov/buildings/certified_buildings_and_plants",
     "reuse_evidence_url": "https://edg.epa.gov/epa_data_license.html",
     "attribution": "Source: U.S. Environmental Protection Agency, ENERGY STAR Registry of Certified Buildings and Plants. Each score belongs to the stated certification year."
+  },
+  {
+    "source_id": "epa-nei-hospital-emissions-2023",
+    "publisher": "U.S. Environmental Protection Agency",
+    "title": "2023 National Emissions Inventory: hospital properties, state and Philadelphia submissions",
+    "url": "https://www.epa.gov/air-emissions-inventories/2023-nei-supporting-data-and-summaries",
+    "reuse_evidence_url": "https://edg.epa.gov/epa_data_license.html",
+    "attribution": "Source: U.S. EPA National Emissions Inventory, Pennsylvania DEP, Philadelphia and New Jersey DEP. Annual pollutant inventory estimates apply to the named facility and pollutant."
+  },
+  {
+    "source_id": "epa-ghgrp-hospital-direct-emissions",
+    "publisher": "U.S. Environmental Protection Agency",
+    "title": "GHGRP reported direct greenhouse gas emissions at regional hospital emitters",
+    "url": "https://www.epa.gov/ghgreporting/data-sets",
+    "reuse_evidence_url": "https://edg.epa.gov/epa_data_license.html",
+    "attribution": "Source: U.S. EPA Greenhouse Gas Reporting Program, 2023 multi-year direct-emitter release. Quantities follow the reporting boundary and warming potentials of the source."
+  },
+  {
+    "source_id": "doe-hospital-onsite-installations",
+    "publisher": "U.S. Department of Energy, Oak Ridge National Laboratory and ICF",
+    "title": "Onsite Energy Installation Database: hospital project capacity",
+    "url": "https://onsite-energy-installations.ornl.gov/download",
+    "reuse_evidence_url": "https://onsite-energy-installations.ornl.gov/download",
+    "attribution": "Source: DOE Onsite Energy Installation Database, maintained by ICF and ORNL. Selected factual capacity and date fields from the public data download."
+  },
+  {
+    "source_id": "eia-hospital-plant-operation",
+    "publisher": "U.S. Energy Information Administration",
+    "title": "Forms EIA-923 and EIA-860: annual generation and fuel at hospital-coded plants",
+    "url": "https://www.eia.gov/electricity/data/eia923/",
+    "reuse_evidence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+    "attribution": "Source: U.S. Energy Information Administration, Forms EIA-860 and EIA-923. Figures refer to the applicable electric plant reporting unit."
+  },
+  {
+    "source_id": "main-line-hospital-sustainability-2025",
+    "publisher": "Main Line Health",
+    "title": "FY2025 Sustainability Report: hospital energy and water changes",
+    "url": "https://www.mainlinehealth.org/-/media/files/pdf/basic-content/about/sustainability/fy25-sustainability-report.pdf",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Source: Main Line Health FY2025 Sustainability Report, printed page 6. Selected factual outcomes with independent field labels. Each reduction follows the measure stated by the publisher."
+  },
+  {
+    "source_id": "philadelphia-hospital-property-links-2024",
+    "publisher": "City of Philadelphia, Office of Sustainability",
+    "title": "2024 Philadelphia energy reporting for properties at additional hospital addresses",
+    "url": "https://opendataphilly.org/datasets/large-building-energy-benchmarking-data/",
+    "reuse_evidence_url": "https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/",
+    "attribution": "City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use. Building owners report property-level figures."
+  },
+  {
+    "source_id": "doe-femp-va-facility-use",
+    "publisher": "U.S. Department of Energy, Federal Energy Management Program and U.S. Department of Veterans Affairs",
+    "title": "EISA 432 Compliance Tracking System annual VA covered-facility energy and water use",
+    "url": "https://www.energy.gov/cmei/femp/eisa-federal-covered-facility-management-and-benchmarking-data",
+    "reuse_evidence_url": "https://www.energy.gov/web-policies",
+    "attribution": "Source: DOE Federal Energy Management Program, EISA 432 Compliance Tracking System. VA data are provisional and apply to the named covered facility."
   }
 ]

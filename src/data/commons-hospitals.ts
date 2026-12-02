@@ -6,15 +6,21 @@ import { listingItem, recordDetail, recordTitle, sourceCredit, sourceLabel } fro
 
 const base = "/discover/data";
 const isStarSource = (s: SourceRow) => s.track.startsWith("hospital-quality") && s.source_id.startsWith("cms-hospital-overall-stars-");
-const latestStars = (sources: SourceRow[]) => sources.filter(isStarSource).sort((a, b) => b.source_id.localeCompare(a.source_id))[0];
+const starFamily = (source: SourceRow) => source.source_id.replace(/-linked$/, "");
+function latestStarSources(sources: SourceRow[]) {
+  const all = sources.filter(isStarSource).sort((a,b) => starFamily(b).localeCompare(starFamily(a)) || a.source_id.localeCompare(b.source_id));
+  return all.filter((s) => starFamily(s) === starFamily(all[0]!));
+}
 const sourceKey = (source: SourceRow) => source.track + ":" + source.source_id;
 const scope = (source: SourceRow) => source.track.startsWith("hospital-") || source.track === "healthcare-finance"
   || (source.track === "health-measures" && source.source_id === "cms-hospital-hai-2026-11");
 const categories = [
   ["hospital-quality", "Quality and patient experience"],
   ["hospital-capacity", "Beds, activity and staffing"],
+  ["hospital-utilization", "Beds, utilization and state licensing"],
   ["hospital-energy", "Energy and water by property"],
   ["hospital-prices", "Hospital prices"],
+  ["hospital-price-extracts", "Standardized hospital price extracts"],
   ["hospital-oversight", "Ownership and inspections"],
   ["hospital-workforce", "Workplace injuries"],
   ["hospital-community", "Community health needs and plans"],
@@ -36,8 +42,11 @@ function url(source = "", county = "", facility = "", after = "", id = "", measu
 
 function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: string) {
   const ids = new Set(datasets.map((dataset) => dataset.id));
-  const links: [string, string][] = [];
-  const stars = latestStars(sources);
+  const links: [string, string][] = [
+    ["Coverage by county and hospital site", "?view=hospital-coverage" + (county ? "&county=" + county : "")],
+    ["Full hospital price files", "?view=prices" + (county ? "&county=" + county : "")],
+  ];
+  const stars = latestStarSources(sources)[0];
   if (stars) links.push(["Overall hospital stars", url(sourceKey(stars), county).slice(base.length)]);
   if (sources.some((s) => s.source_id === "cms-hospital-hai-2026-11")) {
     links.push(["Hospital infection comparisons", "?view=infections" + (county ? "&county=" + county : "")]);
@@ -57,13 +66,14 @@ function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: st
 }
 
 type Facility = { id: string; name: string; county: string | null };
-async function facilities(db: CommonsDb, source: SourceRow): Promise<Facility[]> {
+async function facilities(db: CommonsDb, sources: SourceRow[]): Promise<Facility[]> {
+  if (!sources.length) return [];
   // One row per CMS facility, including those with an unavailable overall rating.
   const { results } = await db.prepare(`SELECT r.subject_id AS id, r.county_fips AS county,
       COALESCE(NULLIF(json_extract(r.fields,'$.facility_name_as_reported'),''),r.subject_id) AS name
     FROM commons_records r JOIN commons_sources s USING (track,source_id)
-    WHERE s.active=1 AND r.track=? AND r.source_id=? ORDER BY name COLLATE NOCASE,id`)
-    .bind(source.track, source.source_id).all<Facility>();
+    WHERE s.active=1 AND r.source_id IN (${sources.map(() => "?").join(",")}) GROUP BY r.subject_id ORDER BY name COLLATE NOCASE,id`)
+    .bind(...sources.map((s) => s.source_id)).all<Facility>();
   return results;
 }
 function byCategory(sources: SourceRow[]) {
@@ -126,9 +136,9 @@ export async function hospitalReportingView(db: CommonsDb, params: URLSearchPara
   const source = sources.find((s) => sourceKey(s) === selected);
   const missing = { status: 404, title: "Hospital record unavailable", content: `<h1>Hospital record unavailable</h1><p><a href="${url()}">Browse hospital reporting</a></p>` };
   if ((selected && !source) || (id && !source)) return missing;
-  const stars = latestStars(sources);
+  const stars = latestStarSources(sources);
   const [hospitals, measures] = await Promise.all([
-    stars ? facilities(db, stars) : [],
+    facilities(db, stars),
     source?.track.startsWith("hospital-quality") && !isStarSource(source) ? qualityMeasures(db, source) : [],
   ]);
   if (measure && !measures.some((m) => m.id === measure)) return missing;

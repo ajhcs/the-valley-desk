@@ -1,0 +1,50 @@
+[
+  {
+    "source_id": "va-vac3-fy2021",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.data.va.gov/api/views/dk4k-6q54"
+    ]
+  },
+  {
+    "source_id": "va-vac3-fy2022",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.data.va.gov/api/views/twqi-8g6f"
+    ]
+  },
+  {
+    "source_id": "va-vac3-fy2023",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.data.va.gov/api/views/acry-f5hs"
+    ]
+  },
+  {
+    "source_id": "va-vac3-fy2024",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.data.va.gov/api/views/y7hu-8w78"
+    ]
+  },
+  {
+    "source_id": "va-vac3-fy2025",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.data.va.gov/api/views/becq-8bcc"
+    ]
+  },
+  {
+    "source_id": "va-vac3-fy2026",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.data.va.gov/api/views/sg4t-7ysd"
+    ]
+  }
+]

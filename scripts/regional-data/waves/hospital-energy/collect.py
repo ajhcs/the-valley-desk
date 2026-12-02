@@ -1,10 +1,12 @@
-"""Download annual Philadelphia building filings and EPA hospital certifications; print reviewed JSONL."""
+"""Rebuild reviewed regional hospital energy and environmental disclosures."""
 
+import argparse
 from collections import Counter
 import csv
 import io
 import json
 import math
+from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -195,9 +197,52 @@ def certifications():
         raise ValueError("EPA PA/NJ roster has changed")
 
 
+def associated_properties():
+    from environment import CITY_PROPERTY, record
+    # City hospital classification omits these two properties with verified hospital-site addresses.
+    # The remaining three are in the city's separate register of properties that did not report.
+    sites = [
+        (1082, True, "3879811", "333 Cottman Ave", "pa:012901"),
+        (1334, True, "7553908", "801 W Girard Ave", "pa:24500101"),
+        (77, False, "773010000", "1930 South Broad Street", "pa:24810101"),
+        (139, False, "774012010", "4200 MONUMENT RD", "pa:16340100"),
+        (337, False, "778009005", "2601 HOLME AVE", "pa:400301"),
+    ]
+    for oid, reported, identifier, address, state_id in sites:
+        layer = "properties_reported_2024" if reported else "properties_not_reported_2024"
+        url = f"{ARCGIS}/{layer}/FeatureServer/0/{oid}"
+        row = json.loads(fetch(url + "?f=json"))["feature"]["attributes"]
+        actual_id = row.get("portfolio_manager_id") if reported else row.get("opa_number")
+        if (str(actual_id) != identifier or row["data_year"] != 2024
+                or first(row, "street_address", "address_line_1") != address):
+            raise ValueError(f"Review {layer} feature {oid}")
+        fields = {"street_address": address, "state": "PA", "postal_code": first(row, "postal_code", "zip_code"),
+                  "reviewed_state_site_id": state_id, "primary_property_type": row.get("primary_prop_type_epa_calc"),
+                  "compliance_type": row["compliance_type"], "benchmarking_status": row["benchmarking_status"],
+                  "reporting_unit": "city property at the state-listed site address",
+                  "measure_label": "Site energy use intensity", "value": number(row.get("site_eui_kbtuft2")), "unit": "kBtu/ft²"}
+        if reported:
+            fields.update(property_name=row["property_name"], portfolio_manager_id=identifier)
+            fields.update({name: number(first(row, *keys)) for name, keys in CITY_NUMBERS.items()})
+        else:
+            fields.update(opa_number=identifier, property_name=address)
+        subject = f"portfolio-manager:{identifier}" if reported else f"phila-opa:{identifier}"
+        yield record(CITY_PROPERTY, "hospital-address-energy-filing" if reported else "hospital-address-energy-nonreport",
+                     f"{layer}:{oid}", subject, "42101", 2024, url, f"{layer}, OBJECTID {oid}, city property at {address}",
+                     fields, status="reported" if reported else "unavailable")
+
+
 def main():
+    from environment import extra_records
+    from femp import records as federal_facility_use
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache", type=Path, help="Directory for the verified publisher archives")
+    args = parser.parse_args()
     rows = [r for year in range(2013, 2025) for r in city_release(year)]
     rows.extend(certifications())
+    rows.extend(associated_properties())
+    rows.extend(extra_records(args.cache))
+    rows.extend(federal_facility_use())
     if len({r["id"] for r in rows}) != len(rows):
         raise ValueError("Duplicate record identifier in energy projection")
     for row in sorted(rows, key=lambda r: r["id"]):

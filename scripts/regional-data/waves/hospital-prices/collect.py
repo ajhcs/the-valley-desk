@@ -23,6 +23,10 @@ CHECKED = "2026-12-02"
 TRACK = "hospital-prices"
 
 
+def manual_checks():
+    return json.loads((HERE.parent.parent / "hospital-full-prices" / "manual-checks.json").read_text())
+
+
 def slug(value):
     return re.sub("[^a-z0-9]+", "-", value.lower()).strip("-")
 
@@ -59,9 +63,18 @@ def iso_date(value):
     raise ValueError(f"Unrecognized MRF update date {value!r}")
 
 
+def file_counties(source):
+    if "file_county_fips" not in source:
+        return sorted({place["county_fips"] for place in source["locations"]})
+    counties = source["file_county_fips"]
+    if counties is None:
+        return []
+    return [counties] if isinstance(counties, str) else counties
+
+
 def row(source, suffix, locator, kind, date, fields, status="reported"):
     locations = source["locations"]
-    counties = source.get("file_county_fips") or sorted({place["county_fips"] for place in locations})
+    counties = file_counties(source)
     subject = slug(locations[0]["location"])
     identifier = f"{subject}:{suffix}"
     return {
@@ -172,7 +185,7 @@ def collect(source, cache):
     index_fields = {"publisher": source["publisher"], "locations": source["locations"],
                     "mrf_url": u, "index_url": source["index"], "checked_on": CHECKED,
                     "selected_codes": sorted(CODES), "sha256": source["sha256"],
-                    "file_county_fips": source.get("file_county_fips") or sorted({s["county_fips"] for s in source["locations"]})}
+                    "file_county_fips": file_counties(source)}
     if source.get("prior_index_url"):
         index_fields["prior_index_file_url"] = source["prior_index_url"]
     if source.get("mirrors"):
@@ -180,8 +193,15 @@ def collect(source, cache):
     if not source["sha256"]:
         return [row(source, "file", source["locations"][0]["location"] + " entry in publisher disclosure list",
                     "hospital-price-file", None, {**index_fields, "reason": source["unavailable_reason"]}, "unavailable")]
+    if source.get("full_price_file_entry"):
+        # Additional disclosures use the full-file reader for all codes, including the comparison basket.
+        index_fields.pop("selected_codes")
+        return [row(source, "file", "Publisher disclosure index and pinned machine-readable file",
+                    "hospital-price-file", source.get("last_updated_on"), index_fields)]
     key = hashlib.sha256(u.encode()).hexdigest()[:16]
     p = cache / (key + ".raw")
+    if not p.exists() and source["publisher"] in manual_checks():
+        raise ValueError(f"Manual price-source review required for {source['publisher']}")
     if not p.exists():
         tmp = p.with_suffix(".part")
         try:
@@ -255,14 +275,51 @@ def collect(source, cache):
 
 def source_policy(entries):
     sources, policies = [], []
+    manual = manual_checks()
     for publisher in sorted({e["publisher"] for e in entries}):
         entry = next(e for e in entries if e["publisher"] == publisher)
         source_id = "prices-" + slug(publisher)
         sources.append({"source_id": source_id, "title": publisher + " hospital standard charges",
                         "publisher": publisher, "url": entry["index"], "reuse_evidence_url": CMS,
                         "attribution": publisher + ". Selected published hospital standard-charge facts."})
+        if publisher in manual:
+            continue
         policies.append({"source_id":source_id,"mode":"review","interval_days":30,"probes":[entry["index"]]})
     return sources, policies
+
+
+def release_file_fields(rows, entries):
+    """Only expose an index for the exact source URL and verified digest in this release."""
+    path = HERE.parent.parent / "hospital-full-prices" / "file-status.json"
+    decisions = json.loads(path.read_text())
+    if set(decisions) != {entry["mrf_url"] for entry in entries}:
+        raise ValueError("The public price release must account for every reviewed file")
+    for row_ in rows:
+        if row_["record_type"] != "hospital-price-file":
+            continue
+        fields = row_["fields"]
+        decision = decisions[fields["mrf_url"]]
+        if decision["source_sha256"] != fields["sha256"]:
+            raise ValueError("Price release does not match the file digest")
+        status = decision["full_price_status"]
+        if status not in ("lookup_only", "indexed") or (status == "indexed" and not fields["sha256"]):
+            raise ValueError("Invalid full price publication status")
+        fields["full_price_status"] = status
+        fields["full_price_reason"] = decision["full_price_reason"]
+        if decision.get("lookup_url"):
+            fields["full_price_lookup_url"] = decision["lookup_url"]
+        if decision.get("terms_url"):
+            fields["full_price_evidence_url"] = decision["terms_url"]
+
+
+def reviewed_entries():
+    entries = json.loads((HERE / "manifest.json").read_text())
+    for supplement in sorted((HERE.parent.parent / "hospital-full-prices").glob("*-additions.json")):
+        entries.extend(dict(entry, full_price_file_entry=True) for entry in json.loads(supplement.read_text()))
+    urls = [entry["mrf_url"] for entry in entries]
+    if len(urls) != len(set(urls)):
+        raise ValueError("A price file occurs in more than one reviewed manifest")
+    return entries
 
 
 if __name__ == "__main__":
@@ -271,11 +328,12 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=2)
     args = parser.parse_args()
     args.cache.mkdir(exist_ok=True, parents=True)
-    entries = json.loads((HERE / "manifest.json").read_text())
+    entries = reviewed_entries()
     sources, policies = source_policy(entries)
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         batches = pool.map(collect, entries, [args.cache] * len(entries))
         all_rows = sorted((r for batch in batches for r in batch), key=lambda r:r["id"])
+    release_file_fields(all_rows, entries)
     for name, data in (("sources", sources),("refresh", policies)):
         (HERE / (name + ".json")).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     (HERE / "records.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False, separators=(",",":")) + "\n" for r in all_rows))

@@ -1,0 +1,8 @@
+[
+  {
+    "source_id": "irs-hospital-tax-exempt-bonds",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": ["https://www.irs.gov/charities-non-profits/form-990-series-downloads"]
+  }
+]

@@ -1,0 +1,65 @@
+[
+  {
+    "source_id": "cms-hospital-utilization-2022",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report/api-docs",
+      "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-utilization-2023",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report/api-docs",
+      "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-utilization-2024",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report/api-docs",
+      "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+    ]
+  },
+  {
+    "source_id": "nj-licensed-hospital-capacity",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://healthapps.nj.gov/facilities/acSetSearch.aspx?by=name",
+      "https://data.nj.gov/api/views/mrzk-zrvp.json"
+    ]
+  },
+  {
+    "source_id": "nj-hospital-license-surveys",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://healthapps.nj.gov/facilities/acSurveyinfo.aspx?item=10402",
+      "https://healthapps.nj.gov/facilities/acSurveyinfo.aspx?item=11104"
+    ]
+  },
+  {
+    "source_id": "nj-maternal-hospital-report-card",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://dspace.njstatelib.org/collections/2d0b8855-9d43-441d-a6b7-b3bd998b9893",
+      "https://www.nj.gov/health/maternal/maternal-health-hospital-report-card/hospital-specific-data.shtml"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-finance-location-supplement-2024",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report/api-docs",
+      "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+    ]
+  }
+]
