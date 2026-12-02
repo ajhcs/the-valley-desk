@@ -9,7 +9,6 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlencode
 
-import requests
 
 HERE = Path(__file__).resolve().parent
 WAVES = HERE.parents[1] / "waves"
@@ -41,6 +40,8 @@ def source_urls():
 
 
 def fetch(cache):
+    import requests
+
     cache.mkdir(exist_ok=True, parents=True)
     for filename, url in source_urls().items():
         with requests.get(url, stream=True, timeout=120) as r:
