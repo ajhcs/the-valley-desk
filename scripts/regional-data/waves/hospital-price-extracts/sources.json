@@ -5,6 +5,6 @@
     "title": "Standardized hospital price extracts, December 2026 retrieval",
     "url": "https://hospitalledger.com/api/prices-index",
     "reuse_evidence_url": "https://hospitalledger.com/",
-    "attribution": "Hospital Ledger CC0 factual outputs, based on hospital price disclosures. The cited hospital URL identifies the source Hospital Ledger parsed. The publication dates, selected rows and payer fields are those of Hospital Ledger’s standardized extract."
+    "attribution": "Hospital Ledger CC0 factual outputs, based on hospital price disclosures. Complete downloads retain the standardized items from each accepted file. Local browse records select a subset. Source URLs, extractor timestamps and payer fields follow Hospital Ledger."
   }
 ]
