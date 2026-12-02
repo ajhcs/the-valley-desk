@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "fda-openfda-device-510k",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://api.fda.gov/device/510k.json?limit=1",
+      "https://open.fda.gov/data/510k/"
+    ]
+  },
+  {
+    "source_id": "fda-de-novo",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://api.fda.gov/device/510k.json?search=k_number%3ADEN240021&limit=1",
+      "https://www.fda.gov/medical-devices/premarket-submissions-selecting-and-preparing-correct-submission/de-novo-classification-request"
+    ]
+  }
+]

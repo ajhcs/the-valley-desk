@@ -4,6 +4,7 @@ import { directoryCatalog } from "../ingest/public-directory-data";
 import { externalLink, html } from "../ingest/public-directory-ui";
 import { countyMap, distributionStrips, meterRows, miniSiteMap, rankedBars, siteMap, sparkline, trendChart, yearColumns, type Spread } from "./commons-charts";
 import { financeView } from "./commons-finance";
+import { reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
 import { regionalDataPath } from "../ingest/regional-data-contract";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
@@ -150,6 +151,7 @@ function mapping() {
     limits,
     observations: { fields: describe("observations"), required: "An \"=\" or \"in\" condition on measure_id or dataset_id at the top level." },
     places: { fields: describe("places"), required: "An \"=\" or \"in\" condition on dataset_id at the top level." },
+    records: reviewedRecordsMapping(),
     example: observationsExample,
   };
 }
@@ -166,6 +168,8 @@ function index(origin: string) {
       geographies: origin + commonsApi + "/geographies?type=county",
       observations: origin + commonsApi + "/observations",
       places: origin + commonsApi + "/places",
+      records: origin + commonsApi + "/records",
+      record_sources: origin + commonsApi + "/record-sources",
       irs_filings: origin + commonsApi + irsFilingsRoute,
     },
     filters: "GDC-style JSON: {\"op\":\"and\",\"content\":[{\"op\":\"=\",\"content\":{\"field\":\"measure_id\",\"value\":\"...\"}}]}. GET with ?filters=<JSON> or POST a JSON body with filters, fields, sort (field:asc|desc), from, size (at most 1000), facets and format.",
@@ -182,7 +186,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
-  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places")) {
+  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records")) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
@@ -191,6 +195,23 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case "/": return json(index(origin));
       case "/_mapping": return json(mapping());
       case "/datasets": return json({ datasets: (await datasets(db)).map((d) => ({ ...d, page: origin + regionalDataPath(d.id) })) });
+      case "/record-sources": return json(await reviewSources(db), 200, { "cache-control": "no-store" });
+      case "/records": {
+        const result = await reviewedRecords(db, url.searchParams);
+        if (url.searchParams.get("format") === "csv") {
+          const notices = result.sources.map((s) => s.attribution || s.publisher).join(" | ");
+          return new Response(toCsv(result.records, [...reviewedRecordColumns]), { headers: {
+            ...headers,
+            "cache-control": "no-store",
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": 'attachment; filename="valley-data-records.csv"',
+            "access-control-expose-headers": "x-data-notice, x-next-after",
+            "x-data-notice": notices.replace(/[^\x20-\x7e]/g, "-").slice(0, 2000),
+            ...(result.next_after ? { "x-next-after": result.next_after } : {}),
+          } });
+        }
+        return json(result, 200, { "cache-control": "no-store" });
+      }
       case irsFilingsRoute: {
         const objectId = url.searchParams.get("object_id");
         if (objectId !== null && !/^\d{18}$/.test(objectId)) throw new QueryError("Invalid IRS Object ID.");
@@ -255,6 +276,7 @@ const defaultColumnLabels = { place: "Place", county: "County", group: "Group", 
 const columnLabels: Record<string, typeof defaultColumnLabels> = {
   [irsDatasetId]: { place: "Filing organization", county: "Mailing county", group: "IRS return", value: "Organization total (IRS return)" },
   [cmsCostReportId]: { place: "Hospital", county: "County", group: "CMS report record number", value: "Facility value (CMS cost report)" },
+  "regional:cms-hospital-readmissions-2026-11": { place: "Hospital", county: "County", group: "CMS footnote", value: "Readmission rate (%)" },
 };
 const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
 const fmt = (v: unknown) => typeof v === "number" ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(Math.round(v * 1000) / 1000)) : v === null || v === undefined ? "" : String(v);

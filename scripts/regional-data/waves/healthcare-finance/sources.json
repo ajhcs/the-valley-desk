@@ -1,0 +1,34 @@
+[
+  {
+    "source_id": "cms-hospital-cost-report-2022",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Provider Cost Report : 2022-12-06",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  },
+  {
+    "source_id": "cms-hospital-cost-report-2023",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Provider Cost Report : 2023-12-06",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  },
+  {
+    "source_id": "njhcffa-recent-financings",
+    "publisher": "New Jersey Health Care Facilities Financing Authority",
+    "title": "Recent Financings",
+    "url": "https://www.nj.gov/njhcffa/financings/recent_financings.html",
+    "reuse_evidence_url": "https://www.nj.gov/nj/legal.shtml",
+    "attribution": "New Jersey Health Care Facilities Financing Authority"
+  },
+  {
+    "source_id": "irs-form-990-compensation",
+    "publisher": "Internal Revenue Service",
+    "title": "Form 990 series downloads",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2",
+    "attribution": "Internal Revenue Service; National Center for Charitable Statistics (NCCS) at the Urban Institute"
+  }
+]

@@ -14,7 +14,11 @@ Each regional dataset has a reviewed mapping in `scripts/regional-data/commons/<
 
 Owner names, contact people and other fields not listed in a mapping are never loaded.
 
-As of 2026-12-01, 39 datasets are included: CDC (PLACES county, tract and place for the 2025 release, county and tract for the 2024 release; COVID-19 deaths; drug poisoning mortality), Census ACS (five tables, counties and tracts), Open Data Pennsylvania (overdose deaths; influenza and RSV), NJ Open Data (licensed facilities; Naloxone365 pharmacies), DVRPC (forecasts; regional health indicators; transit accessibility priority scores), HRSA (health center sites), the PA DOH hospital list, the CMS and IRS hospital finance sources, and, by the owner's decision on 2026-12-01, the City of Philadelphia datasets, the PA DEP water datasets (non-commercial use) and County Health Rankings (non-profit use), each with its publisher's notice. NJDEP contaminated sites stay link-only because its agreement requires the full metadata and original coordinate system with any redistribution. The tree-canopy polygons and the two PDF reports have no values to load. `src/data/commons-datasets.ts` mirrors the `include` flags for the Worker; a test keeps them in step.
+As of 2026-12-02, 44 datasets are included: CDC (PLACES county, tract and place for the 2025 release, county and tract for the 2024 release; COVID-19 deaths; drug poisoning mortality), Census ACS (six tables, counties and tracts, including vehicle availability), Open Data Pennsylvania (overdose deaths; influenza and RSV), NJ Open Data (licensed facilities; Naloxone365 pharmacies), DVRPC (forecasts; regional health indicators; transit accessibility priority scores), HRSA (health center sites), the PA DOH hospital list, the CMS and IRS hospital finance sources, CMS 30-day readmission and healthcare-associated infection measures and 2022–2023 cost reports, and, by the owner's decision on 2026-12-01, the City of Philadelphia datasets, the PA DEP water datasets (non-commercial use) and County Health Rankings (non-profit use), each with its publisher's notice. NJDEP contaminated sites stay link-only because its agreement requires the full metadata and original coordinate system with any redistribution. The tree-canopy polygons and the two PDF reports have no values to load. `src/data/commons-datasets.ts` mirrors the `include` flags for the Worker; a test keeps them in step.
+
+## Hospital quality
+
+The November 12, 2026 CMS release contributes six condition- and procedure-specific risk-standardized 30-day readmission rates. The mapping retains the reporting period, facility ID and reported county. It preserves CMS footnote codes in `other`. A missing score stays null. The suppression flag identifies CMS footnote 1 (too few cases) or 4 (suppressed by CMS). The release has 52 reporting facility IDs across eight regional counties. CMS lists CCN `310069` in Salem County at the Elmer address in this release, while its cost report lists Mullica Hill in Gloucester County. The quality import preserves the release's county and keeps the assigned name of any existing shared facility. [CMS dataset](https://data.cms.gov/provider-data/dataset/632h-zaca) · [CMS footnotes](https://data.cms.gov/provider-data/dataset/y9us-9xdf)
 
 ## Loading
 
@@ -65,3 +69,26 @@ Use a fresh workspace to download the IRS and GivingTuesday indexes with `python
 The explorer and API filter by EIN and fiscal end year. Measures expose the source field in the measure catalogue. Rates use source ratios, where 0.15 is 15%. `other` holds the IRS Object ID for an e-file or the scan reference. `GET /api/data/v1/irs-990/filings?return_id=<reference>` returns the source, exact fiscal dates, amendment marker and SHA-256. The `object_id` parameter continues to accept electronic filing IDs. A blank mailing county means it was unverified for that filing period.
 
 The explorer's Verified facility county filter uses reviewed Schedule H Part V entries to find returns by IRS Object ID. `GET /api/data/v1/irs-990/filings?facility_county=Gloucester` returns the linked filers and their verified facility records. Facility links are reviewed county by county in the roster: every response lists `reviewed_facility_counties`, the explorer offers only those, and a county not yet reviewed (all but Gloucester today) answers 400 `facility_county_not_reviewed` instead of an empty list. Use the returned Object IDs in an `in` filter on `other` for JSON and CSV observations. The Gloucester coverage links two hospital entries in Section A and Woodbury's other health care facility entry in Section D. Each amount retains its filing-level scope and the return's mailing county.
+
+## Reviewed source records
+
+`/api/data/v1/record-sources` lists loaded sources, attribution, reuse evidence, record count, and loaded revision by track. `/api/data/v1/records` returns records with the originating source, publisher record reference, locator, and projected fields. Filter by `track`, `source_id`, `subject_id`, `record_type`, `county_fips`, `status`, or exact `id`. Pass the response’s `next_after` as `after` for the next page with the same filters. Pages have at most 200 rows. Use `format=csv` for exports. The CSV includes the nested fields as JSON and its next cursor in the `x-next-after` header.
+
+The versioned source projections are under `scripts/regional-data/waves/`. A source's publisher, original URL and field-level reuse basis are required before loading its records. Stage migration `0003_reviewed_records.sql` and the reviewed records without a remote write:
+
+```
+python3 -B ops/commons_wave_data.py RUN_DIR/records
+python3 -B ops/regional_commons.py RUN_DIR/measures regional:acs-2024-vehicle-access regional:cms-hospital-readmissions-2026-11 regional:cms-hospital-hai-2026-11 regional:cms-hospital-cost-report-2022 regional:cms-hospital-cost-report-2023
+```
+
+The HAI measures use the pinned November 2026 CMS release. The infection ratio carries the associated interval when CMS provides one. The separate component records retain original measure IDs, scores, footnotes and status. The 2022 and 2023 cost report datasets use their own facility reporting periods and publish the same six source fields as the 2024 dataset.
+
+The existing daily service runs the reviewed-source checks when its approved `commons-config.json` contains `"waves_enabled":true` alongside `"enabled":true`. Explicitly list approved automatic collectors in `waves_auto_sources`. The two included auto policies are `bls-qcew-annual` for the reviewed 2024–2025 county/industry rows and `ror-registry` for seven reviewed registry IDs. Both also poll on a 30-day cadence. A new geography, time scope, record ID or field key sends the changed scope back to review. Historical release checks and review-mode changes retain private receipts and leave the published projection intact. The daily run records probe failures and deferrals, and retry state is distinct from a successful source revision.
+
+```
+python3 -B ops/commons_wave_run.py RUN_DIR/checks --source ror-registry --source bls-qcew-annual --stage-auto ror-registry --stage-auto bls-qcew-annual
+```
+
+This command rehearses both live collectors into local SQL with an isolated run directory. Production changes to the D1 databases, Worker, installed checkout and recurring opt-in require the release scope described in [Regional data release](regional-data-release.md).
+
+When a source must be held, set `commons_sources.active=0` for its exact track and source ID. The records API and source catalog omit held rows and send `Cache-Control: no-store`. Reloading a snapshot preserves that state. Handle any matching numeric projections and directory entry under the same release scope. Track the reason and reinstate only after the source is cleared again.

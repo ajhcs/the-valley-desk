@@ -2884,5 +2884,285 @@
       "content_type": "text/csv",
       "result_description": "The source indexes identify verified electronic returns from the 23 listed EINs with periods ending in 2010–2025. Verified scan lines carry their source pages."
     }
+  },
+  "regional:cms-hospital-readmissions-2026-11": {
+    "fields": {
+      "title": [
+        "https://data.cms.gov/provider-data/dataset/632h-zaca",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+      ],
+      "summary": [
+        "https://data.cms.gov/provider-data/dataset/632h-zaca",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+      ],
+      "publisher": [
+        "https://data.cms.gov/provider-data/dataset/632h-zaca",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+      ],
+      "portal": [
+        "https://data.cms.gov/provider-data/dataset/632h-zaca",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+      ],
+      "url": [
+        "https://data.cms.gov/provider-data/dataset/632h-zaca",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+      ],
+      "access": [
+        "https://data.cms.gov/provider-data/dataset/632h-zaca",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+      ],
+      "granularity": [
+        "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv"
+      ],
+      "time_span": [
+        "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv"
+      ],
+      "formats": [
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca",
+        "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv"
+      ],
+      "counties": [
+        "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv"
+      ],
+      "how_to_use": [
+        "https://data.cms.gov/provider-data/dataset/632h-zaca",
+        "https://qualitynet.cms.gov/inpatient/measures/readmission",
+        "https://data.cms.gov/provider-data/dataset/y9us-9xdf",
+        "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv"
+      ]
+    },
+    "query": {
+      "url": "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca",
+      "fetched_at": "2026-12-02T17:07:11.407468+00:00",
+      "http_status": 200,
+      "content_type": "application/json",
+      "result_description": "CMS metadata identifies the November 12, 2026 release and its CSV distribution."
+    },
+    "coverage_query": {
+      "url": "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv",
+      "fetched_at": "2026-12-02T17:07:11.207461+00:00",
+      "http_status": 200,
+      "content_type": "text/csv",
+      "result_description": "312 rows for six condition- and procedure-specific readmission measures across 52 CCNs in eight counties."
+    },
+    "reuse_basis": [
+      "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+      "https://data.cms.gov/provider-data/dataset/632h-zaca"
+    ]
+  },
+  "regional:acs-2024-vehicle-access": {
+    "fields": {
+      "title": [
+        "https://api.census.gov/data/2024/acs/acs5/groups/B08201.html"
+      ],
+      "summary": [
+        "https://api.census.gov/data/2024/acs/acs5/groups/B08201.html"
+      ],
+      "publisher": [
+        "https://api.census.gov/data/2024/acs/acs5/groups/B08201.html"
+      ],
+      "portal": [
+        "https://www.census.gov/programs-surveys/acs/data/summary-file.2024.html"
+      ],
+      "url": [
+        "https://api.census.gov/data/2024/acs/acs5/groups/B08201.html"
+      ],
+      "topic": [
+        "https://api.census.gov/data/2024/acs/acs5/groups/B08201.html"
+      ],
+      "access": [
+        "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat"
+      ],
+      "granularity": [
+        "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat"
+      ],
+      "time_span": [
+        "https://www.census.gov/programs-surveys/acs/data/summary-file.2024.html"
+      ],
+      "formats": [
+        "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat"
+      ],
+      "api": [
+        "https://api.census.gov/data/2024/acs/acs5"
+      ],
+      "counties": [
+        "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat"
+      ],
+      "how_to_use": [
+        "https://www.census.gov/programs-surveys/acs/data/summary-file.2024.html",
+        "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat"
+      ]
+    },
+    "query": {
+      "url": "https://api.census.gov/data/2024/acs/acs5/groups/B08201.json",
+      "fetched_at": "2026-12-02T17:14:48.625916+00:00",
+      "http_status": 200,
+      "content_type": "application/json",
+      "result_description": "Table B08201 metadata includes estimates and margins of error for households by vehicle availability and household size."
+    },
+    "coverage_query": {
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat",
+      "fetched_at": "2026-12-02T17:17:14.667510+00:00",
+      "http_status": 200,
+      "result_description": "The summary file returned all 30 estimates and margins of error for nine counties and 1,449 tracts."
+    },
+    "reuse_basis": [
+      "https://www.census.gov/about/policies/open-gov.html"
+    ]
+  },
+  "regional:cms-hospital-cost-report-2022": {
+    "fields": {
+      "title": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "summary": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "publisher": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "portal": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "url": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "access": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "granularity": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "formats": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "counties": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "time_span": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ],
+      "how_to_use": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+      ]
+    },
+    "reuse_basis": [
+      "https://data.cms.gov/about"
+    ]
+  },
+  "regional:cms-hospital-cost-report-2023": {
+    "fields": {
+      "title": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "summary": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "publisher": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "portal": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "url": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "access": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "granularity": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "formats": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "counties": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "time_span": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ],
+      "how_to_use": [
+        "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+        "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+      ]
+    },
+    "reuse_basis": [
+      "https://data.cms.gov/about"
+    ]
+  },
+  "regional:cms-hospital-hai-2026-11": {
+    "fields": {
+      "title": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "summary": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "publisher": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "portal": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "url": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "access": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "granularity": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "formats": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "counties": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "time_span": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+      ],
+      "how_to_use": [
+        "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8",
+        "https://data.cms.gov/provider-data/dataset/y9us-9xdf"
+      ]
+    },
+    "reuse_basis": [
+      "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+      "https://data.cms.gov/provider-data/dataset/77hc-ibv8"
+    ]
   }
 }

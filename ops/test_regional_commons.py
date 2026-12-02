@@ -45,6 +45,33 @@ class Geography(unittest.TestCase):
 
 
 class Mapping(unittest.TestCase):
+    def test_cms_readmissions_keep_publisher_footnotes_and_shared_facility(self):
+        dataset_id = 'regional:cms-hospital-readmissions-2026-11'
+        mapping = c.mappings()[dataset_id]
+        row = {'Facility ID': '390111', 'Facility Name': 'CMS Quality Alias', 'County/Parish': 'PHILADELPHIA',
+               'State': 'PA', 'Start Date': '07/01/2023', 'End Date': '06/30/2025', 'Measure ID': 'READM_30_AMI',
+               'Measure Name': 'Heart attack readmission rate', 'Score': '14', 'Lower Estimate': 'Not Available',
+               'Higher Estimate': 'Not Available', 'Footnote': ''}
+        measures, records = c.observations(mapping, [
+            row,
+            {**row, 'Measure ID': 'READM_30_HIP_KNEE', 'Score': 'Not Available', 'Footnote': '1'},
+            {**row, 'Measure ID': 'READM_30_PN', 'Score': 'Not Available', 'Footnote': '5'},
+            {**row, 'Measure ID': 'EDAC_30_AMI', 'Score': '-3.2'},
+            {**row, 'Facility ID': '310069', 'County/Parish': 'SALEM', 'State': 'NJ'},
+        ], dataset_id)
+        self.assertEqual([(r['value'], r['suppressed'], r['other']) for r in records],
+                         [(14.0, 0, ''), (None, 1, '1'), (None, 0, '5')])
+        self.assertTrue(all(r['geo'][0] == 'facility:390111' and r['period'] == '2023-07-01/2025-06-30'
+                            for r in records))
+        with database() as db:
+            db.execute("INSERT INTO geographies VALUES ('facility:390111', 'facility', '390111', 'Existing CMS Name', '42101')")
+            sql = c.dataset_sql({**DATASET, 'id': dataset_id}, measures, records, [], '2026-12-02',
+                                preserve_geography_names=mapping['preserve_geography_names'])
+            db.executescript(sql)
+            db.executescript(sql)
+            self.assertEqual(db.execute('SELECT name FROM geographies').fetchone(), ('Existing CMS Name',))
+            self.assertEqual(db.execute('SELECT count(*) FROM observations').fetchone(), (3,))
+
     def test_cms_facility_keeps_fiscal_dates_negative_dollars_and_unreported_cells(self):
         path = ROOT / 'scripts/regional-data/commons/cms-hospital-cost-report-2024.json'
         mapping = json.loads(path.read_text())

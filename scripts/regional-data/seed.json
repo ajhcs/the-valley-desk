@@ -1724,5 +1724,204 @@
       ],
       "citation": "Internal Revenue Service. Tax Exempt Organization Search, Form 990 series downloads and 2025 index."
     }
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-02",
+    "checked": "2026-12-02",
+    "id": "regional:cms-hospital-readmissions-2026-11",
+    "title": "Unplanned Hospital Visits - Hospital (November 2026 release)",
+    "summary": "Unplanned Hospital Visits: provider data.",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "portal": "Provider Data Catalog",
+    "url": "https://data.cms.gov/provider-data/dataset/632h-zaca",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Mercer"
+    ],
+    "granularity": "Facility ID × Measure ID × Start Date / End Date",
+    "time_span": "2023-07-01/2025-06-30",
+    "license": null,
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the CSV from CMS.",
+      "url": "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv",
+      "caveats": [
+        "30-day risk-standardized unplanned readmission measures.",
+        "CMS Footnote Crosswalk: 1, 5, 7, 19."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services. Unplanned Hospital Visits - Hospital. November 12, 2026 release."
+    }
+  },
+  {
+    "id": "regional:acs-2024-vehicle-access",
+    "title": "ACS 2020–2024: Household Size by Vehicles Available (B08201)",
+    "summary": "Household Size by Vehicles Available. Universe: Households.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://api.census.gov/data/2024/acs/acs5/groups/B08201.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County and census tract",
+    "time_span": "2020–2024",
+    "update_cadence": null,
+    "access": "open",
+    "license": null,
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": {
+      "url": "https://api.census.gov/data/2024/acs/acs5",
+      "type": "Census Data API"
+    },
+    "how_to_use": {
+      "step": "Download the table file and match county GEO_ID values with the geography file.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat",
+      "caveats": [
+        "Estimates are survey estimates; review margins of error and table universe before comparing places or periods.",
+        "A Census API key is required for API requests; the summary file can be downloaded without one."
+      ],
+      "citation": "U.S. Census Bureau, 2020–2024 American Community Survey 5-Year Estimates, table B08201."
+    },
+    "added": "2026-12-02",
+    "checked": "2026-12-02"
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-02",
+    "checked": "2026-12-02",
+    "id": "regional:cms-hospital-cost-report-2022",
+    "title": "Hospital Provider Cost Report, 2022 release",
+    "summary": "Selected financial statement, cost and utilization measures from annual hospital cost reports organized by CMS Certification Number.",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "portal": "CMS Data",
+    "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Mercer"
+    ],
+    "granularity": "CMS Certification Number and hospital fiscal reporting period",
+    "time_span": "CMS 2022 report release. Fiscal start and end dates vary by reporting provider.",
+    "license": null,
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the CSV from CMS.",
+      "url": "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv",
+      "caveats": [
+        "The county identifies the reporting provider’s location. Each report has its own fiscal start and end dates.",
+        "The public use file includes selected cost report fields. Blank cells have no value in the public use file."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services. Hospital Provider Cost Report, 2022 public use file."
+    }
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-02",
+    "checked": "2026-12-02",
+    "id": "regional:cms-hospital-cost-report-2023",
+    "title": "Hospital Provider Cost Report, 2023 release",
+    "summary": "Selected financial statement, cost and utilization measures from annual hospital cost reports organized by CMS Certification Number.",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "portal": "CMS Data",
+    "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "CMS Certification Number and hospital fiscal reporting period",
+    "time_span": "CMS 2023 report release. Fiscal start and end dates vary by reporting provider.",
+    "license": null,
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the CSV from CMS.",
+      "url": "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv",
+      "caveats": [
+        "The county identifies the reporting provider’s location. Each report has its own fiscal start and end dates.",
+        "The public use file includes selected cost report fields. Blank cells have no value in the public use file."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services. Hospital Provider Cost Report, 2023 public use file."
+    }
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-02",
+    "checked": "2026-12-02",
+    "id": "regional:cms-hospital-hai-2026-11",
+    "title": "Healthcare Associated Infections - Hospital (November 2026 release)",
+    "summary": "Healthcare Associated Infections - Hospital",
+    "publisher": "Centers for Medicare & Medicaid Services (CMS)",
+    "portal": "Provider Data Catalog",
+    "url": "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Mercer"
+    ],
+    "granularity": "Facility ID × Measure ID × Start Date / End Date",
+    "time_span": "2025-01-01/2025-12-31",
+    "license": null,
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the CSV from CMS.",
+      "url": "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+      "caveats": [
+        "CMS Footnote Crosswalk."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services (CMS). Healthcare Associated Infections - Hospital. November 12, 2026 release."
+    }
   }
 ]

@@ -1,0 +1,39 @@
+[
+  {
+    "source_id": "bls-qcew-annual",
+    "mode": "auto",
+    "interval_days": 30,
+    "probes": [
+      "https://data.bls.gov/cew/data/api/2024/a/industry/62.csv",
+      "https://data.bls.gov/cew/data/api/2025/a/industry/62.csv"
+    ],
+    "collector": "collect_qcew.py"
+  },
+  {
+    "source_id": "census-bfs-county-applications",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://www.census.gov/econ/bfs/xlsx/bfs_county_apps_annual.xlsx",
+      "https://www.census.gov/econ/bfs/pdf/bfs_county_data_dictionary.pdf"
+    ]
+  },
+  {
+    "source_id": "bea-county-gdp",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://apps.bea.gov/regional/zip/CAGDP1.zip",
+      "https://www.bea.gov/data/gdp/gdp-by-county"
+    ]
+  },
+  {
+    "source_id": "bea-county-personal-income",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://apps.bea.gov/regional/zip/CAINC1.zip",
+      "https://www.bea.gov/data/income-saving/personal-income-by-county"
+    ]
+  }
+]

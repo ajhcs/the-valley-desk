@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "fda-openfda-device-510k",
+    "publisher": "U.S. Food and Drug Administration",
+    "title": "510(k) Clearances",
+    "url": "https://open.fda.gov/data/510k/",
+    "reuse_evidence_url": "https://open.fda.gov/terms/",
+    "attribution": "Data provided by the U.S. Food and Drug Administration (https://open.fda.gov)"
+  },
+  {
+    "source_id": "fda-de-novo",
+    "publisher": "U.S. Food and Drug Administration",
+    "title": "Device Classification Under Section 513(f)(2)(De Novo)",
+    "url": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/denovo.cfm",
+    "reuse_evidence_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+    "attribution": "U.S. Food and Drug Administration"
+  }
+]

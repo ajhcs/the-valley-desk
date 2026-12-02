@@ -1,0 +1,39 @@
+[
+  {
+    "source_id": "nih-reporter-awards",
+    "mode": "monitor",
+    "interval_days": 14,
+    "probes": [
+      "https://reporter.nih.gov/exporter",
+      "https://reporter.nih.gov/exporter/projects/download/2025"
+    ]
+  },
+  {
+    "source_id": "nih-reporter-publication-links",
+    "mode": "monitor",
+    "interval_days": 14,
+    "probes": [
+      "https://reporter.nih.gov/exporter",
+      "https://reporter.nih.gov/exporter/linktables/download/2025"
+    ]
+  },
+  {
+    "source_id": "nih-exporter-clinical-study-links",
+    "mode": "monitor",
+    "interval_days": 14,
+    "probes": [
+      "https://reporter.nih.gov/exporter",
+      "https://reporter.nih.gov/exporter/clinicalstudies/download"
+    ]
+  },
+  {
+    "source_id": "nsf-ncses-herd",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://www.ncses.nsf.gov/explore-data/microdata/higher-education-research-development",
+      "https://www.ncses.nsf.gov/surveys/higher-education-research-development/2025",
+      "https://ncses.nsf.gov/pubs/nsf27308/assets/data-tables/tables/nsf27308-tab006.xlsx"
+    ]
+  }
+]
