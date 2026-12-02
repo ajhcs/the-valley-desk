@@ -399,8 +399,8 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
   let map = "";
   if (oneSlice && numeric.length >= 3 && numeric.length === context.total && numeric.every((r) => r.geo_type === "county")) {
     map = (countyMap(numeric.map((r) => ({ fips: String(r.county_fips ?? countyFips(r.geo_name) ?? ""), name: String(r.county ?? r.geo_name), value: r.value as number })), {
-      unit, name: `${measure.label} by county, ${numeric[0]!.period}`, format: (v) => fmtMeasure(Math.round(v * 10) / 10, unit),
-      caption: `${html(String(numeric[0]!.period))}. Stronger shading means a higher value; a county without a value in this selection has none.`,
+      unit, name: `${measure.label} by county${numeric[0]!.period ? ", " + numeric[0]!.period : ""}`, format: (v) => fmtMeasure(Math.abs(v) < 10 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10, unit),
+      caption: `${numeric[0]!.period ? html(String(numeric[0]!.period)) + ". " : ""}Stronger shading means a higher value; a county without a value in this selection has none.`,
     }));
   }
   const type = params.get("geo_type") || (context.geoTypes.length === 1 ? context.geoTypes[0]! : context.geoTypes.includes("county") ? "county" : "");
@@ -779,28 +779,30 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
   const more = (href: string, words: string) => `<p class="data-door-more"><a href="${href}">${words}</a></p>`;
   const doors = `<ul class="data-doors">
         <li><h2><a href="${commonsPath}?view=measures">Explore measures</a></h2>
+          <p>Health, population, overdose and access measures for counties, tracts, ZIP codes and block groups.</p>
           <h3>Measures by topic</h3>
           ${meterRows(topTopics.map((t) => ({ label: t.topic, value: t.n, href: `${commonsPath}?view=measures&topic=${encodeURIComponent(t.topic)}` })), "Measures by topic, the six largest topics")}
           ${more(`${commonsPath}?view=measures`, `All ${measureCount.toLocaleString("en-US")} measures`)}</li>
         ${siteSets.length ? `<li><h2><a href="${commonsPath}?view=sites">Find service sites</a></h2>
+          <p>Health centers, hospitals, pharmacies and food sites, each list counted by county.</p>
           <h3>Sites by source list</h3>
           <div class="${sitePreview ? "data-door-split" : ""}">${sitePreview}
           <ul class="data-door-rows">${siteRows.slice(0, 4).map((d) => `<li><a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a><b>${d.row_count.toLocaleString("en-US")}</b></li>`).join("")}</ul></div>
           ${more(`${commonsPath}?view=sites`, `All ${siteSets.length} site lists`)}</li>` : ""}
         ${finance ? `<li><h2><a href="${commonsPath}?view=finances">Hospital finances</a></h2>
-
+          <p>What nonprofit hospital organizations report to the IRS, and what each hospital facility reports to Medicare.</p>
           ${irs ? `<h3>IRS returns by fiscal year end</h3>
           ${yearColumns(returnYears.map((year) => ({ year, value: irsFilings.filter((f) => f.period_end.startsWith(year)).length })), { name: `IRS returns by fiscal year end, ${returnYears[0]} to ${returnYears.at(-1)}`, unit: "returns" })}
-          <ul class="data-door-rows"><li><span>Filing organizations</span><b>${filerCount}</b></li><li><span>IRS reported amounts</span><b>${(irs?.row_count ?? 0).toLocaleString("en-US")}</b></li></ul>` : ""}${cms ? `<p class="muted">CMS facility values · ${cms.row_count.toLocaleString("en-US")} in the 2024 file</p>` : ""}
+          <ul class="data-door-rows"><li><span>Filing organizations</span><b>${filerCount}</b></li><li><span>IRS reported amounts</span><b>${(irs?.row_count ?? 0).toLocaleString("en-US")}</b></li>${cms ? `<li><span>CMS facility values, 2024 file</span><b>${cms.row_count.toLocaleString("en-US")}</b></li>` : ""}</ul>` : cms ? `<ul class="data-door-rows"><li><span>CMS facility values, 2024 file</span><b>${cms.row_count.toLocaleString("en-US")}</b></li></ul>` : ""}
           ${more(`${commonsPath}?view=finances`, "Compare facilities and filing organizations")}</li>` : ""}
       </ul>
-      <p class="muted">Research directory · <a href="/discover/works?kind=project">software</a> · <a href="/discover/works?kind=publication">publications</a> · <a href="/discover/datasets">datasets</a>.</p>`;
+      <p class="muted commons-directory">Clinical research software, papers and datasets are in the research directory: <a href="/discover/works?kind=project">software</a> · <a href="/discover/works?kind=publication">publications</a> · <a href="/discover/datasets">datasets</a>.</p>`;
   const coverage = new Map(spans.map((s) => [s.dataset_id, s]));
   const publishers = [...new Set(list.map((d) => d.publisher))].length;
   return {
     status: 200, title: "Regional data commons",
     content: `<header class="commons-title"><h1>Regional data commons</h1>
-      <p>Nine-county Delaware Valley · PA and NJ</p></header>
+      <p class="lede">Health, hospital, economic and research figures for the nine-county Delaware Valley, as each publisher reported them, with its citation and notice.</p></header>
       ${feature}
       ${comparisonLinks(sources, list.some((d) => d.id.startsWith("regional:cms-hospital-cost-report-")))}
       ${recordsIndex(sources)}
