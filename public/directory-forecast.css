@@ -101,7 +101,7 @@
 .forecast-years a[data-year="2020"] i { background: var(--forecast-color); }
 .forecast-years a[data-missing] i { display: none; }
 .forecast-years a[aria-current] i { width: .65rem; height: .65rem; background: var(--forecast-color); box-shadow: 0 0 0 3px var(--card); }
-.forecast-years a span { display: block; position: absolute; top: 100%; inset-inline: 0; padding-block: .45rem; font-size: .76rem; }
+.forecast-years a span { display: block; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; padding-block: .45rem; font-size: .76rem; }
 .forecast-years a[aria-current] span { color: var(--accent); font-weight: 600; }
 .forecast-years a:focus-visible { outline-offset: -1px; }
 .forecast-foot { justify-content: space-between; align-items: baseline; gap: .3rem 1rem; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: .6rem; }

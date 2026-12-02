@@ -235,3 +235,9 @@
   .directory-chrome .desk-primary.is-full { column-gap: .15rem; }
   .directory-chrome .desk-primary.is-full a { font-size: .72rem; }
 }
+
+/* At the narrowest width six links need a second row. Keep both rows readable and aligned. */
+@media (max-width: 21.5rem) {
+  .directory-chrome .desk-primary.is-full { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: .75rem; }
+  .directory-chrome .desk-primary.is-full a { font-size: .85rem; }
+}

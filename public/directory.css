@@ -914,7 +914,7 @@ input, select { accent-color: var(--accent); }
 .home-head { grid-area: heading; align-self: end; }
 .home-head h1 {
   max-width: 17ch;
-  font-size: clamp(2.6rem, 4.3vw, 4.15rem);
+  font-size: clamp(2.45rem, 3.6vw, 3.55rem);
   line-height: 1.04;
   letter-spacing: -.045em;
   text-wrap: pretty;
@@ -1034,12 +1034,13 @@ input, select { accent-color: var(--accent); }
 
 @media (max-width: 54rem) {
   .home-opening { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); column-gap: 1.6rem; }
+  .home-head h1 { text-wrap: balance; }
+  .home-head h1 em { display: inline; }
   .home-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 44rem) {
   .home-opening { grid-template-areas: "heading" "figure" "query"; grid-template-columns: minmax(0, 1fr); gap: 1.15rem; }
   .home-head h1 { max-width: 20ch; font-size: clamp(2.3rem, 7.6vw, 3.1rem); }
-  .home-head h1 em { display: inline; }
   .home-head .lede { margin-top: .55rem; }
   .home-ways { grid-template-columns: minmax(0, 1fr); }
   .home-feature .county-map { max-width: 18rem; }
