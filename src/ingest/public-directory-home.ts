@@ -69,12 +69,13 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
 const commonsWays = `<section class="home-commons" aria-labelledby="home-commons-title">
     <div class="home-section-head">
       <h2 id="home-commons-title">Explore the Data Commons</h2>
-      <a href="${dataCommonsPath}">All datasets ${icon("arrow")}</a>
+      <a href="${dataCommonsPath}?view=records">Browse source records ${icon("arrow")}</a>
     </div>
     <ul>
-      <li><a href="${dataCommonsPath}?view=measures">${icon("dataset")}<span>Compare measures</span>${icon("arrow")}</a><p>Health, population and access by county or neighborhood.</p></li>
-      <li><a href="${dataCommonsPath}?view=sites">${icon("place")}<span>Map service sites</span>${icon("arrow")}</a><p>Health centers, pharmacies, hospitals and food sites by county.</p></li>
-      <li><a href="${dataCommonsPath}?view=finances">${icon("institution")}<span>Explore hospital finances</span>${icon("arrow")}</a><p>IRS filings by organization and Medicare reports by facility.</p></li>
+      <li><a href="${dataCommonsPath}?view=comparisons">${icon("regional")}<span>Compare counties</span>${icon("arrow")}</a><p>Health care jobs, pay, personal income and business applications.</p></li>
+      <li><a href="${dataCommonsPath}?view=measures">${icon("dataset")}<span>Explore measures</span>${icon("arrow")}</a><p>Health, population and access by county or neighborhood.</p></li>
+      <li><a href="${dataCommonsPath}?view=sites">${icon("place")}<span>Find service sites</span>${icon("arrow")}</a><p>Health centers, pharmacies, hospitals and food sites by county.</p></li>
+      <li><a href="${dataCommonsPath}?view=finances">${icon("institution")}<span>Hospital finances</span>${icon("arrow")}</a><p>IRS filings by organization and Medicare reports by facility.</p></li>
     </ul>
   </section>`;
 

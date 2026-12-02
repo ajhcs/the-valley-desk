@@ -11,7 +11,7 @@ const filters = ["id", "track", "source_id", "subject_id", "record_type", "count
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const fieldLimits = { size: 200, id: 300 };
 
-type SourceRow = {
+export type SourceRow = {
   track: string;
   source_id: string;
   publisher: string;
@@ -35,6 +35,10 @@ export function reviewedRecordsMapping() {
   return { filters, size: fieldLimits.size, pagination: "Pass next_after as after.", fields: recordColumns };
 }
 
+export function missingReviewedSchema(error: unknown) {
+  return error instanceof Error && /no such table: (?:main\.)?commons_(?:sources|records)\b/i.test(error.message);
+}
+
 export async function reviewSources(db: CommonsDb) {
   const { results } = await db.prepare(
     `SELECT ${sourceColumns} FROM commons_sources WHERE active=1 ORDER BY track,source_id`,
@@ -50,13 +54,7 @@ function requestedText(params: URLSearchParams, name: string) {
   return value;
 }
 
-export async function reviewedRecords(db: CommonsDb, params: URLSearchParams) {
-  const rawSize = params.get("size");
-  const size = rawSize === null ? 50 : Number(rawSize);
-  if ((rawSize !== null && !/^\d{1,3}$/.test(rawSize)) || size < 1 || size > fieldLimits.size) {
-    throw new QueryError(`Size must be between 1 and ${fieldLimits.size}.`);
-  }
-  const after = requestedText(params, "after");
+function recordSelection(params: URLSearchParams) {
   const where = ["s.active=1"];
   const args: unknown[] = [];
   for (const field of filters) {
@@ -68,6 +66,32 @@ export async function reviewedRecords(db: CommonsDb, params: URLSearchParams) {
     where.push(`r.${field}=?`);
     args.push(value);
   }
+  return { where, args };
+}
+
+/** Whole-selection facets are withheld above this read budget; pagination stays available. */
+export async function recordDistribution(db: CommonsDb, params: URLSearchParams, dimension: "track" | "source_id" | "county_fips" | "record_type" | "status") {
+  const { where, args } = recordSelection(params);
+  const budget = 5000;
+  const { results } = await db.prepare(
+    `SELECT bucket,COUNT(*) AS n FROM (
+      SELECT r.${dimension} AS bucket FROM commons_records r
+      JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id
+      WHERE ${where.join(" AND ")} LIMIT ?
+    ) GROUP BY bucket ORDER BY n DESC,bucket`,
+  ).bind(...args, budget + 1).all<{ bucket: string | null; n: number }>();
+  const count = results.reduce((total, row) => total + row.n, 0);
+  return { buckets: count > budget ? [] : results, count: Math.min(count, budget), limited: count > budget };
+}
+
+export async function reviewedRecords(db: CommonsDb, params: URLSearchParams) {
+  const rawSize = params.get("size");
+  const size = rawSize === null ? 50 : Number(rawSize);
+  if ((rawSize !== null && !/^\d{1,3}$/.test(rawSize)) || size < 1 || size > fieldLimits.size) {
+    throw new QueryError(`Size must be between 1 and ${fieldLimits.size}.`);
+  }
+  const after = requestedText(params, "after");
+  const { where, args } = recordSelection(params);
   if (after !== null) {
     where.push("r.id>?");
     args.push(after);
