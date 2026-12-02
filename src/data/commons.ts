@@ -91,16 +91,25 @@ export async function datasets(db: CommonsDb): Promise<DatasetRow[]> {
 }
 
 /** Find measures by words, topic, dataset, geography level or county. */
-export async function findMeasures(db: CommonsDb, options: { q?: string; topic?: string; dataset_id?: string; geo_type?: string; size?: number; from?: number; catalog?: boolean }) {
+export async function findMeasures(db: CommonsDb, options: { q?: string; topic?: string; dataset_id?: string; geo_type?: string; counties?: readonly string[]; period?: string; rankLabel?: boolean; size?: number; from?: number; catalog?: boolean }) {
   const where: string[] = [];
   const args: unknown[] = [];
-  const words = (options.q ?? "").toLowerCase().split(/\W+/).filter((w) => w.length > 1).slice(0, 8);
+  const subject = (options.q ?? "").toLowerCase();
+  const words = (options.rankLabel ? subject.match(/[\p{L}\p{N}]+/gu) ?? [] : subject.split(/\W+/).filter((w) => w.length > 1)).slice(0, 8);
   for (const word of words) {
     where.push("(lower(m.label) LIKE ? OR lower(d.title) LIKE ? OR lower(m.topic) LIKE ?)");
     args.push(`%${word}%`, `%${word}%`, `%${word}%`);
   }
   if (options.dataset_id) { where.push("m.dataset_id=?"); args.push(options.dataset_id); }
   if (options.geo_type) { where.push("EXISTS(SELECT 1 FROM json_each(m.geo_types) WHERE value=?)"); args.push(options.geo_type); }
+  // Each probe uses (measure_id,county_fips,period). A comparison needs rows for each named county.
+  const requested = options.counties ?? [];
+  const coverage = requested.length ? requested.map((county) => [county]) : options.period ? [Object.keys(countyNames)] : [];
+  for (const group of coverage) {
+    where.push(`EXISTS(SELECT 1 FROM observations o WHERE o.measure_id=m.id AND o.county_fips IN (${group.map(() => "?").join(",")})${options.period ? " AND o.period=?" : ""})`);
+    args.push(...group);
+    if (options.period) args.push(options.period);
+  }
   // The topic plot keeps the other filters so each link opens the count shown.
   const topicWhere = [...where, "m.topic<>''"];
   const topicArgs = [...args];
@@ -108,8 +117,11 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
   const size = Math.min(Math.max(options.size ?? 50, 1), 200);
   const from = Math.min(Math.max(options.from ?? 0, 0), options.catalog ? Number.MAX_SAFE_INTEGER : 5000);
   const filter = where.length ? " WHERE " + where.join(" AND ") : "";
+  const rankWords = options.rankLabel ? words : [];
+  const rank = rankWords.length ? rankWords.map(() => "(lower(m.label) LIKE ?)").join(" + ") + " DESC," : "";
+  const byCounty = options.rankLabel && requested.length ? `(m.geo_types LIKE '%"county"%') DESC,` : "";
   const [rows, total, topics] = await Promise.all([
-    all<MeasureRow & { dataset_title: string }>(db, `SELECT m.*,d.title AS dataset_title FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter} ORDER BY ${releaseOrder("d.title")},d.title,d.id,m.label,m.id LIMIT ? OFFSET ?`, ...args, size, from),
+    all<MeasureRow & { dataset_title: string }>(db, `SELECT m.*,d.title AS dataset_title FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter} ORDER BY ${rank}${byCounty}${releaseOrder("d.title")},d.title,d.id,m.label,m.id LIMIT ? OFFSET ?`, ...args, ...rankWords.map((word) => `%${word}%`), size, from),
     all<{ n: number }>(db, `SELECT count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter}`, ...args),
     options.catalog && (options.q || options.geo_type || options.dataset_id)
       ? all<{ topic: string; n: number }>(db, `SELECT m.topic,count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE ${topicWhere.join(" AND ")} GROUP BY m.topic`, ...topicArgs)

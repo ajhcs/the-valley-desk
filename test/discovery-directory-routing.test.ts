@@ -75,7 +75,7 @@ test('the directory uses the same durable removal for listings, details, and his
       worker.fetch(new Request('https://thevalleydesk.org' + path), environment, {});
     const home = await request('/');
     assert.equal(home.status, 200);
-    assert.match(await home.text(), /action="\/discover\/works"/);
+    assert.match(await home.text(), /action="\/discover\/search"/);
     const before = await request('/discover/work/617168725');
     assert.equal(before.status, 200);
     assert.match(await before.text(), /10\.1007\/s11517-024-03096-x/);
@@ -247,7 +247,7 @@ test('six-field and enriched records render safely and the JSON projection exclu
   assert.match(detail, /\\u003c\/script\\u003e/);
   assert.doesNotMatch(detail, /<img src=x|href="javascript:|credentials:secret|private .* field/);
   const home = await (await get('/')).text();
-  assert.match(home, /<h2 id="home-counties-title">Counties<\/h2>/);
+  assert.match(home, /<h2 id="home-counties-title">Research by county<\/h2>/);
   assert.match(home, /aria-label="Bucks County, Pennsylvania, \d+ projects?"/);
   // Without public publications, the masthead offers only software and the about page.
   const nav = home.match(/<nav class="desk-primary"[^>]*>([\s\S]*?)<\/nav>/)![1];

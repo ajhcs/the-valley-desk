@@ -902,31 +902,77 @@ input, select { accent-color: var(--accent); }
 /* ---- end cards and records ---- */
 
 /* ---- Home page ---- */
-/* Search first, then the ways in: the county map and tables of types, topics and institutions. */
-.home { padding-block: clamp(1.25rem, 3vw, 2.25rem) 0; }
-.home-head { max-width: 52rem; }
-.home-head h1 { margin-top: .4rem; }
-.home-head .home-search { max-width: none; margin-top: 1.1rem; }
-.home-head .lede { margin-top: .6rem; }
-.home-examples { margin-top: .65rem; }
-.home h2,
-.home .tally h2 {
-  padding-bottom: .35rem;
-  border-bottom: 1px solid var(--rule);
-  color: var(--text);
-  font: 600 1.12rem/1.3 var(--serif);
-  letter-spacing: 0;
-  text-transform: none;
+/* The opening pairs a question with a chart readers can explore immediately. */
+.home { padding-block: clamp(1.6rem, 4.25vw, 3.75rem) 0; }
+.home-opening {
+  display: grid;
+  grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr);
+  grid-template-areas: "heading figure" "query figure";
+  gap: clamp(1.5rem, 2.7vw, 2.4rem) clamp(2rem, 4.8vw, 5rem);
+  align-items: center;
 }
-.home h2 .muted { margin-left: .3rem; font: 400 .9rem/1 var(--sans); }
+.home-head { grid-area: heading; align-self: end; }
+.home-head h1 {
+  max-width: 20ch;
+  font-size: clamp(2.3rem, 3.4vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -.025em;
+  text-wrap: pretty;
+}
+.home-head h1 em { display: block; font-weight: 500; }
+.home-head .lede { max-width: 44ch; margin-top: .9rem; color: var(--muted); font-size: clamp(1rem, 1.32vw, 1.13rem); line-height: 1.48; }
+.home-query { grid-area: query; align-self: start; min-width: 0; }
+.home-search { max-width: none; }
+.search-label { display: block; margin-bottom: .45rem; font: 600 .88rem/1.4 var(--sans); color: var(--text); }
+:is(.home-search, .question-search) .search-box { border-color: var(--field); border-radius: 7px; }
+:is(.home-search, .question-search) .search-go {
+  width: auto;
+  min-width: 4.6rem;
+  height: 42px;
+  padding-inline: .8rem;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: .89rem;
+}
+:is(.home-search, .question-search) .search-go:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--button) 88%, var(--text)); }
+.home-examples { display: flex; align-items: baseline; gap: .55rem; margin-top: .6rem; font-size: .84rem; }
+.home-examples ul { display: flex; flex-wrap: wrap; gap: .12rem .8rem; padding: 0; list-style: none; }
+.home-examples a { display: inline-block; padding-block: .2rem; text-decoration-color: color-mix(in srgb, currentColor 42%, transparent); }
+.home-feature { grid-area: figure; min-width: 0; }
+.home-feature > .home-counties { padding-top: 1rem; border-top: 2px solid var(--rule); }
+.home-feature > .home-counties h2 { font-size: 1.4rem; }
+.home-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .25rem 1rem;
+  padding-top: .9rem;
+  border-top: 2px solid var(--rule);
+}
+.home-section-head h2 { font: 600 clamp(1.3rem, 2.1vw, 1.6rem)/1.25 var(--serif); letter-spacing: -.01em; }
+.home-section-head > a { display: inline-flex; align-items: center; gap: .4rem; min-height: 32px; font-size: .88rem; font-weight: 600; text-decoration: none; }
+.home-section-head > a:is(:hover, :focus-visible), .home-commons li a:is(:hover, :focus-visible) span { text-decoration: underline; }
+.home .glyph-arrow { width: 1.05em; height: 1.05em; }
+.home-directory, .home-commons { margin-top: clamp(2.25rem, 4vw, 3.6rem); }
 .home-ways {
   display: grid;
-  grid-template-columns: minmax(16rem, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   align-items: start;
-  gap: 2rem clamp(1.75rem, 4vw, 3.5rem);
-  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+  gap: 2rem clamp(1.6rem, 3.4vw, 3.25rem);
+  margin-top: 1.15rem;
 }
-.home-institutions { grid-column: 1 / -1; }
+.home-directory h3 {
+  margin: 0;
+  padding-bottom: .4rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font: 600 1.1rem/1.3 var(--serif);
+  letter-spacing: -.012em;
+  text-transform: none;
+}
+.home-directory h3 .muted { margin-left: .3rem; font: 400 .9rem/1 var(--sans); }
+.home-institutions { margin-top: 2rem; }
 .home-institutions ul { columns: 3 15rem; column-gap: clamp(1.75rem, 4vw, 3.5rem); }
 .home .tally li a { color: var(--text); text-decoration: none; }
 .home .tally li a:hover { color: var(--text); text-decoration: underline; }
@@ -965,10 +1011,52 @@ input, select { accent-color: var(--accent); }
 .county-map:has(.c-34021:is(:hover, :focus-visible)) .county-rings .c-34021 { stroke: var(--accent); }
 .home-counties .county-map text { pointer-events: auto; cursor: pointer; }
 
-@media (max-width: 53rem) {
-  .home-ways { grid-template-columns: 1fr; }
-  .home-counties { max-width: 30rem; }
+.county-map-scale {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .45rem;
+  color: var(--muted);
+  font-size: .76rem;
 }
+.county-map-scale i {
+  width: 3.5rem;
+  height: .48rem;
+  border: 1px solid var(--line);
+  background: linear-gradient(to right, var(--map-0) 20%, var(--map-1) 20% 40%, var(--map-2) 40% 60%, var(--map-3) 60% 80%, var(--map-4) 80%);
+}
+
+@media (max-width: 54rem) {
+  .home-opening { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); column-gap: 1.6rem; }
+  .home-head h1 { text-wrap: balance; }
+  .home-head h1 em { display: inline; }
+  .home-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 44rem) {
+  .home-opening { grid-template-areas: "heading" "figure" "query"; grid-template-columns: minmax(0, 1fr); gap: 1.15rem; }
+  .home-head h1 { max-width: 20ch; font-size: clamp(2.3rem, 7.6vw, 3.1rem); }
+  .home-head .lede { margin-top: .55rem; }
+  .home-ways { grid-template-columns: minmax(0, 1fr); }
+  .home-feature .county-map { max-width: 18rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-head, .home-query { animation: home-arrive .4s cubic-bezier(.2,.7,.3,1) both; }
+  .home-query { animation-delay: 65ms; }
+  .home .glyph-arrow { transition: transform .18s ease-out; }
+  .home a:is(:hover, :focus-visible) > .glyph-arrow { transform: translateX(3px); }
+  .home .county-map path { transition: fill .15s ease-out; }
+  .home .county-shapes a:is(:hover, :focus-visible) path { fill: color-mix(in srgb, var(--map-fill) 65%, var(--accent)); }
+}
+@keyframes home-arrive { from { opacity: .5; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Keep the query, results and source lines on the same reading measure. */
+.question-results .question-search { margin-block: 1.2rem; }
+.question-results > .record-section, .question-results > p, .question-results .question-search { max-width: 52rem; }
+.question-results > .record-section > h2 { color: var(--text); font: 600 1.2rem/1.4 var(--serif); text-transform: none; letter-spacing: 0; }
+.question-results .data-measures li { padding-block: .6rem; }
+.question-results .data-measures li > a { font-weight: 600; text-decoration-color: color-mix(in srgb, currentColor 42%, transparent); }
+.question-results .data-measures .muted { font-size: .875rem; }
 
 /* ---- end home ---- */
 
@@ -1164,14 +1252,24 @@ input, select { accent-color: var(--accent); }
 .data-page .record-section { margin-top: 1.8rem; }
 .data-page .viz-pair > .record-section { min-width: 0; }
 
-/* The data commons from the home page and the dataset listings. */
-.home-commons { grid-column: 1 / -1; }
-.home-commons h2 a { color: inherit; text-decoration: none; }
-.home-commons h2 a:hover { text-decoration: underline; }
-.home-commons h2 a::after { content: " →"; color: var(--accent); font-family: var(--sans); font-weight: 400; }
-.home-commons > p { margin-top: .5rem; font-size: .95rem; }
-.home-commons ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .9rem clamp(1.75rem, 4vw, 3.5rem); margin-top: .8rem; padding: 0; list-style: none; }
-.home-commons li { display: flex; flex-direction: column; gap: .2rem; }
-.home-commons li a { font: 600 1.05rem/1.3 var(--sans); }
-.home-commons li span { color: var(--muted); font-size: .92rem; }
+/* Three direct entries into the Commons, set as a ruled index. */
+.home-commons ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 1rem; padding: 0; list-style: none; }
+.home-commons li { padding: .2rem clamp(.9rem, 1.8vw, 1.6rem); border-left: 1px solid var(--line); }
+.home-commons li:first-child { padding-left: 0; border-left: 0; }
+.home-commons li:last-child { padding-right: 0; }
+.home-commons li a { display: flex; align-items: center; gap: .55rem; color: var(--text); font: 600 1.06rem/1.35 var(--sans); text-decoration: none; }
+.home-commons li a > .glyph { flex: none; color: var(--accent); }
+.home-commons li a > .glyph:first-child { width: 1.25rem; height: 1.25rem; }
+.home-commons li a > .glyph-arrow { margin-left: auto; }
+.home-commons li p { max-width: 41ch; margin-top: .4rem; color: var(--muted); font-size: .91rem; line-height: 1.5; }
+@media (max-width: 62rem) and (min-width: 44.01rem) {
+  .home-commons ul { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.25rem; }
+  .home-commons li:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .home-commons li:nth-child(even) { padding-right: 0; }
+}
+@media (max-width: 44rem) {
+  .home-commons ul { grid-template-columns: minmax(0, 1fr); margin-top: .5rem; }
+  .home-commons li, .home-commons li:first-child { padding: .82rem 0; border: 0; border-bottom: 1px solid var(--line); }
+  .home-commons li p { max-width: none; margin-top: .2rem; padding-left: 1.8rem; }
+}
 .entity-commons { max-width: 64ch; margin-top: .6rem; color: var(--muted); font-size: .95rem; }

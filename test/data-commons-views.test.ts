@@ -32,7 +32,7 @@ function commons() {
   `);
   const d1 = { prepare(sql: string) { const all = (...a: unknown[]) => ({ results: db.prepare(sql).all(...(a as never[])) }); return { all: async () => all(), bind: (...a: unknown[]) => ({ all: async () => all(...a) }) }; } };
   const env = { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: d1 } as Record<string, unknown>;
-  return { db, get: (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {}) };
+  return { db, d1, get: (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {}) };
 }
 
 test("chart figures are short, axes are round, and no bar label leaves the drawing", () => {
@@ -164,6 +164,62 @@ test("hospital finances start from the reporting entity and never merge the two 
   // A year with no loaded amount is left blank, never drawn or printed as zero.
   assert.match(page, /data-tip="2015\nRevenue: not reported\nExpenses: not reported"/);
   assert.equal((await get("/discover/data?view=finances&filer=000000000")).status, 404);
+});
+
+test("plain-language homepage search returns matching public charts and maps and preserves a literal research search", async () => {
+  const { db, d1 } = commons();
+  // Two labels in a dataset whose title matches both. Label relevance must precede alphabetical order.
+  db.exec(`UPDATE datasets SET title='Population forecasts' WHERE id='regional:cdc-swc5-untb';
+    UPDATE measures SET label='Population forecasts',id='places/population' WHERE id='cdc-swc5-untb/sleep';
+    UPDATE observations SET measure_id='places/population' WHERE measure_id='cdc-swc5-untb/sleep';
+    INSERT INTO measures SELECT 'places/households',dataset_id,'Households',unit,topic,source_field,geo_types,period_start,period_end,n FROM measures WHERE id='places/population';
+    INSERT INTO observations SELECT 'places/households',geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations WHERE measure_id='places/population';`);
+  const directory = { prepare: () => ({ all: () => ({ results: [{ publications: 1, studies: 1, datasets: 1, regionalData: 1, regionalEnabled: 1 }] }) }) };
+  const env = { DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: directory, VALLEY_DATA_DB: d1 };
+  const ask = (q: string, options?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org/discover/search?" + new URLSearchParams({ q }), options), env, {});
+  const result = await ask("How many people live in Camden County in 2022?");
+  const body = await result.text();
+  assert.equal(result.status, 200);
+  assert.match(body, /measure=places%2Fpopulation&amp;period=2022&amp;county=Camden/);
+  assert.ok(body.indexOf("measure=places%2Fpopulation") < body.indexOf("measure=places%2Fhouseholds"));
+  assert.match(body, /Search the original wording/);
+  assert.match(body, /Showing data for Camden County · 2022/);
+  assert.match(await (await ask("Compare populations in Camden and Bucks counties")).text(), /measure=places%2Fpopulation&amp;county=Bucks&amp;county=Camden/);
+  assert.doesNotMatch(await (await ask("Population in Montgomery County")).text(), /measure=places%2Fpopulation/);
+  assert.match(await (await ask("Where are hospitals in Philly?")).text(), /places=regional%3Apa-hospitals-2025&amp;county=Philadelphia/);
+  assert.doesNotMatch(await (await ask("Hospitals in Bucks County")).text(), /places=regional%3Apa-hospitals-2025/);
+  const studies = await ask("Find studies on asthma");
+  assert.equal(studies.status, 302);
+  assert.equal(studies.headers.get("location"), "/discover/works?kind=study&q=asthma");
+  assert.equal((await ask("Research software from CHOP")).headers.get("location"), "/discover/works?kind=project&institution=chop");
+  const both = await (await ask("Papers and trials about asthma")).text();
+  assert.match(both, /q=asthma&amp;kind=publication/);
+  assert.match(both, /q=asthma&amp;kind=study/);
+  assert.equal((await ask("x".repeat(201))).status, 400);
+  assert.equal((await ask("diabetes", { method: "POST" })).status, 405);
+  const head = await ask("Population in Camden", { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+  const fallback = await worker.fetch(new Request("https://thevalleydesk.org/discover/search?q=Asthma+in+Camden"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {});
+  assert.equal(fallback.headers.get("location"), "/discover/works?county=camden&q=asthma");
+  const noStudies = await worker.fetch(new Request("https://thevalleydesk.org/discover/search?q=clinical+trials+about+asthma"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {});
+  const notice = await noStudies.text();
+  assert.match(notice, /Unavailable in this directory: Clinical studies/);
+  assert.match(notice, /href="\/discover\/works\?q=asthma"/);
+  assert.doesNotMatch(notice, /href="[^"]*kind=study/);
+  for (let id = 0; id < 7; id++) db.prepare(`INSERT INTO measures SELECT ?,dataset_id,?,unit,topic,source_field,geo_types,period_start,period_end,n FROM measures WHERE id='places/population'`).run("places/p" + id, "Population measure " + id);
+  const firstPage = await (await ask("population")).text();
+  assert.match(firstPage, /q=population&amp;page=2#measure-results/);
+  const secondPage = await (await worker.fetch(new Request("https://thevalleydesk.org/discover/search?q=population&page=2"), env, {})).text();
+  assert.match(secondPage, /Previous measures/);
+  const resultLinks = (markup: string) => [...markup.matchAll(/href="(\/discover\/data\?measure=[^"]+)"/g)].map((link) => link[1]);
+  assert.equal(resultLinks(firstPage).length, 6);
+  assert.equal(resultLinks(secondPage).length, 3);
+  assert.equal(resultLinks(secondPage).some((link) => resultLinks(firstPage).includes(link)), false);
+  const future = await (await ask("Hospital finances in Camden in 2099")).text();
+  assert.match(future, /Browse hospital finances for all counties and fiscal years/);
+  assert.doesNotMatch(future, /Showing data for/);
+  db.close();
 });
 
 test("Commons pages serve existing route styles and withdraw reviewed source shortcuts immediately", async (t) => {

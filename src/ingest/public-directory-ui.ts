@@ -71,12 +71,12 @@ export function namedLinks(links: string[], shown = 2) {
   return links.slice(0, shown).join(", ") + (rest > 0 ? ` <span class="meta-more">+${count(rest)}</span>` : "");
 }
 
-export function searchInput(query = "", placeholder = "Search the directory") {
-  return `<div class="search-box">
-    <label class="sr-only" for="directory-search">Search research listings</label>
+export function searchInput(query = "", placeholder = "Search the directory", options: { label?: string; buttonText?: string } = {}) {
+  return `<label class="${options.label ? "search-label" : "sr-only"}" for="directory-search">${html(options.label ?? "Search research listings")}</label>
+    <div class="search-box">
     ${icon("search", undefined, "search-icon")}
     <input type="search" id="directory-search" name="q" value="${html(query)}" placeholder="${html(placeholder)}" maxlength="200">
-    <button class="search-go" type="submit" aria-label="Search">${icon("arrow")}</button>
+    <button class="search-go" type="submit" aria-label="Search">${options.buttonText ? html(options.buttonText) : icon("arrow")}</button>
   </div>`;
 }
 

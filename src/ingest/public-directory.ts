@@ -864,9 +864,8 @@ async function renderPublicDirectory(
       );
     }
     if (path === "/" && (hasPubs || hasRegionalData)) {
-      const summary = await summarize(researchDb);
+      const [summary, refs] = await Promise.all([summarize(researchDb), institutionRefs(researchDb)]);
       summary.week = await weeklyAdditions(researchDb, summary);
-      const refs = await institutionRefs(researchDb);
       const now = new Date();
       return page(
         {
@@ -875,7 +874,6 @@ async function renderPublicDirectory(
           publications: summary.kinds.publication?.works ?? 0,
           summary,
           names: namesFor(refs, optionsFor(catalog, removed, refs)),
-          now,
         },
         200,
       );
