@@ -1,0 +1,34 @@
+[
+  {
+    "source_id": "nj-hospital-financial-transparency-2024",
+    "publisher": "New Jersey Department of Health",
+    "title": "New Jersey acute-care hospital financial transparency report, calendar years 2022–2024",
+    "url": "https://www.nj.gov/health/hcf/financial-reports/",
+    "reuse_evidence_url": "https://www.nj.gov/nj/legal.shtml",
+    "attribution": "New Jersey Department of Health, Office of Health Care Financing. Licensed hospital reporting rows from the CY2024 Hospital Transparency Report. Amounts and ratios retain the reporting boundaries and exceptions in the original workbook."
+  },
+  {
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "publisher": "New Jersey Health Care Facilities Financing Authority",
+    "title": "Hospital bond closings and credit ratings reported in New Jersey authority minutes",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/index.html",
+    "reuse_evidence_url": "https://www.nj.gov/nj/legal.shtml",
+    "attribution": "New Jersey Health Care Facilities Financing Authority. Selected historical facts from issuer disclosures. The date of a meeting identifies when the authority reported a rating action."
+  },
+  {
+    "source_id": "phefa-hospital-credit-disclosures",
+    "publisher": "Pennsylvania Higher Educational Facilities Authority",
+    "title": "Hospital system credit ratings reported in Pennsylvania authority minutes",
+    "url": "https://www.pa.gov/agencies/phefa",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Pennsylvania Higher Educational Facilities Authority. Selected dated facts from public resolutions and exhibits. Ratings apply to the named organization."
+  },
+  {
+    "source_id": "tju-audited-debt-2026",
+    "publisher": "Thomas Jefferson University",
+    "title": "Thomas Jefferson University consolidated financial statements, long-term obligations, FY2026",
+    "url": "https://www.jeffersonhealth.org/about-us/media-requests/public-notices",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Thomas Jefferson University audited consolidated financial statements, Note 14. Selected nominal dollar figures cover the consolidated reporting entity or the stated series."
+  }
+]

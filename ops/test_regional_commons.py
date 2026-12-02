@@ -197,6 +197,43 @@ class Mapping(unittest.TestCase):
                          ['19139', '19139', '08618', '08618', '08618', '08618', '08618', '08618', '19139', '', 'N/A'])
 
 
+class HospitalQuality(unittest.TestCase):
+    def test_release_snapshot_and_patient_survey_periods(self):
+        mappings = c.mappings()
+        seeds = {r['id']: r for r in json.loads((c.COMMONS.parent / 'seed.json').read_text())}
+        db = database()
+        for name in ('overall-stars', 'patient-experience'):
+            identifier = f'regional:cms-hospital-{name}-2026-11'
+            mapping = mappings[identifier]
+            dataset, measures, observations, sites = c.build(
+                identifier, mapping, {}, seeds[identifier], None, None, '2026-12-02')
+            self.assertEqual(dataset['source_updated'], '2026-11-12')
+            db.executescript(c.dataset_sql(dataset, measures, observations, sites, '2026-12-02',
+                                           preserve_geography_names=True))
+        stars = 'cms-hospital-overall-stars-2026-11/hospital-overall-rating'
+        self.assertEqual(db.execute('SELECT count(*),count(value),min(period),max(period) '
+                                    'FROM observations WHERE measure_id=?', (stars,)).fetchone(),
+                         (67, 40, '', ''))
+        self.assertEqual(db.execute('SELECT period_start,period_end,unit FROM measures WHERE id=?',
+                                    (stars,)).fetchone(), (None, None, 'stars'))
+        patient = 'regional:cms-hospital-patient-experience-2026-11'
+        self.assertEqual(db.execute('SELECT count(*),sum(n) FROM measures WHERE dataset_id=?',
+                                    (patient,)).fetchone(), (107, 5564))
+        # Each answer, star and linear score keeps the publisher's own code and unit.
+        for code, unit in [('H_BATH_HELP_A_P', 'percent'), ('H_CLEAN_STAR_RATING', 'stars'),
+                           ('H_CLEAN_LINEAR_SCORE', 'linear mean score')]:
+            self.assertEqual(db.execute('SELECT unit,period_start,period_end FROM measures '
+                                        'WHERE dataset_id=? AND source_field=?', (patient, code)).fetchone(),
+                             (unit, '2025-01-01', '2025-12-31'))
+        answer = 'cms-hospital-patient-experience-2026-11/h-bath-help-a-p'
+        for ccn, expected in [('310014', (58, 0, '')), ('313302', (None, 0, '19')),
+                              ('390272', (None, 1, '1'))]:
+            self.assertEqual(db.execute('SELECT value,suppressed,other FROM observations '
+                                        'WHERE geo_id=? AND measure_id=?',
+                                        (f'facility:{ccn}', answer)).fetchone(), expected)
+        db.close()
+
+
 class Loading(unittest.TestCase):
     def test_dataset_sql_replaces_one_dataset_atomically(self):
         db = database()

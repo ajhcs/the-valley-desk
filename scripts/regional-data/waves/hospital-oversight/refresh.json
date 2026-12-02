@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "cms-hospital-organizational-owners",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-all-owners"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-ownership-changes",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-change-of-ownership"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-2567-surveys",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://qcor.cms.gov/Hospital_2567_Reports"
+    ]
+  }
+]

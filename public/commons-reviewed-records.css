@@ -75,3 +75,22 @@
 .rr-measured summary { cursor: pointer; color: var(--text); font-weight: 600; }
 .rr-measured summary::marker { color: var(--accent); }
 .rr-fields .rr-measured .rr-fields { margin: .3rem 0; }
+
+.hospital-reporting .hr-form { grid-template-columns: minmax(7.5rem,.65fr) minmax(10rem,1.15fr) minmax(12rem,1.4fr) auto; }
+.hospital-reporting .hr-measure { grid-template-columns: minmax(12rem,30rem) auto; justify-content: start; }
+.hr-sources { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.4rem 2rem; margin: 1.4rem 0; align-items: start; }
+.hr-sources section { border-top: 2px solid var(--rule); }
+.data-page .hr-sources h2 { font-size: 1.25rem; margin: .65rem 0 .5rem; }
+.hr-sources ul { list-style: none; padding: 0; margin: 0; }
+.hr-sources li { padding: .48rem 0; border-bottom: 1px solid var(--line); }
+.hr-sources li a { font-weight: 600; }
+.hr-sources li span { display: block; color: var(--muted); font: .82rem/1.45 var(--sans); }
+.hospital-reporting .rr-title, .hospital-reporting .rr-highlight { overflow-wrap: anywhere; }
+@media (max-width: 52rem) {
+  .hospital-reporting .hr-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hospital-reporting .hr-form label:first-of-type { grid-column: auto; }
+  .hospital-reporting .hr-form button { justify-self: start; }
+}
+@media (max-width: 35rem) {
+  .hr-sources, .hospital-reporting .hr-form, .hospital-reporting .hr-measure { grid-template-columns: minmax(0,1fr); }
+}

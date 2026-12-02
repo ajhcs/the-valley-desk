@@ -78,6 +78,22 @@ BOND_FIELDS = (
 )
 
 
+def inspira_closing_fields(fields):
+    if (fields["series"] != "2024A" or fields["borrower"] != "Inspira Medical Centers, Inc."
+            or fields["financing_amount"]["value"] != 251570000):
+        raise ValueError("Unexpected issue in the reviewed Inspira 2024A closing")
+    return {
+        **{field: fields[field] for field in BOND_FIELDS},
+        "ratings_as_of_closing": [
+            {"agency": "Fitch Ratings", "rating_as_printed": "AA—", "rating": "AA-"},
+            {"agency": "Moody’s Ratings", "rating_as_printed": "A2", "rating": "A2"},
+        ],
+        "ratings_date_basis": "issuer_report_at_closing",
+        "rating_action_date": None,
+        "ratings_corroboration": "https://www.nj.gov/njhcffa/documents/AuthorityNotes2025/Spring_2025_Newsletter.pdf#page=2",
+    }
+
+
 def project(row, provenance):
     """Keep the established identifiers and publisher-backed measure fields."""
     source_id = row["source_id"]
@@ -88,7 +104,7 @@ def project(row, provenance):
             raise ValueError(f"Release vintage disagrees with {row['id']}")
         return {**row, "fields": {field: fields[field] for field in CMS_FIELDS}}
     if source_id == "njhcffa-recent-financings":
-        return {**row, "fields": {field: fields[field] for field in BOND_FIELDS}}
+        return {**row, "fields": inspira_closing_fields(fields)}
     if source_id == "irs-form-990-compensation" and fields["source_object_id"] in provenance:
         original = provenance[fields["source_object_id"]]
         official = original["archive"].startswith("https://apps.irs.gov/pub/epostcard/990/xml/")

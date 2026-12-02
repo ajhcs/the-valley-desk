@@ -1,0 +1,138 @@
+[
+  {
+    "key": "overall-stars",
+    "dataset_id": "xubh-q36u",
+    "source_id": "cms-hospital-overall-stars-2026-11",
+    "title": "Hospital General Information",
+    "landing": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv",
+    "release": "2026-11-12",
+    "cache_file": "xubh-q36u.csv",
+    "sha256": "ff2a82a7149975fb86348e7f901aa3bcd9f3701e8b0ecd0ab34702df193ff559"
+  },
+  {
+    "key": "patient-experience",
+    "dataset_id": "dgck-syfz",
+    "source_id": "cms-hospital-patient-experience-2026-11",
+    "title": "Patient survey (HCAHPS) - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/78a50346fbe828ea0ce2837847af6a7c_1792599592/HCAHPS-Hospital.csv",
+    "release": "2026-11-12",
+    "cache_file": "dgck-syfz.csv",
+    "sha256": "c7cc9241c9726f15a00e9e6c44b7fd72ceb16f173a515776faa0fcb50dd71069"
+  },
+  {
+    "key": "complications-deaths",
+    "dataset_id": "ynj2-r877",
+    "source_id": "cms-hospital-complications-deaths-2026-11",
+    "title": "Complications and Deaths - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/ynj2-r877",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/6af7c44d77436e5a1caac3ce39a83fe9_1792599556/Complications_and_Deaths-Hospital.csv",
+    "release": "2026-11-12",
+    "cache_file": "ynj2-r877.csv",
+    "sha256": "3cacd2a3b81226b70c72274259a907526588ba558eec5e14fb411553babc735a"
+  },
+  {
+    "key": "timely-care",
+    "dataset_id": "yv7e-xc69",
+    "source_id": "cms-hospital-timely-care-2026-11",
+    "title": "Timely and Effective Care - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/yv7e-xc69",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/0437b5494ac61507ad90f2af6b8085a7_1792599910/Timely_and_Effective_Care-Hospital.csv",
+    "release": "2026-11-12",
+    "cache_file": "yv7e-xc69.csv",
+    "sha256": "473241c09b40010baa4b734d0b8bed540d2c275491368da5d08be4f19a019b92"
+  },
+  {
+    "key": "maternal-health",
+    "dataset_id": "nrdb-3fcy",
+    "source_id": "cms-hospital-maternal-health-2026-11",
+    "title": "Maternal Health - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/nrdb-3fcy",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/a4ec69ec51849447e9631f61f696f938_1793289945/Maternal_Health-Hospital_2.csv",
+    "release": "2026-11-12",
+    "cache_file": "nrdb-3fcy.csv",
+    "sha256": "bdb6a60ede8f1d25c08bad267dbf4076468fcc112a0480cb56f8a56018143918"
+  },
+  {
+    "key": "value-purchasing",
+    "dataset_id": "ypbt-wvdk",
+    "source_id": "cms-hospital-value-purchasing-2026-11",
+    "title": "Hospital Value-Based Purchasing (HVBP) - Total Performance Score",
+    "landing": "https://data.cms.gov/provider-data/dataset/ypbt-wvdk",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/5551d4839c1dd75e3f7fe1310a1e2369_1770163628/hvbp_tps.csv",
+    "release": "2026-11-12",
+    "cache_file": "ypbt-wvdk.csv",
+    "sha256": "68263e795e5cd228b63e9632f50b1613e409f3ff20d85fd0c114aed4085ee103"
+  },
+  {
+    "key": "acquired-conditions",
+    "dataset_id": "yq43-i98g",
+    "source_id": "cms-hospital-acquired-conditions-2026-11",
+    "title": "Hospital-Acquired Condition (HAC) Reduction Program",
+    "landing": "https://data.cms.gov/provider-data/dataset/yq43-i98g",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/74be67fd6833391f578abb5605d03ce6_1770163605/FY_2026_HAC_Reduction_Program_Hospital.csv",
+    "release": "2026-11-12",
+    "cache_file": "yq43-i98g.csv",
+    "sha256": "5e152d9872e6f3a012eafe312b1f9916c1cc0a830aed0752aa1aef1925a4e5c4"
+  },
+  {
+    "key": "excess-readmissions",
+    "dataset_id": "9n3s-kdb3",
+    "source_id": "cms-hospital-excess-readmissions-2026-11",
+    "title": "Hospital Readmissions Reduction Program",
+    "landing": "https://data.cms.gov/provider-data/dataset/9n3s-kdb3",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/a171bc36c488d3e0dc33ec63abb469a6_1770163617/FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv",
+    "release": "2026-11-12",
+    "cache_file": "9n3s-kdb3.csv",
+    "sha256": "7e7915dd2751a1e59ac46dbc9194fb781e820962a04d47c31344ea2bb30c91f6"
+  },
+  {
+    "key": "payment-factor-hrrp",
+    "dataset_id": null,
+    "source_id": "cms-hospital-payment-factor-hrrp-2026",
+    "title": "Hospital Readmissions Reduction Program payment adjustment factors (Table 15), FY 2026",
+    "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page",
+    "url": "https://www.cms.gov/files/zip/fy-2026-hospital-readmissions-reduction-program-payment-adjustment-factors.zip",
+    "year": 2026,
+    "member": "FY2026_HRRP_Table_15.txt",
+    "cache_file": "fy-2026-hospital-readmissions-reduction-program-payment-adjustment-factors.zip",
+    "sha256": "642edf3469fb692c40c301b000b39f9a87ea69ef6c7a6dd5686e20e1b124b803"
+  },
+  {
+    "key": "payment-factor-hrrp",
+    "dataset_id": null,
+    "source_id": "cms-hospital-payment-factor-hrrp-2027",
+    "title": "Hospital Readmissions Reduction Program payment adjustment factors (Table 15), FY 2027",
+    "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page",
+    "url": "https://www.cms.gov/files/zip/fy-2027-hospital-readmissions-reduction-program-payment-adjustment-factors.zip",
+    "year": 2027,
+    "member": "Section 508 version of FY2027_HRRP_Table_15.txt",
+    "cache_file": "fy-2027-hospital-readmissions-reduction-program-payment-adjustment-factors.zip",
+    "sha256": "8c1b2a254c768d6eda6287aff9a5748b55e3bf9570cc5119a61b422ca17e6ba8"
+  },
+  {
+    "key": "payment-factor-vbp",
+    "dataset_id": null,
+    "source_id": "cms-hospital-payment-factor-vbp-2026",
+    "title": "Actual Hospital Value-Based Purchasing payment adjustment factors (Table 16B), FY 2026",
+    "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page",
+    "url": "https://www.cms.gov/files/zip/fy2026-ipps-table-16b.zip",
+    "year": 2026,
+    "member": "FY2026-Table-16B.txt",
+    "cache_file": "fy2026-ipps-table-16b.zip",
+    "sha256": "8ad7910ee4e6fbc77819e03d594f954d53e46323f3d0bc3e5165c85551b2f20f"
+  },
+  {
+    "key": "payment-factor-vbp",
+    "dataset_id": null,
+    "source_id": "cms-hospital-payment-factor-vbp-2027",
+    "title": "Actual Hospital Value-Based Purchasing payment adjustment factors (Table 16B), FY 2027",
+    "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page",
+    "url": "https://www.cms.gov/files/zip/fy2027-ipps-fr-table-16b.zip",
+    "year": 2027,
+    "member": "FY2027_Table_16B.txt",
+    "cache_file": "fy2027-ipps-fr-table-16b.zip",
+    "sha256": "6209eeb4e0b8efea001e97664a5bf5acb91ed0dd7b51dbcff47890084da6c355"
+  }
+]

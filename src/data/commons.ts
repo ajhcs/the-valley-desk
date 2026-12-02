@@ -6,6 +6,7 @@ import { countyMap, distributionStrips, meterRows, miniSiteMap, siteMap, sparkli
 import { comparisonLinks, countyFeature, overviewSources, recordsIndex } from "./commons-overview";
 import { comparisonView } from "./commons-comparisons";
 import { recordsView } from "./commons-records-view";
+import { hospitalReportingView } from "./commons-hospitals";
 import { infectionView } from "./commons-infections";
 import { financeView } from "./commons-finance";
 import { measureCatalog } from "./commons-catalog";
@@ -549,6 +550,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
   const view = params.get("view") ?? "";
   if (!measureId && !datasetId) {
     if (view === "records") return recordsView(db, params);
+    if (view === "hospitals") return hospitalReportingView(db, params, await datasets(db));
     if (view === "comparisons") return comparisonView(db, url);
     if (view === "infections") return infectionView(db, params);
   }
@@ -762,7 +764,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
         <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
   -H 'content-type: application/json' \\
   -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
-        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code> and <code>query_places</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
+        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>query_places</code>, <code>find_record_sources</code> and <code>query_records</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
       </section>`;
   const datasetLink = (d: DatasetRow) => d.kind === "places" ? `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a>` : `<a href="${commonsPath}?dataset=${encodeURIComponent(d.id)}">${html(d.title)}</a>`;
   if (listing && found) {
@@ -853,15 +855,15 @@ export async function serveCommonsPage(request: Request, env: CommonsEnv, origin
   }
   const p = url.searchParams;
   const section = p.get("measure") ? "measure" : p.get("places") ? "sites"
-    : ["records", "infections", "finances", "sites", "comparisons"].includes(view) ? view
+    : ["records", "hospitals", "infections", "finances", "sites", "comparisons"].includes(view) ? view
     : view === "measures" || ["q", "topic", "dataset", "geo_type"].some((key) => p.get(key)) ? "catalog" : "overview";
   const sectionSheets: Record<string, string> = {
     catalog: "commons-catalog.css", finances: "commons-finance.css", infections: "commons-infections.css",
-    measure: "commons-measure.css", records: "commons-reviewed-records.css", sites: "commons-sites.css",
+    measure: "commons-measure.css", records: "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css",
   };
   const stylesheets = ["commons.css"];
   if (sectionSheets[section]) stylesheets.push(sectionSheets[section]);
-  const hasReviewedRecords = ["overview", "records", "comparisons", "infections"].includes(section);
+  const hasReviewedRecords = ["overview", "records", "comparisons", "infections", "hospitals"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
     directoryCatalog, origin, nonce, { ...nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,

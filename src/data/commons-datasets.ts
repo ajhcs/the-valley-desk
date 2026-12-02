@@ -20,6 +20,8 @@ export const commonsDatasets: Record<string, "observations" | "places"> = {
   "regional:cms-hospital-cost-report-2023": "observations",
   "regional:cms-hospital-cost-report-2022": "observations",
   "regional:cms-hospital-hai-2026-11": "observations",
+  "regional:cms-hospital-overall-stars-2026-11": "observations",
+  "regional:cms-hospital-patient-experience-2026-11": "observations",
   "regional:cms-hospital-readmissions-2026-11": "observations",
   "regional:irs-990-hospital-filings": "observations",
   "regional:county-health-rankings-2025": "observations",

@@ -75,11 +75,14 @@ export function comparisonLinks(sources: Sources, hasCostReports: boolean) {
 export function recordsIndex(sources: Sources) {
   if (!sources.length) return "";
   const tracks = new Map<string, number>();
-  for (const s of sources) tracks.set(s.track, (tracks.get(s.track) ?? 0) + s.row_count);
+  for (const source of sources) {
+    const topic = source.track.startsWith("hospital-") ? "hospitals" : source.track;
+    tracks.set(topic, (tracks.get(topic) ?? 0) + source.row_count);
+  }
   const rows = [...tracks].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return `<section class="commons-record-index" aria-labelledby="source-record-title"><header class="commons-section-head">
     <div><h2 id="source-record-title">Browse source records</h2><p>${count(sources.reduce((n, s) => n + s.row_count, 0))} records · ${count(sources.length)} sources</p></div>
     <a class="commons-text-link" href="${commons}?view=records">All records <span aria-hidden="true">→</span></a></header>
-    <ul>${rows.map(([key, total]) => `<li><a href="${commons}?view=records&amp;track=${encodeURIComponent(key)}"><span>${html(recordTrackLabel(key))}</span><b>${count(total)}</b></a></li>`).join("")}</ul>
+    <ul>${rows.map(([key, total]) => `<li><a href="${commons}?${key === "hospitals" ? "view=hospitals" : "view=records&amp;track=" + encodeURIComponent(key)}"><span>${key === "hospitals" ? "Hospital reporting" : html(recordTrackLabel(key))}</span><b>${count(total)}</b></a></li>`).join("")}</ul>
   </section>`;
 }

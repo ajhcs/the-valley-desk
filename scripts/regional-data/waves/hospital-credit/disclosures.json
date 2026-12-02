@@ -1,0 +1,358 @@
+[
+  {
+    "file": "phefa-sep.pdf",
+    "source_id": "phefa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:2024-09-19:moodys",
+    "start": "2024-09-19",
+    "end": "2024-09-19",
+    "locator": "Docket 692, Exhibit A, PDF page 9; current TJU organizational ratings.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2024-09-19",
+      "rating_agency": "Moody’s Ratings",
+      "rating": "A3",
+      "outlook": null,
+      "previous_outlook": null,
+      "action_as_reported": "rating_at_disclosure",
+      "rating_action_date": null,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  },
+  {
+    "file": "phefa-sep.pdf",
+    "source_id": "phefa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:2024-09-19:sp",
+    "start": "2024-09-19",
+    "end": "2024-09-19",
+    "locator": "Docket 692, Exhibit A, PDF page 9; current TJU organizational ratings.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2024-09-19",
+      "rating_agency": "S&P Global Ratings",
+      "rating": "A",
+      "outlook": null,
+      "previous_outlook": null,
+      "action_as_reported": "rating_at_disclosure",
+      "rating_action_date": null,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  },
+  {
+    "file": "phefa-apr.pdf",
+    "source_id": "phefa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:uphs",
+    "subject_type": "reporting-organization",
+    "key": "penn:2026-04-23:moodys",
+    "start": "2026-04-23",
+    "end": "2026-04-23",
+    "locator": "Docket 698, Exhibit A, PDF pages 8–9; System ratings, application for separate bond ratings.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-04-23",
+      "rating_agency": "Moody’s Ratings",
+      "rating": "Aa3",
+      "outlook": null,
+      "previous_outlook": null,
+      "action_as_reported": "rating_at_disclosure",
+      "rating_action_date": null,
+      "name_as_reported": "University of Pennsylvania Health System"
+    }
+  },
+  {
+    "file": "njminutes3.pdf",
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:uphs",
+    "subject_type": "reporting-organization",
+    "key": "penn:2026-07-23:moodys",
+    "start": "2026-07-23",
+    "end": "2026-07-23",
+    "locator": "July 23, 2026 meeting minutes, PDF page 4, Ratings Agency Actions and Publications, a–b.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-07-23",
+      "rating_agency": "Moody’s Ratings",
+      "rating": "Aa3",
+      "outlook": "Stable",
+      "previous_outlook": null,
+      "action_as_reported": "affirmed",
+      "rating_action_date": null,
+      "name_as_reported": "University of Pennsylvania Health System"
+    }
+  },
+  {
+    "file": "phefa-apr.pdf",
+    "source_id": "phefa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:uphs",
+    "subject_type": "reporting-organization",
+    "key": "penn:2026-04-23:sp",
+    "start": "2026-04-23",
+    "end": "2026-04-23",
+    "locator": "Docket 698, Exhibit A, PDF pages 8–9; System ratings, application for separate bond ratings.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-04-23",
+      "rating_agency": "S&P Global Ratings",
+      "rating": "AA",
+      "outlook": null,
+      "previous_outlook": null,
+      "action_as_reported": "rating_at_disclosure",
+      "rating_action_date": null,
+      "name_as_reported": "University of Pennsylvania Health System"
+    }
+  },
+  {
+    "file": "njminutes3.pdf",
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:uphs",
+    "subject_type": "reporting-organization",
+    "key": "penn:2026-07-23:sp",
+    "start": "2026-07-23",
+    "end": "2026-07-23",
+    "locator": "July 23, 2026 meeting minutes, PDF page 4, Ratings Agency Actions and Publications, a–b.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-07-23",
+      "rating_agency": "S&P Global Ratings",
+      "rating": "AA",
+      "outlook": "Stable",
+      "previous_outlook": null,
+      "action_as_reported": "affirmed",
+      "rating_action_date": null,
+      "name_as_reported": "University of Pennsylvania Health System"
+    }
+  },
+  {
+    "file": "njminutes8.pdf",
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:virtua",
+    "subject_type": "reporting-organization",
+    "key": "virtua:2026-02-26:sp",
+    "start": "2026-02-26",
+    "end": "2026-02-26",
+    "locator": "February 26, 2026 meeting minutes, PDF page 7, Ratings Agency Actions and Publications, a–b.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-02-26",
+      "rating_agency": "S&P Global Ratings",
+      "rating": "AA-",
+      "outlook": "Positive",
+      "previous_outlook": "Stable",
+      "action_as_reported": "affirmed",
+      "rating_action_date": null,
+      "name_as_reported": "Virtua Health"
+    }
+  },
+  {
+    "file": "njminutes8.pdf",
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:2026-02-26:sp",
+    "start": "2026-02-26",
+    "end": "2026-02-26",
+    "locator": "February 26, 2026 meeting minutes, PDF page 7, Ratings Agency Actions and Publications, a–b.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-02-26",
+      "rating_agency": "S&P Global Ratings",
+      "rating": "A",
+      "outlook": "Negative",
+      "previous_outlook": "Stable",
+      "action_as_reported": "affirmed",
+      "rating_action_date": null,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  },
+  {
+    "file": "njminutes4.pdf",
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:2026-06-25:fitch",
+    "start": "2026-06-25",
+    "end": "2026-06-25",
+    "locator": "June 25, 2026 meeting minutes, PDF page 9, Ratings Agency Actions and Publications, b.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-06-25",
+      "rating_agency": "Fitch Ratings",
+      "rating": "A",
+      "outlook": "Negative",
+      "previous_outlook": null,
+      "action_as_reported": "affirmed",
+      "rating_action_date": null,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  },
+  {
+    "file": "njminutes4.pdf",
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "subject_id": "hospital-reporting-organization:st-lukes",
+    "subject_type": "reporting-organization",
+    "key": "st-lukes:2026-06-25:moodys",
+    "start": "2026-06-25",
+    "end": "2026-06-25",
+    "locator": "June 25, 2026 meeting minutes, PDF page 9, Ratings Agency Actions and Publications, a.",
+    "record_type": "issuer-reported-credit-rating",
+    "fields": {
+      "reporting_scope": "organization_credit",
+      "disclosure_date": "2026-06-25",
+      "rating_agency": "Moody’s Ratings",
+      "rating": "A3",
+      "outlook": "Stable",
+      "previous_outlook": null,
+      "action_as_reported": "affirmed",
+      "rating_action_date": null,
+      "name_as_reported": "St. Luke’s University Health Network"
+    }
+  },
+  {
+    "file": "njminutes2.pdf",
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "subject_id": "bond-issue:njhcffa-penn-princeton-2026c",
+    "subject_type": "bond-issue",
+    "key": "njhcffa:penn-princeton:2026c",
+    "start": "2026-08-04",
+    "end": "2026-08-04",
+    "locator": "August 27, 2026 minutes, PDF page 3; Series 2026C pricing and closing.",
+    "record_type": "healthcare-bond-financing",
+    "fields": {
+      "issuer": "New Jersey Health Care Facilities Financing Authority",
+      "borrowers": [
+        "University of Pennsylvania Health System",
+        "Princeton Healthcare System"
+      ],
+      "series": "2026C",
+      "instrument": "tax_exempt_revenue_bond",
+      "event_type": "closing",
+      "reporting_scope": "whole_issue",
+      "priced_date": "2026-07-21",
+      "closed_date": "2026-08-04",
+      "disclosure_date": "2026-08-27",
+      "all_in_total_interest_cost_percent": 3.527,
+      "net_present_value_savings_usd": 11571345,
+      "refunding_series": "Princeton Healthcare System Series 2016A",
+      "issuer_reported_ratings": [
+        {
+          "agency": "S&P Global Ratings",
+          "rating": "AA"
+        },
+        {
+          "agency": "Moody’s Ratings",
+          "rating": "Aa3"
+        }
+      ],
+      "county_or_project_allocation": null,
+      "name_as_reported": "University of Pennsylvania Health System",
+      "financing_amount": {
+        "value": 116230000,
+        "unit": "USD",
+        "reporting_scope": "whole_issue",
+        "source_label": "Series 2026C bond financing"
+      }
+    }
+  },
+  {
+    "file": "tju.pdf",
+    "source_id": "tju-audited-debt-2026",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:proceeds:2024-11",
+    "start": "2024-11",
+    "end": "2024-12",
+    "locator": "FY2026 audited consolidated financial statements, Note 14, PDF page 34, issuance and proceeds.",
+    "record_type": "hospital-bond-proceeds",
+    "fields": {
+      "series": "2024B–E",
+      "reporting_scope": "combined_series",
+      "proceeds_usd_as_reported_rounded": 1600000000,
+      "source_precision": "0.1 billion USD",
+      "event_type": "issuance",
+      "county_or_project_allocation": null,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  },
+  {
+    "file": "tju.pdf",
+    "source_id": "tju-audited-debt-2026",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:proceeds:2026-02",
+    "start": "2026-02",
+    "end": "2026-02",
+    "locator": "FY2026 audited consolidated financial statements, Note 14, PDF page 34, issuance and proceeds.",
+    "record_type": "hospital-bond-proceeds",
+    "fields": {
+      "series": "2026",
+      "reporting_scope": "whole_series",
+      "proceeds_usd_as_reported_rounded": 86600000,
+      "source_precision": "0.1 million USD",
+      "event_type": "issuance",
+      "county_or_project_allocation": null,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  },
+  {
+    "file": "tju.pdf",
+    "source_id": "tju-audited-debt-2026",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:debt:2026-06-30",
+    "start": "2026-06-30",
+    "end": "2026-06-30",
+    "locator": "FY2026 audited consolidated financial statements, Note 14, PDF pages 34–35, long-term obligations table and covenants.",
+    "record_type": "hospital-consolidated-debt",
+    "fields": {
+      "reporting_scope": "consolidated_university",
+      "as_of_date": "2026-06-30",
+      "unit": "thousand USD",
+      "covenant_compliance_as_reported": true,
+      "fixed_rate_revenue_bonds": 4233496,
+      "variable_rate_revenue_bonds": 716290,
+      "unamortized_premium_and_issue_costs": 148655,
+      "total_revenue_bonds": 5098441,
+      "finance_lease_obligations": 131913,
+      "other_long_term_obligations": 20058,
+      "total_long_term_debt_obligations": 5250412,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  },
+  {
+    "file": "tju.pdf",
+    "source_id": "tju-audited-debt-2026",
+    "subject_id": "hospital-reporting-organization:thomas-jefferson-university",
+    "subject_type": "reporting-organization",
+    "key": "tju:debt:2025-06-30",
+    "start": "2025-06-30",
+    "end": "2025-06-30",
+    "locator": "FY2026 audited consolidated financial statements, Note 14, PDF pages 34–35, long-term obligations table and covenants.",
+    "record_type": "hospital-consolidated-debt",
+    "fields": {
+      "reporting_scope": "consolidated_university",
+      "as_of_date": "2025-06-30",
+      "unit": "thousand USD",
+      "covenant_compliance_as_reported": true,
+      "fixed_rate_revenue_bonds": 4200796,
+      "variable_rate_revenue_bonds": 716290,
+      "unamortized_premium_and_issue_costs": 160586,
+      "total_revenue_bonds": 5077672,
+      "finance_lease_obligations": 158327,
+      "other_long_term_obligations": 46202,
+      "total_long_term_debt_obligations": 5282201,
+      "name_as_reported": "Thomas Jefferson University"
+    }
+  }
+]

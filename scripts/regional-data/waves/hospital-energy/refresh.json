@@ -1,0 +1,19 @@
+[
+  {
+    "source_id": "philadelphia-hospital-energy",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://opendataphilly.org/datasets/large-building-energy-benchmarking-data/",
+      "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/properties_reported_2024/FeatureServer/0?f=json"
+    ]
+  },
+  {
+    "source_id": "epa-hospital-energy-certifications",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.energystar.gov/buildings/certified_buildings_and_plants/results/export.csv?q=index_id%3Arr&fq=is_BUILDING_TYPE_ID%3A34&wt=json&rows=50000"
+    ]
+  }
+]

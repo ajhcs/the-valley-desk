@@ -3164,5 +3164,112 @@
       "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
       "https://data.cms.gov/provider-data/dataset/77hc-ibv8"
     ]
+  },
+  "regional:cms-hospital-overall-stars-2026-11": {
+    "fields": {
+      "title": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+      ],
+      "summary": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+      ],
+      "publisher": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+      ],
+      "portal": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+      ],
+      "url": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+      ],
+      "access": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+      ],
+      "granularity": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u",
+        "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv"
+      ],
+      "formats": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+      ],
+      "counties": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u",
+        "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv"
+      ],
+      "how_to_use": [
+        "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u",
+        "https://data.cms.gov/provider-data/dataset/y9us-9xdf"
+      ]
+    },
+    "reuse_basis": [
+      "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+      "https://data.cms.gov/provider-data/dataset/xubh-q36u"
+    ]
+  },
+  "regional:cms-hospital-patient-experience-2026-11": {
+    "fields": {
+      "title": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+      ],
+      "summary": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+      ],
+      "publisher": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+      ],
+      "portal": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+      ],
+      "url": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+      ],
+      "access": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+      ],
+      "granularity": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz",
+        "https://data.cms.gov/provider-data/sites/default/files/resources/78a50346fbe828ea0ce2837847af6a7c_1792599592/HCAHPS-Hospital.csv"
+      ],
+      "formats": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+      ],
+      "counties": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz",
+        "https://data.cms.gov/provider-data/sites/default/files/resources/78a50346fbe828ea0ce2837847af6a7c_1792599592/HCAHPS-Hospital.csv"
+      ],
+      "time_span": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz",
+        "https://data.cms.gov/provider-data/sites/default/files/resources/78a50346fbe828ea0ce2837847af6a7c_1792599592/HCAHPS-Hospital.csv"
+      ],
+      "how_to_use": [
+        "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+        "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz",
+        "https://data.cms.gov/provider-data/dataset/y9us-9xdf"
+      ]
+    },
+    "reuse_basis": [
+      "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+      "https://data.cms.gov/provider-data/dataset/dgck-syfz"
+    ]
   }
 }

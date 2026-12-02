@@ -32,7 +32,7 @@ type ListedRecord = Record<(typeof recordColumns)[number], string | null> & {
 type JoinedRecord = ListedRecord & Omit<SourceRow, "track" | "source_id">;
 
 export function reviewedRecordsMapping() {
-  return { filters, size: fieldLimits.size, pagination: "Pass next_after as after.", fields: recordColumns };
+  return { filters: [...filters, "measure_id"], measure_id: "Exact publisher measure ID within source_id.", size: fieldLimits.size, pagination: "Pass next_after as after.", fields: recordColumns };
 }
 
 export function missingReviewedSchema(error: unknown) {
@@ -65,6 +65,12 @@ function recordSelection(params: URLSearchParams) {
     if (field === "status" && !["reported", "suppressed", "unavailable"].includes(value)) throw new QueryError("Invalid status.");
     where.push(`r.${field}=?`);
     args.push(value);
+  }
+  const measureId = requestedText(params, "measure_id");
+  if (measureId !== null) {
+    if (!params.has("source_id")) throw new QueryError("Select a source_id to filter by measure_id.");
+    where.push("json_extract(r.fields, '$.measure_id')=?");
+    args.push(measureId);
   }
   return { where, args };
 }

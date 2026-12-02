@@ -1,4 +1,5 @@
 import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
+import { reviewedRecords, reviewSources } from "../data/commons-records";
 import { countyNames as commonsCounties, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
@@ -380,6 +381,60 @@ async function guarded<T>(work: () => Promise<T>) {
 }
 const sourceSchema = { type: "array", description: "Each dataset the values come from, with its citation and the publisher's required notice. Show the notice with the values.", items: { type: "object" } };
 const dataTools: Tool[] = [
+  {
+    name: "find_record_sources",
+    title: "Find publishers and hospital reporting in the Data Commons",
+    description: "Find source IDs for query_records. Search by publisher, track or title, including hospital quality, finances, staffing, prices, facilities, safety and community needs.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        query: text("Words in the track, source ID, publisher or title.", limits.queryLength),
+        page: { type: "integer", description: "Page number, 20 sources per page.", minimum: 1, maximum: limits.maxPage },
+      },
+    },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, sources: sourceSchema }, required: ["total", "sources"] },
+    run: async (args, context) => {
+      const words = String(args.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const { sources } = await reviewSources(data(context));
+      const found = sources.filter((s) => {
+        const terms = [s.track, s.source_id, s.title, s.publisher].join(" ").toLowerCase();
+        return words.every((word) => terms.includes(word));
+      });
+      const offset = (Number(args.page ?? 1) - 1) * 20;
+      return { total: found.length, sources: found.slice(offset, offset + 20) };
+    },
+    invoking: "Finding reporting sources",
+    invoked: "Found reporting sources",
+  },
+  {
+    name: "query_records",
+    title: "Read source records from the Data Commons",
+    description: "Read a publisher's reviewed records, fields, reporting periods, source URLs and locators. Use find_record_sources to select a source. Preserve the reporting unit, status and attribution. Continue with next_after using the same filters.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["source_id"],
+      properties: {
+        source_id: text("Exact source ID from find_record_sources."),
+        id: text("Exact record ID.", 300),
+        subject_id: text("Exact reporting entity ID.", 300),
+        measure_id: text("Exact publisher measure ID within this source.", 300),
+        county_fips: { type: "string", enum: Object.keys(commonsCounties), description: "Limit to one regional county FIPS code. Records without an assigned county are only included when this filter is omitted." },
+        after: text("Cursor from the previous page.", 300),
+        size: { type: "integer", description: "Maximum records per page, 1 to 20.", minimum: 1, maximum: 20 },
+      },
+    },
+    outputSchema: { type: "object", properties: { records: { type: "array", items: { type: "object" } }, sources: sourceSchema, next_after: { type: ["string", "null"] } }, required: ["records", "sources", "next_after"] },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams({ size: "10" });
+      for (const [key, value] of Object.entries(args)) params.set(key, String(value));
+      const result = await reviewedRecords(data(context), params);
+      const before = result.records.length;
+      const page = capped(result, "records");
+      if (page.records.length < before) page.next_after = page.records.at(-1)!.id;
+      return page;
+    }),
+    invoking: "Reading source records",
+    invoked: "Read source records",
+  },
   {
     name: "find_measures",
     title: "Find measures in the regional data commons",

@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "cms-hospital-organizational-owners",
+    "title": "Hospital All Owners \u2014 organizational relationships, November 2026",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-all-owners",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  },
+  {
+    "source_id": "cms-hospital-ownership-changes",
+    "title": "Hospital Change of Ownership \u2014 transactions through the third quarter of 2026",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-change-of-ownership",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  },
+  {
+    "source_id": "cms-hospital-2567-surveys",
+    "title": "Hospital survey events and published Form CMS-2567 tags",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://qcor.cms.gov/Hospital_2567_Reports",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  }
+]

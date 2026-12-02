@@ -1,0 +1,53 @@
+{
+  "id": "regional:cms-hospital-patient-experience-2026-11",
+  "include": true,
+  "kind": "observations",
+  "publisher_release_date": "2026-11-12",
+  "license_basis": "CMS Provider Data Catalog publishes this dataset. Public domain reuse and attribution are described at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",
+  "notice": "Source: Centers for Medicare & Medicaid Services (CMS). November 12, 2026 release. The period is the survey start and end date published for each HCAHPS Measure ID. The other field carries CMS score footnote codes. https://data.cms.gov/provider-data/dataset/y9us-9xdf",
+  "geography": {
+    "type": "facility",
+    "code": "facility_id",
+    "name": "facility_name",
+    "county": {
+      "field": "county_fips",
+      "fips": true
+    }
+  },
+  "period": {
+    "start": "period_start",
+    "end": "period_end",
+    "input_format": "%Y-%m-%d"
+  },
+  "measure": {
+    "field": "measure_code",
+    "source_field": "source_field",
+    "label_field": "measure_label",
+    "unit_field": "unit",
+    "topic": "Hospital patient experience"
+  },
+  "value": "value",
+  "strata": {
+    "other": [
+      "footnotes"
+    ]
+  },
+  "suppressed": {
+    "field": "status",
+    "values": [
+      "suppressed"
+    ]
+  },
+  "keep_missing": true,
+  "preserve_geography_names": true,
+  "required_fields": [
+    "facility_id",
+    "county_fips",
+    "period_start",
+    "period_end",
+    "measure_code",
+    "value",
+    "status"
+  ],
+  "cms_quality_snapshot": true
+}

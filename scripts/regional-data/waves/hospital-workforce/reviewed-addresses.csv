@@ -1,0 +1,3 @@
+street_address,city,state,zip_code,county_fips,method,source_locator,source_url
+435 HURFFVILLE-CROSS KEYS ROA,TURNERSVILLE,NJ,08012,34015,State license address and matching establishment name,"NJ10802-1, Jefferson Washington Township Hospital, 435 Hurffville Cross Keys Road, Turnersville",https://data.nj.gov/resource/mrzk-zrvp.json?facid=NJ10802-1
+5800 HIDGE AVE.,PHILADELPHIA,PA,19128,42101,CMS facility address and matching establishment name,"390304, Roxborough Memorial Hospital, 5800 Ridge Ave, Philadelphia",https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv

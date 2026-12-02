@@ -14,7 +14,7 @@ const herdSource = "nsf-ncses-herd";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const compactMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec)\b/gi,
+const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn)\b/gi,
   (word) => word.toLowerCase() === "rd" ? "R&D" : word.toUpperCase()).replace(/^./, (letter) => letter.toUpperCase());
 const trackNames: Record<string, string> = { "business-economy": "Business and economy", "healthcare-finance": "Healthcare finance" };
 const sourceLabels: Record<string, string> = {
@@ -23,6 +23,7 @@ const sourceLabels: Record<string, string> = {
   "bea-county-gdp": "County GDP",
   "bea-county-personal-income": "County personal income",
   "cms-hospital-hai-2026-11": "Hospital infection measures",
+  "cms-hospital-overall-stars-2026-11": "CMS overall hospital star ratings",
   "irs-form-990-compensation": "Form 990 compensation",
   "njhcffa-recent-financings": "Healthcare bond financings",
   "cms-hospital-cost-report-2022": "CMS hospital cost reports · 2022",
@@ -34,7 +35,7 @@ const sourceLabels: Record<string, string> = {
   "njeda-csit-bridge-awardees": "New Jersey bridge grant announcements",
   "sec-form-d-data-sets": "SEC Form D filings",
 };
-const sourceLabel = (source: SourceRow) => Object.hasOwn(sourceLabels, source.source_id) ? sourceLabels[source.source_id]! : source.title;
+export const sourceLabel = (source: SourceRow) => Object.hasOwn(sourceLabels, source.source_id) ? sourceLabels[source.source_id]! : source.title;
 export const recordTrackLabel = (key: string) => Object.hasOwn(trackNames, key) ? trackNames[key]! : labelFor(key);
 function queryFor(selection: Selection) {
   const result = new URLSearchParams();
@@ -65,10 +66,16 @@ function field(row: Row, ...keys: string[]) {
   }
   return "";
 }
-function recordTitle(row: Row) {
+export function recordTitle(row: Row) {
   const name = field(row, "person_name_as_filed", "facility_name_as_reported", "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
+    "facility_name", "hospital_name", "property_name", "establishment_name", "hospital", "document_title", "title",
+    "subject_name", "location", "lookup_title",
     "institution_as_reported", "issuer_name", "recipient_name", "recipient_name_as_reported", "borrower", "name");
   if (name) return name;
+  if (row.record_type === "hospital-price-file" && Array.isArray(row.fields.locations)) {
+    const names = row.fields.locations.flatMap((v) => isObject(v) && typeof v.location === "string" ? [v.location] : []);
+    if (names.length) return names.join(" / ");
+  }
   if (row.subject_type === "county" && row.county_fips) return countyLabel(row.county_fips) + " County";
   const project = field(row, "core_project_number");
   if (project) return [project, field(row, "pmid") ? "PMID " + field(row, "pmid") : field(row, "nct_id")].filter(Boolean).join(" · ");
@@ -78,7 +85,10 @@ function period(row: Row) {
   if (row.record_type === "research-expenditures" && typeof row.fields.institution_fiscal_year === "number") return "Institution FY " + row.fields.institution_fiscal_year;
   if (row.fields.compensation_calendar_year) return "Compensation year " + row.fields.compensation_calendar_year;
   const start = row.period_start, end = row.period_end;
-  if (!start && !end) return "Period not stated";
+  if (!start && !end) {
+    const release = field(row, "publisher_release");
+    return release ? "Publisher release " + release : "Period not stated";
+  }
   if (start === end) return start!;
   if (start && end && start.endsWith("-01-01") && end === start.slice(0, 4) + "-12-31") return start.slice(0, 4);
   return [start, end].filter(Boolean).join(" – ");
@@ -87,7 +97,60 @@ function period(row: Row) {
 type Highlight = { label: string; value: string };
 function highlight(row: Row): Highlight {
   const f = row.fields;
+  if (row.track.startsWith("hospital-") && typeof f.measure_label === "string" && "value" in f) {
+    const label = f.measure_label;
+    if (f.value === null) return { label, value: row.status === "suppressed" ? "Suppressed" : "Unavailable" };
+    const unit = typeof f.unit === "string" ? f.unit : "";
+    const value = typeof f.value === "number" ? number.format(f.value) : String(f.value);
+    if (unit === "%" || unit === "percent") return { label, value: value + "%" };
+    if (unit === "response" || unit === "category") return { label, value };
+    return { label, value: [value, unit].filter(Boolean).join(" ") };
+  }
+  if (row.record_type === "quarterly-hospital-staffing") {
+    const ratio = isObject(f.average_daily_patients_per_staff) ? f.average_daily_patients_per_staff["Registered Professional Nurse"] : null;
+    if (typeof ratio === "number") return { label: "Average daily patients per registered nurse", value: number.format(ratio) };
+    if (typeof f.average_daily_patients === "number") return { label: "Average daily patients", value: number.format(f.average_daily_patients) };
+    return { label: "Unit", value: field(row, "measure_label") };
+  }
+  if (row.record_type === "issuer-reported-credit-rating") return { label: field(row, "rating_agency"), value: field(row, "rating") || "Unavailable" };
+  if (row.record_type === "publisher_lookup") return { label: "Access", value: "Publisher lookup" };
+  if (row.record_type === "hospital-payer-rates" && Array.isArray(f.payer_rates)) {
+    return { label: "Published payer and plan entries in this record", value: count(f.payer_rates.length) };
+  }
+  if (row.record_type === "hospital-price-file") {
+    return { label: "Price file", value: row.status === "unavailable" ? "Unavailable" : "Published file" };
+  }
+  if (row.record_type === "state-hospital-financial-report" && isObject(f.net_patient_revenue_usd)
+    && typeof f.net_patient_revenue_usd.total === "number") {
+    return { label: "Net patient revenue", value: money.format(f.net_patient_revenue_usd.total) };
+  }
+  if (row.record_type === "hospital-consolidated-debt" && typeof f.total_long_term_debt_obligations === "number") {
+    return { label: "Total long-term debt obligations", value: [number.format(f.total_long_term_debt_obligations), field(row, "unit")].filter(Boolean).join(" ") };
+  }
+  if (row.track === "hospital-community") {
+    const cycle = field(row, "cycle_as_reported");
+    if (cycle) return { label: "Reporting cycle", value: cycle };
+    if (typeof f.document_year === "number") return { label: "Document year", value: String(f.document_year) };
+    return { label: "Document scope", value: labelFor(field(row, "document_scope") || "unavailable") };
+  }
+  if (row.record_type === "hospital-financial-report" && typeof f.operating_margin_fraction === "number") {
+    return { label: "Operating margin", value: number.format(100 * f.operating_margin_fraction) + "%" };
+  }
+  const hospitalMetric: Record<string, [string, string]> = {
+    "occupational-injury-summary": ["injuries", "Recorded injuries"],
+    "hospital-capacity": ["staffed_beds", "Staffed beds"],
+    "inpatient-unit-capacity": ["staffed_beds", "Staffed beds"],
+    "hospital-emergency-utilization": ["emergency_room_visits", "Emergency room visits"],
+    "hospital-condition-outcomes": ["total_number_of_cases", "Cases"],
+  };
+  const metricField = hospitalMetric[row.record_type ?? ""];
+  if (metricField) {
+    const value = f[metricField[0]];
+    return { label: metricField[1], value: typeof value === "number" ? number.format(value) : "Unavailable" };
+  }
   const moneyFields: Record<string, [string, string]> = {
+    "hospital-bond-proceeds": ["proceeds_usd_as_reported_rounded", "Reported proceeds (rounded)"],
+    "hospital-standard-charge": ["discounted_cash_usd", "Discounted cash price"],
     "research-award": ["award_amount_usd", "Award amount"],
     "research-expenditures": ["total_rd_expenditures_usd", "Total R&D"],
     "hospital-provider-cost-report": ["net_patient_revenue", "Net patient revenue"],
@@ -105,6 +168,9 @@ function highlight(row: Row): Highlight {
     return { label: metric[1], value: status && status !== "reported" ? labelFor(status) : typeof value === "number" ? money.format(value) : "Not reported" };
   }
   const info: Record<string, [string, string]> = {
+    "hospital-survey": ["survey_type", "Survey type"],
+    "organizational-relationship": ["organization_name", "Reported organization"],
+    "ownership-transaction": ["event_type_as_reported", "Transaction"],
     employment_and_wages: ["industry_title", "Industry"],
     organization_profile: ["registry_status", "Registry status"],
     provider_identity: ["ccn", "CMS certification number"],
@@ -158,23 +224,23 @@ function renderField(value: unknown, key: string): string {
 function fieldList(fields: Record<string, unknown>): string {
   return `<dl class="rr-fields">${Object.entries(fields).map(([key, value]) => `<div><dt>${html(labelFor(key))}</dt><dd>${renderField(value, key)}</dd></div>`).join("")}</dl>`;
 }
-function sourceCredit(source: SourceRow) {
-  const fullTitle = `${source.publisher}, ${source.title}.`;
-  const attribution = source.attribution === fullTitle ? externalLink(source.url, fullTitle) :
-    `<strong>${html(source.publisher)}</strong> · ${externalLink(source.url, source.title)}${source.attribution ? `<p>${html(source.attribution)}</p>` : ""}`;
-  return `<div>${attribution} · ${externalLink(source.reuse_evidence_url, "Reuse terms")}</div>`;
+export function sourceCredit(source: SourceRow) {
+  const publication = externalLink(source.url, source.title);
+  const credit = html(source.attribution ?? source.publisher);
+  return `<div><strong>${credit}</strong> · ${publication} · ${externalLink(source.reuse_evidence_url, "Reuse terms")}</div>`;
 }
 function relatedView(track: string | undefined, sourceId: string | undefined) {
+  if (track?.startsWith("hospital-")) return `<a href="${base}?view=hospitals">Explore hospital reporting</a>`;
   if (track === "business-economy") return `<a href="${base}?view=comparisons">Compare counties</a>`;
   if (track === "healthcare-finance") return `<a href="${base}?view=finances">Explore hospital finances</a>`;
   if (sourceId === "cms-hospital-hai-2026-11") return `<a href="${base}?view=infections">Compare hospital infections</a>`;
   return "";
 }
 const homeLink = `<a href="${base}">Regional data commons</a>`;
-function detail(row: Row, source: SourceRow, selection: Selection) {
+export function recordDetail(row: Row, source: SourceRow, selection: Selection, backLink?: { href: string; label: string }) {
   const title = recordTitle(row), h = highlight(row);
   const back = { ...selection, id: undefined };
-  return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${nav(back, "Reviewed records")}</p>
+  return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${backLink ? `<a href="${html(backLink.href)}">${html(backLink.label)}</a>` : nav(back, "Reviewed records")}</p>
     <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyLabel(row.county_fips)) + " County" : ""}</p>
     ${field(row, "measure_label", "industry_title") ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
     <div class="rr-result"><span>${html(h.label)}</span><strong>${html(h.value)}</strong></div>
@@ -225,11 +291,13 @@ function filterForm(selection: Selection, sources: SourceRow[]) {
   <label><span id="rr-status-label">Record status</span><select name="status" aria-labelledby="rr-status-label">${option("", "All statuses", selection.status)}${statuses.map((s) => option(s, labelFor(s), selection.status)).join("")}</select></label>
   <button class="button primary" type="submit">Apply filters</button></form>`;
 }
-function listingItem(row: Row, selection: Selection) {
+export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...selection, id: row.id })) {
   const h = highlight(row);
-  const context = [field(row, "measure_label", "industry_title") || labelFor(row.record_type ?? "record"), field(row, "filing_organization", "applicant_as_filed", "ownership"),
+  const service = field(row, "code") ? [field(row, "code_type"), field(row, "code"), field(row, "setting"), field(row, "billing_class")].filter(Boolean).join(" · ") : "";
+  const measure = field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
+  const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership", "subject_name", "street_address"),
     row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : ""].filter(Boolean);
-  return `<li><div><a class="rr-title" href="${html(pageUrl({ ...selection, id: row.id }))}">${html(recordTitle(row))}</a><span class="rr-meta">${context.map(html).join(" · ")}</span></div>
+  return `<li><div><a class="rr-title" href="${html(href)}">${html(recordTitle(row))}</a><span class="rr-meta">${context.map(html).join(" · ")}</span></div>
   <div class="rr-highlight"><b>${html(h.value)}</b><span>${html(h.label)}</span></div><span class="rr-period">${html(period(row))}${row.status !== "reported" ? `<strong>${html(labelFor(row.status ?? ""))}</strong>` : ""}</span></li>`;
 }
 
@@ -244,7 +312,7 @@ export async function recordsView(db: CommonsDb, params: URLSearchParams) {
   if (selection.id) {
     // Record links keep the list cursor and filters for returning to the same page.
     const result = await reviewedRecords(db, new URLSearchParams({ id: selection.id, size: "1" }));
-    return result.records[0] ? detail(result.records[0], result.sources[0]!, selection) : { status: 404, title: "Record unavailable", content: `<h1>Record unavailable</h1><p>${nav({}, "Browse reviewed records")}</p>` };
+    return result.records[0] ? recordDetail(result.records[0], result.sources[0]!, selection) : { status: 404, title: "Record unavailable", content: `<h1>Record unavailable</h1><p>${nav({}, "Browse reviewed records")}</p>` };
   }
   const { sources } = await reviewSources(db);
   const tracks = [...new Set(sources.map((s) => s.track))];

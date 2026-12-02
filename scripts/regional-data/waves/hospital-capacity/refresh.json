@@ -1,0 +1,14 @@
+[
+  {
+    "source_id": "pa-hospital-questionnaire-2025",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": ["https://www.pa.gov/agencies/health/health-statistics/health-facilities/hospital-reports"]
+  },
+  {
+    "source_id": "nj-hospital-quarterly-staffing",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": ["https://healthapps.nj.gov/nursestaffing/quarterly.aspx", "https://data.nj.gov/api/views/mrzk-zrvp"]
+  }
+]

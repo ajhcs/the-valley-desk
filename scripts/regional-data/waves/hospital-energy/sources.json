@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "philadelphia-hospital-energy",
+    "publisher": "City of Philadelphia, Office of Sustainability",
+    "title": "Philadelphia large building energy benchmarking: reported hospital properties, 2013–2024",
+    "url": "https://opendataphilly.org/datasets/large-building-energy-benchmarking-data/",
+    "reuse_evidence_url": "https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/",
+    "attribution": "City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use. Building owners report property-level figures."
+  },
+  {
+    "source_id": "epa-hospital-energy-certifications",
+    "publisher": "U.S. Environmental Protection Agency",
+    "title": "ENERGY STAR Registry of Certified Buildings and Plants: regional hospital certifications",
+    "url": "https://www.energystar.gov/buildings/certified_buildings_and_plants",
+    "reuse_evidence_url": "https://edg.epa.gov/epa_data_license.html",
+    "attribution": "Source: U.S. Environmental Protection Agency, ENERGY STAR Registry of Certified Buildings and Plants. Each score belongs to the stated certification year."
+  }
+]

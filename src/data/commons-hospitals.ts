@@ -1,0 +1,180 @@
+import { count, externalLink, html } from "../ingest/public-directory-ui";
+import type { CommonsDb, DatasetRow } from "./commons";
+import { QueryError, countyNames } from "./commons-query";
+import { missingReviewedSchema, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
+import { listingItem, recordDetail, recordTitle, sourceCredit, sourceLabel } from "./commons-records-view";
+
+const base = "/discover/data";
+const isStarSource = (s: SourceRow) => s.track.startsWith("hospital-quality") && s.source_id.startsWith("cms-hospital-overall-stars-");
+const latestStars = (sources: SourceRow[]) => sources.filter(isStarSource).sort((a, b) => b.source_id.localeCompare(a.source_id))[0];
+const sourceKey = (source: SourceRow) => source.track + ":" + source.source_id;
+const scope = (source: SourceRow) => source.track.startsWith("hospital-") || source.track === "healthcare-finance"
+  || (source.track === "health-measures" && source.source_id === "cms-hospital-hai-2026-11");
+const categories = [
+  ["hospital-quality", "Quality and patient experience"],
+  ["hospital-capacity", "Beds, activity and staffing"],
+  ["hospital-energy", "Energy and water by property"],
+  ["hospital-prices", "Hospital prices"],
+  ["hospital-oversight", "Ownership and inspections"],
+  ["hospital-workforce", "Workplace injuries"],
+  ["hospital-community", "Community health needs and plans"],
+  ["hospital-credit", "Financial disclosures and credit ratings"],
+  ["hospital-pennsylvania", "Pennsylvania performance and finance"],
+  ["hospital-safety-grades", "Safety grade lookup"],
+] as const;
+
+function category(source: SourceRow) {
+  if (source.track === "healthcare-finance") return "Financial filings, compensation and bonds";
+  if (source.track === "health-measures") return "Quality and patient experience";
+  return categories.find(([track]) => source.track === track || source.track.startsWith(track + "-"))?.[1] ?? "Other hospital reporting";
+}
+function url(source = "", county = "", facility = "", after = "", id = "", measure = "") {
+  const params = new URLSearchParams({ view: "hospitals" });
+  for (const [key, value] of Object.entries({ source, county, facility, after, id, measure_id: measure })) if (value) params.set(key, value);
+  return base + "?" + params;
+}
+
+function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: string) {
+  const ids = new Set(datasets.map((dataset) => dataset.id));
+  const links: [string, string][] = [];
+  const stars = latestStars(sources);
+  if (stars) links.push(["Overall hospital stars", url(sourceKey(stars), county).slice(base.length)]);
+  if (sources.some((s) => s.source_id === "cms-hospital-hai-2026-11")) {
+    links.push(["Hospital infection comparisons", "?view=infections" + (county ? "&county=" + county : "")]);
+  }
+  if (ids.has("regional:cms-hospital-readmissions-2026-11")) {
+    links.push(["30-day readmissions", "?view=measures&dataset=regional%3Acms-hospital-readmissions-2026-11"]);
+  }
+  if (ids.has("regional:irs-990-hospital-filings") || [...ids].some((id) => id.startsWith("regional:cms-hospital-cost-report-"))) {
+    links.push(["Hospital finances", "?view=finances" + (county ? "&cms_county=" + county : "")]);
+  }
+  for (const [id, name] of [["regional:pa-hospitals-2025", "PA hospital sites"], ["regional:nj-acute-care-facilities", "NJ licensed facilities"]]) {
+    if (ids.has(id)) links.push([name, "?places=" + encodeURIComponent(id) + (county ? "&county=" + encodeURIComponent(countyNames[county]!) : "")]);
+  }
+  const lookup = sources.find((s) => s.source_id === "leapfrog-hospital-safety-grade-lookup");
+  const leapfrog = lookup ? externalLink(lookup.url, "Look up a grade at Leapfrog") : "";
+  return links.length || leapfrog ? `<nav class="commons-shortcuts" aria-label="Related hospital data">${links.map(([label, path]) => `<a href="${html(base + path)}">${html(label)}</a>`).join("")}${leapfrog}</nav>` : "";
+}
+
+type Facility = { id: string; name: string; county: string | null };
+async function facilities(db: CommonsDb, source: SourceRow): Promise<Facility[]> {
+  // One row per CMS facility, including those with an unavailable overall rating.
+  const { results } = await db.prepare(`SELECT r.subject_id AS id, r.county_fips AS county,
+      COALESCE(NULLIF(json_extract(r.fields,'$.facility_name_as_reported'),''),r.subject_id) AS name
+    FROM commons_records r JOIN commons_sources s USING (track,source_id)
+    WHERE s.active=1 AND r.track=? AND r.source_id=? ORDER BY name COLLATE NOCASE,id`)
+    .bind(source.track, source.source_id).all<Facility>();
+  return results;
+}
+function byCategory(sources: SourceRow[]) {
+  const groups = new Map<string, SourceRow[]>();
+  for (const source of sources) {
+    const name = category(source);
+    const group = groups.get(name) ?? [];
+    group.push(source);
+    groups.set(name, group);
+  }
+  return groups;
+}
+
+type Measure = { id: string; label: string };
+async function qualityMeasures(db: CommonsDb, source: SourceRow) {
+  const { results } = await db.prepare(`SELECT DISTINCT json_extract(r.fields,'$.measure_id') AS id,
+      json_extract(r.fields,'$.measure_label') AS label
+    FROM commons_records r JOIN commons_sources s USING (track,source_id)
+    WHERE s.active=1 AND r.track=? AND r.source_id=? AND json_type(r.fields,'$.measure_id')='text'
+    ORDER BY label,id`).bind(source.track, source.source_id).all<Measure>();
+  return results;
+}
+
+const option = (value: string, label: string, current: string) => `<option value="${html(value)}"${value === current ? " selected" : ""}>${html(label)}</option>`;
+function filters(sources: SourceRow[], selected: string, county: string, facilities: Facility[], facility: string, measures: Measure[], measure: string) {
+  const groups = byCategory(sources);
+  const counties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
+  return `<form class="rr-form hr-form" action="${base}" method="get"><input type="hidden" name="view" value="hospitals">
+    <label><span id="hr-county">County</span><select aria-labelledby="hr-county" name="county">${option("", "All counties", county)}${counties.map(([code, name]) => option(code, name, county)).join("")}</select></label>
+    <label><span id="hr-source">Reporting source</span><select aria-labelledby="hr-source" name="source">${option("", "All hospital sources", selected)}${[...groups].map(([name, group]) => `<optgroup label="${html(name)}">${group.map((s) => option(sourceKey(s), sourceLabel(s), selected)).join("")}</optgroup>`).join("")}</select></label>
+    ${facilities.length ? `<label><span id="hr-facility">Medicare facility</span><select aria-labelledby="hr-facility" name="facility">${option("", "All reporting entities", facility)}${facilities.filter((f) => !county || f.county === county || f.id === facility).map((f) => option(f.id, f.name + " · " + f.id.replace(/^facility:/, ""), facility)).join("")}</select></label>` : ""}
+    <button class="button primary" type="submit">Apply filters</button></form>
+    ${measures.length > 1 ? `<form class="rr-form hr-measure" action="${base}" method="get"><input type="hidden" name="view" value="hospitals"><input type="hidden" name="source" value="${html(selected)}">
+      ${county ? `<input type="hidden" name="county" value="${html(county)}">` : ""}${facility ? `<input type="hidden" name="facility" value="${html(facility)}">` : ""}
+      <label><span id="hr-measure_id">Quality measure</span><select aria-labelledby="hr-measure_id" name="measure_id">${option("", "All measures in this source", measure)}${measures.map((m) => option(m.id, m.label || m.id, measure)).join("")}</select></label>
+      <button class="button" type="submit">Show measure</button></form>` : ""}`;
+}
+
+async function sourceCounts(db: CommonsDb, sources: SourceRow[], county: string, facility: string) {
+  if (!county && !facility) return new Map(sources.map((s) => [sourceKey(s), s.row_count]));
+  const conditions: string[] = [], args: string[] = [];
+  if (facility) { conditions.push("r.subject_id=?"); args.push(facility); }
+  if (county) { conditions.push("r.county_fips=?"); args.push(county); }
+  const { results } = await db.prepare(`SELECT r.track,r.source_id,COUNT(*) AS n FROM commons_records r
+    JOIN commons_sources s USING (track,source_id) WHERE s.active=1 AND ${conditions.join(" AND ")}
+    GROUP BY r.track,r.source_id`).bind(...args).all<{ track: string; source_id: string; n: number }>();
+  return new Map(results.map((row) => [row.track + ":" + row.source_id, row.n]));
+}
+
+export async function hospitalReportingView(db: CommonsDb, params: URLSearchParams, datasets: DatasetRow[]) {
+  const county = params.get("county") || "", selected = params.get("source") || "", facility = params.get("facility") || "";
+  const id = params.get("id") || "", after = params.get("after") || "", measure = params.get("measure_id") || "";
+  if (county && !Object.hasOwn(countyNames, county)) throw new QueryError("Select one of the nine regional counties.");
+  let sources: SourceRow[] = [];
+  try {
+    sources = (await reviewSources(db)).sources.filter(scope).sort((a, b) => category(a).localeCompare(category(b)) || sourceLabel(a).localeCompare(sourceLabel(b)));
+  } catch (error) {
+    if (!missingReviewedSchema(error)) throw error;
+  }
+  const source = sources.find((s) => sourceKey(s) === selected);
+  const missing = { status: 404, title: "Hospital record unavailable", content: `<h1>Hospital record unavailable</h1><p><a href="${url()}">Browse hospital reporting</a></p>` };
+  if ((selected && !source) || (id && !source)) return missing;
+  const stars = latestStars(sources);
+  const [hospitals, measures] = await Promise.all([
+    stars ? facilities(db, stars) : [],
+    source?.track.startsWith("hospital-quality") && !isStarSource(source) ? qualityMeasures(db, source) : [],
+  ]);
+  if (measure && !measures.some((m) => m.id === measure)) return missing;
+  if (facility && !hospitals.some((f) => f.id === facility)) return missing;
+  const query = new URLSearchParams();
+  if (source) { query.set("source_id", source.source_id); query.set("track", source.track); }
+  if (county) query.set("county_fips", county);
+  if (facility) query.set("subject_id", facility);
+  if (measure) query.set("measure_id", measure);
+  if (id && source) {
+    query.set("id", id);
+    query.set("size", "1");
+    const page = await reviewedRecords(db, query);
+    return page.records.length ? recordDetail(page.records[0]!, page.sources[0]!, { id }, {
+      label: "Hospital reporting results", href: url(selected, county, facility, after, "", measure),
+    }) : missing;
+  }
+  const title = "Hospital reporting";
+  const header = `<p class="record-kind"><a href="${base}">Regional data commons</a></p><h1>${title}</h1>`;
+  const related = companionLinks(datasets, sources, county);
+  const form = filters(sources, selected, county, hospitals, facility, measures, measure);
+  const reset = `<a href="${html(url())}">Clear filters</a>`;
+  const caption = facility ? "Only records linked to the selected Medicare facility ID are included."
+    : county ? "Records with a published or verified connection to this county. Multi-county records without a county assignment appear under All counties."
+    : "Coverage follows each filing. A record can describe a hospital, property, employer, filing organization, or bond issue.";
+  let results: string;
+  if (source) {
+    // The full star release fits on one page. All larger source files use the API cursor.
+    query.set("size", isStarSource(source) ? "200" : "20");
+    if (after) query.set("after", after);
+    const page = await reviewedRecords(db, query);
+    if (isStarSource(source)) page.records.sort((a, b) => recordTitle(a).localeCompare(recordTitle(b)));
+    const endpoint = "/api/data/v1/records?" + query;
+    const numeric = datasets.find((d) => d.kind === "observations" && d.id === "regional:" + source.source_id);
+    const measureLink = numeric ? `<a href="${base}?view=measures&amp;dataset=${encodeURIComponent(numeric.id)}">Explore measures</a> · ` : "";
+    const section = `<div class="rr-heading"><h2>${html(sourceLabel(source))}</h2><span>${measureLink}<a href="${html(endpoint + "&format=csv")}">Page CSV</a> · <a href="${html(endpoint)}">Page JSON</a></span></div>`;
+    results = `<section class="rr-listing">${section}<div class="rr-evidence">${sourceCredit(source)}</div>
+      ${page.records.length ? `<ul class="rr-list">${page.records.map((row) => listingItem(row, {}, url(selected, county, facility, after, row.id, measure))).join("")}</ul>` : `<p>No records match these filters. ${reset}</p>`}
+      ${after || page.next_after ? `<nav class="rr-paging" aria-label="Hospital record pages">${after ? `<a href="${html(url(selected, county, facility, "", "", measure))}">First page</a>` : ""}${page.next_after ? `<a href="${html(url(selected, county, facility, page.next_after, "", measure))}">Next records →</a>` : ""}</nav>` : ""}</section>`;
+  } else {
+    const counts = sources.length ? await sourceCounts(db, sources, county, facility) : new Map<string, number>();
+    const matches = sources.filter((s) => counts.get(sourceKey(s)));
+    const groups = byCategory(matches);
+    results = matches.length ? `<div class="hr-sources">${[...groups].map(([name, group]) => `<section><h2>${html(name)}</h2>
+      <ul>${group.map((s) => `<li><a href="${html(url(sourceKey(s), county, facility))}">${html(sourceLabel(s))}</a><span>${count(counts.get(sourceKey(s))!)} ${counts.get(sourceKey(s)) === 1 ? "record" : "records"} · ${html(s.publisher)}</span></li>`).join("")}</ul></section>`).join("")}</div>`
+      : `<p>No hospital source records match this selection. ${reset}</p>`;
+  }
+  return { status: 200, title, content: `<div class="rr-view hospital-reporting">${header}${related}${form}<p class="rr-meta">${caption}</p>${results}</div>` };
+}

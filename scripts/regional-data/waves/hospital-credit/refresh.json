@@ -1,0 +1,38 @@
+[
+  {
+    "source_id": "nj-hospital-financial-transparency-2024",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.nj.gov/health/hcf/financial-reports/",
+      "https://www.nj.gov/health/hcf/documents/CY22-24_Annual_Report_Hospital_Financial_Transparency.xlsx"
+    ]
+  },
+  {
+    "source_id": "njhcffa-hospital-credit-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.nj.gov/njhcffa/meeting/minutes/index.html"
+    ]
+  },
+  {
+    "source_id": "phefa-hospital-credit-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.pa.gov/agencies/phefa",
+      "https://www.pa.gov/content/dam/copapwp-pagov/en/pennsylvania-higher-educational-facilities-authority/board-meeting-minutes/phefa-september19-2024-board-meeting.pdf",
+      "https://www.pa.gov/content/dam/copapwp-pagov/en/pennsylvania-higher-educational-facilities-authority/board-meeting-minutes/phefa%20minutes-%20april%2023%2C%202026.pdf"
+    ]
+  },
+  {
+    "source_id": "tju-audited-debt-2026",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.jeffersonhealth.org/about-us/media-requests/public-notices",
+      "https://www.jeffersonhealth.org/content/dam/health2021/documents/financial/tjuh-financial-statements/tju-fy26-audited-financial-statements.pdf"
+    ]
+  }
+]
