@@ -1,0 +1,89 @@
+.site-index, .site-more { margin-top: 1.5rem; }
+.site-index > p { margin-top: .4rem; }
+.site-matrix-wrap { margin-block: .8rem; }
+.site-matrix { width: 100%; border-collapse: separate; border-spacing: .2rem; font-size: .87rem; }
+.site-matrix thead th { color: var(--muted); font-size: .8rem; padding-bottom: .3rem; }
+.site-matrix th:first-child { text-align: left; }
+.site-matrix th[scope=row] { width: 21%; padding: .35rem .6rem .35rem 0; font-weight: 600; line-height: 1.3; }
+.site-matrix th small, .site-more small { color: var(--muted); font-size: .79rem; font-weight: 400; display: block; margin-top: .16rem; }
+.site-matrix .site-total { font-weight: 600; text-align: center; }
+.site-matrix .site-cell { text-align: center; }
+.site-cell a { display: grid; align-content: center; min-height: 2.5rem; color: var(--text); background: var(--surface); text-decoration: none; }
+.site-cell a:hover, .site-cell a:focus-visible { text-decoration: underline; outline: 2px solid var(--accent); }
+.site-cell a span { display: none; }
+.site-cell [data-site-tone="0"] { color: var(--muted); background: transparent; }
+.site-cell [data-site-tone="1"] { background: var(--map-1); }
+.site-cell [data-site-tone="2"] { background: var(--map-2); }
+.site-cell [data-site-tone="3"] { background: var(--map-3); }
+.site-cell [data-site-tone="4"] { background: var(--map-4); color: light-dark(white, #141519); }
+.site-more ul, .site-counties ol { list-style: none; padding: 0; margin: .6rem 0; }
+.site-more ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 23rem),1fr)); gap: .8rem 2.5rem; }
+.site-more li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.site-more li b { white-space: nowrap; font-size: .86rem; }
+.site-insights { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: 1.6rem; margin-block: 1rem; }
+.site-insights:empty { display: none; }
+.site-insights > :only-child { max-width: 34rem; }
+.site-insights h2 { font-size: 1.25rem; }
+.site-insights .viz-sites { margin: .3rem 0; }
+.site-insights .viz-sites > svg { width: 100%; max-height: 16rem; }
+.site-counties li a { display: grid; grid-template-columns: 7.5rem minmax(2rem,1fr) 3.8rem; gap: .5rem; align-items: center; min-height: 1.8rem; text-decoration: none; font-size: .9rem; }
+.site-counties li a:hover span, .site-counties li a:focus-visible span { text-decoration: underline; }
+.site-counties svg { width: 100%; height: .43rem; }
+.site-counties b { text-align: right; color: var(--text); }
+.site-track { fill: var(--surface); }
+.site-fill { fill: var(--viz-3); }
+.site-map-note { color: var(--muted); font-size: .88rem; }
+.site-filters { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; margin-block: 1rem; }
+.site-filters fieldset { flex: 1 1 32rem; min-width: 0; border: 0; margin: 0; padding: 0; }
+.site-filters fieldset div { display: flex; flex-wrap: wrap; gap: .15rem .8rem; }
+.site-filters legend, .site-category { font-weight: 600; font-size: .87rem; }
+.site-filters fieldset label { display: inline-flex; align-items: center; gap: .32rem; min-height: 2rem; font-size: .86rem; }
+.site-filters input { margin: 0; }
+.site-filters select { display: block; min-height: 2.4rem; max-width: min(100%,18rem); background: var(--card); color: var(--text); }
+.site-filters > a { align-self: center; }
+.site-result-count { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
+.site-result-count p:first-child { font-weight: 600; }
+.site-result-count p + p { font-size: .88rem; }
+.site-results details summary { cursor: pointer; color: var(--accent); }
+.site-results details dl { font-size: .81rem; }
+.site-results details dt { font-weight: 600; }
+.site-results details dd { overflow-wrap: anywhere; }
+@media (max-width: 58rem) {
+  .site-matrix, .site-matrix tbody { display: block; }
+  .site-matrix thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .site-matrix tbody { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); align-items: start; gap: 1.35rem 1.75rem; }
+  .site-matrix tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; }
+  .site-matrix th[scope=row] { grid-column: 1 / 3; width: auto; }
+  .site-matrix .site-total { align-self: start; padding: .35rem 0; text-align: right; }
+  .site-total::after { content: " total"; font-weight: 400; }
+  .site-cell { padding: 0; }
+  .site-cell a { min-height: 2.65rem; font-weight: 600; line-height: 1.25; }
+  .site-cell a span { display: block; font-size: .74rem; font-weight: 400; }
+}
+
+/* Keep each county on the same visual scale and pin hidden detail labels inside their scroll area. */
+@media (min-width: 58.01rem) {
+  .site-matrix { table-layout: fixed; }
+  .site-matrix thead th:first-child { width: 21%; }
+  .site-matrix thead th:nth-child(2) { width: 5%; }
+}
+.site-results details { position: relative; }
+.data-page .site-list .data-coverage { border: 0; margin-block: .65rem .45rem; }
+@media (max-width: 40rem) {
+  .data-page .site-list .data-coverage { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem .85rem; }
+  .site-list .data-coverage > div { padding: .12rem 0; }
+  .site-list .data-coverage dt { font-size: .72rem; }
+  .site-list .data-coverage dd { line-height: 1.3; }
+}
+.site-index-head { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .45rem 1rem; }
+.site-index-filter { display: flex; gap: .35rem; align-items: center; font-size: .85rem; }
+.site-index-filter select, .site-index-filter button { border: 1px solid var(--field); border-radius: 2px; padding: .18rem .45rem; min-height: 2rem; color: var(--text); background: var(--card); }
+.site-index-filter button { cursor: pointer; font-weight: 600; }
+.site-focus { width: 100%; border-collapse: collapse; margin: .6rem 0; }
+.site-focus :is(th,td) { padding: .45rem .4rem; text-align: left; line-height: 1.4; }
+.site-focus th:first-child { padding-left: 0; }
+.site-focus thead th { font-size: .81rem; color: var(--muted); }
+.site-focus tbody :is(th,td) { font-size: .92rem; }
+.site-focus td span { display: grid; grid-template-columns: minmax(2.5rem,1fr) 3rem; gap: .4rem; align-items: center; }
+.site-focus td b { text-align: right; }
+.site-focus svg { width: 100%; height: .42rem; }

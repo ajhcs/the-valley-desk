@@ -20,7 +20,7 @@ import { directoryAssetPath } from "./public-directory-assets";
 
 export type DirectoryView =
   | {
-      kind: "research"; title: string; summary: string; path: string; content: string;
+      kind: "research"; stylesheets?: string[]; title: string; summary: string; path: string; content: string;
       /** Defaults to path. Filtered views name themselves and carry robots "noindex, follow". */
       canonical?: string; robots?: string; schema?: Record<string, unknown> | Record<string, unknown>[];
       breadcrumbs?: [string, string][]; meta?: string; feed?: { title: string; href: string }; ogType?: string;
@@ -460,6 +460,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Serif:wght@500;600&amp;display=optional">
     <link rel="stylesheet" href="${asset("directory-chrome.css")}">
     <link rel="stylesheet" href="${asset("directory.css")}">
+    ${view.kind === "research" ? (view.stylesheets ?? []).map((sheet) => `<link rel="stylesheet" href="${html(asset(sheet))}">`).join("") : ""}
     <script src="${asset("theme.js")}"></script>
     <script src="${asset("directory-theme.js")}" defer></script>
     <script src="${asset("webmcp.js")}" defer></script>

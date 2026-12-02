@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { serveCommonsPage } from "../src/data/commons";
+
+function fixture() {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  const slug = "net-income-from-service-to-patients";
+  const addDataset = sql.prepare("INSERT INTO datasets VALUES(?,?,?,'https://data.cms.gov/','',?,'CMS notice','observations','2026-12-01',NULL,1,'r1')");
+  const addMeasure = sql.prepare(`INSERT INTO measures VALUES(?,?,?,'USD','Hospital finances','Net Income from Service to Patients','["facility"]',NULL,NULL,1)`);
+  const addGeo = sql.prepare("INSERT INTO geographies VALUES(?,'facility',?,?,?)");
+  const addValue = sql.prepare("INSERT INTO observations VALUES(?,?,?,'','','',?,?,NULL,NULL,?,?)");
+  for (const year of ["2022", "2024"]) {
+    const name = `cms-hospital-cost-report-${year}`;
+    addDataset.run("regional:" + name, "Cost report " + year, "CMS", "CMS " + year);
+    addMeasure.run(name + "/" + slug, "regional:" + name, "Net income from service to patients");
+  }
+  const value = (year: string, ccn: string, id: string, amount: number | null, county: string, suppressed = 0) =>
+    addValue.run(`cms-hospital-cost-report-${year}/${slug}`, `facility:${ccn}`, `${year}-07-01/${Number(year) + 1}-06-30`, id, amount, suppressed, county);
+  for (let n = 1; n <= 8; n++) addGeo.run("facility:00" + n, "00" + n, "Hospital " + n, n < 8 ? "42101" : "34015");
+  value("2022", "001", "h1-a", 200, "42101");
+  value("2024", "001", "h1-b", 100, "42101");
+  value("2024", "002", "h2-a", 999_999, "42101");
+  value("2024", "002", "h2-b", 800_000, "42101");
+  value("2024", "003", "h3-a", null, "42101");
+  value("2024", "004", "h4-a", 0, "42101");
+  value("2024", "005", "h5-a", -5, "42101");
+  value("2024", "006", "h6-a", 123_456, "42101", 1);
+  value("2022", "007", "h7-a", 11, "42101");
+  value("2024", "008", "h8-a", 321, "34015");
+  const db = { prepare(query: string) {
+    const select = <T>(args: unknown[]) => Promise.resolve({ results: sql.prepare(query).all(...args as never[]) as T[] });
+    return { all: <T>() => select<T>([]), bind: (...args: unknown[]) => ({ all: <T>() => select<T>(args) }) };
+  } };
+  const get = (params: string) => serveCommonsPage(new Request("https://example.org/discover/data?view=finances&cms_metric=" + slug + params), { VALLEY_DATA_DB: db }, "https://example.org");
+  return { sql, get };
+}
+
+test("cost report comparisons keep release years, CCNs and separate reports, including missing and suppressed amounts", async (t) => {
+  const { sql, get } = fixture();
+  t.after(() => sql.close());
+  const response = await get("&cms_rows=all");
+  assert.equal(response.status, 200);
+  const page = await response.text();
+  const matrix = page.match(/<table class="finance-matrix"[\s\S]*?<\/table>/)![0];
+  assert.match(matrix, /2022 file/);
+  assert.doesNotMatch(matrix, /2023 file/);
+  assert.match(matrix, /2024 file/);
+  const names = [...matrix.matchAll(/<th scope="row">Hospital (\d)/g)].map((m) => m[1]);
+  assert.deepEqual(names.slice(0, 4), ["8", "1", "4", "5"]);
+  assert.match(matrix, /CCN 001 · Philadelphia/);
+  assert.match(matrix, /period=2024-07-01%2F2025-06-30&amp;other=h2-a/);
+  assert.match(matrix, /other=h2-b/);
+  assert.match(matrix, /\$999,999/);
+  assert.match(matrix, />Not reported<\/a>/);
+  assert.match(matrix, />No report<\/span>/);
+  assert.match(matrix, />Suppressed<\/a>/);
+  assert.doesNotMatch(matrix, /123,456/);
+  assert.match(matrix, />\$0<\/a>/);
+  assert.match(matrix, /class="finance-amount negative"/);
+  assert.match(page, /CMS notice/);
+  assert.doesNotMatch(page, /Latest-year revenue, all filers/);
+});
+
+test("finance filters and display limits are shareable and preserve a no-results selection", async (t) => {
+  const { sql, get } = fixture();
+  t.after(() => sql.close());
+  const regional = await (await get("")).text();
+  assert.match(regional, /Show all 8 facilities/);
+  const county = await (await get("&cms_county=34015")).text();
+  assert.match(county, /1 facility in Gloucester County/);
+  assert.match(county, /<th scope="row">Hospital 8/);
+  assert.doesNotMatch(county, /<th scope="row">Hospital 1/);
+  assert.match(await (await get("&cms_county=42017")).text(), /No facility reports match/);
+  assert.equal((await get("&cms_county=bad")).status, 400);
+});
+
+test("filer timelines show gaps and both fiscal periods when two end in one year", async (t) => {
+  const { sql, get } = fixture();
+  t.after(() => sql.close());
+  const add = sql.prepare("INSERT INTO observations VALUES('irs-990-hospital-filings/total-revenue','filing-organization:210635001',?,'','','',?,?,NULL,NULL,0,'34007')");
+  add.run("2012-01-01/2012-12-31", "201303199349303680", 10);
+  add.run("2013-07-01/2014-06-30", "201511349349305081", 11);
+  add.run("2018-07-01/2019-06-30", "202001959349304065", 12);
+  add.run("2019-07-01/2019-12-31", "pdf-2022030819703689", 13);
+  const page = await (await get("&filer=210635001")).text();
+  assert.match(page, /data-tip="2013\nRevenue: not reported"/);
+  assert.match(page, /data-tip="Jun 2019\nRevenue: \$12"/);
+  assert.match(page, /data-tip="Dec 2019\nRevenue: \$13"/);
+});

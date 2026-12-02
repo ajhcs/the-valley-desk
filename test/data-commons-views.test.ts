@@ -165,3 +165,26 @@ test("hospital finances start from the reporting entity and never merge the two 
   assert.match(page, /data-tip="2015\nRevenue: not reported\nExpenses: not reported"/);
   assert.equal((await get("/discover/data?view=finances&filer=000000000")).status, 404);
 });
+
+test("Commons pages serve existing route styles and withdraw reviewed source shortcuts immediately", async (t) => {
+  const { db, get } = commons();
+  t.after(() => db.close());
+  // Observation-only databases can still serve lists while reviewed records await their migration.
+  assert.equal((await get("/discover/data?view=records")).status, 200);
+  db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  db.exec(`INSERT INTO commons_sources VALUES('health-measures','cms-hospital-hai-2026-11','CMS','CMS source','https://example.org','https://example.org',NULL,'2026-12-02','r1',1,1)`);
+  const overview = await get("/discover/data");
+  assert.equal(overview.headers.get("cache-control"), "no-store");
+  assert.match(await overview.text(), /href="\/discover\/data\?view=infections">Hospital infections<\/a>/);
+  db.exec("UPDATE commons_sources SET active=0");
+  assert.doesNotMatch(await (await get("/discover/data")).text(), /id="source-record-title"|href="\/discover\/data\?view=infections"/);
+  for (const [query, file] of [
+    ["view=finances", "commons-finance.css"], ["view=sites", "commons-sites.css"],
+    ["view=measures", "commons-catalog.css"], ["view=records", "commons-reviewed-records.css"],
+    ["view=infections", "commons-infections.css"], ["measure=cdc-swc5-untb%2Fsleep", "commons-measure.css"],
+  ]) {
+    const page = await (await get("/discover/data?" + query)).text();
+    assert.ok(page.includes(`href="/${file}"`), query);
+    assert.ok(readFileSync("public/" + file).length > 0, file);
+  }
+});

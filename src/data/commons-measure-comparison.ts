@@ -1,0 +1,92 @@
+import type { CommonsDb } from "./commons";
+import { countyNames } from "./commons-query";
+import { html } from "../ingest/public-directory-ui";
+
+export const countyComparisonGroups = ["sex", "race", "age", "other"] as const;
+
+function measureLink(path: string, params: URLSearchParams, changes: Record<string, string | null>) {
+  const next = new URLSearchParams(params);
+  next.delete("page");
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) next.delete(key);
+    else next.set(key, value);
+  }
+  return html(path + "?" + next.toString());
+}
+
+/** Seek only the nine county geographies. A chart needs two reported point estimates with identical
+ * period and strata. Prefer the broadest available coverage, then the most recent period label. */
+export async function comparableCountyPeriod(db: CommonsDb, measure: string, params: URLSearchParams) {
+  const counties = params.getAll("county");
+  const codes = Object.entries(countyNames).filter(([, name]) => !counties.length || counties.includes(name)).map(([code]) => "county:" + code);
+  if (codes.length < 2) return null;
+  const period = params.get("period");
+  const sql = `SELECT period, count(*) AS n FROM observations
+    WHERE measure_id=? AND geo_id IN (${codes.map(() => "?").join(",")}) AND period<>''
+    AND sex=? AND race=? AND age=? AND other=? AND suppressed=0 AND value IS NOT NULL
+    ${period ? "AND period=?" : ""}
+    GROUP BY period HAVING count(*)>=2 ORDER BY n DESC,period DESC LIMIT 1`;
+  const { results } = await db.prepare(sql).bind(measure, ...codes, ...countyComparisonGroups.map((group) => params.get(group) || ""), ...(period ? [period] : [])).all<{ period: string; n: number }>();
+  return results[0] ?? null;
+}
+
+export function measureViews(path: string, params: URLSearchParams, period: string | null, selected: boolean) {
+  if (!period && !selected) return "";
+  const overview = measureLink(path, params, { comparison: "observations", reference: null });
+  const comparison = measureLink(path, params, { comparison: "counties", geo_type: "county", period });
+  return `<nav class="measure-views" aria-label="Measure views"><a href="${overview}"${selected ? "" : ' aria-current="page"'}>Observations</a><a href="${comparison}"${selected ? ' aria-current="page"' : ""}>Compare counties</a></nav>`;
+}
+
+const displayValue = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12 });
+const displayDifference = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12, signDisplay: "exceptZero" });
+
+export function countyComparison(path: string, params: URLSearchParams, rows: Record<string, unknown>[], unit: string, period: string | null) {
+  const selected = params.getAll("county");
+  const counties = Object.entries(countyNames).filter(([, name]) => !selected.length || selected.includes(name));
+  const places = counties.map(([code, name]) => {
+    const row = rows.find((r) => r.county_fips === code);
+    return { code, name, value: typeof row?.value === "number" && !row.suppressed ? row.value : null, suppressed: Boolean(row?.suppressed) };
+  });
+  const reported = places.filter((p): p is typeof p & { value: number } => p.value !== null).sort((a, b) => a.name.localeCompare(b.name));
+  if (!period || reported.length < 2) return '<p class="measure-empty" role="status">A county comparison needs two reported values for the same period and group. Change the filters to see another selection.</p>';
+  const requested = params.get("reference");
+  const chosen = reported.find((place) => place.code === requested);
+  const reference = chosen ?? reported.find((place) => place.name === "Philadelphia") ?? reported[0]!;
+  const referenceNote = requested && !chosen ? `<p class="muted">The requested reference is unavailable in this selection. Showing differences from ${html(reference.name)}.</p>` : "";
+  const magnitude = Math.max(...reported.map((p) => Math.abs(p.value - reference.value)));
+  const deltaUnit = ["%", "percent", "percentage"].includes(unit.trim().toLowerCase()) ? "percentage points" : unit;
+  const ranked = places.sort((a, b) => {
+    if (a.value === b.value) return a.name.localeCompare(b.name);
+    if (a.value === null) return 1;
+    if (b.value === null) return -1;
+    return b.value - a.value;
+  });
+  // A fixed readout width shared by every row keeps the zero point aligned. Ch units
+  // follow the directory's tabular digits, including its grouping separators and sign.
+  const longestDifference = Math.max(...reported.map((place) => displayDifference.format(place.value - reference.value).length));
+  const readout = longestDifference <= 8 ? "short" : longestDifference <= 16 ? "medium" : "long";
+  const series = ranked.map((place) => {
+    const difference = place.value === null ? null : place.value - reference.value;
+    const width = difference === null || magnitude === 0 ? 0 : Math.min(49, Math.abs(difference) / magnitude * 49);
+    const mark = difference === null ? "" : difference === 0
+      ? '<line x1="50" x2="50" y1="2" y2="8" class="measure-zero-mark"/>'
+      : `<rect x="${difference < 0 ? 50 - width : 50}" y="2" width="${width}" height="6" class="measure-${difference < 0 ? "below" : "above"}"/>`;
+    const missing = place.suppressed ? "Suppressed" : "No value";
+    return `<tr${place.code === reference.code ? ' class="measure-reference"' : ""}><th scope="row">${html(place.name)}${place.code === reference.code ? ' <span class="measure-reference-tag">Reference</span>' : ""}</th>
+      <td class="measure-figure">${place.value === null ? missing : displayValue.format(place.value)}</td>
+      <td><div class="measure-difference"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line x1="50" x2="50" y1="0" y2="10"/>${mark}</svg><span>${difference === null ? "—" : displayDifference.format(difference)}</span></div></td></tr>`;
+  }).join("");
+  const state = new URLSearchParams(params);
+  state.set("comparison", "counties");
+  state.set("geo_type", "county");
+  state.set("period", period);
+  state.delete("page");
+  state.delete("reference");
+  const formFields = new Set(["measure", "comparison", "geo_type", "period", "county", "sort", ...countyComparisonGroups]);
+  const inputs = Array.from(state).filter(([key]) => formFields.has(key)).map(([key, value]) => `<input type="hidden" name="${html(key)}" value="${html(value)}">`).join("");
+  const scope = [period, ...countyComparisonGroups.map((key) => params.get(key)).filter(Boolean)].join(" · ");
+  return `<section class="measure-benchmark" aria-labelledby="measure-benchmark-title">
+    <header><div><h2 id="measure-benchmark-title">County differences</h2><p>${html(scope)} · ${reported.length} of ${places.length} counties reporting</p></div>
+    <form method="get" action="${html(path)}">${inputs}<label>Reference county <select name="reference">${reported.map((p) => `<option value="${p.code}"${p.code === reference.code ? " selected" : ""}>${html(p.name)}</option>`).join("")}</select></label><button type="submit" class="button">Compare</button></form></header>
+    ${referenceNote}<table data-readout="${readout}"><thead><tr><th scope="col">County</th><th scope="col" class="measure-figure">Value${unit ? " (" + html(unit) + ")" : ""}</th><th scope="col">Difference from ${html(reference.name)}${deltaUnit ? " (" + html(deltaUnit) + ")" : ""}</th></tr></thead><tbody>${series}</tbody></table></section>`;
+}

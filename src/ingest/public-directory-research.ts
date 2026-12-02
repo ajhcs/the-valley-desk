@@ -932,6 +932,9 @@ export function renderRegionalData(d: PublicRegionalData) {
   const level = accessLevels[d.access];
   const source = externalLink(d.url, "View public record ↗", "button primary");
   const api = d.api ? `${externalLink(d.api.url, d.api.type) || html(d.api.type)}` : "Not stated";
+  const comparison = d.id === "regional:cms-hospital-hai-2026-11" ? ["?view=infections", "Compare hospital infections"]
+    : /^regional:cms-hospital-cost-report-\d{4}$/.test(d.id) ? ["?view=finances#facilities", "Compare hospital cost reports"]
+    : d.id === "regional:irs-990-hospital-filings" ? ["?view=finances", "Explore filing organizations"] : null;
   const covers = periodText(d.profile?.period ?? null) || value(d.time_span);
   return `<article class="frame page record-page dataset-page regional-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${datasetsPath}?kind=regional-data">Regional data</a></nav>
@@ -974,7 +977,7 @@ export function renderRegionalData(d: PublicRegionalData) {
       <h2 id="regional-use-title">How to use it</h2>
       <p>${html(d.how_to_use.step)} ${externalLink(d.how_to_use.url, "Open the starter query or download ↗")}</p>
       ${commonsDatasets[d.id] ? `<h3>Explore the values here</h3>
-      <p>This dataset's ${commonsDatasets[d.id] === "places" ? "sites are" : "values are"} in The Valley Desk's <a href="/discover/data">regional data commons</a>, with the other regional datasets, in one format. <a href="/discover/data?${commonsDatasets[d.id] === "places" ? "places" : "dataset"}=${encodeURIComponent(d.id)}">Explore ${commonsDatasets[d.id] === "places" ? "the sites" : "its measures"}</a>, or query them through the <a href="/discover/data#api">data API</a>.</p>` : ""}
+      <p>This dataset's ${commonsDatasets[d.id] === "places" ? "sites are" : "values are"} in The Valley Desk's <a href="/discover/data">regional data commons</a>, with the other regional datasets, in one format. <a href="/discover/data?${commonsDatasets[d.id] === "places" ? "places" : "dataset"}=${encodeURIComponent(d.id)}">Explore ${commonsDatasets[d.id] === "places" ? "the sites" : "its measures"}</a>, or query them through the <a href="/discover/data#api">data API</a>.${comparison ? ` <a href="${dataCommonsPath}${comparison[0]}">${comparison[1]}</a>.` : ""}</p>` : ""}
       ${regionalQueries(d)}
       ${d.how_to_use.caveats.length ? `<h3>Before you use it</h3><ul>${d.how_to_use.caveats.map(c => `<li>${html(c)}</li>`).join("")}</ul>` : ""}
       <h3>How to cite</h3><p>${html(d.how_to_use.citation)}</p>

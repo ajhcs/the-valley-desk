@@ -1,0 +1,64 @@
+.data-page:has(.measure-toolbar) > .lede { max-width: none; margin-block: .4rem; font-size: 1rem; color: var(--muted); }
+/* Measure views use the same ink, paper and accessible chart palette as the directory. */
+.measure-toolbar, .measure-views, .measure-results, .measure-benchmark header, .measure-benchmark form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1rem;
+}
+.measure-toolbar { margin: .9rem 0 1.1rem; }
+.measure-views { gap: .15rem; border-radius: .45rem; padding: .16rem; background: var(--surface); }
+.measure-views a { display: inline-block; padding: .38rem .75rem; font-size: .9rem; color: var(--text); text-decoration: none; }
+.measure-views a:hover, .measure-tools summary:hover, .measure-raw summary:hover { text-decoration: underline; }
+.measure-views [aria-current] { color: var(--paper); background: var(--text); border-radius: .32rem; }
+.measure-tools { font-size: .9rem; }
+.measure-tools summary, .measure-raw summary { padding: .4rem 0; cursor: pointer; color: var(--accent); }
+.measure-tools[open] { flex-basis: 100%; }
+.data-page .measure-tools .data-filters, .data-page .measure-tools .data-coverage { margin: .2rem 0 .5rem; }
+.data-page .measure-tools .data-filters { border: none; background: var(--surface); }
+.data-page .measure-tools .data-coverage { border: none; }
+.measure-scope { margin-bottom: .45rem; color: var(--muted); font-size: .9rem; }
+.measure-results { margin-top: 1.4rem; gap: .3rem .8rem; }
+.measure-results span { font-size: .88rem; color: var(--muted); }
+.measure-exports { margin-left: auto; }
+.measure-benchmark {
+  border-radius: .55rem;
+  background: var(--surface);
+  padding: clamp(.85rem, 2.5vw, 1.7rem);
+}
+.measure-benchmark header { justify-content: space-between; gap: .65rem 1.4rem; }
+.measure-benchmark header p { margin-top: .15rem; color: var(--muted); font-size: .88rem; }
+.measure-benchmark form { align-items: flex-end; gap: .35rem; }
+.measure-benchmark label { display: grid; color: var(--muted); gap: .18rem; font-size: .8rem; }
+.measure-benchmark :is(select, button) { border: 1px solid var(--line); min-height: 2.4rem; border-radius: .3rem; padding: .3rem .55rem; color: var(--text); background: var(--paper); font-size: .9rem; }
+.measure-benchmark button { cursor: pointer; }
+.measure-benchmark table { --measure-readout: 9ch; margin-top: 1rem; width: 100%; border-collapse: collapse; font-size: .95rem; }
+.measure-benchmark table[data-readout="medium"] { --measure-readout: 16ch; }
+.measure-benchmark table[data-readout="long"] { --measure-readout: 22ch; }
+.measure-benchmark th, .measure-benchmark td { padding: .35rem .5rem; vertical-align: middle; text-align: left; }
+.measure-benchmark th:first-child { padding-left: .3rem; }
+.measure-benchmark thead th { color: var(--muted); font-size: .79rem; font-weight: 600; border-bottom: 1px solid var(--line); }
+.measure-benchmark tbody th { font-weight: 500; }
+.measure-benchmark .measure-figure { text-align: right; }
+.measure-benchmark tr > :last-child { width: 51%; padding-left: 1.2rem; }
+.measure-difference { display: grid; grid-template-columns: minmax(3rem,1fr) var(--measure-readout); gap: .4rem; align-items: center; text-align: right; }
+.measure-difference svg { min-width: 0; width: 100%; height: 1.25rem; display: block; }
+.measure-difference line { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.measure-difference .measure-above { fill: var(--viz-1); }
+.measure-difference .measure-zero-mark { stroke: var(--viz-1); stroke-width: 3; }
+.measure-difference .measure-below { fill: var(--viz-2); }
+.measure-reference { background: var(--paper); }
+.measure-reference-tag { font-size: .74rem; color: var(--muted); }
+.measure-empty { padding: .65rem 0; }
+@media (max-width: 38rem) {
+  .measure-views { flex-basis: 100%; width: max-content; justify-content: flex-start; background: transparent; padding: 0; }
+  .measure-toolbar { gap: .15rem .95rem; }
+  .measure-benchmark { padding: .85rem .65rem; }
+  .measure-benchmark th, .measure-benchmark td { padding: .36rem .15rem; font-size: .85rem; }
+  .measure-benchmark tr > :last-child { width: 43%; padding-left: .45rem; }
+  .measure-difference { grid-template-columns: 1fr; gap: 0; }
+  .measure-difference span { grid-row: 1; }
+  .measure-difference svg { height: .45rem; }
+  .measure-reference-tag { display: block; }
+  .measure-exports { margin-left: 0; }
+}

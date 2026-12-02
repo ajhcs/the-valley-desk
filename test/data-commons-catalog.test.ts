@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { serveCommonsPage, type CommonsDb } from "../src/data/commons";
+
+function catalog() {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  sqlite.exec(`
+    INSERT INTO datasets VALUES ('regional:one','Annual measures','First publisher','https://example.org/1',NULL,'','','observations','2026-12-01',NULL,6000,'r1');
+    INSERT INTO datasets VALUES ('regional:two','Monthly series','Second publisher','https://example.org/2',NULL,'','','observations','2026-12-01',NULL,10,'r1');
+    WITH RECURSIVE rows(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM rows WHERE i<5211)
+      INSERT INTO measures SELECT printf('annual-%04d',i),'regional:one',printf('Measure %04d',i),'%','Major topic','FIELD','["county"]','2024','2025',i FROM rows;
+    INSERT INTO measures VALUES('g1','regional:two','Local jobs','jobs','Economy','F','["county"]','2024','2024',4),
+      ('g2','regional:two','Local income','USD','Income','F','["county"]','2024','2024',3),
+      ('g3','regional:two','Local jobs','jobs','Economy','F','["tract"]','2024','2024',2);
+  `);
+  const db: CommonsDb = {
+    prepare(sql) {
+      const read = <T>(...params: unknown[]) => ({ results: sqlite.prepare(sql).all(...params as never[]) as T[] });
+      return { async all<T>() { return read<T>(); }, bind(...params) { return { async all<T>() { return read<T>(...params); } }; } };
+    },
+  };
+  const origin = "https://directory.test";
+  const get = async (params: string) => {
+    const response = await serveCommonsPage(new Request(origin + "/discover/data?" + params), { VALLEY_DATA_DB: db }, origin);
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+  return { sqlite, get };
+}
+
+test("catalog pagination reaches every measure and preserves old bookmarked offsets", async (t) => {
+  const { sqlite, get } = catalog();
+  t.after(() => sqlite.close());
+  const initial = await get("view=measures");
+  assert.match(initial, /Showing 1–40 of 5,214/);
+  assert.match(initial, /<p class="catalog-common-scope">County · Period 2024 to 2025<\/p>/);
+  assert.match(initial, /class="catalog-measure-index"/);
+  assert.equal(initial.match(/Period 2024 to 2025/g)?.length, 1);
+  assert.match(initial, /rel="next" href="[^"]*measures_from=40"/);
+  assert.doesNotMatch(initial, /measure=annual-0041"/);
+  const legacy = await get("view=measures&measures_page=2");
+  assert.match(legacy, /Showing 201–240 of 5,214/);
+  const last = await get("view=measures&measures_from=5200");
+  assert.match(last, /Showing 5,201–5,214 of 5,214/);
+  assert.match(last, /measure=annual-5211"/);
+  assert.doesNotMatch(last, /rel="next"/);
+  assert.match(await get("view=measures&measures_from=9000"), /measures_from=5200">Open the last page/);
+});
+
+test("topic counts and click targets keep query, geography and dataset while switching topic", async (t) => {
+  const { sqlite, get } = catalog();
+  t.after(() => sqlite.close());
+  const page = await get("q=local&geo_type=county&dataset=regional%3Atwo&topic=Economy");
+  assert.match(page, /<h2>1 measure<\/h2>/);
+  assert.match(page, /Second publisher · <a/);
+  assert.match(page, /measure=g1"/);
+  assert.doesNotMatch(page, /measure=g[23]"/);
+  assert.match(page, /view=measures&amp;q=local&amp;geo_type=county&amp;dataset=regional%3Atwo&amp;topic=Income">\s*<span>Income<\/span><b>1<\/b>/);
+  assert.doesNotMatch(page, /<span>Major topic<\/span>/);
+  const empty = await get("q=unfindable");
+  assert.match(empty, /No measures match these filters/);
+  assert.match(empty, /view=measures">Browse all measures/);
+  assert.doesNotMatch(empty, /class="catalog-source"/);
+});
