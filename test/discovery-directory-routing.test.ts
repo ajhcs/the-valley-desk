@@ -75,7 +75,7 @@ test('the directory uses the same durable removal for listings, details, and his
       worker.fetch(new Request('https://thevalleydesk.org' + path), environment, {});
     const home = await request('/');
     assert.equal(home.status, 200);
-    assert.match(await home.text(), /action="\/discover\/works"/);
+    assert.match(await home.text(), /action="\/discover\/search"/);
     const before = await request('/discover/work/617168725');
     assert.equal(before.status, 200);
     assert.match(await before.text(), /10\.1007\/s11517-024-03096-x/);
