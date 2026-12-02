@@ -59,9 +59,11 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
 /** The data commons, from the home page: its three ways in, each with what a reader finds there. */
 const commonsWays = `<section class="home-commons" aria-labelledby="home-commons-title">
     <h2 id="home-commons-title"><a href="${dataCommonsPath}">Regional data commons</a></h2>
-    <p class="muted">The values inside the region's public datasets, straight from each publisher, with charts, maps and downloads.</p>
+
     <ul>
-      <li><a href="${dataCommonsPath}?view=measures">Explore measures</a><span>Health, population, overdose and access measures for counties, tracts, ZIP codes and block groups.</span></li>
+      <li><a href="${dataCommonsPath}?view=comparisons">Compare counties</a><span>Health care jobs, pay, personal income and business applications.</span></li>
+      <li><a href="${dataCommonsPath}?view=records">Browse source records</a><span>Research funding, hospital measures, institutions and regional industries.</span></li>
+      <li><a href="${dataCommonsPath}?view=measures">Explore measures</a><span>Health, population and access by geography and reporting period.</span></li>
       <li><a href="${dataCommonsPath}?view=sites">Find service sites</a><span>Health centers, hospitals, pharmacies and food sites, on the county map and by county.</span></li>
       <li><a href="${dataCommonsPath}?view=finances">Hospital finances</a><span>What each hospital organization reports to the IRS by fiscal year, and each facility to Medicare.</span></li>
     </ul>

@@ -252,12 +252,17 @@ test("PLACES pages name the CDC release and the BRFSS survey year, list the newe
   const listed = (await (await get("/api/data/v1/datasets")).json()).datasets.map((d: { id: string }) => d.id);
   assert.deepEqual(listed, ["regional:pa-hospitals-2025", "regional:cdc-swc5-untb", "regional:cdc-fu4u-a9bh", "regional:acs-2024-poverty"]);
   const landing = await text("/discover/data?q=diabetes");
-  assert.ok(landing.indexOf("measure=cdc-swc5-untb%2Fdiabetes") < landing.indexOf("measure=cdc-fu4u-a9bh%2Fdiabetes"));
-  assert.match(landing, /PLACES County Data, 2025 release · County · BRFSS survey year 2022 to 2023</);
-  assert.match(landing, /PLACES County Data 2024 release · County · BRFSS survey year 2022</);
+  const groups = (page: string) => [...page.matchAll(/<section class="catalog-source">([\s\S]*?)<\/section>/g)].map((m) => m[1]);
+  const [newer, older] = groups(landing);
+  assert.match(newer, /<h3>PLACES County Data, 2025 release<\/h3>/);
+  assert.match(newer, /measure=cdc-swc5-untb%2Fdiabetes[\s\S]*?<td data-label="Geography">County<\/td><td data-label="BRFSS survey year">2022 to 2023<\/td>/);
+  assert.match(older, /<h3>PLACES County Data 2024 release<\/h3>/);
+  assert.match(older, /measure=cdc-fu4u-a9bh%2Fdiabetes[\s\S]*?<td data-label="BRFSS survey year">2022<\/td>/);
   db.exec("UPDATE datasets SET title='PLACES county' WHERE id='regional:cdc-swc5-untb'");
-  assert.match(await text("/discover/data?q=diabetes"), /PLACES county · CDC release 2025 · County · BRFSS survey year 2022 to 2023</);
-  assert.match(await text("/discover/data?q=poverty"), /Poverty · County · 2020-2024</);
+  assert.match(await text("/discover/data?q=diabetes"), /<h3>PLACES county<\/h3><p>CDC · CDC release 2025/);
+  const [poverty] = groups(await text("/discover/data?q=poverty"));
+  assert.match(poverty, /<h3>Poverty<\/h3>/);
+  assert.match(poverty, /<td data-label="Geography">County<\/td><td data-label="Period">2020-2024<\/td>/);
 
   const current = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv");
   assert.match(current, /<strong>CDC release 2025 · BRFSS survey year 2022\/2023\.<\/strong> The year beside each value is the BRFSS survey year, not the CDC release year\. CSV and JSON give it as <code>period<\/code>; <code>dataset_id<\/code> \(regional:cdc-swc5-untb\) identifies the release\./);
@@ -467,13 +472,13 @@ test("Gloucester facility coverage selects filers without changing their mailing
   assert.throws(() => compile("places", { op: "and", content: [{ op: "=", content: { field: "dataset_id", value: "regional:pa-hospitals-2025" } }, { op: "=", content: { field: "county", value: "Cumberland" } }] }), /Unknown county/);
   assert.match(all, /<input type="checkbox" name="county" value="Cumberland">/);
   const mailed = await (await get("/discover/data?" + new URLSearchParams({ measure, county: "Cumberland" }))).text();
-  assert.match(mailed, /1 values\. <a href=/);
+  assert.match(mailed, /<h2>Observations<\/h2><span>1 value<\/span>/);
   assert.match(mailed, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
   assert.doesNotMatch(await (await get("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv")).text(), /value="Cumberland"/);
   for (const filing of JSON.parse(readFileSync("scripts/regional-data/irs-990/filings.json", "utf8")) as { county_fips: string | null }[])
     if (filing.county_fips) assert.doesNotThrow(() => compile("observations", { op: "and", content: [{ op: "=", content: { field: "measure_id", value: measure } }, { op: "=", content: { field: "county", value: filing.county_fips } }] }));
   assert.match(page, /<option value="34015" selected>Gloucester<\/option>/);
-  assert.match(page, /2 values\. <a href=/);
+  assert.match(page, /<h2>Observations<\/h2><span>2 values<\/span>/);
   assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
   assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia<\/td>/);
   assert.doesNotMatch(page, /object_id=202511269349301781/);

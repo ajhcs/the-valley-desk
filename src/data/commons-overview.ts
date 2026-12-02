@@ -1,0 +1,85 @@
+import { externalLink, html } from "../ingest/public-directory-ui";
+import { countyMap } from "./commons-charts";
+import type { CommonsDb } from "./commons";
+import { loadCountyComparisons } from "./commons-comparisons";
+import { recordTrackLabel } from "./commons-records-view";
+import { missingReviewedSchema, reviewSources } from "./commons-records";
+
+const commons = "/discover/data";
+const count = (value: number) => value.toLocaleString("en-US");
+
+type Sources = Awaited<ReturnType<typeof reviewSources>>["sources"];
+
+/** The original Commons can be served before the optional reviewed-record schema is installed. */
+export async function overviewSources(db: CommonsDb): Promise<Sources> {
+  try {
+    return (await reviewSources(db)).sources;
+  } catch (err) {
+    if (missingReviewedSchema(err)) return [];
+    throw err;
+  }
+}
+
+export async function countyFeature(db: CommonsDb, params: URLSearchParams, sources: Sources) {
+  if (!sources.some((s) => s.track === "business-economy")) return "";
+  const result = await loadCountyComparisons(db, params.get("compare"), params.get("year"));
+  if (!result) return params.get("compare") || params.get("year")
+    ? `<p class="data-notice">This county comparison is unavailable. <a href="${commons}">See available comparisons</a>.</p>` : "";
+  const { counties, selected, source, formatValue } = result;
+  const max = Math.max(1, ...counties.map((c) => c.value ?? 0));
+  const reported = counties.filter((c) => c.value !== null).length;
+  const focusUrl = (fips: string) => {
+    const query = new URLSearchParams({ view: "comparisons", compare: selected.slug, year: result.year, left: fips });
+    const peer = counties.find((c) => c.fips !== fips && c.value !== null);
+    if (peer) query.set("right", peer.fips);
+    return commons + "?" + query;
+  };
+  const map = countyMap(counties.map((c) => ({ ...c, href: focusUrl(c.fips) })), { name: selected.title + " by county, " + result.year, format: formatValue });
+  const options = result.presets.map((p) => {
+    const query = new URLSearchParams({ compare: p.slug });
+    if (params.has("year") && p.years.includes(result.year)) query.set("year", result.year);
+    return `<a href="${commons}?${html(query.toString())}"${selected.slug === p.slug ? ' aria-current="true"' : ""}>${html(p.label)}</a>`;
+  });
+  return `<section class="commons-feature" aria-labelledby="county-figure-title">
+    <nav class="commons-presets" aria-label="County comparison presets">${options.join("")}</nav>
+    <div class="commons-feature-inner">
+      <header class="commons-feature-head"><div><h2 id="county-figure-title">${html(selected.title)}</h2>
+        <p>${html(result.periodLabel)} · ${externalLink(source.url, source.publisher) || html(source.publisher)}${reported < counties.length ? ` · ${reported} of ${counties.length} counties reporting` : ""}</p></div>
+        <a class="commons-action" href="${html(result.href)}">Compare counties <span aria-hidden="true">→</span></a></header>
+      ${map ? `<fieldset class="commons-layout-choice"><legend class="sr-only">County chart display</legend>
+        <label><input type="radio" name="county-display" value="ranking" checked>Ranking</label>
+        <label><input type="radio" name="county-display" value="map">Map</label></fieldset>` : ""}
+      <div class="commons-figure${map ? "" : " without-map"}">${map}
+      <div class="commons-ranking"><div class="commons-rank-head"><span>County</span><span>${html(selected.unit)}</span></div>
+        <ol aria-label="${html(selected.title)} by county">${counties.map((c) => {
+          const bar = c.value === null ? "" : `<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="${100 * c.value / max}" height="8"/></svg>`;
+          return `<li><a href="${html(focusUrl(c.fips))}" aria-label="Compare ${html(c.name)} County, ${c.value === null ? html(c.status) : html(formatValue(c.value))}"><span>${html(c.name)}</span><span class="commons-rank-bar">${bar}</span><strong>${c.value === null ? html(c.status.replaceAll("-", " ")) : html(formatValue(c.value))}</strong></a></li>`;
+        }).join("")}</ol>
+      </div></div>
+    </div></section>`;
+}
+
+export function comparisonLinks(sources: Sources, hasCostReports: boolean) {
+  const shortcuts: [string, string][] = [];
+  if (sources.some((s) => s.track === "health-measures" && s.source_id === "cms-hospital-hai-2026-11")) {
+    shortcuts.push(["?view=infections", "Hospital infections"]);
+  }
+  if (hasCostReports) shortcuts.push(["?view=finances#facilities", "Hospital cost reports"]);
+  if (sources.some((s) => s.track === "research-funding" && s.source_id === "nsf-ncses-herd")) {
+    shortcuts.push(["?view=records&track=research-funding&source_id=nsf-ncses-herd", "University R&D spending"]);
+  }
+  return shortcuts.length ? `<nav class="commons-shortcuts" aria-label="More comparisons"><strong>More comparisons</strong>
+    ${shortcuts.map(([query, name]) => `<a href="${commons}${html(query)}">${html(name)}</a>`).join("")}</nav>` : "";
+}
+
+export function recordsIndex(sources: Sources) {
+  if (!sources.length) return "";
+  const tracks = new Map<string, number>();
+  for (const s of sources) tracks.set(s.track, (tracks.get(s.track) ?? 0) + s.row_count);
+  const rows = [...tracks].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return `<section class="commons-record-index" aria-labelledby="source-record-title"><header class="commons-section-head">
+    <div><h2 id="source-record-title">Browse source records</h2><p>${count(sources.reduce((n, s) => n + s.row_count, 0))} records · ${count(sources.length)} sources</p></div>
+    <a class="commons-text-link" href="${commons}?view=records">All records <span aria-hidden="true">→</span></a></header>
+    <ul>${rows.map(([key, total]) => `<li><a href="${commons}?view=records&amp;track=${encodeURIComponent(key)}"><span>${html(recordTrackLabel(key))}</span><b>${count(total)}</b></a></li>`).join("")}</ul>
+  </section>`;
+}

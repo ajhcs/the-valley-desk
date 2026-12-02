@@ -1,0 +1,82 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { recordsView } from "../src/data/commons-records-view";
+import { recordDistribution } from "../src/data/commons-records";
+import type { CommonsDb } from "../src/data/commons";
+
+function fixture() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  const d1 = {
+    prepare(sql: string) {
+      const all = (...args: unknown[]) => ({ results: db.prepare(sql).all(...args as never[]) });
+      return { all: async () => all(), bind: (...args: unknown[]) => ({ all: async () => all(...args) }) };
+    },
+  } as CommonsDb;
+  const read = (q = "") => recordsView(d1, new URLSearchParams(q));
+  const sourceInsert = db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,NULL,'2026-12-02','r',?,1)");
+  sourceInsert.run("research-funding", "nsf-ncses-herd", "NSF", "R&D survey", "https://example.org/survey", "https://example.org/reuse", 3);
+  sourceInsert.run("institutions", "registry", "Registry", "Institution registry", "https://example.org/registry", "https://example.org/rights", 26);
+  const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  const rows = readFileSync("scripts/regional-data/waves/research-funding/records.jsonl", "utf8").trim().split("\n").map((row) => JSON.parse(row)).filter((r) => r.source_id === "nsf-ncses-herd");
+  for (const row of rows) {
+    insert.run(row.id, "research-funding", row.source_id, row.subject_id, row.subject_type, row.record_type, row.period_start, row.period_end,
+      row.county_fips, row.status, row.source_record_id, row.source_url, row.source_locator, JSON.stringify(row.fields));
+  }
+  for (let i = 0; i < 26; i++) insert.run("registry:" + i.toString().padStart(2, "0"), "institutions", "registry", "subject:" + i, "institution", "organization_profile",
+    null, null, i < 25 ? "42101" : null, i < 25 ? "reported" : "unavailable", "reg-" + i, "https://example.org/row", "row " + i, JSON.stringify({ name: "Clinic <" + i + ">", total: null, zero: 0, components: { first: { unit: "people" }, withheld: { value: null, unit: "cases", status: "<bad>" } } }));
+  return { read, db, d1 };
+}
+
+test("records use active source counts, filterable distribution and cursor-based list", async (t) => {
+  const { read, db } = fixture();
+  t.after(() => db.close());
+  assert.match((await read()).content, /29<\/strong> reviewed records/);
+  const list = (await read("source_id=registry&county_fips=42101&status=reported")).content;
+  assert.match(list, /25<\/strong> reviewed records/);
+  assert.match(list, /<span id="rr-county_fips-label">County<\/span><select name="county_fips" aria-labelledby="rr-county_fips-label">/);
+  assert.match(list, /status=reported&amp;after=registry%3A19/);
+  const next = (await read("source_id=registry&county_fips=42101&status=reported&after=registry%3A19")).content;
+  assert.match(next, /Clinic &lt;20&gt;/);
+  assert.doesNotMatch(next, /Clinic &lt;19&gt;|Next records/);
+  assert.doesNotMatch((await read("source_id=registry&county_fips=34007")).content, /Clinic &lt;/);
+  assert.match((await read("source_id=&county_fips=&status=")).content, /29<\/strong> reviewed records/);
+  const detail = (await read("id=registry%3A01&after=registry%3A19")).content;
+  assert.match(detail, /<dt>Zero<\/dt><dd>0<\/dd>/);
+  assert.match(detail, /<dt>Total<\/dt><dd><span class="muted">Not stated/);
+  assert.match(detail, /<dt>Unit<\/dt><dd>people<\/dd>/);
+  assert.doesNotMatch(detail, /<bad>/);
+  assert.match(detail, /&lt;bad&gt;/);
+  db.exec("UPDATE commons_sources SET active=0 WHERE source_id='registry'");
+  assert.equal((await read("id=registry%3A01")).status, 404);
+  const held = (await read()).content;
+  assert.doesNotMatch(held, /Institution registry|Clinic &lt;/);
+  assert.match(held, /3<\/strong> reviewed records/);
+});
+
+test("R&D comparison uses each institution fiscal year and publisher values with the federal portion labeled", async (t) => {
+  const { read, db } = fixture();
+  t.after(() => db.close());
+  const q = "track=research-funding&source_id=nsf-ncses-herd";
+  const list = (await read(q)).content;
+  assert.match(list, /Institution fiscal year 2025 · 3 reviewed institutions/);
+  assert.match(list, /\$2.21B total/);
+  assert.match(list, /\$1.05B federal/);
+  const detail = (await read("id=research-funding%3Aherd%3A2025-upenn")).content;
+  assert.match(detail, /Table 6 cells A10, I10, Q10, FY2025/);
+  assert.match(detail, /2,207,239,000/);
+  assert.doesNotMatch((await read(q + "&county_fips=34007")).content, /University R&amp;D spending/);
+  db.exec("UPDATE commons_sources SET active=0 WHERE source_id='nsf-ncses-herd'");
+  assert.doesNotMatch((await read(q)).content, /University R&amp;D spending|U\. Pennsylvania|R&amp;D survey/);
+});
+
+test("facet budget withholds incomplete distributions", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  db.exec(`WITH RECURSIVE generated(i) AS (VALUES (1) UNION ALL SELECT i+1 FROM generated WHERE i<5001)
+    INSERT INTO commons_records SELECT 'extra:'||i, 'institutions','registry','s','institution','organization_profile',NULL,NULL,NULL,'reported','s','https://example.org/row','row','{}' FROM generated`);
+  const result = await recordDistribution(d1, new URLSearchParams({ source_id: "registry" }), "county_fips");
+  assert.deepEqual(result, { count: 5000, limited: true, buckets: [] });
+});

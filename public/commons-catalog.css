@@ -1,0 +1,134 @@
+.measure-catalog .data-filters {
+  display: grid;
+  grid-template-columns: 1.2fr .95fr .8fr 1.2fr auto;
+  align-items: end;
+  gap: .8rem;
+  padding: .9rem 0 1.1rem;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+}
+.measure-catalog .data-filters label { min-width: 0; font-weight: 600; }
+.measure-catalog .data-filters :is(select, input[type=search]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: .55rem;
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  background: var(--card);
+  font-weight: 400;
+}
+.catalog-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 3.75rem);
+  margin-block: 1.5rem;
+}
+.catalog-results { min-width: 0; }
+.catalog-tally { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .8rem; }
+.catalog-tally h2 { font-size: clamp(1.4rem, 2vw, 1.8rem); }
+.catalog-tally span, .catalog-selection { color: var(--muted); font-size: .9rem; }
+.catalog-selection { margin-top: .25rem; }
+.catalog-selection a { display: inline-block; margin-inline-start: .35rem; }
+.catalog-source { margin-top: 1.75rem; }
+.catalog-source header {
+  padding: .7rem 0 .5rem;
+  border-top: 2px solid var(--rule);
+}
+.catalog-source header h3 { font-size: 1.12rem; }
+.catalog-source header p { color: var(--muted); font-size: .83rem; }
+.catalog-common-scope { padding: 0 0 .45rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+.catalog-measure-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(1.25rem, 3vw, 2.5rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.catalog-measure-index li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .6rem;
+  padding: .42rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: .92rem;
+  line-height: 1.4;
+}
+.catalog-measure-index small { flex: none; color: var(--muted); font-size: .78rem; }
+.catalog-source table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: .9rem;
+  line-height: 1.4;
+  text-align: start;
+}
+.catalog-source :is(th, td) { padding: .5rem .55rem .5rem 0; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.catalog-source thead th {
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 600;
+  text-align: start;
+}
+.catalog-source tbody th { width: 48%; font-weight: 500; text-align: start; }
+.catalog-source tbody tr:focus-within { outline: 1px solid var(--accent); outline-offset: -1px; }
+.catalog-source .catalog-row-count { text-align: end; white-space: nowrap; }
+.catalog-topics { padding-top: .8rem; border-top: 2px solid var(--rule); }
+.catalog-topics h2 { margin-bottom: .5rem; font-size: 1.2rem; }
+.catalog-topics ul, .catalog-directory ul { margin: 0; padding: 0; list-style: none; }
+.catalog-topics li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .25rem .6rem;
+  padding-block: .4rem;
+  font-size: .875rem;
+  line-height: 1.3;
+  color: var(--text);
+  text-decoration: none;
+}
+.catalog-topics li a:hover span, .catalog-topics li a[aria-current] span { text-decoration: underline; color: var(--accent); }
+.catalog-topics li svg { grid-column: 1 / -1; width: 100%; height: 4px; background: var(--surface); fill: var(--viz-1); }
+.catalog-topics summary { margin-top: .5rem; font-size: .85rem; }
+.measure-catalog summary { cursor: pointer; color: var(--accent); }
+.catalog-pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .4rem 1rem; margin-block: 1.2rem; font-size: .9rem; }
+.catalog-pager a { padding: .45rem .8rem; border: 1px solid var(--line); text-decoration: none; }
+.catalog-pager a:hover { background: var(--surface); }
+.catalog-empty { padding: 1rem 0; }
+.catalog-directory { margin-block: .7rem; }
+.catalog-directory > summary { font-weight: 600; }
+.catalog-directory ul { margin-top: .6rem; }
+.catalog-directory li { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: .42rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.catalog-directory li small { display: block; color: var(--muted); }
+.catalog-directory li > span:last-child { flex: none; font-size: .85rem; color: var(--muted); }
+@media (max-width: 60rem) {
+  .measure-catalog .data-filters { grid-template-columns: 1fr 1fr; }
+  .measure-catalog .data-filters button { justify-self: start; }
+  .catalog-layout { grid-template-columns: minmax(0, 1fr) minmax(11rem, 25%); gap: 1.2rem; }
+}
+@media (max-width: 46rem) {
+  .catalog-layout { grid-template-columns: minmax(0, 1fr); }
+  .catalog-topics { grid-row: 1; }
+  .catalog-topics > ul { display: flex; gap: 1rem; overflow-x: auto; }
+  .catalog-topics > ul > li { flex: 0 0 clamp(9rem, 39vw, 14rem); }
+  .catalog-topics > ul a { position: relative; align-content: start; height: 100%; padding-bottom: .6rem; }
+  .catalog-topics > ul svg { position: absolute; bottom: .15rem; }
+  .catalog-topics h2 { font-size: 1.05rem; margin-bottom: .15rem; }
+  .catalog-topics details summary { margin-top: .15rem; }
+}
+@media (max-width: 34rem) {
+  .measure-catalog .data-filters { padding: .75rem 0; gap: .5rem; margin: .75rem 0; }
+  .measure-catalog .data-filters label:first-of-type { grid-column: 1 / -1; }
+  .measure-catalog .data-filters button { justify-self: stretch; }
+  .catalog-measure-index { grid-template-columns: minmax(0, 1fr); }
+  .catalog-source table, .catalog-source tbody { display: block; }
+  .catalog-source thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .catalog-source tbody tr { display: flex; flex-wrap: wrap; gap: .18rem .7rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  .catalog-source tbody th { width: 100%; padding: 0; border: 0; }
+  .catalog-source tbody td { color: var(--muted); padding: 0; border: 0; font-size: .8rem; }
+  .catalog-source td[data-label="Rows"]::after { content: " rows"; }
+  .catalog-source td[data-label="BRFSS survey year"]::before { content: "BRFSS "; }
+}

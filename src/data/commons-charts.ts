@@ -76,10 +76,10 @@ export function rankedBars(bars: Bar[], options: { unit?: string; format?: (v: n
       ? `<path class="viz-interval" d="M${n(x(b.low))},${n(mid)}H${n(x(b.high))}M${n(x(b.low))},${n(mid - 4)}v8M${n(x(b.high))},${n(mid - 4)}v8"/>` : "";
     const beyond = typeof b.high === "number" && b.value >= 0 ? Math.max(end, x(b.high)) : typeof b.low === "number" && b.value < 0 ? Math.min(end, x(b.low)) : end;
     const tip = `${b.label}: ${values[i]}${typeof b.low === "number" && typeof b.high === "number" ? ` (${format(b.low)} to ${format(b.high)})` : ""}${b.note ? ` · ${b.note}` : ""}`;
-    return `<g class="viz-row" data-tip="${html(tip)}"><title>${html(tip)}</title><rect class="viz-hit" x="0" y="${n(top + i * rowHeight)}" width="${width}" height="${rowHeight}"/>${b.href ? `<a href="${html(b.href)}">${text}</a>` : text}<path class="viz-bar" d="${barPath(zero, end, y, barHeight)}"/>${interval}<text class="viz-value" x="${n(beyond + (b.value < 0 ? -gap : gap))}" y="${n(mid)}" dy=".35em" text-anchor="${b.value < 0 ? "end" : "start"}">${html(values[i]!)}</text></g>`;
+    return `<g class="viz-row" data-tip="${html(tip)}"><title>${html(tip)}</title><rect class="viz-hit" x="0" y="${n(top + i * rowHeight)}" width="${width}" height="${rowHeight}"/>${b.href ? `<a href="${html(b.href)}" aria-label="${html(tip)}">${text}</a>` : text}<path class="viz-bar" d="${barPath(zero, end, y, barHeight)}"/>${interval}<text class="viz-value" x="${n(beyond + (b.value < 0 ? -gap : gap))}" y="${n(mid)}" dy=".35em" text-anchor="${b.value < 0 ? "end" : "start"}">${html(values[i]!)}</text></g>`;
   }).join("");
   const baseline = `<line class="viz-axis" x1="${n(zero)}" x2="${n(zero)}" y1="0" y2="${height}"/>`;
-  return figure("bars", `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(options.name)}">${baseline}${marks}</svg>`, options.caption ?? "");
+  return figure("bars", `<svg viewBox="0 0 ${width} ${height}" role="${rows.some((r) => r.href) ? "group" : "img"}" aria-label="${html(options.name)}">${baseline}${marks}</svg>`, options.caption ?? "");
 }
 
 export type Series = { name: string; points: { key: string; label: string; value: number | null }[] };
@@ -135,10 +135,10 @@ export function trendChart(series: Series[], options: { unit?: string; name: str
   const hits = keys.map(([key, label]) => {
     const rows = shown.map((s) => { const p = s.points.find((point) => point.key === key); return `${s.name}: ${p && typeof p.value === "number" ? compact(p.value, unit) : "not reported"}`; });
     const tip = `${label}\n${rows.join("\n")}`;
-    return `<rect class="viz-hit" tabindex="0" x="${n(x(key) - band / 2)}" y="${top}" width="${n(band)}" height="${plotHeight}" data-tip="${html(tip)}" data-cross="${n(x(key))}"><title>${html(tip.replaceAll("\n", " · "))}</title></rect>`;
+    return `<rect class="viz-hit" tabindex="0" role="img" aria-label="${html(tip)}" x="${n(x(key) - band / 2)}" y="${top}" width="${n(band)}" height="${plotHeight}" data-tip="${html(tip)}" data-cross="${n(x(key))}"><title>${html(tip.replaceAll("\n", " · "))}</title></rect>`;
   }).join("");
   const legend = shown.length > 1 ? `<ul class="viz-legend">${shown.map((s, i) => `<li><span class="viz-key viz-s${i + 1}"></span>${html(s.name)}</li>`).join("")}</ul>` : "";
-  return figure("trend", `${legend}<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(options.name)}">${grid}${periods}<line class="viz-cross" x1="0" x2="0" y1="${top}" y2="${top + plotHeight}" hidden/>${lines}${labels}${hits}</svg>`, options.caption ?? "");
+  return figure("trend", `${legend}<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${html(options.name)}">${grid}${periods}<line class="viz-cross" x1="0" x2="0" y1="${top}" y2="${top + plotHeight}" hidden/>${lines}${labels}${hits}</svg>`, options.caption ?? "");
 }
 
 /** A word-sized trend: the path of a series with its latest value marked. */
@@ -150,7 +150,10 @@ export function sparkline(values: (number | null)[], name: string) {
   const x = (i: number) => pad + (i / (values.length - 1)) * (width - pad * 2);
   const y = (v: number) => high === low ? height / 2 : pad + (1 - (v - low) / (high - low)) * (height - pad * 2);
   const last = points.at(-1)!;
-  return `<svg class="viz-spark" viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(name)}"><path class="viz-line" d="${points.map((p, i) => `${i ? "L" : "M"}${n(x(p.i))},${n(y(p.v))}`).join("")}"/><circle class="viz-end" cx="${n(x(last.i))}" cy="${n(y(last.v))}" r="3"/></svg>`;
+  const path = points.map((p) => `${p.i > 0 && typeof values[p.i - 1] === "number" ? "L" : "M"}${n(x(p.i))},${n(y(p.v))}`).join("");
+  const isolated = points.filter((p) => p !== last && typeof values[p.i - 1] !== "number" && typeof values[p.i + 1] !== "number");
+  const marks = isolated.map((p) => `<circle class="viz-end" cx="${n(x(p.i))}" cy="${n(y(p.v))}" r="2"/>`).join("");
+  return `<svg class="viz-spark" viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(name)}"><path class="viz-line" d="${path}"/>${marks}<circle class="viz-end" cx="${n(x(last.i))}" cy="${n(y(last.v))}" r="3"/></svg>`;
 }
 
 const shortCounty: Record<string, string> = { Philadelphia: "Phila.", Montgomery: "Montg.", Burlington: "Burl.", Gloucester: "Glouc." };
@@ -168,15 +171,15 @@ export function countyMap(values: { fips: string; name: string; value: number | 
     const has = row && typeof row.value === "number";
     const tip = row ? `${row.name} County: ${has ? format(row.value as number) : "no value"}` : "";
     const path = `<path d="${countyGeometry[fips]!.path}" fill-rule="evenodd"/>`;
-    return `<g data-tone="${has ? tone(row.value as number) : 0}"${tip ? ` data-tip="${html(tip)}"` : ""}>${tip ? `<title>${html(tip)}</title>` : ""}${row?.href ? `<a href="${html(row.href)}">${path}</a>` : path}</g>`;
+    return `<g data-tone="${has ? tone(row.value as number) : 0}"${tip ? ` data-tip="${html(tip)}"` : ""}>${tip ? `<title>${html(tip)}</title>` : ""}${row?.href ? `<a href="${html(row.href)}" aria-label="${html(tip)}">${path}</a>` : path}</g>`;
   }).join("");
   const labels = values.filter((v) => countyGeometry[v.fips]).map((v) => {
     const { x, y } = countyGeometry[v.fips]!;
     const has = typeof v.value === "number";
-    return `<text class="viz-map-label${has && tone(v.value as number) >= 4 ? " on-dark" : ""}" x="${x}" y="${y}"><tspan x="${x}" dy="-.2em">${html(shortCounty[v.name] ?? v.name)}</tspan><tspan class="viz-map-value" x="${x}" dy="1.15em">${has ? html(format(v.value as number)) : "–"}</tspan></text>`;
+    return `<text class="viz-map-label" data-shade="${has ? tone(v.value as number) : 0}" x="${x}" y="${y}"><tspan x="${x}" dy="-.2em">${html(shortCounty[v.name] ?? v.name)}</tspan><tspan class="viz-map-value" x="${x}" dy="1.15em">${has ? html(format(v.value as number)) : "–"}</tspan></text>`;
   }).join("");
   const scale = `<div class="viz-scale" aria-hidden="true"><span>${html(format(low))}</span><i data-tone="1"></i><i data-tone="2"></i><i data-tone="3"></i><i data-tone="4"></i><span>${html(format(high))}</span></div>`;
-  return figure("map", `<svg viewBox="${countyViewBox}" role="img" aria-label="${html(options.name)}"><g class="viz-map-shapes">${shapes}</g><g aria-hidden="true">${labels}</g></svg>${scale}`, options.caption ?? "");
+  return figure("map", `<svg viewBox="${countyViewBox}" role="${values.some((v) => v.href) ? "group" : "img"}" aria-label="${html(options.name)}"><g class="viz-map-shapes">${shapes}</g><g aria-hidden="true">${labels}</g></svg>${scale}`, options.caption ?? "");
 }
 
 export type Spread = { name: string; counts: number[]; median: number | null; total: number };
@@ -269,12 +272,12 @@ export function coverageGrid(rows: { name: string; href?: string; cells: Record<
       const cx = labelWidth + i * cellWidth + cellWidth / 2;
       if (!cell) return `<circle class="viz-none" cx="${n(cx)}" cy="${n(mid)}" r="1.2"/>`;
       const mark = `<rect class="viz-file viz-${cell.state}" x="${n(cx - size / 2)}" y="${n(mid - size / 2)}" width="${size}" height="${size}" rx="3" data-tip="${html(cell.tip)}"><title>${html(cell.tip)}</title></rect>${cell.amended ? `<circle class="viz-amended" cx="${n(cx + size / 2 - 1)}" cy="${n(mid - size / 2 + 1)}" r="2.6"/>` : ""}`;
-      return cell.href ? `<a href="${html(cell.href)}">${mark}</a>` : mark;
+      return cell.href ? `<a href="${html(cell.href)}" aria-label="${html(cell.tip)}">${mark}</a>` : mark;
     }).join("");
-    return `<g>${row.href ? `<a href="${html(row.href)}">${label}</a>` : label}${cells}</g>`;
+    return `<g>${row.href ? `<a href="${html(row.href)}" aria-label="${html(row.name)}">${label}</a>` : label}${cells}</g>`;
   }).join("");
   const legend = `<ul class="viz-legend"><li><span class="viz-swatch viz-efile"></span>Electronic return</li><li><span class="viz-swatch viz-scan"></span>Verified scan</li><li><span class="viz-swatch viz-unverified"></span>Paper return, not verified</li><li><span class="viz-swatch viz-amended-key"></span>Amended return</li></ul>`;
-  return figure("grid", `${legend}<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(options.name)}">${head}${body}</svg>`, options.caption ?? "");
+  return figure("grid", `${legend}<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${html(options.name)}">${head}${body}</svg>`, options.caption ?? "");
 }
 
 export type Tile = { label: string; value: string; note?: string; change?: string; trend?: (number | null)[]; trendName?: string };
