@@ -1,0 +1,50 @@
+{
+  "2016": {
+    "sha256": "9f41c720fb02f78788f1090e5fc885fdb09343fc349c4ae4c80cc9165d83742f",
+    "url": "https://www.osha.gov/sites/default/files/ITA%20Data%20CY%202016.zip"
+  },
+  "2017": {
+    "sha256": "354fb246be90d6bac3d4a7c94e44f90d40f1d3ff73f911d37691ae98a87de0fb",
+    "url": "https://www.osha.gov/sites/default/files/ITA%20Data%20CY%202017.zip"
+  },
+  "2018": {
+    "sha256": "0bd2e8475a5766baba8883a1258a92168c43c5ff551c853b1992641814b4dc2f",
+    "url": "https://www.osha.gov/sites/default/files/ITA%20Data%20CY%202018.zip"
+  },
+  "2019": {
+    "sha256": "bf93ea7312bfe34d903c1272f15c785a61b8c8bbc6df6e09f0d3fe372205ac6e",
+    "url": "https://www.osha.gov/sites/default/files/ITA%20Data%20CY%202019.zip"
+  },
+  "2020": {
+    "sha256": "eb704f2cc343adc7710b48204015ac11c3018fae684f44747158d731e713899b",
+    "url": "https://www.osha.gov/sites/default/files/ITA-Data-CY-2020.zip"
+  },
+  "2021": {
+    "sha256": "5a11abc7c085f07f08f130c25bf78c85581b2379fb8b514f728bfcdf5d61b4a3",
+    "url": "https://www.osha.gov/sites/default/files/ITA-data-cy2021.zip"
+  },
+  "2022": {
+    "sha256": "e396af8038d40d74b96ebb6ee9b561bbcb8907ee66adff089402a676c919e6ef",
+    "url": "https://www.osha.gov/sites/default/files/ITA-data-cy2022.zip"
+  },
+  "2023": {
+    "sha256": "25da8bc426db219a7a5fe872e73830afebdfac87c460f8cf6561658e7103b487",
+    "url": "https://www.osha.gov/sites/default/files/ITA_300A_Summary_Data_2023_through_12-31-2024.zip"
+  },
+  "2024": {
+    "sha256": "4cbce7ea32dd4060f442a528670936e552d1b731925f320d9d25a168f9b60b1d",
+    "url": "https://www.osha.gov/sites/default/files/ITA_300A_Summary_Data_2024_through_12-31-2025.zip"
+  },
+  "2025": {
+    "sha256": "9ea2ee5d7265cddf753d22633af17d4aaba4ab81629341462a8c9912d19a99fc",
+    "url": "https://www.osha.gov/sites/default/largefiles/ITA_300A_Summary_Data_2025_through_08-31-2026.csv"
+  },
+  "cms-hospitals": {
+    "sha256": "ff2a82a7149975fb86348e7f901aa3bcd9f3701e8b0ecd0ab34702df193ff559",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv"
+  },
+  "zcta-county": {
+    "sha256": "3ed41278d637dc249e0323306f68be8a6c234e3090f4de88ef328dee71aeaaaf",
+    "url": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt"
+  }
+}

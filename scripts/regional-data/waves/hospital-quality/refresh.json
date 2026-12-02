@@ -1,0 +1,98 @@
+[
+  {
+    "source_id": "cms-hospital-overall-stars-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-patient-experience-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-complications-deaths-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/ynj2-r877"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-timely-care-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/yv7e-xc69"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-maternal-health-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/nrdb-3fcy"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-value-purchasing-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/ypbt-wvdk"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-acquired-conditions-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/yq43-i98g"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-excess-readmissions-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/9n3s-kdb3"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-hrrp-2026",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-hrrp-2027",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-vbp-2026",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-vbp-2027",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page"
+    ]
+  }
+]

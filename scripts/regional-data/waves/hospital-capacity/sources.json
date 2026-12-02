@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "pa-hospital-questionnaire-2025",
+    "publisher": "Pennsylvania Department of Health",
+    "title": "Pennsylvania hospital capacity, occupancy and emergency visits, 2025",
+    "url": "https://www.pa.gov/agencies/health/health-statistics/health-facilities/hospital-reports",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Pennsylvania Department of Health, Health Informatics Office. Aggregate facts from 2025 Hospital Questionnaire tables 1-A, 1-B, 2-A, 2-B and 4. A period in the workbooks means data unavailable. Occupancy is a percentage of available bed days. The facility summary adjusts occupancy for missing data. The unit report uses unadjusted occupancy."
+  },
+  {
+    "source_id": "nj-hospital-quarterly-staffing",
+    "publisher": "New Jersey Department of Health",
+    "title": "New Jersey quarterly hospital staffing by unit, 2025 Q1 through 2026 Q3",
+    "url": "https://healthapps.nj.gov/nursestaffing/quarterly.aspx",
+    "reuse_evidence_url": "https://www.nj.gov/nj/legal.shtml",
+    "attribution": "New Jersey Department of Health, Hospital Patient Care Staffing Quarterly Reports. County from NJ DOH Acute-Care Facilities by state license number. Inpatient units show average daily patients per staff member. Special units show average daily patients or staff counts. NJ DOH advises against comparisons between hospitals or with state averages because case mix and facilities differ."
+  }
+]

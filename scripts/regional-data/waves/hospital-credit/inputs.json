@@ -1,0 +1,34 @@
+{
+  "nj.xlsx": {
+    "url": "https://www.nj.gov/health/hcf/documents/CY22-24_Annual_Report_Hospital_Financial_Transparency.xlsx",
+    "sha256": "01fc827ab7e3710e93646dc1a5102b240608dee586ddbcdb723ae3d1043b7257"
+  },
+  "phefa-apr.pdf": {
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/pennsylvania-higher-educational-facilities-authority/board-meeting-minutes/phefa%20minutes-%20april%2023%2C%202026.pdf",
+    "sha256": "931d90ebdc386e2a571f2fe21f2b646b150df69bff064eef74729343ceeb215c"
+  },
+  "phefa-sep.pdf": {
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/pennsylvania-higher-educational-facilities-authority/board-meeting-minutes/phefa-september19-2024-board-meeting.pdf",
+    "sha256": "108a44b0a1479f15433f362cf509d1c2bda141fee0144725ed7fea859634622a"
+  },
+  "tju.pdf": {
+    "url": "https://www.jeffersonhealth.org/content/dam/health2021/documents/financial/tjuh-financial-statements/tju-fy26-audited-financial-statements.pdf",
+    "sha256": "3d87d7cf593e6a11f03527993f4db37d712f59d9b5713e690bd8d07a45caa109"
+  },
+  "njminutes2.pdf": {
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/AugMINUTES2026njhcffa.pdf",
+    "sha256": "1253f2ac81db9d54b00f9da23360271cf061c22c039441f7c1aea4ab7dc140a0"
+  },
+  "njminutes3.pdf": {
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/NJHCFFAjuly232026MTGminutes.pdf",
+    "sha256": "bb052e8477b865dbbbc33492b84448114f335a440c05c5a76ee21d80e1b13b70"
+  },
+  "njminutes4.pdf": {
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/JUNEnjhcffaFINALminutes625.pdf",
+    "sha256": "026dab98f2155da794f0e688cefbac01cf3653b9bda6bf2b18bd3babf34834fd"
+  },
+  "njminutes8.pdf": {
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/February%2026%202026%20Minutes.pdf",
+    "sha256": "673dff13eb09296bf50c4657ac83ae42045c6022e484854b7304db5e11b446da"
+  }
+}

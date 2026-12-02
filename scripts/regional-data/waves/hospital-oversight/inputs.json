@@ -1,0 +1,22 @@
+{
+  "pos.csv": {
+    "url": "https://data.cms.gov/sites/default/files/2026-10/e5a8afbb-a1f4-4d3b-bdb9-3968e194da0e/Hospital_and_other.DATA.Q3_2026.csv",
+    "sha256": "8c83318826efc7de996811c22b67f5422ad639581e94830817645d5c0585bf7c"
+  },
+  "Hospital Enrollments": {
+    "url": "https://data.cms.gov/sites/default/files/2026-11/68a679e0-ec3c-4c6f-98cf-566084547755/Hospital_Enrollments_2026.11.12.csv",
+    "sha256": "d7ce302f73195b3ce6018291f3ee82af0ec026e51a3145bb9af41be8fbaa194e"
+  },
+  "Hospital All Owners": {
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv",
+    "sha256": "4886fc907dd67d56d2c45057a13288b5e74a220f11cd6ba32b908a81728038f0"
+  },
+  "Hospital Change of Ownership": {
+    "url": "https://data.cms.gov/sites/default/files/2026-10/f94c78c7-c3b0-4935-bc54-a1f4126703c0/Hospital_CHOW_2026.09.29.csv",
+    "sha256": "a8cb5111dee64780f2c5bd9b10fdd304140848eeeee2e4b2c5012c7421533648"
+  },
+  "qcor.xlsx": {
+    "url": "https://qcor.cms.gov/downloadHospital2567",
+    "sha256": "dfa43a9c9898a2c11dea30c663a7028573b27768733179ee874de8340574acb0"
+  }
+}

@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { hospitalReportingView } from "../src/data/commons-hospitals";
+import { recordsIndex } from "../src/data/commons-overview";
+import { reviewSources } from "../src/data/commons-records";
+import type { CommonsDb } from "../src/data/commons";
+
+const quality = "hospital-quality";
+const stars = "cms-hospital-overall-stars-2026-11";
+const experiences = "cms-hospital-patient-experience-2026-11";
+const lookup = "leapfrog-hospital-safety-grade-lookup";
+function fixture() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  const sourceInsert = db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,?,'2026-12-02','review',?,1)");
+  const rowInsert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  for (const [track, ids] of [[quality, [stars, experiences]], ["hospital-safety-grades", [lookup]]] as const) {
+    const folder = "scripts/regional-data/waves/" + track;
+    const records = readFileSync(folder + "/records.jsonl", "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    for (const s of JSON.parse(readFileSync(folder + "/sources.json", "utf8"))) {
+      if (!(ids as readonly string[]).includes(s.source_id)) continue;
+      const selected = records.filter((row) => row.source_id === s.source_id);
+      sourceInsert.run(track, s.source_id, s.publisher, s.title, s.url, s.reuse_evidence_url, s.attribution, selected.length);
+      for (const r of selected) rowInsert.run(r.id, track, r.source_id, r.subject_id, r.subject_type, r.record_type, r.period_start, r.period_end,
+        r.county_fips, r.status, r.source_record_id, r.source_url, r.source_locator, JSON.stringify(r.fields));
+    }
+  }
+  const d1 = { prepare(sql: string) {
+    const all = (...args: unknown[]) => ({ results: db.prepare(sql).all(...args as never[]) });
+    return { all: async () => all(), bind: (...args: unknown[]) => ({ all: async () => all(...args) }) };
+  } } as CommonsDb;
+  const read = (selection: Record<string, string> = {}) => hospitalReportingView(d1, new URLSearchParams(selection), []);
+  return { db, d1, read };
+}
+
+test("hospital source and facility views preserve missing ratings, publication scope and active-source holds", async (t) => {
+  const { read, db, d1 } = fixture();
+  t.after(() => db.close());
+  assert.match(recordsIndex((await reviewSources(d1)).sources), /view=hospitals/);
+  const overview = await read();
+  assert.match(overview.content, /Look up a grade at Leapfrog/);
+  const source = quality + ":" + stars;
+  const full = await read({ source });
+  assert.equal((full.content.match(/class="rr-title"/g) ?? []).length, 67);
+  assert.match(full.content, /Unavailable<\/b>/);
+  assert.match(full.content, /[1-5] stars<\/b>/);
+
+  const row = db.prepare("SELECT * FROM commons_records WHERE source_id=? AND status='reported' LIMIT 1").get(stars)!;
+  const selected = { source, county: String(row.county_fips), facility: String(row.subject_id) };
+  const list = await read(selected);
+  assert.equal((list.content.match(/class="rr-title"/g) ?? []).length, 1);
+  assert.match(list.content, /Page JSON/);
+  assert.match((await read({ ...selected, id: String(row.id) })).content, /Hospital reporting results/);
+  assert.equal((await read({ ...selected, county: "42101" === selected.county ? "34007" : "42101", id: String(row.id) })).status, 404);
+
+  const survey = db.prepare("SELECT subject_id, json_extract(fields,'$.measure_id') AS mid FROM commons_records WHERE source_id=? LIMIT 1").get(experiences)!;
+  const measured = await read({ source: quality + ":" + experiences, facility: String(survey.subject_id), measure_id: String(survey.mid) });
+  assert.match(measured.content, /Quality measure/);
+  assert.equal((measured.content.match(/class="rr-title"/g) ?? []).length, 1);
+  assert.match(measured.content, /measure_id=/);
+  assert.equal((await read({ source, measure_id: String(survey.mid) })).status, 404);
+  assert.doesNotMatch((await read({ county: "42101" })).content, /<li><a[^>]+>Leapfrog Hospital Safety Grade lookup/);
+
+  db.prepare("UPDATE commons_sources SET active=0 WHERE source_id IN (?,?)").run(stars, lookup);
+  assert.equal((await read(selected)).status, 404);
+  assert.doesNotMatch((await read()).content, /CMS overall hospital star ratings|Look up a grade at Leapfrog/);
+});

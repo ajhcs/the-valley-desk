@@ -1,0 +1,146 @@
+[
+  {
+    "source_id": "prices-capital-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.capitalhealth.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-children-s-hospital-of-philadelphia",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.chop.edu/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-cooper-university-health-care",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cooperhealth.edu/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-deborah-heart-and-lung-center",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://demanddeborah.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-fairmount-behavioral-health-system",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.fairmountbhs.com/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-inspira-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.inspirahealthnetwork.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-jefferson-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.jeffersonhealth.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-lower-bucks-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.lowerbuckshosp.com/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-main-line-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.mainlinehealth.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-penn-medicine",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
+    ]
+  },
+  {
+    "source_id": "prices-rwjbarnabas-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.rwjbh.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-redeemer-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.redeemerhealth.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-roxborough-memorial-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.roxboroughmemorial.com/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-st-luke-s-university-health-network",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.slhn.org/billing/patient-billing/price-transparency"
+    ]
+  },
+  {
+    "source_id": "prices-temple-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.templehealth.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-tower-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.towerhealth.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-trinity-health-mid-atlantic",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.trinityhealthma.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-virtua-health",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates"
+    ]
+  }
+]

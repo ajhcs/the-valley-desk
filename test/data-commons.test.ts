@@ -299,7 +299,7 @@ test("the reviewed PLACES records say which BRFSS years each state's values use 
 });
 
 test("MCP lists and runs the data tools only where the data database is bound", async () => {
-  const { env } = commons();
+  const { db, env } = commons();
   const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
   const rpc = async (environment: Record<string, unknown>, method: string, params: Record<string, unknown> = {}) => {
     const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": method };
@@ -310,7 +310,7 @@ test("MCP lists and runs the data tools only where the data database is bound", 
   const names = (await rpc(env, "tools/list")).tools.map((t: { name: string }) => t.name);
   const tools = (await rpc(env, "tools/list")).tools as { name: string; inputSchema: { properties: { measure_id?: { description: string } } } }[];
   assert.match(tools.find((t) => t.name === "query_data")!.inputSchema.properties.measure_id!.description, /cdc-swc5-untb\/sleep-ageadjprv/, "the example measure has values in both states");
-  assert.ok(["find_measures", "query_data", "query_places"].every((n) => names.includes(n)));
+  assert.ok(["find_measures", "query_data", "query_places", "find_record_sources", "query_records"].every((n) => names.includes(n)));
   assert.ok(!(await rpc({ DIRECTORY_PUBLIC_ENABLED: "true" }, "tools/list")).tools.some((t: { name: string }) => t.name === "query_data"));
   const found = await rpc(env, "tools/call", { name: "find_measures", arguments: { query: "diabetes" } });
   assert.equal(found.structuredContent.measures[0].id, "cdc-swc5-untb/diabetes-ageadjprv");
@@ -324,6 +324,25 @@ test("MCP lists and runs the data tools only where the data database is bound", 
   assert.match(bad.content[0].text, /counties must be names/);
   const sites = await rpc(env, "tools/call", { name: "query_places", arguments: { dataset_id: "regional:pa-hospitals-2025", counties: "Montgomery" } });
   assert.equal(sites.structuredContent.places[0].name, "Abington Hospital");
+  db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  db.exec(`INSERT INTO commons_sources VALUES('hospital-quality','stars','CMS','Overall stars','https://example.org/data','https://example.org/reuse','CMS','2026-12-02','r1',7,1)`);
+  const insert = db.prepare("INSERT INTO commons_records VALUES(?, 'hospital-quality','stars','facility:123456','facility','score',NULL,NULL,'42101','reported',?,'https://example.org/data','row',?)");
+  for (let i = 0; i < 7; i++) insert.run("rating" + i, String(i), JSON.stringify({ measure_id: "OVERALL", value: 3, label: "x".repeat(10000) }));
+  const sources = await rpc(env, "tools/call", { name: "find_record_sources", arguments: { query: "hospital stars" } });
+  assert.equal(sources.structuredContent.sources[0].source_id, "stars");
+  const readRecords = async (args: Record<string, unknown>) => (await rpc(env, "tools/call", { name: "query_records", arguments: { source_id: "stars", ...args } })).structuredContent;
+  const firstPage = await readRecords({ county_fips: "42101" });
+  assert.ok(firstPage.records.length < 7);
+  assert.equal(firstPage.next_after, firstPage.records.at(-1).id);
+  const secondPage = await readRecords({ county_fips: "42101", after: firstPage.next_after });
+  assert.deepEqual([...firstPage.records, ...secondPage.records].map((r: { id: string }) => r.id), Array.from({ length: 7 }, (_, i) => "rating" + i));
+  assert.equal(secondPage.next_after, null);
+  assert.equal((await readRecords({ county_fips: "34015" })).records.length, 0);
+  assert.equal((await readRecords({ measure_id: "OTHER" })).records.length, 0);
+  assert.equal((await readRecords({ measure_id: "OVERALL", size: 1 })).records.length, 1);
+  db.exec("UPDATE commons_sources SET active=0");
+  assert.equal((await readRecords({})).records.length, 0);
+  assert.equal((await rpc(env, "tools/call", { name: "find_record_sources" })).structuredContent.total, 0);
 });
 
 test("the Worker's list of loaded datasets matches the reviewed mappings", () => {

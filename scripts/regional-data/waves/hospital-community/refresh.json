@@ -1,0 +1,162 @@
+[
+  {
+    "source_id": "sepa-rchna",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://rchna-sepa.org/"
+    ]
+  },
+  {
+    "source_id": "penn-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.pennmedicine.org/supporting-our-communities"
+    ]
+  },
+  {
+    "source_id": "jefferson-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.jeffersonhealth.org/about-us/community/community-health-needs-assessment"
+    ]
+  },
+  {
+    "source_id": "main-line-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.mainlinehealth.org/about/community-health-needs-assessment"
+    ]
+  },
+  {
+    "source_id": "temple-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.templehealth.org/locations/temple-university-hospital/about/community-health"
+    ]
+  },
+  {
+    "source_id": "trinity-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.trinityhealthma.org/community-benefit/chna/st-mary"
+    ]
+  },
+  {
+    "source_id": "inspira-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.inspirahealthnetwork.org/community-programs/community-health-needs-assessment"
+    ]
+  },
+  {
+    "source_id": "greater-mercer-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://gmphp.org/health-priorities/"
+    ]
+  },
+  {
+    "source_id": "cooper-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.cooperhealth.org/about-us/reports/community-health-needs-assessment"
+    ]
+  },
+  {
+    "source_id": "virtua-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.virtua.org/about/community-programs"
+    ]
+  },
+  {
+    "source_id": "deborah-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://demanddeborah.org/patients-and-visitors/community-resources/community-health-needs-assessment/"
+    ]
+  },
+  {
+    "source_id": "chop-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.chop.edu/health-resources/community-health-needs-assessment-chna"
+    ]
+  },
+  {
+    "source_id": "tower-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://towerhealth.org/locations/pottstown-hospital/community/pottstown-hospital-community-health-needs-assessment"
+    ]
+  },
+  {
+    "source_id": "wills-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.willseye.org/patients-visitors/patient-information/community-health-needs-assessment/"
+    ]
+  },
+  {
+    "source_id": "fox-chase-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.foxchase.org/community/community-health"
+    ]
+  },
+  {
+    "source_id": "st-lukes-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.slhn.org/community-health/community-health-needs-assessment"
+    ]
+  },
+  {
+    "source_id": "redeemer-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.redeemerhealth.org/about-us/community-resources/community-health-needs-assessment"
+    ]
+  },
+  {
+    "source_id": "eagleville-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://eagleville.org/reports-downloads/"
+    ]
+  },
+  {
+    "source_id": "christianacare-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://christianacare.org/us/en/facilities/west-grove"
+    ]
+  },
+  {
+    "source_id": "shriners-community-health",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.shrinerschildrens.org/en/community-health-needs"
+    ]
+  }
+]

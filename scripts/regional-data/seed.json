@@ -1923,5 +1923,81 @@
       ],
       "citation": "Centers for Medicare & Medicaid Services (CMS). Healthcare Associated Infections - Hospital. November 12, 2026 release."
     }
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-02",
+    "checked": "2026-12-02",
+    "id": "regional:cms-hospital-overall-stars-2026-11",
+    "title": "Overall hospital quality star ratings (November 2026 release)",
+    "summary": "Hospital overall rating",
+    "publisher": "Centers for Medicare & Medicaid Services (CMS)",
+    "portal": "Provider Data Catalog",
+    "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Mercer"
+    ],
+    "granularity": "Facility ID",
+    "time_span": null,
+    "license": null,
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the CSV from CMS.",
+      "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+      "caveats": [
+        "CMS Footnote Crosswalk."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services (CMS). Hospital General Information. November 12, 2026 release."
+    }
+  },
+  {
+    "access": "open",
+    "topic": "Clinical care",
+    "update_cadence": null,
+    "added": "2026-12-02",
+    "checked": "2026-12-02",
+    "id": "regional:cms-hospital-patient-experience-2026-11",
+    "title": "Hospital patient experience (HCAHPS) (November 2026 release)",
+    "summary": "Patient survey (HCAHPS) - Hospital",
+    "publisher": "Centers for Medicare & Medicaid Services (CMS)",
+    "portal": "Provider Data Catalog",
+    "url": "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Mercer"
+    ],
+    "granularity": "Facility ID × HCAHPS Measure ID × Start Date / End Date",
+    "time_span": "2025-01-01/2025-12-31",
+    "license": null,
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the CSV from CMS.",
+      "url": "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+      "caveats": [
+        "CMS Footnote Crosswalk."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services (CMS). Patient survey (HCAHPS) - Hospital. November 12, 2026 release."
+    }
   }
 ]

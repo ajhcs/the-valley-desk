@@ -137,6 +137,24 @@ def cms_hai_rows(waves=WAVES):
             }
 
 
+def cms_quality_rows(source_id, waves=WAVES):
+    """Expose the reviewed facility scores and their CMS footnotes as observations."""
+    folder = waves / 'hospital-quality'
+    groups = group_records(folder / 'records.jsonl', folder.name, source_catalog(folder))
+    for record in groups[source_id]:
+        fields = record['fields']
+        yield {
+            'facility_id': fields['facility_id'], 'facility_name': fields['facility_name_as_reported'],
+            'county_fips': record['county_fips'], 'period_start': record['period_start'],
+            'period_end': record['period_end'], 'measure_code': fields['measure_id'],
+            'source_field': (fields['source_column'] if record['record_type'] == 'hospital-overall-stars'
+                             else fields['measure_id']),
+            'measure_label': fields['measure_label'], 'unit': fields['unit'],
+            'value': fields['value'], 'status': record['status'],
+            'footnotes': ', '.join(fields.get('footnotes', [])),
+        }
+
+
 def revision(source, rows):
     digest = hashlib.sha256()
     for entry in [source, *rows]:

@@ -1,0 +1,24 @@
+[
+  {
+    "source_id": "phc4-hospital-performance-2024",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.phc4.org/reports-library/",
+      "https://www.phc4.org/reports/hospital-performance-report-2024/",
+      "https://www.phc4.org/wp-content/uploads/HPR2024-Results-by-Hospital.pdf",
+      "https://www.phc4.org/wp-content/uploads/HPR2024-Heart-Failure-Details.xlsx"
+    ]
+  },
+  {
+    "source_id": "phc4-hospital-finance-2025",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.phc4.org/reports-library/",
+      "https://www.phc4.org/reports/financial-analysis-fiscal-year-2025/",
+      "https://www.phc4.org/wp-content/uploads/FinRprt-2025-Vol-One-Data.xlsx",
+      "https://www.phc4.org/wp-content/uploads/Fin-2025-Data-Vol-3.xlsx"
+    ]
+  }
+]

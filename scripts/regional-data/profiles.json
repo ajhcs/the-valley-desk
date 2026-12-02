@@ -514,5 +514,13 @@
   "regional:cms-hospital-hai-2026-11": {
     "platform": "document",
     "url": "https://data.cms.gov/provider-data/dataset/77hc-ibv8"
+  },
+  "regional:cms-hospital-overall-stars-2026-11": {
+    "platform": "document",
+    "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u"
+  },
+  "regional:cms-hospital-patient-experience-2026-11": {
+    "platform": "document",
+    "url": "https://data.cms.gov/provider-data/dataset/dgck-syfz"
   }
 }

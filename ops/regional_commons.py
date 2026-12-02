@@ -174,6 +174,9 @@ def fetch_rows(config, mapping, fetch):
     if mapping.get('cms_hai_snapshot'):
         from commons_wave_data import cms_hai_rows
         return list(cms_hai_rows()), {}
+    if mapping.get('cms_quality_snapshot'):
+        from commons_wave_data import cms_quality_rows
+        return list(cms_quality_rows(mapping['id'].removeprefix('regional:'))), {}
     platform = config['platform']
     if platform == 'csv':
         return csv_rows(config, fetch)

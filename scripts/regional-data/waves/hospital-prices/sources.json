@@ -1,0 +1,146 @@
+[
+  {
+    "source_id": "prices-capital-health",
+    "title": "Capital Health hospital standard charges",
+    "publisher": "Capital Health",
+    "url": "https://www.capitalhealth.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Capital Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-children-s-hospital-of-philadelphia",
+    "title": "Children’s Hospital of Philadelphia hospital standard charges",
+    "publisher": "Children’s Hospital of Philadelphia",
+    "url": "https://www.chop.edu/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Children’s Hospital of Philadelphia. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-cooper-university-health-care",
+    "title": "Cooper University Health Care hospital standard charges",
+    "publisher": "Cooper University Health Care",
+    "url": "https://www.cooperhealth.edu/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Cooper University Health Care. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-deborah-heart-and-lung-center",
+    "title": "Deborah Heart and Lung Center hospital standard charges",
+    "publisher": "Deborah Heart and Lung Center",
+    "url": "https://demanddeborah.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Deborah Heart and Lung Center. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-fairmount-behavioral-health-system",
+    "title": "Fairmount Behavioral Health System hospital standard charges",
+    "publisher": "Fairmount Behavioral Health System",
+    "url": "https://www.fairmountbhs.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Fairmount Behavioral Health System. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-inspira-health",
+    "title": "Inspira Health hospital standard charges",
+    "publisher": "Inspira Health",
+    "url": "https://www.inspirahealthnetwork.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Inspira Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-jefferson-health",
+    "title": "Jefferson Health hospital standard charges",
+    "publisher": "Jefferson Health",
+    "url": "https://www.jeffersonhealth.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Jefferson Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-lower-bucks-hospital",
+    "title": "Lower Bucks Hospital hospital standard charges",
+    "publisher": "Lower Bucks Hospital",
+    "url": "https://www.lowerbuckshosp.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Lower Bucks Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-main-line-health",
+    "title": "Main Line Health hospital standard charges",
+    "publisher": "Main Line Health",
+    "url": "https://www.mainlinehealth.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Main Line Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-penn-medicine",
+    "title": "Penn Medicine hospital standard charges",
+    "publisher": "Penn Medicine",
+    "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Penn Medicine. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-rwjbarnabas-health",
+    "title": "RWJBarnabas Health hospital standard charges",
+    "publisher": "RWJBarnabas Health",
+    "url": "https://www.rwjbh.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "RWJBarnabas Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-redeemer-health",
+    "title": "Redeemer Health hospital standard charges",
+    "publisher": "Redeemer Health",
+    "url": "https://www.redeemerhealth.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Redeemer Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-roxborough-memorial-hospital",
+    "title": "Roxborough Memorial Hospital hospital standard charges",
+    "publisher": "Roxborough Memorial Hospital",
+    "url": "https://www.roxboroughmemorial.com/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Roxborough Memorial Hospital. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-st-luke-s-university-health-network",
+    "title": "St. Luke’s University Health Network hospital standard charges",
+    "publisher": "St. Luke’s University Health Network",
+    "url": "https://www.slhn.org/billing/patient-billing/price-transparency",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "St. Luke’s University Health Network. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-temple-health",
+    "title": "Temple Health hospital standard charges",
+    "publisher": "Temple Health",
+    "url": "https://www.templehealth.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Temple Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-tower-health",
+    "title": "Tower Health hospital standard charges",
+    "publisher": "Tower Health",
+    "url": "https://www.towerhealth.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Tower Health. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-trinity-health-mid-atlantic",
+    "title": "Trinity Health Mid-Atlantic hospital standard charges",
+    "publisher": "Trinity Health Mid-Atlantic",
+    "url": "https://www.trinityhealthma.org/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Trinity Health Mid-Atlantic. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-virtua-health",
+    "title": "Virtua Health hospital standard charges",
+    "publisher": "Virtua Health",
+    "url": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Virtua Health. Selected published hospital standard-charge facts."
+  }
+]
