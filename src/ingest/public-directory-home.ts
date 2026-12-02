@@ -11,7 +11,6 @@ export type DirectoryHomeView = {
   publications?: number;
   summary?: DirectorySummary;
   names?: Names;
-  feature?: string;
 };
 type Row = { name: string; href: string; n: number; tone?: string };
 
@@ -42,7 +41,7 @@ function tally(id: string, heading: string, rows: Row[], limit = Infinity, foot 
  *  has. Names sit in a layer above every county so a neighbour never covers one; that layer repeats the
  *  links for the pointer only. The outline of a county under the pointer or in focus is drawn again
  *  above every county. */
-function countyMap(rows: { fips: string; name: string; state: keyof typeof states; href: string; n: number }[], unit: string, featured: boolean) {
+function countyMap(rows: { fips: string; name: string; state: keyof typeof states; href: string; n: number }[], unit: string) {
   const most = Math.max(...rows.map((row) => row.n), 1);
   const shapes = rows.map(({ fips, name, state, href: url, n }) => {
     const label = `${name} County, ${states[state]}, ${count(n)} ${n === 1 ? unit.replace(/s$/, "") : unit}`;
@@ -54,9 +53,8 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
     const short = name === "Philadelphia" ? "Phila." : name === "Montgomery" ? "Montg." : name;
     return `<a class="c-${fips}" href="${html(url)}" tabindex="-1"><text x="${x}" y="${y}" dy=".35em">${short}</text></a>`;
   });
-  const heading = featured ? "h2" : "h3";
   return `<section class="home-counties" aria-labelledby="home-counties-title">
-    <${heading} id="home-counties-title">Research by county</${heading}>
+    <h2 id="home-counties-title">Research by county</h2>
     <svg class="county-map" viewBox="${countyViewBox}" role="list">
       <g class="county-shapes" role="none">${shapes.join("")}</g>
       <g class="county-rings" aria-hidden="true">${rows.map(({ fips }) => `<use class="c-${fips}" href="#county-${fips}"/>`).join("")}</g>
@@ -81,7 +79,7 @@ const commonsWays = `<section class="home-commons" aria-labelledby="home-commons
 
 export function renderDirectoryHome(
   catalog: DirectoryCatalog,
-  { data: home, publications = 0, summary, names, feature = "" }: DirectoryHomeView,
+  { data: home, publications = 0, summary, names }: DirectoryHomeView,
   commons = false,
 ) {
   const research = summary && names && publications;
@@ -108,7 +106,7 @@ export function renderDirectoryHome(
   const examples = commons
     ? ["Diabetes in Camden County", research && summary.kinds.study?.works ? "Clinical trials about asthma" : "Health centers in Philadelphia"]
     : home.examples.slice(0, 2);
-  const map = countyMap(countyRows, unit, !feature);
+  const map = countyMap(countyRows, unit);
   // Listings by type: the same five kinds, in the same order and colours, as every listing's label.
   const typeRows: Row[] = research
     ? summaryLedger(summary).map((entry) => {
@@ -126,7 +124,7 @@ export function renderDirectoryHome(
           ? "Compare health measures, find local services and explore research across nine counties."
           : research ? "Explore the region’s research by topic, institution or county." : `${count(home.total)} research software projects.`}</p>
       </header>
-      <div class="home-feature">${feature || map}</div>
+      <div class="home-feature">${map}</div>
       <div class="home-query">
         <form class="home-search" role="search" action="/discover/search" method="get">
           ${searchInput("", "Ask a question", { label: searchLabel, buttonText: "Search" })}
@@ -141,7 +139,6 @@ export function renderDirectoryHome(
         <a href="/discover/new">What’s new ${icon("arrow")}</a>
       </div>
       <div class="home-ways">
-        ${feature ? map : ""}
         ${tally("types", "Listing types", typeRows, Infinity, weekLink)}
         ${tally("topics", "Topics", topicRows)}
       </div>

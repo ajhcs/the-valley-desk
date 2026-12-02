@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import worker from "../worker.js";
-import { renderHomeForecast, forecastRevision } from "../src/data/home-forecast";
 import { compact, mapPoint, rankedBars, ticks, trendChart } from "../src/data/commons-charts";
 import { countyGeometry } from "../src/ingest/public-directory-counties";
 
@@ -165,36 +164,6 @@ test("hospital finances start from the reporting entity and never merge the two 
   // A year with no loaded amount is left blank, never drawn or printed as zero.
   assert.match(page, /data-tip="2015\nRevenue: not reported\nExpenses: not reported"/);
   assert.equal((await get("/discover/data?view=finances&filer=000000000")).status, 404);
-});
-
-test("the homepage forecasts use sourced county values, leave gaps, and link to the same series", async t => {
-  const { db, d1 } = commons();
-  t.after(() => db.close());
-  const id = "dvrpc-2050-population-employment-forecasts";
-  const dataset = "regional:" + id;
-  assert.equal(await renderHomeForecast(d1), "");
-  assert.equal(await forecastRevision(d1), "absent");
-  db.prepare("INSERT INTO datasets VALUES(?, 'Test forecasts', 'DVRPC', 'https://catalog.dvrpc.org/', NULL, 'Citation', 'Source: DVRPC.', 'observations', '2026-12-01', NULL, 0, 'r1')").run(dataset);
-  for (const measure of ["population", "households"]) db.prepare("INSERT INTO measures VALUES(?,?,?,?,?,?,?,?,?,?)").run(id + "/" + measure, dataset, measure, measure, "Population", measure, '["county"]', "2020", "2050", 3);
-  const add = db.prepare("INSERT INTO observations(measure_id,geo_id,county_fips,period,value,suppressed) VALUES(?,?,?,?,?,?)");
-  for (const [period, value, suppressed] of [["2020", 1000, 0], ["2025", 0, 0], ["2030", 4321, 1], ["2050", 1100, 0]] as const) {
-    add.run(id + "/population", "county:42101", "42101", period, value, suppressed);
-  }
-  add.run(id + "/households", "county:42101", "42101", "2050", 500, 0); // A single reported point is insufficient.
-  add.run(id + "/population", "tract:42101000100", "42101", "2050", 6789, 0);
-  const html = await renderHomeForecast(d1);
-  assert.equal(await forecastRevision(d1), "r1");
-  assert.match(html, /1,100<\/strong> <span data-context>people projected for 2050/);
-  assert.match(html, /class="forecast-source" href="https:\/\/catalog.dvrpc.org\/"[^>]*>Source: DVRPC./);
-  assert.match(html, /class="forecast-line" d="M[^"]+L[^"]+M650,/);
-  assert.match(html, /aria-label="2025, 0 people"/);
-  assert.match(html, /aria-label="2030, no value reported" data-missing/);
-  assert.doesNotMatch(html, /4321|4,321|6,789/);
-  assert.match(html, /data-measure="households" hidden/);
-  assert.match(html, /class="forecast-open" href="\/discover\/data\?measure=dvrpc-2050-population-employment-forecasts%2Fpopulation&amp;geo_type=county&amp;geo_id=county%3A42101"/);
-  db.exec("UPDATE datasets SET notice='',revision='r2'");
-  assert.equal(await forecastRevision(d1), "r2");
-  assert.equal(await renderHomeForecast(d1), "");
 });
 
 test("plain-language homepage search returns matching public charts and maps and preserves a literal research search", async () => {

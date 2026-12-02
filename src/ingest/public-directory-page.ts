@@ -461,7 +461,6 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Serif:wght@500;600&amp;display=optional">
     <link rel="stylesheet" href="${asset("directory-chrome.css")}">
     <link rel="stylesheet" href="${asset("directory.css")}">
-    ${view.kind === "home" && view.feature ? `<link rel="stylesheet" href="${asset("directory-forecast.css")}"><script src="${asset("directory-forecast.js")}" defer></script>` : ""}
     ${view.kind === "research" ? (view.stylesheets ?? []).map((sheet) => `<link rel="stylesheet" href="${html(asset(sheet))}">`).join("") : ""}
     <script src="${asset("theme.js")}"></script>
     <script src="${asset("directory-theme.js")}" defer></script>

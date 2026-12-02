@@ -624,7 +624,6 @@ async function handleFetch(request, env, origin, nonce, ctx) {
       build: env.CF_VERSION_METADATA?.id ?? env.BUILD_SHA ?? "",
       assetVersion: env.CF_VERSION_METADATA?.id,
       commons: Boolean(env.VALLEY_DATA_DB),
-      commonsDb: env.VALLEY_DATA_DB,
       timings: method === "GET" && (path.replace(/\/$/, "") === "/discover/works" || path.startsWith("/discover/publication/")),
       waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined,
     });
