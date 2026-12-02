@@ -28,7 +28,13 @@ class HospitalReporting(unittest.TestCase):
             for key, receipt in sources.items():
                 track, source = key.split(':', 1)
                 with self.subTest(source=source):
-                    self.assertEqual(policies[source][1].name, track)
+                    if key == 'hospital-workforce:osha-ita-300a':
+                        # OSHA blocks the automated probe. Refresh uses its pinned files.
+                        self.assertNotIn(source, policies)
+                        releases = json.loads((WAVES / track / 'releases.json').read_text())
+                        self.assertTrue(releases)
+                    else:
+                        self.assertEqual(policies[source][1].name, track)
                     db.executescript((out / receipt['sql']).read_text())
                     rows = db.execute(
                         'SELECT count(*) FROM commons_records WHERE track=? AND source_id=?',
