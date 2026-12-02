@@ -2,10 +2,8 @@
   --forecast-color: var(--accent);
   container-type: inline-size;
   --forecast-height: clamp(5.4rem, 8vw, 7.5rem);
-  padding: clamp(1rem, 2.4vw, 1.75rem);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--accent);
-  background: var(--card);
+  padding-top: 1rem;
+  border-top: 2px solid var(--rule);
   color: var(--text);
   min-width: 0;
 }
@@ -23,20 +21,19 @@
   min-height: 2.1rem;
   padding: .1rem .2rem;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--field);
   border-radius: 0;
   color: var(--text);
-  background-color: var(--card);
+  background-color: var(--paper);
   cursor: pointer;
 }
 .forecast-metric {
   display: inline-flex;
   gap: .125rem;
   margin-block: .65rem .7rem;
-  padding: .15rem;
-  border: 1px solid var(--line);
+  padding: 2px;
+  border: 1px solid var(--field);
   border-radius: 3px;
-  background: var(--paper);
 }
 .forecast-metric a {
   border-radius: 2px;
@@ -54,8 +51,8 @@
 .forecast-metric a[aria-current] { color: var(--button-text); background: var(--button); }
 .forecast-readout { align-items: baseline; flex-wrap: wrap; gap: .1rem .65rem; margin-bottom: .85rem; }
 .forecast-readout strong {
-  font: 500 clamp(1.95rem, 3.15vw, 3rem)/1.05 var(--serif);
-  letter-spacing: -.045em;
+  font: 600 clamp(1.9rem, 3vw, 2.75rem)/1.05 var(--serif);
+  letter-spacing: -.02em;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .forecast-readout span { color: var(--muted); font-size: .86rem; }
@@ -95,12 +92,12 @@
   width: .42rem; height: .42rem;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--card);
+  background: var(--paper);
   border: 1.5px solid var(--forecast-color);
 }
 .forecast-years a[data-year="2020"] i { background: var(--forecast-color); }
 .forecast-years a[data-missing] i { display: none; }
-.forecast-years a[aria-current] i { width: .65rem; height: .65rem; background: var(--forecast-color); box-shadow: 0 0 0 3px var(--card); }
+.forecast-years a[aria-current] i { width: .65rem; height: .65rem; background: var(--forecast-color); box-shadow: 0 0 0 3px var(--paper); }
 .forecast-years a span { display: block; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; padding-block: .45rem; font-size: .76rem; }
 .forecast-years a[aria-current] span { color: var(--accent); font-weight: 600; }
 .forecast-years a:focus-visible { outline-offset: -1px; }

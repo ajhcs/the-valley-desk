@@ -913,10 +913,10 @@ input, select { accent-color: var(--accent); }
 }
 .home-head { grid-area: heading; align-self: end; }
 .home-head h1 {
-  max-width: 17ch;
-  font-size: clamp(2.45rem, 3.6vw, 3.55rem);
-  line-height: 1.04;
-  letter-spacing: -.045em;
+  max-width: 20ch;
+  font-size: clamp(2.3rem, 3.4vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -.025em;
   text-wrap: pretty;
 }
 .home-head h1 em { display: block; font-weight: 500; }
@@ -939,13 +939,7 @@ input, select { accent-color: var(--accent); }
 .home-examples ul { display: flex; flex-wrap: wrap; gap: .12rem .8rem; padding: 0; list-style: none; }
 .home-examples a { display: inline-block; padding-block: .2rem; text-decoration-color: color-mix(in srgb, currentColor 42%, transparent); }
 .home-feature { grid-area: figure; min-width: 0; }
-.home-feature > .home-counties {
-  padding: 1.25rem 1.5rem;
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--accent);
-  border-radius: 3px;
-  background: var(--card);
-}
+.home-feature > .home-counties { padding-top: 1rem; border-top: 2px solid var(--rule); }
 .home-feature > .home-counties h2 { font-size: 1.4rem; }
 .home-section-head {
   display: flex;
@@ -956,7 +950,7 @@ input, select { accent-color: var(--accent); }
   padding-top: .9rem;
   border-top: 2px solid var(--rule);
 }
-.home-section-head h2 { font: 500 clamp(1.5rem, 2.4vw, 2rem)/1.2 var(--serif); letter-spacing: -.028em; }
+.home-section-head h2 { font: 600 clamp(1.3rem, 2.1vw, 1.6rem)/1.25 var(--serif); letter-spacing: -.01em; }
 .home-section-head > a { display: inline-flex; align-items: center; gap: .4rem; min-height: 32px; font-size: .88rem; font-weight: 600; text-decoration: none; }
 .home-section-head > a:is(:hover, :focus-visible), .home-commons li a:is(:hover, :focus-visible) span { text-decoration: underline; }
 .home .glyph-arrow { width: 1.05em; height: 1.05em; }
@@ -1259,8 +1253,8 @@ input, select { accent-color: var(--accent); }
 .data-page .viz-pair > .record-section { min-width: 0; }
 
 /* Three direct entries into the Commons, set as a ruled index. */
-.home-commons ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem; padding: 0; list-style: none; }
-.home-commons li { padding: .2rem clamp(1rem, 2.3vw, 2rem); border-left: 1px solid var(--line); }
+.home-commons ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 1rem; padding: 0; list-style: none; }
+.home-commons li { padding: .2rem clamp(.9rem, 1.8vw, 1.6rem); border-left: 1px solid var(--line); }
 .home-commons li:first-child { padding-left: 0; border-left: 0; }
 .home-commons li:last-child { padding-right: 0; }
 .home-commons li a { display: flex; align-items: center; gap: .55rem; color: var(--text); font: 600 1.06rem/1.35 var(--sans); text-decoration: none; }
@@ -1268,6 +1262,11 @@ input, select { accent-color: var(--accent); }
 .home-commons li a > .glyph:first-child { width: 1.25rem; height: 1.25rem; }
 .home-commons li a > .glyph-arrow { margin-left: auto; }
 .home-commons li p { max-width: 41ch; margin-top: .4rem; color: var(--muted); font-size: .91rem; line-height: 1.5; }
+@media (max-width: 62rem) and (min-width: 44.01rem) {
+  .home-commons ul { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.25rem; }
+  .home-commons li:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .home-commons li:nth-child(even) { padding-right: 0; }
+}
 @media (max-width: 44rem) {
   .home-commons ul { grid-template-columns: minmax(0, 1fr); margin-top: .5rem; }
   .home-commons li, .home-commons li:first-child { padding: .82rem 0; border: 0; border-bottom: 1px solid var(--line); }
