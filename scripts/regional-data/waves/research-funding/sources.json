@@ -1,0 +1,31 @@
+[
+  {
+    "source_id": "nih-reporter-awards",
+    "publisher": "National Institutes of Health",
+    "title": "Project API",
+    "url": "https://api.reporter.nih.gov/",
+    "reuse_evidence_url": "https://www.nih.gov/about-nih/frequently-asked-questions"
+  },
+  {
+    "source_id": "nih-reporter-publication-links",
+    "publisher": "National Institutes of Health",
+    "title": "Publication API",
+    "url": "https://api.reporter.nih.gov/",
+    "reuse_evidence_url": "https://www.nih.gov/about-nih/frequently-asked-questions"
+  },
+  {
+    "source_id": "nih-exporter-clinical-study-links",
+    "publisher": "National Institutes of Health",
+    "title": "Clinical Studies",
+    "url": "https://reporter.nih.gov/exporter",
+    "reuse_evidence_url": "https://www.nih.gov/about-nih/frequently-asked-questions"
+  },
+  {
+    "source_id": "nsf-ncses-herd",
+    "publisher": "National Center for Science and Engineering Statistics",
+    "title": "Higher Education Research and Development Survey",
+    "url": "https://ncses.nsf.gov/pubs/nsf27308/assets/data-tables/tables/nsf27308-tab006.xlsx",
+    "reuse_evidence_url": "https://ncses.nsf.gov/about/contact",
+    "attribution": "National Center for Science and Engineering Statistics, Higher Education Research and Development Survey."
+  }
+]

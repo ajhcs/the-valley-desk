@@ -171,6 +171,9 @@ def fetch_rows(config, mapping, fetch):
     """The source's in-region rows, and any labels the source itself gives its columns."""
     if mapping.get('irs_filing_snapshot'):
         return list(irs_990_history.rows_from_history(irs_990.SOURCE_DIR, COUNTIES)), {}
+    if mapping.get('cms_hai_snapshot'):
+        from commons_wave_data import cms_hai_rows
+        return list(cms_hai_rows()), {}
     platform = config['platform']
     if platform == 'csv':
         return csv_rows(config, fetch)
@@ -520,7 +523,7 @@ def period_span(periods):
     return min((s for s, _ in spans), default=None), max((e for _, e in spans), default=None)
 
 
-def dataset_sql(dataset, measures, records, sites, today):
+def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_names=False):
     """Replace one dataset's rows in a single import."""
     identifier = dataset['id']
     statements = [
@@ -532,8 +535,11 @@ def dataset_sql(dataset, measures, records, sites, today):
     for record in records:
         geo_id, kind, code, name, county = record['geo']
         geographies[geo_id] = {'id': geo_id, 'type': kind, 'code': code, 'name': name, 'county_fips': county}
+    geography_conflict = 'DO NOTHING' if preserve_geography_names else (
+        'DO UPDATE SET name=CASE WHEN excluded.name<>excluded.code THEN excluded.name ELSE geographies.name END'
+    )
     statements += [f"INSERT INTO geographies(id,type,code,name,county_fips) VALUES({','.join(literal(g[c]) for c in ('id', 'type', 'code', 'name', 'county_fips'))}) "
-                   "ON CONFLICT(id) DO UPDATE SET name=CASE WHEN excluded.name<>excluded.code THEN excluded.name ELSE geographies.name END;"
+                   f"ON CONFLICT(id) {geography_conflict};"
                    for g in geographies.values()]
     statements.append(
         'INSERT INTO datasets(id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count,revision) VALUES('
@@ -597,7 +603,8 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
     dataset = {'id': identifier, 'title': record['title'], 'publisher': record['publisher'], 'source_url': record['url'],
                'license': record.get('license'), 'citation': record['how_to_use']['citation'], 'notice': mapping.get('notice') or '',
                'kind': mapping['kind'],
-               'source_updated': (profile or {}).get('publisher_updated'), 'revision': f'{today}-{digest}'}
+               'source_updated': mapping.get('publisher_release_date') or (profile or {}).get('publisher_updated'),
+               'revision': f'{today}-{digest}'}
     return dataset, measures, records, sites
 
 
@@ -628,7 +635,8 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
         try:
             profile = profiles.harvest(identifier, sources[identifier], date.fromisoformat(today), fetch=fetch or profiles.default_fetch)
             prior = live.get(identifier)
-            fresh = prior and prior.get('source_updated') == profile.get('publisher_updated') and \
+            publisher_date = mapping.get('publisher_release_date') or profile.get('publisher_updated')
+            fresh = prior and prior.get('source_updated') == publisher_date and \
                 (date.fromisoformat(today) - date.fromisoformat(prior['loaded'])).days < 7
             if fresh and not force:
                 receipt[identifier] = {'status': 'current'}
@@ -637,7 +645,9 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
                                                       fetch or profiles.default_fetch, today)
             gate((prior or {}).get('row_count'), len(records) + len(sites), identifier)
             path = out / (identifier.removeprefix('regional:') + '.sql')
-            path.write_text(dataset_sql(dataset, measures, records, sites, today), encoding='utf-8')
+            sql = dataset_sql(dataset, measures, records, sites, today,
+                              preserve_geography_names=mapping.get('preserve_geography_names', False))
+            path.write_text(sql, encoding='utf-8')
             if not plan:
                 d1.execute('--file', path, f'commons load {identifier}')
             receipt[identifier] = {'status': 'staged' if plan else 'loaded', 'measures': len(measures),
@@ -651,11 +661,14 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
 def nightly(state, run_dir, today, receipt):
     """The daily job's opt-in step: `commons-config.json` with {"enabled": true} in its state."""
     config = state / 'commons-config.json'
-    if not config.is_file() or json.loads(config.read_text()).get('enabled') is not True:
+    settings = json.loads(config.read_text()) if config.is_file() else {}
+    if settings.get('enabled') is not True:
         return
     from daily_d1 import D1
+    data = None
     try:
-        result = refresh(D1(ROOT, DATA_BINDING, DATA_DATABASE), run_dir / 'commons', today)
+        data = D1(ROOT, DATA_BINDING, DATA_DATABASE)
+        result = refresh(data, run_dir / 'commons', today)
         failed = sorted(k for k, v in result.items() if v['status'] == 'failed')
         receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed}
         if failed:
@@ -663,6 +676,9 @@ def nightly(state, run_dir, today, receipt):
     except Exception as error:
         receipt['regional_commons'] = {'status': 'failed', 'error': type(error).__name__}
         receipt.setdefault('attempt_errors', []).append('Regional data commons failed')
+    if settings.get('waves_enabled') is True:
+        import commons_wave_run
+        commons_wave_run.nightly(state, run_dir / 'commons-waves', today, settings, receipt, data)
 
 
 def main():

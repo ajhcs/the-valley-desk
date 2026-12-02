@@ -1,0 +1,30 @@
+[
+  {
+    "source_id": "bls-qcew-annual",
+    "publisher": "U.S. Bureau of Labor Statistics",
+    "title": "QCEW Open Data Access: CSV Data Slices",
+    "url": "https://www.bls.gov/cew/additional-resources/open-data/csv-data-slices.htm",
+    "reuse_evidence_url": "https://www.bls.gov/opub/copyright-information.htm"
+  },
+  {
+    "source_id": "census-bfs-county-applications",
+    "publisher": "U.S. Census Bureau",
+    "title": "Business Formation Statistics - Annual County Data",
+    "url": "https://www.census.gov/econ/bfs/data/county.html",
+    "reuse_evidence_url": "https://www.census.gov/about/policies/open-gov.html"
+  },
+  {
+    "source_id": "bea-county-gdp",
+    "publisher": "U.S. Bureau of Economic Analysis",
+    "title": "GDP by County",
+    "url": "https://www.bea.gov/data/gdp/gdp-by-county",
+    "reuse_evidence_url": "https://www.bea.gov/help/faq/147"
+  },
+  {
+    "source_id": "bea-county-personal-income",
+    "publisher": "U.S. Bureau of Economic Analysis",
+    "title": "Personal Income by County",
+    "url": "https://www.bea.gov/data/income-saving/personal-income-by-county",
+    "reuse_evidence_url": "https://www.bea.gov/help/faq/147"
+  }
+]

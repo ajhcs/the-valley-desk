@@ -367,5 +367,152 @@
   "regional:irs-990-hospital-filings": {
     "platform": "document",
     "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+  },
+  "regional:cms-hospital-readmissions-2026-11": {
+    "platform": "csv",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv",
+    "region_columns": [
+      "State",
+      "County/Parish"
+    ],
+    "region_values": [
+      [
+        "PA",
+        "BUCKS"
+      ],
+      [
+        "PA",
+        "CHESTER"
+      ],
+      [
+        "PA",
+        "DELAWARE"
+      ],
+      [
+        "PA",
+        "MONTGOMERY"
+      ],
+      [
+        "PA",
+        "PHILADELPHIA"
+      ],
+      [
+        "NJ",
+        "BURLINGTON"
+      ],
+      [
+        "NJ",
+        "CAMDEN"
+      ],
+      [
+        "NJ",
+        "GLOUCESTER"
+      ],
+      [
+        "NJ",
+        "MERCER"
+      ]
+    ]
+  },
+  "regional:acs-2024-vehicle-access": {
+    "platform": "census",
+    "dataset": "2024/acs/acs5",
+    "group": "B08201"
+  },
+  "regional:cms-hospital-cost-report-2022": {
+    "platform": "csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv",
+    "region_columns": [
+      "State Code",
+      "County"
+    ],
+    "region_values": [
+      [
+        "PA",
+        "BUCKS"
+      ],
+      [
+        "PA",
+        "CHESTER"
+      ],
+      [
+        "PA",
+        "DELAWARE"
+      ],
+      [
+        "PA",
+        "MONTGOMERY"
+      ],
+      [
+        "PA",
+        "PHILADELPHIA"
+      ],
+      [
+        "NJ",
+        "BURLINGTON"
+      ],
+      [
+        "NJ",
+        "CAMDEN"
+      ],
+      [
+        "NJ",
+        "GLOUCESTER"
+      ],
+      [
+        "NJ",
+        "MERCER"
+      ]
+    ]
+  },
+  "regional:cms-hospital-cost-report-2023": {
+    "platform": "csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv",
+    "region_columns": [
+      "State Code",
+      "County"
+    ],
+    "region_values": [
+      [
+        "PA",
+        "BUCKS"
+      ],
+      [
+        "PA",
+        "CHESTER"
+      ],
+      [
+        "PA",
+        "DELAWARE"
+      ],
+      [
+        "PA",
+        "MONTGOMERY"
+      ],
+      [
+        "PA",
+        "PHILADELPHIA"
+      ],
+      [
+        "NJ",
+        "BURLINGTON"
+      ],
+      [
+        "NJ",
+        "CAMDEN"
+      ],
+      [
+        "NJ",
+        "GLOUCESTER"
+      ],
+      [
+        "NJ",
+        "MERCER"
+      ]
+    ]
+  },
+  "regional:cms-hospital-hai-2026-11": {
+    "platform": "document",
+    "url": "https://data.cms.gov/provider-data/dataset/77hc-ibv8"
   }
 }

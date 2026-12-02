@@ -1,0 +1,68 @@
+{
+  "id": "regional:cms-hospital-readmissions-2026-11",
+  "include": true,
+  "kind": "observations",
+  "license_basis": "CMS Provider Data Catalog publishes the CSV publicly. CMS describes its public domain reuse and agency attribution at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",
+  "notice": "Source: Centers for Medicare & Medicaid Services. Unplanned Hospital Visits - Hospital. November 12, 2026 release. 30-day risk-standardized unplanned readmission measures (%). CMS Footnote Crosswalk: https://data.cms.gov/provider-data/dataset/y9us-9xdf.",
+  "geography": {
+    "type": "facility",
+    "code": "Facility ID",
+    "name": "Facility Name",
+    "county": {
+      "field": "County/Parish",
+      "state_field": "State"
+    }
+  },
+  "period": {
+    "start": "Start Date",
+    "end": "End Date",
+    "input_format": "%m/%d/%Y"
+  },
+  "keep": {
+    "Measure ID": [
+      "READM_30_AMI",
+      "READM_30_CABG",
+      "READM_30_COPD",
+      "READM_30_HF",
+      "READM_30_HIP_KNEE",
+      "READM_30_PN"
+    ]
+  },
+  "measure": {
+    "field": "Measure ID",
+    "label_field": "Measure Name",
+    "unit": "%",
+    "topic": "Hospital quality"
+  },
+  "value": "Score",
+  "low": "Lower Estimate",
+  "high": "Higher Estimate",
+  "strata": {
+    "other": [
+      "Footnote"
+    ]
+  },
+  "suppressed": {
+    "field": "Footnote",
+    "values": [
+      "1",
+      "4"
+    ]
+  },
+  "keep_missing": true,
+  "preserve_geography_names": true,
+  "required_fields": [
+    "Facility ID",
+    "Facility Name",
+    "County/Parish",
+    "State",
+    "Start Date",
+    "End Date",
+    "Measure ID",
+    "Measure Name",
+    "Score",
+    "Lower Estimate",
+    "Higher Estimate",
+    "Footnote"
+  ]
+}

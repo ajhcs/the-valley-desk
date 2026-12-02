@@ -1,0 +1,19 @@
+[
+  {
+    "source_id": "sec-form-d-data-sets",
+    "mode": "monitor",
+    "interval_days": 7,
+    "probes": [
+      "https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"
+    ]
+  },
+  {
+    "source_id": "njeda-csit-bridge-awardees",
+    "mode": "review",
+    "interval_days": 14,
+    "probes": [
+      "https://www.njeda.gov/wp-json/wp/v2/posts/20583?_fields=id,modified_gmt,link",
+      "https://www.njeda.gov/tag/csit/feed/"
+    ]
+  }
+]

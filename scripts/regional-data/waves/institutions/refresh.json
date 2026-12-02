@@ -1,0 +1,36 @@
+[
+  {
+    "source_id": "ror-registry",
+    "mode": "auto",
+    "interval_days": 30,
+    "probes": [
+      "https://api.ror.org/v2/organizations/00b30xv10"
+    ],
+    "collector": "collect_ror.py"
+  },
+  {
+    "source_id": "irs-990",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+      "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv"
+    ]
+  },
+  {
+    "source_id": "cms-cost-2024",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/data-api/v1/dataset-resources/bcddce31-68ff-4475-9024-77f6eb3a1e96"
+    ]
+  },
+  {
+    "source_id": "cms-visits",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+    ]
+  }
+]

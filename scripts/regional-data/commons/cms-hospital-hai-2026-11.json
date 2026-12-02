@@ -1,0 +1,55 @@
+{
+  "id": "regional:cms-hospital-hai-2026-11",
+  "include": true,
+  "kind": "observations",
+  "cms_hai_snapshot": true,
+  "publisher_release_date": "2026-11-12",
+  "license_basis": "CMS Provider Data Catalog publishes this dataset. Public domain reuse and attribution are described at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",
+  "notice": "Source: Centers for Medicare & Medicaid Services (CMS). Healthcare Associated Infections - Hospital. November 12, 2026 release. CMS Footnote Crosswalk: https://data.cms.gov/provider-data/dataset/y9us-9xdf.",
+  "geography": {
+    "type": "facility",
+    "code": "facility_id",
+    "name": "facility_name",
+    "county": {
+      "field": "county_fips",
+      "fips": true
+    }
+  },
+  "period": {
+    "start": "period_start",
+    "end": "period_end",
+    "input_format": "%Y-%m-%d"
+  },
+  "measure": {
+    "field": "measure_code",
+    "source_field": "measure_code",
+    "label_field": "measure_label",
+    "unit_field": "unit",
+    "topic": "Hospital quality"
+  },
+  "value": "value",
+  "low": "confidence_lower",
+  "high": "confidence_upper",
+  "strata": {
+    "other": [
+      "footnotes"
+    ]
+  },
+  "suppressed": {
+    "field": "status",
+    "values": [
+      "suppressed"
+    ]
+  },
+  "keep_missing": true,
+  "preserve_geography_names": true,
+  "required_fields": [
+    "facility_id",
+    "county_fips",
+    "period_start",
+    "period_end",
+    "measure_code",
+    "value",
+    "status"
+  ]
+}

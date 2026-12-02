@@ -1,0 +1,12 @@
+[
+  {
+    "source_id": "njsp-county-index-crime",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://nj.gov/njsp/ucr/uniform-crime-reports.shtml",
+      "https://nj.gov/njsp/ucr/pdf/current/20250416_2023_Uniform_Crime_Report.xlsx",
+      "https://www.nj.gov/nj/legal.shtml"
+    ]
+  }
+]

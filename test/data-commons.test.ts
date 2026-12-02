@@ -50,6 +50,44 @@ test("the filter grammar compiles to bounded, parameterized SQL and rejects unsa
   assert.ok(new QueryError("x") instanceof Error);
 });
 
+test("reviewed Commons records carry only loaded sources and paginate on a stable record id", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  db.exec(`
+    INSERT INTO commons_sources VALUES('health-measures','cms-test','CMS','Publisher title','https://example.org/data',
+      'https://example.org/rights','Publisher attribution','2026-12-02','r1',2,1);
+    INSERT INTO commons_records VALUES
+      ('health-measures:r1','health-measures','cms-test','facility:012345','facility','health-observation',
+       '2025-01-01','2025-12-31','42101','reported','a','https://example.org/data','record a','{"value":0}'),
+      ('health-measures:r2','health-measures','cms-test','facility:012345','facility','health-observation',
+       '2025-01-01','2025-12-31','42101','unavailable','b','https://example.org/data','record b','{"value":null}');
+  `);
+  const get = (suffix: string) => worker.fetch(new Request("https://thevalleydesk.org/api/data/v1" + suffix), env, {});
+  const source = await (await get("/record-sources")).json();
+  assert.equal(source.sources[0].reuse_evidence_url, "https://example.org/rights");
+  const page = await (await get("/records?subject_id=facility%3A012345&size=1")).json();
+  assert.equal(page.next_after, "health-measures:r1");
+  assert.deepEqual(page.records[0].fields, { value: 0 });
+  assert.equal(page.sources[0].source_id, "cms-test");
+  const next = await (await get("/records?subject_id=facility%3A012345&size=1&after=health-measures%3Ar1")).json();
+  assert.equal(next.next_after, null);
+  assert.deepEqual(next.records[0].fields, { value: null });
+  const filtered = await (await get("/records?track=health-measures&county_fips=34015")).json();
+  assert.deepEqual(filtered.records, []);
+  const csv = await get("/records?source_id=cms-test&size=1&format=csv");
+  assert.equal(csv.headers.get("x-next-after"), "health-measures:r1");
+  assert.equal(csv.headers.get("x-data-notice"), "Publisher attribution");
+  assert.match(await csv.text(), /health-measures:r1/);
+  assert.equal((await get("/records?size=201")).status, 400);
+  assert.equal((await get("/records?status=review")).status, 400);
+  db.exec("UPDATE commons_sources SET active=0");
+  const held = await get("/records?source_id=cms-test");
+  assert.equal(held.headers.get("cache-control"), "no-store");
+  assert.deepEqual((await held.json()).records, []);
+  assert.deepEqual((await (await get("/record-sources")).json()).sources, []);
+});
+
 test("the data API serves measures, observations, places, CSV and its mapping with notices and CORS", async () => {
   const { env } = commons();
   const get = (path: string, init?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org" + path, init), env, {});

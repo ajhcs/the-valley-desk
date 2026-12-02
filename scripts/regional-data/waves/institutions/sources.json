@@ -1,0 +1,32 @@
+[
+  {
+    "source_id": "ror-registry",
+    "publisher": "Research Organization Registry (ROR)",
+    "title": "Research Organization Registry (ROR)",
+    "url": "https://api.ror.org/v2/organizations",
+    "reuse_evidence_url": "https://ror.org/about"
+  },
+  {
+    "source_id": "irs-990",
+    "publisher": "Internal Revenue Service",
+    "title": "Form 990 series downloads",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2"
+  },
+  {
+    "source_id": "cms-cost-2024",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Provider Cost Report 2024",
+    "url": "https://data.cms.gov/data-api/v1/dataset-resources/bcddce31-68ff-4475-9024-77f6eb3a1e96",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  },
+  {
+    "source_id": "cms-visits",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Unplanned Hospital Visits - Hospital",
+    "url": "https://data.cms.gov/provider-data/dataset/632h-zaca",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  }
+]

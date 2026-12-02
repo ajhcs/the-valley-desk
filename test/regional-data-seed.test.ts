@@ -130,7 +130,10 @@ test("the reviewed seed reaches the public Worker surfaces with the same record 
   for (const record of seed) assert.ok(llms.includes(origin + regionalDataPath(record.id)), record.id);
   assert.match(await (await get("/sitemap.xml")).text(), /regional-data-1\.xml/);
   assert.ok((await (await get("/discover/sitemap/regional-data-1.xml")).text()).includes(detail));
-  assert.ok((await (await get("/discover/updates.xml?kind=regional-data")).text()).includes(detail));
+  const newest = seed.slice().sort((a, b) => b.added.localeCompare(a.added) || a.id.localeCompare(b.id)).slice(0, 24);
+  const feed = await (await get("/discover/updates.xml?kind=regional-data")).text();
+  assert.equal((feed.match(/<item>/g) ?? []).length, newest.length);
+  for (const record of newest) assert.ok(feed.includes(regionalDataPath(record.id)), record.id);
   const search = await call("search", { kind: "regional-data" });
   assert.equal(search.isError, false);
   assert.equal(search.structuredContent.total_records, seed.length);

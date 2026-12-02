@@ -1,0 +1,89 @@
+import { QueryError } from "./commons-query";
+import type { CommonsDb } from "./commons";
+
+const sourceColumns = "track,source_id,publisher,title,url,reuse_evidence_url,attribution,loaded,revision,row_count";
+const recordColumns = [
+  "id", "track", "source_id", "subject_id", "subject_type", "record_type", "period_start", "period_end",
+  "county_fips", "status", "source_record_id", "source_url", "source_locator", "fields",
+] as const;
+export const reviewedRecordColumns = recordColumns;
+const filters = ["id", "track", "source_id", "subject_id", "record_type", "county_fips", "status"] as const;
+const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const fieldLimits = { size: 200, id: 300 };
+
+type SourceRow = {
+  track: string;
+  source_id: string;
+  publisher: string;
+  title: string;
+  url: string;
+  reuse_evidence_url: string;
+  attribution: string | null;
+  loaded: string;
+  revision: string;
+  row_count: number;
+};
+type ListedRecord = Record<(typeof recordColumns)[number], string | null> & {
+  id: string;
+  track: string;
+  source_id: string;
+  fields: string;
+};
+type JoinedRecord = ListedRecord & Omit<SourceRow, "track" | "source_id">;
+
+export function reviewedRecordsMapping() {
+  return { filters, size: fieldLimits.size, pagination: "Pass next_after as after.", fields: recordColumns };
+}
+
+export async function reviewSources(db: CommonsDb) {
+  const { results } = await db.prepare(
+    `SELECT ${sourceColumns} FROM commons_sources WHERE active=1 ORDER BY track,source_id`,
+  ).all<SourceRow>();
+  return { sources: results };
+}
+
+function requestedText(params: URLSearchParams, name: string) {
+  const value = params.get(name);
+  if (value !== null && (!value || value.length > fieldLimits.id || /[\u0000-\u001f\u007f]/.test(value))) {
+    throw new QueryError(`Invalid ${name}.`);
+  }
+  return value;
+}
+
+export async function reviewedRecords(db: CommonsDb, params: URLSearchParams) {
+  const rawSize = params.get("size");
+  const size = rawSize === null ? 50 : Number(rawSize);
+  if ((rawSize !== null && !/^\d{1,3}$/.test(rawSize)) || size < 1 || size > fieldLimits.size) {
+    throw new QueryError(`Size must be between 1 and ${fieldLimits.size}.`);
+  }
+  const after = requestedText(params, "after");
+  const where = ["s.active=1"];
+  const args: unknown[] = [];
+  for (const field of filters) {
+    const value = requestedText(params, field);
+    if (value === null) continue;
+    if ((field === "track" || field === "source_id") && !slug.test(value)) throw new QueryError(`Invalid ${field}.`);
+    if (field === "county_fips" && !/^\d{5}$/.test(value)) throw new QueryError("Invalid county_fips.");
+    if (field === "status" && !["reported", "suppressed", "unavailable"].includes(value)) throw new QueryError("Invalid status.");
+    where.push(`r.${field}=?`);
+    args.push(value);
+  }
+  if (after !== null) {
+    where.push("r.id>?");
+    args.push(after);
+  }
+  const columns = recordColumns.map((column) => `r.${column}`).join(",");
+  const sourceDetails = "s.publisher,s.title,s.url,s.reuse_evidence_url,s.attribution,s.loaded,s.revision,s.row_count";
+  const predicate = " WHERE " + where.join(" AND ");
+  const { results } = await db.prepare(
+    `SELECT ${columns},${sourceDetails} FROM commons_records r
+     JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id${predicate} ORDER BY r.id LIMIT ?`,
+  ).bind(...args, size + 1).all<JoinedRecord>();
+  const sources = new Map<string, SourceRow>();
+  const records = results.slice(0, size).map(({ publisher, title, url, reuse_evidence_url, attribution, loaded, revision, row_count, ...record }) => {
+    const { track, source_id } = record;
+    sources.set(`${track}:${source_id}`, { track, source_id, publisher, title, url, reuse_evidence_url, attribution, loaded, revision, row_count });
+    return { ...record, fields: JSON.parse(record.fields) as Record<string, unknown> };
+  });
+  return { records, sources: [...sources.values()], next_after: results.length > size ? records.at(-1)?.id ?? null : null };
+}

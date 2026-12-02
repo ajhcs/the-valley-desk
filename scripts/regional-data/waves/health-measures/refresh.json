@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "cms-hospital-hai-2026-11",
+    "mode": "monitor",
+    "interval_days": 7,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8"
+    ]
+  }
+]

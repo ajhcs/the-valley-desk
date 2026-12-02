@@ -51,6 +51,11 @@ APPROVED_METADATA_URLS = {
     'https://www.irs.gov/charities-non-profits/form-990-series-downloads',
     'https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report',
     'https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv',
+    'https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv',
+    'https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv',
+    'https://data.cms.gov/provider-data/dataset/77hc-ibv8',
+    'https://data.cms.gov/provider-data/dataset/632h-zaca',
+    'https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv',
     'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/NeighborhoodFoodRetail/FeatureServer/0?f=json',
     'https://data.hrsa.gov/topics/health-centers/',
     'https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv',
@@ -70,11 +75,11 @@ APPROVED_PREFIXES = (
 UNSCHEDULED = {'as needed'}
 
 
-def valid_url(url):
+def valid_url(url, *, extra_urls=()):
     from urllib.parse import urlsplit
     try:
         parsed = urlsplit(url)
-        approved = (parsed.hostname in APPROVED_HOSTS or url in APPROVED_METADATA_URLS
+        approved = (parsed.hostname in APPROVED_HOSTS or url in APPROVED_METADATA_URLS or url in extra_urls
                     or any(url.startswith(prefix) for prefix in APPROVED_PREFIXES))
         return (parsed.scheme == 'https' and approved and '..' not in parsed.path
                 and parsed.netloc == parsed.hostname and not parsed.fragment
@@ -83,15 +88,16 @@ def valid_url(url):
         return False
 
 
-def request(url, *, metadata=False, limit=MAX_BYTES, raw=False):
-    """Bounded requests with same-host redirects; no response bodies retained.
+def request(url, *, metadata=False, limit=MAX_BYTES, raw=False, extra_urls=(), timeout=20, attempts=3,
+            head_fallback=(403, 405, 501), redirect_check=None):
+    """Bounded requests with reviewed redirects; no response bodies retained.
 
     With metadata, GET and return parsed JSON, or the bytes when raw, up to limit bytes.
     """
     import socket
     import ipaddress
     from urllib.parse import urljoin
-    if not valid_url(url):
+    if not valid_url(url, extra_urls=extra_urls):
         raise ValueError('unapproved URL')
     original_host = urlsplit(url).hostname
     opener = build_opener(NoRedirect())
@@ -103,16 +109,16 @@ def request(url, *, metadata=False, limit=MAX_BYTES, raw=False):
                 raise ValueError('nonpublic endpoint')
         except OSError:
             raise ValueError('DNS failure') from None
-        for attempt in range(3):
+        for attempt in range(attempts):
             method = 'GET' if metadata else 'HEAD'
             headers = {'User-Agent': 'valley-desk-research/1.0', 'Accept': 'application/json' if metadata and not raw else '*/*'}
             try:
                 try:
-                    response = opener.open(Request(url, headers=headers, method=method), timeout=20)
+                    response = opener.open(Request(url, headers=headers, method=method), timeout=timeout)
                 except HTTPError as error:
-                    if not metadata and error.code in (403, 405, 501):
+                    if not metadata and error.code in head_fallback:
                         headers['Range'] = 'bytes=0-0'
-                        response = opener.open(Request(url, headers=headers, method='GET'), timeout=20)
+                        response = opener.open(Request(url, headers=headers, method='GET'), timeout=timeout)
                     else:
                         raise
                 with response:
@@ -127,15 +133,16 @@ def request(url, *, metadata=False, limit=MAX_BYTES, raw=False):
             except HTTPError as error:
                 if error.code in (301, 302, 303, 307, 308):
                     target = urljoin(url, error.headers.get('Location', ''))
-                    if not valid_url(target) or urlsplit(target).hostname != original_host or target == url:
+                    same_host = valid_url(target, extra_urls=extra_urls) and urlsplit(target).hostname == original_host
+                    if target == url or not (same_host or (redirect_check and redirect_check(url, target))):
                         raise ValueError('unsafe redirect') from None
                     url = target
                     break
-                if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                if error.code not in (429, 500, 502, 503, 504) or attempt + 1 == attempts:
                     raise ValueError('HTTP failure') from None
                 retry = error.headers.get('Retry-After', '') if error.code == 429 else ''
             except (URLError, TimeoutError, OSError):
-                if attempt == 2:
+                if attempt + 1 == attempts:
                     raise ValueError('network failure') from None
             delay = 2 ** attempt
             if locals().get('retry', '').isdigit():
@@ -144,7 +151,7 @@ def request(url, *, metadata=False, limit=MAX_BYTES, raw=False):
             time.sleep(delay)
         else:
             raise ValueError('network failure')
-        # The only break above is a reviewed same-host redirect.
+        # The only break above is a reviewed redirect.
     raise ValueError('redirect limit')
 
 
