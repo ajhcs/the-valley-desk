@@ -238,6 +238,15 @@ test("plain-language homepage search returns matching public charts and maps and
   assert.match(notice, /Unavailable in this directory: Clinical studies/);
   assert.match(notice, /href="\/discover\/works\?q=asthma"/);
   assert.doesNotMatch(notice, /href="[^"]*kind=study/);
+  for (let id = 0; id < 7; id++) db.prepare(`INSERT INTO measures SELECT ?,dataset_id,?,unit,topic,source_field,geo_types,period_start,period_end,n FROM measures WHERE id='places/population'`).run("places/p" + id, "Population measure " + id);
+  const firstPage = await (await ask("population")).text();
+  assert.match(firstPage, /q=population&amp;page=2#measure-results/);
+  const secondPage = await (await worker.fetch(new Request("https://thevalleydesk.org/discover/search?q=population&page=2"), env, {})).text();
+  assert.match(secondPage, /Previous measures/);
+  const resultLinks = (markup: string) => [...markup.matchAll(/href="(\/discover\/data\?measure=[^"]+)"/g)].map((link) => link[1]);
+  assert.equal(resultLinks(firstPage).length, 6);
+  assert.equal(resultLinks(secondPage).length, 3);
+  assert.equal(resultLinks(secondPage).some((link) => resultLinks(firstPage).includes(link)), false);
   const future = await (await ask("Hospital finances in Camden in 2099")).text();
   assert.match(future, /Browse hospital finances for all counties and fiscal years/);
   assert.doesNotMatch(future, /Showing data for/);

@@ -112,7 +112,7 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
   const rank = rankWords.length ? rankWords.map(() => "(lower(m.label) LIKE ?)").join(" + ") + " DESC," : "";
   const byCounty = options.rankLabel && requested.length ? `(m.geo_types LIKE '%"county"%') DESC,` : "";
   const [rows, total] = await Promise.all([
-    all<MeasureRow & { dataset_title: string }>(db, `SELECT m.*,d.title AS dataset_title FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter} ORDER BY ${rank}${byCounty}${releaseOrder("d.title")},d.title,m.label LIMIT ? OFFSET ?`, ...args, ...rankWords.map((word) => `%${word}%`), size, from),
+    all<MeasureRow & { dataset_title: string }>(db, `SELECT m.*,d.title AS dataset_title FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter} ORDER BY ${rank}${byCounty}${releaseOrder("d.title")},d.title,m.label,m.id LIMIT ? OFFSET ?`, ...args, ...rankWords.map((word) => `%${word}%`), size, from),
     all<{ n: number }>(db, `SELECT count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id${filter}`, ...args),
   ]);
   return { total: total[0]?.n ?? 0, from, size, measures: rows.map((m) => ({ ...m, geo_types: JSON.parse(m.geo_types) as string[] })) };
