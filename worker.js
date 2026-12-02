@@ -601,6 +601,12 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     if (supportOpen()) return handleSupport(request, origin, nonce, undefined, method === "GET" ? await publicNav(env) : {});
   }
 
+  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && stripSlash(path) === "/discover/search") {
+    const { serveDirectorySearch } = await import("./src/ingest/public-directory-search.ts");
+    const nav = method === "GET" || method === "HEAD" ? await publicNav(env) : {};
+    return serveDirectorySearch(request, env.VALLEY_DATA_DB, origin, nonce, nav, env.CF_VERSION_METADATA?.id);
+  }
+
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/data/v1" || path.startsWith("/api/data/v1/") || path === "/discover/data" || path === "/discover/data/")) {
     const { serveCommonsApi, serveCommonsPage } = await import("./src/data/commons.ts");
     if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin);
@@ -618,6 +624,7 @@ async function handleFetch(request, env, origin, nonce, ctx) {
       build: env.CF_VERSION_METADATA?.id ?? env.BUILD_SHA ?? "",
       assetVersion: env.CF_VERSION_METADATA?.id,
       commons: Boolean(env.VALLEY_DATA_DB),
+      commonsDb: env.VALLEY_DATA_DB,
       timings: method === "GET" && (path.replace(/\/$/, "") === "/discover/works" || path.startsWith("/discover/publication/")),
       waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined,
     });

@@ -6,8 +6,8 @@ import {
   type DirectoryCatalog, type DirectoryProject,
 } from "./public-directory-data";
 import { dataCommonsPath, datasetsPath, similarSection, type Listing } from "./public-directory-research";
-import { renderDirectoryHome } from "./public-directory-home";
-import type { DirectorySummary, Names } from "./public-directory-entity";
+import { renderDirectoryHome, type DirectoryHomeView } from "./public-directory-home";
+import type { DirectorySummary } from "./public-directory-entity";
 import { renderDirectoryResults, resultsHead } from "./public-directory-results";
 import {
   contactLink, count, entityLink, externalLink, facetHref, feedbackBlock, html, kindIcon, labelDefinitions, projectCards,
@@ -25,7 +25,7 @@ export type DirectoryView =
       canonical?: string; robots?: string; schema?: Record<string, unknown> | Record<string, unknown>[];
       breadcrumbs?: [string, string][]; meta?: string; feed?: { title: string; href: string }; ogType?: string;
     }
-  | { kind: "home"; publications?: number; latest?: Listing[]; data: ReturnType<DirectoryCatalog["home"]>; summary?: DirectorySummary; names?: Names; now?: Date }
+  | DirectoryHomeView
   | { kind: "results"; data: ReturnType<DirectoryCatalog["list"]>; noindex?: boolean }
   | { kind: "project"; linked?: {url:string;title:string}[]; mentions?: {url:string;title:string}[]; research?: Listing[]; project: DirectoryProject; related: ReturnType<DirectoryCatalog["related"]>; now: Date }
   | { kind: "methodology"; publications?: boolean; studies?: boolean; datasets?: boolean; regionalData?: boolean }
@@ -304,7 +304,7 @@ function websiteSchema(origin: string): Schema {
     "@type": "WebSite", "@id": origin + "/#website", name: siteName, url: origin + "/", description, inLanguage: "en-US",
     potentialAction: {
       "@type": "SearchAction",
-      target: { "@type": "EntryPoint", urlTemplate: `${origin}${browsePath}?q={search_term_string}` },
+      target: { "@type": "EntryPoint", urlTemplate: `${origin}/discover/search?q={search_term_string}` },
       "query-input": "required name=search_term_string",
     },
   };
@@ -315,7 +315,7 @@ function hasQuery(view: Extract<DirectoryView, { kind: "results" }>) {
   return !!(q || paper || since || Object.keys(facets).length || page > 1 || (sort !== "updated" && sort !== "relevance"));
 }
 
-function pageHead(view: DirectoryView, origin: string, catalog: DirectoryCatalog): Head {
+function pageHead(view: DirectoryView, origin: string, catalog: DirectoryCatalog, commons: boolean): Head {
   const url = (path: string) => origin + path;
   const basic = (title: string, summary: string, path?: string): Head => ({ title, description: summary, canonical: path, schema: [] });
   switch (view.kind) {
@@ -328,7 +328,8 @@ function pageHead(view: DirectoryView, origin: string, catalog: DirectoryCatalog
     }
     case "home": {
       const lede = view.summary ? homeDescription(view.summary) : description;
-      return { ...basic("Healthcare research in the Delaware Valley", lede, "/"),
+      return { ...basic(commons ? "Delaware Valley health data and research" : "Healthcare research in the Delaware Valley",
+        commons ? "Explore regional health measures, service sites, hospital finances and the healthcare research directory across nine Delaware Valley counties." : lede, "/"),
         schema: [websiteSchema(origin), dataCatalogSchema(origin, !!view.publications)] };
     }
     case "results": {
@@ -416,7 +417,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
   let content: string;
   switch (view.kind) {
     case "research": content = view.content; break;
-    case "home": content = renderDirectoryHome(catalog, view.data, view.publications, view.latest, view.summary, view.names, view.now, nav.commons); break;
+    case "home": content = renderDirectoryHome(catalog, view, nav.commons); break;
     case "results": content = renderDirectoryResults(catalog, view.data); break;
     case "project": content = projectDetail(catalog, view); break;
     case "methodology": content = methodology(view.publications, view.studies, view.datasets, view.regionalData); break;
@@ -426,7 +427,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
         <a class="button primary" href="${browsePath}">Browse research</a></section>`;
     }
   }
-  const head = pageHead(view, origin, catalog);
+  const head = pageHead(view, origin, catalog, !!nav.commons);
   const title = `${head.title} · ${siteName}`;
   const canonical = head.canonical ? origin + head.canonical : undefined;
   const robots = canonical ? head.robots : "noindex";
@@ -460,6 +461,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Serif:wght@500;600&amp;display=optional">
     <link rel="stylesheet" href="${asset("directory-chrome.css")}">
     <link rel="stylesheet" href="${asset("directory.css")}">
+    ${view.kind === "home" && view.feature ? `<link rel="stylesheet" href="${asset("directory-forecast.css")}"><script src="${asset("directory-forecast.js")}" defer></script>` : ""}
     <script src="${asset("theme.js")}"></script>
     <script src="${asset("directory-theme.js")}" defer></script>
     <script src="${asset("webmcp.js")}" defer></script>

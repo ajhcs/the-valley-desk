@@ -1,3 +1,5 @@
+import type { CommonsDb } from "../data/commons";
+import { forecastRevision, renderHomeForecast } from "../data/home-forecast";
 import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
 import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
 import { regionalDataRecord, regionalDataRecords } from "./regional-data-read";
@@ -437,17 +439,21 @@ export async function servePublicDirectory(
   nonce?: string,
   catalog?: ReturnType<typeof createDirectoryCatalog>,
   publicationsEnabled = false,
-  cache: { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; commons?: boolean; waitUntil?: (work: Promise<unknown>) => void } = {},
+  cache: { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; commons?: boolean; commonsDb?: CommonsDb; waitUntil?: (work: Promise<unknown>) => void } = {},
 ): Promise<Response> {
   if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
   const timings = new DirectoryTimings(cache.timings === true);
   const store = cache.store ?? defaultCache();
   const render = (projectRevision?: string) =>
-    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true);
+    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true, cache.commonsDb);
   if (request.method !== "GET" || !store) return timings.finish(await render());
-  const version = await timings.measure("version", () => dataVersion(db, `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`));
-  if (!version) return timings.finish(await render());
-  const key = cacheKey(request, version.response, request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
+  const forecastDb = cache.commons && new URL(request.url).pathname === "/" ? cache.commonsDb : undefined;
+  const [version, forecast] = await timings.measure("version", () => Promise.all([
+    dataVersion(db, `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`),
+    forecastDb ? forecastRevision(forecastDb).catch(() => undefined) : "",
+  ]));
+  if (!version || forecast === undefined) return timings.finish(await render());
+  const key = cacheKey(request, version.response + (forecast ? "/" + encodeURIComponent(forecast) : ""), request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
   const cached = await timings.measure("edge", () => store.match(key).catch(() => undefined));
   if (cached) return timings.finish(await fromCache(cached, nonce));
   const response = await render(version.projectRevision);
@@ -472,10 +478,14 @@ async function renderPublicDirectory(
   assetVersion: string | undefined,
   timings: DirectoryTimings,
   commons = false,
+  commonsDb?: CommonsDb,
 ): Promise<Response> {
   const head = request.method === "HEAD";
   const { pathname, search, searchParams } = new URL(request.url);
   const api = isDirectoryApi(pathname);
+  const forecast = () => !head && commons && commonsDb
+    ? timings.measure("forecast", () => renderHomeForecast(commonsDb)).catch(() => "")
+    : Promise.resolve("");
   if (request.method !== "GET" && !head) {
     return new Response(null, { status: 405, headers: api ? { ...noStore, ...directoryApiCors, allow: "GET, HEAD, OPTIONS" } : { ...noStore, allow: "GET, HEAD" } });
   }
@@ -864,18 +874,17 @@ async function renderPublicDirectory(
       );
     }
     if (path === "/" && (hasPubs || hasRegionalData)) {
-      const summary = await summarize(researchDb);
+      const [summary, refs, feature] = await Promise.all([summarize(researchDb), institutionRefs(researchDb), forecast()]);
       summary.week = await weeklyAdditions(researchDb, summary);
-      const refs = await institutionRefs(researchDb);
       const now = new Date();
       return page(
         {
           kind: "home",
+          feature,
           data: catalog.home(removed, now),
           publications: summary.kinds.publication?.works ?? 0,
           summary,
           names: namesFor(refs, optionsFor(catalog, removed, refs)),
-          now,
         },
         200,
       );
@@ -1213,7 +1222,7 @@ async function renderPublicDirectory(
   }
 
   const now = new Date();
-  if (pathname === "/") return page({ kind: "home", data: catalog.home(removed, now) }, 200);
+  if (pathname === "/") return page({ kind: "home", feature: await forecast(), data: catalog.home(removed, now) }, 200);
   if (pathname === browsePath || pathname === browsePath + "/") {
     return page({ kind: "results", data: catalog.list(removed, searchParams, now), noindex: searchParams.size > 0 }, 200);
   }

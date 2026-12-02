@@ -92,15 +92,16 @@ test("pages offer similar research, who works on a search, partners and recent p
     assert.match(institution, /href="\/discover\/institution\/upenn"/);
 
     const home = await text("/");
-    assert.match(home, /Search a subject or institution/);
+    assert.match(home, /<form class="home-search" role="search" action="\/discover\/search" method="get">/);
+    assert.match(home, /<label class="search-label" for="directory-search">Search the research directory<\/label>/);
     // Ways in, not a feed: topics, institutions, and a county map whose links are each named in full.
-    assert.match(home, /<h2 id="home-topics-title">Topics<\/h2>/);
-    assert.match(home, /<h2 id="home-institutions-title">Institutions/);
+    assert.match(home, /<h3 id="home-topics-title">Topics<\/h3>/);
+    assert.match(home, /<h3 id="home-institutions-title">Institutions/);
     assert.match(home, /<a class="c-34007" href="\/discover\/county\/camden" aria-label="Camden County, New Jersey, [\d,]+ listings?">/);
     assert.equal(home.match(/<g role="listitem" data-tone="\d"><a class="c-\d+" href="\/discover\/county\/[a-z]+" aria-label="[^"]+">/g)?.length, 9);
     assert.doesNotMatch(home.match(/<g class="county-shapes"[\s\S]*?<g class="county-rings"/)![0], /tabindex|aria-hidden/);
     assert.doesNotMatch(home, /Recently published|record-publication/);
-    assert.match(home, /href="\/discover\/new">what’s new<\/a>/);
+    assert.match(home, /href="\/discover\/new">What’s new /);
     // The masthead names the kinds that are public; studies and datasets are not loaded here.
     const nav = (page: string) => page.match(/<nav class="desk-primary"[^>]*>([\s\S]*?)<\/nav>/)![1];
     assert.deepEqual([...nav(home).matchAll(/>([^<]+)<\/a>/g)].map((m) => m[1]), ["Publications", "Software", "About"]);

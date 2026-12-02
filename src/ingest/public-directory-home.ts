@@ -1,10 +1,18 @@
-import { dataCommonsPath, type Listing } from "./public-directory-research";
+import { dataCommonsPath } from "./public-directory-research";
 import { countyGeometry, countyViewBox } from "./public-directory-counties";
 import { browsePath, counties, type DirectoryCatalog } from "./public-directory-data";
 import { entityHref, summaryLedger, type DirectorySummary, type Names } from "./public-directory-entity";
-import { count, healthTopic, href, html, ledgerKinds, searchInput } from "./public-directory-ui";
+import { icon } from "./public-directory-icons";
+import { count, healthTopic, html, ledgerKinds, searchInput } from "./public-directory-ui";
 
-type Home = ReturnType<DirectoryCatalog["home"]>;
+export type DirectoryHomeView = {
+  kind: "home";
+  data: ReturnType<DirectoryCatalog["home"]>;
+  publications?: number;
+  summary?: DirectorySummary;
+  names?: Names;
+  feature?: string;
+};
 type Row = { name: string; href: string; n: number; tone?: string };
 
 const states = { PA: "Pennsylvania", NJ: "New Jersey" } as const;
@@ -26,7 +34,7 @@ function tally(id: string, heading: string, rows: Row[], limit = Infinity, foot 
   const more = rest.length
     ? `<details class="tally-more"><summary>Show all ${count(rows.length)}</summary><ul>${tallyItems(rest, most)}</ul></details>`
     : "";
-  return `<section class="tally home-${id}" aria-labelledby="home-${id}-title"><h2 id="home-${id}-title">${heading}</h2><ul>${tallyItems(rows.slice(0, limit), most)}</ul>${more}${foot}</section>`;
+  return `<section class="tally home-${id}" aria-labelledby="home-${id}-title"><h3 id="home-${id}-title">${heading}</h3><ul>${tallyItems(rows.slice(0, limit), most)}</ul>${more}${foot}</section>`;
 }
 
 /** The counties as a shaded map that is also their links. Each county is a link named in full, with
@@ -34,7 +42,7 @@ function tally(id: string, heading: string, rows: Row[], limit = Infinity, foot 
  *  has. Names sit in a layer above every county so a neighbour never covers one; that layer repeats the
  *  links for the pointer only. The outline of a county under the pointer or in focus is drawn again
  *  above every county. */
-function countyMap(rows: { fips: string; name: string; state: keyof typeof states; href: string; n: number }[], unit: string) {
+function countyMap(rows: { fips: string; name: string; state: keyof typeof states; href: string; n: number }[], unit: string, featured: boolean) {
   const most = Math.max(...rows.map((row) => row.n), 1);
   const shapes = rows.map(({ fips, name, state, href: url, n }) => {
     const label = `${name} County, ${states[state]}, ${count(n)} ${n === 1 ? unit.replace(/s$/, "") : unit}`;
@@ -46,35 +54,33 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
     const short = name === "Philadelphia" ? "Phila." : name === "Montgomery" ? "Montg." : name;
     return `<a class="c-${fips}" href="${html(url)}" tabindex="-1"><text x="${x}" y="${y}" dy=".35em">${short}</text></a>`;
   });
+  const heading = featured ? "h2" : "h3";
   return `<section class="home-counties" aria-labelledby="home-counties-title">
-    <h2 id="home-counties-title">Counties</h2>
+    <${heading} id="home-counties-title">Research by county</${heading}>
     <svg class="county-map" viewBox="${countyViewBox}" role="list">
       <g class="county-shapes" role="none">${shapes.join("")}</g>
       <g class="county-rings" aria-hidden="true">${rows.map(({ fips }) => `<use class="c-${fips}" href="#county-${fips}"/>`).join("")}</g>
       <g class="county-labels" aria-hidden="true">${labels.join("")}</g>
     </svg>
+    <p class="county-map-scale"><span>Fewer ${unit}</span><i aria-hidden="true"></i><span>More ${unit}</span></p>
   </section>`;
 }
 
-/** The data commons, from the home page: its three ways in, each with what a reader finds there. */
 const commonsWays = `<section class="home-commons" aria-labelledby="home-commons-title">
-    <h2 id="home-commons-title"><a href="${dataCommonsPath}">Regional data commons</a></h2>
-    <p class="muted">The values inside the region's public datasets, straight from each publisher, with charts, maps and downloads.</p>
+    <div class="home-section-head">
+      <h2 id="home-commons-title">Explore the Data Commons</h2>
+      <a href="${dataCommonsPath}">All datasets ${icon("arrow")}</a>
+    </div>
     <ul>
-      <li><a href="${dataCommonsPath}?view=measures">Explore measures</a><span>Health, population, overdose and access measures for counties, tracts, ZIP codes and block groups.</span></li>
-      <li><a href="${dataCommonsPath}?view=sites">Find service sites</a><span>Health centers, hospitals, pharmacies and food sites, on the county map and by county.</span></li>
-      <li><a href="${dataCommonsPath}?view=finances">Hospital finances</a><span>What each hospital organization reports to the IRS by fiscal year, and each facility to Medicare.</span></li>
+      <li><a href="${dataCommonsPath}?view=measures">${icon("dataset")}<span>Compare measures</span>${icon("arrow")}</a><p>Health, population and access by county or neighborhood.</p></li>
+      <li><a href="${dataCommonsPath}?view=sites">${icon("place")}<span>Map service sites</span>${icon("arrow")}</a><p>Health centers, pharmacies, hospitals and food sites by county.</p></li>
+      <li><a href="${dataCommonsPath}?view=finances">${icon("institution")}<span>Explore hospital finances</span>${icon("arrow")}</a><p>IRS filings by organization and Medicare reports by facility.</p></li>
     </ul>
   </section>`;
 
 export function renderDirectoryHome(
   catalog: DirectoryCatalog,
-  home: Home,
-  publications = 0,
-  _latest: Listing[] = [],
-  summary?: DirectorySummary,
-  names?: Names,
-  _now = new Date(),
+  { data: home, publications = 0, summary, names, feature = "" }: DirectoryHomeView,
   commons = false,
 ) {
   const research = summary && names && publications;
@@ -98,7 +104,10 @@ export function renderDirectoryHome(
     : home.institutions.map((r) => ({ name: r.name, href: catalog.entityHref("institution", r.name), n: r.count }));
   const unit = research ? "listings" : "projects";
   const week = research && summary.week ? Object.values(summary.week).reduce((sum, n) => sum + (n ?? 0), 0) : 0;
-  const examples = home.examples.map((example) => `<a href="${href({ q: example, sort: "relevance" })}">${html(example)}</a>`);
+  const examples = commons
+    ? ["Diabetes in Camden County", research && summary.kinds.study?.works ? "Clinical trials about asthma" : "Health centers in Philadelphia"]
+    : home.examples.slice(0, 2);
+  const map = countyMap(countyRows, unit, !feature);
   // Listings by type: the same five kinds, in the same order and colours, as every listing's label.
   const typeRows: Row[] = research
     ? summaryLedger(summary).map((entry) => {
@@ -107,19 +116,35 @@ export function renderDirectoryHome(
       })
     : [];
   const weekLink = week ? `<p class="tally-foot"><a href="${browsePath}?sort=activity">${count(week)} new or updated this week</a></p>` : "";
+  const searchLabel = commons ? "Search data and research" : "Search the research directory";
   return `<div class="frame home">
-    <header class="home-head">
-      <h1>Healthcare research in the Delaware Valley</h1>
-      ${research ? "" : `<p class="lede">${count(home.total)} research software projects.</p>`}
-      <form class="home-search" role="search" action="${browsePath}" method="get">${searchInput("", "Search a subject or institution")}</form>
-      <p class="home-examples">${examples.length ? `Try ${examples.join(", ")}, or see <a href="/discover/new">what’s new</a>.` : `See <a href="/discover/new">what’s new</a>.`}</p>
-    </header>
-    <div class="home-ways">
-      ${countyMap(countyRows, unit)}
-      ${tally("types", "Types", typeRows, Infinity, weekLink)}
-      ${tally("topics", "Topics", topicRows)}
-      ${tally("institutions", `Institutions <span class="muted">${count(institutionRows.length)}</span>`, institutionRows, 15)}
-      ${commons ? commonsWays : ""}
+    <div class="home-opening">
+      <header class="home-head">
+        <h1>${commons ? 'The Delaware Valley, <em>in data.</em>' : "Healthcare research in the Delaware Valley"}</h1>
+        <p class="lede">${commons
+          ? "Compare health measures, find local services and explore research across nine counties."
+          : research ? "Explore the region’s research by topic, institution or county." : `${count(home.total)} research software projects.`}</p>
+      </header>
+      <div class="home-feature">${feature || map}</div>
+      <div class="home-query">
+        <form class="home-search" role="search" action="/discover/search" method="get">
+          ${searchInput("", "Ask a question", { label: searchLabel, buttonText: "Search" })}
+        </form>
+        ${examples.length ? `<div class="home-examples"><span>Try</span><ul>${examples.map(q => `<li><a href="/discover/search?q=${encodeURIComponent(q)}">${html(q)}</a></li>`).join("")}</ul></div>` : ""}
+      </div>
     </div>
+    ${commons ? commonsWays : ""}
+    <section class="home-directory" aria-labelledby="home-directory-title">
+      <div class="home-section-head">
+        <h2 id="home-directory-title">Research directory</h2>
+        <a href="/discover/new">What’s new ${icon("arrow")}</a>
+      </div>
+      <div class="home-ways">
+        ${feature ? map : ""}
+        ${tally("types", "Listing types", typeRows, Infinity, weekLink)}
+        ${tally("topics", "Topics", topicRows)}
+      </div>
+      ${tally("institutions", `Institutions <span class="muted">${count(institutionRows.length)}</span>`, institutionRows, 15)}
+    </section>
   </div>`;
 }
