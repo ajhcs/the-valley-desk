@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 from datetime import date, datetime, timedelta
+from functools import partial
 from itertools import chain
 import json
 from pathlib import Path
@@ -21,7 +22,7 @@ from institutions import REFERENCE, load_reference
 from mechanical import MechanicalProjector, identity_tokens
 from receipts import MetadataError, Receipts
 from supplemental import (
-    CoverageError, PROVIDERS, collect_preprints, collect_published_preprints, collect_pubmed,
+    CoverageError, PREPRINT_PROVIDERS, PROVIDERS, collect_preprints, collect_published_preprints, collect_pubmed,
     jats_repositories, paced_requests, parse_xml, reconcile,
 )
 
@@ -34,6 +35,18 @@ def affiliations(row, projector):
     return sorted({slug for literal in row["affiliations"]
                    if not projector.postal_conflict(literal)
                    for slug, _ in projector.rules.claims(literal)[0]})
+
+
+def resume_preprint_window(pending, start, end, receipts):
+    previous = json.loads(pending.read_text()) if pending.is_file() else {}
+    if previous.get("from") == start.isoformat():
+        previous_end = date.fromisoformat(previous["through"])
+        if start <= previous_end <= end:
+            end = previous_end
+            if previous.get("receipts") and (directory := Path(previous["receipts"])).is_dir():
+                receipts = Receipts(directory)
+    save(pending, {"from": start.isoformat(), "through": end.isoformat(), "receipts": str(receipts.root)})
+    return end, receipts
 
 
 def stage(state, output, first, last, baseline, holds, providers, *, checkpoints=False, sources=(),
@@ -54,7 +67,7 @@ def stage(state, output, first, last, baseline, holds, providers, *, checkpoints
 
     baseline = list(baseline)
     known_works = {token for row in baseline for token in identity_tokens(row)}
-    summary, covered, records, version_links = {}, {}, [], []
+    summary, covered, records, version_links = {}, [], [], []
     for provider in providers:
         cursor = checkpoint_root / f"{provider}.json"
         start = first
@@ -65,27 +78,39 @@ def stage(state, output, first, last, baseline, holds, providers, *, checkpoints
                 continue
         end = min(last, start + timedelta(days=6))
         summary[provider] = result = {"from": str(start), "through": str(end)}
+        source_get = get
+        pending = None
         try:
-            feed = (collect_pubmed(get, roster, start, end) if provider == "pubmed"
-                    else collect_preprints(get, provider, start, end))
+            if checkpoints and provider in PREPRINT_PROVIDERS:
+                pending = checkpoint_root / f"{provider}-pending.json"
+                end, source_receipts = resume_preprint_window(pending, start, end, receipts)
+                result.update(through=str(end), receipts=str(source_receipts.root))
+                source_get = partial(get, store=source_receipts)
+            feed = (collect_pubmed(source_get, roster, start, end) if provider == "pubmed"
+                    else collect_preprints(source_get, provider, start, end))
             observations = list(feed)
             additions = []
             for row in observations:
                 institutions = affiliations(row, projector)
                 if institutions:
                     additions.append({**row, "institutions": institutions, "provider": provider})
-            if provider != "pubmed":
-                links = list(collect_published_preprints(get, provider, min(start, end - timedelta(days=13)), end))
+            if provider in PREPRINT_PROVIDERS:
+                links = list(collect_published_preprints(source_get, provider, min(start, end - timedelta(days=13)), end))
+                accepted_links = []
                 for row in links:
                     keys = {row["preprint"], row["journal"]}
                     if not keys & holds and (keys & known_works or affiliations(row, projector)):
-                        version_links.append(row)
+                        accepted_links.append(row)
+                version_links.extend(accepted_links)
                 result["version_relations_seen"] = len(links)
             records.extend(additions)
-            covered[provider] = (cursor, end)
+            covered.append((cursor, end, pending))
             result.update(status="complete", seen=len(observations), regional_leads=len(additions))
         except Exception as error:
             result.update(status="failed", error=type(error).__name__)
+            if pending is not None and isinstance(error, (CoverageError, KeyError, OSError, TypeError, ValueError)):
+                # A coverage or receipt mismatch needs fresh pages for the same window.
+                save(pending, {"from": str(start), "through": str(end)})
             if isinstance(error, CoverageError):
                 result["detail"] = str(error)
             elif isinstance(error, MetadataError):
@@ -106,8 +131,10 @@ def stage(state, output, first, last, baseline, holds, providers, *, checkpoints
     if code_through is not None:
         save(state / PMC_PROGRESS, {"through": code_through, "pending": pending_code})
     if checkpoints:
-        for provider, (cursor, end) in covered.items():
+        for cursor, end, pending in covered:
             save(cursor, {"through": str(end), "review": str(output / "review.json")})
+            if pending is not None:
+                pending.unlink(missing_ok=True)
     result = {"sources": summary, "works": counts, "repository_leads": len(relationships),
               "version_links": len(version_links)}
     if account_result is not None:

@@ -3,14 +3,13 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
 from datetime import date
-from email.utils import parsedate_to_datetime
 import json
 from pathlib import Path
 from threading import Condition, Lock
 import time
 
 from institutions import load_reference
-from receipts import MetadataError, Receipts
+from receipts import MetadataError, Receipts, retry_after_seconds
 
 YEARS = range(2020, 2027)
 DOMAINS = 'primary_topic.domain.id:1|4'
@@ -19,18 +18,6 @@ HEADERS = ('id', 'name', 'counties', 'provider', 'scope', *map(str, YEARS),
            'preprints', 'pmids', 'open_access', 'types', 'failure')
 EPMC_INTERVAL = 0.75
 EPMC_COOLDOWNS = (180, 360)
-
-
-def retry_after_seconds(value):
-    if not value:
-        return 0
-    try:
-        value = value.strip()
-        if value.isascii() and value.isdecimal():
-            return int(value)
-        return max(0, parsedate_to_datetime(value).timestamp() - time.time())
-    except (TypeError, ValueError, OverflowError):
-        return 0
 
 
 class EuropePmcBackoff:

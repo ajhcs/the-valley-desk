@@ -1,5 +1,6 @@
 """Retain successful and failed metadata responses in a private run directory."""
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import hashlib
 from http.client import IncompleteRead
 import json
@@ -20,6 +21,18 @@ SERVICES = {
 }
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 USER_AGENT = 'Regional-Scholarly-Metadata/1.0'
+
+
+def retry_after_seconds(value):
+    if not value:
+        return 0
+    try:
+        value = value.strip()
+        if value.isascii() and value.isdecimal():
+            return int(value)
+        return max(0, parsedate_to_datetime(value).timestamp() - time.time())
+    except (TypeError, ValueError, OverflowError):
+        return 0
 
 
 class NoRedirect(HTTPRedirectHandler):
