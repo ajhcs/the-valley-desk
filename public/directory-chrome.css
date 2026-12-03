@@ -213,31 +213,21 @@
   .directory-chrome .desk-footer-links a { min-height: 40px; }
   .directory-chrome .desk-theme { justify-self: start; }
   .directory-chrome .desk-masthead-inner { padding-block: .25rem; }
-  /* Brand on one row, the five sections spread across the next. */
-  .directory-chrome .desk-primary { justify-content: space-between; column-gap: .5rem; width: 100%; }
-  .directory-chrome .desk-primary a { font-size: .88rem; }
+  /* Brand on one row; the sections follow on one row at full size and scroll sideways when they
+     do not fit. The row runs to the screen edge so a cut-off link shows there is more. */
+  .directory-chrome .desk-primary {
+    flex-wrap: nowrap;
+    column-gap: 1.15rem;
+    width: calc(100% + var(--frame-gutter));
+    margin-inline-end: calc(-1 * var(--frame-gutter));
+    padding-inline-end: var(--frame-gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .directory-chrome .desk-primary::-webkit-scrollbar { display: none; }
+  .directory-chrome .desk-primary a { flex: none; white-space: nowrap; }
   .directory-chrome .desk-footer-inner { grid-template-columns: 1fr; }
   .directory-chrome .patron-title::before,
   .directory-chrome .patron-title::after { display: none; }
-}
-/* Narrow phones: the sections stay on one row in smaller type. */
-@media (max-width: 23rem) {
-  .directory-chrome .desk-primary { column-gap: .35rem; }
-  .directory-chrome .desk-primary a { font-size: .8rem; }
-}
-
-/* All six sections on a phone: tighter type and gaps keep them on one row. */
-@media (max-width: 34rem) {
-  .directory-chrome .desk-primary.is-full { column-gap: .25rem; }
-  .directory-chrome .desk-primary.is-full a { font-size: .78rem; }
-}
-@media (max-width: 23rem) {
-  .directory-chrome .desk-primary.is-full { column-gap: .15rem; }
-  .directory-chrome .desk-primary.is-full a { font-size: .72rem; }
-}
-
-/* At the narrowest width six links need a second row. Keep both rows readable and aligned. */
-@media (max-width: 21.5rem) {
-  .directory-chrome .desk-primary.is-full { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: .75rem; }
-  .directory-chrome .desk-primary.is-full a { font-size: .85rem; }
 }

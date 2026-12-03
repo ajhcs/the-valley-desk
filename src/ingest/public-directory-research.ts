@@ -21,6 +21,7 @@ import {
   healthTopic,
   html,
   kindIcon,
+  markedTitle,
   namedLinks,
   partialDate,
   partialDateText,
@@ -30,7 +31,9 @@ import {
   searchInput,
   timestamp,
   topicTag,
+  whereItem,
 } from "./public-directory-ui";
+import { countyGlyph } from "./public-directory-glyph";
 import { icon, type IconName } from "./public-directory-icons";
 import institutionRegistry from "../content/public-directory-institutions.json";
 
@@ -210,7 +213,7 @@ const templates: {
     plural: string;
     path: (id: string) => string;
     title: (record: RecordsByKind[K]) => string;
-    card: (record: RecordsByKind[K], catalog: DirectoryCatalog) => string;
+    card: (record: RecordsByKind[K], catalog: DirectoryCatalog, words?: string[]) => string;
   };
 } = {
   project: {
@@ -218,36 +221,36 @@ const templates: {
     plural: "Software projects",
     path: (id) => projectPath({ id }),
     title: (r) => r.name,
-    card: (r, catalog) => projectRecord(catalog, r),
+    card: (r, catalog, words) => projectRecord(catalog, r, words),
   },
   publication: {
     name: "Publication",
     plural: "Publications",
     path: pubPath,
     title: displayTitle,
-    card: publicationRecord,
+    card: (r, _catalog, words) => publicationRecord(r, words),
   },
   study: {
     name: "Clinical study",
     plural: "Clinical studies",
     path: studyPath,
     title: (r) => r.title,
-    card: studyRecord,
+    card: (r, _catalog, words) => studyRecord(r, words),
   },
-  "regional-data": { name: "Regional data", plural: "Regional data", path: regionalDataPath, title: (r) => r.title, card: regionalDataCard },
+  "regional-data": { name: "Regional data", plural: "Regional data", path: regionalDataPath, title: (r) => r.title, card: (r, _catalog, words) => regionalDataCard(r, words) },
   dataset: {
     name: "Dataset",
     plural: "Datasets",
     path: datasetPath,
     title: (r) => r.title,
-    card: datasetRecord,
+    card: (r, _catalog, words) => datasetRecord(r, words),
   },
 };
 export const listingTitle = <K extends ListingKind>(item: Listing<K>) => templates[item.kind].title(item.record);
 export const listingPath = (item: { kind: ListingKind; record: { id: string } }) =>
   templates[item.kind].path(item.record.id);
-function card<K extends ListingKind>(item: Listing<K>, catalog: DirectoryCatalog) {
-  return templates[item.kind].card(item.record, catalog);
+function card<K extends ListingKind>(item: Listing<K>, catalog: DirectoryCatalog, words?: string[]) {
+  return templates[item.kind].card(item.record, catalog, words);
 }
 export const fields = ["institution", "topic", "county"] as const;
 /** Facets only datasets carry. Their filters appear on the datasets page. */
@@ -384,6 +387,10 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
             "WITH m AS MATERIALIZED (SELECT v.kind,v.group_id FROM research_search s JOIN research_listings l ON l.rowid=s.rowid JOIN research_visible v ON v.id=l.id WHERE research_search MATCH ?" +
             ranked.map((c) => " AND " + c).join("") +
             ` LIMIT ${cap + 1}) SELECT kind,count(*) n,count(DISTINCT group_id) works FROM m GROUP BY kind`,
+          // The same matches as rows, for the counts beside the filters.
+          matches:
+            " FROM research_search s JOIN research_listings l ON l.rowid=s.rowid JOIN research_visible v ON v.id=l.id WHERE research_search MATCH ?" +
+            ranked.map((c) => " AND " + c).join(""),
           args: [args[0], ...rankedArgs],
         }
       : undefined;
@@ -614,6 +621,62 @@ export function orderWords(kind: string | null, sort: string | null) {
   const [latest, first] = words[kind ?? ""] ?? ["by latest publication or update", "by first publication or creation"];
   return original ? first : sort ? latest : "";
 }
+/** The scope stored counts can answer: nothing, one kind, one facet value, or one of each. */
+export function storedScope(params: URLSearchParams, refs: Institution[]) {
+  return searchSource(params, refs).stored;
+}
+
+/** How many of the listings shown carry each filter value, by filter. */
+export type FilterCounts = Partial<Record<(typeof fields)[number], Map<string, number>>>;
+export type MatchInsight = {
+  counts: FilterCounts;
+  /** Publications among the matches by year of publication, how many are open access, and how many there are. */
+  years: Map<string, number>;
+  open: number;
+  publications: number;
+};
+
+/**
+ * The most matches a view counts for its filter choices. Production reads about 20 rows a match
+ * (6,392 for 311 matches, 16,114 for 698, measured 2026-12-03), so this keeps one view near 12,000.
+ */
+export const insightCap = 600;
+
+/**
+ * Counts across every listing a filtered view matches: how many carry each institution, topic and
+ * county, and for the publications among them, the years and the open-access share. A preprint and
+ * its journal version count once. It reads each match, so the caller asks only when the matches
+ * are at most `insightCap`; past it this returns nothing.
+ */
+export async function matchInsight(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = insightCap): Promise<MatchInsight | undefined> {
+  const source = searchSource(params, refs, cap);
+  const columns = (row: string) =>
+    `SELECT ${row}id id,${row}kind kind,${row}group_id group_id,substr(${row}activity,1,4) year,(${row}kind='publication' AND json_extract(${row}record,'$.open_access.url') IS NOT NULL) open`;
+  const { matches, args } = source.relevance
+    ? { matches: columns("v.") + source.relevance.matches, args: source.relevance.args }
+    : await filterSource(db, source).then(({ from, args }) => ({ matches: columns("") + from, args }));
+  const found = await rows<{ field: string; value: string; n: number }>(
+    db,
+    `WITH m AS MATERIALIZED (${matches} LIMIT ${cap + 1})
+     SELECT f.field,f.value,count(DISTINCT m.group_id) n FROM m JOIN research_facets f ON f.id=+m.id
+     WHERE +f.field IN ('institution','topic','county') GROUP BY f.field,f.value
+     UNION ALL SELECT 'year',year,count(DISTINCT group_id) FROM m WHERE kind='publication' AND year<>'' GROUP BY year
+     UNION ALL SELECT 'open','',count(DISTINCT group_id) FROM m WHERE open
+     UNION ALL SELECT 'publications','',count(DISTINCT group_id) FROM m WHERE kind='publication'
+     UNION ALL SELECT 'matched','',count(*) FROM m`,
+    ...args,
+  );
+  const one = (field: string) => found.find((row) => row.field === field)?.n ?? 0;
+  if (one("matched") > cap) return undefined;
+  const map = (field: string) => new Map(found.filter((row) => row.field === field).map((row) => [row.value, row.n]));
+  return {
+    counts: { institution: map("institution"), topic: map("topic"), county: map("county") },
+    years: map("year"),
+    open: one("open"),
+    publications: one("publications"),
+  };
+}
+
 export async function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap) {
   const source = searchSource(params, refs, cap);
   const { facetCount, stored, relevance } = source;
@@ -736,14 +799,14 @@ function cardVenue(venue: string) {
   const short = venue.split(" : ")[0].trim();
   return `<span class="record-venue"${short !== venue ? ` title="${html(venue)}"` : ""}>${html(short || venue)}</span>`;
 }
-function publicationRecord(p: Publication) {
+function publicationRecord(p: Publication, words?: string[]) {
   return `<li class="record record-publication${p.retracted ? " is-retracted" : ""}">
-    <h3 class="record-title"><a href="${html(pubPath(p.id))}">${html(displayTitle(p))}</a></h3>
+    <h3 class="record-title"><a href="${html(pubPath(p.id))}">${markedTitle(displayTitle(p), words)}</a></h3>
     ${cardMeta(kindIcon("publication", publicationType(p.type)), [
       p.retracted && '<strong class="retracted">Retracted</strong>',
       p.venue && cardVenue(p.venue),
       partialDate(p.published) && `<span class="nowrap">${partialDate(p.published)}</span>`,
-      namedLinks(institutionLinks(p.institutions)), evidenceMark(p.label),
+      whereItem(countyGlyph(p.counties), namedLinks(institutionLinks(p.institutions))), evidenceMark(p.label),
     ], topicTag(topicLink(p.topic)))}
   </li>`;
 }
@@ -755,13 +818,13 @@ const studyNames: Record<string, string> = {
 export function registryLabel(value: string) {
   return studyNames[value] ?? value.toLowerCase().replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
 }
-function studyRecord(study: ClinicalStudy) {
+function studyRecord(study: ClinicalStudy, words?: string[]) {
   return `<li class="record record-study">
-    <h3 class="record-title"><a href="${studyPath(study.id)}">${html(study.title)}</a></h3>
+    <h3 class="record-title"><a href="${studyPath(study.id)}">${markedTitle(study.title, words)}</a></h3>
     ${cardMeta(kindIcon("study", registryLabel(study.type)), [
       html(registryLabel(study.status)), `<span class="nowrap">${html(study.id)}</span>`,
       ...sourceDates(["First posted", study.first_posted], ["Updated", study.last_updated]),
-      namedLinks(study.institutions.length ? institutionLinks(study.institutions) : countyLinks(study.counties, true)),
+      whereItem(countyGlyph(study.counties), namedLinks(study.institutions.length ? institutionLinks(study.institutions) : countyLinks(study.counties, true))),
       // Every listed study is Verified by its registry site, so the word would repeat on every card.
     ])}
   </li>`;
@@ -828,15 +891,15 @@ const countyLinks = (names: string[], long = false) =>
 const accessWords: Record<Access, string> = { open: "Open access", registration: "Registration required", controlled: "Controlled access" };
 const accessText = (access: string) => accessWords[access as Access] ?? "";
 const datasetKind = (d: Dataset) => kindIcon("dataset", dataTypeLabel(d.data_type, true));
-function datasetRecord(d: Dataset) {
+function datasetRecord(d: Dataset, words?: string[]) {
   const more = d.accessions.length > 1 ? ` <span class="meta-more">+${count(d.accessions.length - 1)}</span>` : "";
   return `<li class="record record-dataset">
-    <h3 class="record-title"><a href="${html(datasetPath(d.id))}">${html(d.title)}</a></h3>
+    <h3 class="record-title"><a href="${html(datasetPath(d.id))}">${markedTitle(d.title, words)}</a></h3>
     ${cardMeta(datasetKind(d), [
       `<span class="record-repository">${html(d.repository)} ${html(mainId(d))}${more}</span>`,
       ...sourceDates(["Released", d.released]),
       accessText(d.access),
-      namedLinks(d.institutions.length ? institutionLinks(d.institutions) : countyLinks(d.counties, true)),
+      whereItem(countyGlyph(d.counties), namedLinks(d.institutions.length ? institutionLinks(d.institutions) : countyLinks(d.counties, true))),
       evidenceMark(d.label),
     ], topicTag(topicLink(d.topic)))}
     ${d.summary ? `<p class="record-summary">${html(d.summary)}</p>` : ""}
@@ -847,15 +910,15 @@ function regionalPlaces(names: string[]) {
   if (names.length === counties.length) return "All nine counties";
   return namedLinks(countyLinks(names.map((c) => counties.find((item) => facetSlug(item.name) === facetSlug(c))?.name ?? c), true));
 }
-function regionalDataCard(d: RegionalData) {
+function regionalDataCard(d: RegionalData, words?: string[]) {
   const topic = d.topic.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
   return `<li class="record record-regional">
-    <h3 class="record-title"><a href="${html(regionalDataPath(d.id))}">${html(d.title)}</a></h3>
+    <h3 class="record-title"><a href="${html(regionalDataPath(d.id))}">${markedTitle(d.title, words)}</a></h3>
     ${cardMeta(kindIcon("regional", "Regional data"), [
       `<span class="record-repository">${html(d.publisher)}</span>`,
       ...sourceDates(["First published", d.publisher_created], ["Last updated", d.publisher_updated]),
       d.update_cadence && `Updated ${html(d.update_cadence.toLowerCase())}`,
-      accessText(d.access), regionalPlaces(d.counties),
+      accessText(d.access), whereItem(countyGlyph(d.counties), regionalPlaces(d.counties)),
     ], topicTag(topicLink(topic)))}
     ${d.summary ? `<p class="record-summary">${html(d.summary)}</p>` : ""}
   </li>`;
@@ -1103,8 +1166,9 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
     ${feedbackBlock(studyPath(study.id), contactLink("Request removal by email", undefined, `Directory removal request for ${study.id}`))}
   </article>`;
 }
-export function renderListingCards(items: Listing[], catalog: DirectoryCatalog) {
-  return `<ol class="records" data-view="full">${items.map((item) => card(item, catalog)).join("")}</ol>`;
+/** Listing cards. With `words`, the words searched for are marked in each title. */
+export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[]) {
+  return `<ol class="records" data-view="full">${items.map((item) => card(item, catalog, words)).join("")}</ol>`;
 }
 
 export function feedUrl(params: URLSearchParams) {
@@ -1172,6 +1236,10 @@ export type ResearchPage = {
   byDate?: { days: string[]; next: boolean };
   /** A strip above the listings: who works on the subject searched for. */
   aside?: string;
+  /** A landing page's opening, between its heading and the search box. */
+  lead?: string;
+  /** How many of the listings shown carry each filter value. A filter in use shows none. */
+  counts?: FilterCounts;
   /** An entity page's tallies, collapsed under one line above the search. */
   index?: { label: string; body: string };
   /** Replaces the kind, institution, topic and county filters (the datasets page). */
@@ -1181,17 +1249,23 @@ export type ResearchPage = {
   feed?: string;
 };
 
-export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, scope = "", byDate, aside, index, facets, orders, feed }: ResearchPage) {
+export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, scope = "", byDate, aside, lead, counts, index, facets, orders, feed }: ResearchPage) {
   // Filters in use take the accent, and their number shows on the phone's Filters line.
   let active = 0;
-  function select(name: string, label: string, choices: [string, string][], all = "All") {
+  // The words searched for, marked in each title.
+  const words = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu) ?? undefined;
+  /** With `tally`, each choice shows how many of the listings shown it would keep, and a choice that would keep none is left out. */
+  function select(name: string, label: string, choices: [string, string][], all = "All", tally?: Map<string, number>) {
     const selected = params.get(name) ?? "";
     const chosen = choices.find(([v]) => v === selected || v === facetSlug(selected));
     if (chosen) active++;
+    // A filter in use offers every choice: picking another replaces it, so counts within it would mislead.
+    const counted = chosen || !tally?.size ? undefined : tally;
     return `<label${chosen ? ' class="is-set"' : ""}><span class="sr-only">${label}</span><select form="research-form" name="${name}"><option value="">${all}</option>${choices
+      .filter(([v]) => !counted || counted.get(v))
       .map(
         ([v, n]) =>
-          `<option value="${html(v)}"${v === selected || v === facetSlug(selected) ? " selected" : ""}>${html(n)}</option>`,
+          `<option value="${html(v)}"${v === selected || v === facetSlug(selected) ? " selected" : ""}>${html(n)}${counted ? ` (${count(counted.get(v)!)})` : ""}</option>`,
       )
       .join("")}</select></label>`;
   }
@@ -1209,16 +1283,17 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       else days.push([day, [item]]);
     });
     list = days
-      .map(([day, items]) => `<section class="day-group"><h2>${timestamp(day) || "Date not recorded"}</h2>${renderListingCards(items, catalog)}</section>`)
+      .map(([day, items]) => `<section class="day-group"><h2>${timestamp(day) || "Date not recorded"}</h2>${renderListingCards(items, catalog, words)}</section>`)
       .join("");
-  } else list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog)}`;
+  } else list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words)}`;
   const kinds: ListingKind[] = [...(publicationsAvailable ? ["publication" as const] : []), "project", ...(studiesAvailable ? ["study" as const] : []), ...(datasetsAvailable ? ["dataset" as const] : []), ...(regionalDataAvailable ? ["regional-data" as const] : [])];
   const filters = (
     facets
       ? facets.filter((f) => f.choices.length).map((f) => select(f.name, f.label, f.choices, f.all))
       : [
           enabled
-            ? select("kind", "Kind", kinds.map((kind) => [kind, templates[kind].plural]), kinds.length > 2 ? "All kinds" : "Publications and software")
+            ? select("kind", "Kind", kinds.map((kind) => [kind, templates[kind].plural]), kinds.length > 2 ? "All kinds" : "Publications and software",
+                byDate || data.more ? undefined : new Map(data.counts.map((row) => [row.kind, row.works])))
             : "",
           ...fields
             .filter((f) => f !== scope)
@@ -1228,6 +1303,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
                 names[f][0],
                 [...options[f]].filter(([, n]) => f !== "topic" || healthTopic(n)).sort((a, b) => a[1].localeCompare(b[1])),
                 names[f][1],
+                counts?.[f],
               ),
             ),
         ]
@@ -1262,6 +1338,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   const feedLink = `<a class="feed-link" href="${html(feed ?? feedUrl(params))}" title="RSS feed of additions to this list">${icon("feed")}<span class="sr-only">RSS feed of additions</span></a>`;
   return `<div class="frame page research-page">${header}
     ${index ? `<details class="entity-about"><summary>${html(index.label)}</summary><div class="about-body">${index.body}</div></details>` : ""}
+    ${lead ?? ""}
     <form id="research-form" class="research-search" action="${html(path)}" method="get" role="search">${searchInput(params.get("q") ?? "")}</form>
     ${filters.length ? `<details class="filter-row" id="research-filters">
       <summary>Filters${active ? `<span class="filter-count"> · ${count(active)} in use</span>` : ""}</summary>

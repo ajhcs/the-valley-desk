@@ -38,7 +38,7 @@ test("Other science publications are searchable and listed but have no topic pag
 
     // Searchable, and listed on its institution and county pages with the label on the card.
     for (const path of ["/discover/works?q=sediment", "/discover/institution/fixture-institute", "/discover/county/camden"]) {
-      const html = await text(path);
+      const html = (await text(path)).replace(/<\/?mark>/g, "");
       assert.ok(html.includes(">Lattice models of estuary sediment 4</a>"), path);
       assert.match(html, /<span class="meta-topic"><span><span class="meta-sep" aria-hidden="true"> · <\/span><span>Other science<\/span><\/span><\/span>/, path);
     }
@@ -70,7 +70,7 @@ test("Other science publications are searchable and listed but have no topic pag
     assert.match(await text("/discover/sitemap/1.xml"), new RegExp(encodeURIComponent(other.id).replaceAll("%", "%")));
     // A hand-written topic filter does not turn search into a topic page; the record is still listed.
     const filtered = await text("/discover/works?topic=other-science&q=sediment");
-    assert.ok(filtered.includes(">Lattice models of estuary sediment 4</a>"));
+    assert.ok(filtered.replace(/<\/?mark>/g, "").includes(">Lattice models of estuary sediment 4</a>"));
     assert.doesNotMatch(filtered, /<h1>[^<]*Other science/);
     // The health topics keep their pages and feeds.
     assert.equal((await get("/discover/topic/medical-imaging")).status, 200);

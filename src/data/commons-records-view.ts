@@ -372,7 +372,8 @@ export async function recordsView(db: CommonsDb, params: URLSearchParams) {
     ${groupChart || herd ? `<div class="rr-charts">${selectedTrack === "research-funding" ? herd + groupChart : groupChart + herd}</div>` : ""}
     ${relatedView(selectedTrack, linkedSource)}${topics}${filterForm(selection, sources)}
     <section class="rr-listing"><div class="rr-heading"><h2>${selection.after ? "More records" : "Records"}</h2>${page.records.length ? `<span><a href="${html(dataUrl(selection, true))}">Page CSV</a> · <a href="${html(dataUrl(selection))}">Page JSON</a></span>` : ""}</div>
+    ${listingSources.length ? `<details class="rr-details"><summary>Publisher sources and reuse terms (${listingSources.length})</summary>${listingSources.map(sourceCredit).join("")}</details>` : ""}
     ${page.records.length ? `<ul class="rr-list">${page.records.map((row) => listingItem(row, selection)).join("")}</ul>` : `<p>No records match these filters. ${nav({}, "Clear filters")}</p>`}
     ${page.next_after || selection.after ? `<nav class="rr-paging" aria-label="Record pages">${selection.after ? nav(scoped, "First page") : ""}${page.next_after ? nav({ ...scoped, after: page.next_after }, "Next records →") : ""}</nav>` : ""}</section>
-    ${listingSources.length ? `<details class="rr-details"><summary>Publisher sources and reuse terms (${listingSources.length})</summary>${listingSources.map(sourceCredit).join("")}</details>` : ""}</div>` };
+    </div>` };
 }

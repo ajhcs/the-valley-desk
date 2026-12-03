@@ -64,6 +64,27 @@ export function evidenceMark(label: string) {
   return label === "Verified" ? `<a class="verified-word" href="${methodPath}#verified">Verified</a>` : "";
 }
 
+/**
+ * A title with the words searched for marked where they begin a word, as the search matches them.
+ * Everything is escaped; only the <mark> elements are markup.
+ */
+export function markedTitle(text: string, words?: string[]) {
+  const wanted = (words ?? []).filter((word) => word.length > 1).slice(0, 12);
+  if (!wanted.length) return html(text);
+  const pattern = new RegExp(`(^|[^\\p{L}\\p{N}])(${wanted.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "giu");
+  let out = "";
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index + match[1].length;
+    out += html(text.slice(cursor, start)) + `<mark>${html(match[2])}</mark>`;
+    cursor = start + match[2].length;
+  }
+  return out + html(text.slice(cursor));
+}
+
+/** Where a listing is: its county glyph, then the institutions or counties named on its meta line. */
+export const whereItem = (glyph: string, names: string) => (glyph || names ? `<span class="meta-where">${glyph}${names}</span>` : "");
+
 /** The first names of a list, then a count for the rest: "Penn, CHOP +2". */
 export function namedLinks(links: string[], shown = 2) {
   if (!links.length) return "";
@@ -184,13 +205,13 @@ function activityDate(project: DirectoryProject) {
 }
 
 /** One catalogue entry for a software project: title, one meta line and a one-line summary. */
-export function projectRecord(catalog: DirectoryCatalog, project: DirectoryProject) {
+export function projectRecord(catalog: DirectoryCatalog, project: DirectoryProject, words?: string[]) {
   const account = githubAccount(project);
   const lab = project.lab || project.owner?.name;
   const who = project.institution ? entityLink(catalog, "institution", project.institution)
     : account ? entityLink(catalog, "lab", account, lab || project.profileLocation || `@${account}`) : lab ? html(lab) : "";
   return `<li class="record record-software">
-    <h3 class="record-title"><a href="${html(projectPath(project))}">${html(project.name)}</a></h3>
+    <h3 class="record-title"><a href="${html(projectPath(project))}">${markedTitle(project.name, words)}</a></h3>
     ${cardMeta(kindIcon("software", "Software"), [
       project.language && `<a href="${facetHref("language", project.language)}">${html(project.language)}</a>`,
       activityDate(project), who, project.archived === true && "Archived", evidenceMark(project.label),

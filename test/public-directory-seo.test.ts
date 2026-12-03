@@ -62,7 +62,9 @@ test("landing pages answer in computed sentences and carry matching metadata", a
     assert.match(county, /with a recorded connection to Camden County, New Jersey/);
     assert.equal(schemaOf(county)[0].about["@type"], "AdministrativeArea");
 
-    for (const path of ["/discover/works?q=imaging", "/discover/institution/fixture-institute?page=2", "/discover/works?kind=publication"]) {
+    // Publications alone is the publications landing page; its later pages are listings like any other.
+    assert.doesNotMatch(await text("/discover/works?kind=publication"), /<meta name="robots"/);
+    for (const path of ["/discover/works?q=imaging", "/discover/institution/fixture-institute?page=2", "/discover/works?kind=publication&sort=name"]) {
       const html = await text(path);
       assert.match(html, /<meta name="robots" content="noindex, follow">/, path);
       schemaOf(html);

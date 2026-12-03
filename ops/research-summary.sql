@@ -65,6 +65,70 @@ JOIN research_visible v ON v.id=a.id AND v.kind='dataset'
 JOIN research_facets b ON b.id=a.id AND b.field='institution' AND b.value<>a.value
 JOIN roots ra ON ra.id=a.value JOIN roots rb ON rb.id=b.value
 WHERE a.field='institution' AND ra.root<>rb.root GROUP BY a.value,rb.root;
+-- Publication figures for the home page, the publications landing page and the connections page:
+-- totals, the open-access share, publications by month, journals, and what counties and
+-- institutions share. A preprint and its journal version count once. The working table keeps the
+-- visibility view and the record JSON out of every statement after the first.
+DROP TABLE IF EXISTS research_summary_publication_base;
+CREATE TABLE research_summary_publication_base(
+ id TEXT PRIMARY KEY, group_id TEXT NOT NULL, published TEXT NOT NULL, venue TEXT, open INTEGER NOT NULL, counties INTEGER NOT NULL) WITHOUT ROWID;
+INSERT INTO research_summary_publication_base
+SELECT v.id,v.group_id,coalesce(v.activity,''),nullif(trim(json_extract(v.record,'$.venue')),''),
+ json_extract(v.record,'$.open_access.url') IS NOT NULL,
+ (SELECT count(*) FROM research_facets f WHERE f.field='county' AND f.id=v.id)
+FROM research_visible v WHERE v.kind='publication';
+DROP TABLE IF EXISTS research_summary_publications;
+CREATE TABLE research_summary_publications(
+ field TEXT NOT NULL, value TEXT NOT NULL, other TEXT NOT NULL, n INTEGER NOT NULL,
+ PRIMARY KEY(field,value,other)) WITHOUT ROWID;
+INSERT INTO research_summary_publications SELECT 'open','','',count(DISTINCT group_id) FROM research_summary_publication_base WHERE open;
+INSERT INTO research_summary_publications SELECT 'multi','','',count(DISTINCT group_id) FROM research_summary_publication_base WHERE counties>1;
+INSERT INTO research_summary_publications SELECT 'located','','',count(DISTINCT group_id) FROM research_summary_publication_base WHERE counties>0;
+INSERT INTO research_summary_publications SELECT 'journals','','',count(DISTINCT venue) FROM research_summary_publication_base WHERE venue IS NOT NULL;
+INSERT INTO research_summary_publications SELECT 'month',substr(published,1,7),'',count(DISTINCT group_id) FROM research_summary_publication_base WHERE length(published)>=7 GROUP BY 2;
+INSERT INTO research_summary_publications SELECT 'year',substr(published,1,4),'',count(DISTINCT group_id) FROM research_summary_publication_base WHERE length(published)>=4 GROUP BY 2;
+INSERT INTO research_summary_publications SELECT 'venue',venue,'',count(DISTINCT group_id) n FROM research_summary_publication_base WHERE venue IS NOT NULL GROUP BY venue ORDER BY n DESC,venue LIMIT 40;
+INSERT INTO research_summary_publications SELECT f.field,f.value,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b JOIN research_facets f ON f.id=b.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
+-- Institutions at their top level, as for partners above.
+INSERT INTO research_summary_publications
+WITH roots AS (
+  SELECT id, CASE coalesce(json_extract(record,'$.parent'), id)
+    WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
+    WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'), id) END AS root
+  FROM research_institutions)
+SELECT 'root',r.root,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b
+JOIN research_facets f ON f.id=b.id AND f.field='institution' JOIN roots r ON r.id=f.value GROUP BY r.root;
+-- Publications shared between each pair of the twelve institutions with the most publications.
+INSERT INTO research_summary_publications
+WITH roots AS (
+  SELECT id, CASE coalesce(json_extract(record,'$.parent'), id)
+    WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
+    WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'), id) END AS root
+  FROM research_institutions),
+top AS (SELECT value FROM research_summary_publications WHERE field='root' ORDER BY n DESC,value LIMIT 12),
+shared AS (SELECT DISTINCT b.group_id,r.root FROM research_summary_publication_base b
+  JOIN research_facets f ON f.id=b.id AND f.field='institution' JOIN roots r ON r.id=f.value WHERE r.root IN (SELECT value FROM top))
+SELECT 'root-pair',a.root,b.root,count(*) FROM shared a JOIN shared b ON b.group_id=a.group_id AND a.root<b.root GROUP BY a.root,b.root;
+-- Publications that name both counties of a pair, and each topic's publications in two or more counties.
+INSERT INTO research_summary_publications SELECT 'county-pair',a.value,c.value,count(DISTINCT b.group_id) FROM research_summary_publication_base b
+JOIN research_facets a ON a.id=b.id AND a.field='county' JOIN research_facets c ON c.id=b.id AND c.field='county' AND a.value<c.value
+WHERE b.counties>1 GROUP BY a.value,c.value;
+INSERT INTO research_summary_publications SELECT 'topic-multi',f.value,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b
+JOIN research_facets f ON f.id=b.id AND f.field='topic' WHERE b.counties>1 GROUP BY f.value;
+INSERT INTO research_summary_publications SELECT 'topic-located',f.value,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b
+JOIN research_facets f ON f.id=b.id AND f.field='topic' WHERE b.counties>0 GROUP BY f.value;
+-- The newest publications that name three or more counties.
+INSERT INTO research_summary_publications SELECT 'bridge',id,published,counties FROM research_summary_publication_base
+WHERE counties>=3 AND length(published)=10 AND published<=date('now') ORDER BY published DESC,id LIMIT 10;
+-- Subject headings on publications dated in the year before this refresh. The window's first day
+-- is stored with them so the page can link each heading to the same period.
+INSERT INTO research_summary_publications SELECT 'term',t.value,'',count(DISTINCT b.group_id) n FROM research_summary_publication_base b
+JOIN research_listings l ON l.id=b.id, json_each(l.record,'$.terms') t
+WHERE b.published>=date('now','-1 year') AND b.published<=date('now') AND typeof(t.value)='text' GROUP BY t.value ORDER BY n DESC,t.value LIMIT 80;
+INSERT INTO research_summary_publications VALUES('term-since',date('now','-1 year'),'',0);
+-- Written last for this table: the pages read it only once the total is there.
+INSERT INTO research_summary_publications SELECT 'total','','',count(DISTINCT group_id) FROM research_summary_publication_base;
+DROP TABLE research_summary_publication_base;
 -- Listings published, pushed, updated or released in the seven days before this refresh: the
 -- home page's "new or updated this week". Only full dates count; a year or month is too coarse.
 INSERT INTO research_summary_kinds SELECT 'week','',kind,count(DISTINCT group_id),NULL,NULL,max(activity),count(*) FROM research_visible WHERE length(activity)=10 AND activity>=date('now','-7 days') AND activity<=date('now') GROUP BY kind;

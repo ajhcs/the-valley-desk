@@ -4,6 +4,8 @@ import { browsePath, counties, type DirectoryCatalog } from "./public-directory-
 import { entityHref, summaryLedger, type DirectorySummary, type Names } from "./public-directory-entity";
 import { icon } from "./public-directory-icons";
 import { count, healthTopic, html, ledgerKinds, searchInput } from "./public-directory-ui";
+import { homeActivity, type PublicationFigures } from "./public-directory-publications";
+import type { Listing } from "./public-directory-research";
 
 export type DirectoryHomeView = {
   kind: "home";
@@ -11,6 +13,8 @@ export type DirectoryHomeView = {
   publications?: number;
   summary?: DirectorySummary;
   names?: Names;
+  /** Publication figures and the newest publications, once the stored summaries hold them. */
+  activity?: { figures: PublicationFigures; recent: Listing[]; today: string };
 };
 type Row = { name: string; href: string; n: number; tone?: string };
 
@@ -79,7 +83,7 @@ const commonsWays = `<section class="home-commons" aria-labelledby="home-commons
 
 export function renderDirectoryHome(
   catalog: DirectoryCatalog,
-  { data: home, publications = 0, summary, names }: DirectoryHomeView,
+  { data: home, publications = 0, summary, names, activity }: DirectoryHomeView,
   commons = false,
 ) {
   const research = summary && names && publications;
@@ -133,6 +137,14 @@ export function renderDirectoryHome(
       </div>
     </div>
     ${commons ? commonsWays : ""}
+    ${activity && summary
+      ? homeActivity(activity.figures, {
+          span: [summary.kinds.publication?.first ?? null, summary.kinds.publication?.last ?? null],
+          recent: activity.recent,
+          catalog,
+          today: activity.today,
+        })
+      : ""}
     <section class="home-directory" aria-labelledby="home-directory-title">
       <div class="home-section-head">
         <h2 id="home-directory-title">Research directory</h2>

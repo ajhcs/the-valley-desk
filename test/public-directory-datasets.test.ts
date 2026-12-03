@@ -52,7 +52,8 @@ function schemaOf(html: string) {
   const value = JSON.parse(match[1]);
   return (value["@graph"] ?? [value]) as Record<string, any>[];
 }
-const cardTitles = (html: string) => [...html.matchAll(/<li class="record record-dataset">[\s\S]*?<h3 class="record-title"><a href="[^"]+">([^<]+)<\/a>/g)].map((m) => m[1]);
+// Searched words are marked in titles; the title's text is the same without the marks.
+const cardTitles = (html: string) => [...html.replace(/<\/?mark>/g, "").matchAll(/<li class="record record-dataset">[\s\S]*?<h3 class="record-title"><a href="[^"]+">([^<]+)<\/a>/g)].map((m) => m[1]);
 
 test("datasets stay hidden while the switch is off", async () => {
   const d = directory();
@@ -126,7 +127,7 @@ test("datasets page lists the newest releases first and filters by access, data 
     assert.match(filtered, /<meta name="robots" content="noindex, follow">/);
 
     // The mixed search offers the kind, and the other surfaces count and list datasets.
-    assert.match(await d.text("/discover/works"), /<option value="dataset">Datasets<\/option>/);
+    assert.match(await d.text("/discover/works"), /<option value="dataset">Datasets \(\d+\)<\/option>/);
     assert.match(await d.text("/"), /6 datasets/);
     assert.match(await d.text("/"), /<nav class="desk-primary"[^>]*>[\s\S]*?<a href="\/discover\/datasets">Datasets<\/a>/);
     assert.match(landing, /<a href="\/discover\/datasets" aria-current="page">Datasets<\/a>/);
