@@ -13,7 +13,9 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://www.nj.gov/njhcffa/meeting/minutes/index.html"
+      "https://www.nj.gov/njhcffa/meeting/minutes/index.html",
+      "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/March_26_2026_Minutes.pdf",
+      "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2014_March27.pdf"
     ]
   },
   {
@@ -33,6 +35,89 @@
     "probes": [
       "https://www.jeffersonhealth.org/about-us/media-requests/public-notices",
       "https://www.jeffersonhealth.org/content/dam/health2021/documents/financial/tjuh-financial-statements/tju-fy26-audited-financial-statements.pdf"
+    ]
+  },
+  {
+    "source_id": "temple-hospital-bond-statements",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://tuhsfinance.templehealth.org/OFFICIAL%20STATEMENTS/2022%20Official_Statement.pdf"
+    ]
+  },
+  {
+    "source_id": "capital-health-audited-debt",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.capitalhealth.org/sites/default/files/2026-06/Capital%20Health%20Yearly%20Financial%20Statements%20%282024%20and%202025%29.pdf"
+    ]
+  },
+  {
+    "source_id": "cooper-health-credit-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://blogs.cooperhealth.org/news/2025/06/sp-global-ratings-raised-cooper-university-health-care-credit-rating-to-a/",
+      "https://blogs.cooperhealth.org/news/2024/02/sp-global-improves-coopers-credit-rating-to-a-with-positive-outlook/",
+      "https://blogs.cooperhealth.org/news/2024/02/cooper-university-health-care-earns-an-a-credit-rating-from-fitch-ratings-coopers-highest-credit-rating-in-137-year-history/"
+    ]
+  },
+  {
+    "source_id": "sec-hospital-consolidated-debt",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.sec.gov/Archives/edgar/data/352915/000119312526071676/uhs-20251231.htm",
+      "https://www.sec.gov/Archives/edgar/data/1520697/000119312526078266/achc-20251231.htm"
+    ]
+  },
+  {
+    "source_id": "trinity-health-public-credit-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://hfsrb.illinois.gov/content/dam/soi/en/web/hfsrb/projects/projectdocuments/2026/26-049-loyola-medicine-support-service-building/2026-10-26%2026-049%20Loyola%20Medicine%20Support%20Service%20Building%20APP.pdf"
+    ]
+  },
+  {
+    "source_id": "delaware-county-hospital-financing",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://delcopa.gov/sites/default/files/2024-08/050119minutes.pdf"
+    ]
+  },
+  {
+    "source_id": "chester-county-hospital-financing",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.chesco.org/AgendaCenter/ViewFile/Agenda/_10082020-417"
+    ]
+  },
+  {
+    "source_id": "philadelphia-hospital-credit-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.phila.gov/media/20241121162806/bond-ratings-general-bonds-moodys-2024-11-19.pdf"
+    ]
+  },
+  {
+    "source_id": "sec-hospital-bond-portfolio-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.sec.gov/Archives/edgar/data/1018972/000119312521030472/d23378dncsrs.htm"
+    ]
+  },
+  {
+    "source_id": "tower-health-bond-exchange-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://s24.q4cdn.com/538403808/files/doc_news/Tower-Health-Announces-Results-of-Offer-to-Exchange-and-Consent-Solicitation-2024.pdf"
     ]
   }
 ]

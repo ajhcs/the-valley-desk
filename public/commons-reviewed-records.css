@@ -94,3 +94,11 @@
 @media (max-width: 35rem) {
   .hr-sources, .hospital-reporting .hr-form, .hospital-reporting .hr-measure { grid-template-columns: minmax(0,1fr); }
 }
+
+
+.coverage-grid .data-table { width: max-content; min-width: 100%; }
+.coverage-grid .data-table th:first-child { position: sticky; left: 0; z-index: 1; width: 18rem; max-width: 38vw; padding-right: 1rem; background: var(--paper); }
+.coverage-grid .data-table th:not(:first-child) { max-width: 10rem; }
+.coverage-grid .data-table td { min-width: 7.5rem; }
+
+.coverage-price-counts{display:flex;flex-wrap:wrap;gap:1rem 2rem}.coverage-price-counts dt{font-weight:600}.coverage-price-counts dd{margin:.2rem 0 0;font-variant-numeric:tabular-nums}

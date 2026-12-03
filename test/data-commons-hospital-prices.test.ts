@@ -1,0 +1,160 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
+import { hospitalPricesApi, hospitalPricesView } from "../src/data/commons-hospital-prices";
+import type { CommonsDb } from "../src/data/commons";
+import worker from "../worker.js";
+
+const sha = "a".repeat(64), url = "https://hospital.example/charges.csv";
+const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+const id = hash(url).slice(0, 16);
+function fixture() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  const d1 = { prepare(sql: string) {
+    const all = (...args: unknown[]) => ({ results: db.prepare(sql).all(...args as never[]) });
+    return { all: async () => all(), bind: (...args: unknown[]) => ({ all: async () => all(...args) }) };
+  } } as CommonsDb;
+  db.prepare("INSERT INTO commons_sources VALUES('hospital-prices','hospital','Hospital','Files',?,?,NULL,'2026-12-02','r',1,1)").run(url,url);
+  const locations = [{ location: "A campus", county_fips: "42101", source_page: "https://hospital.example/patient-prices" }, { location: "B campus", county_fips: "34007" }];
+  db.prepare("INSERT INTO commons_records VALUES('r','hospital-prices','hospital','price-file:a','hospital_price_file','hospital-price-file',NULL,NULL,NULL,'reported','file',?,'published file',?)")
+    .run(url, JSON.stringify({ locations, mrf_url: url, sha256: sha, full_price_status: "indexed", index_url: "https://hospital.example/index" }));
+  const objects = new Map<string, Uint8Array>(), calls: string[] = [];
+  const set = (k: string, data: unknown) => objects.set("hospital-prices/v1/files/" + sha + "/" + k + ".json.gz", gzipSync(JSON.stringify(data)));
+  const columns = ["Description", "Code|1", "Code|1|Type", "Standard_Charge|Gross", "Standard_Charge|Discounted_Cash", "Payer_Name", "Plan_Name", "Standard_Charge|Negotiated_Dollar"];
+  const meta = { sha256: sha, projection: "hospital-price-fields-v1", format: "csv", row_count: 4, shard_count: 3, uncoded_count: 1, code_count: 2, code_page_count: 1,
+    index_buckets: [hash("0450").slice(0, 2)], columns, metadata: { columns: [], values: [] } };
+  set("meta", meta);
+  set("codes-page/000000", { codes: [["0450", 2],["051", 1]] });
+  set("codes/" + hash("0450").slice(0, 2), { codes: { "0450": { count: 2, shards: [[0,0],[2,2]] } } });
+  set("uncoded", { count: 1, shards: [[1,1]] });
+  const charge = ["Consult <urgent>", "0450", "RC", "85.23", "0", "Payer <urgent>", "Silver", "7.89"];
+  set("rows/000000", { rows: [{ n: 4, c: [["051","LAB"],["0450","RC"]], v: charge }] });
+  set("rows/000001", { rows: [{ n: 5, c: [], v: ["Uncoded item"] }] });
+  set("rows/000002", { rows: [{ n: 6, c: [["0450","RC"]], v: charge },{ n: 7, c: [["051","LAB"]], v: charge }] });
+  const get = async (k: string) => { calls.push(k); return objects.get(k) ?? null; };
+  const query = (p: Record<string,string>) => hospitalPricesApi(d1, new URLSearchParams(p), get);
+  const view = (p: Record<string,string>) => hospitalPricesView(d1, new URLSearchParams(p), get);
+  return { db, d1, query, view, calls, set, meta, objects };
+}
+
+test("full price files preserve shared scopes, all codes, sparse shard pagination, published price fields and active holds", async (t) => {
+  const { db, d1, query, view, calls } = fixture(); t.after(() => db.close());
+  assert.equal((await (await query({county:"34007"})).json()).files[0].locations.length,2);
+  assert.equal((await (await query({county:"34015"})).json()).files.length,0);
+  assert.equal((await query({file:id,sha256:"b".repeat(64)})).status,409);
+  assert.deepEqual(calls,[]);
+  assert.equal((await query({code:"0450"})).status,400);
+  assert.equal((await query({file:id,code:" "})).status,400);
+  const codes = await (await query({file:id,browse:"codes"})).json();
+  assert.deepEqual(codes.codes,[["0450",2],["051",1]]);
+  const page = await (await query({file:id,code:"0450"})).json();
+  assert.equal(page.matches,2);assert.equal(page.rows[0].n,4);assert.equal(page.rows[0].c[1][0],"0450");
+  assert.match(page.next,/shard=2/);
+  assert.match(page.next,new RegExp("sha256="+sha));
+  const next = Object.fromEntries(new URL(page.next,"https://example.org").searchParams);
+  const more = await (await query(next)).json();
+  assert.equal(more.rows[0].n,6);assert.equal(more.next,null);
+  const uncoded = await (await query({file:id,uncoded:"1"})).json();
+  assert.equal(uncoded.rows[0].n,5);assert.deepEqual(uncoded.rows[0].c,[]);
+  assert.equal((await query({file:id,code:"0450",uncoded:"1"})).status,400);
+  const detail = (await view({file:id,shard:"0",record:"4"})).content;
+  assert.match(detail,/Payer &lt;urgent&gt;/);assert.match(detail,/Silver/);assert.match(detail,/7\.89/);assert.match(detail,/Discounted cash price \(USD\)<\/dt><dd>0</);
+  const env = {DIRECTORY_PUBLIC_ENABLED:"true",VALLEY_DATA_DB:d1};
+  const routed = await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/hospital-prices"),env,{});
+  assert.equal((await routed.json()).files.length,1);assert.equal(routed.headers.get("cache-control"),"no-store");
+  const html = await worker.fetch(new Request("https://thevalleydesk.org/discover/data?view=prices"),env,{});
+  assert.equal(html.status,200);assert.match(await html.text(),/Hospital standard charges/);
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.full_price_status','lookup_only','$.full_price_reason','Use publisher lookup','$.full_price_evidence_url','https://hospital.example/terms','$.file_county_fips','42101')");calls.length=0;
+  const held = await view({file:id});
+  assert.match(held.content,/Use publisher lookup/);assert.match(held.content,/hospital.example\/terms/);
+  assert.match(held.content,/patient-prices/);
+  assert.deepEqual((await (await query({})).json()).files[0].counties,["42101"]);
+  assert.equal((await query({file:id,code:"0450"})).status,404);assert.deepEqual(calls,[]);
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.full_price_lookup_url','https://hospital.example/patient-lookup')");
+  const restricted = (await view({file:id})).content;
+  assert.match(restricted,/patient-lookup/);assert.match(restricted,/hospital.example\/terms/);
+  assert.doesNotMatch(restricted,/hospital.example\/(charges|patient-prices|index)/);
+  const restrictedFile=(await (await query({})).json()).files[0];
+  assert.equal(restrictedFile.mrf_url,null);assert.equal(restrictedFile.locations[0].source_page,undefined);
+  db.exec("UPDATE commons_sources SET active=0");calls.length=0;
+  assert.equal((await query({file:id,code:"0450"})).status,404);assert.deepEqual(calls,[]);
+});
+
+test("JSON pricing preserves decimal text, multiple variants and all payer pages; absent and interrupted storage remain distinct", async (t) => {
+  const { db,d1,query,view,set,meta,objects } = fixture();t.after(()=>db.close());
+  const payers=Array.from({length:16},(_,i)=>({payer_name:"Payer "+i,plan_name:"Plan",standard_charge_algorithm:"Contracted base × 0.75"}));
+  const text='{"billing_class":"facility","standard_charges":[{"gross_charge":"123456789.0123456789","discounted_cash":0,"payers_information":[]},{"setting":"outpatient","payers_information":'+JSON.stringify(payers)+'}]}';
+  set("meta",{...meta,format:"json",columns:null});set("rows/000000",{rows:[{n:0,c:[["0450","RC"]],v:text}]});
+  assert.equal((await (await query({file:id,record:"0",shard:"0"})).json()).rows[0].v,text);
+  assert.match((await view({file:id,record:"0"})).content,/123456789\.0123456789/);
+  const last=(await view({file:id,record:"0",variant:"1",payer_page:"1"})).content;
+  assert.match(last,/Payer 15/);assert.match(last,/Contracted base/);assert.doesNotMatch(last,/Payer 14/);
+  assert.equal((await query({file:id,code:"MISSING"})).status,200);
+  const unavailable=await hospitalPricesApi(d1,new URLSearchParams({file:id,code:"0450"}),async()=>{throw Error("network")});
+  assert.equal(unavailable.status,503);
+  set("meta",{...meta,projection:"raw-input"});
+  assert.equal((await query({file:id})).status,503);
+  set("meta",{...meta,sha256:"0".repeat(64)});
+  assert.equal((await query({file:id})).status,503);
+  objects.clear();
+  assert.match((await view({file:id})).content,/Original price file/);
+  assert.equal((await query({file:id,code:"0450"})).status,503);
+});
+
+
+test("legacy Eagleville columns expose gross, self-pay and each named payer or county program", async (t) => {
+  const {db,view,set,meta}=fixture();t.after(()=>db.close());
+  const columns=["CHARGE CODE/PACKAGE","Type","GROSS CHARGES","SELF PAY CASH PRICE","MIN NEGOTIATED RATE","MAX NEGOTIATED RATE","County Program"];
+  set("meta",{...meta,format:"csv",layout:"eagleville-charges",columns});
+  set("rows/000000",{rows:[{n:2,c:[["140000","CHARGE CODE/PACKAGE"]],v:["140000","400","750","525","519.75","1032","528.00"]}]});
+  const row=(await view({file:id,record:"2"})).content;
+  assert.match(row,/Gross charge \(USD\)<\/dt><dd>750</);
+  assert.match(row,/Discounted cash price \(USD\)<\/dt><dd>525</);
+  assert.match(row,/County Program/);assert.match(row,/528.00/);
+});
+
+
+test("standardized downloads keep independent hospital and campus scope and honor source holds", async (t) => {
+  const {db,view}=fixture();t.after(()=>db.close());
+  db.prepare("INSERT INTO commons_sources VALUES('hospital-price-extracts','cc0','Hospital Ledger','Extracts',?,?,NULL,'2026-12-02','r',2,1)").run(url,url);
+  const add=db.prepare("INSERT INTO commons_records VALUES(?,'hospital-price-extracts','cc0',?,'facility','hospital-price-extract-inventory',NULL,NULL,'42101','reported','inventory',?,'standardized data',?)");
+  function extract(key:string,original:string,scope:string) {
+    add.run('inventory:'+key,'facility:'+key,url,JSON.stringify({file_scope_name:scope,standardized_item_count:5,selected_item_count:2,full_extract_url:'https://assets.example/'+key+'.jsonl.gz',hospital_source_url:original}));
+  }
+  extract('001',url,'Matching hospital');extract('002','https://old.example/file','Verified campus');
+  extract('003','https://other.example/file','Other hospital');
+  db.exec("CREATE TABLE hospital_coverage_sites(domains TEXT)");
+  db.prepare("INSERT INTO hospital_coverage_sites VALUES(?)").run(JSON.stringify({prices:{matches:[
+    {source_id:"hospital-price-corpus",subject_id:"price-file:"+id},{source_id:"cc0",subject_id:"facility:002"}
+  ]}}));
+  const catalog=(await view({})).content;
+  assert.match(catalog,/Hospital Ledger standardized prices \(CC0\)/);assert.match(catalog,/standardized downloads \(3\)/i);assert.match(catalog,/track=hospital-price-extracts/);
+  const page=(await view({file:id})).content;
+  assert.match(page,/assets.example\/001.jsonl.gz/);assert.match(page,/Verified campus/);
+  assert.doesNotMatch(page,/assets.example\/003.jsonl.gz/);
+  assert.match(page,/subject_id=facility%3A002/);assert.match(page,/record_type=hospital-price-extract-item/);
+  db.exec("UPDATE commons_sources SET active=0 WHERE source_id='cc0'");
+  assert.doesNotMatch((await view({file:id})).content,/Hospital Ledger standardized prices|assets.example/);
+});
+
+
+test("county browsing uses named campuses while retaining unknown file-wide geography", async (t) => {
+  const {db,query,view}=fixture();t.after(()=>db.close());
+  const westGrove={location:"ChristianaCare Hospital, West Grove",county_fips:"42029"};
+  const aston={location:"ChristianaCare Aston Campus",county_fips:"42045"};
+  const update=(locations:typeof westGrove[])=>db.prepare("UPDATE commons_records SET fields=json_set(fields,'$.locations',json(?),'$.file_county_fips',json('[]'))").run(JSON.stringify(locations));
+  update([westGrove,aston]);
+  for(const county of ["42029","42045"]) {
+    const file=(await (await query({county})).json()).files[0];
+    assert.deepEqual(file.counties,["42029","42045"]);assert.deepEqual(file.location_counties,["42029","42045"]);
+    assert.deepEqual(file.file_county_fips,[]);assert.match((await view({county})).content,/Chester, Delaware/);
+  }
+  update([{location:"Listed network site",county_fips:"42101"}]);
+  assert.deepEqual((await (await query({county:"42045"})).json()).files,[]);
+  assert.deepEqual((await (await query({county:"42101"})).json()).files[0].file_county_fips,[]);
+  assert.match((await view({file:id})).content,/full file’s geographic extent is unassigned/);
+});

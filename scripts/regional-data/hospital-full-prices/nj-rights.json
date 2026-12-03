@@ -1,0 +1,68 @@
+{
+  "Buttonwood Behavioral Health Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://buttonwoodbhh.com/price-transparency/"
+  },
+  "Capital Health": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.capitalhealth.org/patients-visitors/bills-and-insurance/hospital-charges"
+  },
+  "Cooper University Health Care": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.cooperhealth.org/patients-and-visitors/financial-and-insurance-information/pricing-and-transparency"
+  },
+  "Deborah Heart and Lung Center": {
+    "status": "lookup_only",
+    "reason": "The hospital limits website copies to personal use and requires written approval for distribution, third-party links and deep links. Separate redistribution permission for the vendor file was not established.",
+    "terms_url": "https://demanddeborah.org/patients-and-visitors/notices-and-policies/website-terms-and-conditions/",
+    "lookup_url": "https://demanddeborah.org/"
+  },
+  "Hampton Behavioral Health Center": {
+    "status": "lookup_only",
+    "reason": "UHS restricts redistribution and automated access, including bots. Scheduled probes are disabled.",
+    "terms_url": "https://uhs.com/compliance-ethics-program/online-terms-of-use/"
+  },
+  "Inspira Health": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://www.inspirahealthnetwork.org/about-us/corporate-compliance/terms-and-conditions"
+  },
+  "Kessler Institute for Rehabilitation": {
+    "status": "lookup_only",
+    "reason": "Publisher-listed standard-charge file returned HTTP 403 on 2026-12-02.",
+    "terms_url": "https://www.kessler-rehab.com/patients-and-caregivers/admissions/price-transparency/"
+  },
+  "Lawrence Rehabilitation Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://secure.claraprice.net/price-transparency/lawrence-rehabilitation-center-nj"
+  },
+  "Northbrook Behavioral Health Hospital": {
+    "status": "indexed",
+    "reason": null,
+    "terms_url": "https://northbrookbhh.com/price-transparency/"
+  },
+  "RWJBarnabas Health": {
+    "status": "lookup_only",
+    "reason": "The hospital authorizes accurately described hyperlinks and prohibits copying website content to a server. Separate redistribution rights for the vendor file were not established.",
+    "terms_url": "https://www.rwjbh.org/legal-disclaimer/"
+  },
+  "Select Specialty Hospitals": {
+    "status": "lookup_only",
+    "reason": "Publisher-listed standard-charge file returned HTTP 403 on 2026-12-02.",
+    "terms_url": "https://www.selectspecialtyhospitals.com/locations-and-tours/nj/willingboro/willingboro/"
+  },
+  "Virtua Health": {
+    "status": "lookup_only",
+    "reason": "The five publisher-listed files returned HTTP 403 on direct public retrieval. Only published locations and file links were verified.",
+    "terms_url": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates"
+  },
+  "Weisman Children’s": {
+    "status": "lookup_only",
+    "reason": "The hospital prohibits automated access, including monitoring or copying. Scheduled probes are disabled.",
+    "terms_url": "https://weismanchildrens.com/terms-of-service/"
+  }
+}

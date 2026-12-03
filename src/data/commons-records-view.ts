@@ -67,6 +67,10 @@ function field(row: Row, ...keys: string[]) {
   return "";
 }
 export function recordTitle(row: Row) {
+  if (row.track === "hospital-price-extracts" && field(row, "file_scope_name")) {
+    const code = [field(row, "code_type_as_published"), field(row, "code_as_published")].filter(Boolean).join(" ");
+    return [field(row, "file_scope_name"), code].filter(Boolean).join(" · ");
+  }
   const name = field(row, "person_name_as_filed", "facility_name_as_reported", "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
     "facility_name", "hospital_name", "property_name", "establishment_name", "hospital", "document_title", "title",
     "subject_name", "location", "lookup_title",
@@ -112,7 +116,12 @@ function highlight(row: Row): Highlight {
     if (typeof f.average_daily_patients === "number") return { label: "Average daily patients", value: number.format(f.average_daily_patients) };
     return { label: "Unit", value: field(row, "measure_label") };
   }
-  if (row.record_type === "issuer-reported-credit-rating") return { label: field(row, "rating_agency"), value: field(row, "rating") || "Unavailable" };
+  if (row.record_type === "issuer-reported-credit-rating" || row.record_type === "public-filing-credit-rating") {
+    return { label: field(row, "rating_agency") || (f.agency_selection_basis ? "Highest rating reported in filing" : "Rating at disclosure"), value: field(row, "rating") || "Unavailable" };
+  }
+  if (row.record_type === "hospital-price-extract-inventory" && typeof f.standardized_item_count === "number") {
+    return { label: "Hospital Ledger standardized items", value: count(f.standardized_item_count) };
+  }
   if (row.record_type === "publisher_lookup") return { label: "Access", value: "Publisher lookup" };
   if (row.record_type === "hospital-payer-rates" && Array.isArray(f.payer_rates)) {
     return { label: "Published payer and plan entries in this record", value: count(f.payer_rates.length) };
@@ -149,8 +158,10 @@ function highlight(row: Row): Highlight {
     return { label: metricField[1], value: typeof value === "number" ? number.format(value) : "Unavailable" };
   }
   const moneyFields: Record<string, [string, string]> = {
+    "tax-exempt-bond-filing": ["issue_price_usd", "Bond issue price at issuance"],
     "hospital-bond-proceeds": ["proceeds_usd_as_reported_rounded", "Reported proceeds (rounded)"],
     "hospital-standard-charge": ["discounted_cash_usd", "Discounted cash price"],
+    "hospital-price-extract-item": ["discounted_cash_usd", "Standardized discounted cash price"],
     "research-award": ["award_amount_usd", "Award amount"],
     "research-expenditures": ["total_rd_expenditures_usd", "Total R&D"],
     "hospital-provider-cost-report": ["net_patient_revenue", "Net patient revenue"],

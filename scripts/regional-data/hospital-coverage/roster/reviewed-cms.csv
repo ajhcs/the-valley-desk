@@ -1,0 +1,126 @@
+site_id,ccn,source,selector
+nj:NJ10301,310057,pos,
+nj:NJ10302,310022,additional,O20080702000245 90 BRICK RD
+nj:NJ10401,310086,additional,O20040305000634 2201 CHAPEL AVENUE WEST
+nj:NJ10402,310014,pos,
+nj:NJ10403,310086,pos,
+nj:NJ10404,310029,pos,
+nj:NJ10802-1,310086,additional,O20040305000634 435 HURFFVILLE CROSS KEYS RD
+nj:NJ11102,310092,pos,
+nj:NJ11104,310044,pos,
+nj:NJ20301,310031,pos,
+nj:NJ21126,313027,pos,
+nj:NJ22265,314018,pos,
+nj:NJ22345C,313302,pos,
+nj:NJ23471A,312022,pos,
+nj:NJ310022,310022,pos,
+nj:NJ310061,310061,pos,
+nj:NJ310069,310069,enroll,O20080710000325
+nj:NJ310110,310110,pos,
+nj:NJ313032,313032,pos,
+nj:NJ50310,314021,pos,
+nj:NJ50311,314023,pos,
+nj:campus-inspira-woodbury,31S032A,enroll,O20200103000405
+nj:campus-princeton-house,31S010,additional,O20150904001133 905 HERRONTON ROAD
+nj:historical-inspira-woodbury,310081,pos,
+nj:historical-st-francis-trenton,310021,pos,
+nj:program-lourdes-transplant,319800,pos,
+nj:state-ancora,314005,enroll,O20101221001029
+nj:state-trenton,314013,enroll,O20101201000826
+pa:012901,390196,pos,
+pa:036101,390026,pos,
+pa:037201,390180,pos,
+pa:041801,390081,pos,
+pa:04830100,394038,pos,
+pa:051001,390278,enroll,O20090414000630
+pa:061801,390115,pos,
+pa:06270100,394027,pos,
+pa:071001,390057,pos,
+pa:07470100,393309,pos,
+pa:083901,390097,pos,
+pa:08460100,394034,pos,
+pa:111101,390025,pos,
+pa:120101,392027,pos,
+pa:120401,390195,pos,
+pa:123101,390070,pos,
+pa:135301,393038,pos,
+pa:14160101,394049,pos,
+pa:161801,390153,pos,
+pa:162701,390226,pos,
+pa:163201,390123,pos,
+pa:16340100,394023,pos,
+pa:170301,390035,pos,
+pa:195601,393307,pos,
+pa:197201,390116,pos,
+pa:200701,390027,pos,
+pa:200801,390174,pos,
+pa:21890101,394033,pos,
+pa:220201,390272,pos,
+pa:22460101,392050,pos,
+pa:22620101,390322,pos,
+pa:22630101,390324,pos,
+pa:22710101,390329,pos,
+pa:23700101,390331,pos,
+pa:23760101,393055,pos,
+pa:23830101,394053,pos,
+pa:24810101,394057,pos,
+pa:26120101,394062,pos,
+pa:270501,390231,pos,
+pa:270601,390142,pos,
+pa:280701,390139,pos,
+pa:290801,390179,pos,
+pa:300401,390203,pos,
+pa:341101,390111,pos,
+pa:391901,390156,pos,
+pa:400301,390204,pos,
+pa:40050100,394001,pos,
+pa:420901,390127,pos,
+pa:421101,390223,pos,
+pa:440501,390222,pos,
+pa:51350101,393057,pos,
+pa:51440101,390431,pos,
+pa:540201,393025,pos,
+pa:550401,393303,pos,
+pa:58030100,394008,pos,
+pa:660101,390012,pos,
+pa:710201,390258,enroll,O20090114000816
+pa:7401VA,39009F,pos,
+pa:7404VA,39004F,pos,
+pa:910401,390304,pos,
+pa:ER7C0101,399813,pos,
+pa:FOGV0101,399808,pos,
+pa:GYJQ0101,399814,pos,
+pa:GYJQ0101,399818,pos,
+pa:H10K0101,399806,pos,
+pa:N3DL0101,399810,pos,
+pa:OEGU0101,399812,pos,
+pa:campus-chop-king-of-prussia,393303,additional,O20120111000582 550 S GODDARD BLVD
+pa:campus-hup-cedar,390111,additional,O20080105000044 501 S 54TH ST
+pa:campus-jefferson-bucks,390115A,enroll,O20151207000334
+pa:campus-jefferson-frankford,390115B,additional,O20080412000045 4900 FRANKFORD AVENUE
+pa:campus-jefferson-methodist,390174,additional,O20041103001109 2301 S BROAD ST
+pa:campus-kindred-havertown,39TA27,enroll,O20210413002318
+pa:campus-moss-magee-elkins-park,39T142A,enroll,O20160126001792
+pa:campus-penn-rittenhouse,390111,additional,O20080105000044 1800 LOMBARD ST
+pa:campus-penn-rittenhouse,39T111,enroll,O20080105000063
+pa:campus-quakertown,390035,enroll,O20071126000192
+pa:campus-suburban-behavioral,390304,additional,O20120412000082 2701 DEKALB PIKE
+pa:campus-temple-episcopal,390027,additional,O20040702000527 100 E LEHIGH AVE
+pa:campus-temple-jeanes,390027,additional,O20040702000527 7600 CENTRAL AVE
+pa:campus-temple-women-families,390027,additional,O20040702000527 1331 E WYOMING AVE
+pa:historical-barix,390302,pos,
+pa:historical-brandywine,390076,pos,
+pa:historical-cancer-treatment-centers,390312,pos,
+pa:historical-crozer-transplant,399816,pos,
+pa:historical-hahnemann,390290,pos,
+pa:historical-hahnemann-transplant,399805,pos,
+pa:historical-jeanes,390080,pos,
+pa:historical-jennersville,390220,pos,
+pa:historical-kindred-south,392046,pos,
+pa:historical-kirkbride,394007,pos,
+pa:historical-lankenau-transplant,399811,pos,
+pa:historical-lifecare-chester,392048,pos,
+pa:historical-montgomery-hospital,390108,pos,
+pa:historical-springfield,390155,pos,
+pa:historical-st-josephs,390132,pos,
+pa:historical-taylor,390167,pos,

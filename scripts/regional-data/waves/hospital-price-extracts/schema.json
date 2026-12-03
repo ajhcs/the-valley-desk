@@ -1,0 +1,30 @@
+{
+  "format": "UTF-8 JSON Lines, gzip compressed, one entry per Hospital Ledger standardized item in original array order",
+  "version": 1,
+  "publisher": "Hospital Ledger",
+  "license": "CC0-1.0 (Hospital Ledger factual data outputs)",
+  "publisher_license_statement": "https://hospitalledger.com/",
+  "license_text": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "publisher_method": "https://github.com/barkleesanders/hospital-ledger/blob/12dfcff09ae83e04d30bb1683b43a67d98a0b2b3/scripts/slim_parsed.py#L298-L398",
+  "scope": "One provider file identified in catalog.json. Original disclosures can cover one campus within a larger certified provider. Each record contains facts reported by the secondary publisher after its filtering and deduplication.",
+  "fields": {
+    "source_item_index": "Zero-based position in the Hospital Ledger API items array. Always present.",
+    "code_as_published": "Reported identifier. Numeric and alphanumeric identifiers, short uppercase codes, and numeric identifiers in spreadsheet notation are retained verbatim. Longer text and prose in this field are null. The original array position remains available for lookup.",
+    "code_type_as_published": "Hospital Ledger coding-system label. Hospital Ledger may use CDM when a coding system was absent.",
+    "billing_class_as_published": "Value from the Ledger bc field. Null when absent.",
+    "setting_as_published": "Value from the Ledger s field (inp, out or bot for inpatient, outpatient or both). Null when absent.",
+    "gross_charge_usd": "US dollars, gross charge in the selected source row, from gross.",
+    "discounted_cash_usd": "US dollars, discounted cash charge from cash.",
+    "minimum_negotiated_usd": "US dollars, source minimum negotiated charge from min.",
+    "maximum_negotiated_usd": "US dollars, source maximum negotiated charge from max.",
+    "payer_entry_count": "Count of payer entries in the selected source row, including entries without a dollar amount and repeated payers.",
+    "top_payer_dollar_rates": "Up to five dollar-rate entries supplied by Hospital Ledger in descending order. payer_as_published can be truncated and repeated. rate_usd is the USD amount. The API supplies no plan identity."
+  },
+  "limitations": [
+    "Hospital Ledger selects one item per code, billing class and setting, generally choosing the row with more payer information. Some published files predate the current transformation.",
+    "A dollar amount describes the reported charge or rate. Source rows can represent different billing units, including daily rates. The upstream standardized API does not expose a reliable item-level unit, bundle component or plan field.",
+    "A null monetary field preserves the publisher's null. Zero is retained as published.",
+    "The catalog preserves the extractor's retrieval timestamp and original-file update date where supplied. Neither establishes a coverage period or a service date.",
+    "The complete object contains all standardized rows from the accepted file. The source may represent a partial hospital disclosure. Direct hospital MRF and secondary extract coverage are tracked separately."
+  ]
+}

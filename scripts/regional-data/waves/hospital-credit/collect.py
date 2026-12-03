@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -33,15 +33,30 @@ NJ_SHEETS = {
 }
 
 
+def cooper_article(data):
+    # The host can append a CDN analytics script and cache stamp outside the
+    # story. Pin the full primary article markup and its publication timestamp.
+    post = re.search(rb'<article class="cn-single [^"]+"[^>]*>.*?</article>', data, re.S)
+    published = re.search(rb'<meta property="article:published_time" content="([^"]+)"', data)
+    if post is None or published is None:
+        raise ValueError('Missing Cooper primary article or publication time')
+    return post.group(0) + b'\n' + published.group(1)
+
+
 def verified(cache, key):
     source = CREDIT_FILES[key]
     path = cache / key
     if path.exists():
         data = path.read_bytes()
     else:
-        with urlopen(source['url'], timeout=45) as response:
+        request = Request(source['url'], headers={'User-Agent': 'The Valley Desk research https://thevalleydesk.org'})
+        with urlopen(request, timeout=45) as response:
             data = response.read()
-    if hashlib.sha256(data).hexdigest() != source['sha256']:
+    if 'article_sha256' in source:
+        valid = hashlib.sha256(cooper_article(data)).hexdigest() == source['article_sha256']
+    else:
+        valid = hashlib.sha256(data).hexdigest() == source['sha256']
+    if not valid:
         raise ValueError(f'{key}: changed source bytes require review')
     if not path.exists():
         path.write_bytes(data)

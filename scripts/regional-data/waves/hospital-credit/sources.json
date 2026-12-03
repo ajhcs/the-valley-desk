@@ -30,5 +30,85 @@
     "url": "https://www.jeffersonhealth.org/about-us/media-requests/public-notices",
     "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
     "attribution": "Thomas Jefferson University audited consolidated financial statements, Note 14. Selected nominal dollar figures cover the consolidated reporting entity or the stated series."
+  },
+  {
+    "source_id": "temple-hospital-bond-statements",
+    "publisher": "Temple University Health System",
+    "title": "Temple University Health System obligated group, Series 2022 official statement",
+    "url": "https://tuhsfinance.templehealth.org/OFFICIAL%20STATEMENTS/2022%20Official_Statement.pdf",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Temple University Health System investor disclosures. Issue terms and underlying and insured ratings as disclosed in the dated official statement."
+  },
+  {
+    "source_id": "capital-health-audited-debt",
+    "publisher": "Capital Health System",
+    "title": "Capital Health System audited consolidated financial statements, FY2025",
+    "url": "https://www.capitalhealth.org/sites/default/files/2026-06/Capital%20Health%20Yearly%20Financial%20Statements%20%282024%20and%202025%29.pdf",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Capital Health System. Amounts in the audited long-term debt note are consolidated across the reporting entity."
+  },
+  {
+    "source_id": "cooper-health-credit-disclosures",
+    "publisher": "Cooper University Health Care",
+    "title": "Cooper University Health Care borrower and bond credit disclosures",
+    "url": "https://blogs.cooperhealth.org/news/2025/06/sp-global-ratings-raised-cooper-university-health-care-credit-rating-to-a/",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Cooper University Health Care. Selected publicly announced rating facts, quoted at the disclosure date and scoped to the reported borrower or bonds."
+  },
+  {
+    "source_id": "sec-hospital-consolidated-debt",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "title": "Hospital operators’ consolidated financial statements in Form 10-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/352915/000119312526071676/uhs-20251231.htm",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "SEC EDGAR. Consolidated balance sheets as filed by Universal Health Services and Acadia Healthcare Company. Dollar amounts cover the registrant and its subsidiaries."
+  },
+  {
+    "source_id": "trinity-health-public-credit-disclosures",
+    "publisher": "Illinois Health Facilities and Services Review Board",
+    "title": "Trinity Health Credit Group ratings in Loyola Medicine project application 26-049",
+    "url": "https://hfsrb.illinois.gov/content/dam/soi/en/web/hfsrb/projects/projectdocuments/2026/26-049-loyola-medicine-support-service-building/2026-10-26%2026-049%20Loyola%20Medicine%20Support%20Service%20Building%20APP.pdf",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Illinois Health Facilities and Services Review Board, Loyola Medicine project application, Attachment 33. Selected historical action dates and grades for the Trinity Health Credit Group."
+  },
+  {
+    "source_id": "delaware-county-hospital-financing",
+    "publisher": "Delaware County Council",
+    "title": "Main Line Health System bond project consent in Delaware County Council minutes",
+    "url": "https://delcopa.gov/sites/default/files/2024-08/050119minutes.pdf",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Delaware County Council. Recorded ceiling for a consent to financing."
+  },
+  {
+    "source_id": "chester-county-hospital-financing",
+    "publisher": "Chester County Board of Commissioners",
+    "title": "Main Line Health System revenue bond proposal in Resolution 42-20",
+    "url": "https://www.chesco.org/AgendaCenter/ViewFile/Agenda/_10082020-417",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Chester County Board of Commissioners. The resolution included in the October 8 meeting packet specifies the proposed ceiling and the counties of the projects."
+  },
+  {
+    "source_id": "philadelphia-hospital-credit-disclosures",
+    "publisher": "City of Philadelphia",
+    "title": "Children’s Hospital of Philadelphia rating cited in the city’s November 2024 credit disclosure",
+    "url": "https://www.phila.gov/media/20241121162806/bond-ratings-general-bonds-moodys-2024-11-19.pdf",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "City of Philadelphia, November 19, 2024 credit opinion. The Children’s Hospital of Philadelphia rating appears in the discussion of city employers."
+  },
+  {
+    "source_id": "sec-hospital-bond-portfolio-disclosures",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "title": "Main Line Health Series 2020A bond in a registered fund’s portfolio",
+    "url": "https://www.sec.gov/Archives/edgar/data/1018972/000119312521030472/d23378dncsrs.htm",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "SEC EDGAR, Nuveen Multistate Trust I semiannual filing. The portfolio reports the highest agency rating as of the reporting date."
+  },
+  {
+    "source_id": "tower-health-bond-exchange-disclosures",
+    "publisher": "Tower Health",
+    "title": "Tower Health obligated group, September 2024 exchange offer results",
+    "url": "https://s24.q4cdn.com/538403808/files/doc_news/Tower-Health-Announces-Results-of-Offer-to-Exchange-and-Consent-Solicitation-2024.pdf",
+    "reuse_evidence_url": "https://www.copyright.gov/circs/circ33.pdf",
+    "attribution": "Tower Health, September 16, 2024 results of exchange offer and consent solicitation. The announced terms precede settlement."
   }
 ]

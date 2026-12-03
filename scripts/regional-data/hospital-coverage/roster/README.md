@@ -1,0 +1,44 @@
+# Nine-county hospital site roster
+
+The December 2, 2026 review covers Bucks, Chester, Delaware, Montgomery and Philadelphia counties in Pennsylvania and Burlington, Camden, Gloucester and Mercer counties in New Jersey. The denominator counts each named inpatient hospital or independently documented inpatient hospital campus. Each site retains the county of its physical address. Several sites can share a reporting provider, billing file or street address.
+
+| Source scope | Current inpatient sites |
+| --- | ---: |
+| Pennsylvania DOH hospital directory | 59 |
+| New Jersey DOH hospital license listings | 21 |
+| Federal VA medical centers | 2 |
+| New Jersey state psychiatric hospitals | 3 |
+| Additional hospital-operated inpatient campuses | 19 |
+| Total | 104 |
+
+Bucks has 10 current inpatient sites, Chester 9, Delaware 5, Montgomery 18, Philadelphia 36, Burlington 9, Camden 7, Gloucester 3 and Mercer 7. The state directories are systematic. Supplemental campus review uses named sources from the hospitals, state agencies, CMS and the VA. A previously undocumented inpatient site can enter the roster on the same evidentiary basis.
+
+The roster also retains nine documented former hospitals, nine historical Medicare hospital providers with a terminated certification, ten transplant programs and two outpatient price-file sites. Historical additions reconcile the source records in this release. The former certification field describes the reporting provider. Current services elsewhere or under another entity at the same address can have a separate row. A state program’s status applies to that program.
+
+## Files
+
+- `sites.jsonl` holds site identity, publisher name, address, county, facility type, status, denominator flag and source evidence. State directory keys retain the publisher’s exact FACID. Supplementary keys beginning with `campus-`, `historical-`, `program-`, `outpatient-` or `state-` are local identifiers. A null state facility ID indicates no independently verified state directory identifier for that site.
+- `identities.jsonl` records each crosswalk relationship, namespace, exact identifier, source URL and locator. The scope of a provider-quality measure or a price file stays with its source. Multi-campus CCNs, enrollment suffixes and distinct-part unit codes are preserved.
+- `reviewed-cms.csv` names the selected CMS POS or PECOS provider, enrollment and campus address. `reviewed-wave.csv` identifies the selected regional reporting subject. `reviewed-additional.jsonl` records links supported by state-published accreditation letters and building records. `supplemental.jsonl` supplies sourced hospital campuses, federal/state sites, historical providers and separately identified non-inpatient price-file locations. Location labels alone cannot generate a crosswalk.
+- `snapshot.json` records the review date, downloads and source digests. The New Jersey ASP.NET search-result digest covers its regional names and counties because the surrounding form includes session state.
+
+## Reproduction
+
+From the repository root, use Python 3 with `requests` installed. Store fetched source files on the workspace volume. The command below fetches the directories, rebuilds the two review files, and records the reviewed source hashes.
+
+```sh
+python3 scripts/regional-data/hospital-coverage/roster/collect.py \
+  --cache /workspace/build/builderbob/tvd-hospital-gaps-20261202/roster-refetch \
+  --fetch --reviewed-on 2026-12-02
+python3 -m unittest discover -s scripts/regional-data/hospital-coverage/roster -p 'test_*.py'
+```
+
+Omit `--fetch` for replay using the original downloaded files. Review changes from live directories against the dated manifest. The Pennsylvania facility directory is filtered by county and hospital type. Two hospital listings lack a survey link; their IDs are verified in PA DOH’s GIS data by source name, street number, ZIP and county. The New Jersey publisher's acute-care resource contains several facility types. The collector selects its hospital categories, then reconciles the regional facility names against the state's four hospital categories in its independent licensing portal. A listed license does not establish a new expiration date. CMS addresses and provider identities are checked against individually reviewed selectors, including second locations recorded through a parent enrollment. New or unresolved reporting subjects stay unmatched until supported by source evidence.
+
+## Selected scope decisions
+
+- Inspira Mullica Hill is a Gloucester County site. Its Medicare enrollment, including CCN 310069, identifies the hospital at 700 Mullica Hill Road. Jefferson Washington Township shares CCN 310086 with the Stratford and Cherry Hill locations. Ancora State Psychiatric Hospital is physically in Camden County. Confirming sources include the [CMS enrollment data](https://data.cms.gov/sites/default/files/2026-11/68a679e0-ec3c-4c6f-98cf-566084547755/Hospital_Enrollments_2026.11.12.csv), [CMS additional addresses](https://data.cms.gov/sites/default/files/2026-11/Hospital_Additional_Addresses_2026.11.12.csv) and [New Jersey Treasury project site description](https://nj.gov/www.nj.gov/treasury/dpmc/Assets/Files/advertisements/project-routine-advertisements/M1581-00SOW.pdf#page=8).
+- The NJ psychiatric hospitals and VA medical centers have their own public directories. The Princeton House inpatient campus sits in Mercer County and its parent, Princeton Medical Center, sits in Middlesex. The public roster names the regional campus. [Princeton House](https://www.pennmedicine.org/practices/princeton-house-behavioral-health-inpatient)
+- At 333 Cottman Avenue, Temple University Hospital provides outpatient care and the Hospital of the Fox Chase Cancer Center has its own inpatient hospital license. Each distinct priced service has its own identity. The Northeastern campus publishes a price file as an outpatient facility. [Temple cancer care](https://www.templehealth.org/services/cancer-care) and [Temple locations](https://www.templehealth.org/locations)
+- The Philadelphia Post-Acute Partners LLC hospital and Penn Medicine's HUP-licensed inpatient rehabilitation hospital occupy different floors at 1800 Lombard Street. Each has a reviewed provider and file relationship. [Penn Medicine Rittenhouse](https://www.pennmedicine.org/locations/multispecialty-location/penn-medicine-rittenhouse)
+- In the PA questionnaire, the Malvern Behavioral Health respondent is listed in Chester County. The state license and CMS provider for the hospital named Malvern Behavioral Health place it in Philadelphia. The questionnaire record retains its reported county and awaits a documented site-to-respondent relationship.

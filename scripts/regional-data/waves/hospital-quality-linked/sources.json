@@ -1,0 +1,114 @@
+[
+  {
+    "source_id": "cms-hospital-overall-stars-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital General Information (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-patient-experience-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Patient survey (HCAHPS) - Hospital (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/dgck-syfz",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-complications-deaths-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Complications and Deaths - Hospital (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/ynj2-r877",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-timely-care-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Timely and Effective Care - Hospital (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/yv7e-xc69",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-maternal-health-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Maternal Health - Hospital (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/nrdb-3fcy",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-value-purchasing-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Value-Based Purchasing (HVBP) - Total Performance Score (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/ypbt-wvdk",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-acquired-conditions-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital-Acquired Condition (HAC) Reduction Program (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/yq43-i98g",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-excess-readmissions-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Readmissions Reduction Program (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/9n3s-kdb3",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-hrrp-2026-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Readmissions Reduction Program payment adjustment factors (Table 15), FY 2026 (linked reporting providers)",
+    "url": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-hrrp-2027-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Readmissions Reduction Program payment adjustment factors (Table 15), FY 2027 (linked reporting providers)",
+    "url": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-vbp-2026-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Actual Hospital Value-Based Purchasing payment adjustment factors (Table 16B), FY 2026 (linked reporting providers)",
+    "url": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-payment-factor-vbp-2027-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Actual Hospital Value-Based Purchasing payment adjustment factors (Table 16B), FY 2027 (linked reporting providers)",
+    "url": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-hai-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Healthcare Associated Infections - Hospital (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-hospital-readmissions-2026-11-linked",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Unplanned Hospital Visits - Hospital (linked reporting providers)",
+    "url": "https://data.cms.gov/provider-data/dataset/632h-zaca",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  }
+]

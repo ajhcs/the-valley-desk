@@ -16,7 +16,7 @@ function fixture() {
   db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
   const sourceInsert = db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,?,'2026-12-02','review',?,1)");
   const rowInsert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-  for (const [track, ids] of [[quality, [stars, experiences]], ["hospital-safety-grades", [lookup]]] as const) {
+  for (const [track, ids] of [[quality, [stars, experiences]], ["hospital-quality-linked", [stars + "-linked"]], ["hospital-safety-grades", [lookup]]] as const) {
     const folder = "scripts/regional-data/waves/" + track;
     const records = readFileSync(folder + "/records.jsonl", "utf8").trim().split("\n").map((line) => JSON.parse(line));
     for (const s of JSON.parse(readFileSync(folder + "/sources.json", "utf8"))) {
@@ -61,9 +61,16 @@ test("hospital source and facility views preserve missing ratings, publication s
   assert.equal((measured.content.match(/class="rr-title"/g) ?? []).length, 1);
   assert.match(measured.content, /measure_id=/);
   assert.equal((await read({ source, measure_id: String(survey.mid) })).status, 404);
-  assert.doesNotMatch((await read({ county: "42101" })).content, /<li><a[^>]+>Leapfrog Hospital Safety Grade lookup/);
+  assert.match(overview.content, /source=hospital-quality%3Acms-hospital-overall-stars-2026-11">Overall hospital stars/);
+  const linked = await read({source:"hospital-quality-linked:"+stars+"-linked",facility:"facility:310069"});
+  assert.equal(linked.status,200);
+  assert.match((await read({ county: "42101" })).content, /<li><a[^>]+>Leapfrog Hospital Safety Grade lookup/);
+  const local = await read({county:"42101",source:"hospital-safety-grades:"+lookup});
+  assert.match(local.content,/Leapfrog/);
+  assert.doesNotMatch(local.content,/publisher:the-leapfrog-group/);
 
-  db.prepare("UPDATE commons_sources SET active=0 WHERE source_id IN (?,?)").run(stars, lookup);
+
+  db.prepare("UPDATE commons_sources SET active=0 WHERE source_id IN (?,?,?)").run(stars, stars + "-linked", lookup);
   assert.equal((await read(selected)).status, 404);
   assert.doesNotMatch((await read()).content, /CMS overall hospital star ratings|Look up a grade at Leapfrog/);
 });
