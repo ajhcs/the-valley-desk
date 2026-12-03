@@ -34,6 +34,12 @@ def compact(record):
 
 def load(args):
     aliases = {}
+    if args.project_removals:
+        removed = json.loads(args.project_removals.read_text())
+        if not isinstance(removed, list) or not all(isinstance(i, str) and re.fullmatch(r"[1-9][0-9]{0,19}", i) for i in removed):
+            raise ValueError("Expected an array of GitHub repository IDs")
+        for identifier in removed:
+            print("INSERT OR IGNORE INTO public_directory_removals(github_id) VALUES(" + quote(identifier) + ");")
     if args.removals:
         removed = json.loads(args.removals.read_text())
         if not isinstance(removed, list) or not all(isinstance(i, str) and re.match(r"^(doi|pmid|arxiv):", i) for i in removed):
@@ -244,7 +250,7 @@ def emit(r, kind, aliases, respect_removals=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ("projects", "publications", "institutions", "removals", "studies", "study-removals", "datasets", "dataset-removals", "regional-data", "regional-data-removals"):
+    for flag in ("projects", "project-removals", "publications", "institutions", "removals", "studies", "study-removals", "datasets", "dataset-removals", "regional-data", "regional-data-removals"):
         parser.add_argument("--" + flag, type=Path)
     parser.add_argument("--project-upserts", type=Path, help="Apply project additions and edits without pruning the catalog")
     parser.add_argument("--alias-reference", type=Path, help="Canonicalize institution facets without loading the reference")

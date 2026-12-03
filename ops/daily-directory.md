@@ -16,20 +16,38 @@ The per-kind 5% limit counts additions, removals and changes to listing name,
 purpose, institution, county, label, topic, license, language or archive status.
 A run can remove up to 25 records per kind. Stars, pushed dates and repository
 descriptions still update. GitHub's missing and unrecognized licenses stay empty.
+If a listing's exact GitHub URL now identifies a different public repository
+and the original repository ID returns 404, the guarded import removes the
+old listing and records both IDs in the private receipt. The replacement goes
+through ordinary qualification with its own ID and evidence. A missing URL
+alone keeps the existing listing, and unresolved identity mismatches stop the run.
 Roster discovery checks creation dates for the public update. The optional
 push-date review surfaces older repositories when new work appears and keeps
 one pending candidate per GitHub repository ID.
 
-The runner checks staged dates before it prepares the import. An invalid or
-future date stops the load. Source-reported year or month precision is retained.
+The runner checks staged dates before it prepares the import. Invalid and
+future dates block the affected data. Source-reported year or month precision
+is retained.
 Europe PMC shares a three-minute cooldown across the collection after a
 temporary failure. One request probes for recovery. If it fails, the next
 cooldown is six minutes. The runner honors a longer `Retry-After` within six
 minutes and stops if the provider asks for more time. It reuses verified pages
 from the same run. Each request gets at most three attempts, and the runner
-blocks the import whenever it cannot verify complete coverage. If overlapping
+holds the publication window whenever it cannot verify complete coverage. If overlapping
 searches return different metadata, an exact accession lookup must confirm the
 identity and index date.
+
+Eligible papers tagged Other science remain in the publication delta. Above
+12%, the journal and daily summary record the fraction for review. The private
+receipt records the count, denominator and exact affected IDs. Papers with
+unresolved topics remain private and their IDs also appear in the receipt.
+
+A publication coverage, classification or validation failure leaves the
+publication checkpoint at the last verified date. Projects, studies and
+independently eligible datasets can still finish their guarded import. The
+receipt records a partial run after readback, and new publication suggestions
+that could not be evaluated stay in the inbox. A later run retries the same
+publication window. The three-night report counts completed scheduled runs.
 
 An explicit Crossref preprint relation can connect an existing record to an
 eligible record in a later batch. A preprint and its journal article retain
@@ -124,13 +142,14 @@ publications load. The existing weekly state and cursor remain available.
 The runner keeps the D1 Time Travel bookmark and import digest in the run
 receipt. A pending import is retried only against the same directory revision,
 and a committed load resumes at its checks. The snapshot branch
-`data/directory-snapshots` contains public listing projections only. It receives
-a fast-forward commit per completed night. No data pull request is opened.
+`data/directory-snapshots` contains public listing projections only. A verified
+import can fast-forward it again on the same day when a retry adds changes.
+Identical same-day snapshots are reused.
 
 GitHub requests retry a server error, abuse throttle, timeout or dropped
 connection twice, after 10 and 30 seconds. A GraphQL batch that GitHub returns
 incomplete is retried the same way. Exhausted rate limits, 404s and other client
-errors fail at once. A failed run's private `receipt.json` keeps an
+errors return immediately to the calling stage. A failed run's private `receipt.json` keeps an
 `error_detail` with the exception message and its cause, with credentials
 redacted. The journal, `daily.log` and alerts still name only the stage and the
 error type.

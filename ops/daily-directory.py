@@ -37,6 +37,10 @@ class StopRun(Exception):
     pass
 
 
+PUBLICATION_ERRORS = (RuntimeError, ValueError, OSError, subprocess.SubprocessError)
+FINALIZED = ("complete", "manual-complete", "recovered", "partial")
+
+
 def write_rows(path, rows):
     with path.open("w", encoding="utf-8") as output:
         for row in rows:
@@ -136,8 +140,9 @@ def studies(run_dir, previous, day):
     return rows, result["candidates"] - len(rows), outside, result["previous_missing"] - len(outside)
 
 
-def inbox(d1, state, run_dir, day, records, removed, dataset_suggestions=None):
+def inbox(d1, state, run_dir, day, records, removed, dataset_suggestions=None, *, receipt=None):
     """Reader text stays in D1. Visit only canonical registry identities and GitHub repos."""
+    receipt = {} if receipt is None else receipt
     projects = records["project"]
     by_code = {row["code"].casefold().rstrip("/"): row for row in projects.values()}
     roster = roster_from_public(projects, ROOT)
@@ -193,7 +198,8 @@ def inbox(d1, state, run_dir, day, records, removed, dataset_suggestions=None):
             elif key not in removed["publication"] and (
                 re.fullmatch(r"doi:10\.\d{4,9}/[a-z0-9._;()/:%-]{1,180}", key) or re.fullmatch(r"pmid:[0-9]{1,12}", key)
             ):
-                suggested_papers[row_id] = key
+                if "publication_hold" not in receipt:
+                    suggested_papers[row_id] = key
                 continue
         elif entry["item_type"] == "dataset":
             note = "Outside the current directory listing kinds."
@@ -203,8 +209,12 @@ def inbox(d1, state, run_dir, day, records, removed, dataset_suggestions=None):
     if suggested_papers:
         source = run_dir / "inbox-publications"
         source.mkdir(mode=0o700)
-        papers, _ = collect_publications(ROOT, state, source, records["publication"], removed["publication"],
-                                         suggestions=set(suggested_papers.values()))
+        try:
+            papers, _ = collect_publications(ROOT, state, source, records["publication"], removed["publication"],
+                                             suggestions=set(suggested_papers.values()))
+        except PUBLICATION_ERRORS as error:
+            receipt["publication_inbox_hold"] = publication_error(error)
+            return additions, papers, decisions
         for row in papers:
             for field in ("doi", "pmid"):
                 if row.get(field):
@@ -217,15 +227,18 @@ def inbox(d1, state, run_dir, day, records, removed, dataset_suggestions=None):
     return additions, papers, decisions
 
 
-def prepare_load(run_dir, deltas, decisions, revision, study_removals=()):
+def prepare_load(run_dir, deltas, decisions, revision, removals=None):
     projects = run_dir / "projects.json"
     pubs = run_dir / "publications.jsonl"
     trials = run_dir / "studies.jsonl"
-    study_tombstones = run_dir / "study-removals.json"
     save(projects, list(deltas["project"].values()))
     write_rows(pubs, deltas["publication"].values())
     write_rows(trials, deltas["study"].values())
-    save(study_tombstones, sorted(study_removals))
+    removal_args = []
+    for kind, identifiers in (removals or {}).items():
+        tombstones = run_dir / f"{kind}-removals.json"
+        save(tombstones, sorted(identifiers))
+        removal_args.extend((f"--{kind}-removals", str(tombstones)))
     dataset_args = []
     if "dataset" in deltas:
         datasets = run_dir / "datasets.jsonl"
@@ -233,7 +246,7 @@ def prepare_load(run_dir, deltas, decisions, revision, study_removals=()):
         dataset_args = ["--datasets", str(datasets)]
     sql = command(ROOT, sys.executable, "ops/load-research.py", *dataset_args, "--project-upserts", str(projects),
                   "--publications", str(pubs), "--studies", str(trials), "--respect-removals",
-                  "--study-removals", str(study_tombstones),
+                  *removal_args,
                   "--alias-reference", "src/content/public-directory-institutions.json", label="Research loader")
     with (run_dir / "load.sql").open("w", encoding="utf-8") as output:
         output.write(sql)
@@ -269,17 +282,34 @@ def measure(d1):
     return {"rows_read": dict(d1.reads), "unmeasured": sorted(d1.unmeasured), "inbox_available": inbox_present}
 
 
+def publication_error(error):
+    return {"error": type(error).__name__, "detail": error_detail(error)}
+
+
+def hold_publications(receipt, first, last, error):
+    if first > last:
+        receipt["publication_inbox_hold"] = publication_error(error)
+        return
+    receipt["publication_hold"] = {"from": first.isoformat(), "through": last.isoformat(), **publication_error(error)}
+    receipt["loaded_through"] = (first - timedelta(days=1)).isoformat()
+
+
 def collect(d1, state, run_dir, day, first, last, receipt):
     removed = {kind: {row["id"] for row in d1.rows(REMOVALS[kind], f"{kind} removals")} for kind in KINDS}
     baseline = {"project": d1.listings("project")}
     deltas = {}
     receipt["stage"] = "GitHub catalog refresh"
-    projection, unavailable = refresh_projects(ROOT, run_dir, baseline["project"], removed["project"], day)
+    projection, unavailable, reused_paths = refresh_projects(ROOT, run_dir, baseline["project"], removed["project"], day)
+    new_removals = {"project": set(reused_paths)}
+    removed["project"].update(new_removals["project"])
+    if reused_paths:
+        receipt["github_reused_paths"] = reused_paths
     receipt["github_unavailable"] = unavailable
     receipt["github_checked"] = len(projection) - unavailable
-    skipped = sum(identifier not in projection for identifier in baseline["project"])
+    skipped = len(baseline["project"]) - len(projection) - len(reused_paths)
     deltas["project"], receipt["counts"]["project"] = changes(
         baseline["project"], projection.values(), removed["project"], skipped)
+    receipt["counts"]["project"]["removed"] = len(new_removals["project"])
     receipt["stage"] = "GitHub discovery"
     discovered, skipped = discover_projects(ROOT, projection, removed["project"], day, first.isoformat())
     deltas["project"].update(discovered)
@@ -288,11 +318,14 @@ def collect(d1, state, run_dir, day, first, last, receipt):
 
     receipt["stage"] = "Europe PMC"
     baseline["publication"] = d1.listings("publication")
+    publications, skipped = [], 0
     if first <= last:
-        publications, skipped = collect_publications(ROOT, state, run_dir, baseline["publication"],
-                                                      removed["publication"], first, last)
-    else:
-        publications, skipped = [], 0
+        try:
+            publications, skipped = collect_publications(ROOT, state, run_dir, baseline["publication"],
+                                                          removed["publication"], first, last,
+                                                          topic_review=receipt.setdefault("publication_topics", {}))
+        except PUBLICATION_ERRORS as error:
+            hold_publications(receipt, first, last, error)
     deltas["publication"], receipt["counts"]["publication"] = changes(
         baseline["publication"], publications, removed["publication"], skipped)
 
@@ -302,19 +335,32 @@ def collect(d1, state, run_dir, day, first, last, receipt):
     receipt["registry_unresolved"] = missing
     deltas["study"], receipt["counts"]["study"] = changes(baseline["study"], registry, removed["study"], skipped)
     receipt["counts"]["study"]["removed"] = len(outside)
+    new_removals["study"] = outside
 
     receipt["stage"] = "reader inbox"
     public = {kind: {**baseline[kind], **deltas[kind]} for kind in KINDS}
-    for identifier in outside:
-        public["study"].pop(identifier, None)
+    for kind, identifiers in new_removals.items():
+        for identifier in identifiers:
+            public[kind].pop(identifier, None)
     dataset_config = state / "datasets-config.json"
     dataset_enabled = dataset_config.exists() and json.loads(dataset_config.read_text()).get("enabled") is True
     dataset_suggestions = [] if dataset_enabled else None
-    additions, papers, decisions = inbox(d1, state, run_dir, day, public, removed, dataset_suggestions)
+    additions, papers, decisions = inbox(d1, state, run_dir, day, public, removed, dataset_suggestions, receipt=receipt)
     deltas["project"].update(additions)
     receipt["counts"]["project"]["added"] += len(additions)
     deltas["publication"].update((row["id"], row) for row in papers)
     receipt["counts"]["publication"]["added"] += len(papers)
+    try:
+        gate("publication", baseline["publication"], receipt["counts"]["publication"])
+        check_staged_dates({"publication": deltas["publication"]}, day)
+    except StopRun as error:
+        hold_publications(receipt, first, last, error)
+        receipt["publication_held_changes"] = receipt["counts"]["publication"]
+        deltas["publication"], receipt["counts"]["publication"] = changes({}, (), set(), 0)
+        # Keep acknowledgments for already public papers. New matches can be retried.
+        decisions = [decision for decision in decisions
+                     if not (decision[3] and decision[3][0] == "publication"
+                             and decision[3][1] not in baseline["publication"])]
     if dataset_enabled:
         receipt["stage"] = "datasets"
         config = json.loads(dataset_config.read_text())
@@ -373,7 +419,7 @@ def collect(d1, state, run_dir, day, first, last, receipt):
             match = identifier if identifier in ids else None
             if match:
                 decisions.append((row_id, "added", "", ("dataset", match)))
-    for kind in KINDS:
+    for kind in ("project", "study"):
         gate(kind, baseline[kind], receipt["counts"][kind])
     receipt["inbox"] = dict(Counter(status for _, status, _, _ in decisions))
     receipt["stage"] = "software listing validation"
@@ -381,7 +427,7 @@ def collect(d1, state, run_dir, day, first, last, receipt):
     save(project_validation, list({**public["project"], **additions}.values()))
     command(ROOT, "node", "scripts/directory/validate.mjs", "--file", str(project_validation),
             label="Software listing validation")
-    return deltas, decisions, outside
+    return deltas, decisions, new_removals
 
 
 SECRET = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})|(?i:bearer|token)\s+[^\s'\"]+")
@@ -403,6 +449,14 @@ def daily_line(receipt):
     details = list(receipt.get("attempt_errors", []))
     if receipt.get("error") and receipt["error"] not in details:
         details.append(receipt["error"])
+    if hold := receipt.get("publication_hold"):
+        details.append(f"Publications held {hold['from']} through {hold['through']} ({hold['error']})")
+    if hold := receipt.get("publication_inbox_hold"):
+        details.append(f"Publication suggestions held ({hold['error']})")
+    review = receipt.get("publication_topics", {})
+    if review.get("alert"):
+        details.append(f"Publication topic review: Other science {review['other_science']}/{review['classified']} "
+                       f"exceeds {review['limit_percent']}%")
     if receipt["unmeasured"]:
         details.append("rows read unavailable for " + ", ".join(receipt["unmeasured"]))
     suffix = f" [{'; '.join(details)}]" if details else ""
@@ -432,7 +486,8 @@ def report(state, receipt):
 
 def retire_weekly(state, receipt):
     marker = state / "weekly-retired.json"
-    if marker.exists() or not receipt["publication_window"] or receipt["counts"]["publication"]["added"] == 0:
+    if (marker.exists() or receipt.get("publication_hold") or not receipt["publication_window"]
+            or receipt["counts"]["publication"]["added"] == 0):
         return
     command(ROOT, "systemctl", "--user", "disable", "--now", "valley-desk-publications.timer",
             label="weekly publication timer retirement", timeout=45)
@@ -541,10 +596,10 @@ def run(state, d1, *, plan, scheduled):
                 raise StopRun("Production inbox or study visibility is unavailable")
         if not resuming:
             receipt["base_revision"] = d1.revision()
-            deltas, decisions, outside = collect(d1, state, run_dir, day, previous + timedelta(days=1), last, receipt)
+            deltas, decisions, removals = collect(d1, state, run_dir, day, previous + timedelta(days=1), last, receipt)
             receipt["stage"] = "staged date validation"
             check_staged_dates(deltas, day)
-            prepare_load(run_dir, deltas, decisions, receipt["revision"], outside)
+            prepare_load(run_dir, deltas, decisions, receipt["revision"], removals)
             receipt["sql_sha256"] = sha256((run_dir / "load.sql").read_bytes()).hexdigest()
         if plan:
             receipt["outcome"] = "staged"
@@ -575,7 +630,7 @@ def run(state, d1, *, plan, scheduled):
         nightly = scheduled and receipt["scheduled"] and completed_today
         if nightly:
             if (state / "discovery-sources.json").is_file():
-                end = date.fromisoformat(receipt["loaded_through"])
+                end = date.fromisoformat(receipt.get("publication_hold", {}).get("through", receipt["loaded_through"]))
                 try:
                     from daily_discovery import run_scheduled
                     removed = {row["id"] for row in d1.rows(REMOVALS["publication"], "publication review removals")}
@@ -599,8 +654,12 @@ def run(state, d1, *, plan, scheduled):
             retire_weekly(state, receipt)
         if receipt.get("dataset_through"):
             save(state / "datasets-cursor.json", {"datacite_through": receipt["dataset_through"]})
-        save(cursor, {"loaded_through": receipt["loaded_through"]})
-        receipt["outcome"] = ("complete" if nightly else "manual-complete") if completed_today else "recovered"
+        if "publication_hold" not in receipt:
+            save(cursor, {"loaded_through": receipt["loaded_through"]})
+        if "publication_hold" in receipt or "publication_inbox_hold" in receipt:
+            receipt["outcome"] = "partial"
+        else:
+            receipt["outcome"] = ("complete" if nightly else "manual-complete") if completed_today else "recovered"
         return 0
     except StopRun as error:
         receipt.update(outcome="stopped", error=str(error))
@@ -611,7 +670,7 @@ def run(state, d1, *, plan, scheduled):
                        error_detail=error_detail(error))
         return 1
     finally:
-        if receipt["outcome"] in ("complete", "manual-complete", "recovered"):
+        if receipt["outcome"] in FINALIZED:
             receipt.pop("error", None)
             receipt.pop("error_detail", None)
         elif receipt.get("error"):
@@ -625,7 +684,7 @@ def run(state, d1, *, plan, scheduled):
             print(daily_line(receipt))
         else:
             report(state, receipt)
-            if receipt["outcome"] in ("complete", "manual-complete", "recovered"):
+            if receipt["outcome"] in FINALIZED:
                 pending.unlink(missing_ok=True)
             elif pending.exists():
                 save(pending, receipt)

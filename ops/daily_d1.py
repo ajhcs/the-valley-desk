@@ -131,11 +131,9 @@ def snapshot(root, run_dir, day, records):
     """Push a public-data-only commit using an isolated index and a normal fast-forward push."""
     latest = git(root, "ls-remote", "origin", SNAPSHOT_REF)
     parent = latest.split()[0] if latest else None
+    stamp = f"Directory data {day}"
     if parent:
         git(root, "fetch", "--quiet", "origin", SNAPSHOT_REF)
-        stamp = git(root, "show", "-s", "--format=%s", parent)
-        if stamp == f"Directory data {day}":
-            return parent
     # A fresh index avoids recording checkout files, credentials or acquisition state.
     env = dict(os.environ, GIT_INDEX_FILE=str(run_dir / "snapshot.index"))
     git(root, "read-tree", "--empty", env=env)
@@ -153,8 +151,10 @@ def snapshot(root, run_dir, day, records):
         index.append(f"100644 {blob}\t{name}\n")
     git(root, "update-index", "--index-info", input="".join(index), env=env)
     tree = git(root, "write-tree", env=env)
+    if parent and git(root, "show", "-s", "--format=%T%n%s", parent) == f"{tree}\n{stamp}":
+        return parent
     args = ("-p", parent) if parent else ()
-    commit = git(root, "commit-tree", tree, *args, "-m", f"Directory data {day}")
+    commit = git(root, "commit-tree", tree, *args, "-m", stamp)
     git(root, "push", "--quiet", "origin", f"{commit}:{SNAPSHOT_REF}")
     return commit
 

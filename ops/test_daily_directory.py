@@ -2,7 +2,9 @@ import importlib.util
 from datetime import date, datetime
 import json
 from pathlib import Path
+import re
 import sqlite3
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -43,7 +45,7 @@ class DailyDirectoryTests(unittest.TestCase):
             projected = project(study, {"19380": {"42029"}}, facilities, "2026-11-29", {})
             self.assertEqual(projected["institutions"], [])
 
-    def test_next_scheduled_window_blocks_import_on_incomplete_europe_pmc_coverage(self):
+    def test_incomplete_europe_pmc_holds_only_publications_and_leaves_cursor_for_retry(self):
         day = datetime(2026, 11, 26, 3, 10, tzinfo=daily.NY)
         expression = "FIRST_IDATE:[2026-11-25 TO 2026-11-25]"
 
@@ -58,26 +60,89 @@ class DailyDirectoryTests(unittest.TestCase):
             cursor.write_text('{"loaded_through":"2026-11-24"}')
             (state / "hold-ids.txt").write_text("")
             (state / "production-rows-read.json").write_text('{"inbox_available":true}')
-            d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", listings=lambda *_: {},
+            records = json.loads((daily.ROOT / "src/content/public-directory-projects.json").read_text())[:20]
+            projects = {row["id"]: row for row in records}
+            old_id = records[0]["id"]
+            kept = {identifier: row for identifier, row in projects.items() if identifier != old_id}
+            d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", bookmark=lambda: "bookmark",
+                                 listings=lambda kind: projects if kind == "project" else {},
                                  rows=lambda _, label: [] if label.endswith("removals") else [{"enabled": 1}],
-                                 revision=lambda: "live", execute=Mock())
+                                 inbox=lambda: iter([{"id": 5, "kind": "suggestion", "item_type": "publication",
+                                                      "url": "https://pubmed.ncbi.nlm.nih.gov/12345678/"}]),
+                                 current="live")
+            d1.revision = lambda: d1.current
+            def execute(flag, path, label):
+                sql = path.read_text()
+                self.assertIn(f"VALUES('{old_id}');", sql)
+                self.assertNotIn("WHERE status='new' AND id=5", sql)
+                self.assertEqual((path.parent / "publications.jsonl").read_text(), "")
+                d1.current = re.findall(r"UPDATE research_summary_kinds SET first='([^']+)'", sql)[-1]
+            d1.execute = Mock(side_effect=execute)
             sources = str(daily.ROOT / "scripts/publications")
             with patch.object(sys, "path", [sources, *sys.path]), \
-                    patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
-                    patch.object(daily, "refresh_projects", return_value=({}, 0)), \
+                    patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks", return_value={}), \
+                    patch.object(daily, "refresh_projects", return_value=(kept, 0, {old_id: "999"})), \
                     patch.object(daily, "discover_projects", return_value=({}, 0)), \
+                    patch.object(daily, "studies", return_value=([], 0, set(), 0)) as study, \
+                    patch.object(daily, "roster_from_public", return_value={}), \
+                    patch.object(daily, "snapshot", return_value="snapshot"), \
                     patch("sizing.Source.query", side_effect=search) as query, \
-                    patch.object(daily, "prepare_load") as load, patch.object(daily, "report"):
+                    patch.object(daily, "report"):
                 clock.now.return_value = day
-                self.assertEqual(daily.run(state, d1, plan=False, scheduled=True), 1)
+                self.assertEqual(daily.run(state, d1, plan=False, scheduled=True), 0)
             self.assertGreater(query.call_count, 1)
-            load.assert_not_called()
-            d1.execute.assert_not_called()
+            study.assert_called_once()
+            d1.execute.assert_called_once()
             self.assertFalse((state / "pending.json").exists())
             self.assertEqual(json.loads(cursor.read_text())["loaded_through"], "2026-11-24")
             receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
-            self.assertEqual((receipt["outcome"], receipt["error"]),
-                             ("failed", "Europe PMC (EuropePmcCoverageError)"))
+            self.assertEqual((receipt["outcome"], receipt["snapshot"]), ("partial", "snapshot"))
+            self.assertEqual(receipt["publication_hold"]["error"], "EuropePmcCoverageError")
+            self.assertEqual(receipt["publication_hold"]["from"], "2026-11-25")
+            self.assertEqual(receipt["loaded_through"], "2026-11-24")
+            self.assertEqual(receipt["counts"]["project"]["removed"], 1)
+            self.assertIn("Publications held 2026-11-25 through 2026-11-25", daily.daily_line(receipt))
+
+    def test_retry_replaces_a_same_day_partial_snapshot_only_when_the_tree_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            remote = root / "remote.git"
+            checkout = root / "checkout"
+            subprocess.run(["git", "init", "--bare", "--quiet", remote], check=True)
+            subprocess.run(["git", "init", "--quiet", checkout], check=True)
+            for key, value in (("user.name", "Directory test"), ("user.email", "directory@example.test")):
+                subprocess.run(["git", "-C", checkout, "config", key, value], check=True)
+            subprocess.run(["git", "-C", checkout, "remote", "add", "origin", remote], check=True)
+            partial = {"project": {"1": {"id": "1"}}, "publication": {}}
+            complete = {**partial, "publication": {"pmid:1": {"id": "pmid:1", "published": "2026"}}}
+            first = daily_d1.snapshot(checkout, root, "2026-12-03", partial)
+            second = daily_d1.snapshot(checkout, root, "2026-12-03", complete)
+            self.assertNotEqual(first, second)
+            self.assertEqual(daily_d1.git(checkout, "rev-parse", second + "^"), first)
+            self.assertEqual(daily_d1.snapshot(checkout, root, "2026-12-03", complete), second)
+
+    def test_inbox_publication_source_failure_defers_only_unresolved_suggestions(self):
+        existing = {"id": "pmid:12345678", "pmid": "12345678"}
+        entries = [
+            {"id": 1, "kind": "suggestion", "item_type": "publication",
+             "url": "https://pubmed.ncbi.nlm.nih.gov/12345678/"},
+            {"id": 2, "kind": "suggestion", "item_type": "publication",
+             "url": "https://pubmed.ncbi.nlm.nih.gov/12345679/"},
+            {"id": 3, "kind": "feedback"},
+        ]
+        records = {"project": {}, "study": {}, "publication": {existing["id"]: existing}}
+        receipt = {}
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(daily, "roster_from_public", return_value={}), \
+                patch.object(daily, "collect_publications", side_effect=RuntimeError("Source unavailable")):
+            state = Path(directory)
+            projects, papers, decisions = daily.inbox(
+                SimpleNamespace(inbox=lambda: iter(entries)), state, state, "2026-12-03",
+                records, {kind: set() for kind in records}, receipt=receipt)
+        self.assertEqual((projects, papers), ({}, []))
+        self.assertEqual([(row_id, status) for row_id, status, _, _ in decisions], [(1, "added"), (3, "reviewed")])
+        self.assertEqual(receipt["publication_inbox_hold"]["error"], "RuntimeError")
+        self.assertNotIn("publication_hold", receipt)
 
     def test_failed_run_keeps_a_private_error_detail_out_of_the_log_and_alerts(self):
         day = datetime(2026, 12, 1, 3, 10, tzinfo=daily.NY)
@@ -93,7 +158,7 @@ class DailyDirectoryTests(unittest.TestCase):
                                  rows=lambda _, label: [] if label.endswith("removals") else [{"enabled": 1}],
                                  revision=lambda: "live", execute=Mock())
             with patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
-                    patch.object(daily, "refresh_projects", return_value=({}, 0)), \
+                    patch.object(daily, "refresh_projects", return_value=({}, 0, {})), \
                     patch.object(daily, "discover_projects", side_effect=failure), \
                     patch.object(daily.daily_institutional_research, "run", return_value={"status": "checked"}) as review, \
                     patch.object(daily, "prepare_load") as load:
@@ -267,6 +332,46 @@ class DailyDirectoryTests(unittest.TestCase):
             self.assertEqual(db.execute(
                              "SELECT first FROM research_summary_kinds WHERE scope_field='data'").fetchone(), ("second",))
 
+    def test_reused_github_path_is_removed_in_the_guarded_load(self):
+        root = daily.ROOT
+        baseline = {row["id"]: row for row in
+                    json.loads((root / "src/content/public-directory-projects.json").read_text())[:20]}
+        old_id, control_id = list(baseline)[:2]
+        projection = {identifier: row for identifier, row in baseline.items() if identifier != old_id}
+        suggestion = {"id": 1, "kind": "suggestion", "item_type": "software", "url": baseline[old_id]["code"]}
+        d1 = SimpleNamespace(rows=lambda *_: [], listings=lambda kind: baseline if kind == "project" else {},
+                             inbox=lambda: iter([suggestion]))
+        receipt = {"counts": {}}
+        with tempfile.TemporaryDirectory() as directory, sqlite3.connect(":memory:") as db:
+            stage = Path(directory)
+            for name in ("ops/directory-removals.sql", "migrations/0046_research_directory.sql",
+                         "migrations/0047_clinical_studies.sql", "migrations/0049_reader_inbox.sql"):
+                db.executescript((root / name).read_text())
+            db.execute("INSERT INTO reader_inbox(id,kind,received_at) VALUES (1,'suggestion','2026-12-03')")
+            daily.prepare_load(stage, {"project": baseline, "publication": {}, "study": {}}, [], "first")
+            db.executescript((stage / "load.sql").read_text())
+
+            with patch.object(daily, "refresh_projects", return_value=(projection, 0, {old_id: "999"})), \
+                    patch.object(daily, "discover_projects", return_value=({}, 0)) as discover, \
+                    patch.object(daily, "studies", return_value=([], 0, set(), 0)), \
+                    patch.object(daily, "roster_from_public", return_value={}), \
+                    patch.object(daily, "qualify_repository", return_value=(None, "unqualified")):
+                deltas, decisions, removals = daily.collect(
+                    d1, stage, stage, "2026-12-03", date(2026, 12, 3), date(2026, 12, 2), receipt)
+            self.assertIn(old_id, discover.call_args.args[2])
+            self.assertEqual(receipt["github_reused_paths"], {old_id: "999"})
+            self.assertEqual(receipt["counts"]["project"]["removed"], 1)
+            self.assertEqual(decisions[0][1], "declined")
+            daily.prepare_load(stage, deltas, decisions, "second", removals)
+            sql = (stage / "load.sql").read_text()
+            db.executescript(sql)
+            db.executescript(sql)
+            self.assertEqual(db.execute("SELECT github_id FROM public_directory_removals").fetchall(), [(old_id,)])
+            self.assertEqual(db.execute("SELECT id FROM research_listings WHERE id=?", (old_id,)).fetchone(), (old_id,))
+            self.assertIsNone(db.execute("SELECT id FROM research_visible WHERE id=?", (old_id,)).fetchone())
+            self.assertEqual(db.execute("SELECT id FROM research_visible WHERE id=?", (control_id,)).fetchone(),
+                             (control_id,))
+
     def test_inbox_checks_canonical_source_and_emits_no_reader_text(self):
         reader = "reader-input sentinel"
         input_rows = [
@@ -347,12 +452,12 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
             (state / "datasets-config.json").write_text(json.dumps({"enabled": True, "first_public_load_confirmed": True}))
             (state / "datasets-cursor.json").write_text(json.dumps({"datacite_through": "2026-11-20T00:00:00Z"}))
             receipt = {"counts": {}}
-            with patch.object(daily, "refresh_projects", return_value=({}, 0)), patch.object(daily, "discover_projects", return_value=({}, 0)), patch.object(daily, "collect_publications", return_value=([publication], 0)), patch.object(daily, "studies", return_value=([], 0, set(), 0)), patch.object(daily, "roster_from_public", return_value={}), patch.object(daily, "command", return_value="SELECT 1;"), patch.object(daily.daily_datasets, "collect_phase_one", return_value=[dataset, conflicting]) as source:
+            with patch.object(daily, "refresh_projects", return_value=({}, 0, {})), patch.object(daily, "discover_projects", return_value=({}, 0)), patch.object(daily, "collect_publications", return_value=([publication], 0)), patch.object(daily, "studies", return_value=([], 0, set(), 0)), patch.object(daily, "roster_from_public", return_value={}), patch.object(daily, "command", return_value="SELECT 1;"), patch.object(daily.daily_datasets, "collect_phase_one", return_value=[dataset, conflicting]) as source:
                 # Give the ordinary publication gate enough baseline for one new paper.
                 fake = FakeD1()
                 fake.listings = lambda kind: baseline if kind == "dataset" else ({f"pmid:{i}": {"id": f"pmid:{i}"} for i in range(20)} if kind == "publication" else {})
-                deltas, decisions, outside = daily.collect(fake, state, state, "2026-11-23", date(2026, 11, 22), date(2026, 11, 23), receipt)
-                daily.prepare_load(state, deltas, decisions, "new-revision", outside)
+                deltas, decisions, removals = daily.collect(fake, state, state, "2026-11-23", date(2026, 11, 22), date(2026, 11, 23), receipt)
+                daily.prepare_load(state, deltas, decisions, "new-revision", removals)
             self.assertEqual([p["id"] for p in source.call_args.args[2]], [publication["id"]])
             self.assertEqual(receipt["counts"]["dataset"]["added"], 1)
             self.assertEqual(receipt["counts"]["dataset"]["skipped"], 1)
