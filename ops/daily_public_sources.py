@@ -75,14 +75,30 @@ def github_license(value):
     return None if not name or name == 'NOASSERTION' else name
 
 
-def refresh_projects(root, run_dir, existing, removed, day):
-    """Return refreshed records keyed by ID; failed observations retain prior records.
+def _repository_path_reused(identity, url, source):
+    replacement = source.get('databaseId')
+    if (type(replacement) is not int or replacement <= 0 or source.get('visibility') != 'PUBLIC'
+            or not isinstance(source.get('url'), str) or source['url'].casefold() != url.casefold()):
+        return False
+    try:
+        _github('/repositories/' + identity)
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+        return True
+    return False
 
-    Rate limiting and other incomplete runs raise: caller must not advance cursor.
+
+def refresh_projects(root, run_dir, existing, removed, day):
+    """Return refreshed records, unavailable count, and confirmed reused paths by old ID.
+
+    A missing path retains the prior record. A different public ID at the exact
+    path, together with an unavailable original ID, invalidates the old listing.
     """
     root, run_dir = Path(root), Path(run_dir)
     result = {str(k): dict(v) for k, v in existing.items() if str(k) not in removed}
     skipped = 0
+    reused_paths = {}
     repositories = list(result.items())
     for start in range(0, len(repositories), 40):
         chunk = repositories[start:start + 40]
@@ -92,7 +108,7 @@ def refresh_projects(root, run_dir, existing, removed, day):
             if not match:
                 raise ValueError(f'Invalid repository URL for {identity}')
             owner, repo = map(json.dumps, match.groups())
-            queries.append(f'r{i}: repository(owner:{owner}, name:{repo}) {{ databaseId isPrivate primaryLanguage {{ name }} licenseInfo {{ spdxId }} pushedAt isArchived stargazerCount description defaultBranchRef {{ target {{ ... on Commit {{ oid tree {{ entries {{ name type }} }} }} }} }} }}')
+            queries.append(f'r{i}: repository(owner:{owner}, name:{repo}) {{ databaseId isPrivate visibility url primaryLanguage {{ name }} licenseInfo {{ spdxId }} pushedAt isArchived stargazerCount description defaultBranchRef {{ target {{ ... on Commit {{ oid tree {{ entries {{ name type }} }} }} }} }} }}')
         query = 'query {' + ' '.join(queries) + '}'
         # A batch GitHub could not complete (a server error, timeout or partial result) is retried whole.
         response = _gh(['graphql', '-f', 'query=' + query], transient=lambda response: _graphql_problem(response) is not None)
@@ -105,8 +121,14 @@ def refresh_projects(root, run_dir, existing, removed, day):
             if source is None:
                 skipped += 1
                 continue
-            if str(source.get('databaseId')) != identity or source.get('isPrivate') is not False:
+            if source.get('isPrivate') is not False:
                 raise ValueError(f'GitHub identity or visibility mismatch for {identity}')
+            if str(source.get('databaseId')) != identity:
+                if not _repository_path_reused(identity, previous['code'], source):
+                    raise ValueError(f'GitHub identity or visibility mismatch for {identity}')
+                reused_paths[identity] = str(source['databaseId'])
+                del result[identity]
+                continue
             row = result[identity]
             values = dict(language=(source['primaryLanguage'] or {}).get('name'),
                           license=github_license(source['licenseInfo']),
@@ -128,7 +150,7 @@ def refresh_projects(root, run_dir, existing, removed, day):
             for field, value in values.items():
                 if value is not None or field in row:
                     row[field] = value
-    return result, skipped
+    return result, skipped, reused_paths
 
 
 def discover_projects(root, existing, removed, day, since, *, sort='created'):

@@ -16,6 +16,11 @@ The per-kind 5% limit counts additions, removals and changes to listing name,
 purpose, institution, county, label, topic, license, language or archive status.
 A run can remove up to 25 records per kind. Stars, pushed dates and repository
 descriptions still update. GitHub's missing and unrecognized licenses stay empty.
+If a listing's exact GitHub URL now identifies a different public repository
+and the original repository ID returns 404, the guarded import removes the
+old listing and records both IDs in the private receipt. The replacement goes
+through ordinary qualification with its own ID and evidence. A missing URL
+alone keeps the existing listing, and unresolved identity mismatches stop the run.
 Roster discovery checks creation dates for the public update. The optional
 push-date review surfaces older repositories when new work appears and keeps
 one pending candidate per GitHub repository ID.
@@ -130,7 +135,7 @@ a fast-forward commit per completed night. No data pull request is opened.
 GitHub requests retry a server error, abuse throttle, timeout or dropped
 connection twice, after 10 and 30 seconds. A GraphQL batch that GitHub returns
 incomplete is retried the same way. Exhausted rate limits, 404s and other client
-errors fail at once. A failed run's private `receipt.json` keeps an
+errors return immediately to the calling stage. A failed run's private `receipt.json` keeps an
 `error_detail` with the exception message and its cause, with credentials
 redacted. The journal, `daily.log` and alerts still name only the stage and the
 error type.

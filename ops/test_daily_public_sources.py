@@ -84,8 +84,10 @@ class RefreshTests(unittest.TestCase):
                      types.SimpleNamespace(returncode=1, stdout=json.dumps(missing), stderr='gh: Could not resolve')]
         with tempfile.TemporaryDirectory() as directory, patch.object(module.time, 'sleep') as sleep, \
                 patch.object(module.subprocess, 'run', side_effect=responses) as gh:
-            records, skipped = module.refresh_projects('.', directory, previous, set(), '2026-12-01')
+            records, skipped, reused = module.refresh_projects('.', directory, previous, set(), '2026-12-01')
         self.assertEqual((gh.call_count, sleep.call_count, skipped, records['1']['pushed']), (2, 1, 1, '2026-11-30'))
+        self.assertEqual(records['2'], previous['2'])
+        self.assertEqual(reused, {})
 
         with tempfile.TemporaryDirectory() as directory, patch.object(module.time, 'sleep'), \
                 patch.object(module.subprocess, 'run', return_value=responses[0]) as gh:
@@ -104,7 +106,7 @@ class RefreshTests(unittest.TestCase):
         responses = [types.SimpleNamespace(returncode=0, stdout=json.dumps({'data': batch}))
                      for batch in (first, second)]
         with tempfile.TemporaryDirectory() as directory, patch.object(module.subprocess, 'run', side_effect=responses) as gh:
-            records, skipped = module.refresh_projects('.', directory, previous, set(), '2026-11-25')
+            records, skipped, _ = module.refresh_projects('.', directory, previous, set(), '2026-11-25')
         self.assertEqual(len(gh.call_args_list), 2)
         self.assertIn('name:"repo-41"', gh.call_args_list[1].args[0][-1])
         self.assertEqual(skipped, 0)
@@ -115,7 +117,7 @@ class RefreshTests(unittest.TestCase):
         source = {'databaseId': 123, 'isPrivate': False, 'primaryLanguage': None, 'licenseInfo': None, 'pushedAt': '2026-11-23T12:00:00Z',
                   'isArchived': True, 'stargazerCount': 7, 'description': 'Source description'}
         with tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, {'regional': types.SimpleNamespace(build_regional=lambda *a, **k: {})}), patch.object(module.subprocess, 'run', return_value=type('Result', (), {'returncode': 0, 'stdout': __import__('json').dumps({'data': {'r0': source}})})()):
-            records, skipped = module.refresh_projects('.', directory, {'123': original}, set(), '2026-11-23')
+            records, skipped, _ = module.refresh_projects('.', directory, {'123': original}, set(), '2026-11-23')
         self.assertEqual(skipped, 0)
         self.assertEqual(records['123']['stars'], 7)
         self.assertEqual(records['123']['description'], 'Source description')
@@ -134,7 +136,7 @@ class RefreshTests(unittest.TestCase):
                   'isArchived': False, 'stargazerCount': 0, 'description': None}
         response = types.SimpleNamespace(returncode=0, stdout=__import__('json').dumps({'data': {'r0': source}}))
         with tempfile.TemporaryDirectory() as directory, patch.object(module.subprocess, 'run', return_value=response):
-            records, _ = module.refresh_projects('.', directory, {'123': previous}, set(), '2026-11-23')
+            records, _, _ = module.refresh_projects('.', directory, {'123': previous}, set(), '2026-11-23')
         self.assertIsNone(records['123']['license'])
 
     def test_refresh_uses_observed_commit_tree_and_removes_missing_files(self):
@@ -145,7 +147,7 @@ class RefreshTests(unittest.TestCase):
                       {'name': 'README.md', 'type': 'blob'}, {'name': 'CITATION.cff', 'type': 'tree'}]}}}}
         response = types.SimpleNamespace(returncode=0, stdout=__import__('json').dumps({'data': {'r0': source}}))
         with tempfile.TemporaryDirectory() as directory, patch.object(module.subprocess, 'run', return_value=response):
-            records, _ = module.refresh_projects('.', directory, {'123': previous}, set(), '2026-11-23')
+            records, _, _ = module.refresh_projects('.', directory, {'123': previous}, set(), '2026-11-23')
         self.assertEqual(records['123']['readmeUrl'], 'https://github.com/owner/repo/blob/' + 'a' * 40 + '/README.md')
         self.assertIsNone(records['123']['citationUrl'])
 
@@ -153,6 +155,46 @@ class RefreshTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, {'regional': types.SimpleNamespace(build_regional=lambda *a, **k: {})}), patch.object(module.subprocess, 'run', return_value=type('Result', (), {'returncode': 0, 'stdout': __import__('json').dumps({'data': {'r0': {'databaseId': 999, 'isPrivate': False}}})})()):
             with self.assertRaises(ValueError):
                 module.refresh_projects('.', directory, {'123': {'code': 'https://github.com/owner/repo'}}, set(), '2026-11-23')
+
+    def test_reused_path_requires_a_public_replacement_and_unavailable_original_id(self):
+        old_url = 'https://github.com/owner/repo-1'
+        previous = {str(i): {'id': str(i), 'code': f'https://github.com/owner/repo-{i}'}
+                    for i in range(1, 42)}
+        source = {'isPrivate': False, 'primaryLanguage': None, 'licenseInfo': None,
+                  'pushedAt': None, 'isArchived': False, 'stargazerCount': 5, 'description': None}
+        replacement = {'databaseId': 99, 'isPrivate': False, 'visibility': 'PUBLIC', 'url': old_url.upper()}
+        first = {f'r{i}': {**source, 'databaseId': i + 1} for i in range(40)}
+        first['r0'] = replacement
+        second = {'r0': {**source, 'databaseId': 41}}
+        responses = [types.SimpleNamespace(returncode=0, stdout=json.dumps({'data': batch}))
+                     for batch in (first, second)]
+        missing = module.HTTPError('/repositories/1', 404, 'not found', {}, None)
+        with tempfile.TemporaryDirectory() as directory, patch.object(module, '_gh', side_effect=responses), \
+                patch.object(module, '_github', side_effect=missing) as exact:
+            records, skipped, reused = module.refresh_projects('.', directory, previous, set(), '2026-12-03')
+        exact.assert_called_once_with('/repositories/1')
+        self.assertEqual((len(records), skipped, reused), (40, 0, {'1': '99'}))
+        self.assertEqual(records['41']['stars'], 5)
+        self.assertNotIn('1', records)
+        self.assertNotIn('99', records)
+
+        for observed, exact_id, expected_calls in (
+            (replacement, {'id': 1, 'html_url': 'https://github.com/other/renamed'}, 1),
+            ({**replacement, 'isPrivate': True}, missing, 0),
+            ({**replacement, 'visibility': 'INTERNAL'}, missing, 0),
+            ({**replacement, 'url': 'https://github.com/other/repo'}, missing, 0),
+        ):
+            with self.subTest(observed=observed), tempfile.TemporaryDirectory() as directory:
+                response = types.SimpleNamespace(returncode=0, stdout=json.dumps({'data': {'r0': observed}}))
+                with patch.object(module, '_gh', return_value=response), patch.object(module, '_github') as exact:
+                    if isinstance(exact_id, Exception):
+                        exact.side_effect = exact_id
+                    else:
+                        exact.return_value = exact_id
+                    with self.assertRaisesRegex(ValueError, 'identity or visibility mismatch'):
+                        module.refresh_projects('.', directory, {'1': previous['1']}, set(), '2026-12-03')
+                self.assertEqual(exact.call_count, expected_calls)
+
 
 class BackoffClock:
     now = 1000

@@ -64,7 +64,7 @@ class DailyDirectoryTests(unittest.TestCase):
             sources = str(daily.ROOT / "scripts/publications")
             with patch.object(sys, "path", [sources, *sys.path]), \
                     patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
-                    patch.object(daily, "refresh_projects", return_value=({}, 0)), \
+                    patch.object(daily, "refresh_projects", return_value=({}, 0, {})), \
                     patch.object(daily, "discover_projects", return_value=({}, 0)), \
                     patch("sizing.Source.query", side_effect=search) as query, \
                     patch.object(daily, "prepare_load") as load, patch.object(daily, "report"):
@@ -93,7 +93,7 @@ class DailyDirectoryTests(unittest.TestCase):
                                  rows=lambda _, label: [] if label.endswith("removals") else [{"enabled": 1}],
                                  revision=lambda: "live", execute=Mock())
             with patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
-                    patch.object(daily, "refresh_projects", return_value=({}, 0)), \
+                    patch.object(daily, "refresh_projects", return_value=({}, 0, {})), \
                     patch.object(daily, "discover_projects", side_effect=failure), \
                     patch.object(daily.daily_institutional_research, "run", return_value={"status": "checked"}) as review, \
                     patch.object(daily, "prepare_load") as load:
@@ -267,6 +267,46 @@ class DailyDirectoryTests(unittest.TestCase):
             self.assertEqual(db.execute(
                              "SELECT first FROM research_summary_kinds WHERE scope_field='data'").fetchone(), ("second",))
 
+    def test_reused_github_path_is_removed_in_the_guarded_load(self):
+        root = daily.ROOT
+        baseline = {row["id"]: row for row in
+                    json.loads((root / "src/content/public-directory-projects.json").read_text())[:20]}
+        old_id, control_id = list(baseline)[:2]
+        projection = {identifier: row for identifier, row in baseline.items() if identifier != old_id}
+        suggestion = {"id": 1, "kind": "suggestion", "item_type": "software", "url": baseline[old_id]["code"]}
+        d1 = SimpleNamespace(rows=lambda *_: [], listings=lambda kind: baseline if kind == "project" else {},
+                             inbox=lambda: iter([suggestion]))
+        receipt = {"counts": {}}
+        with tempfile.TemporaryDirectory() as directory, sqlite3.connect(":memory:") as db:
+            stage = Path(directory)
+            for name in ("ops/directory-removals.sql", "migrations/0046_research_directory.sql",
+                         "migrations/0047_clinical_studies.sql", "migrations/0049_reader_inbox.sql"):
+                db.executescript((root / name).read_text())
+            db.execute("INSERT INTO reader_inbox(id,kind,received_at) VALUES (1,'suggestion','2026-12-03')")
+            daily.prepare_load(stage, {"project": baseline, "publication": {}, "study": {}}, [], "first")
+            db.executescript((stage / "load.sql").read_text())
+
+            with patch.object(daily, "refresh_projects", return_value=(projection, 0, {old_id: "999"})), \
+                    patch.object(daily, "discover_projects", return_value=({}, 0)) as discover, \
+                    patch.object(daily, "studies", return_value=([], 0, set(), 0)), \
+                    patch.object(daily, "roster_from_public", return_value={}), \
+                    patch.object(daily, "qualify_repository", return_value=(None, "unqualified")):
+                deltas, decisions, removals = daily.collect(
+                    d1, stage, stage, "2026-12-03", date(2026, 12, 3), date(2026, 12, 2), receipt)
+            self.assertIn(old_id, discover.call_args.args[2])
+            self.assertEqual(receipt["github_reused_paths"], {old_id: "999"})
+            self.assertEqual(receipt["counts"]["project"]["removed"], 1)
+            self.assertEqual(decisions[0][1], "declined")
+            daily.prepare_load(stage, deltas, decisions, "second", removals)
+            sql = (stage / "load.sql").read_text()
+            db.executescript(sql)
+            db.executescript(sql)
+            self.assertEqual(db.execute("SELECT github_id FROM public_directory_removals").fetchall(), [(old_id,)])
+            self.assertEqual(db.execute("SELECT id FROM research_listings WHERE id=?", (old_id,)).fetchone(), (old_id,))
+            self.assertIsNone(db.execute("SELECT id FROM research_visible WHERE id=?", (old_id,)).fetchone())
+            self.assertEqual(db.execute("SELECT id FROM research_visible WHERE id=?", (control_id,)).fetchone(),
+                             (control_id,))
+
     def test_inbox_checks_canonical_source_and_emits_no_reader_text(self):
         reader = "reader-input sentinel"
         input_rows = [
@@ -347,12 +387,12 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
             (state / "datasets-config.json").write_text(json.dumps({"enabled": True, "first_public_load_confirmed": True}))
             (state / "datasets-cursor.json").write_text(json.dumps({"datacite_through": "2026-11-20T00:00:00Z"}))
             receipt = {"counts": {}}
-            with patch.object(daily, "refresh_projects", return_value=({}, 0)), patch.object(daily, "discover_projects", return_value=({}, 0)), patch.object(daily, "collect_publications", return_value=([publication], 0)), patch.object(daily, "studies", return_value=([], 0, set(), 0)), patch.object(daily, "roster_from_public", return_value={}), patch.object(daily, "command", return_value="SELECT 1;"), patch.object(daily.daily_datasets, "collect_phase_one", return_value=[dataset, conflicting]) as source:
+            with patch.object(daily, "refresh_projects", return_value=({}, 0, {})), patch.object(daily, "discover_projects", return_value=({}, 0)), patch.object(daily, "collect_publications", return_value=([publication], 0)), patch.object(daily, "studies", return_value=([], 0, set(), 0)), patch.object(daily, "roster_from_public", return_value={}), patch.object(daily, "command", return_value="SELECT 1;"), patch.object(daily.daily_datasets, "collect_phase_one", return_value=[dataset, conflicting]) as source:
                 # Give the ordinary publication gate enough baseline for one new paper.
                 fake = FakeD1()
                 fake.listings = lambda kind: baseline if kind == "dataset" else ({f"pmid:{i}": {"id": f"pmid:{i}"} for i in range(20)} if kind == "publication" else {})
-                deltas, decisions, outside = daily.collect(fake, state, state, "2026-11-23", date(2026, 11, 22), date(2026, 11, 23), receipt)
-                daily.prepare_load(state, deltas, decisions, "new-revision", outside)
+                deltas, decisions, removals = daily.collect(fake, state, state, "2026-11-23", date(2026, 11, 22), date(2026, 11, 23), receipt)
+                daily.prepare_load(state, deltas, decisions, "new-revision", removals)
             self.assertEqual([p["id"] for p in source.call_args.args[2]], [publication["id"]])
             self.assertEqual(receipt["counts"]["dataset"]["added"], 1)
             self.assertEqual(receipt["counts"]["dataset"]["skipped"], 1)

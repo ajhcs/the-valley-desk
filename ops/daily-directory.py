@@ -217,15 +217,18 @@ def inbox(d1, state, run_dir, day, records, removed, dataset_suggestions=None):
     return additions, papers, decisions
 
 
-def prepare_load(run_dir, deltas, decisions, revision, study_removals=()):
+def prepare_load(run_dir, deltas, decisions, revision, removals=None):
     projects = run_dir / "projects.json"
     pubs = run_dir / "publications.jsonl"
     trials = run_dir / "studies.jsonl"
-    study_tombstones = run_dir / "study-removals.json"
     save(projects, list(deltas["project"].values()))
     write_rows(pubs, deltas["publication"].values())
     write_rows(trials, deltas["study"].values())
-    save(study_tombstones, sorted(study_removals))
+    removal_args = []
+    for kind, identifiers in (removals or {}).items():
+        tombstones = run_dir / f"{kind}-removals.json"
+        save(tombstones, sorted(identifiers))
+        removal_args.extend((f"--{kind}-removals", str(tombstones)))
     dataset_args = []
     if "dataset" in deltas:
         datasets = run_dir / "datasets.jsonl"
@@ -233,7 +236,7 @@ def prepare_load(run_dir, deltas, decisions, revision, study_removals=()):
         dataset_args = ["--datasets", str(datasets)]
     sql = command(ROOT, sys.executable, "ops/load-research.py", *dataset_args, "--project-upserts", str(projects),
                   "--publications", str(pubs), "--studies", str(trials), "--respect-removals",
-                  "--study-removals", str(study_tombstones),
+                  *removal_args,
                   "--alias-reference", "src/content/public-directory-institutions.json", label="Research loader")
     with (run_dir / "load.sql").open("w", encoding="utf-8") as output:
         output.write(sql)
@@ -274,12 +277,17 @@ def collect(d1, state, run_dir, day, first, last, receipt):
     baseline = {"project": d1.listings("project")}
     deltas = {}
     receipt["stage"] = "GitHub catalog refresh"
-    projection, unavailable = refresh_projects(ROOT, run_dir, baseline["project"], removed["project"], day)
+    projection, unavailable, reused_paths = refresh_projects(ROOT, run_dir, baseline["project"], removed["project"], day)
+    new_removals = {"project": set(reused_paths)}
+    removed["project"].update(new_removals["project"])
+    if reused_paths:
+        receipt["github_reused_paths"] = reused_paths
     receipt["github_unavailable"] = unavailable
     receipt["github_checked"] = len(projection) - unavailable
-    skipped = sum(identifier not in projection for identifier in baseline["project"])
+    skipped = len(baseline["project"]) - len(projection) - len(reused_paths)
     deltas["project"], receipt["counts"]["project"] = changes(
         baseline["project"], projection.values(), removed["project"], skipped)
+    receipt["counts"]["project"]["removed"] = len(new_removals["project"])
     receipt["stage"] = "GitHub discovery"
     discovered, skipped = discover_projects(ROOT, projection, removed["project"], day, first.isoformat())
     deltas["project"].update(discovered)
@@ -302,11 +310,13 @@ def collect(d1, state, run_dir, day, first, last, receipt):
     receipt["registry_unresolved"] = missing
     deltas["study"], receipt["counts"]["study"] = changes(baseline["study"], registry, removed["study"], skipped)
     receipt["counts"]["study"]["removed"] = len(outside)
+    new_removals["study"] = outside
 
     receipt["stage"] = "reader inbox"
     public = {kind: {**baseline[kind], **deltas[kind]} for kind in KINDS}
-    for identifier in outside:
-        public["study"].pop(identifier, None)
+    for kind, identifiers in new_removals.items():
+        for identifier in identifiers:
+            public[kind].pop(identifier, None)
     dataset_config = state / "datasets-config.json"
     dataset_enabled = dataset_config.exists() and json.loads(dataset_config.read_text()).get("enabled") is True
     dataset_suggestions = [] if dataset_enabled else None
@@ -381,7 +391,7 @@ def collect(d1, state, run_dir, day, first, last, receipt):
     save(project_validation, list({**public["project"], **additions}.values()))
     command(ROOT, "node", "scripts/directory/validate.mjs", "--file", str(project_validation),
             label="Software listing validation")
-    return deltas, decisions, outside
+    return deltas, decisions, new_removals
 
 
 SECRET = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})|(?i:bearer|token)\s+[^\s'\"]+")
@@ -541,10 +551,10 @@ def run(state, d1, *, plan, scheduled):
                 raise StopRun("Production inbox or study visibility is unavailable")
         if not resuming:
             receipt["base_revision"] = d1.revision()
-            deltas, decisions, outside = collect(d1, state, run_dir, day, previous + timedelta(days=1), last, receipt)
+            deltas, decisions, removals = collect(d1, state, run_dir, day, previous + timedelta(days=1), last, receipt)
             receipt["stage"] = "staged date validation"
             check_staged_dates(deltas, day)
-            prepare_load(run_dir, deltas, decisions, receipt["revision"], outside)
+            prepare_load(run_dir, deltas, decisions, receipt["revision"], removals)
             receipt["sql_sha256"] = sha256((run_dir / "load.sql").read_bytes()).hexdigest()
         if plan:
             receipt["outcome"] = "staged"
