@@ -243,33 +243,23 @@ const generalTerms = new Set(
  */
 export function homeActivity(
   figures: PublicationFigures,
-  { span, recent, catalog, today }: { span: [string | null, string | null]; recent: Listing[]; catalog: DirectoryCatalog; today: string },
+  { recent, catalog, today }: { recent: Listing[]; catalog: DirectoryCatalog; today: string },
 ) {
   const chart = monthChart(figures.months, today, { name: "Publications by month" });
   const outside = figures.total - chartMonths(figures.months, today).reduce((sum, key) => sum + (figures.months.get(key) ?? 0), 0);
   const since = figures.termSince;
-  const terms = figures.terms.filter((term) => !generalTerms.has(term.value.toLowerCase())).slice(0, 24);
-  const dates = span[0] && span[1] ? `${partialDateText(span[0].slice(0, 7))} – ${partialDateText(span[1].slice(0, 7))}` : "";
+  const terms = figures.terms.filter((term) => !generalTerms.has(term.value.toLowerCase())).slice(0, 10);
+  const most = Math.max(1, ...terms.map((term) => term.n));
+  const rate = monthlyRate(figures.months, today);
   return `<section class="home-activity" aria-labelledby="home-activity-title">
-    <div class="home-section-head">
-      <h2 id="home-activity-title">Research activity</h2>
-      <a href="${publicationsPath}">All publications ${icon("arrow")}</a>
-    </div>
-    ${figureBand([
-      [count(figures.total), "Publications", monthlyRate(figures.months, today) || dates],
-      [count(figures.roots.length), "Institutions", `${count(figures.institutions.length)} schools, centers and sites`],
-      [percent(figures.open, figures.total), "Open access", `${count(figures.open)} free to read`],
-      [count(figures.journals), "Journals", figures.venues[0] ? `led by ${html(venueBars(figures, 1)[0].name)}` : ""],
-    ])}
-    ${chart ? `<div class="home-pulse"><h3>Publications by month</h3>${chart}${outside > 0 ? `<p class="chart-note">Each column is a month of publication dates. ${count(outside)} with earlier, later or year-only dates are not shown.</p>` : ""}</div>` : ""}
+    <h2 id="home-activity-title" class="sr-only">Research activity</h2>
+    ${chart ? `<div class="home-pulse"><div class="home-section-head"><h3>Publications by month</h3><a href="${publicationsPath}">${rate ? `${rate[0].toUpperCase()}${rate.slice(1)}` : "All publications"} ${icon("arrow")}</a></div>${chart}${outside > 0 ? `<p class="chart-note">${count(outside)} with earlier, later or year-only dates are not shown.</p>` : ""}</div>` : ""}
     <div class="home-split">
-      ${recent.length ? `<section aria-labelledby="home-recent-title"><div class="home-sub-head"><h3 id="home-recent-title">Recently published</h3><a href="/discover/new">What’s new ${icon("arrow")}</a></div>${renderListingCards(recent, catalog)}</section>` : ""}
-      ${terms.length ? `<section class="home-subjects" aria-labelledby="home-subjects-title"><div class="home-sub-head"><h3 id="home-subjects-title">Most-studied subjects this past year</h3></div>
+      ${recent.length ? `<section aria-labelledby="home-recent-title"><div class="home-section-head"><h3 id="home-recent-title">Recently published</h3><a href="/discover/new">What’s new ${icon("arrow")}</a></div>${renderListingCards(recent, catalog)}</section>` : ""}
+      ${terms.length ? `<section class="home-subjects tally" aria-labelledby="home-subjects-title"><div class="home-section-head"><h3 id="home-subjects-title">Most studied since ${html(partialDateText(since.slice(0, 7)) || "last year")}</h3><a href="${connectionsPath}">Connections ${icon("arrow")}</a></div>
         <ul class="subject-list">${terms
-          .map((term) => `<li><a href="${html(`${publicationsPath}&q=${encodeURIComponent(term.value)}${since ? `&date_from=${since}` : ""}`)}">${html(term.value)}</a>&nbsp;<span>${count(term.n)}</span></li>`)
-          .join("")}</ul>
-        <p class="chart-note">Subject headings on publications dated since ${html(partialDateText(since) || "last year")}, leaving out general headings such as age groups and study designs. Each opens a search for its words.</p>
-        <p class="home-more"><a href="${connectionsPath}">What counties and institutions share ${icon("arrow")}</a></p></section>` : ""}
+          .map((term) => `<li style="--share:${Math.round((term.n / most) * 1000) / 10}%"><a href="${html(`${publicationsPath}&q=${encodeURIComponent(term.value)}${since ? `&date_from=${since}` : ""}`)}">${html(term.value)}</a>&nbsp;<span>${count(term.n)}</span></li>`)
+          .join("")}</ul></section>` : ""}
     </div>
   </section>`;
 }

@@ -101,14 +101,14 @@ test("publication figures drive the home page, the publications landing page, fi
     assert.equal(sqlite.prepare("SELECT count(*) n FROM sqlite_master WHERE name='research_summary_publication_base'").get()!.n, 0, "the working table is dropped");
 
     const home = await text("/");
-    assert.match(home, /<h2 id="home-activity-title">Research activity<\/h2>/);
-    assert.match(home, /<dt>Publications<\/dt><dd><strong>30<\/strong>/);
-    assert.match(home, /<dt>Open access<\/dt><dd><strong>50%<\/strong><span>15 free to read<\/span>/);
-    assert.match(home, /<dt>Journals<\/dt><dd><strong>2<\/strong><span>led by Estuary Methods<\/span>/);
+    assert.match(home, /<h2 id="home-activity-title" class="sr-only">Research activity<\/h2>/);
+    // The kinds of listing lead as figures, each a link to its listings.
+    assert.match(home, /<nav class="home-kinds"[^>]*>\s*<ul><li class="tally-publication"><a href="[^"]*kind=publication"><strong>30<\/strong><span>Publications<\/span>/);
+    assert.doesNotMatch(home, /class="figure-band"/);
     assert.match(home, /class="month-chart"/);
     assert.match(home, /Recently published/);
     assert.equal(home.match(/<li class="record record-publication/g)?.length, 6);
-    assert.match(home, /Most-studied subjects this past year/);
+    assert.match(home, /Most studied since [A-Z][a-z]+ \d{4}/);
     assert.match(home, /q=Tissue%20Engineering&amp;date_from=\d{4}-\d\d-\d\d">Tissue Engineering<\/a>&nbsp;<span>\d+<\/span>/);
     assert.doesNotMatch(home.slice(home.indexOf("subject-list")), />Humans</, "general headings are left out");
     // The glyph's outlines are on the page once, and each row points at them.

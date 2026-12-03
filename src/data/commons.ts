@@ -827,8 +827,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
   const publishers = [...new Set(list.map((d) => d.publisher))].length;
   return {
     status: 200, title: "Regional data commons",
-    content: `<header class="commons-title"><h1>Regional data commons</h1>
-      <p class="lede">Health, hospital, economic and research figures for the nine-county Delaware Valley, as each publisher reported them, with its citation and notice.</p></header>
+    content: `<header class="commons-title"><h1>Regional data commons</h1></header>
       ${feature}
       ${comparisonLinks(sources, list.some((d) => d.id.startsWith("regional:cms-hospital-cost-report-")))}
       ${recordsIndex(sources)}

@@ -34,7 +34,7 @@ test("regional data is public only while enabled, even after a summary refresh",
   }
   const home = await bound("/");
   for (const way of ["comparisons","measures","sites","finances"]) assert.match(home,new RegExp(`<section class="home-commons"[\\s\\S]*?href="/discover/data\\?view=${way}">`));
-  assert.match(await bound("/discover/datasets"),/<p class="entity-commons">[^<]*<a href="\/discover\/data">regional data commons<\/a>/);
+  assert.match(await bound("/discover/datasets"),/<p class="entity-commons"><a href="\/discover\/data">Regional data commons /);
   assert.doesNotMatch(await bound("/discover/datasets?kind=dataset"),/entity-commons/,"a filtered listing keeps its own header");
   const detail = await text(path);
   assert.match(detail,/Fixture regional health data/);

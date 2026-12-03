@@ -59,11 +59,11 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
   const query = (params.get("q") ?? "").trim();
   const invalid = query.length > 200 || params.getAll("q").length > 1;
   const question = interpretQuestion(invalid ? "" : query, nav);
-  const form = `<form class="entity-head question-search" role="search" action="${path}" method="get">${searchInput(invalid ? "" : query, "Ask about a topic or place", { label: "Your question", buttonText: "Search" })}</form>`;
+  const form = `<form class="entity-head question-search" role="search" action="${path}" method="get">${searchInput(invalid ? "" : query, "Search data and research")}</form>`;
   const page = (body: string, status = 200) => {
     const rendered = request.method === "HEAD" ? null : renderDirectoryPage({
       kind: "research", path, robots: "noindex, follow", title: "Search data and research", summary: "Search regional data and the healthcare research directory.",
-      content: `<article class="frame page data-page question-results"><h1>Search data and research</h1>${form}${body}</article>`,
+      content: `<article class="frame page data-page question-results"><h1 class="sr-only">Search data and research</h1>${form}${body}</article>`,
     }, directoryCatalog, origin, nonce, nav, assetVersion);
     return new Response(rendered, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
   };
