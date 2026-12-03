@@ -68,18 +68,28 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
   </section>`;
 }
 
+/** The four ways into the data commons, as one ruled row of named links. */
 const commonsWays = `<section class="home-commons" aria-labelledby="home-commons-title">
     <div class="home-section-head">
-      <h2 id="home-commons-title">Explore the Data Commons</h2>
-      <a href="${dataCommonsPath}?view=records">Browse source records ${icon("arrow")}</a>
+      <h2 id="home-commons-title">Data commons</h2>
+      <a href="${dataCommonsPath}?view=records">Source records ${icon("arrow")}</a>
     </div>
     <ul>
-      <li><a href="${dataCommonsPath}?view=comparisons">${icon("regional")}<span>Compare counties</span>${icon("arrow")}</a><p>Health care jobs, pay, personal income and business applications.</p></li>
-      <li><a href="${dataCommonsPath}?view=measures">${icon("dataset")}<span>Explore measures</span>${icon("arrow")}</a><p>Health, population and access by county or neighborhood.</p></li>
-      <li><a href="${dataCommonsPath}?view=sites">${icon("place")}<span>Find service sites</span>${icon("arrow")}</a><p>Health centers, pharmacies, hospitals and food sites by county.</p></li>
-      <li><a href="${dataCommonsPath}?view=finances">${icon("institution")}<span>Hospital finances</span>${icon("arrow")}</a><p>IRS filings by organization and Medicare reports by facility.</p></li>
+      <li><a href="${dataCommonsPath}?view=comparisons">${icon("regional")}<span>Compare counties</span>${icon("arrow")}</a></li>
+      <li><a href="${dataCommonsPath}?view=measures">${icon("dataset")}<span>Explore measures</span>${icon("arrow")}</a></li>
+      <li><a href="${dataCommonsPath}?view=sites">${icon("place")}<span>Find service sites</span>${icon("arrow")}</a></li>
+      <li><a href="${dataCommonsPath}?view=finances">${icon("institution")}<span>Hospital finances</span>${icon("arrow")}</a></li>
     </ul>
   </section>`;
+
+/** The kinds of listing as one band of figures. Each figure is the way into its kind. */
+function kindBand(rows: Row[], foot: string) {
+  if (!rows.length) return "";
+  return `<nav class="home-kinds" aria-label="Listings by type">
+      <ul>${rows.map((r) => `<li class="tally-${r.tone}"><a href="${html(r.href)}"><strong>${count(r.n)}</strong><span>${html(r.name)}</span></a></li>`).join("")}</ul>
+      ${foot}
+    </nav>`;
+}
 
 export function renderDirectoryHome(
   catalog: DirectoryCatalog,
@@ -119,42 +129,36 @@ export function renderDirectoryHome(
       })
     : [];
   const weekLink = week ? `<p class="tally-foot"><a href="${browsePath}?sort=activity">${count(week)} new or updated this week</a></p>` : "";
-  const searchLabel = commons ? "Search data and research" : "Search the research directory";
+  const searchLabel = "Search the research directory";
   return `<div class="frame home">
     <div class="home-opening">
       <header class="home-head">
-        <h1>${commons ? 'The Delaware Valley, <em>in data.</em>' : "Healthcare research in the Delaware Valley"}</h1>
-        <p class="lede">${commons
-          ? "Compare health measures, find local services and explore research across nine counties."
-          : research ? "Explore the region’s research by topic, institution or county." : `${count(home.total)} research software projects.`}</p>
+        <h1>${commons ? "The Delaware Valley in data" : "Healthcare research in the Delaware Valley"}</h1>
+        ${commons ? "" : `<p class="lede">${research ? "Explore the region’s research by topic, institution or county." : `${count(home.total)} research software projects.`}</p>`}
       </header>
       <div class="home-feature">${map}</div>
       <div class="home-query">
         <form class="home-search" role="search" action="/discover/search" method="get">
-          ${searchInput("", "Ask a question", { label: searchLabel, buttonText: "Search" })}
+          ${searchInput("", commons ? "Search data and research" : "Ask a question", commons ? {} : { label: searchLabel, buttonText: "Search" })}
         </form>
-        ${examples.length ? `<div class="home-examples"><span>Try</span><ul>${examples.map(q => `<li><a href="/discover/search?q=${encodeURIComponent(q)}">${html(q)}</a></li>`).join("")}</ul></div>` : ""}
+        ${examples.length ? `<ul class="home-examples" aria-label="Example searches">${examples.map(q => `<li><a href="/discover/search?q=${encodeURIComponent(q)}">${html(q)}</a></li>`).join("")}</ul>` : ""}
       </div>
     </div>
+    ${kindBand(typeRows, weekLink)}
     ${commons ? commonsWays : ""}
     ${activity && summary
       ? homeActivity(activity.figures, {
-          span: [summary.kinds.publication?.first ?? null, summary.kinds.publication?.last ?? null],
           recent: activity.recent,
           catalog,
           today: activity.today,
         })
       : ""}
     <section class="home-directory" aria-labelledby="home-directory-title">
-      <div class="home-section-head">
-        <h2 id="home-directory-title">Research directory</h2>
-        <a href="/discover/new">What’s new ${icon("arrow")}</a>
-      </div>
+      <h2 id="home-directory-title" class="sr-only">Research directory</h2>
       <div class="home-ways">
-        ${tally("types", "Listing types", typeRows, Infinity, weekLink)}
         ${tally("topics", "Topics", topicRows)}
+        ${tally("institutions", `Institutions <span class="muted">${count(institutionRows.length)}</span>`, institutionRows, 8)}
       </div>
-      ${tally("institutions", `Institutions <span class="muted">${count(institutionRows.length)}</span>`, institutionRows, 15)}
     </section>
   </div>`;
 }

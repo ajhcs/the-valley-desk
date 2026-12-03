@@ -88,7 +88,8 @@ test("datasets page lists the newest releases first and filters by access, data 
     d.refresh();
     const landing = await d.text("/discover/datasets");
     assert.match(landing, /<h1>Datasets<\/h1>/);
-    assert.match(landing, /<p class="lede">6 datasets from regional research/);
+    assert.doesNotMatch(landing, /<p class="lede">/, "the count line under the filters says how many; the page has no intro sentence");
+    assert.match(landing, /<meta name="description" content="6 datasets connected to the nine-county Delaware Valley/);
     assert.match(landing, /<link rel="canonical" href="https:\/\/thevalleydesk.org\/discover\/datasets">/);
     assert.deepEqual(cardTitles(landing), [
       "Structures from tissue study 4",

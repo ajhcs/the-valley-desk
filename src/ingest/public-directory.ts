@@ -90,6 +90,7 @@ import { DirectoryTimings } from "./public-directory-timings";
 import { renderResultsRegion } from "./public-directory-results";
 import { counties } from "./public-directory-data";
 import { healthTopic, partialDateText } from "./public-directory-ui";
+import { icon } from "./public-directory-icons";
 import {
   entityHeader,
   entityHref,
@@ -1083,7 +1084,7 @@ async function renderPublicDirectory(
           ? hasRegionalData ? introduction : `${kindCounts(result.counts)} connected to the nine-county Delaware Valley, with the repository that holds each one and how to get access.`
           : `${described}. ${resultCount(result) || "No listings"} in The Valley Desk directory of Delaware Valley healthcare research.`;
         header = landing
-          ? `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Datasets</h1><p class="lede">${html(introduction)}</p>${commons && hasRegionalData ? `<p class="entity-commons">Explore the <a href="${dataCommonsPath}">regional data commons</a> · <a href="${dataCommonsPath}?view=comparisons">Compare counties</a> · <a href="${dataCommonsPath}?view=records">Browse source records</a> · <a href="${dataCommonsPath}?view=measures">Measures</a> · <a href="${dataCommonsPath}?view=sites">Service sites</a> · <a href="${dataCommonsPath}?view=finances">Hospital finances</a>.</p>` : ""}</header>`
+          ? `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Datasets</h1>${commons && hasRegionalData ? `<p class="entity-commons"><a href="${dataCommonsPath}">Regional data commons ${icon("arrow")}</a></p>` : ""}</header>`
           : filteredHeader(crumbs, described);
       } else if (scope) {
         const county = counties.find((c) => facetSlug(c.name) === scope.slug);
@@ -1117,8 +1118,7 @@ async function renderPublicDirectory(
         title = landing ? "What’s new" : `What’s new: ${described}`;
         description = "Healthcare research connected to the Delaware Valley, newest publication, code push, registry update or release first.";
         crumbs.push(["What’s new", newPath]);
-        header = `<header class="entity-head"><h1>What’s new</h1>
-          <p class="lede">Listings by their latest publication, code push, registry update or release.</p></header>`;
+        header = `<header class="entity-head"><h1>What’s new</h1></header>`;
       } else {
         const searchTitle = hasRegionalData ? "Healthcare research and regional data"
           : hasStudies || hasDatasets ? "Healthcare research" : "Publications and research software";
@@ -1135,8 +1135,7 @@ async function renderPublicDirectory(
         if (publicationsLanding) {
           title = "Publications from Delaware Valley healthcare research";
           description = `${kindCounts(result.counts)} connected to the nine-county Delaware Valley: how many are open access, publications by month, and the topics, institutions and journals with the most.`;
-          header = `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Publications</h1>
-            <p class="lede">Journal articles, reviews and preprints by researchers at Delaware Valley institutions.</p></header>`;
+          header = `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Publications</h1></header>`;
         }
       }
       const q = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu);
