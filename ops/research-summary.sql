@@ -89,26 +89,25 @@ INSERT INTO research_summary_publications SELECT 'month',substr(published,1,7),'
 INSERT INTO research_summary_publications SELECT 'year',substr(published,1,4),'',count(DISTINCT group_id) FROM research_summary_publication_base WHERE length(published)>=4 GROUP BY 2;
 INSERT INTO research_summary_publications SELECT 'venue',venue,'',count(DISTINCT group_id) n FROM research_summary_publication_base WHERE venue IS NOT NULL GROUP BY venue ORDER BY n DESC,venue LIMIT 40;
 INSERT INTO research_summary_publications SELECT f.field,f.value,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b JOIN research_facets f ON f.id=b.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
--- Institutions at their top level, as for partners above.
-INSERT INTO research_summary_publications
+-- Institutions at their top level, as for partners above. The working table is keyed by
+-- publication so that pairing institutions is an index lookup; pairing them from an unindexed
+-- list exceeded D1's CPU limit on the full directory.
+DROP TABLE IF EXISTS research_summary_publication_roots;
+CREATE TABLE research_summary_publication_roots(group_id TEXT NOT NULL, root TEXT NOT NULL, PRIMARY KEY(group_id,root)) WITHOUT ROWID;
+INSERT OR IGNORE INTO research_summary_publication_roots
 WITH roots AS (
   SELECT id, CASE coalesce(json_extract(record,'$.parent'), id)
     WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
     WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'), id) END AS root
   FROM research_institutions)
-SELECT 'root',r.root,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b
-JOIN research_facets f ON f.id=b.id AND f.field='institution' JOIN roots r ON r.id=f.value GROUP BY r.root;
+SELECT b.group_id,r.root FROM research_summary_publication_base b
+JOIN research_facets f ON f.id=b.id AND f.field='institution' JOIN roots r ON r.id=f.value;
+INSERT INTO research_summary_publications SELECT 'root',root,'',count(*) FROM research_summary_publication_roots GROUP BY root;
 -- Publications shared between each pair of the twelve institutions with the most publications.
-INSERT INTO research_summary_publications
-WITH roots AS (
-  SELECT id, CASE coalesce(json_extract(record,'$.parent'), id)
-    WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
-    WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'), id) END AS root
-  FROM research_institutions),
-top AS (SELECT value FROM research_summary_publications WHERE field='root' ORDER BY n DESC,value LIMIT 12),
-shared AS (SELECT DISTINCT b.group_id,r.root FROM research_summary_publication_base b
-  JOIN research_facets f ON f.id=b.id AND f.field='institution' JOIN roots r ON r.id=f.value WHERE r.root IN (SELECT value FROM top))
-SELECT 'root-pair',a.root,b.root,count(*) FROM shared a JOIN shared b ON b.group_id=a.group_id AND a.root<b.root GROUP BY a.root,b.root;
+DELETE FROM research_summary_publication_roots WHERE root NOT IN (SELECT value FROM research_summary_publications WHERE field='root' ORDER BY n DESC,value LIMIT 12);
+INSERT INTO research_summary_publications SELECT 'root-pair',a.root,b.root,count(*) FROM research_summary_publication_roots a
+JOIN research_summary_publication_roots b ON b.group_id=a.group_id AND b.root>a.root GROUP BY a.root,b.root;
+DROP TABLE research_summary_publication_roots;
 -- Publications that name both counties of a pair, and each topic's publications in two or more counties.
 INSERT INTO research_summary_publications SELECT 'county-pair',a.value,c.value,count(DISTINCT b.group_id) FROM research_summary_publication_base b
 JOIN research_facets a ON a.id=b.id AND a.field='county' JOIN research_facets c ON c.id=b.id AND c.field='county' AND a.value<c.value
