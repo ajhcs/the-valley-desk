@@ -9,10 +9,14 @@ from xml.etree import ElementTree
 from collect import deduplicate, doi, pmid
 from mechanical import identity_tokens
 from metadata import iso_precision, issue_date
+from receipts import MetadataError, retry_after_seconds
 
-PROVIDERS = ("pubmed", "biorxiv", "medrxiv")
+PREPRINT_PROVIDERS = ("biorxiv", "medrxiv")
+PROVIDERS = ("pubmed", *PREPRINT_PROVIDERS)
 PUBMED_MAX = 10_000
 PREPRINT_PAGE = 30
+PREPRINT_RETRY_DELAYS = (2, 5, 10)
+PREPRINT_MAX_RETRY_AFTER = 30
 GITHUB_LINK = re.compile(
     r"""(?<![A-Za-z0-9.@/-])(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9-]+)/"""
     r"""([A-Za-z0-9_.-]+)(?=$|[/?#\s)>;,'"])""", re.I)
@@ -197,7 +201,7 @@ def collect_pubmed(get, roster, start, end):
 
 def preprint_feed(get, provider, start, end, *, published=False):
     offset, total = 0, None
-    previous_page = None
+    seen = set()
     route, size = ("pubs", 100) if published else ("details", PREPRINT_PAGE)
     empty = f"no articles found for {start} {end}" if published else "no posts found"
     while total is None or offset < total:
@@ -211,11 +215,14 @@ def preprint_feed(get, provider, start, end, *, published=False):
         if total is None:
             total = count
         if (status["status"] != "ok" or status["interval"] != f"{start}:{end}" or int(status["cursor"]) != offset
-                or total != count or len(rows) != int(status["count"]) or len(rows) != min(size, total - offset)
-                or rows == previous_page):
+                or total != count or len(rows) != int(status["count"]) or len(rows) != min(size, total - offset)):
             raise CoverageError("Preprint feed did not cover the requested page")
+        keys = ({(doi(row["preprint_doi"]), doi(row["published_doi"])) for row in rows} if published else
+                {(doi(row["doi"]), int(row["version"])) for row in rows})
+        if seen & keys:
+            raise CoverageError("Preprint feed repeated records across pages")
+        seen.update(keys)
         yield from rows
-        previous_page = rows
         offset += len(rows)
 
 
@@ -271,13 +278,24 @@ def paced_requests(receipts):
     """Share a request interval between the preprint feeds on their single API host."""
     last_request = {}
 
-    def get(provider, endpoint, params, **options):
-        host = "preprint" if provider in {"biorxiv", "medrxiv"} else provider
+    def get(provider, endpoint, params, *, store=receipts, **options):
+        preprint = provider in PREPRINT_PROVIDERS
+        host = "preprint" if preprint else provider
         interval = 0.75 if host == "europepmc" else 0.5
-        if host in last_request:
-            sleep(max(0, interval - (monotonic() - last_request[host])))
-        last_request[host] = monotonic()
-        return receipts.get(provider, endpoint, params, replay=True, attempts=1, **options)
+        delays = (*PREPRINT_RETRY_DELAYS, None) if preprint else (None,)
+        for delay in delays:
+            if host in last_request:
+                sleep(max(0, interval - (monotonic() - last_request[host])))
+            last_request[host] = monotonic()
+            try:
+                return store.get(provider, endpoint, params, replay=True, attempts=1, **options)
+            except MetadataError as error:
+                if delay is None or error.status != 503:
+                    raise
+                hinted = retry_after_seconds(error.retry_after)
+                if hinted > PREPRINT_MAX_RETRY_AFTER:
+                    raise
+                sleep(max(delay, hinted))
 
     return get
 

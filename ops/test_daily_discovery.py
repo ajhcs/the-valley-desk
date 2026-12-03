@@ -1,9 +1,11 @@
-from datetime import date
+from datetime import date, timedelta
+from io import BytesIO
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from urllib.parse import urlsplit
 
 import daily_discovery as discovery
 import supplemental
@@ -15,6 +17,26 @@ def observation(provider, identifier, *keys, kind="citation", version=0):
     return {"provider": provider, "source_id": identifier, "identifiers": list(keys),
             "institutions": ["wistar"], "affiliations": ["The Wistar Institute, Philadelphia, PA"],
             "kind": kind, "version": version}
+
+
+def feed_response(status=200, payload=None, *, retry_after=None):
+    response = BytesIO(json.dumps(payload).encode())
+    response.code = status
+    response.headers = {"Retry-After": retry_after} if retry_after else {}
+    return response
+
+
+def preprint_page(provider, first, last, offset, total, *, repeated=None):
+    rows = [{"doi": f"10.1101/{provider}-{index if repeated is None else repeated}", "date": last,
+             "version": "1", "server": provider, "title": "A study",
+             "author_corresponding_institution": "The Wistar Institute"}
+            for index in range(offset, min(offset + 30, total))]
+    return {"messages": [{"status": "ok", "interval": f"{first}:{last}", "cursor": offset,
+                          "count": len(rows), "total": total}], "collection": rows}
+
+
+def empty_relations(first, last):
+    return {"messages": [{"status": f"No articles found for {first} {last}"}], "collection": []}
 
 
 class SupplementalDiscoveryTests(unittest.TestCase):
@@ -124,6 +146,107 @@ class SupplementalDiscoveryTests(unittest.TestCase):
             self.assertFalse((state / "discovery-checkpoints/medrxiv.json").exists())
             review = json.loads((output / "review.json").read_text())
             self.assertEqual(review["works"][0]["identifiers"], ["pmid:123"])
+
+    def test_nightly_retries_503_and_reuses_preprint_pages_until_relations_finish(self):
+        calls = []
+        recovering = False
+
+        def request(req, **_):
+            route, provider, start, end, offset, *_ = urlsplit(req.full_url).path.strip("/").split("/")
+            calls.append((route, provider, start, end, int(offset)))
+            if len(calls) == 1:
+                return feed_response(503, retry_after="7")
+            if route == "pubs":
+                if provider == "medrxiv" and not recovering:
+                    return feed_response(503)
+                return feed_response(payload=empty_relations(start, end))
+            return feed_response(payload=preprint_page(provider, start, end, int(offset), 31))
+
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "hold-ids.txt").touch()
+            (state / "discovery-sources.json").write_text(json.dumps({
+                "start": str(DAY), "review_sources": ["biorxiv", "medrxiv"]}))
+            checkpoints = state / "discovery-checkpoints"
+            with patch.object(discovery, "MechanicalProjector"), \
+                    patch.object(discovery, "affiliations", return_value=["wistar"]), \
+                    patch("receipts.build_opener", return_value=Mock(open=request)), \
+                    patch.object(supplemental, "sleep") as pause:
+                first = discovery.run_scheduled(state, state, DAY, {}, set(), str(DAY))
+                self.assertEqual(first["sources"]["biorxiv"]["seen"], 31)
+                self.assertEqual(first["sources"]["medrxiv"]["http"], 503)
+                self.assertEqual(first["works"], {"candidate": 31})
+                self.assertEqual([c.args[0] for c in pause.call_args_list if c.args[0] >= 2], [7, 2, 5, 10])
+                self.assertEqual(sum(route == "pubs" and provider == "medrxiv" for route, provider, *_ in calls), 4)
+                self.assertFalse((checkpoints / "medrxiv.json").exists())
+                self.assertEqual(json.loads((checkpoints / "biorxiv.json").read_text())["through"], str(DAY))
+                pending = checkpoints / "medrxiv-pending.json"
+                first_receipts = Path(json.loads(pending.read_text())["receipts"])
+
+                previous_calls = len(calls)
+                recovering = True
+                tomorrow = DAY + timedelta(days=1)
+                second = discovery.run_scheduled(state, state, tomorrow, {}, set(), str(tomorrow))
+            medrxiv_requests = [c for c in calls[previous_calls:] if c[1] == "medrxiv"]
+            self.assertEqual(medrxiv_requests, [("pubs", "medrxiv", str(DAY - timedelta(days=13)), str(DAY), 0)])
+            self.assertEqual(second["sources"]["medrxiv"]["seen"], 31)
+            cursor = json.loads((checkpoints / "medrxiv.json").read_text())
+            self.assertEqual(cursor["through"], str(DAY))
+            review = json.loads(Path(cursor["review"]).read_text())
+            self.assertEqual(Path(review["sources"]["medrxiv"]["receipts"]), first_receipts)
+            self.assertFalse(pending.exists())
+            self.assertEqual(json.loads((checkpoints / "biorxiv.json").read_text())["through"], str(tomorrow))
+
+    def test_inconsistent_retained_pages_restart_the_same_window_before_checkpointing(self):
+        attempt = 1
+        fetched_offsets = []
+
+        def request(req, **_):
+            route, provider, start, end, offset, *_ = urlsplit(req.full_url).path.strip("/").split("/")
+            self.assertEqual((start, end), (str(DAY - timedelta(days=13)) if route == "pubs" else str(DAY), str(DAY)))
+            if route == "pubs":
+                return feed_response(payload=empty_relations(start, end))
+            offset = int(offset)
+            fetched_offsets.append(offset)
+            if attempt == 1 and offset == 30:
+                return feed_response(503)
+            return feed_response(payload=preprint_page(provider, start, end, offset, 31,
+                                                       repeated=29 if attempt == 2 else None))
+
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "hold-ids.txt").touch()
+            (state / "discovery-sources.json").write_text(json.dumps({"start": str(DAY), "review_sources": ["biorxiv"]}))
+            checkpoint = state / "discovery-checkpoints/biorxiv.json"
+            with patch.object(discovery, "MechanicalProjector"), patch.object(discovery, "affiliations", return_value=[]), \
+                    patch("receipts.build_opener", return_value=Mock(open=request)), patch.object(supplemental, "sleep"):
+                failed = discovery.run_scheduled(state, state, DAY, {}, set(), str(DAY))
+                self.assertEqual(failed["sources"]["biorxiv"]["http"], 503)
+                original_receipts = Path(failed["sources"]["biorxiv"]["receipts"])
+                self.assertFalse(checkpoint.exists())
+                attempt = 2
+                fetched_offsets.clear()
+                changed = discovery.run_scheduled(state, state, DAY + timedelta(days=1), {}, set(), str(DAY))
+                self.assertEqual(fetched_offsets, [30])
+                self.assertIn("repeated records", changed["sources"]["biorxiv"]["detail"])
+                self.assertFalse(checkpoint.exists())
+                attempt = 3
+                fetched_offsets.clear()
+                recovered = discovery.run_scheduled(state, state, DAY + timedelta(days=2), {}, set(), str(DAY))
+            self.assertEqual(fetched_offsets, [0, 30])
+            self.assertEqual(recovered["sources"]["biorxiv"]["seen"], 31)
+            self.assertTrue(original_receipts.is_dir())
+            self.assertNotEqual(recovered["sources"]["biorxiv"]["receipts"], str(original_receipts))
+            self.assertEqual(json.loads(checkpoint.read_text())["through"], str(DAY))
+
+    def test_preprint_transport_leaves_other_errors_and_long_retry_after_to_the_next_run(self):
+        for provider, status, wait in (("biorxiv", 429, "2"), ("medrxiv", 503, "120"), ("pubmed", 503, None)):
+            with self.subTest(provider=provider, status=status):
+                store = Mock()
+                store.get.side_effect = discovery.MetadataError(provider, "receipt", status, wait)
+                with self.assertRaises(discovery.MetadataError):
+                    supplemental.paced_requests(store)(provider, "/test", {})
+                store.get.assert_called_once()
 
     def test_first_failed_window_is_replayed_when_the_publication_cursor_moves(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -71,7 +71,13 @@ dates. The optional `--source` flag selects particular feeds for the check.
 PubMed uses citation creation dates. bioRxiv and medRxiv use posting and
 revision dates and supply explicit journal links in a separate feed. Each
 source checkpoint advances only after the complete requested window and its
-review file are saved. The review groups exact DOI, PMID, PMCID and arXiv
+review file are saved. The preprint feeds retry HTTP 503 after 2, 5 and 10
+seconds and honor longer `Retry-After` waits up to 30 seconds. If a feed still
+fails, its next run resumes the same date window and rechecks the retained
+pages before fetching the missing pages. If the pages disagree on coverage,
+the next run fetches that window again and retains the earlier receipts.
+The posting and journal-link feeds must both finish before the source advances.
+The review groups exact DOI, PMID, PMCID and arXiv
 identifiers and flags contradictory matches. Raw source receipts and review
 files stay in private run storage. A direct preprint feed supplies the
 corresponding author's institution, so regional counts cover those affiliations.
