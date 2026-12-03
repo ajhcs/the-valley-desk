@@ -211,7 +211,7 @@ def suggested_publications(run_dir, identifiers):
     return list(deduplicate(observations))
 
 
-def collect_publications(root, state, run_dir, existing, removed, first=None, last=None, *, suggestions=()):
+def collect_publications(root, state, run_dir, existing, removed, first=None, last=None, *, suggestions=(), topic_review=None):
     """Stage mechanically eligible Europe PMC records; unresolved topics remain held."""
     root, state, run_dir = Path(root), Path(state), Path(run_dir)
     sys.path.insert(0, str(root / 'scripts/publications'))
@@ -262,13 +262,17 @@ def collect_publications(root, state, run_dir, existing, removed, first=None, la
     topics = dict(model_topics(ambiguous, run_dir)) if ambiguous else {}
     for row in ambiguous:
         row['topic'] = topics.get(row['id'])
-    skipped += sum(row['topic'] is None for row in accepted)
+    unresolved_ids = sorted(row["id"] for row in accepted if row["topic"] is None)
+    skipped += len(unresolved_ids)
     accepted = [row for row in accepted if row['topic'] is not None]
+    if topic_review is not None:
+        other_ids = sorted(row["id"] for row in accepted if row["topic"] == "Other science")
+        topic_review.update(classified=len(accepted), unresolved=len(unresolved_ids), unresolved_ids=unresolved_ids,
+                            other_science=len(other_ids), other_science_ids=other_ids, limit_percent=12,
+                            alert=len(other_ids) * 100 > len(accepted) * 12)
     if suggestions:
         skipped += sum(row["topic"] == "Other science" for row in accepted)
         accepted = [row for row in accepted if row["topic"] != "Other science"]
-    if accepted and sum(row['topic'] == 'Other science' for row in accepted) * 100 > len(accepted) * 12:
-        raise ValueError('Other science exceeds 12%')
     prior = () if suggestions else existing.values()
     excluded = {row["id"] for row in prior if holds.intersection(identity_tokens(row))}
     accepted.extend(link_versions(accepted, crossref, existing=prior, excluded=excluded))

@@ -374,6 +374,35 @@ class PublicationAdapterTests(unittest.TestCase):
             self.assertEqual(rows[0]['topic'], 'Clinical care')
             self.assertEqual(rows[0]['institutions'], ['wistar'])
 
+    def test_nightly_topic_alert_keeps_other_science_and_records_private_unresolved_ids(self):
+        affiliation = 'The Wistar Institute, Philadelphia, PA 19104'
+        other = self.fixtures.fixture(affiliation)
+        unclear = self.fixtures.fixture(affiliation)
+        unclear.update(id='pmid:12345679', identifiers=['pmid:12345679'],
+                       provider_key=['europepmc', 'MED', '12345679'])
+        unclear['observations'] = unclear['observations'][:1]
+        source = unclear['observations'][0]['record']
+        source.update(id='12345679', title='Unclear subject')
+        del source['doi']
+        review = {}
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(self.weekly, 'collect', return_value=[other, unclear]), \
+                patch.object(self.enrich, 'crossref_lookup', return_value=[]), \
+                patch.object(self.topics, 'model_topics', return_value=iter([
+                    (other['id'], 'Other science'), (unclear['id'], None)])):
+            state = Path(directory)
+            (state / 'hold-ids.txt').write_text('')
+            with ZipFile(state / 'US.zip', 'w') as archive:
+                archive.writestr('US.txt', 'US\t19104\tPhiladelphia\tPennsylvania\tPA\tPhiladelphia\n')
+            start = date(2026, 10, 17)
+            rows, skipped = module.collect_publications(self.root, state, state, {}, set(), start, start,
+                                                        topic_review=review)
+        self.assertEqual([(row['id'], row['topic']) for row in rows], [(other['id'], 'Other science')])
+        self.assertEqual(skipped, 1)
+        self.assertEqual(review, {'classified': 1, 'unresolved': 1, 'unresolved_ids': [unclear['id']],
+                                  'other_science': 1, 'other_science_ids': [other['id']],
+                                  'limit_percent': 12, 'alert': True})
+
 
 if __name__ == '__main__':
     unittest.main()
