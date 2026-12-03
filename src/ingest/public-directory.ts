@@ -32,7 +32,7 @@ import {
   researchByActivity,
   matchInsight,
   storedScope,
-  searchCountCap,
+  insightCap,
   type FilterCounts,
   dateOrders,
   orderWords,
@@ -1142,7 +1142,7 @@ async function renderPublicDirectory(
       const q = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu);
       // Counts beside each filter choice. An unfiltered view, one kind or one institution, topic or
       // county reads them from the stored summaries. Any other view counts its own matches, on its
-      // first page and only up to the count cap, and then also says who is most active in it.
+      // first page and only up to insightCap matches, and then also says who is most active in it.
       let counts: FilterCounts | undefined, lead = "", insight = "";
       if (hasPubs && !daily && !datasetsLanding && path !== feedPath) {
         const tallies = (facets: Record<ScopeField, { value: string; n: number }[]>): FilterCounts =>
@@ -1157,7 +1157,7 @@ async function renderPublicDirectory(
             counts = tallies({ institution: figures.institutions, topic: figures.topics, county: figures.counties });
             if (publicationsLanding) lead = publicationsOverview(figures, names, now.toISOString().slice(0, 10));
           }
-        } else if (result.page === 1 && result.total > 2 && result.total <= searchCountCap && !("more" in result && result.more)) {
+        } else if (result.page === 1 && result.total > 2 && result.total <= insightCap && !("more" in result && result.more)) {
           const found = await timings.measure("insight", () => matchInsight(researchDb, params, refs));
           if (found) {
             counts = found.counts;

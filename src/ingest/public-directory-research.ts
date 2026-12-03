@@ -637,12 +637,18 @@ export type MatchInsight = {
 };
 
 /**
+ * The most matches a view counts for its filter choices. Production reads about 20 rows a match
+ * (6,392 for 311 matches, 16,114 for 698, measured 2026-12-03), so this keeps one view near 12,000.
+ */
+export const insightCap = 600;
+
+/**
  * Counts across every listing a filtered view matches: how many carry each institution, topic and
  * county, and for the publications among them, the years and the open-access share. A preprint and
  * its journal version count once. It reads each match, so the caller asks only when the matches
- * are at most the count cap; past the cap this returns nothing.
+ * are at most `insightCap`; past it this returns nothing.
  */
-export async function matchInsight(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap): Promise<MatchInsight | undefined> {
+export async function matchInsight(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = insightCap): Promise<MatchInsight | undefined> {
   const source = searchSource(params, refs, cap);
   const columns = (row: string) =>
     `SELECT ${row}id id,${row}kind kind,${row}group_id group_id,substr(${row}activity,1,4) year,(${row}kind='publication' AND json_extract(${row}record,'$.open_access.url') IS NOT NULL) open`;
