@@ -309,7 +309,7 @@ const fmt = (v: unknown) => typeof v === "number" ? numberFormat.format(v) : v =
 const fmtMeasure = (v: unknown, unit: string) => unit === "ratio" && typeof v === "number" ? String(v) : fmt(v);
 
 function sourceNote(sources: { id: string; title: string; notice: string; citation: string; source_url: string; source_updated?: string | null; loaded?: string }[]) {
-  return sources.map((s) => `<p class="data-source"><a href="${html(regionalDataPath(s.id))}">${html(s.title)}</a>. ${html(s.notice || s.citation)}${s.loaded ? ` Loaded ${html(s.loaded)}${s.source_updated ? `; publisher's update ${html(s.source_updated)}` : ""}.` : ""}</p>`).join("");
+  return sources.map((s) => `<p class="data-source"><a href="${html(regionalDataPath(s.id))}">${html(s.title)}</a>. ${html(s.notice || s.citation)}${externalLink(s.source_url, "Publisher’s source") ? " " + externalLink(s.source_url, "Publisher’s source") + "." : ""}${s.loaded ? ` Loaded ${html(s.loaded)}${s.source_updated ? `; publisher's update ${html(s.source_updated)}` : ""}.` : ""}</p>`).join("");
 }
 
 /** A small server-drawn bar chart: one bar per row, labeled, with its interval when present. */
@@ -676,10 +676,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
       ${chartBody}
       <div class="measure-results"><h2>Observations</h2><span>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} ${result.total === 1 ? "value" : "values"}</span><span class="measure-exports"><a href="${html(apiQuery)}&amp;format=csv">Download CSV</a> · <a href="${html(apiQuery)}">JSON</a>${result.total > 1000 ? " · first 1,000" : ""}</span></div>
       ${isIrs ? `<p class="muted">Amounts cover the whole filing organization. <a href="${commonsPath}?view=finances">Hospital finances</a> has a profile for each one.</p>` : ""}
+      ${sourceNote(result.sources)}
       ${benchmark && rows.length ? `<details class="measure-raw"><summary>${hasInterval ? "Show values and intervals" : "Show source observations"}</summary>${table}</details>` : table}${pager}
       ${isIrs ? `<details class="use-snippet"><summary>IRS source fields</summary><p>${html(measure.source_field)}</p></details>` : ""}
-      <details class="use-snippet"><summary>The same query through the API</summary><pre><code>curl -s ${html(JSON.stringify(apiQuery))}</code></pre></details>
-      ${sourceNote(result.sources)}`,
+      <details class="use-snippet"><summary>The same query through the API</summary><pre><code>curl -s ${html(JSON.stringify(apiQuery))}</code></pre></details>`,
     };
   }
   if (datasetId) {
@@ -725,13 +725,13 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
         ${categories.length > 1 || category ? `<label class="site-category">Category <select name="category"><option value="">All categories</option>${category ? `<option selected>${html(category)}</option>` : categories.map((r) => `<option value="${html(r.key)}">${html(r.key)} (${siteCount(r.n)})</option>`).join("")}</select></label>` : ""}
         <button class="button primary" type="submit">Show ${noun}</button>${sortScope ? `<a href="${sitesHref(dataset.id)}">Clear filters</a>` : ""}</form>
       <div class="site-result-count"><p>${countText} ${noun}. ${sortScope ? html(sortScope) : ""}</p><p><a href="${apiQuery}&amp;format=csv">${pageExport ? "Download this page as CSV" : "Download CSV"}</a> · <a href="${apiQuery}">${pageExport ? "Page JSON" : "JSON"}</a></p></div>
+      ${sourceNote(result.sources.length ? result.sources : [dataset])}
       ${rows.length ? `<div class="table-scroll"><table class="data-table site-results"><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Address</th><th scope="col">County</th><th scope="col">Date</th><th scope="col">Details</th></tr></thead>
       <tbody>${rows.map((r) => {
         const fields = details(r.attributes);
         return `<tr><th scope="row">${html(String(r.name))}</th><td>${r.category ? `<a href="${sitesHref(dataset.id, counties, String(r.category))}">${html(String(r.category))}</a>` : ""}</td><td>${html([r.address, r.city, r.zip].filter(Boolean).join(", "))}</td><td>${html(String(r.county ?? ""))}</td><td>${html(String(r.date || ""))}</td><td>${fields ? `<details><summary>Details<span class="sr-only"> for ${html(String(r.name))}</span></summary><dl>${fields}</dl></details>` : ""}</td></tr>`;
       }).join("")}</tbody></table></div>` : `<p>${page > 1 ? `No entries on this page. <a href="${pageUrl(1)}">First page</a>.` : "No sites match these filters."}</p>`}
-      ${hasNext || page > 1 ? `<nav class="data-pager" aria-label="Site list pages">${page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a> · ` : ""}Page ${page}${result.total_is_lower_bound || !rows.length ? "" : ` of ${pageCount}`}${hasNext && page < lastPage ? ` · <a href="${pageUrl(page + 1)}">Next</a>` : ""}${hasNext && page === lastPage ? " · Narrow the county or category to see more entries." : ""}</nav>` : ""}
-      ${sourceNote(result.sources.length ? result.sources : [dataset])}</div>`,
+      ${hasNext || page > 1 ? `<nav class="data-pager" aria-label="Site list pages">${page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a> · ` : ""}Page ${page}${result.total_is_lower_bound || !rows.length ? "" : ` of ${pageCount}`}${hasNext && page < lastPage ? ` · <a href="${pageUrl(page + 1)}">Next</a>` : ""}${hasNext && page === lastPage ? " · Narrow the county or category to see more entries." : ""}</nav>` : ""}</div>`,
     };
   }
   const q = params.get("q") ?? "";

@@ -17,6 +17,7 @@ import { icon } from "./public-directory-icons";
 import { supportOpen, supportPath } from "./public-support-data";
 import { supportersBand } from "./public-support-band";
 import { directoryAssetPath } from "./public-directory-assets";
+import { countyGlyphShapes } from "./public-directory-glyph";
 
 export type DirectoryView =
   | {
@@ -473,6 +474,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
   </head>
   <body class="directory-site">
     ${header(view, nav)}
+    ${content.includes('class="county-glyph"') || view.kind === "research" || view.kind === "home" ? countyGlyphShapes : ""}
     <main id="main" tabindex="-1">${content}</main>
     ${footer(view, nav)}
     <p class="directory-pending" role="status" aria-atomic="true"></p>

@@ -214,6 +214,7 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : html(left.name + " minus " + right.name)}</dt><dd>${gapLabel}</dd></div></dl>
     ${first === second ? '<p class="comparison-meta">Choose a different second county to see the difference.</p>' : ""}
     <h2>County ranking</h2>
+    <p class="data-source"><strong>${html(source.publisher)}</strong> · ${externalLink(source.url, source.title)}${source.attribution ? " · " + html(source.attribution) : ""}</p>
     <table class="data-table comparison-ranking"><caption>${html(selected.unit)} · Ranked by ${comparison.year}</caption>
     <thead><tr><th scope="col">County</th><th scope="col"><span class="sr-only">Relative value</span></th><th scope="col" class="num">${comparison.year}</th>${comparison.otherYear ? `<th scope="col" class="num">${comparison.otherYear}</th>` : ""}</tr></thead>
     <tbody>${counties.map((c) => {
@@ -221,5 +222,5 @@ export async function comparisonView(db: CommonsDb, url: URL) {
       return `<tr${c.fips === first || c.fips === second ? ' class="comparison-picked"' : ""}><th scope="row">${html(c.name)}</th><td class="comparison-bar">${c.value !== null ? `<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="comparison-track" width="100" height="8" rx="2"/><rect class="comparison-fill" width="${100 * c.value / peak}" height="8" rx="2"/></svg>` : ""}</td><td class="num">${valueLink(c, formatValue)}</td>${other ? `<td class="num">${valueLink(other, formatValue)}</td>` : ""}</tr>`;
     }).join("")}</tbody></table>
     ${selected.slug === "business-applications" && comparison.otherPeriodLabel ? `<p class="comparison-meta">${comparison.otherYear} reporting period · ${html(comparison.otherPeriodLabel)}</p>` : ""}
-    <p class="data-source"><strong>${html(source.publisher)}</strong> · ${externalLink(source.url, source.title)}${source.attribution ? " · " + html(source.attribution) : ""}</p></div>` };
+    </div>` };
 }

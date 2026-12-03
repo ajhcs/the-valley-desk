@@ -30,6 +30,10 @@ import {
   projectQuery,
   researchQuery,
   researchByActivity,
+  matchInsight,
+  storedScope,
+  searchCountCap,
+  type FilterCounts,
   dateOrders,
   orderWords,
   type Results,
@@ -76,7 +80,10 @@ import {
 } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav, type DirectoryView } from "./public-directory-page";
 import { directoryKinds, navFor, optionalRows, readKinds, visibleKindsSql, type VisibleKinds } from "./public-directory-kinds";
-import { activeGroups, groupList, partnerList, partners, similarListings } from "./public-directory-discover";
+import { activeGroups, groupList, insightLine, partnerList, partners, similarListings } from "./public-directory-discover";
+import {
+  bridgingListings, connectionsPath, figureFields, publicationFigures, publicationsOverview, renderConnections,
+} from "./public-directory-publications";
 import { cacheKey, dataVersion, defaultCache, forCache, fromCache, type CacheStore } from "./public-directory-cache";
 import { readProject, readProjectCatalog } from "./public-directory-store";
 import { DirectoryTimings } from "./public-directory-timings";
@@ -116,7 +123,7 @@ const isDirectoryApi = (pathname: string) => pathname.startsWith("/api/directory
 
 export function isPublicDirectoryPath(path: string) {
   return (
-    ["/api/directory/listings", "/llms.txt", newPath, feedPath, publicationsApi, studiesApi, datasetsApi, datasetsPath, regionalDataApi].includes(
+    ["/api/directory/listings", "/llms.txt", newPath, feedPath, connectionsPath, publicationsApi, studiesApi, datasetsApi, datasetsPath, regionalDataApi].includes(
       path.replace(/\/$/, ""),
     ) ||
     path.startsWith(publicationsApi + "/") ||
@@ -867,6 +874,12 @@ async function renderPublicDirectory(
       const [summary, refs] = await Promise.all([summarize(researchDb), institutionRefs(researchDb)]);
       summary.week = await weeklyAdditions(researchDb, summary);
       const now = new Date();
+      const today = now.toISOString().slice(0, 10);
+      // Publication figures come from the stored summaries; before the first refresh the section is left out.
+      const figures = hasPubs ? await publicationFigures(researchDb, figureFields.home) : undefined;
+      const recent = figures
+        ? (await researchByActivity(researchDb, new URLSearchParams({ kind: "publication" }), refs, today)).items.slice(0, 6)
+        : [];
       return page(
         {
           kind: "home",
@@ -874,6 +887,26 @@ async function renderPublicDirectory(
           publications: summary.kinds.publication?.works ?? 0,
           summary,
           names: namesFor(refs, optionsFor(catalog, removed, refs)),
+          activity: figures && { figures, recent, today },
+        },
+        200,
+      );
+    }
+    if (path === connectionsPath) {
+      const figures = hasPubs ? await publicationFigures(researchDb, figureFields.connections) : undefined;
+      if (!figures) return page({ kind: "not-found" }, 404);
+      const [connectionRefs, bridging] = await Promise.all([institutionRefs(researchDb), bridgingListings(researchDb, figures.bridge)]);
+      const title = "Connections: research shared across Delaware Valley counties and institutions";
+      const summary = "Publications that name more than one of the nine Delaware Valley counties or more than one of the region’s institutions, by pair and by topic.";
+      return page(
+        {
+          kind: "research",
+          title,
+          summary,
+          path,
+          content: renderConnections(figures, namesFor(connectionRefs, optionsFor(catalog, removed, connectionRefs)), bridging, catalog),
+          breadcrumbs: [["Directory", browsePath], ["Connections", connectionsPath]],
+          schema: { "@type": "WebPage", name: title, description: summary, url: origin + connectionsPath, isPartOf: { "@id": origin + "/#website" } },
         },
         200,
       );
@@ -1031,6 +1064,11 @@ async function renderPublicDirectory(
         names, path === newPath, choices?.repositories, hasRegionalData,
       );
       let header: string, title: string, description: string, about: Record<string, unknown> | undefined, aside = "";
+      let scopeSummary: Awaited<ReturnType<typeof summarize>> | undefined;
+      // Publications alone, unfiltered: the publications landing page.
+      const publicationsOnly = !scope && path === browsePath && hasPubs && searchParams.get("kind") === "publication" &&
+        [...searchParams.keys()].every((key) => key === "kind" || key === "page") && searchParams.getAll("kind").length === 1;
+      const publicationsLanding = publicationsOnly && !pageNo;
       let index: { label: string; body: string } | undefined;
       const crumbs: [string, string][] = [["Directory", browsePath]];
       if (datasetsLanding) {
@@ -1064,7 +1102,7 @@ async function renderPublicDirectory(
               ? `${scope.name} research in the Delaware Valley`
               : `Healthcare research in ${place}`;
         if (landing) {
-          const summary = await summarize(researchDb, { field: scope.field, value: scope.slug });
+          const summary = (scopeSummary = await summarize(researchDb, { field: scope.field, value: scope.slug }));
           const built = entityHeader({ ...scope, refs, summary, names, now, feed, name: scope.field === "county" ? place : scope.name });
           header = built.header;
           const body = (scope.field === "institution" ? partnerList(await partners(researchDb, scope.slug), names) : "") + built.index;
@@ -1094,10 +1132,55 @@ async function renderPublicDirectory(
         header = landing
           ? `<header class="entity-head"><h1>${searchTitle}</h1></header>`
           : filteredHeader(crumbs, described);
+        if (publicationsLanding) {
+          title = "Publications from Delaware Valley healthcare research";
+          description = `${kindCounts(result.counts)} connected to the nine-county Delaware Valley: how many are open access, publications by month, and the topics, institutions and journals with the most.`;
+          header = `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Publications</h1>
+            <p class="lede">Journal articles, reviews and preprints by researchers at Delaware Valley institutions.</p></header>`;
+        }
       }
       const q = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu);
-      // Only the first page of a search shows who works on the subject.
-      if (q?.length && !scope && path === browsePath && hasPubs && result.total > 1 && result.page === 1) {
+      // Counts beside each filter choice. An unfiltered view, one kind or one institution, topic or
+      // county reads them from the stored summaries. Any other view counts its own matches, on its
+      // first page and only up to the count cap, and then also says who is most active in it.
+      let counts: FilterCounts | undefined, lead = "", insight = "";
+      if (hasPubs && !daily && !datasetsLanding && path !== feedPath) {
+        const tallies = (facets: Record<ScopeField, { value: string; n: number }[]>): FilterCounts =>
+          Object.fromEntries((["institution", "topic", "county"] as const).map((field) => [field, new Map(facets[field].map((row) => [row.value, row.n]))]));
+        const stored = storedScope(params, refs);
+        if (stored && !stored.kind) {
+          counts = tallies((stored.scope ? (scopeSummary ?? (await summarize(researchDb, stored.scope))) : await summarize(researchDb)).facets);
+        } else if (stored && stored.kind === "publication" && !stored.scope) {
+          const figures = await timings.measure("figures", () =>
+            publicationFigures(researchDb, publicationsLanding ? [...figureFields.landing, ...figureFields.filters] : figureFields.filters));
+          if (figures) {
+            counts = tallies({ institution: figures.institutions, topic: figures.topics, county: figures.counties });
+            if (publicationsLanding) lead = publicationsOverview(figures, names, now.toISOString().slice(0, 10));
+          }
+        } else if (result.page === 1 && result.total > 2 && result.total <= searchCountCap && !("more" in result && result.more)) {
+          const found = await timings.measure("insight", () => matchInsight(researchDb, params, refs));
+          if (found) {
+            counts = found.counts;
+            // A search names who works on its subject, here from every match instead of a sample.
+            const strip = !!q?.length && !scope && path === browsePath;
+            const leading = (field: "institution" | "county", limit: number) =>
+              [...(found.counts[field] ?? [])].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, limit).map(([value, n]) => ({ value, n }));
+            insight =
+              (strip ? groupList({ institution: leading("institution", 8), county: leading("county", 5), sampled: result.total }, names, params.get("q") ?? "", true) : "") +
+              insightLine(found, names, {
+                path,
+                params: searchParams,
+                chosen: [...(scope?.field === "institution" ? [scope.slug] : []), ...params.getAll("institution").map((value) => institutionFor(refs, value)?.id ?? facetSlug(value))],
+                thisYear: now.getUTCFullYear(),
+                leaders: !strip,
+              });
+          }
+        }
+      }
+      if (insight) aside = insight;
+      // Only the first page of a search shows who works on the subject. A broad search, past the
+      // count cap, samples its best matches for that.
+      else if (q?.length && !scope && path === browsePath && hasPubs && result.total > 1 && result.page === 1) {
         const groups = await timings.measure("groups", () =>
           activeGroups(researchDb, q.map((term) => '"' + term + '"*').join(" AND ")));
         aside = groupList(groups, names, params.get("q") ?? "");
@@ -1112,7 +1195,7 @@ async function renderPublicDirectory(
           summary: description,
           path,
           canonical: landing ? canonicalPath : canonicalPath + "?" + canonicalQuery(searchParams),
-          robots: landing ? undefined : "noindex, follow",
+          robots: landing || publicationsLanding ? undefined : "noindex, follow",
           content: renderResearch({
             header,
             path,
@@ -1128,6 +1211,8 @@ async function renderPublicDirectory(
             scope: scoped?.[1],
             byDate: daily && { days: daily.days, next: daily.next },
             aside,
+            lead,
+            counts,
             index,
             ...(choices
               ? {

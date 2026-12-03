@@ -8,6 +8,8 @@
   const narrow = matchMedia('(max-width: 53rem)');
   const region = () => document.getElementById(regionId);
   const status = document.querySelector('.directory-pending');
+  // On a phone the sections scroll sideways; start with the current one in view.
+  document.querySelector('.desk-primary [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const searchMessage = 'Searching the directory…';
   const updateMessage = 'Updating results…';
   const pageMessage = 'Loading more results…';

@@ -163,11 +163,11 @@ export function partnerList(rows: { partner: string; n: number }[], names: Names
  * A strip above a search's listings: the institutions, then counties, named most often among the
  * best matches. The first five show; the rest open under "more". Each link narrows the search.
  */
-export function groupList(groups: ActiveGroups, names: Names, q: string) {
+export function groupList(groups: ActiveGroups, names: Names, q: string, exact = false) {
   if (!groups.institution.length) return "";
   const within = (field: "institution" | "county", value: string) =>
     `${entityHref(field, value)}?${new URLSearchParams({ q })}`;
-  const sample = groups.sampled >= groupSample ? `the ${count(groupSample)} best matches` : `the ${count(groups.sampled)} matches`;
+  const sample = !exact && groups.sampled >= groupSample ? `the ${count(groupSample)} best matches` : `the ${count(groups.sampled)} matches`;
   const item = (field: "institution" | "county", r: { value: string; n: number }) =>
     `<li><a href="${html(within(field, r.value))}">${html(field === "county" ? names.county(r.value) + " County" : names.institution(r.value))}</a> <span class="n">${count(r.n)}</span></li>`;
   const rest = [...groups.institution.slice(5).map((r) => item("institution", r)), ...groups.county.map((r) => item("county", r))];
@@ -175,4 +175,41 @@ export function groupList(groups: ActiveGroups, names: Names, q: string) {
     .slice(0, 5)
     .map((r) => item("institution", r))
     .join("")}</ul>${rest.length ? `<details class="groups-more"><summary>more</summary><ul>${rest.join("")}</ul></details>` : ""}</section>`;
+}
+
+/**
+ * One line above a filtered view's listings: the institutions named on the most of them, the
+ * publications among them by year, and how many of those are open access. A search already names
+ * its institutions in "Who works on this" and passes `leaders` false.
+ */
+export function insightLine(
+  insight: { counts: { institution?: Map<string, number> }; years: Map<string, number>; open: number; publications: number },
+  names: Names,
+  { path, params, chosen, thisYear, leaders = true }: { path: string; params: URLSearchParams; chosen: string[]; thisYear: number; leaders?: boolean },
+) {
+  const top = [...(insight.counts.institution ?? [])]
+    .filter(([id]) => !chosen.includes(id))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 4);
+  const narrowed = (id: string) => {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    next.set("institution", id);
+    return path + "?" + next;
+  };
+  const years = Array.from({ length: 6 }, (_, i) => String(thisYear - 5 + i));
+  const series = years.map((year) => insight.years.get(year) ?? 0);
+  const peak = Math.max(1, ...series);
+  const parts = [
+    leaders && top.length
+      ? `<span><b>Most active:</b> ${top.map(([id, n]) => `<a href="${html(narrowed(id))}">${html(names.institution(id))}</a> <span class="n">${count(n)}</span>`).join(", ")}</span>`
+      : "",
+    insight.publications > 2 && series.some(Boolean)
+      ? `<span class="nowrap"><b>${years[0]}–${years.at(-1)!.slice(2)}</b> <span class="mini-bars" role="img" aria-label="Publications by year: ${years.map((year, i) => `${year}, ${count(series[i])}`).join("; ")}">${series
+          .map((value) => `<i style="--v:${Math.round((value / peak) * 100)}%"></i>`)
+          .join("")}</span></span>`
+      : "",
+    insight.publications > 2 ? `<span class="nowrap">${Math.round((insight.open / insight.publications) * 100)}% of publications open access</span>` : "",
+  ].filter(Boolean);
+  return parts.length ? `<p class="insight">${parts.join("")}</p>` : "";
 }
