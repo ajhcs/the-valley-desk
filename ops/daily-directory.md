@@ -100,16 +100,20 @@ under their existing coverage requirements.
 
 `ops/institutional-research-sources.json` lists the first-party pages and RSS
 feeds for university health updates, hospital research news, institutional
-journals, and local life-science innovation. The collector bounds each source
-to its linked articles or recent feed, records the publisher's own title and
-date evidence where available, and keys the record by its HTTPS publisher URL.
+journals, and local life-science innovation. The collector checks every article
+linked by a configured page or exposed by a feed. For the Jefferson Health
+archive it also follows every numbered page linked by the archive. It records
+the publisher's own title and date evidence where available and keys each record
+by its HTTPS publisher URL.
 Article and feed dates stay distinct from listing discovery dates. Coverage is
-limited to each observed source page or feed. A cap, blocked publisher, or
-individual article failure appears in the source report.
+limited to each configured collection. The source report shows archive pages
+visited, blocked or failed pages and articles, and any archive pages left after
+a publisher rate limit.
 
 For a preview with no database access, run
 `python3 -B ops/daily_institutional_research.py NEW_PRIVATE_OUTPUT`. The
 directory receives a JSON review and a staged SQL load for local rehearsal.
+Add `--source jefferson-health` to preview the Jefferson archive by itself.
 
 After applying migration `0057` and installing the reviewed runner, enable
 `"review_institutional_sources": true` in the existing
