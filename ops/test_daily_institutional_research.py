@@ -155,6 +155,26 @@ class InstitutionalResearchTests(unittest.TestCase):
         found = institutional.resource_links(publication_urls + ["https://link.springer.com/journal/12345"], NEWS)
         self.assertEqual(found, [{"url": url, "kind": "publication"} for url in publication_urls])
 
+    def test_legacy_resource_links_preserve_article_identity(self):
+        links = [
+            "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12598405/",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12598405/",
+            "https://www.ncbi.nlm.nih.gov/pubmed/39665585?ref=archive",
+            "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0123456&utm_source=archive",
+            "https://journals.plos.org/plosone/article?ref=archive",
+            "https://www.nejm.org/doi/full/10.1056/NEJMc2004973",
+            "https://www.nejm.org/journal/nejm",
+            "https://doi-org.proxy1.library.jhu.edu/10.1016/S0140-6736(22)01214-4",
+        ]
+        found = {item["url"]: item["kind"] for item in institutional.resource_links(links, NEWS)}
+        self.assertEqual(found, {
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12598405": "publication",
+            "https://pubmed.ncbi.nlm.nih.gov/39665585": "publication",
+            "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0123456": "publication",
+            "https://www.nejm.org/doi/full/10.1056/NEJMc2004973": "publication",
+            "https://doi.org/10.1016/s0140-6736(22)01214-4": "doi",
+        })
+
     def test_pennovation_date_stays_with_its_archive_card(self):
         source = SOURCES[2]
         archive = """<div class="views-row"><div><time class="datetime" datetime="2026-11-11T08:00:00-05:00">

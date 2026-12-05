@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from time import monotonic, sleep
 from urllib.error import HTTPError
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit, urlunsplit
 from urllib.request import Request, build_opener
 from urllib.robotparser import RobotFileParser
 from xml.etree import ElementTree
@@ -22,6 +22,29 @@ from regional_data_freshness import NoRedirect
 SOURCES = Path(__file__).with_name("institutional-research-sources.json")
 USER_AGENT = "ValleyDesk-Research/1.0"
 MAX_BYTES = 2_000_000
+DOI_PATH = r"10[.][0-9]{4,9}/[A-Za-z0-9._~/:;()+-]+"
+ARTICLE_PATHS = {
+    "www.thelancet.com": r"/journals/[a-z0-9]+/article/PIIS[0-9X()-]+/(?:fulltext|abstract)",
+    "jamanetwork.com": r"/journals/[a-z0-9]+/(?:fullarticle|article-abstract)/[0-9]+",
+    "pubmed.ncbi.nlm.nih.gov": r"/[0-9]+",
+    "pmc.ncbi.nlm.nih.gov": r"/articles/PMC[0-9]+",
+    "www.ncbi.nlm.nih.gov": r"/books/NBK[0-9]+",
+    "www.sciencedirect.com": r"/science/article/(?:abs/)?pii/[A-Z0-9]+",
+    "link.springer.com": rf"/(?:article|book)/{DOI_PATH}",
+    "journals.lww.com": r"/[a-z0-9]+/(?:fulltext|abstract)/[0-9]{4}/[0-9]+/[^/]+[.]aspx",
+    "www.cell.com": r"/[a-z0-9-]+/(?:fulltext|abstract)/S[0-9X()-]+",
+    "www.mdpi.com": r"/[0-9]{4}-[0-9X]{4}/[0-9]+/[0-9]+/[0-9]+",
+    "ijspt.scholasticahq.com": r"/article/[0-9]+-[a-z0-9-]+",
+    "journalofethics.ama-assn.org": r"/article/[a-z0-9-]+/[0-9]{4}-[0-9]{2}",
+    "psycnet.apa.org": r"/record/[0-9]{4}-[0-9]+-[0-9]+",
+    "science.sciencemag.org": r"/content/early/[0-9]{4}/[0-9]{2}/[0-9]{2}/science[.][a-z0-9]+",
+    "www.annfammed.org": r"/content/[0-9]+/[0-9]+/[0-9]+",
+    "www.jacr.org": r"/article/S[0-9X()-]+/(?:fulltext|abstract)",
+}
+DOI_PUBLISHERS = {
+    "catalyst.nejm.org", "onlinelibrary.wiley.com", "www.auajournals.org",
+    "www.jospt.org", "www.liebertpub.com", "www.nejm.org", "www.science.org", "www.tandfonline.com",
+}
 RECENT = """
 SELECT url, source_id, source_url, publisher, kind, title, source_date, date_evidence, first_seen
 FROM institutional_research_candidates
@@ -214,6 +237,25 @@ def record(source, url, title, source_date, evidence):
                 kind=source["kind"], title=title, source_date=source_date, date_evidence=evidence if source_date else None)
 
 
+def publication_url(host, path, query):
+    if host == "www.ncbi.nlm.nih.gov":
+        if pmcid := re.fullmatch(r"/pmc/articles/(PMC[0-9]+)", path):
+            return f"https://pmc.ncbi.nlm.nih.gov/articles/{pmcid[1]}"
+        if pmid := re.fullmatch(r"/pubmed/([0-9]+)", path):
+            return f"https://pubmed.ncbi.nlm.nih.gov/{pmid[1]}"
+    if host == "journals.plos.org" and re.fullmatch(r"/plos[a-z]+/article", path):
+        ids = parse_qs(query).get("id", [])
+        if len(ids) == 1 and re.fullmatch(DOI_PATH, ids[0]):
+            return urlunsplit(("https", host, path, urlencode({"id": ids[0]}), ""))
+    article_path = ARTICLE_PATHS.get(host)
+    if ((article_path and re.fullmatch(article_path, path, re.IGNORECASE))
+            or (host in DOI_PUBLISHERS and re.fullmatch(rf"/doi/(?:(?:full|abs|pdf)/)?{DOI_PATH}", path))
+            or (host.endswith(".biomedcentral.com") and re.fullmatch(rf"/articles/{DOI_PATH}", path))
+            or (host == "iopscience.iop.org" and re.fullmatch(rf"/article/{DOI_PATH}", path))):
+        return urlunsplit(("https", host, path, "", ""))
+    return None
+
+
 def resource_links(links, article, software_sites=()):
     """Retain explicit link evidence from article content and publisher feed descriptions."""
     resources = {}
@@ -245,15 +287,10 @@ def resource_links(links, article, software_sites=()):
                 or (host in {"datadryad.org", "www.datadryad.org"} and re.match(r"^/dataset/doi:", path))
                 or (host == "figshare.com" and re.match(r"^/articles/dataset/", path))):
             kind = "dataset"
-        elif host in {"doi.org", "dx.doi.org"} and re.fullmatch(r"/10\.[0-9]{4,9}/[^/].*", path):
+        elif host in {"doi.org", "dx.doi.org", "doi-org.proxy1.library.jhu.edu"} and re.fullmatch(rf"/{DOI_PATH}", path):
             kind, host, path = "doi", "doi.org", path.lower()
-        elif ((host == "www.thelancet.com" and re.fullmatch(r"/journals/[a-z0-9]+/article/PIIS[0-9X()-]+/(?:fulltext|abstract)", path))
-                or (host == "jamanetwork.com" and re.fullmatch(r"/journals/[a-z0-9]+/fullarticle/[0-9]+", path))
-                or (host == "pubmed.ncbi.nlm.nih.gov" and re.fullmatch(r"/[0-9]+", path))
-                or (host == "pmc.ncbi.nlm.nih.gov" and re.fullmatch(r"/articles/PMC[0-9]+", path))
-                or (host == "www.sciencedirect.com" and re.fullmatch(r"/science/article/(?:abs/)?pii/[A-Z0-9]+", path))
-                or (host == "link.springer.com" and re.fullmatch(r"/article/10[.][0-9]{4,9}/[^/]+", path))):
-            kind = "publication"
+        elif publication := publication_url(host, path, parts.query):
+            resources[publication] = "publication"
         if kind:
             url = urlunsplit(("https", host, path, "", ""))
             resources[url] = kind
