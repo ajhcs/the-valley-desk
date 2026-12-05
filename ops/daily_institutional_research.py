@@ -1,13 +1,14 @@
 """Poll first-party institutional sources and prepare metadata for research review."""
 
 import argparse
-from collections import Counter
+from collections import Counter, deque
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from time import monotonic, sleep
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import Request, build_opener
@@ -21,8 +22,6 @@ from regional_data_freshness import NoRedirect
 SOURCES = Path(__file__).with_name("institutional-research-sources.json")
 USER_AGENT = "ValleyDesk-Research/1.0"
 MAX_BYTES = 2_000_000
-HTML_CAP = 12
-RSS_CAP = 64
 RECENT = """
 SELECT url, source_id, source_url, publisher, kind, title, source_date, date_evidence, first_seen
 FROM institutional_research_candidates
@@ -55,13 +54,20 @@ class Page(HTMLParser):
         self.meta = {}
         self.canonical = None
         self.heading = []
+        self.document_title = []
         self.heading_seen = False
         self.in_heading = False
+        self.in_head = False
+        self.in_document_title = False
         self.article_date = []
         self.date_tag = None
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == "head":
+            self.in_head = True
+        if tag == "title" and self.in_head:
+            self.in_document_title = True
         if tag in {"main", "article"}:
             self.content_depth += 1
         classes = (attrs.get("class") or "").split()
@@ -87,6 +93,10 @@ class Page(HTMLParser):
             self.date_tag = tag
 
     def handle_endtag(self, tag):
+        if tag == "head":
+            self.in_head = False
+        if tag == "title":
+            self.in_document_title = False
         if tag in {"main", "article"} and self.content_depth:
             self.content_depth -= 1
         if tag == "div" and self.card_depth:
@@ -104,6 +114,8 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self.in_heading:
             self.heading.append(data)
+        if self.in_document_title:
+            self.document_title.append(data)
         if self.date_tag:
             self.article_date.append(data)
 
@@ -129,10 +141,29 @@ def candidate_url(value, source):
     return urlunsplit(("https", host, parts.path, "", ""))
 
 
+def archive_page_url(value, source):
+    parameter = source.get("page_query")
+    if not parameter:
+        return None
+    archive = urlsplit(source["url"])
+    try:
+        parts = urlsplit(urljoin(source["url"], value))
+    except ValueError:
+        return None
+    if (parts.scheme, parts.netloc, parts.path) != (archive.scheme, archive.netloc, archive.path):
+        return None
+    if not re.fullmatch(re.escape(parameter) + r"=[1-9][0-9]*", parts.query):
+        return None
+    if parts.query == f"{parameter}=1":
+        return source["url"]
+    return urlunsplit((archive.scheme, archive.netloc, archive.path, parts.query, ""))
+
+
 class PublisherReader:
     def __init__(self):
         self.opener = build_opener(NoRedirect())
         self.robots = {}
+        self.next_request = {}
 
     def read(self, url, types, *, allowed=lambda url: True):
         if not allowed(url):
@@ -160,6 +191,10 @@ class PublisherReader:
             self.robots[host] = parser
         types = ("text/html", "application/xhtml+xml") if kind == "html" else (
             "application/rss+xml", "application/xml", "text/xml")
+        wait = self.next_request.get(host, 0) - monotonic()
+        if wait > 0:
+            sleep(wait)
+        self.next_request[host] = monotonic() + max(0.25, self.robots[host].crawl_delay(USER_AGENT) or 0)
         return self.read(url, types, allowed=lambda target: self.robots[host].can_fetch(USER_AGENT, target))
 
 
@@ -173,7 +208,7 @@ def normalized_date(value, pattern, day):
 
 def record(source, url, title, source_date, evidence):
     title = " ".join(title.split())
-    if not title or len(title) > 500 or re.search(r"[\x00-\x1f\x7f]", title):
+    if not title or re.search(r"[\x00-\x1f\x7f]", title):
         raise ValueError("Missing or invalid publisher heading")
     return dict(url=url, source_id=source["id"], source_url=source["url"], publisher=source["publisher"],
                 kind=source["kind"], title=title, source_date=source_date, date_evidence=evidence if source_date else None)
@@ -196,7 +231,7 @@ def resource_links(links, article, software_sites=()):
             continue
         if (not path
                 or not re.fullmatch(r"/[A-Za-z0-9._~/:;()+-]+", path)
-                or {".", ".."} & set(path.split("/")) or len(path) > 500):
+                or {".", ".."} & set(path.split("/"))):
             continue
         host = parts.hostname
         kind = None
@@ -214,7 +249,10 @@ def resource_links(links, article, software_sites=()):
             kind, host, path = "doi", "doi.org", path.lower()
         elif ((host == "www.thelancet.com" and re.fullmatch(r"/journals/[a-z0-9]+/article/PIIS[0-9X()-]+/(?:fulltext|abstract)", path))
                 or (host == "jamanetwork.com" and re.fullmatch(r"/journals/[a-z0-9]+/fullarticle/[0-9]+", path))
-                or (host == "pubmed.ncbi.nlm.nih.gov" and re.fullmatch(r"/[0-9]+", path))):
+                or (host == "pubmed.ncbi.nlm.nih.gov" and re.fullmatch(r"/[0-9]+", path))
+                or (host == "pmc.ncbi.nlm.nih.gov" and re.fullmatch(r"/articles/PMC[0-9]+", path))
+                or (host == "www.sciencedirect.com" and re.fullmatch(r"/science/article/(?:abs/)?pii/[A-Z0-9]+", path))
+                or (host == "link.springer.com" and re.fullmatch(r"/article/10[.][0-9]{4,9}/[^/]+", path))):
             kind = "publication"
         if kind:
             url = urlunsplit(("https", host, path, "", ""))
@@ -226,7 +264,8 @@ def detail(source, url, page, day, archive_date=None):
     canonical = page.canonical or page.meta.get("og:url")
     if not canonical or candidate_url(canonical, source) != url:
         raise ValueError("Publisher did not confirm the article URL")
-    title = " ".join(page.heading) or page.meta.get("og:title") or ""
+    title = (" ".join(page.heading).strip() or (page.meta.get("og:title") or "").strip()
+             or " ".join(page.document_title))
     official_date = page.meta.get("datePublished") or page.meta.get("article:published_time")
     visible_date = " ".join(" ".join(page.article_date).split()).split("|", 1)[0].strip()
     evidence = None
@@ -268,6 +307,39 @@ def feed_items(source, xml, day):
     return items
 
 
+def archive_articles(source, fetch, report):
+    pending = deque([source["url"]])
+    scheduled = {source["url"]}
+    articles = {}
+    pages = {}
+    errors = {}
+    while pending:
+        page_url = pending.popleft()
+        try:
+            archive = parse_page(fetch(page_url, "html"), source.get("dated_card_class"))
+            page_articles = {}
+            for link in archive.links:
+                if url := candidate_url(link, source):
+                    page_articles[url] = archive.archive_dates.get(link) or page_articles.get(url)
+                if (next_page := archive_page_url(link, source)) and next_page not in scheduled:
+                    scheduled.add(next_page)
+                    pending.append(next_page)
+            if not page_articles:
+                raise ValueError("No links matched the reviewed article pattern")
+            pages[page_url] = len(page_articles)
+            for url, published in page_articles.items():
+                articles[url] = published or articles.get(url)
+        except (OSError, ValueError, LookupError) as error:
+            errors[page_url] = outcome(error)
+            if page_url == source["url"]:
+                raise
+            if getattr(error, "code", None) == 429:
+                break
+    if source.get("page_query"):
+        report.update(archive_pages=pages, archive_failures=errors, archive_unchecked=list(pending))
+    return articles, errors
+
+
 def collect(sources, fetch, day):
     records, coverage = {}, {}
     for source in sources:
@@ -275,28 +347,23 @@ def collect(sources, fetch, day):
         errors = {}
         coverage[source["id"]] = report = {"source": source["url"], "kind": source["kind"]}
         try:
-            payload = fetch(source["url"], source["format"])
             if source["format"] == "rss":
-                items = feed_items(source, payload, day)
+                items = feed_items(source, fetch(source["url"], "rss"), day)
                 found = len(items)
-                items = dict(list(items.items())[:RSS_CAP])
             else:
-                archive = parse_page(payload, source.get("dated_card_class"))
-                urls = {}
-                for link in archive.links:
-                    if url := candidate_url(link, source):
-                        urls[url] = archive.archive_dates.get(link) or urls.get(url)
+                urls, archive_errors = archive_articles(source, fetch, report)
                 found = len(urls)
-                if not found:
-                    raise ValueError("No links matched the reviewed article pattern")
-                for url in list(urls)[:HTML_CAP]:
+                if any(item["http"] == 429 for item in archive_errors.values()):
+                    report.update(status="partial", matched=found, collected=0, failed={})
+                    continue
+                for url, published in urls.items():
                     try:
-                        items[url] = detail(source, url, parse_page(fetch(url, "html")), day, urls[url])
+                        items[url] = detail(source, url, parse_page(fetch(url, "html")), day, published)
                     except (OSError, ValueError, LookupError) as error:
                         errors[url] = outcome(error)
                         if getattr(error, "code", None) == 429:
                             break
-            report.update(status="partial" if errors or found > len(items) else "checked",
+            report.update(status="partial" if report.get("archive_failures") or errors or found > len(items) else "checked",
                           matched=found, collected=len(items), failed=errors)
         except (OSError, ValueError, LookupError, ElementTree.ParseError) as error:
             report.update(outcome(error), collected=0)
@@ -377,6 +444,9 @@ def run(output, day, *, d1=None, fetch=None, sources=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    configured_sources = json.loads(SOURCES.read_text())
+    parser.add_argument("--source", choices=[source["id"] for source in configured_sources])
     args = parser.parse_args()
     args.output.mkdir(mode=0o700)
-    print(json.dumps(run(args.output, datetime.now(ZoneInfo("America/New_York")).date())))
+    selected = [source for source in configured_sources if not args.source or source["id"] == args.source]
+    print(json.dumps(run(args.output, datetime.now(ZoneInfo("America/New_York")).date(), sources=selected)))

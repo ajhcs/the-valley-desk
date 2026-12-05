@@ -32,6 +32,7 @@
     "kind": "university-update",
     "url": "https://www.jefferson.edu/news/health.html",
     "path": "/news/[0-9]{4}/[0-9]{2}/[a-z0-9-]+[.]html",
+    "page_query": "p",
     "format": "html"
   },
   {

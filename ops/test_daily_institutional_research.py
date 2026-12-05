@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = json.loads(institutional.SOURCES.read_text())
 HOSPITAL = SOURCES[4]
 JOURNAL = SOURCES[5]
+JEFFERSON = SOURCES[3]
 DAY = date(2026, 12, 1)
 NEWS = "https://www.chop.edu/news/local-research"
 JOURNAL_ITEM = "https://jdc.jefferson.edu/tmf/vol27/iss1/19"
@@ -67,7 +68,7 @@ class InstitutionalResearchTests(unittest.TestCase):
         self.assertEqual(coverage[JOURNAL["id"]]["status"], "checked")
 
     def test_archive_upgrade_and_off_site_canonical(self):
-        source = SOURCES[3]
+        source = JEFFERSON
         path = "/news/2026/11/research.html"
         url = institutional.candidate_url(f"http://www.jefferson.edu{path}", source)
         self.assertEqual(url, f"https://www.jefferson.edu{path}")
@@ -75,12 +76,84 @@ class InstitutionalResearchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             institutional.detail(source, url, page, DAY)
 
+    def test_jefferson_follows_archive_pages_and_reads_all_articles_and_repositories(self):
+        archive = JEFFERSON["url"]
+        articles = [f"/news/2026/11/story-{index}.html" for index in range(30)]
+        first_page = "".join(f'<a href="{article}">Story</a>' for article in articles[:15])
+        second_page = "".join(f'<a href="{article}">Story</a>' for article in articles[14:29])
+        pages = {
+            archive: first_page + '<a href="?p=2#next">2</a>'
+                     '<a href="https://offsite.test/news/health.html?p=3">Offsite</a>'
+                     '<a href="/news/other.html?p=4">Wrong archive</a>'
+                     '<a href="?p=50&extra=x">Wrong query</a>',
+            archive + "?p=2": second_page + '<a href="?p=1#prev">First</a><a href="?p=3">3</a>',
+            archive + "?p=3": f'<a href="{articles[-1]}">Last story</a><a href="?p=2">Previous</a>',
+        }
+        for article in articles:
+            url = institutional.candidate_url(article, JEFFERSON)
+            pages[url] = f'<head><link rel="canonical" href="{url}"><title>Publisher title</title></head>'
+        final_url = institutional.candidate_url(articles[-1], JEFFERSON)
+        pages[final_url] += "<main>" + "".join(
+            f'<a href="https://github.com/lab/repository-{index}/tree/main">Code</a>'
+            for index in range(100)
+        ) + "</main>"
+        requests = []
+
+        def read(url, kind):
+            requests.append(url)
+            return pages[url]
+
+        rows, coverage = institutional.collect([JEFFERSON], read, DAY)
+        summary = coverage[JEFFERSON["id"]]
+        self.assertEqual(summary["status"], "checked")
+        self.assertEqual(list(summary["archive_pages"].values()), [15, 15, 1])
+        self.assertEqual(summary["collected"], 30)
+        self.assertCountEqual(requests, pages.keys())
+        self.assertEqual(rows[final_url]["title"], "Publisher title")
+        self.assertEqual(len(rows[final_url]["links"]), 100)
+
+    def test_archive_page_failure_keeps_the_run_partial_and_respects_rate_limit(self):
+        archive = JEFFERSON["url"]
+        article = "/news/2026/11/first.html"
+        calls = []
+
+        def read(url, kind):
+            calls.append(url)
+            if url == archive:
+                return f'<a href="{article}">News</a><a href="?p=2">2</a><a href="?p=3">3</a>'
+            raise HTTPError(url, 429, "Too Many Requests", None, None)
+
+        rows, coverage = institutional.collect([JEFFERSON], read, DAY)
+        self.assertEqual(rows, {})
+        self.assertEqual(calls, [archive, archive + "?p=2"])
+        summary = coverage[JEFFERSON["id"]]
+        self.assertEqual(summary["status"], "partial")
+        self.assertEqual(summary["archive_failures"][archive + "?p=2"]["http"], 429)
+        self.assertEqual(summary["archive_unchecked"], [archive + "?p=3"])
+
+    def test_reads_every_rss_item(self):
+        entries = "".join(f"<item><title>Study {index}</title>"
+                          f"<link>https://jdc.jefferson.edu/tmf/vol27/iss1/{index}</link></item>"
+                          for index in range(1, 81))
+        rows, coverage = institutional.collect([JOURNAL], lambda *_: f"<rss><channel>{entries}</channel></rss>", DAY)
+        self.assertEqual(len(rows), 80)
+        self.assertEqual(coverage[JOURNAL["id"]]["status"], "checked")
+
     def test_link_types_distinguish_product_sites_and_articles_from_code(self):
         approved = "https://meetreed.ai"
         paper = "https://www.thelancet.com/journals/langlo/article/PIIS2214-109X(26)00174-9/fulltext"
         found = institutional.resource_links([approved + "/?utm_campaign=test", paper, "https://elsewhere.org"], NEWS,
                                              software_sites={approved})
         self.assertEqual(found, [{"url": approved, "kind": "software-site"}, {"url": paper, "kind": "publication"}])
+
+    def test_retains_first_party_links_to_additional_publication_hosts(self):
+        publication_urls = [
+            "https://link.springer.com/article/10.1007/s40615-026-03112-1",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC1234567",
+            "https://www.sciencedirect.com/science/article/abs/pii/S019566631400110X",
+        ]
+        found = institutional.resource_links(publication_urls + ["https://link.springer.com/journal/12345"], NEWS)
+        self.assertEqual(found, [{"url": url, "kind": "publication"} for url in publication_urls])
 
     def test_pennovation_date_stays_with_its_archive_card(self):
         source = SOURCES[2]
