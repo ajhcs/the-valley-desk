@@ -37,7 +37,6 @@ import {
   dateOrders,
   orderWords,
   type Results,
-  manyPublications,
   researchFeed,
   renderPublication,
   renderStudy,
@@ -705,13 +704,12 @@ async function renderPublicDirectory(
             pubApi ? null : [institutionRecordsSql],
           ],
         );
-      const [[reverse, paperLinks, versions, datasetRows, institutionRecords], readNearbyInDateOrder] = await timings.measure("relationships", () => Promise.all([
+      const [reverse, paperLinks, versions, datasetRows, institutionRecords] = await timings.measure("relationships", () =>
         readRelationships(true).catch((error) => {
           if (!/no such table:\s*paper_repository_links\b/i.test(String(error))) throw error;
           return readRelationships(false);
         }),
-        !pubApi && institution ? manyPublications(researchDb, institution, topic) : false,
-      ]));
+      );
 
       const related: Listing[] = [];
       for (const pid of new Set([...p.projects, ...reverse.map((r) => r.id)])) {
@@ -737,38 +735,15 @@ async function renderPublicDirectory(
           },
         }));
       const refs = parseInstitutions(institutionRecords);
-      const inFacet = (field: string) =>
-        ` AND EXISTS(SELECT 1 FROM research_facets f WHERE f.field='${field}' AND f.value=? AND f.id=+v.id)`;
-      const nearby = institution
-        ? (
-            await timings.measure("nearby", () => rows<{ kind: Listing["kind"]; record: string }>(
-              researchDb,
-              readNearbyInDateOrder
-                ? "SELECT kind,record FROM research_visible v WHERE +kind='publication' AND +id NOT IN (?,?,?)" +
-                    inFacet("institution") +
-                    (topic ? inFacet("topic") : "") +
-                    " ORDER BY activity DESC,id LIMIT 5"
-                : "SELECT kind,record FROM research_visible WHERE kind='publication' AND id NOT IN (?,?,?) AND id IN (SELECT id FROM research_facets WHERE field='institution' AND value=?" +
-                    (topic ? " INTERSECT SELECT id FROM research_facets WHERE field='topic' AND value=?" : "") +
-                    ") ORDER BY activity DESC,id LIMIT 5",
-              id,
-              p.preprint_of ?? "",
-              p.published_as ?? "",
-              institution,
-              ...(topic ? [topic] : []),
-            ))
-          ).map((row) => ({ kind: row.kind, record: JSON.parse(row.record) }) as Listing)
-        : [];
       const similar = await timings.measure("similar", () => similarListings(
         researchDb,
         { kind: "publication", record: p },
-        [p.preprint_of ?? "", p.published_as ?? "", ...related.map((i) => i.record.id), ...linkedCode.map((i) => i.record.id), ...nearby.map((i) => i.record.id), ...datasets.map((d) => d.record.id)].filter(Boolean),
+        [p.preprint_of ?? "", p.published_as ?? "", ...related.map((i) => i.record.id), ...linkedCode.map((i) => i.record.id), ...datasets.map((d) => d.record.id)].filter(Boolean),
       ));
       const institutionName = refs.find((r) => r.id === institution)?.name ?? institution;
       const more = institution
         ? {
             heading: topic ? `Recent ${p.topic.toLowerCase()} publications from ${institutionName}` : `Recent publications from ${institutionName}`,
-            items: nearby,
             href: `/discover/institution/${encodeURIComponent(institution)}?kind=publication${topic ? "&topic=" + topic : ""}&sort=activity`,
           }
         : undefined;

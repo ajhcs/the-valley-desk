@@ -269,7 +269,9 @@ def measure(d1):
     d1.rows(PROJECTS, "Worker project catalog")
     d1.rows(PROJECTS + " AND id=" + quote(d1.probe()), "Worker project detail API")
     cache = (ROOT / "src/ingest/public-directory-cache.ts").read_text()
-    version_sql = re.search(r"const versionSql = `([^`]+)`", cache)[1]
+    columns = d1.rows("PRAGMA table_info(directory_project_revision)", "cache version schema")
+    version_name = "responseRevisionSql" if any(col["name"] == "response_revision" for col in columns) else "versionSql"
+    version_sql = re.search(rf"const {version_name} = `([^`]+)`", cache)[1]
     d1.rows(version_sql, "Worker cache version")
     d1.rows(READY, "study visibility")
     for kind in KINDS:

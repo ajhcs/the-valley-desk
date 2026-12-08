@@ -3,13 +3,13 @@
 -- the whole directory on each view. Safe to rerun. While the tables are missing or empty the
 -- pages count directly, so the order of this file and a Worker deploy does not matter.
 -- The whole directory is the scope with an empty field and value.
--- The tables are rebuilt so that a column added here reaches a database created by an earlier version.
-DROP TABLE IF EXISTS research_summary_kinds;
+-- Keep the kind table so the response revision triggers survive refreshes.
 DROP TABLE IF EXISTS research_summary_facets;
-CREATE TABLE research_summary_kinds(
+CREATE TABLE IF NOT EXISTS research_summary_kinds(
  scope_field TEXT NOT NULL, scope_value TEXT NOT NULL, kind TEXT NOT NULL, works INTEGER NOT NULL,
  first TEXT, last TEXT, added TEXT, n INTEGER NOT NULL,
  PRIMARY KEY(scope_field,scope_value,kind)) WITHOUT ROWID;
+DELETE FROM research_summary_kinds;
 CREATE TABLE research_summary_facets(
  scope_field TEXT NOT NULL, scope_value TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL, n INTEGER NOT NULL,
  PRIMARY KEY(scope_field,scope_value,field,value)) WITHOUT ROWID;
