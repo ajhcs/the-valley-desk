@@ -40,7 +40,7 @@ COUNTIES = {
     '34007': ('Camden', 'NJ'), '34015': ('Gloucester', 'NJ'), '34021': ('Mercer', 'NJ'),
 }
 BY_NAME = {(name.casefold(), state): fips for fips, (name, state) in COUNTIES.items()}
-GEO_TYPES = {'county', 'tract', 'block-group', 'zcta', 'place', 'planning-district', 'city', 'facility', 'filing-organization'}
+GEO_TYPES = {'county', 'tract', 'tract-group', 'block-group', 'zcta', 'place', 'planning-district', 'city', 'facility', 'filing-organization'}
 KINDS = {'observations', 'places'}
 DROP_LIMIT = 0.25
 STREAM_LIMIT = 400_000_000
@@ -158,7 +158,7 @@ def census_rows(config, mapping):
 
 def csv_rows(config, fetch):
     """Rows in the region, and the first header row as labels for the second's codes."""
-    body = fetch(config['url'], raw=True, limit=profiles.CSV_LIMIT).decode('utf-8-sig', errors='replace')
+    body = profiles.csv_body(config, fetch)
     reader = list(csv.reader(io.StringIO(body)))
     skip = config.get('header_rows', 1)
     names = reader[skip - 1] if skip > 1 else reader[0]
@@ -476,6 +476,8 @@ def places(mapping, rows, dataset_id):
         def field(name):
             return text(row.get(mapping[name])) if mapping.get(name) else ''
         zip_code = field('zip')
+        if re.fullmatch(r'\d+\.0+', zip_code):
+            zip_code = zip_code.split('.')[0]
         if zip_code.isdigit() and len(zip_code) < 5:
             zip_code = zip_code.zfill(5)
         elif re.fullmatch(r'\d{5}-\d{4}', zip_code):
@@ -597,6 +599,11 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
     missing = [f for f in mapping.get('required_fields', []) if rows and f not in rows[0]]
     if missing:
         raise CommonsError('publisher fields changed: ' + ', '.join(missing))
+    if mapping.get('cdc_injury'):
+        from commons_cdc_injury import series
+        rows = series(rows, tract_groups=mapping['geography']['type'] == 'tract-group', counties=COUNTIES.keys())
+    if locations := mapping.get('reviewed_locations'):
+        rows = [{**row, **locations[row[mapping['key']]]} for row in rows]
     measures, records, sites = [], [], []
     if mapping['kind'] == 'observations':
         measures, records = observations(mapping, rows, identifier, (profile or {}).get('fields', []), source_labels)

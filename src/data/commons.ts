@@ -313,7 +313,7 @@ const columnLabels: Record<string, typeof defaultColumnLabels> = {
   [cmsCostReportId]: { place: "Hospital", county: "County", group: "CMS report record number", value: "Facility value (CMS cost report)" },
   "regional:cms-hospital-readmissions-2026-11": { place: "Hospital", county: "County", group: "CMS footnote", value: "Readmission rate (%)" },
 };
-const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
+const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "tract-group": "CDC tract reporting area", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
 const numberFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
 const fmt = (v: unknown) => typeof v === "number" ? numberFormat.format(v) : v == null ? "" : String(v);
 const fmtMeasure = (v: unknown, unit: string) => unit === "ratio" && typeof v === "number" ? String(v) : fmt(v);
@@ -474,9 +474,11 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
 
 // Each of these sources lists physical service locations. Other place datasets can count
 // samples, assessed waterways or properties, so they have a separate index.
+const opioidTreatmentSites = "regional:cms-opioid-treatment-program-providers-2026-12-01";
 const serviceSiteIds = new Set([
   "regional:pa-hospitals-2025", "regional:hrsa-health-center-sites", "regional:nj-acute-care-facilities",
   "regional:nj-naloxone365", "regional:philadelphia-free-food-meal-sites",
+  "regional:pa-nursing-homes", opioidTreatmentSites,
 ]);
 const siteCount = (n: number) => n.toLocaleString("en-US");
 const siteCounties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
@@ -503,7 +505,8 @@ async function sitesInsights(db: CommonsDb, dataset: DatasetRow, counties: strin
   const points = fullMap ? selectionPoints : rows.flatMap((r) => typeof r.lat === "number" && typeof r.lon === "number"
     ? [{ name: String(r.name), city: String(r.city ?? ""), address: String(r.address ?? ""), lat: r.lat, lon: r.lon }] : []);
   const scope = fullMap ? "in this selection" : "on this page";
-  const caption = `${siteCount(points.length)} of ${siteCount(fullMap ? result.total : rows.length)} ${noun} ${scope} have coordinates from the publisher.`;
+  const coordinateSource = dataset.id === opioidTreatmentSites ? "the Census Geocoder" : "the publisher";
+  const caption = `${siteCount(points.length)} of ${siteCount(fullMap ? result.total : rows.length)} ${noun} ${scope} have coordinates from ${coordinateSource}.`;
   const map = siteMap(points.map((p) => ({ ...p, note: [p.address, p.city].filter(Boolean).join(", ") })), {
     name: `${dataset.title}: ${noun} ${scope} on the county map`, caption,
   });
@@ -512,7 +515,7 @@ async function sitesInsights(db: CommonsDb, dataset: DatasetRow, counties: strin
   const countyChart = byCounty.length ? `<section class="site-counties"><h2>${category ? "County counts for this category" : "County counts for the whole list"}</h2>
     <ol>${countyRows.map((r) => `<li><a href="${r.href}" data-tip="${html(r.label)}: ${siteCount(r.value)}"><span>${html(r.label)}</span><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" class="site-track"/><rect width="${100 * r.value / top}" height="6" class="site-fill"/></svg><b>${siteCount(r.value)}</b></a></li>`).join("")}</ol></section>` : "";
   const location = map ? `<div class="site-location"><h2>${fullMap ? "Locations" : "Locations on this page"}</h2>${map}</div>`
-    : result.total && rows.length ? `<p class="site-map-note">${points.length ? "Published coordinates fall outside the regional map." : caption}</p>` : "";
+    : result.total && rows.length ? `<p class="site-map-note">${points.length ? "Available coordinates fall outside the regional map." : caption}</p>` : "";
   return `<div class="site-insights">${map ? location : ""}${countyChart}</div>${map ? "" : location}`;
 }
 
@@ -623,9 +626,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     const facilities = (r: Record<string, unknown>) => (irsFilings.find((filing) => filing.return_id === r.other)?.facilities ?? [])
       .filter((facility) => facility.county_fips === facilityCounty)
       .map((facility) => html(`${facility.name}, ${facility.city.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase())}`)).join("<br>");
-    const hasInterval = rows.some((r) => !r.suppressed && (typeof r.low === "number" || typeof r.high === "number"));
+    const showsSuppressedRange = measure.dataset_id === "regional:cdc-psx4-wq38" || measure.dataset_id === "regional:cdc-4day-mt2f";
+    const hasInterval = rows.some((r) => (!r.suppressed || showsSuppressedRange) && (typeof r.low === "number" || typeof r.high === "number"));
     const interval = (r: Record<string, unknown>) => {
-      if (r.suppressed) return "";
+      if (r.suppressed && !showsSuppressedRange) return "";
       if (typeof r.low === "number" && typeof r.high === "number") return html(fmt(r.low)) + "–" + html(fmt(r.high));
       if (typeof r.low === "number") return "Lower " + html(fmt(r.low));
       if (typeof r.high === "number") return "Upper " + html(fmt(r.high));

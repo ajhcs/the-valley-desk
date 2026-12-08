@@ -50,6 +50,8 @@ APPROVED_HOSTS = {'data.cdc.gov', 'data.nj.gov', 'gisdata-njdep.opendata.arcgis.
 APPROVED_METADATA_URLS = {
     'https://www.irs.gov/charities-non-profits/form-990-series-downloads',
     'https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report',
+    'https://data.cms.gov/provider-characteristics/medicare-provider-supplier-enrollment/opioid-treatment-program-providers',
+    'https://data.cms.gov/sites/default/files/2026-12/f72f45eb-7a3e-4aaa-bfef-c0818f741e9e/OPIOID_TREATMENT_PROGRAM_PROVIDERS_11302026.csv',
     'https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv',
     'https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv',
     'https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv',

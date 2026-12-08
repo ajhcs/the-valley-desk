@@ -360,7 +360,7 @@ export const hasTool = (name: unknown) => tools.some((tool) => tool.name === nam
 
 // The Valley Data Commons: values inside the regional datasets, through the same query layer as
 // /api/data/v1. Listed only where the data database is bound.
-const geoTypes = ["county", "tract", "block-group", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
+const geoTypes = ["county", "tract", "tract-group", "block-group", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
 function countyList(value: unknown) {
   if (value === undefined) return undefined;
   const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, "")).filter(Boolean);
@@ -508,7 +508,7 @@ const dataTools: Tool[] = [
     name: "query_places",
     title: "List sites from the regional data commons",
     description:
-      "List sites from a regional site dataset in The Valley Desk's data commons, such as Pennsylvania hospitals, New Jersey licensed health care facilities or New Jersey pharmacies offering free naloxone. Filter by county and category. Each site has its name, category, address, county, coordinates when published and public attributes. Find dataset ids with find_measures or the datasets list. Cite the returned sources and show their notices.",
+      "List sites from a regional site dataset in The Valley Desk's data commons, such as Pennsylvania hospitals, New Jersey licensed health care facilities or New Jersey pharmacies offering free naloxone. Filter by county and category. Each site has its name, category, address, county, coordinates when available and public attributes. Find dataset ids with find_measures or the datasets list. Cite the returned sources and show their notices.",
     inputSchema: {
       type: "object",
       properties: {
