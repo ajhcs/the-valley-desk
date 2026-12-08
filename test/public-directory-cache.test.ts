@@ -29,6 +29,7 @@ test("directory responses are cached per data version and stay correct after rem
   const dir = mkdtempSync(join(process.cwd(), "node_modules", ".directory-cache-"));
   const sqlite = new DatabaseSync(":memory:");
   let queries = 0;
+  let lastQuery = "";
   let catalogReads = 0;
   let failPreflight = false;
   let failRemovals = false;
@@ -47,6 +48,7 @@ test("directory responses are cached per data version and stay correct after rem
       prepare(sql: string) {
         const all = (...args: (number | string)[]) => {
           queries++;
+          lastQuery = sql;
           if (sql === projectRecordsSql) catalogReads++;
           if (failRemovals && sql === "SELECT github_id FROM public_directory_removals") throw new Error("Removals unavailable");
           return { results: sqlite.prepare(sql).all(...args) };
@@ -79,7 +81,7 @@ test("directory responses are cached per data version and stay correct after rem
     queries = 0;
     const second = await get("/discover/works?q=tissue");
     assert.equal(second.headers.get("x-directory-cache"), "hit");
-    assert.equal(queries, 3, "a legacy hit checks compatibility and reads its data version");
+    assert.equal(queries, 4, "a legacy hit checks compatibility and reads its data version");
     const secondHtml = await second.text();
     assert.equal(second.headers.get("cache-control"), "no-store", "visitors still get the original cache policy");
 
@@ -118,7 +120,11 @@ test("directory responses are cached per data version and stay correct after rem
     assert.equal(fragment.headers.get("x-directory-cache"), "miss");
 
     // Verify the migrated path using real listing upserts and no summary refresh between reads.
-    for (const migration of ["0048_paper_repository_links", "0052_regional_data", "0053_directory_project_revision"]) {
+    for (const migration of [
+      "0048_paper_repository_links", "0052_regional_data", "0053_directory_project_revision",
+      "0054_research_original_date", "0055_regional_data_publisher_dates", "0056_regional_data_profiles",
+      "0058_directory_response_revision",
+    ]) {
       sqlite.exec(readFileSync("migrations/" + migration + ".sql", "utf8"));
     }
     const projectFile = join(dir, "project.json");
@@ -134,8 +140,11 @@ test("directory responses are cached per data version and stay correct after rem
     assert.equal((await get(projectPath)).headers.get("x-directory-cache"), "miss");
     assert.equal((await get("/discover/works?q=a-new-query")).headers.get("x-directory-cache"), "miss");
     assert.equal(catalogReads, 1, "separate edge misses share the prepared project catalog");
+    queries = 0;
     const migratedHit = await get(projectPath);
     assert.equal(migratedHit.headers.get("x-directory-cache"), "hit");
+    assert.equal(queries, 1);
+    assert.match(lastQuery, /^SELECT response_revision AS responseRevision, revision AS projectRevision\s+FROM directory_project_revision WHERE id=1$/);
     loadProject();
     assert.equal((await get(projectPath)).headers.get("x-directory-cache"), "hit", "an identical upsert keeps the revision");
     project.name = "Updated software title in a live import";
@@ -157,10 +166,29 @@ test("directory responses are cached per data version and stay correct after rem
     assert.equal(searchHit.headers.get("x-directory-cache"), "hit");
     assert.doesNotMatch(searchHit.headers.get("server-timing") ?? "", /preflight|catalog/);
     batches.length = 0;
-    const paper = await get("/discover/publication/pmid%3A990000001");
+    const paperPath = "/discover/publication/pmid%3A990000001";
+    const paper = await get(paperPath);
     assert.equal(paper.status, 200);
     assert.deepEqual(batches, [2, 4], "publication batches removal and visibility, then links, versions, and institutions");
     assert.match(paper.headers.get("server-timing") ?? "", /relationships;dur=[\d.]+/);
+    assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /nearby/);
+    assert.match(await paper.text(), /href="\/discover\/institution\/fixture-institute\?kind=publication&amp;topic=medical-imaging&amp;sort=activity">Recent [^<]+ publications from [^<]+<\/a><\/p>/);
+    assert.doesNotMatch(await (await get(paperPath)).text(), /<h2>Recent [^<]*publications from/, "no heading without a list");
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "hit");
+    sqlite.exec("INSERT INTO publication_removals(id) VALUES('pmid:990000001')");
+    assert.equal((await get(paperPath)).status, 410);
+    sqlite.exec("DELETE FROM publication_removals WHERE id='pmid:990000001'");
+    const restoredPaper = await get(paperPath);
+    assert.equal(restoredPaper.status, 200);
+    assert.equal(restoredPaper.headers.get("x-directory-cache"), "miss");
+
+    sqlite.exec("UPDATE dataset_visibility SET enabled=1-enabled");
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "miss");
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "hit");
+    sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "miss");
+    sqlite.exec("UPDATE research_summary_kinds SET first='new-import' WHERE scope_field='data' AND kind='directory'");
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "miss", "a refresh preserves the summary triggers");
 
     failPreflight = true;
     const retry = await get("/discover/works?q=tissue&sort=relevance&probe=retry");
@@ -172,7 +200,7 @@ test("directory responses are cached per data version and stay correct after rem
     failPreflight = false;
 
     // Without a readable version the cache is skipped and the page still renders.
-    sqlite.exec("DROP TABLE research_summary_kinds");
+    sqlite.exec("DELETE FROM directory_project_revision");
     const uncached = await get("/discover/works?q=tissue");
     assert.equal(uncached.status, 200);
     assert.equal(uncached.headers.get("x-directory-cache"), null);

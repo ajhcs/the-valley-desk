@@ -1,10 +1,8 @@
 /**
  * A short-lived edge cache for directory responses. A cached response is reused only while the
  * data version it was built from is unchanged, so a removal or a data load takes effect on the
- * next request. The version reads every removal table in full (they hold hundreds of rows), the
- * study and dataset visibility switches and the stored whole-directory totals written after each load.
- * Migration 0053 adds the project revision to both cache keys, independently of summary refreshes.
- * Older schemas keep their edge cache but cannot reuse the in-memory project catalog.
+ * next request. One row holds the response and project catalog revisions. Older schemas derive
+ * the response version from their removal, visibility and summary tables.
  */
 export type CacheStore = {
   match(request: Request): Promise<Response | undefined>;
@@ -19,6 +17,9 @@ const nonceHeader = "x-directory-nonce";
 // The edge cache does not vary on custom request headers, so the variant is part of the key and
 // the Vary header is set aside while stored.
 const varyHeader = "x-directory-vary";
+
+const responseRevisionSql = `SELECT response_revision AS responseRevision, revision AS projectRevision
+  FROM directory_project_revision WHERE id=1`;
 
 const versionSql = `SELECT
   (SELECT group_concat(github_id) FROM (SELECT github_id FROM public_directory_removals ORDER BY github_id)) projects,
@@ -45,31 +46,41 @@ async function digest(text: string) {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+async function legacyVersion(db: Db) {
+  try {
+    return await db.prepare(withProjectRevision).all();
+  } catch (error) {
+    if (!/no such table: (directory_project_revision|dataset_|regional_data_)/i.test(String(error))) throw error;
+    try {
+      return await db.prepare(versionSql).all();
+    } catch (legacyError) {
+      if (!/no such table: (dataset_|regional_data_)/i.test(String(legacyError))) throw legacyError;
+      try { return await db.prepare(withoutRegional).all(); }
+      catch (fallbackError) {
+        if (!/no such table: dataset_/i.test(String(fallbackError))) throw fallbackError;
+        return await db.prepare(withoutDatasets).all();
+      }
+    }
+  }
+}
+
 /** The data version, or undefined when it cannot be read; callers then skip the cache. */
 export async function dataVersion(db: Db | undefined, build: string) {
   if (!db) return undefined;
   try {
-    let result: Awaited<ReturnType<ReturnType<Db["prepare"]>["all"]>>;
+    let result;
     try {
-      result = await db.prepare(withProjectRevision).all();
+      result = await db.prepare(responseRevisionSql).all();
     } catch (error) {
-      if (!/no such table: (directory_project_revision|dataset_|regional_data_)/i.test(String(error))) throw error;
-      try {
-        result = await db.prepare(versionSql).all();
-      } catch (legacyError) {
-        if (!/no such table: (dataset_|regional_data_)/i.test(String(legacyError))) throw legacyError;
-        try { result = await db.prepare(withoutRegional).all(); }
-        catch (fallbackError) {
-          if (!/no such table: dataset_/i.test(String(fallbackError))) throw fallbackError;
-          result = await db.prepare(withoutDatasets).all();
-        }
-      }
+      if (!/no such (?:column: response_revision|table: directory_project_revision)\b/i.test(String(error))) throw error;
+      result = await legacyVersion(db);
     }
     const [row] = result.results ?? [];
     if (result.success === false || !row || typeof row !== "object") return undefined;
     const projectRevision = "projectRevision" in row ? row.projectRevision : undefined;
     // A missing row on a migrated database prevents serving an unverifiable cached response.
     if ("projectRevision" in row && (typeof projectRevision !== "string" || !projectRevision)) return undefined;
+    if ("responseRevision" in row && (typeof row.responseRevision !== "string" || !row.responseRevision)) return undefined;
     return {
       response: await digest(build + "\n" + JSON.stringify(row)),
       projectRevision: typeof projectRevision === "string" ? projectRevision : undefined,

@@ -479,27 +479,6 @@ async function storedCounts(db: ResearchDb, scope: Scope | undefined, kind: stri
 }
 
 /**
- * Whether an institution's publications (within a topic when given) are numerous enough that the
- * few most recent are cheaper to find by reading in date order. False without stored counts.
- */
-export async function manyPublications(db: ResearchDb, institution: string, topic: string) {
-  const everything = "(SELECT sum(n) FROM research_summary_kinds WHERE scope_field='' AND scope_value='') everything";
-  try {
-    const [row] = await rows<{ n: number; everything: number | null }>(
-      db,
-      topic
-        ? `SELECT n,${everything} FROM research_summary_facets WHERE scope_field='institution' AND scope_value=? AND field='topic' AND value=?`
-        : `SELECT n,${everything} FROM research_summary_kinds WHERE scope_field='institution' AND scope_value=? AND kind='publication'`,
-      institution,
-      ...(topic ? [topic] : []),
-    );
-    return !!row?.everything && row.n * row.n > 30 * row.everything;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Lists one facet value, or one common kind, in listing order. Reading in order stops after the
  * rows shown, so it wins when the matches are a large share of the directory; a small scope is
  * cheaper to collect and sort. The unary plus keeps SQLite from collecting by kind or by id first.
@@ -1373,7 +1352,7 @@ export function renderPublication(
   p: Publication,
   refs: Institution[],
   related: Listing[],
-  more: { heading: string; items: Listing[]; href: string } | undefined,
+  more: { heading: string; href: string } | undefined,
   catalog: DirectoryCatalog,
   linkedCode: Listing[] = [],
   similar: Listing[] = [],
@@ -1427,7 +1406,7 @@ export function renderPublication(
     ${linkedCode.length ? `<section class="record-section related" aria-labelledby="linked-code-title"><h2 id="linked-code-title">Code linked from this paper</h2><p class="muted">Directory projects whose repository this paper’s full text links to, as a citation, use or release.</p><ul class="plain-list">${linkedCode.map((i) => `<li><a href="${html(listingPath(i))}">${html(listingTitle(i))}</a></li>`).join("")}</ul></section>` : ""}
     ${paperDatasets(datasets)}
     ${similarSection(similar, catalog)}
-    ${more?.items.length ? `<section class="related"><div class="section-heading"><h2>${html(more.heading)}</h2><a href="${html(more.href)}">More from this institution</a></div>${renderListingCards(more.items, catalog)}</section>` : ""}
+    ${more ? `<p class="related"><a href="${html(more.href)}">${html(more.heading)}</a></p>` : ""}
     ${feedbackBlock(pubPath(p.id), contactLink("Request removal by email", undefined, `Directory removal request for ${p.id}`))}
   </article>`;
 }
