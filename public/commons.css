@@ -1,5 +1,18 @@
 /* The county figure and the source index share the directory's paper, ink and type. */
-.commons-title { margin-bottom: 1.5rem; }
+.commons-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; margin-bottom: 1.1rem; }
+.commons-ways { border-top: 2px solid var(--rule); }
+.commons-ways ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 0 clamp(1rem, 2.5vw, 2rem); margin: 0; padding: 0; list-style: none; }
+.directory-site .commons-ways li a { display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; border-bottom: 1px solid var(--line); color: var(--text); font: 600 1.02rem/1.3 var(--sans); text-decoration: none; }
+.commons-ways li a:is(:hover, :focus-visible) span { text-decoration: underline; }
+.commons-ways li a > .glyph { flex: none; color: var(--accent); }
+.commons-ways li a > .glyph:first-child { width: 1.25rem; height: 1.25rem; }
+.commons-ways li a > .glyph-arrow { margin-left: auto; color: var(--muted); }
+.commons-subjects { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 1rem 0 2.2rem; }
+.commons-subjects span { margin-right: .35rem; color: var(--muted); font-size: .9rem; }
+.directory-site .commons-subjects a { padding: .28rem .8rem; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-size: .9rem; text-decoration: none; }
+.directory-site .commons-subjects a:is(:hover, :focus-visible) { border-color: var(--text); }
+.data-page .commons-explore .data-doors { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); gap: 2rem 2rem; }
+.data-page .commons-explore > .data-ledger { margin: 1.2rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
 .commons-title .lede { max-width: 62ch; margin-top: .55rem; }
 .commons-feature-head p, .commons-section-head p, .comparison-meta {
   color: var(--muted); font-size: .92rem; line-height: 1.45;
@@ -158,3 +171,5 @@
 .data-page .viz-map-shapes a:focus-visible path { stroke: var(--text); stroke-width: 3px; }
 
 .data-door-split figcaption { margin-top: .4rem; color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.data-page .commons-explore .data-door-split { display: block; }
+.data-page .commons-explore .data-door-split figure { max-width: 11rem; margin: 0 0 .6rem; }

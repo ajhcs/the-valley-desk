@@ -145,7 +145,6 @@ export function renderDirectoryHome(
       </div>
     </div>
     ${kindBand(typeRows, weekLink)}
-    ${commons ? commonsWays : ""}
     ${activity && summary
       ? homeActivity(activity.figures, {
           recent: activity.recent,
@@ -160,5 +159,6 @@ export function renderDirectoryHome(
         ${tally("institutions", `Institutions <span class="muted">${count(institutionRows.length)}</span>`, institutionRows, 8)}
       </div>
     </section>
+    ${commons ? commonsWays : ""}
   </div>`;
 }

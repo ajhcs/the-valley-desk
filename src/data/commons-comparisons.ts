@@ -169,6 +169,21 @@ export async function loadCountyComparisons(db: CommonsDb, slug?: string | null,
   };
 }
 
+/** Every reviewed county series, by preset and publisher year, for the explorer. Only reported values are kept. */
+export async function countySeries(db: CommonsDb) {
+  const rows = (await seriesRows(db)).filter(validPeriod);
+  return presets.flatMap((preset) => {
+    const own = rows.filter((row) => row.source_id === preset.source);
+    const periods: Record<string, Record<string, number>> = {};
+    for (const year of [...new Set(own.map((row) => row.year))].sort()) {
+      const values = countyValues(own.filter((row) => row.year === year), preset).filter((county) => county.value !== null);
+      if (values.length >= 3) periods[year] = Object.fromEntries(values.map((county) => [county.fips, county.value!]));
+    }
+    if (!Object.keys(periods).length) return [];
+    return [{ slug: preset.slug, label: preset.title, unit: preset.unit, money: Boolean(preset.money), publisher: own[0]!.publisher, periods }];
+  });
+}
+
 const statusLabels: Record<Status, string> = { reported: "Reported", suppressed: "Suppressed", unavailable: "Unavailable", missing: "No record" };
 
 function valueLink(row: ComparisonCounty, format: CountyComparisons["formatValue"]) {
