@@ -172,7 +172,8 @@ test("directory responses are cached per data version and stay correct after rem
     assert.deepEqual(batches, [2, 4], "publication batches removal and visibility, then links, versions, and institutions");
     assert.match(paper.headers.get("server-timing") ?? "", /relationships;dur=[\d.]+/);
     assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /nearby/);
-    assert.match(await paper.text(), /href="\/discover\/institution\/fixture-institute\?kind=publication&amp;topic=medical-imaging&amp;sort=activity">More from this institution<\/a>/);
+    assert.match(await paper.text(), /href="\/discover\/institution\/fixture-institute\?kind=publication&amp;topic=medical-imaging&amp;sort=activity">Recent [^<]+ publications from [^<]+<\/a><\/p>/);
+    assert.doesNotMatch(await (await get(paperPath)).text(), /<h2>Recent [^<]*publications from/, "no heading without a list");
     assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "hit");
     sqlite.exec("INSERT INTO publication_removals(id) VALUES('pmid:990000001')");
     assert.equal((await get(paperPath)).status, 410);

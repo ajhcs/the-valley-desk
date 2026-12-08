@@ -1406,7 +1406,7 @@ export function renderPublication(
     ${linkedCode.length ? `<section class="record-section related" aria-labelledby="linked-code-title"><h2 id="linked-code-title">Code linked from this paper</h2><p class="muted">Directory projects whose repository this paper’s full text links to, as a citation, use or release.</p><ul class="plain-list">${linkedCode.map((i) => `<li><a href="${html(listingPath(i))}">${html(listingTitle(i))}</a></li>`).join("")}</ul></section>` : ""}
     ${paperDatasets(datasets)}
     ${similarSection(similar, catalog)}
-    ${more ? `<section class="related"><div class="section-heading"><h2>${html(more.heading)}</h2><a href="${html(more.href)}">More from this institution</a></div></section>` : ""}
+    ${more ? `<p class="related"><a href="${html(more.href)}">${html(more.heading)}</a></p>` : ""}
     ${feedbackBlock(pubPath(p.id), contactLink("Request removal by email", undefined, `Directory removal request for ${p.id}`))}
   </article>`;
 }
