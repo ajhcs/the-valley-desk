@@ -107,7 +107,8 @@ def run_codex(prompt, schema, result):
         schema_path.write_text(schema)
         pending = scratch / "result.json"
         command = [
-            "codex", "exec", "--model", MODEL, "--cd", str(scratch), "--skip-git-repo-check",
+            "codex", "exec", "--cyber-access-program", "standard", "--model", MODEL,
+            "--cd", str(scratch), "--skip-git-repo-check",
             "--sandbox", "read-only", "--ephemeral", "--disable", "hooks", "--disable", "plugins",
             "-c", 'web_search="disabled"', "-c", 'model_reasoning_effort="low"',
             "--output-schema", str(schema_path), "--output-last-message", str(pending), "-",

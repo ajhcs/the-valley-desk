@@ -31,6 +31,13 @@ PHILADELPHIA_FACILITY_LABELS = {
     "upenn": "The Trustees of the University of Pennsylvania",
     "penn-medicine": "University of Pennsylvania/Abramson Cancer Center",
 }
+# Campus addresses resolve these exact registry labels in split-county ZCTAs.
+LOCAL_FACILITIES = {
+    ("lankenau institute for medical research limr", "wynnewood", "PA", "19096"): ("Montgomery", "limr"),
+    ("alliance cancer specialists pc wynnewood", "wynnewood", "PA", "19096"): ("Montgomery", None),
+    ("christiana care health system concord health center", "chadds ford", "PA", "19317"): ("Delaware", None),
+    ("st luke s university health network upper bucks", "quakertown", "PA", "18951"): ("Bucks", None),
+}
 FIELDS = ",".join((
     "NCTId", "BriefTitle", "StudyType", "Phase", "Condition", "OverallStatus",
     "StudyFirstPostDate", "LastUpdatePostDate", "LocationFacility", "LocationCity",
@@ -105,15 +112,18 @@ def facility_refs(institutions):
 
 
 def county_for(facility, city, state, zip_code, zips, facilities):
+    facility, city = name(facility), name(city)
     state_fips = {"PA": "42", "NJ": "34"}[state]
     candidates = zips.get(zip_code, ())
     if candidates and not any(fips.startswith(state_fips) for fips in candidates):
         return None
     known = {
         county for county in COUNTIES.values()
-        if (name(facility), name(city), state, county) in facilities
+        if (facility, city, state, county) in facilities
     }
-    if state == "PA" and name(city) == "philadelphia":
+    if campus := LOCAL_FACILITIES.get((facility, city, state, zip_code)):
+        known.add(campus[0])
+    if state == "PA" and city == "philadelphia":
         known.add("Philadelphia")
     if candidates:
         plausible = {COUNTIES.get(fips) for fips in candidates}
@@ -153,6 +163,9 @@ def project(study, zips, facilities, run_date, existing):
         sites[key] = {"facility": facility, "city": city, "state": state, "zip": zip_code,
                       "county": county, "status": site_status}
         institutions.update(facilities.get((name(facility), name(city), state, county), ()))
+        campus = LOCAL_FACILITIES.get((name(facility), name(city), state, zip_code))
+        if campus and campus[0] == county and campus[1]:
+            institutions.add(campus[1])
     if not sites:
         return None
     source = "https://clinicaltrials.gov/study/" + nct
