@@ -87,9 +87,14 @@ test("explorer data is served from the edge cache until a dataset or reviewed so
   assert.equal((await first.json()).measures.length, 2);
   const second = await get();
   assert.equal(second.headers.get("x-directory-cache"), "hit");
-  assert.equal(second.headers.get("cache-control"), "public, max-age=300");
+  assert.equal(second.headers.get("cache-control"), "no-store", "browsers do not keep reviewed-record values");
   assert.equal((await second.json()).measures.length, 2);
-  assert.equal(reads, 1, "the second request reads no observations");
+  for (const init of [{ url: "?x=1" }, { url: "?anything=else&more=2" }, { url: "", method: "HEAD" }]) {
+    const varied = await serveCommonsApi(new Request("https://example.org/api/data/v1/explorer" + init.url, { method: init.method ?? "GET" }), { VALLEY_DATA_DB: counting, CF_VERSION_METADATA: { id: "build-1" } }, "https://example.org", cache);
+    assert.equal(varied.headers.get("x-directory-cache"), "hit");
+  }
+  assert.equal(kept.size, 1, "a varied address stores no second copy");
+  assert.equal(reads, 1, "repeat and varied requests read no observations");
   const before = await commonsVersion(d1, "build-1");
   db.exec("UPDATE datasets SET revision='r2'");
   assert.notEqual(await commonsVersion(d1, "build-1"), before);

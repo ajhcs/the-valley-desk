@@ -14,7 +14,6 @@
   // Filled by one request: every measure with its values, as period -> county FIPS -> value.
   const measures = new Map();
   const values = new Map();
-  const ready = () => true;
 
   const periodsOf = (id) => Object.keys(values.get(id) ?? {}).sort();
   function bestPeriod(id) {
@@ -99,7 +98,7 @@
     }).join("");
     const key = Object.keys(by).length
       ? `<div class="cx-scale" aria-hidden="true"><span>${esc(format(range[0], m))}</span><i data-tone="1"></i><i data-tone="2"></i><i data-tone="3"></i><i data-tone="4"></i><span>${esc(format(range[1], m))}</span></div>`
-      : `<p class="cx-wait">${ready(m) ? "No county values" : "Loading"}</p>`;
+      : `<p class="cx-wait">No county values</p>`;
     return `<figure class="cx-map cx-hue-${hue}"><svg viewBox="${data.viewBox}" role="group" aria-label="${esc(m.label + (period ? ", " + period : "") + ", by county")}"><g class="cx-map-shapes">${paths}</g><g aria-hidden="true">${labels}</g></svg>${key}</figure>`;
   }
 
@@ -128,7 +127,7 @@
     const a = measures.get(state.a), b = measures.get(state.b);
     const ya = slice(a.id, state.period).by, xb = slice(b.id, state.period).by;
     const points = counties.filter((c) => ya[c.fips] != null && xb[c.fips] != null).map((c) => ({ c, x: xb[c.fips], y: ya[c.fips] }));
-    if (points.length < 3) return `<p class="cx-prompt">${ready(a) && ready(b) ? "These two measures share too few counties to plot." : "Loading"}</p>`;
+    if (points.length < 3) return `<p class="cx-prompt">These two measures share too few counties to plot.</p>`;
     const W = 440, H = 330, L = 52, R = 16, T = 26, B = 44;
     const rx = extent(Object.fromEntries(points.map((p) => [p.c.fips, p.x]))), ry = extent(Object.fromEntries(points.map((p) => [p.c.fips, p.y])));
     const px = (v) => L + (rx[1] === rx[0] ? .5 : (v - rx[0]) / (rx[1] - rx[0])) * (W - L - R - 20) + 10;
@@ -152,7 +151,7 @@
     }
     const dots = [...points].sort((p, q) => Number(p.c.fips === state.county) - Number(q.c.fips === state.county)).map((p) => {
       const on = p.c.fips === state.county, x = px(p.x), y = py(p.y), flip = named.get(p.c.fips);
-      return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-label="${esc(`${p.c.name} County: ${a.label} ${format(p.y, a)}, ${b.label} ${format(p.x, b)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a)}\n${b.label}: ${format(p.x, b)}`)}"${on ? ' class="on"' : ""}>
+      return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${p.c.name} County: ${a.label} ${format(p.y, a)}, ${b.label} ${format(p.x, b)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a)}\n${b.label}: ${format(p.x, b)}`)}"${on ? ' class="on"' : ""}>
         <circle cx="${x}" cy="${y}" r="${on ? 9 : 6.5}"/>${named.has(p.c.fips) ? `<text x="${x + (flip ? -13 : 13)}" y="${y + 4}" text-anchor="${flip ? "end" : "start"}">${esc(short[p.c.name] ?? p.c.name)}</text>` : ""}</g>`;
     }).join("");
     const clip = (text) => text.length > 46 ? text.slice(0, 45) + "…" : text;
@@ -167,7 +166,7 @@
   function time() {
     const a = measures.get(state.a);
     const periods = periodsOf(a.id);
-    if (periods.length < 2) return `<p class="cx-prompt">${ready(a) ? "The publisher gives this measure for one period." : "Loading"}</p>`;
+    if (periods.length < 2) return `<p class="cx-prompt">The publisher gives this measure for one period.</p>`;
     const all = values.get(a.id);
     const W = 440, H = 320, L = 50, R = 64, T = 14, B = 30;
     const every = periods.flatMap((p) => Object.values(all[p]));
@@ -188,7 +187,7 @@
       if (!last) return "";
       const on = c.fips === state.county;
       const marks = on ? periods.map((p, i) => all[p][c.fips] == null ? "" : `<circle cx="${px(i)}" cy="${py(all[p][c.fips])}" r="3.5" data-tip="${esc(`${c.name} County, ${p}\n${format(all[p][c.fips], a)}`)}"/>`).join("") : "";
-      return `<g data-county="${c.fips}" role="button" tabindex="0" aria-label="${esc(c.name + " County over time")}" data-tip="${esc(`${c.name} County\n${periods[last.i]}: ${format(last.v, a)}`)}"${on ? ' class="on"' : ""}><path class="cx-hit" d="${path}"/><path d="${path}"/>${marks}${on ? `<text x="${px(last.i) + 7}" y="${py(last.v) + 4}">${esc(short[c.name] ?? c.name)}</text>` : ""}</g>`;
+      return `<g data-county="${c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(c.name + " County over time")}" data-tip="${esc(`${c.name} County\n${periods[last.i]}: ${format(last.v, a)}`)}"${on ? ' class="on"' : ""}><path class="cx-hit" d="${path}"/><path d="${path}"/>${marks}${on ? `<text x="${px(last.i) + 7}" y="${py(last.v) + 4}">${esc(short[c.name] ?? c.name)}</text>` : ""}</g>`;
     }).join("");
     const now = periods.indexOf(current);
     const ticks = [0, periods.length - 1].map((i) => `<text class="cx-tick" x="${px(i)}" y="${H - 10}" text-anchor="middle">${esc(periods[i].slice(0, 10))}</text>`).join("");
@@ -202,7 +201,7 @@
 
   function profile() {
     const rows = shown().filter((m) => Object.keys(slice(m.id, null).by).length >= 3);
-    if (!rows.length) return `<p class="cx-prompt">Loading</p>`;
+    if (!rows.length) return `<p class="cx-prompt">No measure matches.</p>`;
     return `${countyChips()}<ul class="cx-profile">${rows.map((m) => {
       const { by } = slice(m.id, null);
       const range = extent(by), own = by[state.county];
@@ -214,7 +213,7 @@
 
   function grid() {
     const rows = shown().filter((m) => Object.keys(slice(m.id, null).by).length >= 3);
-    if (!rows.length) return `<p class="cx-prompt">Loading</p>`;
+    if (!rows.length) return `<p class="cx-prompt">No measure matches.</p>`;
     return `<div class="cx-heat-wrap"><table class="cx-heat"><thead><tr><td></td>${counties.map((c) => `<th scope="col"><button type="button" data-county="${c.fips}" aria-pressed="${c.fips === state.county}">${esc(short[c.name] ?? c.name)}</button></th>`).join("")}</tr></thead>
       <tbody>${rows.map((m) => {
         const { by } = slice(m.id, null);
@@ -244,31 +243,46 @@
     for (const button of root.querySelectorAll("[data-chart]")) {
       const id = button.dataset.chart;
       button.setAttribute("aria-pressed", String(id === state.chart));
-      button.classList.toggle("cx-dim", (id === "relate" && !b) || (id === "time" && ready(a) && periods.length < 2));
+      button.classList.toggle("cx-dim", (id === "relate" && !b) || (id === "time" && periods.length < 2));
     }
     part("chart").innerHTML = { rank, relate, time, profile, grid }[state.chart]();
 
-    const slider = periods.length > 1
-      ? `<label class="cx-period"><span>${esc(periods[0].slice(0, 10))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period"><span>${esc(periods.at(-1).slice(0, 10))}</span><output>${esc(current ?? "")}</output></label>` : "";
-    const cite = (m) => `<a href="${esc(m.href)}">${esc(m.source)}: values and source</a>`;
-    part("foot").innerHTML = `${slider}<p class="cx-sources">${cite(a)}${b ? " · " + cite(b) : ""}</p>`;
+    // The slider stays in the page while its periods are unchanged, so a drag is not cut short by a redraw.
+    const footKey = [a.id, b?.id, periods.join(",")].join("|");
+    const range = part("foot").querySelector(".cx-period input");
+    if (footKey === drawnFoot && range) {
+      range.value = String(Math.max(0, periods.indexOf(current)));
+      range.setAttribute("aria-valuetext", current ?? "");
+      part("foot").querySelector(".cx-period output").textContent = current ?? "";
+    } else {
+      drawnFoot = footKey;
+      const slider = periods.length > 1
+        ? `<label class="cx-period"><span>${esc(periods[0].slice(0, 10))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period" aria-valuetext="${esc(current ?? "")}"><span>${esc(periods.at(-1).slice(0, 10))}</span><output>${esc(current ?? "")}</output></label>` : "";
+      const cite = (m) => `<a href="${esc(m.href)}">${esc(m.source)}: values and source</a>`;
+      part("foot").innerHTML = `${slider}<p class="cx-sources">${cite(a)}${b ? " · " + cite(b) : ""}</p>`;
+    }
 
     // The small maps depend only on the list and the two picks, so a county or period change leaves them alone.
     const gridKey = [state.subject, state.find, state.a, state.b].join("|");
     if (gridKey === drawnGrid) return;
     drawnGrid = gridKey;
-    const typing = document.activeElement?.matches?.(".cx-find input");
-    part("subjects").innerHTML = data.subjects.map((s) => `<button type="button" data-subject="${s.id}" aria-pressed="${!state.find && s.id === state.subject}">${esc(s.name)}</button>`).join("")
-      + `<label class="cx-find"><span class="sr-only">Find a measure</span><input type="search" placeholder="Find a measure" value="${esc(state.find)}"></label>`;
+    // The find box is built once; rebuilding it on each keystroke would move the caret and break composition.
+    const find = part("subjects").querySelector(".cx-find input");
+    if (find) {
+      for (const button of part("subjects").querySelectorAll("[data-subject]")) button.setAttribute("aria-pressed", String(!state.find && button.dataset.subject === state.subject));
+      if (find.value !== state.find) find.value = state.find;
+    } else {
+      part("subjects").innerHTML = data.subjects.map((s) => `<button type="button" data-subject="${s.id}" aria-pressed="${!state.find && s.id === state.subject}">${esc(s.name)}</button>`).join("")
+        + `<label class="cx-find"><span class="sr-only">Find a measure</span><input type="search" placeholder="Find a measure" value="${esc(state.find)}"></label>`;
+    }
 
     part("grid").innerHTML = list.length ? list.map((m) => {
       const mark = m.id === state.a ? " cx-is-a" : m.id === state.b ? " cx-is-b" : "";
       return `<div class="cx-tile${mark}"><button type="button" class="cx-tile-main" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}">${miniMap(m)}<span>${esc(m.label)}</span></button>
         <button type="button" class="cx-tile-add" data-b="${esc(m.id)}" aria-label="Compare ${esc(m.label)} with ${esc(a.label)}" title="Compare with ${esc(a.label)}"${m.id === state.a ? " hidden" : ""}>${m.id === state.b ? "×" : "+"}</button></div>`;
     }).join("") : `<p class="cx-prompt">No measure matches.</p>`;
-    if (typing) { const input = root.querySelector(".cx-find input"); input?.focus({ preventScroll: true }); input?.setSelectionRange(state.find.length, state.find.length); }
   }
-  let drawnGrid = null;
+  let drawnGrid = null, drawnFoot = null;
 
   // Input ------------------------------------------------------------------------------------
   function act(target) {
@@ -305,7 +319,6 @@
     if (event.target.matches(".cx-period input")) {
       state.period = periodsOf(state.a)[Number(event.target.value)] ?? null;
       render();
-      root.querySelector(".cx-period input")?.focus({ preventScroll: true });
     } else if (event.target.matches(".cx-find input")) {
       state.find = event.target.value;
       render();
