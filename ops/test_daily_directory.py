@@ -53,7 +53,7 @@ class DailyDirectoryTests(unittest.TestCase):
             ("Lankenau Institute for Medical Research (LIMR)", "Wynnewood", "19096", "Montgomery", {"42045", "42091"}),
             ("Alliance Cancer Specialists, PC, Wynnewood", "Wynnewood", "19096", "Montgomery", {"42045", "42091"}),
             ("Christiana Care Health System-Concord Health Center", "Chadds Ford", "19317", "Delaware", {"42029", "42045"}),
-            ("St. Luke's University Health Network - Upper Bucks", "Quakertown", "18951", "Bucks", {"42017", "42091"}),
+            ("St. Luke's University Health Network - Upper Bucks", "Quakertown", "18951", "Bucks", {"42017", "42077"}),
         )
         for facility, city, postal, county, zctas in cases:
             with self.subTest(facility=facility):
