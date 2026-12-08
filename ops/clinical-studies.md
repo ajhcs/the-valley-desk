@@ -6,6 +6,8 @@ Run the collector with a mode-0700 directory and retain the exact response files
 
 The Philadelphia facility label “The Trustees of the University of Pennsylvania” maps to the university. “University of Pennsylvania/Abramson Cancer Center” maps to Penn Medicine. These exact labels apply to Philadelphia sites in the registry. [University Secretary](https://secretary.upenn.edu/trustees-governance/use-university-name) · [Penn Medicine](https://www.pennmedicine.org/specialties/cancer)
 
+Four exact registry labels have a verified campus in a ZIP code shared by multiple counties. Lankenau Institute for Medical Research (LIMR) and Alliance Cancer Specialists, PC, Wynnewood resolve to Montgomery County. Christiana Care Health System-Concord Health Center resolves to Delaware County. St. Luke's University Health Network - Upper Bucks resolves to Bucks County. Each mapping requires its matching city, state and ZIP, and still checks for a county conflict. [Lankenau](https://limr.mainlinehealth.org/about/our-location) · [Alliance Cancer Specialists](https://alliancecancer.com/location/alliance-cancer-specialists-at-main-line/) · [ChristianaCare](https://christianacare.org/us/en/facilities/concord) · [St. Luke's](https://www.slhn.org/locations/stlukes-hospital-upper-bucks-campus)
+
 ```sh
 python3 scripts/trials/collect.py "$run_dir"
 python3 scripts/trials/collect.py "$run_dir" --replay

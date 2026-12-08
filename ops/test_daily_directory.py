@@ -45,6 +45,36 @@ class DailyDirectoryTests(unittest.TestCase):
             projected = project(study, {"19380": {"42029"}}, facilities, "2026-11-29", {})
             self.assertEqual(projected["institutions"], [])
 
+    def test_split_county_zip_requires_the_reviewed_campus_label_and_location(self):
+        from scripts.trials.collect import county_for, facility_refs, load_reference, project
+
+        facilities = facility_refs(load_reference())
+        cases = (
+            ("Lankenau Institute for Medical Research (LIMR)", "Wynnewood", "19096", "Montgomery", {"42045", "42091"}),
+            ("Alliance Cancer Specialists, PC, Wynnewood", "Wynnewood", "19096", "Montgomery", {"42045", "42091"}),
+            ("Christiana Care Health System-Concord Health Center", "Chadds Ford", "19317", "Delaware", {"42029", "42045"}),
+            ("St. Luke's University Health Network - Upper Bucks", "Quakertown", "18951", "Bucks", {"42017", "42091"}),
+        )
+        for facility, city, postal, county, zctas in cases:
+            with self.subTest(facility=facility):
+                self.assertEqual(county_for(facility, city, "PA", postal, {postal: zctas}, facilities), county)
+                self.assertIsNone(county_for(facility, "Other", "PA", postal, {postal: zctas}, facilities))
+                self.assertIsNone(county_for(facility, city, "PA", postal, {postal: {"42001"}}, facilities))
+                self.assertIsNone(county_for("Unlisted facility", city, "PA", postal, {postal: zctas}, facilities))
+                self.assertIsNone(county_for(facility, city, "PA", "", {postal: zctas}, facilities))
+        study = {"protocolSection": {
+            "identificationModule": {"nctId": "NCT12345678", "briefTitle": "A study"},
+            "designModule": {"studyType": "OBSERVATIONAL"},
+            "statusModule": {"overallStatus": "COMPLETED"},
+            "contactsLocationsModule": {"locations": [{
+                "facility": cases[0][0], "country": "United States", "state": "Pennsylvania",
+                "city": "Wynnewood", "zip": "19096",
+            }]},
+        }}
+        projected = project(study, {"19096": cases[0][4]}, facilities, "2026-12-08", {})
+        self.assertEqual(projected["institutions"], ["limr"])
+        self.assertEqual(projected["sites"][0]["county"], "Montgomery")
+
     def test_incomplete_europe_pmc_holds_only_publications_and_leaves_cursor_for_retry(self):
         day = datetime(2026, 11, 26, 3, 10, tzinfo=daily.NY)
         expression = "FIRST_IDATE:[2026-11-25 TO 2026-11-25]"
