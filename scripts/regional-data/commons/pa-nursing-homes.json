@@ -1,0 +1,34 @@
+{
+  "id": "regional:pa-nursing-homes",
+  "include": true,
+  "kind": "places",
+  "license_basis": "Pennsylvania permits unrestricted reuse and requests attribution at https://data.pa.gov/data-policy.",
+  "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania. The Commonwealth does not endorse analyses of these data. The publisher describes this facility roster as preliminary.",
+  "key": "facility_id_number",
+  "name": "facility_name",
+  "category_value": "Nursing home",
+  "address": "street",
+  "city": "city",
+  "zip": "zip_code",
+  "county": {
+    "field": "county",
+    "state": "PA"
+  },
+  "lat": "latitude",
+  "lon": "longitude",
+  "fields": [
+    "facility_id_number",
+    "facility_name",
+    "street",
+    "city",
+    "zip_code",
+    "county",
+    "latitude",
+    "longitude"
+  ],
+  "required_fields": [
+    "facility_id_number",
+    "facility_name",
+    "county"
+  ]
+}

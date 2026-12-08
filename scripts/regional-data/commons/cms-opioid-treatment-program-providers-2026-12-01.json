@@ -1,0 +1,237 @@
+{
+  "id": "regional:cms-opioid-treatment-program-providers-2026-12-01",
+  "include": true,
+  "kind": "places",
+  "license_basis": "CMS public-data reuse guidance at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data. The release contains public provider data.",
+  "notice": "Source: Centers for Medicare & Medicaid Services. December 1, 2026 release. Locations use publisher addresses with reviewed county assignments. Census geocoder points are approximate. Medicare enrollment does not establish that services are currently available.",
+  "publisher_release_date": "2026-12-01",
+  "county": {
+    "field": "county_fips",
+    "fips": true
+  },
+  "key": "NPI",
+  "name": "PROVIDER NAME",
+  "category_value": "Medicare-enrolled opioid treatment program",
+  "address": "address",
+  "city": "CITY",
+  "zip": "ZIP",
+  "attributes": [
+    {
+      "field": "NPI",
+      "label": "National Provider Identifier"
+    },
+    {
+      "field": "MEDICARE ID EFFECTIVE DATE",
+      "label": "Medicare enrollment effective date"
+    },
+    {
+      "field": "county_evidence",
+      "label": "County evidence"
+    }
+  ],
+  "required_fields": [
+    "NPI",
+    "PROVIDER NAME",
+    "ADDRESS LINE 1",
+    "ADDRESS LINE 2",
+    "CITY",
+    "STATE",
+    "ZIP",
+    "MEDICARE ID EFFECTIVE DATE"
+  ],
+  "reviewed_locations": {
+    "1003583733": {
+      "county_fips": "34007",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "1305 KINGS HWY N"
+    },
+    "1023175072": {
+      "county_fips": "42091",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "301 CIRCLE OF PROGRESS DR, HABIT OPCO POTTSTOWN",
+      "__lat": 40.260952777259,
+      "__lon": -75.665024224285
+    },
+    "1023287711": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "9150 MARSHALL ST, STE 2",
+      "__lat": 40.072268062355,
+      "__lon": -75.032273661829
+    },
+    "1043765621": {
+      "county_fips": "42017",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "7500 BRISTOL PIKE",
+      "__lat": 40.132760413435,
+      "__lon": -74.830187244088
+    },
+    "1093859878": {
+      "county_fips": "42017",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "11 WELDEN DRIVE"
+    },
+    "1093867483": {
+      "county_fips": "42029",
+      "county_evidence": "https://www.chesco.org/DocumentCenter/View/85994/2026-Consolidated-Application-Submission-9-29-2026?bidId=",
+      "address": "1825 E LINCOLN HWY, COATESVILLE TRMT CTR"
+    },
+    "1093972838": {
+      "county_fips": "34007",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "508 ATLANTIC AVE",
+      "__lat": 39.928629830851,
+      "__lon": -75.11933345157
+    },
+    "1124159280": {
+      "county_fips": "42091",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "316 DEKALB ST",
+      "__lat": 40.114107700039,
+      "__lon": -75.342046659149
+    },
+    "1134342165": {
+      "county_fips": "42017",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "2291 CABOT BLVD W",
+      "__lat": 40.192020012669,
+      "__lon": -74.86908003941
+    },
+    "1184016651": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "7900 FRANKFORD AVE",
+      "__lat": 40.040812334532,
+      "__lon": -75.029944542147
+    },
+    "1194468413": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "1745 N 4TH ST",
+      "__lat": 39.977293818363,
+      "__lon": -75.141448631356
+    },
+    "1255059481": {
+      "county_fips": "34007",
+      "county_evidence": "https://www.camdencounty.com/service/mental-health-and-addiction/substance-use-disorder/",
+      "address": "1200 S. WHITE HORSE PIKE, SUITES 8,9,10, 11"
+    },
+    "1275073546": {
+      "county_fips": "34015",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "110 AMERICAN BLVD, STE 5",
+      "__lat": 39.723084319607,
+      "__lon": -75.032644908239
+    },
+    "1285756916": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "907 N BROAD ST, JFK MATP",
+      "__lat": 39.970272873042,
+      "__lon": -75.159611739486
+    },
+    "1295110179": {
+      "county_fips": "34007",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "1417 BRACE RD, STE C",
+      "__lat": 39.892330654483,
+      "__lon": -75.017557633235
+    },
+    "1376712786": {
+      "county_fips": "34007",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "7980 S CRESCENT BLVD",
+      "__lat": 39.929205520921,
+      "__lon": -75.0834027599
+    },
+    "1376863043": {
+      "county_fips": "42045",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "33 WILLIAMS ST",
+      "__lat": 39.940764854908,
+      "__lon": -75.25553883437
+    },
+    "1386642296": {
+      "county_fips": "42091",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "2755 PHILMONT AVE, STE 115, DISCOVERY HOUSE BUCKS DHBU OR HUNTI",
+      "__lat": 40.12247831111,
+      "__lon": -75.048122404865
+    },
+    "1487382040": {
+      "county_fips": "42045",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "53 N UNION AVE"
+    },
+    "1558520841": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "111 N 49TH ST, KIRKBRIDE CENTER",
+      "__lat": 39.960206986209,
+      "__lon": -75.219246489812
+    },
+    "1609153675": {
+      "county_fips": "42017",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "1040 S WEST END BLVD",
+      "__lat": 40.419939408102,
+      "__lon": -75.345375034509
+    },
+    "1700382066": {
+      "county_fips": "42017",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "655 LOUIS DR",
+      "__lat": 40.201134520405,
+      "__lon": -75.08553842036
+    },
+    "1740748193": {
+      "county_fips": "34021",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "3444 QUAKERBRIDGE RD, BLDG 1A , SUITE 100",
+      "__lat": 40.253687553354,
+      "__lon": -74.68179893851
+    },
+    "1770796575": {
+      "county_fips": "34021",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "132 PERRY ST",
+      "__lat": 40.222948978635,
+      "__lon": -74.763776603713
+    },
+    "1780312348": {
+      "county_fips": "34021",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "801 NEW YORK AVE",
+      "__lat": 40.237416888863,
+      "__lon": -74.74606593199
+    },
+    "1831313535": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "5000 PARKSIDE AVE",
+      "__lat": 39.979908274028,
+      "__lon": -75.219350869122
+    },
+    "1851745566": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "2100 N FRONT ST",
+      "__lat": 39.98169702283,
+      "__lon": -75.132942329097
+    },
+    "1881716223": {
+      "county_fips": "42101",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "5429 GERMANTOWN AVE, FL 2",
+      "__lat": 40.033434773997,
+      "__lon": -75.171003951547
+    },
+    "1992835896": {
+      "county_fips": "34005",
+      "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
+      "address": "605 HIGH ST, BURLINGTON COMPREHENSIVE COUNSELING",
+      "__lat": 40.006808051845,
+      "__lon": -74.796330549935
+    }
+  }
+}

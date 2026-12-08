@@ -45,6 +45,30 @@ class Geography(unittest.TestCase):
 
 
 class Mapping(unittest.TestCase):
+    def test_cdc_injury_keeps_tract_groups_periods_and_publisher_suppression(self):
+        from commons_cdc_injury import series
+
+        identifier = 'regional:cdc-4day-mt2f'
+        row = {'geoid': 'PA-0055-0193', 'name': '42101038500, 42101038700', 'intent': 'Drug_OD',
+               'period': 'TTM', 'ttm_date_range': 'August, 2025 to July, 2026',
+               'data_as_of': '2026-12-07T00:00:00.000', 'count_sup': '1-9', 'rate': '-999.0',
+               'rate_m': '1.0', 'rate_m_ci': '-999'}
+        raw = series([row, {**row, 'name': '42101038500, 42017000100'}],
+                     tract_groups=True, counties=c.COUNTIES.keys())
+        _, records = c.observations(c.mappings()[identifier], raw, identifier)
+        self.assertEqual(len(records), 2)
+        self.assertEqual(records[0]['geo'], ('tract-group:PA-0055-0193', 'tract-group', 'PA-0055-0193',
+                                            '42101038500, 42101038700', '42101'))
+        self.assertEqual(records[0]['period'], '2025-08-01/2026-07-31')
+        self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records],
+                         [(None, 1.0, 9.0, 1), (None, None, None, 1)])
+        modeled = series([{**row, 'rate': '8.3', 'rate_m_ci': '4.7-12.9'}],
+                         tract_groups=True, counties=c.COUNTIES.keys())
+        _, records = c.observations(c.mappings()[identifier], modeled, identifier)
+        rate = records[1]
+        self.assertEqual((rate['value'], rate['low'], rate['high'], rate['suppressed']),
+                         (8.3, 4.7, 12.9, 0))
+
     def test_cms_readmissions_keep_publisher_footnotes_and_shared_facility(self):
         dataset_id = 'regional:cms-hospital-readmissions-2026-11'
         mapping = c.mappings()[dataset_id]

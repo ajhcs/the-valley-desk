@@ -264,8 +264,17 @@ def csv_regional_rows(config, labels, rows):
     return [row for row in rows if len(row) > column and row[column] in allowed]
 
 
+def csv_body(config, fetch):
+    body = fetch(config['url'], raw=True, limit=CSV_LIMIT)
+    if expected := config.get('sha256'):
+        from hashlib import sha256
+        if sha256(body).hexdigest() != expected:
+            raise ProfileError('reviewed CSV digest changed')
+    return body.decode('utf-8-sig', errors='replace')
+
+
 def csv_source(config, fetch, today):
-    body = fetch(config['url'], raw=True, limit=CSV_LIMIT).decode('utf-8-sig', errors='replace')
+    body = csv_body(config, fetch)
     rows = list(csv.reader(io.StringIO(body)))
     headers = rows[:config.get('header_rows', 1)]
     if not headers or not headers[0]:

@@ -1,0 +1,67 @@
+{
+  "id": "regional:cdc-4day-mt2f",
+  "include": true,
+  "kind": "observations",
+  "cdc_injury": true,
+  "license_basis": "The dataset is marked U.S. Government Works. CDC reuse terms at https://www.cdc.gov/other/agencymaterials.html require attribution, free access to originals and no implication of endorsement.",
+  "notice": "Source: CDC National Center for Injury Prevention and Control. Original values are available free from data.cdc.gov. Formatting and regional selection do not imply CDC, ATSDR, HHS or U.S. government endorsement. CDC publishes ranges for masked counts and suppresses unstable rates. Each reporting area retains its publisher ID and all of its component tracts.",
+  "geography": {
+    "type": "tract-group",
+    "code": "geoid",
+    "name": "geography_name",
+    "county": {
+      "field": "county_fips",
+      "fips": true
+    }
+  },
+  "measure": {
+    "field": "metric",
+    "label_field": "label",
+    "unit_field": "unit",
+    "topic": "Injury and violence mortality",
+    "source_field": "source_field"
+  },
+  "value": "value",
+  "low": "low",
+  "high": "high",
+  "period": {
+    "start": "start",
+    "end": "end"
+  },
+  "strata": {
+    "other": [
+      "analysis_date",
+      "status"
+    ]
+  },
+  "suppressed": {
+    "field": "status",
+    "values": [
+      "Suppressed count",
+      "Suppressed rate"
+    ]
+  },
+  "fields": [
+    "geoid",
+    "name",
+    "st_geoid",
+    "intent",
+    "period",
+    "count_sup",
+    "rate",
+    "rate_m",
+    "rate_m_ci",
+    "data_as_of",
+    "ttm_date_range"
+  ],
+  "required_fields": [
+    "geoid",
+    "name",
+    "intent",
+    "period",
+    "count_sup",
+    "rate",
+    "rate_m",
+    "data_as_of"
+  ]
+}

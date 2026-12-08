@@ -313,7 +313,7 @@ const columnLabels: Record<string, typeof defaultColumnLabels> = {
   [cmsCostReportId]: { place: "Hospital", county: "County", group: "CMS report record number", value: "Facility value (CMS cost report)" },
   "regional:cms-hospital-readmissions-2026-11": { place: "Hospital", county: "County", group: "CMS footnote", value: "Readmission rate (%)" },
 };
-const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
+const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "tract-group": "CDC tract reporting area", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
 const numberFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
 const fmt = (v: unknown) => typeof v === "number" ? numberFormat.format(v) : v == null ? "" : String(v);
 const fmtMeasure = (v: unknown, unit: string) => unit === "ratio" && typeof v === "number" ? String(v) : fmt(v);
@@ -623,9 +623,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string) {
     const facilities = (r: Record<string, unknown>) => (irsFilings.find((filing) => filing.return_id === r.other)?.facilities ?? [])
       .filter((facility) => facility.county_fips === facilityCounty)
       .map((facility) => html(`${facility.name}, ${facility.city.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase())}`)).join("<br>");
-    const hasInterval = rows.some((r) => !r.suppressed && (typeof r.low === "number" || typeof r.high === "number"));
+    const showsSuppressedRange = measure.dataset_id === "regional:cdc-psx4-wq38" || measure.dataset_id === "regional:cdc-4day-mt2f";
+    const hasInterval = rows.some((r) => (!r.suppressed || showsSuppressedRange) && (typeof r.low === "number" || typeof r.high === "number"));
     const interval = (r: Record<string, unknown>) => {
-      if (r.suppressed) return "";
+      if (r.suppressed && !showsSuppressedRange) return "";
       if (typeof r.low === "number" && typeof r.high === "number") return html(fmt(r.low)) + "–" + html(fmt(r.high));
       if (typeof r.low === "number") return "Lower " + html(fmt(r.low));
       if (typeof r.high === "number") return "Upper " + html(fmt(r.high));
