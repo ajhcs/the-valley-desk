@@ -609,8 +609,9 @@ async function handleFetch(request, env, origin, nonce, ctx) {
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/data/v1" || path.startsWith("/api/data/v1/") || path === "/discover/data" || path === "/discover/data/")) {
     const { serveCommonsApi, serveCommonsPage } = await import("./src/data/commons.ts");
-    if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin);
-    return serveCommonsPage(request, env, origin, nonce, method === "GET" ? await publicNav(env) : {});
+    const cache = { waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined };
+    if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin, cache);
+    return serveCommonsPage(request, env, origin, nonce, method === "GET" ? await publicNav(env) : {}, cache);
   }
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/openapi.json" || path === "/api/openapi.json/")) {

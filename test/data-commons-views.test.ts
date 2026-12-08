@@ -89,6 +89,10 @@ test("the commons opens with entry points and each dataset's coverage", async (t
   const landing = await (await get("/discover/data")).text();
   for (const door of [/href="\/discover\/data\?view=measures">Explore measures<\/a>/, /href="\/discover\/data\?view=sites">Find service sites<\/a>/, /href="\/discover\/data\?view=finances">Hospital finances<\/a>/]) assert.match(landing, door);
   assert.match(landing, /href="\/discover\/works\?kind=project">software<\/a>/);
+  // The named ways in come first, ahead of any figure, and the subjects open the explorer.
+  assert.match(landing, /<nav class="commons-ways"[^>]*><ul><li><a href="\/discover\/data\?view=explore">[\s\S]*?<span>Compare counties<\/span>/);
+  assert.ok(landing.indexOf('class="commons-ways"') < landing.indexOf('class="data-doors"'));
+  assert.match(landing, /href="\/discover\/data\?view=explore&amp;subject=care">Care and prevention<\/a>/);
   assert.match(landing, /PLACES county<\/a>[\s\S]*?<td>CDC<\/td><td>2021 to 2022<\/td><td class="num">6 values<\/td><td class="nowrap">2025-12-04<\/td>/);
   assert.match(landing, /<script src="[^"]*directory-charts\.js" defer><\/script>/);
   assert.doesNotMatch(landing, /data-measures/, "the measure list waits for a search");

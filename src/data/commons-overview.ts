@@ -34,6 +34,7 @@ export async function countyFeature(db: CommonsDb, params: URLSearchParams, sour
     if (peer) query.set("right", peer.fips);
     return commons + "?" + query;
   };
+  const explore = `${commons}?${new URLSearchParams({ view: "explore", a: "series:" + selected.slug, subject: "money" })}`;
   const map = countyMap(counties.map((c) => ({ ...c, href: focusUrl(c.fips) })), { name: selected.title + " by county, " + result.year, format: formatValue });
   const options = result.presets.map((p) => {
     const query = new URLSearchParams({ compare: p.slug });
@@ -45,7 +46,7 @@ export async function countyFeature(db: CommonsDb, params: URLSearchParams, sour
     <div class="commons-feature-inner">
       <header class="commons-feature-head"><div><h2 id="county-figure-title">${html(selected.title)}</h2>
         <p>${html(result.periodLabel)} · ${externalLink(source.url, source.publisher) || html(source.publisher)}${reported < counties.length ? ` · ${reported} of ${counties.length} counties reporting` : ""}</p></div>
-        <a class="commons-action" href="${html(result.href)}">Compare counties <span aria-hidden="true">→</span></a></header>
+        <a class="commons-action" href="${html(explore)}">Open in the explorer <span aria-hidden="true">→</span></a></header>
       ${map ? `<fieldset class="commons-layout-choice"><legend class="sr-only">County chart display</legend>
         <label><input type="radio" name="county-display" value="ranking" checked>Ranking</label>
         <label><input type="radio" name="county-display" value="map">Map</label></fieldset>` : ""}
@@ -59,20 +60,17 @@ export async function countyFeature(db: CommonsDb, params: URLSearchParams, sour
     </div></section>`;
 }
 
-export function comparisonLinks(sources: Sources, hasCostReports: boolean) {
-  const shortcuts: [string, string][] = [];
-  if (sources.some((s) => s.track === "health-measures" && s.source_id === "cms-hospital-hai-2026-11")) {
-    shortcuts.push(["?view=infections", "Hospital infections"]);
-  }
-  if (hasCostReports) shortcuts.push(["?view=finances#facilities", "Hospital cost reports"]);
-  if (sources.some((s) => s.track === "research-funding" && s.source_id === "nsf-ncses-herd")) {
-    shortcuts.push(["?view=records&track=research-funding&source_id=nsf-ncses-herd", "University R&D spending"]);
-  }
-  return shortcuts.length ? `<nav class="commons-shortcuts" aria-label="More comparisons"><strong>More comparisons</strong>
-    ${shortcuts.map(([query, name]) => `<a href="${commons}${html(query)}">${html(name)}</a>`).join("")}</nav>` : "";
+/** Rows for the hospital door: each reviewed hospital view that has data behind it. */
+export function hospitalLinks(sources: Sources, hasCostReports: boolean) {
+  const links: [string, string][] = [];
+  if (sources.some((s) => s.track === "health-measures" && s.source_id === "cms-hospital-hai-2026-11")) links.push(["?view=infections", "Hospital infections"]);
+  if (hasCostReports) links.push(["?view=finances#facilities", "Hospital cost reports"]);
+  if (sources.some((s) => s.track.startsWith("hospital-"))) links.push(["?view=hospitals", "Hospital reporting"]);
+  return links.map(([query, name]) => `<li><a href="${commons}${html(query)}">${html(name)}</a></li>`).join("");
 }
 
-export function recordsIndex(sources: Sources) {
+/** The source-record door: reviewed records counted by track, largest first. */
+export function recordsDoor(sources: Sources) {
   if (!sources.length) return "";
   const tracks = new Map<string, number>();
   for (const source of sources) {
@@ -80,9 +78,9 @@ export function recordsIndex(sources: Sources) {
     tracks.set(topic, (tracks.get(topic) ?? 0) + source.row_count);
   }
   const rows = [...tracks].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return `<section class="commons-record-index" aria-labelledby="source-record-title"><header class="commons-section-head">
-    <div><h2 id="source-record-title">Browse source records</h2><p>${count(sources.reduce((n, s) => n + s.row_count, 0))} records · ${count(sources.length)} sources</p></div>
-    <a class="commons-text-link" href="${commons}?view=records">All records <span aria-hidden="true">→</span></a></header>
-    <ul>${rows.map(([key, total]) => `<li><a href="${commons}?${key === "hospitals" ? "view=hospitals" : "view=records&amp;track=" + encodeURIComponent(key)}"><span>${key === "hospitals" ? "Hospital reporting" : html(recordTrackLabel(key))}</span><b>${count(total)}</b></a></li>`).join("")}</ul>
-  </section>`;
+  const total = sources.reduce((n, s) => n + s.row_count, 0);
+  return `<li id="records"><h2 id="source-record-title"><a href="${commons}?view=records">Source records</a></h2>
+    <h3>Records by subject</h3>
+    <ul class="data-door-rows">${rows.slice(0, 6).map(([key, n]) => `<li><a href="${commons}?${key === "hospitals" ? "view=hospitals" : "view=records&amp;track=" + encodeURIComponent(key)}">${key === "hospitals" ? "Hospital reporting" : html(recordTrackLabel(key))}</a><b>${count(n)}</b></li>`).join("")}</ul>
+    <p class="data-door-more"><a href="${commons}?view=records">All ${count(total)} records from ${count(sources.length)} sources</a></p></li>`;
 }

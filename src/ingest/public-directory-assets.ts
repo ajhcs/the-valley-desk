@@ -3,7 +3,7 @@ const versionPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const directoryAssets = new Set([
   "directory-chrome.css", "directory.css", "theme.js", "directory-theme.js",
   "commons.css", "commons-catalog.css", "commons-sites.css", "commons-finance.css",
-  "commons-measure.css", "commons-reviewed-records.css", "commons-infections.css",
+  "commons-measure.css", "commons-explorer.css", "commons-explorer.js", "commons-reviewed-records.css", "commons-infections.css",
   "webmcp.js", "directory-feedback.js", "directory-search.js", "directory-charts.js",
 ]);
 
