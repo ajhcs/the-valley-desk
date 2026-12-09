@@ -1,6 +1,7 @@
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb, DatasetRow } from "./commons";
 import { QueryError, countyNames } from "./commons-query";
+import { hasPublishedRateSchedules } from "./commons-rate-schedules";
 import { missingReviewedSchema, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
 import { listingItem, recordDetail, recordTitle, sourceCredit, sourceLabel } from "./commons-records-view";
 
@@ -40,13 +41,13 @@ function url(source = "", county = "", facility = "", after = "", id = "", measu
   return base + "?" + params;
 }
 
-function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: string) {
+function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: string, hasRateSchedules: boolean) {
   const ids = new Set(datasets.map((dataset) => dataset.id));
   const links: [string, string][] = [
     ["Coverage by county and hospital site", "?view=hospital-coverage" + (county ? "&county=" + county : "")],
     ["Full hospital price files", "?view=prices" + (county ? "&county=" + county : "")],
   ];
-  if (!county || county === "42101") links.push(["Inpatient rate schedules", "?view=rate-schedules"]);
+  if (hasRateSchedules && (!county || county === "42101")) links.push(["Inpatient rate schedules", "?view=rate-schedules"]);
   const stars = latestStarSources(sources)[0];
   if (stars) links.push(["Overall hospital stars", url(sourceKey(stars), county).slice(base.length)]);
   if (sources.some((s) => s.source_id === "cms-hospital-hai-2026-11")) {
@@ -159,7 +160,8 @@ export async function hospitalReportingView(db: CommonsDb, params: URLSearchPara
   }
   const title = "Hospital reporting";
   const header = `<p class="record-kind"><a href="${base}">Regional data commons</a></p><h1>${title}</h1>`;
-  const related = companionLinks(datasets, sources, county);
+  // Link the schedule view only while its exact source revision is published.
+  const related = companionLinks(datasets, sources, county, await hasPublishedRateSchedules(db, sources));
   const form = filters(sources, selected, county, hospitals, facility, measures, measure);
   const reset = `<a href="${html(url())}">Clear filters</a>`;
   const caption = facility ? "Only records linked to the selected Medicare facility ID are included."

@@ -7,7 +7,7 @@ import { countyFeature, hospitalLinks, overviewSources, recordsDoor } from "./co
 import { comparisonView } from "./commons-comparisons";
 import { recordsView } from "./commons-records-view";
 import { hospitalPricesApi, hospitalPricesView } from "./commons-hospital-prices";
-import { hospitalRateSchedulesView, publishedRateSchedules, rateSchedulesRoute, rateSchedulesView } from "./commons-rate-schedules";
+import { hasPublishedRateSchedules, hospitalRateSchedulesView, publishedRateSchedules, rateSchedulesRoute, rateSchedulesView } from "./commons-rate-schedules";
 import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-coverage";
 import { hospitalReportingView } from "./commons-hospitals";
 import { infectionView } from "./commons-infections";
@@ -870,7 +870,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
   const returnYears = [...new Set(irsFilings.map((f) => f.period_end.slice(0, 4)))].sort();
   const filerCount = new Set(irsFilings.map((f) => f.ein)).size;
   const more = (href: string, words: string) => `<p class="data-door-more"><a href="${href}">${words}</a></p>`;
-  const hospitalRows = hospitalLinks(sources, list.some((d) => d.id.startsWith("regional:cms-hospital-cost-report-")));
+  const hospitalRows = hospitalLinks(sources, list.some((d) => d.id.startsWith("regional:cms-hospital-cost-report-")),
+    await hasPublishedRateSchedules(db, sources));
   const recordDoor = recordsDoor(sources);
   // The named ways in, first on the page: each goes straight to its view.
   const ways: [string, Parameters<typeof icon>[0], string][] = [

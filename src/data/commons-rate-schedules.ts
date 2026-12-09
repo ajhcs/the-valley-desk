@@ -36,6 +36,12 @@ export async function publishedRateSchedules(db: CommonsDb) {
   return { version: release.version, schedules: release.schedules.filter((_, i) => decisions[i]) };
 }
 
+/** Whether to link the view. Asks the database only when a schedule's source is among the loaded sources. */
+export async function hasPublishedRateSchedules(db: CommonsDb, sources: { source_id: string }[]) {
+  if (!release.schedules.some((schedule) => sources.some((s) => s.source_id === schedule.hospital_source.source_id))) return false;
+  return (await publishedRateSchedules(db)).schedules.length > 0;
+}
+
 function facet(kind: string) {
   return rateSchedulesPath + "&relationship=" + encodeURIComponent(kind);
 }
@@ -91,6 +97,7 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
             Network label as reported: ${html(payer.network_label)}</dd>
         </dl>
         <p>The recurring gap counts single posted dollar pairs whose difference rounds to ${html(offsetLabel)}. Exact agreements and differences in payment units are shown separately. Pricing similarities leave the network assignment and contract terms unverified.</p>
+        <p>The payer amounts come from an Independence in-network file posted for members of other Blue plans and listed in the Highmark Blue Shield index. Independence’s files for its own members were not read.</p>
         <p><a href="${api}">Download schedule evidence (JSON)</a></p>
       </details>`,
   };

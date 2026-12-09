@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { rateSchedulesPath } from "../src/data/commons-rate-schedules";
+import { hospitalLinks } from "../src/data/commons-overview";
+import { hasPublishedRateSchedules, rateSchedulesPath } from "../src/data/commons-rate-schedules";
 import type { CommonsDb } from "../src/data/commons";
 import release from "../scripts/regional-data/hospital-payers/published-schedules.json" with { type: "json" };
 import worker from "../worker.js";
@@ -45,6 +46,7 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   const html = await page.text();
   assert.match(html, /202 of 239 shared codes/);
   assert.match(html, /Different payment units/);
+  assert.match(html, /posted for members of other Blue plans/);
   assert.doesNotMatch(html, /Penn Medicine|18,579/);
   const match = await (await read(rateSchedulesPath + "&code=470")).text();
   assert.ok(match.includes('<th scope="row">470</th>'));
@@ -66,4 +68,17 @@ test("withdrawing or revising the exact indexed source hides both schedule read 
   assert.equal((await read(rateSchedulesPath)).status, 404);
   sql.prepare("UPDATE commons_records SET fields=json_set(fields,'$.sha256',?,'$.full_price_status','lookup_only')").run(source.sha256);
   assert.deepEqual((await (await read(api)).json() as { schedules: unknown[] }).schedules, []);
+});
+
+test("the overview links the schedule view only while a schedule is published", async (t) => {
+  const { sql } = fixture();
+  t.after(() => sql.close());
+  const db = { prepare(query: string) {
+    return { bind: (...args: unknown[]) => ({ all: async () => ({ results: sql.prepare(query).all(...args as never[]) }) }) };
+  } } as unknown as CommonsDb;
+  const published = () => hasPublishedRateSchedules(db, [{ source_id: source.source_id }]);
+  assert.equal(await hasPublishedRateSchedules(db, []), false);
+  assert.match(hospitalLinks([], false, await published()), /view=rate-schedules/);
+  sql.prepare("UPDATE commons_records SET fields=json_set(fields,'$.sha256',?)").run("b".repeat(64));
+  assert.equal(hospitalLinks([], false, await published()), "");
 });
