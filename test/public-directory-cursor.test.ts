@@ -42,6 +42,7 @@ test("a page read from a cursor holds the same listings as the page read by offs
     const large = `${facets[0].field}=${encodeURIComponent(facets[0].value)}`;
     const small = `${facets.at(-1)!.field}=${encodeURIComponent(facets.at(-1)!.value)}`;
     let walked = 0;
+    const first24 = (await get("")).cursors!.last;
     for (const base of ["", "kind=publication", "kind=project", "sort=added", large, large + "&kind=publication", large + "&sort=added", small, small + "&kind=publication"]) {
       const join = (page: number) => [base, page > 1 ? "page=" + page : ""].filter(Boolean).join("&");
       const first = await get(base);
@@ -59,6 +60,11 @@ test("a page read from a cursor holds the same listings as the page read by offs
         assert.deepEqual(ids(here), ids(byOffset[page - 1]), `${base} page ${page} after`);
         assert.equal(here.page, page);
         assert.equal(queries.at(-1)!.args.at(-1), 0, "a cursor page skips no rows");
+        if (base === "" || base === "kind=publication" || base === large) {
+          const { sql, args } = queries.at(-1)!;
+          const plan = (sqlite.prepare("EXPLAIN QUERY PLAN " + sql).all(...args) as { detail: string }[]).map((row) => row.detail).join("; ");
+          assert.match(plan, /SEARCH \w+ USING INDEX research_activity \(activity<\?\)/, `${base || "the whole directory"} starts at the cursor: ${plan}`);
+        }
         walked++;
       }
       // The last page, then backward to the first.
@@ -78,6 +84,9 @@ test("a page read from a cursor holds the same listings as the page read by offs
       assert.equal(plain.cursors, undefined, query);
       assert.deepEqual(ids(await get(query + "&page=2", { key: "after", value: "2024-05-05~x" })), ids(plain), query);
     }
+
+    // A cursor without a page past the first is ignored: the address would read as the landing page.
+    assert.deepEqual(ids(await get("", { key: "after", value: first24 })), ids(await get("")));
 
     // A cursor past the end falls back to the page number.
     const second = await get("page=2");

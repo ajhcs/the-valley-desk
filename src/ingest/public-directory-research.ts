@@ -746,7 +746,8 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
   // A cursor needs stored totals for the page count and a date column that is never empty of a
   // value to compare: `original` can be null.
   const dated = sortColumn === "activity" || sortColumn === "added";
-  const keyed = cursor && known && dated ? cursor : undefined;
+  // Past the first page only: a cursor on page 1 would show other rows under the landing address.
+  const keyed = cursor && known && dated && (cursor.value === "end" || pageNumber(params) > 1) ? cursor : undefined;
   const toEnd = keyed?.value === "end";
   const backward = keyed?.key === "before";
   const page = toEnd ? pages : Math.min(pageNumber(params), pages);
@@ -763,7 +764,8 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
   const read = backward ? `${sortColumn} ASC,id DESC` : order;
   const scan = known && orderedScan(stored!, known, total, read, keyed ? 24 : page * 24, beyond(""));
   if (known && !scan) ({ from, args } = await filterSource(db, source));
-  const collected = beyond("+");
+  // The whole directory has nothing to collect first, so its cursor starts the index scan too.
+  const collected = beyond(/ WHERE /.test(from) ? "+" : "");
   const result = await rows<{ kind: Listing["kind"]; record: string; id: string; at: string }>(
     db,
     `SELECT kind,record,id,${sortColumn} at` +
