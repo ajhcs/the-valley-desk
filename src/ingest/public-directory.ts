@@ -29,6 +29,7 @@ import {
   institutionFor,
   projectQuery,
   researchQuery,
+  takeCursor,
   researchByActivity,
   matchInsight,
   storedScope,
@@ -681,12 +682,14 @@ async function renderPublicDirectory(
       const institution = p.institutions[0];
       const topic = healthTopic(p.topic) ? facetSlug(p.topic) : "";
       type RecordRow = { record: string };
+      // The paper and its alternate ids are one IN list, so each lookup seeks its facet rows; an OR
+      // beside the subquery made SQLite read every paper link (1,074 rows against 6 on production).
       const readRelationships = (includePaperLinks: boolean) =>
         batchRows<[{ id: string }, { project_id: string }, RecordRow, RecordRow & { produced: number }, RecordRow]>(
           researchDb,
           [
             [
-              "SELECT id FROM research_visible WHERE kind='project' AND id IN (SELECT id FROM research_facets WHERE field='paper' AND (value=? OR value IN (SELECT value FROM research_facets WHERE field='alternate' AND id=?)))",
+              "SELECT id FROM research_visible WHERE kind='project' AND id IN (SELECT id FROM research_facets WHERE field='paper' AND value IN (SELECT ? UNION ALL SELECT value FROM research_facets WHERE field='alternate' AND id=?))",
               id, id,
             ],
             includePaperLinks ? [
@@ -698,7 +701,7 @@ async function renderPublicDirectory(
               p.preprint_of ?? "", p.published_as ?? "", id, id,
             ],
             hasDatasets ? [
-              "SELECT record, EXISTS (SELECT 1 FROM json_each(CASE WHEN json_type(record, '$.paper_provenance')='array' THEN json_extract(record, '$.paper_provenance') ELSE '[]' END) pp WHERE json_extract(pp.value, '$.relation')='produced' AND (json_extract(pp.value, '$.paper')=? OR json_extract(pp.value, '$.paper') IN (SELECT value FROM research_facets WHERE field='alternate' AND id=?))) produced FROM research_visible WHERE kind='dataset' AND id IN (SELECT id FROM research_facets WHERE field='paper' AND (value=? OR value IN (SELECT value FROM research_facets WHERE field='alternate' AND id=?))) ORDER BY activity DESC,id LIMIT 50",
+              "SELECT record, EXISTS (SELECT 1 FROM json_each(CASE WHEN json_type(record, '$.paper_provenance')='array' THEN json_extract(record, '$.paper_provenance') ELSE '[]' END) pp WHERE json_extract(pp.value, '$.relation')='produced' AND (json_extract(pp.value, '$.paper')=? OR json_extract(pp.value, '$.paper') IN (SELECT value FROM research_facets WHERE field='alternate' AND id=?))) produced FROM research_visible WHERE kind='dataset' AND id IN (SELECT id FROM research_facets WHERE field='paper' AND value IN (SELECT ? UNION ALL SELECT value FROM research_facets WHERE field='alternate' AND id=?)) ORDER BY activity DESC,id LIMIT 50",
               id, id, id, id,
             ] : null,
             pubApi ? null : [institutionRecordsSql],
@@ -929,6 +932,8 @@ async function renderPublicDirectory(
       if (regionalList && !hasRegionalData) return json(() => ({ error: "not_found" }), 404);
       if (datasetList && !hasDatasets) return json(() => ({ error: "dataset_not_found" }), 404);
       const options = optionsFor(catalog, removed, refs);
+      // The page's place in the list is read once and kept out of every link the page builds.
+      const cursor = takeCursor(searchParams);
       const params = new URLSearchParams(searchParams);
       // "Other science" has no topic feed, and HTML views do not offer it as a topic filter.
       const nonHealth = params.getAll("topic").filter((t) => !healthTopic(t));
@@ -979,7 +984,7 @@ async function renderPublicDirectory(
       const result: Results = daily
         ? { items: daily.items, counts: [], page: daily.page, total: 0 }
         : (hasPubs || hasRegionalData)
-          ? await timings.measure("results", () => researchQuery(researchDb, query, refs))
+          ? await timings.measure("results", () => researchQuery(researchDb, query, refs, undefined, api ? undefined : cursor))
           : projectQuery(catalog, removed, params, options, refs);
       if (scoped && !result.total && !options[scoped[1] as keyof typeof options].has(params.get(scoped[1])!))
         return page({ kind: "not-found" }, 404);

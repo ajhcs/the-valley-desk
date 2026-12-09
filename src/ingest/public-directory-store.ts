@@ -5,6 +5,7 @@ import {
   type DirectoryProject,
 } from "./public-directory-data";
 import { rows, type ResearchDb } from "./public-directory-research";
+import { defaultCache, type CacheStore } from "./public-directory-cache";
 
 export const projectRecordsSql = "SELECT id,record FROM research_listings WHERE kind='project'";
 type StoredProject = { id: string; record: string };
@@ -18,13 +19,43 @@ function decodeProject(row: StoredProject): DirectoryProject {
   return project;
 }
 
-export async function readProjectCatalog(db: ResearchDb, version?: string) {
+/** Where the edge cache keeps one revision's project records. The address is never requested. */
+const catalogKey = (version: string) => new Request(`https://directory-cache.invalid/project-catalog/${encodeURIComponent(version)}`);
+/** A revision names its rows exactly, so its stored copy never goes stale; a day bounds what is kept. */
+const catalogSeconds = 86400;
+
+/**
+ * The software catalog for one project revision. A warm Worker keeps it in memory. A new Worker
+ * takes the stored rows from the edge cache, and only reads the 3,500 project rows from the
+ * database when that data centre has no copy of the revision yet.
+ */
+export async function readProjectCatalog(db: ResearchDb, version?: string, store: CacheStore | undefined = defaultCache()) {
   const current = catalogs.get(db);
   if (version && current?.version === version) return { catalog: current.catalog, fallback: false, cached: true };
+  if (version && store) {
+    try {
+      const kept = await store.match(catalogKey(version));
+      const records = kept ? await kept.json() as StoredProject[] : undefined;
+      if (Array.isArray(records) && records.length) {
+        const catalog = createDirectoryCatalog(records.map(decodeProject));
+        catalogs.set(db, { version, catalog });
+        return { catalog, fallback: false, cached: true };
+      }
+    } catch {
+      // An unreadable copy is ignored and replaced below.
+    }
+  }
   try {
     const records = await rows<StoredProject>(db, projectRecordsSql);
     const catalog = createDirectoryCatalog(records.map(decodeProject));
-    if (version) catalogs.set(db, { version, catalog });
+    if (version) {
+      catalogs.set(db, { version, catalog });
+      if (store && records.length) {
+        await store.put(catalogKey(version), new Response(JSON.stringify(records.map(({ id, record }) => ({ id, record }))), {
+          headers: { "content-type": "application/json", "cache-control": `public, max-age=${catalogSeconds}` },
+        })).catch(() => undefined);
+      }
+    }
     return { catalog, fallback: false, cached: false };
   } catch {
     console.warn("directory_project_catalog_unavailable");

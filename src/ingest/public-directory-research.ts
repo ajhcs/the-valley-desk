@@ -489,6 +489,7 @@ function orderedScan(
   total: number,
   order: string,
   wanted: number,
+  extra?: { sql: string; args: string[] },
 ) {
   const { scope, kind } = stored;
   // A kind alone follows the same share rule as a facet value: clinical studies are a fifth of
@@ -498,10 +499,11 @@ function orderedScan(
   const where = [
     ...(scope ? ["EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=+v.id)"] : []),
     ...(kind ? [(known.commonKind || !scope ? "+" : "") + "kind=?"] : []),
+    ...(extra ? [extra.sql] : []),
   ];
   return {
-    sql: "SELECT kind,record FROM research_visible v WHERE " + where.join(" AND ") + " ORDER BY " + order,
-    args: [...(scope ? [scope.field, scope.value] : []), ...(kind ? [kind] : [])],
+    sql: " FROM research_visible v WHERE " + where.join(" AND ") + " ORDER BY " + order,
+    args: [...(scope ? [scope.field, scope.value] : []), ...(kind ? [kind] : []), ...(extra?.args ?? [])],
   };
 }
 
@@ -518,7 +520,7 @@ export async function researchFeed(db: ResearchDb, params: URLSearchParams, refs
   const { from, args } = scan ? source : await filterSource(db, source);
   const result = await rows<{ kind: Listing["kind"]; record: string }>(
     db,
-    (scan ? scan.sql : "SELECT kind,record" + from + " ORDER BY added DESC,id") + " LIMIT 25 OFFSET ?",
+    "SELECT kind,record" + (scan ? scan.sql : from + " ORDER BY added DESC,id") + " LIMIT 25 OFFSET ?",
     ...(scan ? scan.args : args),
     (page - 1) * 24,
   );
@@ -544,7 +546,7 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   const known = stored && (stored.scope || stored.kind) ? await storedCounts(db, stored.scope, stored.kind) : undefined;
   const scan = known && orderedScan(stored!, known, known.counts.reduce((sum, row) => sum + row.n, 0), "activity DESC,id", page * 24 + 1);
   const sql = scan
-    ? scan.sql.replace("SELECT kind,record ", "SELECT kind,record,activity ").replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
+    ? "SELECT kind,record,activity" + scan.sql.replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
     : "SELECT kind,record,activity" + source.from + (source.from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY activity DESC,id";
   const result = await rows<{ kind: Listing["kind"]; record: string; activity: string }>(
     db,
@@ -656,7 +658,33 @@ export async function matchInsight(db: ResearchDb, params: URLSearchParams, refs
   };
 }
 
-export async function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap) {
+/**
+ * A place in a date-ordered listing: the listing a page starts after or ends before, as
+ * `date~id`, or `end` for the last page. A page reached by offset reads every row before it, so
+ * page 1,200 cost about 50,000 rows; the page links carry a cursor and each page then costs what
+ * the first does. A page number given alone still reads by offset.
+ */
+export type ListingCursor = { key: "after" | "before"; value: string };
+const cursorPattern = /^[0-9T:.Z+ -]{0,40}~[^\u0000]{1,400}$/;
+/** Takes the cursor out of a page's query, so no other link on the page repeats it. */
+export function takeCursor(params: URLSearchParams): ListingCursor | undefined {
+  const after = params.get("after");
+  const before = params.get("before");
+  params.delete("after");
+  params.delete("before");
+  if (after && cursorPattern.test(after)) return { key: "after", value: after };
+  if (before && (before === "end" || cursorPattern.test(before))) return { key: "before", value: before };
+  return undefined;
+}
+
+export async function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap, cursor?: ListingCursor): Promise<{
+  items: Listing[];
+  counts: KindCount[];
+  page: number;
+  total: number;
+  more?: boolean;
+  cursors?: { first: string; last: string };
+}> {
   const source = searchSource(params, refs, cap);
   const { facetCount, stored, relevance } = source;
   const sort = params.get("sort");
@@ -714,23 +742,54 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
     known?.counts ??
     (await rows<KindCount>(db, "SELECT kind,count(*) n,count(DISTINCT group_id) works" + from + " GROUP BY kind", ...args));
   const total = counts.reduce((sum, row) => sum + row.n, 0);
-  const page = Math.min(pageNumber(params), Math.max(1, Math.ceil(total / 24)));
-  const scan = known && orderedScan(stored!, known, total, order, page * 24);
+  const pages = Math.max(1, Math.ceil(total / 24));
+  // A cursor needs stored totals for the page count and a date column that is never empty of a
+  // value to compare: `original` can be null.
+  const dated = sortColumn === "activity" || sortColumn === "added";
+  // Past the first page only: a cursor on page 1 would show other rows under the landing address.
+  const keyed = cursor && known && dated && (cursor.value === "end" || pageNumber(params) > 1) ? cursor : undefined;
+  const toEnd = keyed?.value === "end";
+  const backward = keyed?.key === "before";
+  const page = toEnd ? pages : Math.min(pageNumber(params), pages);
+  const split = keyed && !toEnd ? keyed.value.indexOf("~") : -1;
+  const at = split < 0 ? undefined : { date: keyed!.value.slice(0, split), id: keyed!.value.slice(split + 1) };
+  // Read in index order the condition starts the scan at the cursor. Collected by facet or kind
+  // first, the unary plus keeps SQLite from starting at the date or the id instead.
+  const beyond = (plus: string) => at && {
+    sql: backward
+      ? `${plus}${sortColumn}>=? AND (${plus}${sortColumn}>? OR ${plus}id<?)`
+      : `${plus}${sortColumn}<=? AND (${plus}${sortColumn}<? OR ${plus}id>?)`,
+    args: [at.date, at.date, at.id],
+  };
+  const read = backward ? `${sortColumn} ASC,id DESC` : order;
+  const scan = known && orderedScan(stored!, known, total, read, keyed ? 24 : page * 24, beyond(""));
   if (known && !scan) ({ from, args } = await filterSource(db, source));
-  const result = await rows<{ kind: Listing["kind"]; record: string }>(
+  // The whole directory has nothing to collect first, so its cursor starts the index scan too.
+  const collected = beyond(/ WHERE /.test(from) ? "+" : "");
+  const result = await rows<{ kind: Listing["kind"]; record: string; id: string; at: string }>(
     db,
-    (scan ? scan.sql : "SELECT kind,record" + from + " ORDER BY " + order) + " LIMIT 24 OFFSET ?",
-    ...(scan ? scan.args : args),
-    (page - 1) * 24,
+    `SELECT kind,record,id,${sortColumn} at` +
+      (scan ? scan.sql : from + (collected ? (/ WHERE /.test(from) ? " AND " : " WHERE ") + collected.sql : "") + " ORDER BY " + read) +
+      " LIMIT ? OFFSET ?",
+    ...(scan ? scan.args : [...args, ...(collected?.args ?? [])]),
+    toEnd ? total - 24 * (pages - 1) || 24 : 24,
+    keyed ? 0 : (page - 1) * 24,
   );
+  // A cursor whose listing has since left the list can run past either end; the page number still says where to read.
+  if (keyed && !result.length && total) return researchQuery(db, params, refs, cap);
+  if (backward) result.reverse();
+  const mark = (row: { id: string; at: string }) => `${row.at}~${row.id}`;
   return {
     items: result.map(readListing),
     counts,
     page,
     total,
+    ...(known && dated && result.length && result.every((row) => cursorPattern.test(mark(row)))
+      ? { cursors: { first: mark(result[0]), last: mark(result[result.length - 1]) } }
+      : {}),
   };
 }
-export type Results = Awaited<ReturnType<typeof researchQuery>> & { more?: boolean };
+export type Results = Awaited<ReturnType<typeof researchQuery>>;
 
 /** How many listings a result holds, in words; "More than 2,000 listings" past the count cap. */
 export function resultCount(data: Pick<Results, "counts" | "more" | "total">, withVersions = false) {
@@ -1173,12 +1232,16 @@ export function kindCounts(counts: Results["counts"], withVersions = false) {
 }
 
 /** Page links. `totalPages` undefined means the total is not counted and `next` says whether a page follows. */
-function pageLinks(path: string, params: URLSearchParams, page: number, totalPages?: number, next = false) {
+function pageLinks(path: string, params: URLSearchParams, page: number, totalPages?: number, next = false, cursors?: { first: string; last: string }) {
   if (totalPages === undefined ? page < 2 && !next : totalPages < 2) return "";
   const link = (n: number, label: string, rel?: string) => {
     const target = new URLSearchParams(params);
     if (n > 1) target.set("page", String(n));
     else target.delete("page");
+    // The neighbouring pages and the last one are read from a cursor, not counted off from the start.
+    if (cursors && n === page + 1) target.set("after", cursors.last);
+    else if (cursors && n === page - 1 && n > 1) target.set("before", cursors.first);
+    else if (cursors && n === totalPages && n > page + 1) target.set("before", "end");
     return `<a href="${html(path + (target.size ? "?" + target : ""))}"${rel ? ` rel="${rel}"` : ""}>${label}</a>`;
   };
   const last = totalPages ?? page + (next ? 1 : 0);
@@ -1336,7 +1399,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
         <p class="results-meta">${range ? `<span>${range}</span>` : ""}${versions > 0 ? `<span title="A preprint and its journal version count once">${count(data.total)} records with versions</span>` : ""}${order}${feedLink}</p>
       </div>`}
       ${list}
-      ${byDate ? pageLinks(path, params, data.page, undefined, byDate.next) : pageLinks(path, params, data.page, totalPages)}
+      ${byDate ? pageLinks(path, params, data.page, undefined, byDate.next) : pageLinks(path, params, data.page, totalPages, false, data.cursors)}
     </section>
   </div>`;
 }
