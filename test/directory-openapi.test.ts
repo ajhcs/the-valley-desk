@@ -23,7 +23,8 @@ function sources(dir: string): string[] {
 
 /** Query parameters the directory handler reads. Page-only parameters are listed and excluded. */
 function handlerParameters() {
-  const pageOnly = new Set(["tools", "sent"]);
+  // Page-only: software filters, the sent notice, and the pager's cursor, which the JSON routes ignore.
+  const pageOnly = new Set(["tools", "sent", "after", "before"]);
   const read = new Set<string>([...fields, "label", ...datasetFields]);
   for (const file of ["src/ingest/public-directory.ts", "src/ingest/public-directory-research.ts"]) {
     const source = readFileSync(file, "utf8");
