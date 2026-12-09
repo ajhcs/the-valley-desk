@@ -86,15 +86,36 @@ Add `--prospective-scope "$PRIVATE_SCOPE_JSON"` to evaluate the frozen model on 
 
 Review `prospective-relationships.json` in the private output. It records missing or incompatible evidence, relationship support and data exceptions. It can contain measured parameters and agreement proportions. Use `publish_schedule_evidence.py` for the separate reviewed public projection.
 
-## Replay the December plan-to-file evidence
+## Replay the December network evidence
 
-Use the same private payer snapshot as the historical replay. The two frozen table-of-contents files are in its `raw/` directory. Set two separate empty output paths outside the checkout, then run:
+Use the same private payer snapshot as the historical replay. Its `raw/` directory contains the pinned December tables of contents. The code and file joins can replay from already captured metadata receipts. The private `file-evidence.jsonl` receipts record exact source URLs, provider-section scope, literal network labels, matched billing pairs, and group-level institutional evidence.
+
+To regenerate the file evidence, choose separate private output directories outside the checkout. Highmark uses the retained archive. The Horizon command opens a single stream at a time for the pinned November payload URLs, with a decoded byte budget of 384 MiB per file. Set `--institutional providers` for a provider-only scan. Use `--institutional full` without a byte limit to request a complete metadata traversal. The reader discards negotiated values and does not write response bodies. A bounded scan can prove a positive institutional reference. A missing reference remains unknown until the billing scope is complete.
+
+```sh
+umask 077
+python3 -B scripts/regional-data/hospital-payers/payer_file_evidence.py \
+  --pilot "$PRIVATE_PAYER_SNAPSHOT" --payer highmark --output "$PRIVATE_HIGHMARK_SCAN" &&
+python3 -B scripts/regional-data/hospital-payers/payer_file_evidence.py \
+  --pilot "$PRIVATE_PAYER_SNAPSHOT" --payer horizon --byte-limit 402653184 \
+  --output "$PRIVATE_HORIZON_SCAN"
+```
+
+Choose fresh private outputs for the joins, alias table, and membership report. Use the same roster snapshot that generated the scan receipts. The index and alias commands retain their historical behavior when called without the added evidence arguments.
 
 ```sh
 python3 -B scripts/regional-data/hospital-payers/payer_index.py \
-  --pilot "$PRIVATE_PAYER_SNAPSHOT" --output "$PRIVATE_INDEX_TABLES" &&
+  --pilot "$PRIVATE_PAYER_SNAPSHOT" \
+  --file-evidence "$PRIVATE_HIGHMARK_SCAN/file-evidence.jsonl" \
+  --file-evidence "$PRIVATE_HORIZON_SCAN/file-evidence.jsonl" \
+  --output "$PRIVATE_INDEX_TABLES" &&
 python3 -B scripts/regional-data/hospital-payers/network_aliases.py \
-  --tables "$PRIVATE_INDEX_TABLES" --output "$PRIVATE_ALIAS_EVIDENCE"
+  --tables "$PRIVATE_INDEX_TABLES" --join-tables "$PRIVATE_INDEX_TABLES" \
+  --output "$PRIVATE_ALIAS_EVIDENCE" &&
+python3 -B scripts/regional-data/hospital-payers/payer_network_membership.py \
+  --index-join-dir "$PRIVATE_INDEX_TABLES" --receipts-jsonl \
+  "$PRIVATE_HIGHMARK_SCAN/file-evidence.jsonl" "$PRIVATE_HORIZON_SCAN/file-evidence.jsonl" \
+  > "$PRIVATE_MEMBERSHIP_REPORT"
 ```
 
-The index reader writes plan, file and link tables with publisher dates, source hashes and unsigned URLs. An embedded label requires exact source URL and payload evidence. The count receipt distinguishes visible-label agreement, visible-label disagreement and unverified links. The alias review uses hospital payer-and-plan names and documentary source evidence. Candidate and confirmed assignments have separate statuses. Independence evidence comes from inter-plan files listed by other Blue plans. Keep the generated tables and candidate receipts private.
+`network-join-counts.json` reconciles the Highmark plan suffix and same-structure local file code. `horizon-families.jsonl` groups Horizon plans by their exact linked file sets. The index also writes plan, file and link tables with publisher dates, source hashes and unsigned URLs. A provider-section prefix digest records only the observed compressed bytes. Lexical agreement remains a separate descriptive measure. The alias report carries the candidate path from the hospital's product or family wording through the published file to its embedded name. A candidate is distinct from a confirmed assignment. Independence evidence comes from inter-plan files listed by other Blue plans. Keep the generated tables and provider receipts private.

@@ -1,6 +1,6 @@
 # Hospital and payer schedule model
 
-Version 1 · Frozen December 9, 2026 for prospective runs. Replay uses the December inputs, filters and rounding. Use the prospective rules after the canonical replay and independent check pass.
+The prospective schedule rules were frozen December 9, 2026. Replay uses the December inputs, filters and rounding. The December 9 network evidence revision adds separate code and file joins.
 
 ## Keys and evidence
 
@@ -12,7 +12,7 @@ Version 1 · Frozen December 9, 2026 for prospective runs. Replay uses the Decem
 | Contract schedule | Hospital payload digest and literal payer/plan labels, or payer payload digest, network label/code and file-local provider reference resolved to the billing pair. Retain term and date scope. | Source locators identify published schedules. Confirm a shared contract through documents covering issuer, product, billing scope and effective terms. Price patterns describe published observations. |
 | Network | Literal label and any reported ID scoped to issuer, source and dated release | Embedded metadata supplies the label. An index links plans to files. A hospital alias needs explicit issuer or plan-document evidence for network and scope. Patient enrollment needs separate evidence. |
 
-**Cardinality.** A site can use several pairs (Jefferson Einstein Philadelphia) and a pair can serve several sites (HUP and HUP Cedar Avenue). An issuer can publish several schedule occurrences (Independence inter-plan). A hospital file can carry several schedules (Jefferson’s main PPO and affiliate entries). A file can serve several plan entries, and a plan can point to several files. Highmark’s Blue High Performance Network EPO points to files with three network names. Independence posting codes reuse payloads and files can bear several network labels. A logical schedule may serve several networks. The underlying cardinality remains unknown. Independence evidence comes from inter-plan listings by other Blue plans.
+**Cardinality.** A site can use several pairs (Jefferson Einstein Philadelphia) and a pair can serve several sites (HUP and HUP Cedar Avenue). An issuer can publish several schedule occurrences (Independence inter-plan). A hospital file can carry several schedules (Jefferson’s main PPO and affiliate entries). A file can serve several plan entries, and a plan can point to several files. Highmark’s Blue High Performance Network EPO variants point to files carrying three Highmark-local and three Independence inter-plan labels. Independence posting codes reuse payloads and files can bear several network labels. A logical schedule may serve several networks. The underlying cardinality remains unknown. Independence evidence comes from inter-plan listings by other Blue plans.
 
 ## Invariants and tests
 
@@ -24,6 +24,13 @@ Version 1 · Frozen December 9, 2026 for prospective runs. Replay uses the Decem
 | World | `paired_amount_agreement` divides supporting codes by comparable shared singleton codes on an independently established contract link. `index_label_agreement` tests distinct plan occurrences × unsigned file URLs. Collapse whitespace and casefold. Any match qualifies. Visible labels with no match are mismatches. Absent labels are unverified. Flag matches with discordant co-labels and keep literal labels. | A code fails its relationship, support falls below threshold, or a visible label set lacks a match. A mismatch measures lexical agreement. Establish misfiling separately. |
 
 Report a secondary label × unsigned URL count within each index to show how employer group repetition affects the primary count. Keep the posted date and publisher update date separately.
+
+## Network evidence
+
+- Highmark’s suffix is a publisher-scoped code in the form `PRODUCT:ISSUER:378` followed by nine digits. A plan occurrence joins when its own reporting structure contains one local file set and the filename code agrees. File parts share the code. Retained, verified file contents supply the network label. Record missing code, missing local file sets, conflicting codes and unavailable labels separately.
+- Horizon’s plan occurrence joins through the exact indexed Horizon-hosted file URL. A complete provider section supplies one distinct embedded network label. A second label falsifies the single-label file expectation. Group plans by the file codes they share. Preserve individual file scope for combined tiers and files whose code is reused in different products.
+- Lexical agreement measures published plan and embedded network strings on the same edge. The edge comes from publisher code, reporting structure and file evidence. Hospital label terminology supplies a candidate crosswalk. A documented assignment is required to mark a hospital alias confirmed.
+- File membership follows an admitted roster EIN and NPI together in a single provider group. Preserve every qualifying site and the file-local group pointer. A nested price record with literal institutional billing class supports institutional membership when its enclosing block references that same group. A partial scan may establish a positive witness. Absence requires inspection of the complete relevant billing scope. The CMS file schema defines the reference and billing-class fields. [CMS in-network schema guide](https://github.com/CMSgov/price-transparency-guide/tree/master/schemas/in-network-rates)
 
 **Extractor statement.** For finite distinct occurrence IDs, `classify(id)` returns `Emitted(id)` or `Aside(id, reason)`. The two projected ID multisets partition the input. Thus `input = emitted + Σ aside(reason)`. Test empty, mixed, all-emitted and all-aside cases, repeated contents at different locators, invalid reasons and duplicate IDs. An unreadable payload fails at file level. The row denominator requires successful enumeration. The abstract partition has a [Lean proof](ExtractorPartition.lean).
 

@@ -369,13 +369,17 @@ def write_outputs(output, tables, acquisition):
 
 
 def main():
+    from index_network_joins import write_network_joins
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pilot", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--file-evidence", type=Path, action="append", default=[],
+                        help="Private structural scan receipts bound to exact TOC URLs. Repeat per payer.")
     args = parser.parse_args()
     receipts = json.loads((args.pilot / "files.json").read_bytes(), object_pairs_hook=object_with_unique_keys)
     payloads, acquisition = retained_payloads(args.pilot, receipts)
-    tables = []
+    tables, documents = [], {}
     for index_id, (filename, posted_on, url, expected_sha) in sorted(SOURCE_PATHS.items()):
         raw = (args.pilot / "raw" / filename).read_bytes()
         if sha256(raw).hexdigest() != expected_sha:
@@ -386,10 +390,16 @@ def main():
             "publisher_updated_on": document["last_updated_on"], "publisher": document["reporting_entity_name"],
             "schema_version": document["version"],
         }
+        documents[index_id] = document
         tables.append(index_tables(document, metadata, payloads))
     verify_frozen_populations(tables)
+    file_evidence = []
+    for evidence_path in args.file_evidence:
+        with evidence_path.open(encoding="utf-8") as source:
+            file_evidence.extend(json.loads(line, object_pairs_hook=object_with_unique_keys) for line in source if line.strip())
     with private_output(args.output) as output:
         write_outputs(output, tables, acquisition)
+        write_network_joins(output, documents, tables, file_evidence)
 
 
 if __name__ == "__main__":

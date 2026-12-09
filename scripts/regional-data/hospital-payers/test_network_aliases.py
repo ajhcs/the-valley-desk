@@ -1,6 +1,6 @@
 import unittest
 
-from network_aliases import alias_evidence, candidate_inputs
+from network_aliases import alias_evidence, candidate_inputs, joined_network_inputs
 
 
 def hospital(name, payer="highmark", status="matched", scope=True, source="hospital", candidates=(), payer_text=None):
@@ -30,7 +30,150 @@ def plan_row(key, name):
     }
 
 
+def join_file(code, network, *, url=None, file_set_key=None, verified=True):
+    key = file_set_key or code
+    return {
+        "unsigned_url": url or f"https://fixture.invalid/{key}/part-one.json.gz",
+        "index_file_pointer": "/reporting_structure/0/in_network_files/1",
+        "file_code": code,
+        "file_codes": [code],
+        "file_set_key": key,
+        "file_set_keys": [key],
+        "current": True,
+        "label_status": "single_label" if verified else "unread",
+        "embedded_labels": {network: "/provider_references/0/network_name/0"} if verified else {},
+        "payload_sha256": "synthetic-digest" if verified else None,
+        "provider_references_complete": verified,
+        "read_complete": verified,
+    }
+
+
+def join_plan(payer, number, name, files, *, status=None, code=None):
+    return {
+        "payer": payer,
+        "plan_key": f"plan-{number}",
+        "plan_name": name,
+        "product_name": name.split(":")[0],
+        "index_sha256": "publisher-index",
+        "plan_pointer": f"/reporting_structure/{number}/reporting_plans/0",
+        "identity_status": "complete",
+        "status": status or ("agreeing_local_code" if payer == "highmark" else "current_file_links"),
+        "network_code": code,
+        "files": files,
+    }
+
+
 class NetworkAliasTests(unittest.TestCase):
+    def test_highmark_products_follow_agreeing_codes_without_a_network_text_join(self):
+        premier = join_file("000008010", "PremierBlue Shield")
+        narrow = join_file("000009020", "Different Network")
+        other = join_file("000008010", "Contradicted network", url="https://fixture.invalid/conflict")
+        unread = join_file("000008091", "Speculative network", verified=False)
+        joins = [
+            join_plan("highmark", 1, "PPO BLUE:Issuer:378000008010", [premier], code="000008010"),
+            join_plan("highmark", 2, "PPO BLUE:Issuer:378000009020", [narrow], code="000009020"),
+            join_plan("highmark", 3, "PPO BLUE:Issuer:378000008091", [other], status="conflicting_local_code",
+                      code="000008091"),
+            join_plan("highmark", 4, "PPO BLUE:Issuer:378000008091", [unread], code="000008091"),
+        ]
+        aliases, observed = zip(hospital("Highmark PPO Blue"), hospital("PremierBlue Shield"))
+        old = candidate_inputs([], [file_row("https://fixture.invalid/old", "highmark-pa", ["PremierBlue Shield"])], [])
+        rows, _, counts = alias_evidence(aliases, observed, old, joined_network_inputs(joins))
+        outcomes = {row["hospital_plan_name"]: row for row in rows}
+        self.assertEqual(outcomes["PremierBlue Shield"]["outcome"], "none")
+        coded = outcomes["Highmark PPO Blue"]
+        self.assertEqual(coded["outcome"], "several_candidates")
+        self.assertEqual({lead["network_label"] for lead in coded["network_candidates"]},
+                         {"PremierBlue Shield", "Different Network"})
+        self.assertEqual(len(coded["candidate_index_plans"]), 4)
+        self.assertFalse(coded["confirmed_networks"])
+        witness = next(lead["evidence"][0] for lead in coded["network_candidates"]
+                       if lead["network_label"] == "PremierBlue Shield")
+        self.assertEqual(witness["product_name"], "PPO BLUE")
+        self.assertEqual(witness["network_code"], "000008010")
+        self.assertEqual(witness["unsigned_url"], premier["unsigned_url"])
+        self.assertEqual(witness["index_file_pointer"], premier["index_file_pointer"])
+        self.assertEqual(witness["plan_pointer"], joins[0]["plan_pointer"])
+        self.assertEqual(witness["provider_label_pointer"], premier["embedded_labels"]["PremierBlue Shield"])
+        self.assertEqual(counts["payers"]["highmark"]["resolved_aliases"], 2)
+
+    def test_horizon_managed_and_omnia_follow_exact_file_set_families(self):
+        mcgn, mcex = join_file("MGCN", "Managed general"), join_file("MCEX", "Managed exchange")
+        tier1, tier2 = join_file("OMT1", "OMNIA tier one"), join_file("OMT2", "OMNIA tier two")
+        unread = join_file("AEPO", "Unverified", verified=False)
+        joins = [
+            join_plan("horizon", 1, "Similar names", [mcgn]),
+            join_plan("horizon", 2, "Similar names", [mcex]),
+            join_plan("horizon", 3, "Different title", [mcgn]),
+            join_plan("horizon", 4, "Product title", [tier1, tier2]),
+            join_plan("horizon", 5, "Advantage EPO", [unread]),
+        ]
+        aliases, observed = zip(*(
+            hospital(name, payer="horizon")
+            for name in ("Managed", "OMNIA", "OMNIA Tier 1", "All plans", "Advantage EPO", "Similar names")
+        ))
+        rows, _, counts = alias_evidence(aliases, observed, candidate_inputs([], [], []), joined_network_inputs(joins))
+        names = {row["hospital_plan_name"]: row for row in rows}
+        self.assertEqual({lead["network_label"] for lead in names["Managed"]["network_candidates"]},
+                         {"Managed general", "Managed exchange"})
+        self.assertEqual(names["Managed"]["context"][-1]["hospital_terminology"]["ambiguity"], "broad")
+        self.assertEqual(names["Similar names"]["outcome"], "several_candidates")
+        self.assertEqual({
+            tuple(witness["file_family_keys"])
+            for lead in names["Similar names"]["network_candidates"] for witness in lead["evidence"]
+        }, {("MGCN",), ("MCEX",)})
+        self.assertEqual({lead["network_label"] for lead in names["OMNIA"]["network_candidates"]},
+                         {"OMNIA tier one", "OMNIA tier two"})
+        self.assertEqual(names["OMNIA"]["context"][-1]["hospital_terminology"]["ambiguity"], "tier_unspecified")
+        self.assertEqual(names["OMNIA Tier 1"]["network_candidates"][0]["network_label"], "OMNIA tier one")
+        self.assertEqual(names["OMNIA Tier 1"]["outcome"], "one_unconfirmed")
+        self.assertEqual(names["All plans"]["outcome"], "none")
+        self.assertEqual(names["Advantage EPO"]["outcome"], "none")
+        self.assertEqual(names["Advantage EPO"]["candidate_index_plans"][0]["plan_key"], "plan-5")
+        self.assertTrue(all(not row["confirmed_networks"] for row in rows))
+        self.assertEqual(counts["payers"]["horizon"]["resolved_aliases"], 6)
+
+    def test_join_bundle_preserves_independence_output_rows(self):
+        alias, observed = hospital("Keystone HMO Proactive", payer="independence")
+        files = [file_row("https://fixture.invalid/ibx", "independence", ["Independence HMO Proactive Preferred"])]
+        indexes = candidate_inputs([], files, [])
+        legacy, _, _ = alias_evidence([alias], [observed], indexes)
+        revised, _, _ = alias_evidence([alias], [observed], indexes, joined_network_inputs([]))
+        self.assertEqual(revised, legacy)
+
+    def test_horizon_file_witness_keeps_one_verified_label_and_membership_is_not_confirmation(self):
+        first = join_file("OMT1", "Preferred")
+        first["provider_section_sha256"] = "verified-provider-section"
+        first["membership"] = {"same_group_billing_pairs": 1}
+        first["embedded_labels"]["Second label"] = "/provider_references/0/network_name/1"
+        row = join_plan("horizon", 1, "OMNIA", [first])
+        alias, observed = hospital("OMNIA", payer="horizon")
+        indexes = candidate_inputs([], [], [])
+        with self.assertRaisesRegex(ValueError, "single Horizon network label"):
+            alias_evidence([alias], [observed], indexes, joined_network_inputs([row]))
+        del first["embedded_labels"]["Second label"]
+        rows, _, _ = alias_evidence([alias], [observed], indexes, joined_network_inputs([row]))
+        lead = rows[0]["network_candidates"][0]
+        self.assertFalse(rows[0]["confirmed_networks"])
+        self.assertEqual(lead["status"], "candidate")
+        self.assertEqual(lead["evidence"][0]["provider_section_sha256"], "verified-provider-section")
+
+    def test_horizon_terminology_selects_family_without_removing_other_linked_files(self):
+        aepo = join_file("AEPO", "Advantage EPO labeled network")
+        mcgn = join_file("MGCN", "Managed general")
+        incomplete = join_file("AEPO", "Unverified match")
+        incomplete["provider_references_complete"] = False
+        incomplete["read_complete"] = False
+        row = join_plan("horizon", 1, "Advantage EPO", [aepo, mcgn, incomplete])
+        alias, observed = hospital("Advantage EPO", payer="horizon")
+        rows, _, _ = alias_evidence([alias], [observed], candidate_inputs([], [], []), joined_network_inputs([row]))
+        self.assertEqual({lead["network_label"] for lead in rows[0]["network_candidates"]},
+                         {"Advantage EPO labeled network", "Managed general"})
+        for lead in rows[0]["network_candidates"]:
+            self.assertIs(lead["evidence"][0]["provider_references_complete"], True)
+            self.assertIs(lead["evidence"][0]["read_complete"], True)
+            self.assertEqual(lead["evidence"][0]["file_family_keys"], ["AEPO", "MGCN"])
+
     def test_each_alias_keeps_its_scope_and_leads_never_confirm_a_network(self):
         plans = [plan_row("a", "Employer plan"), plan_row("g", "PPO"), plan_row("u", "Label-free plan")]
         files = [
