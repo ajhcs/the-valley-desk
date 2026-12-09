@@ -9,9 +9,14 @@
    "records": 17517
   },
   "matched": {
-   "pairs": 1414,
-   "file_pairs": 3332,
-   "records": 50261221
+   "pairs": 1411,
+   "file_pairs": 3327,
+   "records": 50192198
+  },
+  "reviewed": {
+   "pairs": 3,
+   "file_pairs": 5,
+   "records": 69023
   },
   "unmatched": {
    "pairs": 598,
