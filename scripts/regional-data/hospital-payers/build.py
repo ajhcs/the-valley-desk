@@ -104,6 +104,11 @@ def build(observed, rules, payers, reviewed):
             decision = decisions[key]
             row.update(status="reviewed", payer=decision["payer"], candidates=[], matched_on=None,
                        line=decision.get("line", row["line"]))
+            comparison = decision.get("rate_comparison")
+            if comparison and comparison["hospital_source_sha256"] in files[key]:
+                row["rate_comparison"] = {
+                    **comparison, "source_url": decision["source_url"], "basis": decision["basis"],
+                }
         row["in_payer_file_scope"] = payer_file_scope(row["line"])
         row["files"], row["records"] = len(files[key]), records[key]
         aliases.append(row)

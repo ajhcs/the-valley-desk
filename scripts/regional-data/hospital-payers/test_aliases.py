@@ -84,6 +84,35 @@ class PayerAliasTests(unittest.TestCase):
         self.assertEqual(self.one("Managed Health Network")["status"], "unmatched")
         self.assertEqual(self.one("Keystone")["status"], "unmatched")
 
+    def test_jefferson_ppo_comparison_keeps_the_affiliate_labels_apart(self):
+        comparisons = {
+            ("IBC", "JCC001 PPO"): "supports-alignment",
+            ("IBC Employee Benefit", "JCC001_JCC002 Commercial"): "distinct-hospital-schedule",
+            ("IBC Main Line Health", "JCC001_JCC002 Commercial"): "distinct-hospital-schedule",
+        }
+        for pair, assessment in comparisons.items():
+            alias = self.by_pair[pair]
+            self.assertEqual((alias["payer"], alias["line"]), ("independence", "commercial"))
+            evidence = alias["rate_comparison"]
+            self.assertEqual(evidence["assessment"], assessment)
+            self.assertEqual(evidence["compared_network"], "Independence PPO")
+            observed_sources = {
+                row["source_sha256"] for row in self.observed
+                if (row["payer_name"], row["plan_name"]) == pair
+            }
+            self.assertIn(evidence["hospital_source_sha256"], observed_sources)
+        self.assertNotIn("rate_comparison", self.by_pair["IBC", "JCC001 HMO"])
+
+        compared_file = self.by_pair["IBC", "JCC001 PPO"]["rate_comparison"]["hospital_source_sha256"]
+        refreshed = [
+            {**row, "source_sha256": "0" * 64} if row["source_sha256"] == compared_file else row
+            for row in self.observed
+        ]
+        reviewed = build.read_lines(HERE / "reviewed.jsonl")
+        for alias in build.build(refreshed, self.rules, self.payers, reviewed):
+            if (alias["payer_name"], alias["plan_name"]) in comparisons:
+                self.assertNotIn("rate_comparison", alias)
+
     def test_specific_names_outrank_generic_ones(self):
         self.assertEqual(self.one("BLUE CROSS - PA (INDEPENDENCE)")["payer"], "independence")
         self.assertEqual(self.one("BLUE SHIELD - PA (HIGHMARK)")["payer"], "highmark")
