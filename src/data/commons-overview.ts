@@ -65,6 +65,7 @@ export function hospitalLinks(sources: Sources, hasCostReports: boolean) {
   const links: [string, string][] = [];
   if (sources.some((s) => s.track === "health-measures" && s.source_id === "cms-hospital-hai-2026-11")) links.push(["?view=infections", "Hospital infections"]);
   if (hasCostReports) links.push(["?view=finances#facilities", "Hospital cost reports"]);
+  if (sources.some((s) => s.source_id === "prices-jefferson-health")) links.push(["?view=rate-schedules", "Inpatient rate schedules"]);
   if (sources.some((s) => s.track.startsWith("hospital-"))) links.push(["?view=hospitals", "Hospital reporting"]);
   return links.map(([query, name]) => `<li><a href="${commons}${html(query)}">${html(name)}</a></li>`).join("");
 }

@@ -1,0 +1,38 @@
+{
+  "id": "jefferson-independence-ppo-2026-12",
+  "site_id": "pa:200801",
+  "hospital": "Thomas Jefferson University Hospital",
+  "payer": "Independence Blue Cross",
+  "hospital_plan": "IBC / JCC001 PPO",
+  "hospital_source": {
+    "source_id": "prices-jefferson-health",
+    "record_id": "hospital-prices:thomas-jefferson-university-hospital:file",
+    "date": "2026-09-15",
+    "sha256": "d2affc4d10ee3f723756c600b664cbae9090ee558f95a07087e4bc423c4740c5",
+    "url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/232829095_thomas-jefferson-university-hospital_standardcharges.csv",
+    "publisher_page": "https://www.jeffersonhealth.org/pay-my-bill/charge-description"
+  },
+  "payer_source": {
+    "date": "2026-10-31",
+    "sha256": "f668cdc93adf04bea482e952554dfa9f8d6a19fec24c18b80ff340417fd398b6",
+    "index_url": "https://mrfdata.hmhs.com/files/378/pa/inbound/local/2026-12-01_Highmark_Blue_Shield_of_Pennsylvania_index.json",
+    "file": "2026-12_362_52G0_in-network-rates_01_of_04.json.gz",
+    "group_id": 362779,
+    "provider_pointer": "/provider_references/778/provider_groups/0",
+    "network_label": "Independence PPO"
+  },
+  "expected": {
+    "hospital_codes": 764,
+    "payer_codes": 239,
+    "shared_codes": 239,
+    "exact": 1,
+    "fixed_offset": 202,
+    "flat_rate": 0,
+    "unexplained": 36,
+    "different_payment_units": 10,
+    "multiple_posted_amounts": 0,
+    "other_difference": 26,
+    "offset_dollars": 1370,
+    "offset_within_ten_cents": 174
+  }
+}

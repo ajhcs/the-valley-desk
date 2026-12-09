@@ -46,6 +46,7 @@ function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: st
     ["Coverage by county and hospital site", "?view=hospital-coverage" + (county ? "&county=" + county : "")],
     ["Full hospital price files", "?view=prices" + (county ? "&county=" + county : "")],
   ];
+  if (!county || county === "42101") links.push(["Inpatient rate schedules", "?view=rate-schedules"]);
   const stars = latestStarSources(sources)[0];
   if (stars) links.push(["Overall hospital stars", url(sourceKey(stars), county).slice(base.length)]);
   if (sources.some((s) => s.source_id === "cms-hospital-hai-2026-11")) {

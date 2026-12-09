@@ -1,0 +1,598 @@
+"""Offline comparison of retained hospital and payer DRG rates."""
+
+import argparse
+import bisect
+import csv
+import gzip
+import hashlib
+import json
+import re
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from functools import lru_cache, partial
+from pathlib import Path
+
+from schedule_relationships import describe
+
+
+HERE = Path(__file__).resolve().parent
+REGIONAL = HERE.parent
+ROSTER = REGIONAL / "hospital-coverage/roster"
+REPO = HERE.parents[2]
+JEFFERSON = "d2affc4d10ee3f723756c600b664cbae9090ee558f95a07087e4bc423c4740c5"
+HUP = "30da4b62c4adbe3cc3a46e47d93f6df75114894194b2725860f92dfdd2cb1372"
+PPO_FILE = "2026-12_362_52G0_in-network-rates_01_of_04.json.gz"
+OFFSET = Decimal("1370")
+OFFSET_WINDOW = Decimal("0.10")
+LEVEL = Decimal("18579")
+INPATIENT = {"inpatient", "both"}
+PAYER_DOLLARS = {"negotiated", "derived", "fee schedule", "per diem"}
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def load_gz(path):
+    return json.loads(gzip.decompress(path.read_bytes()), parse_float=Decimal)
+
+
+def read_jsonl(path, opener=open):
+    with opener(path, "rt", encoding="utf-8") as stream:
+        yield from map(json.loads, stream)
+
+
+def dump(output, name, obj):
+    (output / name).write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def csv_output(output, name, rows):
+    if not rows:
+        return
+    with (output / name).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def key(text):
+    return "|".join(part.strip().lower() for part in text.split("|"))
+
+
+def clean(value):
+    return "" if value is None else str(value).strip()
+
+
+def drg(code, system):
+    system = re.sub(r"[^A-Z0-9]", "", clean(system).upper())
+    if not system.endswith("DRG"):
+        return None
+    code = clean(code).upper()
+    if not code:
+        return None
+    label = (system.removesuffix("DRG") + "-DRG").lstrip("-")
+    return f"{label}:{int(code) if code.isascii() and code.isdigit() else code}"
+
+
+def dollar(value):
+    try:
+        value = Decimal(clean(value).removeprefix("$").replace(",", ""))
+    except InvalidOperation:
+        return None
+    return value if value.is_finite() else None
+
+
+def classes(value, hospital):
+    value = clean(value).lower()
+    if value == "both":
+        return ("facility", "professional")
+    if value in {"facility", "institutional"} or (hospital and not value):
+        return ("facility",)
+    return ("professional",) if value == "professional" else ()
+
+
+def file_inventory(archive):
+    manifests = [REGIONAL / name for name in (
+        "waves/hospital-prices/manifest.json", "hospital-full-prices/pa-additions.json",
+        "hospital-full-prices/nj-additions.json",
+    )]
+    sources = {r["sha256"]: r for path in manifests for r in load(path) if r.get("sha256")}
+    rights = load(REGIONAL / "hospital-full-prices/file-status.json")
+    catalog = load(REGIONAL / "hospital-coverage/price-corpus.json")
+    matrix = load(REGIONAL / "hospital-coverage/matrix.json")
+    by_subject = defaultdict(set)
+    for site in matrix["sites"]:
+        for link in site["domains"]["prices"]["matches"]:
+            by_subject[link["subject_id"]].add(site["id"])
+    by_url = defaultdict(set)
+    for record in catalog["files"]:
+        for url in (record["mrf_url"], *record.get("mirrors", [])):
+            by_url[url].update(by_subject[f'price-file:{record["id"]}'])
+    for record in read_jsonl(REGIONAL / "waves/hospital-prices/records.jsonl"):
+        if url := record["fields"].get("mrf_url"):
+            by_url[url].update(by_subject[record["subject_id"]])
+    names = {r["site_id"]: r["name"] for r in read_jsonl(ROSTER / "sites.jsonl")}
+    identity = defaultdict(lambda: defaultdict(set))
+    evidence = defaultdict(list)
+    for row in read_jsonl(ROSTER / "identities.jsonl"):
+        if row["namespace"] in {"ein", "npi"}:
+            identity[row["site_id"]][row["namespace"]].add(row["identifier"])
+            evidence[row["site_id"], row["namespace"], row["identifier"]].append({
+                field: row[field] for field in ("relationship", "source_url", "source_locator")
+            })
+    files = {}
+    for path in sorted((archive / "files").glob("*/meta.json.gz")):
+        sha = path.parent.name
+        entry = sources[sha]
+        linked_sites = sorted(by_url[entry["mrf_url"]])
+        pairs = defaultdict(list)
+        for site in linked_sites:
+            for ein in identity[site]["ein"]:
+                for npi in identity[site]["npi"]:
+                    pairs[(ein, npi)].append(site)
+        files[sha] = {
+            "source_sha256": sha, "publisher": entry["publisher"],
+            "location": " | ".join(x["location"] for x in entry["locations"]),
+            "source_url": entry["mrf_url"], "rights": rights.get(entry["mrf_url"], {}).get("full_price_status"),
+            "site_ids": linked_sites, "site_names": [names[site] for site in linked_sites],
+            "identifiers": [
+                {"ein": ein, "npi": npi, "site_ids": sites,
+                 "roster_evidence": [{"site_id": site, "ein_sources": evidence[site, "ein", ein],
+                                      "npi_sources": evidence[site, "npi", npi]} for site in sites]}
+                for (ein, npi), sites in sorted(pairs.items())
+            ],
+        }
+    return files
+
+
+def positions(headers):
+    normalized = {key(name): i for i, name in enumerate(headers)}
+    common = {field: normalized.get(field) for field in ("setting", "billing_class", "modifiers")}
+    rate = "standard_charge|negotiated_dollar"
+    if "payer_name" in normalized and rate in normalized:
+        tall = {field: normalized.get(field) for field in (
+            "payer_name", "plan_name", rate, "standard_charge|methodology",
+            "standard_charge|negotiated_percentage", "standard_charge|negotiated_algorithm",
+        )}
+        return "csv-tall", common, tall
+    wide = []
+    for i, name in enumerate(headers):
+        parts = [part.strip() for part in name.split("|")]
+        if len(parts) != 4 or parts[0].lower() != "standard_charge" or parts[3].lower() != "negotiated_dollar":
+            continue
+        prefix = key("|".join(parts[:3]))
+        wide.append((i, parts[1], parts[2], *(normalized.get(f"{prefix}|{field}") for field in
+                    ("methodology", "negotiated_percentage", "negotiated_algorithm"))))
+    return "csv-wide" if wide else "unsupported-csv", common, wide
+
+
+def cell(cells, index):
+    return clean(cells[index]) if index is not None and index < len(cells) else ""
+
+
+def hospital_observations(row, layout, common, fields):
+    if layout == "json":
+        item = json.loads(row["v"], parse_float=Decimal)
+        for i, charge in enumerate(item.get("standard_charges") or []):
+            for j, plan in enumerate(charge.get("payers_information") or []):
+                yield (clean(charge.get("setting")), clean(plan.get("billing_class", charge.get("billing_class"))),
+                       charge.get("modifiers") or item.get("modifiers") or "",
+                       clean(plan.get("payer_name")), clean(plan.get("plan_name")),
+                       plan.get("standard_charge_dollar"), clean(plan.get("methodology")),
+                       clean(plan.get("standard_charge_percentage")), clean(plan.get("standard_charge_algorithm")),
+                       f"/standard_charges/{i}/payers_information/{j}")
+        return
+    values = row["v"]
+    scope = tuple(cell(values, common[field]) for field in ("setting", "billing_class", "modifiers"))
+    if layout == "csv-tall":
+        yield (*scope, *(cell(values, index) for index in fields.values()), "")
+    else:
+        for index, payer, plan, method, percent, algorithm in fields:
+            if amount := cell(values, index):
+                yield (*scope, payer, plan, amount, cell(values, method), cell(values, percent),
+                       cell(values, algorithm), f"column:{index + 1}")
+
+
+def scan_hospital(sha, *, archive, receipts, output):
+    folder = archive / "files" / sha
+    meta = load_gz(folder / "meta.json.gz")
+    receipt = load(receipts / f"{sha}.json")["summary"]
+    if meta["sha256"] != sha or any(meta[k] != receipt[k] for k in ("row_count", "rows_sha256")):
+        raise ValueError(f"Archive metadata does not match its retained receipt: {sha}")
+    layout, common, fields = positions(meta["columns"] or [])
+    layout = "json" if meta["format"] == "json" else layout
+    counts = Counter()
+    methods = Counter()
+    codes, plans = set(), set()
+    with gzip.open(output / "hospital-rates" / f"{sha}.jsonl.gz", "wt", encoding="utf-8", compresslevel=3) as out:
+        for shard in range(meta["shard_count"]):
+            payload = gzip.decompress((folder / "rows" / f"{shard:06d}.json.gz").read_bytes())
+            if b"drg" not in payload.lower():
+                counts["archive_rows"] += payload.count(b'{"n":')
+                continue
+            rows = json.loads(payload)["rows"]
+            counts["archive_rows"] += len(rows)
+            for row in rows:
+                panel = {drg(code, system) for code, system in row["c"]} - {None}
+                if not panel:
+                    continue
+                counts["drg_source_rows"] += 1
+                for setting, billing, modifier, payer, plan, raw, method, percent, algorithm, pointer in (
+                    hospital_observations(row, layout, common, fields)
+                ):
+                    amount = dollar(raw)
+                    if amount is None or not (payer or plan):
+                        continue
+                    if setting.lower() not in INPATIENT:
+                        counts["dollar_observations_outside_inpatient"] += 1
+                        continue
+                    counts["inpatient_dollar_observations"] += 1
+                    buckets = classes(billing, hospital=True)
+                    if not buckets:
+                        counts["unsupported_billing_class"] += 1
+                    counts["class_unreported"] += not billing
+                    counts["zero_dollars"] += amount == 0
+                    counts["negative_dollars"] += amount < 0
+                    methods[method or "(unreported)"] += 1
+                    for code in sorted(panel):
+                        codes.add(code)
+                        plans.add((payer, plan))
+                        out.write(json.dumps({
+                            "code": code, "payer": payer, "plan": plan, "amount": str(amount),
+                            "setting": setting, "billing_class": billing, "classes": buckets,
+                            "method": method, "modifier": modifier, "percentage": percent,
+                            "algorithm_present": bool(algorithm), "record": row["n"],
+                            "source_pointer": pointer,
+                        }, separators=(",", ":")) + "\n")
+    if counts["archive_rows"] != meta["row_count"]:
+        raise ValueError(f"Archive row count differs for {sha}: {counts['archive_rows']} vs {meta['row_count']}")
+    metadata = meta["metadata"]
+    if isinstance(metadata, str):
+        metadata = json.loads(metadata)
+    else:
+        metadata = dict(zip(metadata["columns"], metadata["values"]))
+    profile = dict(counts) | {"layout": layout, "date": clean(metadata.get("last_updated_on")),
+                               "drg_codes": len(codes), "hospital_pairs": len(plans), "methods": dict(methods)}
+    return sha, profile
+
+
+def payer_identity(part, identities, doc):
+    groups = defaultdict(list)
+    channels = set()
+    network_code = part.get("network_code", part["file"].split("_")[1] if part["family"] == "highmark-pa" else "")
+    for i, ref in enumerate(doc["provider_references"]):
+        for j, group in enumerate(ref["provider_groups"]):
+            tin = group["tin"]
+            if tin["type"].lower() != "ein":
+                continue
+            ein = clean(tin["value"]).replace("-", "")
+            for npi in sorted(set(map(str, group["npi"])) & identities.get(ein, set())):
+                for network in ref.get("network_name", []):
+                    channel = (ein, npi, part["family"], network, network_code)
+                    channels.add(channel)
+                    groups[ref["provider_group_id"]].append((channel, f"/provider_references/{i}/provider_groups/{j}"))
+    return groups, channels
+
+
+def scan_payer(files, snapshot, output):
+    identities = defaultdict(set)
+    for entry in files.values():
+        for pair in entry["identifiers"]:
+            identities[pair["ein"]].add(pair["npi"])
+    rates = defaultdict(lambda: defaultdict(set))
+    channels = set()
+    profile = []
+    primary = defaultdict(lambda: defaultdict(set))
+    primary_methods = defaultdict(lambda: defaultdict(set))
+    level_groups = defaultdict(set)
+    group_info = {}
+    rows_written = 0
+    with gzip.open(output / "payer-rates.jsonl.gz", "wt", encoding="utf-8", compresslevel=3) as out:
+        for part in load(snapshot / "files.json"):
+            name = part["file"]
+            compressed = (snapshot / "raw" / name).read_bytes()
+            if hashlib.sha256(compressed).hexdigest() != part["compressed_sha256"]:
+                raise ValueError(f"Payer gzip differs: {name}")
+            if part["identical_json_to"]:
+                continue
+            payload = gzip.decompress(compressed)
+            if hashlib.sha256(payload).hexdigest() != part["json_sha256"]:
+                raise ValueError(f"Payer JSON differs: {name}")
+            doc = json.loads(payload, parse_float=Decimal)
+            del payload
+            groups, these_channels = payer_identity(part, identities, doc)
+            channels.update(these_channels)
+            counts = Counter()
+            for i, item in enumerate(doc["in_network"]):
+                code = drg(item["billing_code"], item["billing_code_type"])
+                if code is None:
+                    continue
+                counts["drg_items"] += 1
+                for j, block in enumerate(item["negotiated_rates"]):
+                    for group in sorted(set(block["provider_references"]) & groups.keys()):
+                        for k, price in enumerate(block["negotiated_prices"]):
+                            setting = clean(price.get("setting")).lower()
+                            method = clean(price.get("negotiated_type")).lower()
+                            billing = clean(price.get("billing_class")).lower()
+                            amount = dollar(price["negotiated_rate"])
+                            if setting not in INPATIENT or method not in PAYER_DOLLARS or amount is None:
+                                continue
+                            for channel, provider_pointer in groups[group]:
+                                group_key = (name, group, *channel)
+                                group_info[group_key] = provider_pointer
+                                buckets = classes(billing, hospital=False)
+                                for bucket in buckets:
+                                    rates[channel + (bucket,)][code].add(amount)
+                                if "facility" in buckets and code.startswith("MS-DRG:"):
+                                    if (name == PPO_FILE and group in {362779, 36240}
+                                            or channel[:2] == ("231352685", "1851370910")):
+                                        primary[group_key][code].add(amount)
+                                        primary_methods[group_key][code].add(method)
+                                    if amount == LEVEL:
+                                        level_groups[group_key].add(code)
+                                out.write(json.dumps({
+                                    "file": name, "group_id": group, "ein": channel[0], "npi": channel[1],
+                                    "carrier": channel[2], "network": channel[3], "network_code": channel[4],
+                                    "code": code, "amount": str(amount), "setting": setting, "billing_class": billing,
+                                    "method": method, "arrangement": item["negotiation_arrangement"],
+                                    "modifiers": price.get("billing_code_modifier"), "version": item.get("billing_code_type_version"),
+                                    "provider_pointer": provider_pointer,
+                                    "price_pointer": f"/in_network/{i}/negotiated_rates/{j}/negotiated_prices/{k}",
+                                }, separators=(",", ":")) + "\n")
+                                counts["joined_rates"] += 1
+            rows_written += counts["joined_rates"]
+            profile.append({"file": name, "compressed_sha256": part["compressed_sha256"],
+                            "json_sha256": part["json_sha256"], "date": doc["last_updated_on"],
+                            "hash_checked": True, "matched_channels": len(these_channels), **counts})
+            del doc
+    return rates, channels, profile, primary, primary_methods, level_groups, group_info, rows_written
+
+
+def distance(x, y):
+    return 2 * abs(x - y) / (abs(x) + abs(y)) if x or y else Decimal(0)
+
+
+def nearest(x, values):
+    pos = bisect.bisect_left(values, x)
+    return min(distance(x, y) for y in values[max(0, pos - 1):pos + 1])
+
+
+@lru_cache(maxsize=100000)
+def code_score(hospital, payer):
+    forward = [nearest(x, payer) for x in hospital]
+    reverse = [nearest(y, hospital) for y in payer]
+    mean = (sum(forward) / len(forward) + sum(reverse) / len(reverse)) / 2
+    return mean, max(*forward, *reverse)
+
+
+def measure(hospital, payer, codes=None):
+    shared = sorted(hospital.keys() & payer.keys() if codes is None else codes)
+    if not shared:
+        return {"shared_codes": 0, "fit": None}
+    counts = Counter()
+    errors = []
+    for code in shared:
+        left, right = hospital[code], payer[code]
+        mean, maximum = code_score(tuple(sorted(left)), tuple(sorted(right)))
+        errors.append(mean)
+        counts["exact_sets"] += left == right
+        counts["within_1pct"] += maximum <= Decimal(".01")
+        counts["within_5pct"] += maximum <= Decimal(".05")
+        counts["within_10pct"] += maximum <= Decimal(".10")
+        counts["hospital_multivalue_codes"] += len(left) > 1
+        counts["payer_multivalue_codes"] += len(right) > 1
+        if code.startswith("MS-DRG:") and len(left) == len(right) == 1:
+            counts["singleton_msdrg"] += 1
+            counts["offset_1370_codes"] += abs(next(iter(right)) - next(iter(left)) - OFFSET) <= OFFSET_WINDOW
+    return {"shared_codes": len(shared), "fit": round(100 - 50 * sum(errors) / len(shared), 6), **counts}
+
+
+def supported(metrics, hospital_count):
+    return metrics["shared_codes"] >= 10 and 4 * metrics["shared_codes"] >= hospital_count
+
+
+def rank(results, hospital, schedules):
+    scored = [r for r in results if r["fit"] is not None]
+    scored.sort(key=lambda r: (not r["supported"], -r["fit"], -r["shared_codes"], r["channel"]))
+    if not scored:
+        return None
+    best = scored[0]
+    runner = scored[1] if len(scored) > 1 else None
+    common = hospital.keys() & schedules[best["channel"]].keys()
+    if runner:
+        common &= schedules[runner["channel"]].keys()
+    else:
+        common = set()
+    common_lead = ""
+    if common:
+        best_common, runner_common = (measure(hospital, schedules[r["channel"]], common)["fit"]
+                                      for r in (best, runner))
+        common_lead = best_common - runner_common
+    return best, runner, len(common), common_lead
+
+
+def display(channel):
+    return " | ".join(value for value in channel[2:5] if value)
+
+
+def pattern_checks(output, hospital, methods, primary, primary_methods, level_groups, group_info):
+    rows = []
+    target_reports = {}
+    for sha, plan, group, pair, name in (
+        (JEFFERSON, ("IBC", "JCC001 PPO", "facility"), 362779, ("232829095", "1215916002"), "jefferson"),
+        (HUP, ("Independence Blue Cross/Personal Choice", "Personal Choice-IBC PPO", "facility"),
+         36240, ("231352685", "1851370910"), "hup"),
+    ):
+        h = hospital.get((sha, plan))
+        keys = [k for k in primary if k[:4] == (PPO_FILE, group, *pair) and k[5] == "Independence PPO"]
+        if not h or not keys:
+            continue
+        pkey, = keys
+        p = primary[pkey]
+        shared = h.keys() & p.keys()
+        singleton = [code for code in shared if len(h[code]) == len(p[code]) == 1]
+        deltas = {}
+        method_counts = Counter()
+        modes = Counter()
+        for code in sorted(shared):
+            h_methods = methods[sha, plan, code]
+            gap = ""
+            if code in singleton:
+                gap = next(iter(p[code])) - next(iter(h[code]))
+                deltas[code] = gap
+                modes[gap.quantize(Decimal("1"), rounding=ROUND_HALF_UP)] += 1
+                method_counts["|".join(sorted(h_methods))] += 1
+            rows.append({"hospital": name, "code": code, "hospital_amounts": "|".join(map(str, sorted(h[code]))),
+                         "payer_amounts": "|".join(map(str, sorted(p[code]))), "payer_minus_hospital": gap,
+                         "hospital_methods": "|".join(sorted(h_methods)), "payer_file": PPO_FILE, "group_id": group,
+                         "provider_pointer": group_info[pkey]})
+        level = sorted(code for code, amount in p.items() if LEVEL in amount)
+        relationship = describe(
+            h, p, {code: methods[sha, plan, code] for code in shared}, primary_methods[pkey],
+            offset=OFFSET if name == "jefferson" else None,
+            flat=LEVEL if name == "hup" else None,
+        )
+        target_reports[name] = {
+            "hospital_file": sha, "payer_group": group, "hospital_codes": len(h), "payer_codes": len(p),
+            "shared_codes": len(shared), "singleton_codes": len(singleton),
+            "offset_1370_codes": sum(abs(gap - OFFSET) <= OFFSET_WINDOW for gap in deltas.values()),
+            "exact_dollars": sum(gap == 0 for gap in deltas.values()),
+            "offset_modes_whole_dollars": [[str(k), n] for k, n in modes.most_common(10)],
+            "singleton_hospital_methods": dict(method_counts), "payer_18579_codes": level,
+            "payer_18579_shared_codes": sorted(set(level) & shared), "network_fit": str(measure(h, p)["fit"]),
+            "rate_relationships": relationship,
+        }
+    repeated = [{"file": k[0], "group_id": k[1], "ein": k[2], "npi": k[3], "carrier": k[4], "network": k[5],
+                 "provider_pointer": group_info[k], "code_count": len(v), "ms_drgs": "|".join(sorted(v))}
+                for k, v in sorted(level_groups.items())]
+    csv_output(output, "pattern-code-evidence.csv", rows)
+    csv_output(output, "payer-18579-groups.csv", repeated)
+    return target_reports, repeated
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--price-archive", type=Path, required=True,
+                        help="Private directory containing hospital-prices/v1 and receipts")
+    parser.add_argument("--payer-snapshot", type=Path, required=True,
+                        help="Private directory containing files.json and raw payer gzips")
+    parser.add_argument("--output", type=Path, required=True,
+                        help="Empty private output directory outside this checkout")
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+    archive = args.price_archive / "hospital-prices/v1"
+    output = args.output.resolve()
+    if output.is_relative_to(REPO) or (output.exists() and any(output.iterdir())):
+        parser.error("Use an empty private output directory outside this checkout")
+    (output / "hospital-rates").mkdir(parents=True)
+    files = file_inventory(archive)
+    profiles = {}
+    scan = partial(scan_hospital, archive=archive, receipts=args.price_archive / "receipts", output=output)
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        for sha, profile in pool.map(scan, files):
+            profiles[sha] = profile
+            print(f"{files[sha]['location']}: {profile['hospital_pairs']} DRG plan labels", flush=True)
+    dump(output, "hospital-profile.json", profiles)
+    schedules, networks, payer_profile, groups, group_methods, levels, group_info, payer_count = scan_payer(
+        files, args.payer_snapshot, output)
+    network_by_pair = defaultdict(list)
+    for channel in sorted(networks):
+        network_by_pair[channel[:2]].append(channel)
+    print(f"Scoring {len(networks)} payer network and provider combinations", flush=True)
+
+    aliases = {(x["payer_name"], x["plan_name"]): x for x in read_jsonl(REGIONAL / "hospital-payers/aliases.jsonl")}
+    tallies, results, tops = Counter(), [], []
+    hospital_patterns, method_patterns = {}, defaultdict(set)
+    target_plans = {
+        JEFFERSON: ("IBC", "JCC001 PPO", "facility"),
+        HUP: ("Independence Blue Cross/Personal Choice", "Personal Choice-IBC PPO", "facility"),
+    }
+    inventory = []
+    for sha, source in files.items():
+        rates = defaultdict(lambda: defaultdict(set))
+        for row in read_jsonl(output / "hospital-rates" / f"{sha}.jsonl.gz", gzip.open):
+            for bucket in row["classes"]:
+                plan = (row["payer"], row["plan"], bucket)
+                rates[plan][row["code"]].add(Decimal(row["amount"]))
+                if target_plans.get(sha) == plan:
+                    method_patterns[sha, plan, row["code"]].add(row["method"] or "(unreported)")
+        if sha in target_plans:
+            plan = target_plans[sha]
+            if plan in rates:
+                hospital_patterns[sha, plan] = rates[plan]
+        count_top = 0
+        for pair in source["identifiers"]:
+            pair_key = (pair["ein"], pair["npi"])
+            for plan, hospital in sorted(rates.items()):
+                alias = aliases.get(plan[:2], {})
+                head = {
+                    "hospital_sha256": sha, "publisher": source["publisher"], "location": source["location"],
+                    "hospital_payer": plan[0], "hospital_plan": plan[1], "billing_class": plan[2],
+                    "roster_ein": pair_key[0], "roster_npi": pair_key[1], "alias_payer": alias.get("payer") or "",
+                    "alias_line": alias.get("line") or "", "hospital_codes": len(hospital),
+                }
+                candidates = []
+                for channel in network_by_pair[pair_key]:
+                    k = channel + (plan[2],)
+                    payer = schedules[k]
+                    metrics = measure(hospital, payer)
+                    check = supported(metrics, len(hospital))
+                    candidates.append({"channel": k, "supported": check, **metrics})
+                    results.append({
+                        **head, "carrier": channel[2], "network": channel[3], "network_code": channel[4],
+                        "payer_codes": len(payer), "shared_codes": metrics["shared_codes"],
+                        "fit": metrics["fit"], "supported": check,
+                        **{field: metrics.get(field, 0) for field in (
+                            "exact_sets", "within_1pct", "within_5pct", "within_10pct",
+                            "hospital_multivalue_codes", "payer_multivalue_codes",
+                            "singleton_msdrg", "offset_1370_codes",
+                        )},
+                    })
+                outcome = rank(candidates, hospital, schedules)
+                if outcome is None:
+                    continue
+                best, runner, common, common_lead = outcome
+                tops.append({
+                    **head, "candidate_count": len(candidates),
+                    "scored_candidates": sum(x["fit"] is not None for x in candidates),
+                    "best": display(best["channel"]), "best_fit": best["fit"],
+                    "best_overlap": best["shared_codes"], "best_supported": best["supported"],
+                    "runner_up": display(runner["channel"]) if runner else "",
+                    "runner_fit": runner["fit"] if runner else "",
+                    "runner_overlap": runner["shared_codes"] if runner else "",
+                    "runner_supported": runner["supported"] if runner else "",
+                    "lead_score_points": best["fit"] - runner["fit"] if runner else "",
+                    "common_shared_codes": common, "common_code_lead_score_points": common_lead,
+                })
+                count_top += 1
+        roster_networks = sum(len(network_by_pair[pair["ein"], pair["npi"]]) for pair in source["identifiers"])
+        status = ("compared" if count_top else "no_hospital_inpatient_drg_dollars" if not rates
+                  else "no_exact_roster_pair" if not source["identifiers"]
+                  else "no_payer_provider_pair" if not roster_networks else "no_shared_drg_codes")
+        tallies[status] += 1
+        inventory.append(source | profiles[sha] | {"status": status, "ranked_plans_by_provider_pair": count_top,
+                                                  "roster_networks": roster_networks})
+    csv_output(output, "all-candidate-scores.csv", results)
+    csv_output(output, "best-and-runner-up.csv", tops)
+    dump(output, "source-inventory.json", inventory)
+    target_reports, repeated = pattern_checks(
+        output, hospital_patterns, method_patterns, groups, group_methods, levels, group_info)
+    nonzero_patterns = [r for r in results if r["offset_1370_codes"]]
+    summary = {"archive_files": len(files), "file_statuses": tallies,
+               "archive_rows": sum(x["archive_rows"] for x in profiles.values()),
+               "hospital_inpatient_dollar_observations": sum(x.get("inpatient_dollar_observations", 0) for x in profiles.values()),
+               "payer_profile": payer_profile, "linked_payer_drg_rows": payer_count,
+               "candidate_comparisons": len(results), "scored_comparisons": sum(r["fit"] is not None for r in results),
+               "ranked_plan_provider_pairs": len(tops), "supported_winners": sum(r["best_supported"] for r in tops),
+               "tied_winners": sum(r["lead_score_points"] == 0 for r in tops),
+               "payer_18579_groups": len(repeated), "payer_18579_provider_pairs": len({(r["ein"], r["npi"]) for r in repeated}),
+               "nonzero_1370_candidate_counts": len(nonzero_patterns), "target_patterns": target_reports}
+    dump(output, "summary.json", summary)
+    if nonzero_patterns:
+        csv_output(output, "offset-1370-candidates.csv", nonzero_patterns)
+    print(json.dumps({k: v for k, v in summary.items() if k != "payer_profile"}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

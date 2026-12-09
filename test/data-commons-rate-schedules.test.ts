@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { rateSchedulesPath } from "../src/data/commons-rate-schedules";
+import type { CommonsDb } from "../src/data/commons";
+import release from "../scripts/regional-data/hospital-payers/published-schedules.json" with { type: "json" };
+import worker from "../worker.js";
+
+const url = "https://thevalleydesk.org";
+const api = "/api/data/v1/hospital-rate-schedules";
+const schedule = release.schedules[0]!;
+const source = schedule.hospital_source;
+
+function fixture() {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  const db = { prepare(query: string) {
+    const run = (...args: unknown[]) => ({ results: sql.prepare(query).all(...args as never[]) });
+    return { all: async () => run(), bind: (...args: unknown[]) => ({ all: async () => run(...args) }) };
+  } } as CommonsDb;
+  sql.prepare("INSERT INTO commons_sources VALUES('hospital-prices',?,'Jefferson Health','Prices',?,?,NULL,'2026-12-09','test',1,1)")
+    .run(source.source_id, source.publisher_page, source.publisher_page);
+  sql.prepare(`INSERT INTO commons_records VALUES(?,'hospital-prices',?,'price-file:thomas-jefferson-university-hospital',
+    'hospital_price_file','hospital-price-file',NULL,NULL,'42101','reported','file',?,'Published file',?)`)
+    .run(source.record_id, source.source_id, source.url, JSON.stringify({ sha256: source.sha256, full_price_status: "indexed" }));
+  const read = (path: string, method = "GET") =>
+    worker.fetch(new Request(url + path, { method }), { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: db }, {});
+  return { read, sql };
+}
+
+test("Commons serves the reviewed Jefferson relationship counts and MS-DRG lookup", async (t) => {
+  const { read, sql } = fixture();
+  t.after(() => sql.close());
+  const response = await read(api);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), release);
+  assert.equal(await (await read(api, "HEAD")).text(), "");
+  const index = await (await read("/api/data/v1")).json() as { endpoints: { hospital_rate_schedules: string } };
+  assert.equal(index.endpoints.hospital_rate_schedules, url + api);
+  const page = await read(rateSchedulesPath);
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get("cache-control"), "no-store");
+  const html = await page.text();
+  assert.match(html, /202 of 239 shared codes/);
+  assert.match(html, /Different payment units/);
+  assert.doesNotMatch(html, /Penn Medicine|18,579/);
+  const match = await (await read(rateSchedulesPath + "&code=470")).text();
+  assert.ok(match.includes('<th scope="row">470</th>'));
+  assert.ok(match.includes("<td>Exact dollar agreement</td>"));
+  assert.match(await (await read(rateSchedulesPath + "&code=192")).text(), /outside the 239 codes shared/);
+  assert.equal((await read(rateSchedulesPath + "&relationship=unknown")).status, 400);
+});
+
+test("withdrawing or revising the exact indexed source hides both schedule read paths", async (t) => {
+  const { read, sql } = fixture();
+  t.after(() => sql.close());
+  sql.exec("UPDATE commons_sources SET active=0");
+  assert.deepEqual((await (await read(api)).json() as { schedules: unknown[] }).schedules, []);
+  const held = await read(rateSchedulesPath);
+  assert.equal(held.status, 404);
+  assert.doesNotMatch(await held.text(), /202 of 239/);
+  sql.exec("UPDATE commons_sources SET active=1");
+  sql.prepare("UPDATE commons_records SET fields=json_set(fields,'$.sha256',?)").run("b".repeat(64));
+  assert.equal((await read(rateSchedulesPath)).status, 404);
+  sql.prepare("UPDATE commons_records SET fields=json_set(fields,'$.sha256',?,'$.full_price_status','lookup_only')").run(source.sha256);
+  assert.deepEqual((await (await read(api)).json() as { schedules: unknown[] }).schedules, []);
+});
