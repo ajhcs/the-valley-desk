@@ -1,0 +1,293 @@
+{
+ "pairs": 2016,
+ "file_pairs": 5018,
+ "records": 56855034,
+ "status": {
+  "conflict": {
+   "pairs": 4,
+   "file_pairs": 10,
+   "records": 17517
+  },
+  "matched": {
+   "pairs": 1414,
+   "file_pairs": 3332,
+   "records": 50261221
+  },
+  "unmatched": {
+   "pairs": 598,
+   "file_pairs": 1676,
+   "records": 6576296
+  }
+ },
+ "line": {
+  "auto": {
+   "pairs": 2,
+   "file_pairs": 3,
+   "records": 13071
+  },
+  "commercial": {
+   "pairs": 378,
+   "file_pairs": 936,
+   "records": 18220461
+  },
+  "correctional": {
+   "pairs": 15,
+   "file_pairs": 28,
+   "records": 279212
+  },
+  "dual-eligible": {
+   "pairs": 42,
+   "file_pairs": 95,
+   "records": 922949
+  },
+  "exchange": {
+   "pairs": 49,
+   "file_pairs": 95,
+   "records": 1258054
+  },
+  "international": {
+   "pairs": 12,
+   "file_pairs": 46,
+   "records": 2722128
+  },
+  "medicaid-ffs": {
+   "pairs": 5,
+   "file_pairs": 10,
+   "records": 99142
+  },
+  "medicaid-managed": {
+   "pairs": 477,
+   "file_pairs": 1195,
+   "records": 7858399
+  },
+  "medicare-advantage": {
+   "pairs": 488,
+   "file_pairs": 1287,
+   "records": 10879319
+  },
+  "medicare-ffs": {
+   "pairs": 3,
+   "file_pairs": 11,
+   "records": 44171
+  },
+  "military-va": {
+   "pairs": 45,
+   "file_pairs": 102,
+   "records": 1265585
+  },
+  "pace": {
+   "pairs": 50,
+   "file_pairs": 128,
+   "records": 856768
+  },
+  "self-pay": {
+   "pairs": 4,
+   "file_pairs": 6,
+   "records": 114838
+  },
+  "unspecified": {
+   "pairs": 268,
+   "file_pairs": 566,
+   "records": 10208986
+  },
+  "workers-comp": {
+   "pairs": 178,
+   "file_pairs": 510,
+   "records": 2111951
+  }
+ },
+ "payer": {
+  "aetna": {
+   "pairs": 88,
+   "file_pairs": 244
+  },
+  "aetna-coventry": {
+   "pairs": 17,
+   "file_pairs": 38
+  },
+  "amerihealth": {
+   "pairs": 19,
+   "file_pairs": 32
+  },
+  "amerihealth-caritas": {
+   "pairs": 50,
+   "file_pairs": 114
+  },
+  "blue-plan-unspecified": {
+   "pairs": 41,
+   "file_pairs": 112
+  },
+  "capital-blue-cross": {
+   "pairs": 4,
+   "file_pairs": 10
+  },
+  "centene": {
+   "pairs": 86,
+   "file_pairs": 196
+  },
+  "centivo": {
+   "pairs": 2,
+   "file_pairs": 6
+  },
+  "cigna": {
+   "pairs": 56,
+   "file_pairs": 139
+  },
+  "clover": {
+   "pairs": 4,
+   "file_pairs": 22
+  },
+  "community-behavioral-health": {
+   "pairs": 13,
+   "file_pairs": 17
+  },
+  "community-care-behavioral-health": {
+   "pairs": 20,
+   "file_pairs": 22
+  },
+  "consumer-health-network": {
+   "pairs": 4,
+   "file_pairs": 4
+  },
+  "correctional-health": {
+   "pairs": 15,
+   "file_pairs": 28
+  },
+  "devon": {
+   "pairs": 6,
+   "file_pairs": 18
+  },
+  "devoted": {
+   "pairs": 12,
+   "file_pairs": 27
+  },
+  "elap": {
+   "pairs": 7,
+   "file_pairs": 20
+  },
+  "elevance": {
+   "pairs": 52,
+   "file_pairs": 150
+  },
+  "emblem": {
+   "pairs": 3,
+   "file_pairs": 7
+  },
+  "first-health": {
+   "pairs": 11,
+   "file_pairs": 24
+  },
+  "geisinger": {
+   "pairs": 42,
+   "file_pairs": 93
+  },
+  "healthspring": {
+   "pairs": 12,
+   "file_pairs": 20
+  },
+  "highmark": {
+   "pairs": 85,
+   "file_pairs": 190
+  },
+  "horizon": {
+   "pairs": 87,
+   "file_pairs": 177
+  },
+  "humana": {
+   "pairs": 31,
+   "file_pairs": 87
+  },
+  "independence": {
+   "pairs": 208,
+   "file_pairs": 511
+  },
+  "intergroup": {
+   "pairs": 3,
+   "file_pairs": 14
+  },
+  "international-patients": {
+   "pairs": 12,
+   "file_pairs": 46
+  },
+  "jefferson-health-plans": {
+   "pairs": 58,
+   "file_pairs": 123
+  },
+  "kaiser": {
+   "pairs": 6,
+   "file_pairs": 12
+  },
+  "magellan": {
+   "pairs": 21,
+   "file_pairs": 34
+  },
+  "magnacare": {
+   "pairs": 3,
+   "file_pairs": 3
+  },
+  "medicaid": {
+   "pairs": 5,
+   "file_pairs": 10
+  },
+  "medicare": {
+   "pairs": 3,
+   "file_pairs": 11
+  },
+  "military-va": {
+   "pairs": 17,
+   "file_pairs": 40
+  },
+  "multiplan": {
+   "pairs": 20,
+   "file_pairs": 41
+  },
+  "oscar": {
+   "pairs": 6,
+   "file_pairs": 23
+  },
+  "pace-program": {
+   "pairs": 50,
+   "file_pairs": 128
+  },
+  "performcare": {
+   "pairs": 1,
+   "file_pairs": 1
+  },
+  "prime-health-services": {
+   "pairs": 4,
+   "file_pairs": 16
+  },
+  "provider-network-of-america": {
+   "pairs": 2,
+   "file_pairs": 11
+  },
+  "provider-partners": {
+   "pairs": 14,
+   "file_pairs": 24
+  },
+  "qualcare": {
+   "pairs": 15,
+   "file_pairs": 26
+  },
+  "self-pay": {
+   "pairs": 3,
+   "file_pairs": 3
+  },
+  "unitedhealthcare": {
+   "pairs": 134,
+   "file_pairs": 299
+  },
+  "unnamed-other": {
+   "pairs": 5,
+   "file_pairs": 15
+  },
+  "upmc": {
+   "pairs": 44,
+   "file_pairs": 114
+  },
+  "workers-comp-auto": {
+   "pairs": 13,
+   "file_pairs": 30
+  }
+ }
+}

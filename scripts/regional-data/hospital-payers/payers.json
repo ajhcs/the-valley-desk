@@ -1,0 +1,247 @@
+[
+ {
+  "id": "independence",
+  "name": "Independence Blue Cross",
+  "kind": "insurer"
+ },
+ {
+  "id": "amerihealth",
+  "name": "AmeriHealth",
+  "kind": "insurer",
+  "parent": "independence"
+ },
+ {
+  "id": "amerihealth-caritas",
+  "name": "AmeriHealth Caritas (Keystone First)",
+  "kind": "insurer"
+ },
+ {
+  "id": "aetna",
+  "name": "Aetna",
+  "kind": "insurer"
+ },
+ {
+  "id": "aetna-coventry",
+  "name": "Coventry and HealthAmerica (Aetna)",
+  "kind": "insurer",
+  "parent": "aetna"
+ },
+ {
+  "id": "first-health",
+  "name": "First Health Network",
+  "kind": "rental-network",
+  "parent": "aetna"
+ },
+ {
+  "id": "cigna",
+  "name": "Cigna",
+  "kind": "insurer"
+ },
+ {
+  "id": "healthspring",
+  "name": "HealthSpring",
+  "kind": "insurer"
+ },
+ {
+  "id": "unitedhealthcare",
+  "name": "UnitedHealthcare and Optum",
+  "kind": "insurer"
+ },
+ {
+  "id": "horizon",
+  "name": "Horizon Blue Cross Blue Shield of New Jersey",
+  "kind": "insurer"
+ },
+ {
+  "id": "highmark",
+  "name": "Highmark",
+  "kind": "insurer"
+ },
+ {
+  "id": "capital-blue-cross",
+  "name": "Capital Blue Cross",
+  "kind": "insurer"
+ },
+ {
+  "id": "elevance",
+  "name": "Elevance Health (Anthem, Amerigroup, Wellpoint, Carelon)",
+  "kind": "insurer"
+ },
+ {
+  "id": "blue-plan-unspecified",
+  "name": "Blue Cross or Blue Shield plan, not otherwise identified",
+  "kind": "insurer"
+ },
+ {
+  "id": "humana",
+  "name": "Humana",
+  "kind": "insurer"
+ },
+ {
+  "id": "geisinger",
+  "name": "Geisinger Health Plan",
+  "kind": "insurer"
+ },
+ {
+  "id": "upmc",
+  "name": "UPMC Health Plan",
+  "kind": "insurer"
+ },
+ {
+  "id": "community-care-behavioral-health",
+  "name": "Community Care Behavioral Health",
+  "kind": "insurer",
+  "parent": "upmc"
+ },
+ {
+  "id": "community-behavioral-health",
+  "name": "Community Behavioral Health (Philadelphia)",
+  "kind": "insurer"
+ },
+ {
+  "id": "magellan",
+  "name": "Magellan Health",
+  "kind": "insurer"
+ },
+ {
+  "id": "performcare",
+  "name": "PerformCare",
+  "kind": "insurer",
+  "parent": "amerihealth-caritas"
+ },
+ {
+  "id": "oscar",
+  "name": "Oscar Health",
+  "kind": "insurer"
+ },
+ {
+  "id": "centene",
+  "name": "Centene (Ambetter, PA Health & Wellness, Wellcare, Fidelis)",
+  "kind": "insurer"
+ },
+ {
+  "id": "jefferson-health-plans",
+  "name": "Jefferson Health Plans (Health Partners Plans)",
+  "kind": "insurer"
+ },
+ {
+  "id": "clover",
+  "name": "Clover Health",
+  "kind": "insurer"
+ },
+ {
+  "id": "devoted",
+  "name": "Devoted Health",
+  "kind": "insurer"
+ },
+ {
+  "id": "kaiser",
+  "name": "Kaiser Permanente",
+  "kind": "insurer"
+ },
+ {
+  "id": "emblem",
+  "name": "EmblemHealth",
+  "kind": "insurer"
+ },
+ {
+  "id": "provider-partners",
+  "name": "Provider Partners Health Plan",
+  "kind": "insurer"
+ },
+ {
+  "id": "multiplan",
+  "name": "MultiPlan and PHCS",
+  "kind": "rental-network"
+ },
+ {
+  "id": "devon",
+  "name": "Devon Health Services",
+  "kind": "rental-network"
+ },
+ {
+  "id": "intergroup",
+  "name": "InterGroup Services",
+  "kind": "rental-network"
+ },
+ {
+  "id": "qualcare",
+  "name": "QualCare",
+  "kind": "rental-network"
+ },
+ {
+  "id": "magnacare",
+  "name": "MagnaCare",
+  "kind": "rental-network"
+ },
+ {
+  "id": "consumer-health-network",
+  "name": "Consumer Health Network",
+  "kind": "rental-network"
+ },
+ {
+  "id": "prime-health-services",
+  "name": "Prime Health Services",
+  "kind": "rental-network"
+ },
+ {
+  "id": "provider-network-of-america",
+  "name": "Provider Network of America",
+  "kind": "rental-network"
+ },
+ {
+  "id": "centivo",
+  "name": "Centivo",
+  "kind": "insurer"
+ },
+ {
+  "id": "elap",
+  "name": "ELAP Services and ClaimWatcher",
+  "kind": "pricing-vendor"
+ },
+ {
+  "id": "pace-program",
+  "name": "PACE and LIFE programs",
+  "kind": "program"
+ },
+ {
+  "id": "correctional-health",
+  "name": "Correctional health contractors",
+  "kind": "program"
+ },
+ {
+  "id": "international-patients",
+  "name": "International patient programs",
+  "kind": "program"
+ },
+ {
+  "id": "medicare",
+  "name": "Medicare fee-for-service",
+  "kind": "government"
+ },
+ {
+  "id": "medicaid",
+  "name": "State Medicaid fee-for-service",
+  "kind": "government"
+ },
+ {
+  "id": "military-va",
+  "name": "TRICARE, CHAMPVA and Veterans Affairs",
+  "kind": "government"
+ },
+ {
+  "id": "workers-comp-auto",
+  "name": "Workers' compensation and auto carriers",
+  "kind": "other"
+ },
+ {
+  "id": "self-pay",
+  "name": "Self-pay and charity care",
+  "kind": "other"
+ },
+ {
+  "id": "unnamed-other",
+  "name": "Unnamed 'other' category",
+  "kind": "other"
+ }
+]

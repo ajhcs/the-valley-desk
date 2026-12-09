@@ -1,0 +1,674 @@
+[
+ {
+  "source_sha256": "0182c30937629f71a8051fb55072f32f946a3fe2bc1834d72df1d2e96c7757cb",
+  "mrf_url": "https://towerhealth.org/sites/default/files/pricing/82-2132538_Pottstown-Hospital_StandardCharges.csv",
+  "publisher": "Tower Health",
+  "locations": [
+   "Pottstown Hospital"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 37812,
+  "records_naming_a_payer": 37795,
+  "pairs": 47
+ },
+ {
+  "source_sha256": "01db6f030d87838245cded4b98afe06a2ed377060022d2d4d1b757c8468f8001",
+  "mrf_url": "https://www.mainlinehealth.org/-/media/files/pdf/basic-content/patient-services/patient-billing/price-transparency/2026/23-1352160_bryn-mawr-rehabilitation-hospital_standardcharges.csv",
+  "publisher": "Main Line Health",
+  "locations": [
+   "Bryn Mawr Rehab Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 60998,
+  "records_naming_a_payer": 42251,
+  "pairs": 54
+ },
+ {
+  "source_sha256": "01f85a1aedb1a84ba75be0e96b95d10b68526aa118866e23c2bbaae4ebad1674",
+  "mrf_url": "https://lowerbuckshosp.com/wp-content/uploads/2026/09/911120_LowerBucksHospital_standardcharges.json",
+  "publisher": "Lower Bucks Hospital",
+  "locations": [
+   "Lower Bucks Hospital"
+  ],
+  "layout": "json",
+  "full_price_status": "lookup_only",
+  "records": 5933,
+  "records_naming_a_payer": 5933,
+  "pairs": 35
+ },
+ {
+  "source_sha256": "04f92f08c4a5f858cd693ddea43e5618d74259cec923f1c7d21cbd5804d95755",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/883577015_temple-health--chestnut-hill-hospital_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Temple Health - Chestnut Hill Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 562066,
+  "records_naming_a_payer": 562066,
+  "pairs": 51
+ },
+ {
+  "source_sha256": "0e32e07cac2e2b52e6b3dba9aaf49a9a88886987a6e4a79d585a74005ef90533",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/231352152%20_jefferson-abington-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Abington Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 2029376,
+  "records_naming_a_payer": 1989487,
+  "pairs": 136
+ },
+ {
+  "source_sha256": "18d145a13c247a2365282cac52efd154fe61599911c3ae3c598fd782b0d3e299",
+  "mrf_url": "https://hpt.trinity-health.org/232794121_nazareth-hospital_standardcharges.zip",
+  "publisher": "Trinity Health Mid-Atlantic",
+  "locations": [
+   "Nazareth Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 3860874,
+  "records_naming_a_payer": 3860874,
+  "pairs": 832
+ },
+ {
+  "source_sha256": "22df542ab7103820d3e868fd4dbd06c9101955d6063546135ef960dffe4cc94e",
+  "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/230469150_the-chester-county-hospital_standardcharges.csv",
+  "publisher": "Penn Medicine",
+  "locations": [
+   "Chester County Hospital"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 69265,
+  "records_naming_a_payer": 69262,
+  "pairs": 74
+ },
+ {
+  "source_sha256": "2748c3afe8abf030529e93bf1ea70ae72dba820a3a2472cc6ee6fc7e74bacda5",
+  "mrf_url": "https://www.mainlinehealth.org/-/media/files/pdf/basic-content/patient-services/patient-billing/price-transparency/2026/23-1529076_riddle-memorial-hospital_standardcharges.csv",
+  "publisher": "Main Line Health",
+  "locations": [
+   "Riddle Memorial Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 239723,
+  "records_naming_a_payer": 220976,
+  "pairs": 75
+ },
+ {
+  "source_sha256": "2912419f59d3600c9098bea5194b6cc1f6bda65fc19f00494ad9167b82df9128",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/263359979_jefferson-lansdale-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Lansdale Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 839682,
+  "records_naming_a_payer": 822698,
+  "pairs": 65
+ },
+ {
+  "source_sha256": "2d34878113cada9509f77fdd3d7517aa309e19f4aa233f0644174598ed7ca80b",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/230596940_jefferson-frankford-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Frankford Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 820457,
+  "records_naming_a_payer": 808445,
+  "pairs": 63
+ },
+ {
+  "source_sha256": "30093aa430e5d90419f36ec2d8ce342e223eb94a11c553f0d4eec52a067d5fa0",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/232825878_temple-university-hospital-inc-main-campus_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Temple University Hospital - Main Campus"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 600149,
+  "records_naming_a_payer": 600149,
+  "pairs": 55
+ },
+ {
+  "source_sha256": "309b9f90fc04d11500bf0b453811ecbad12d86c988202ed351ec449f4f34d945",
+  "mrf_url": "https://request.cooperhealth.org/financial/210634462_Cooper-University-Hospital_standardcharges.csv",
+  "publisher": "Cooper University Health Care",
+  "locations": [
+   "Cooper University Health Care"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "indexed",
+  "records": 25654,
+  "records_naming_a_payer": 25654,
+  "pairs": 42
+ },
+ {
+  "source_sha256": "30da4b62c4adbe3cc3a46e47d93f6df75114894194b2725860f92dfdd2cb1372",
+  "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/231352685_the-trustees-of-the-university-of-pennsylvania-dba-the-hospital-of-the-univer_standardcharges.csv",
+  "publisher": "Penn Medicine",
+  "locations": [
+   "Hospital of the University of Pennsylvania",
+   "Hospital of the University of Pennsylvania Pavilion",
+   "Hospital of the University of Pennsylvania - Cedar Avenue",
+   "Penn Medicine - Rittenhouse"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 78152,
+  "records_naming_a_payer": 78147,
+  "pairs": 98
+ },
+ {
+  "source_sha256": "4f7faeef9a88a3e2cff68b083db213a9c647b1ec5fd1c9c297367af8e9f24008",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/232825878_temple-university-hospital--fox-chase-campus_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Temple University Hospital - Fox Chase"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 438883,
+  "records_naming_a_payer": 438883,
+  "pairs": 40
+ },
+ {
+  "source_sha256": "55b8ecbd2da66308f5dccf6bf885c30486be917272893e058fb8893a446f5fa7",
+  "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/210635009_penn-medicine-princeton-medical-center_standardcharges.csv",
+  "publisher": "Penn Medicine",
+  "locations": [
+   "Princeton House Behavioral Health"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 69773,
+  "records_naming_a_payer": 69762,
+  "pairs": 81
+ },
+ {
+  "source_sha256": "55d7a381add68c594c2996a05462663e92341e55d5ae470c23db52ab693e6e62",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/232825878_temple-university-hospital--northeastern-campus_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Temple University Hospital - Northeastern Campus"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 405487,
+  "records_naming_a_payer": 405487,
+  "pairs": 36
+ },
+ {
+  "source_sha256": "5b7454567d9531ab11adeb885baaa0605af7dfd5ca5b813bbf940acd7d2ea18f",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/231396794_jefferson-einstein-philadelphia-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Einstein Philadelphia Hospital"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "indexed",
+  "records": 19925,
+  "records_naming_a_payer": 8320,
+  "pairs": 19
+ },
+ {
+  "source_sha256": "630c7429ceb98f63c52666c4442f470f16b3bc35c6c5ffe2dcbba92b79d4b7ab",
+  "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/231352174_doylestown-hospital_standardcharges.csv",
+  "publisher": "Penn Medicine",
+  "locations": [
+   "Doylestown Hospital"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 67629,
+  "records_naming_a_payer": 67626,
+  "pairs": 28
+ },
+ {
+  "source_sha256": "66096c601274b55cd5996bf35e20a305fb4959414250d03e85e4549e79507421",
+  "mrf_url": "https://roxboroughmemorial.com/wp-content/uploads/2026/09/910401_RoxboroughMemorialHospital_standardcharges.json",
+  "publisher": "Roxborough Memorial Hospital",
+  "locations": [
+   "Roxborough Memorial Hospital",
+   "Suburban Behavioral Health Campus of Roxborough Memorial Hospital"
+  ],
+  "layout": "json",
+  "full_price_status": "lookup_only",
+  "records": 5753,
+  "records_naming_a_payer": 5753,
+  "pairs": 37
+ },
+ {
+  "source_sha256": "6d3be189133e12db905df57fe8b5f122827d4137105327247f4d8978f8a71e6d",
+  "mrf_url": "https://media.chop.edu/data/files/finance/23-1352166_ChildrensHospitalofPhiladelphia_standardcharges.csv",
+  "publisher": "Children’s Hospital of Philadelphia",
+  "locations": [
+   "Children's Hospital of Philadelphia"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 300782,
+  "records_naming_a_payer": 300086,
+  "pairs": 38
+ },
+ {
+  "source_sha256": "70b8fe0653afdfacb28fd9e88850ab8f3cb4c86327bc5d052f1652abd9edb6a5",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/232825878_temple-university-hospital--jeanes-campus_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Temple University Hospital - Jeanes Campus"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 494395,
+  "records_naming_a_payer": 494395,
+  "pairs": 42
+ },
+ {
+  "source_sha256": "75a5d052bd0d660b049e7b135a35b2265b9f0c1b8fee56fda852d8352f5a9ac7",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/231476328_jefferson-moss-magee-rehabilitation-hospital-center-city_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Moss-Magee Rehabilitation Hospital – Center City"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 556315,
+  "records_naming_a_payer": 548455,
+  "pairs": 60
+ },
+ {
+  "source_sha256": "7a518838c12a4285ff2fbcadf1fb6740878d9e8fb60efdeb57ddeb9add7cc844",
+  "mrf_url": "https://www.mainlinehealth.org/-/media/files/pdf/basic-content/patient-services/patient-billing/price-transparency/2026/23-1352160_paoli-hospital_standardcharges.csv",
+  "publisher": "Main Line Health",
+  "locations": [
+   "Paoli Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 240847,
+  "records_naming_a_payer": 222100,
+  "pairs": 76
+ },
+ {
+  "source_sha256": "7efbdbf833043aba985559e27d0f82f00c6e10c2db37a0863ef89c36bdf39f41",
+  "mrf_url": "https://sthpiprd.blob.core.windows.net/machine-readable-files/10274/223548695-1275583726_capital-health-system-inc_standardcharges.csv",
+  "publisher": "Capital Health",
+  "locations": [
+   "Capital Health Regional Medical Center",
+   "Family Health Center",
+   "Capital Health East Trenton"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 981592,
+  "records_naming_a_payer": 981592,
+  "pairs": 21
+ },
+ {
+  "source_sha256": "7f76dbe5d1509ea5459947eb70a43afa2032b447faaf21fb754ed146fd88f487",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/221773439_jefferson-stratford-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Stratford Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 705326,
+  "records_naming_a_payer": 691665,
+  "pairs": 64
+ },
+ {
+  "source_sha256": "86e634e26a228aff75432a0f7dffac3936028c9ec3fa01a301b193767d4333a9",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/231396794_jefferson-moss-magee-rehabilitation-hospital-elkins-park_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Moss-Magee Rehabilitation Hospital – Elkins Park"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "indexed",
+  "records": 12048,
+  "records_naming_a_payer": 443,
+  "pairs": 19
+ },
+ {
+  "source_sha256": "8a9561c08eecd7d0171fb03abbfd2d14774f59e33ae75c01b5026a5180e7ae36",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/221773439_jefferson-washington-township-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Washington Township Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 705326,
+  "records_naming_a_payer": 691665,
+  "pairs": 64
+ },
+ {
+  "source_sha256": "9502d951414631fb5ecbb47f68cc31cc3e4e396be9aa93171626094c6bacbde9",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/232829095_jefferson-methodist-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Methodist Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 935008,
+  "records_naming_a_payer": 918109,
+  "pairs": 75
+ },
+ {
+  "source_sha256": "96a655cb84a86110d48429c2a51a29a5b7ea56c0d17f7d61a95a1d820bf965a8",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/232825878_temple-university-hospital--episcopal-campus_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Temple University Hospital - Episcopal Campus"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 446179,
+  "records_naming_a_payer": 446179,
+  "pairs": 46
+ },
+ {
+  "source_sha256": "9b81a1f59e8f7d932530318acacb19d7ffc259a370b8a95cbade94e467407009",
+  "mrf_url": "https://www.inspirahealthnetwork.org/sites/default/files/price_transparency/210634484_inspira-health-center-woodbury_standardcharges.csv",
+  "publisher": "Inspira Health",
+  "locations": [
+   "Inspira Health Center Woodbury"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 2138994,
+  "records_naming_a_payer": 2138994,
+  "pairs": 29
+ },
+ {
+  "source_sha256": "a8695acff01c1d642853d28837f67ecf87790657fa51b87f5c3ed174f550c8d5",
+  "mrf_url": "https://sthpiprd.blob.core.windows.net/machine-readable-files/8118/231534300_holy-redeemer-health-system_standardcharges.csv",
+  "publisher": "Redeemer Health",
+  "locations": [
+   "Holy Redeemer Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 477895,
+  "records_naming_a_payer": 477895,
+  "pairs": 15
+ },
+ {
+  "source_sha256": "ab1090ade64746bcd8083b15bc3f20dd7cdeaace2b47b035a63f5bb5ccef198b",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/230596940_jefferson-torresdale-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Torresdale Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 820457,
+  "records_naming_a_payer": 808445,
+  "pairs": 63
+ },
+ {
+  "source_sha256": "b0762fd4f5419d9cd8d792d5c000c70913891368822c1f47dd01280f34af724e",
+  "mrf_url": "https://www.inspirahealthnetwork.org/sites/default/files/price_transparency/210634484_inspira-medical-center-mullica-hill_standardcharges.csv",
+  "publisher": "Inspira Health",
+  "locations": [
+   "Inspira Medical Center Mullica Hill"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 2224203,
+  "records_naming_a_payer": 2224203,
+  "pairs": 30
+ },
+ {
+  "source_sha256": "b0a758853589a67ddfc8cd37b9b0f225e542b8f01aa385f94ffe883d41ea37ad",
+  "mrf_url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/69b5485bad55c951f8e08688dc034a14/charges/mrf",
+  "publisher": "Deborah Heart and Lung Center",
+  "locations": [
+   "Deborah Heart and Lung Center"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 8766,
+  "records_naming_a_payer": 8766,
+  "pairs": 19
+ },
+ {
+  "source_sha256": "b38f45238d4de15d1c68df361483982dd8094359baa7268eea12ccffc732b347",
+  "mrf_url": "https://www.mainlinehealth.org/-/media/files/pdf/basic-content/patient-services/patient-billing/price-transparency/2026/231352160_the-bryn-mawr-hospital_standardcharges.xlsx",
+  "publisher": "Main Line Health",
+  "locations": [
+   "Bryn Mawr Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 243955,
+  "records_naming_a_payer": 225208,
+  "pairs": 80
+ },
+ {
+  "source_sha256": "b7aa8dacdf35e5dfe32b7f760b8c7bcc022d6c9a9c338aaa550679a4bf4eae0b",
+  "mrf_url": "https://towerhealth.org/sites/default/files/pricing/84-3224793_StChristophers-Hospital-For-Children_StandardCharges.csv",
+  "publisher": "Tower Health",
+  "locations": [
+   "St. Christopher's Hospital For Children"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 27611,
+  "records_naming_a_payer": 27589,
+  "pairs": 30
+ },
+ {
+  "source_sha256": "b99258cd49ae0e3bbf95db4decb23ad447b4a584c7fd9d0858fc1c1299f06f11",
+  "mrf_url": "https://towerhealth.org/sites/default/files/pricing/82-2062413_Phoenixville-Hospital_StandardCharges.csv",
+  "publisher": "Tower Health",
+  "locations": [
+   "Phoenixville Hospital"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 37133,
+  "records_naming_a_payer": 37125,
+  "pairs": 43
+ },
+ {
+  "source_sha256": "c3f42b88d3ee20412ba8993166bd69bc11df1d06c832535890edefbe1f6547ee",
+  "mrf_url": "https://hpt.trinity-health.org/231913910_st-mary-medical-center_standardcharges.zip",
+  "publisher": "Trinity Health Mid-Atlantic",
+  "locations": [
+   "St. Mary Medical Center"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 5466579,
+  "records_naming_a_payer": 5466579,
+  "pairs": 835
+ },
+ {
+  "source_sha256": "cd3f9bf6ece10767616b18280edb7c7903f197c5381abb043dd35ff50a95e836",
+  "mrf_url": "https://uhsfilecdn.eskycity.net/bh/233044432_fairmount_standardcharges.csv",
+  "publisher": "Fairmount Behavioral Health System",
+  "locations": [
+   "Fairmount Behavioral Health System"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 611,
+  "records_naming_a_payer": 611,
+  "pairs": 54
+ },
+ {
+  "source_sha256": "cd55fd03eb939e015b95d170048755c3aed40b4288ff7c5d12d48a9346f8484e",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/231352156_fox-chase-cancer-center_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Fox Chase Cancer Center"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 374260,
+  "records_naming_a_payer": 374260,
+  "pairs": 36
+ },
+ {
+  "source_sha256": "d046f7dd87ac406e3e35e23cc8f93f1a4b74da323d1ead78cd1f87aa8515d9f8",
+  "mrf_url": "https://hpt.trinity-health.org/231352191_mercy-fitzgerald-hospital_standardcharges.zip",
+  "publisher": "Trinity Health Mid-Atlantic",
+  "locations": [
+   "Mercy Fitzgerald Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 5000690,
+  "records_naming_a_payer": 5000690,
+  "pairs": 836
+ },
+ {
+  "source_sha256": "d2affc4d10ee3f723756c600b664cbae9090ee558f95a07087e4bc423c4740c5",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/232829095_thomas-jefferson-university-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Thomas Jefferson University Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 957517,
+  "records_naming_a_payer": 940618,
+  "pairs": 81
+ },
+ {
+  "source_sha256": "d576128b05811121f1ff120bbe6740c90e4f9849615a8c4757246331fe8dddab",
+  "mrf_url": "https://www.templehealth.org/sites/default/files/file/2026-04/232825878_temple-women--families-hospital_standardcharges.csv",
+  "publisher": "Temple Health",
+  "locations": [
+   "Temple Women & Families Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 408405,
+  "records_naming_a_payer": 408405,
+  "pairs": 37
+ },
+ {
+  "source_sha256": "dc662eca2c7afa1dda41bca9541ef3f8769cbd588b0296987e2472861ec42082",
+  "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/232810852_presbyterian-medical-center-of-the-university-of-pennsylvania-health-system-d_standardcharges.csv",
+  "publisher": "Penn Medicine",
+  "locations": [
+   "Penn Presbyterian Medical Center"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 74237,
+  "records_naming_a_payer": 74234,
+  "pairs": 89
+ },
+ {
+  "source_sha256": "dce6c258f393348625719b56ce9f28797d213206bfb53e2f4d6b3fcd783e1994",
+  "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/311538725_pennsylvania-hospital-of-the-university-of-pennsylvania-health-system_standardcharges.csv",
+  "publisher": "Penn Medicine",
+  "locations": [
+   "Pennsylvania Hospital",
+   "Pennsylvania Hospital Hall Mercer"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "lookup_only",
+  "records": 74568,
+  "records_naming_a_payer": 74565,
+  "pairs": 91
+ },
+ {
+  "source_sha256": "e03bed88ca7be242b80c49fcc2e98ff73818879f24941b1a9a66a4b57cd90f61",
+  "mrf_url": "https://mrfs.hyvehealthcare.com/RWJBarnabasHealth/210634572_robert-wood-johnson-university-hospital-hamilton_standardcharges.json",
+  "publisher": "RWJBarnabas Health",
+  "locations": [
+   "Robert Wood Johnson University Hospital Hamilton"
+  ],
+  "layout": "json",
+  "full_price_status": "lookup_only",
+  "records": 166186,
+  "records_naming_a_payer": 165587,
+  "pairs": 34
+ },
+ {
+  "source_sha256": "e50a8b8dd147b81b791985659f7af8188cb34a14d24e21f3da47ed94f382b503",
+  "mrf_url": "https://sthpiprd.blob.core.windows.net/machine-readable-files/10273/223548695-1073516183_capital-health-system-inc_standardcharges.csv",
+  "publisher": "Capital Health",
+  "locations": [
+   "Capital Health Medical Center Hopewell",
+   "Capital Health Systems Hamilton",
+   "Capital Health At Deborah Emergency"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 981592,
+  "records_naming_a_payer": 981592,
+  "pairs": 21
+ },
+ {
+  "source_sha256": "e704ac4db4cc67c9a46971655e2a3284308225231fa5d66debd65db1ad4a3be0",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/230596940_jefferson-bucks-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Bucks Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 820457,
+  "records_naming_a_payer": 808445,
+  "pairs": 63
+ },
+ {
+  "source_sha256": "ed1dbbc8b289016d1a9f30590a3ee42ebfc3fde176fd8390c19a9541df8b14e5",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/204193243_jefferson-einstein-montgomery-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Einstein Montgomery Hospital"
+  ],
+  "layout": "csv-wide",
+  "full_price_status": "indexed",
+  "records": 19925,
+  "records_naming_a_payer": 8320,
+  "pairs": 19
+ },
+ {
+  "source_sha256": "ee55095ae2db2022e74ec6668888349a0c736b3a9fa322a8c58fd0f588f8703b",
+  "mrf_url": "https://www.mainlinehealth.org/-/media/files/pdf/basic-content/patient-services/patient-billing/price-transparency/2026/23-1352160_lankenau-medical-center_standardcharges.csv",
+  "publisher": "Main Line Health",
+  "locations": [
+   "Lankenau Medical Center"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "lookup_only",
+  "records": 241356,
+  "records_naming_a_payer": 222609,
+  "pairs": 76
+ },
+ {
+  "source_sha256": "fa08901f0c4b7a19c59f63fb7857d1dd47503b1729a672286afeb07804af8a76",
+  "mrf_url": "https://use2webtechstgpricelist.blob.core.windows.net/pricelist/Complete%20File/221773439_jefferson-cherry-hill-hospital_standardcharges.csv",
+  "publisher": "Jefferson Health",
+  "locations": [
+   "Jefferson Cherry Hill Hospital"
+  ],
+  "layout": "csv-tall",
+  "full_price_status": "indexed",
+  "records": 705326,
+  "records_naming_a_payer": 691665,
+  "pairs": 64
+ }
+]
