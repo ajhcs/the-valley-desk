@@ -258,6 +258,22 @@
         {
           "addresses": [
             {
+              "address_1": "2601 HOLME AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191522007",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1124023015",
+          "organization_name": "NAZARETH HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
               "address_1": "175 MADISON AVE",
               "city": "MOUNT HOLLY",
               "postal_code": "080602038",
@@ -306,6 +322,24 @@
             "THE DEVEREUX CHILDREN'S BEHAVIORAL HEALTH CENTER"
           ],
           "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "5501 OLD YORK RD",
+              "city": "PHILA",
+              "postal_code": "191413018",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1174522114",
+          "organization_name": "ALBERT EINSTEIN MEDICAL CENTER",
+          "other_names": [
+            "MOSSREHAB"
+          ],
+          "primary_taxonomy": "273Y00000X",
           "status": "A"
         },
         {
@@ -1580,6 +1614,24 @@
         {
           "addresses": [
             {
+              "address_1": "1500 LANSDOWNE AVE",
+              "city": "DARBY",
+              "postal_code": "190231200",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1730173550",
+          "organization_name": "MERCY CATHOLIC MEDICAL CENTER OF SOUTHEASTERN PA",
+          "other_names": [
+            "MERCY FITZGERALD HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
               "address_1": "333 COTTMAN AVE",
               "city": "PHILADELPHIA",
               "postal_code": "191112434",
@@ -1677,6 +1729,24 @@
           "number": "1780686931",
           "organization_name": "ST MARY MEDICAL CENTER",
           "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "10800 KNIGHTS RD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191144200",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1801963343",
+          "organization_name": "JEFFERSON HEALTH - NORTHEAST",
+          "other_names": [
+            "ARIA HEALTH TORRESDALE CAMPUS"
+          ],
           "primary_taxonomy": "282N00000X",
           "status": "A"
         },

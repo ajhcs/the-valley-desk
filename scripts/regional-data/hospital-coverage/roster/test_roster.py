@@ -6,7 +6,7 @@ import zipfile
 from collections import Counter
 
 from collect import HERE, NJ, PA, read_lines
-from provider_identities import (UNPUBLISHED_RELATIONSHIPS, practice_address, price_npis, snapshot_registry,
+from provider_identities import (PARENT_NPI, UNPUBLISHED_RELATIONSHIPS, practice_address, price_npis, snapshot_registry,
                                  valid_ein, valid_npi, validate_provider_identities)
 
 
@@ -76,6 +76,12 @@ class HospitalRosterTests(unittest.TestCase):
         self.assertTrue(eins)
         registry = snapshot_registry(snapshot)
         for row in npis:
+            self.assertEqual(registry[row["identifier"]]["enumeration_type"], "NPI-2")
+            if row["relationship"] == PARENT_NPI:
+                # A campus billed under a parent's enrollment cites that enrollment.
+                with self.assertRaisesRegex(ValueError, "CMS enrollment"):
+                    validate_provider_identities([dict(row, source_locator="NPPES only")], self.sites, snapshot)
+                continue
             # A correctly checksummed ID still needs a practice address at its own site.
             wrong_site = dict(self.sites[row["site_id"]], address="999999 Unrelated Street")
             with self.assertRaisesRegex(ValueError, "NPPES"):
@@ -87,8 +93,19 @@ class HospitalRosterTests(unittest.TestCase):
         self.assertTrue(pending)
         for r in pending:
             self.assertNotIn(r["site_id"], self.related(r["namespace"], r["identifier"]))
-        # The known campus NPI for Voorhees cannot be carried over via its shared CCN.
-        self.assertEqual(self.related("npi", "1528064409"), {"nj:NJ310022"})
+        # The Voorhees NPI is registered at Voorhees only. Marlton is a practice
+        # address of the same CMS enrollment and carries the parent-billing link.
+        links = {r["site_id"]: r["relationship"] for r in self.ids if (r["namespace"], r["identifier"]) == ("npi", "1528064409")}
+        self.assertEqual(links, {"nj:NJ310022": "organizational-npi", "nj:NJ10302": PARENT_NPI})
+
+    def test_parent_billing_links_keep_registered_sites_distinct(self):
+        parent = [r for r in self.ids if r["relationship"] == PARENT_NPI]
+        self.assertTrue(parent)
+        registry = snapshot_registry(json.loads((HERE / "snapshot.json").read_text()))
+        for row in parent:
+            self.assertEqual(row["namespace"], "npi")
+            # A registered practice at the site would make it an organizational link.
+            self.assertIsNone(practice_address(registry[row["identifier"]], self.sites[row["site_id"]]))
 
     def test_reviewed_address_variant_is_specific_to_the_site(self):
         records = snapshot_registry(json.loads((HERE / "snapshot.json").read_text()))

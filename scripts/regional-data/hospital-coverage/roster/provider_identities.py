@@ -22,6 +22,9 @@ IDENTIFIER_NAMESPACES = {"ein", "npi"}
 REVIEW = "pending-review"
 REJECTED = "reviewed-rejected"
 UNRESOLVED = "reviewed-unresolved"
+# A campus that bills under another organization's enrollment. CMS lists the
+# campus as a practice address of that enrollment; NPPES need not list it.
+PARENT_NPI = "billed-under-parent-npi"
 UNPUBLISHED_RELATIONSHIPS = {REVIEW, REJECTED, UNRESOLVED}
 MAX_HEADER = 256 * 1024
 PRICE_FILENAME = re.compile(
@@ -216,6 +219,10 @@ def fetch(cache, ids, price_inputs):
     urls = sorted({row["fields"]["mrf_url"] for row in prices})
     npis = {npi for _, npi, _, _ in cms_candidates(cache, ids)}
     npis.update(row["identifier"] for row in ids if row["namespace"] == "npi" and valid_npi(row["identifier"]))
+    # Reviewed links enter the crosswalk only after their registry record is retained.
+    npis.update(row["identifier"] for row in read_lines(HERE / "reviewed-additional.jsonl")
+                if row["namespace"] == "npi" and row["relationship"] not in UNPUBLISHED_RELATIONSHIPS
+                and valid_npi(row["identifier"]))
     with ThreadPoolExecutor(max_workers=6) as workers:
         list(workers.map(lambda url: capture_price(cache, url, price_inputs), urls))
         for row in prices:
@@ -305,9 +312,15 @@ def validate_provider_identities(rows, sites, snapshot):
         value = row["identifier"]
         if row["namespace"] == "ein" and not valid_ein(value):
             raise ValueError(f"Invalid EIN at {row['site_id']}: {value}")
-        if row["namespace"] == "npi" and (
-            not valid_npi(value) or value not in registry or not practice_address(registry[value], sites[row["site_id"]])
-        ):
+        if row["namespace"] != "npi":
+            continue
+        record = registry.get(value) if valid_npi(value) else None
+        if row["relationship"] == PARENT_NPI:
+            if not record or record["enumeration_type"] != "NPI-2" or record["status"] != "A":
+                raise ValueError(f"NPPES does not confirm an active parent organization NPI for {row['site_id']}: {value}")
+            if "CMS enrollment" not in row["source_locator"]:
+                raise ValueError(f"Parent NPI link lacks its CMS enrollment locator at {row['site_id']}: {value}")
+        elif not record or not practice_address(record, sites[row["site_id"]]):
             raise ValueError(f"NPPES does not confirm a valid organizational NPI at {row['site_id']}: {value}")
 
 
