@@ -1,8 +1,13 @@
 """Offline checks on reviewed facility, campus, and reporting-unit identities."""
+import io
+import json
 import unittest
+import zipfile
 from collections import Counter
 
 from collect import HERE, NJ, PA, read_lines
+from provider_identities import (UNPUBLISHED_RELATIONSHIPS, practice_address, price_npis, snapshot_registry,
+                                 valid_ein, valid_npi, validate_provider_identities)
 
 
 class HospitalRosterTests(unittest.TestCase):
@@ -61,6 +66,57 @@ class HospitalRosterTests(unittest.TestCase):
         keys = [(r["site_id"],r["namespace"],r["identifier"]) for r in self.ids]
         self.assertEqual(len(keys),len(set(keys)))
         self.assertTrue(all(r["site_id"] in self.sites and r["source_url"].startswith("https://") and r["source_locator"] for r in self.ids))
+
+    def test_published_provider_ids_have_registry_and_format_evidence(self):
+        snapshot = json.loads((HERE / "snapshot.json").read_text())
+        validate_provider_identities(self.ids, self.sites, snapshot)
+        npis = [row for row in self.ids if row["namespace"] == "npi"]
+        eins = [row for row in self.ids if row["namespace"] == "ein"]
+        self.assertTrue(npis)
+        self.assertTrue(eins)
+        registry = snapshot_registry(snapshot)
+        for row in npis:
+            # A correctly checksummed ID still needs a practice address at its own site.
+            wrong_site = dict(self.sites[row["site_id"]], address="999999 Unrelated Street")
+            with self.assertRaisesRegex(ValueError, "NPPES"):
+                validate_provider_identities([row], {row["site_id"]: wrong_site}, snapshot)
+            self.assertEqual(registry[row["identifier"]]["enumeration_type"], "NPI-2")
+
+    def test_pending_conflicts_are_excluded_from_identities(self):
+        pending = [r for r in read_lines(HERE / "reviewed-additional.jsonl") if r["relationship"] in UNPUBLISHED_RELATIONSHIPS]
+        self.assertTrue(pending)
+        for r in pending:
+            self.assertNotIn(r["site_id"], self.related(r["namespace"], r["identifier"]))
+        # The known campus NPI for Voorhees cannot be carried over via its shared CCN.
+        self.assertEqual(self.related("npi", "1528064409"), {"nj:NJ310022"})
+
+    def test_reviewed_address_variant_is_specific_to_the_site(self):
+        records = snapshot_registry(json.loads((HERE / "snapshot.json").read_text()))
+        main = self.sites["pa:550401"]
+        npi = records["1215921457"]
+        self.assertTrue(practice_address(npi, main))
+        self.assertIsNone(practice_address(npi, {**main, "site_id": "unreviewed-site"}))
+        self.assertIsNone(practice_address(npi, {**main, "address": "3501 Civic Center Boulevard"}))
+
+    def test_identifier_checks(self):
+        self.assertTrue(valid_npi("1234567893"))
+        self.assertFalse(valid_npi("1234567890"))
+        self.assertFalse(valid_npi("٢٢٣٤٥٦٧٨٩٣"))
+        self.assertTrue(valid_ein("012345678"))
+        self.assertFalse(valid_ein("000000000"))
+        self.assertFalse(valid_ein("12-3456789"))
+        self.assertFalse(valid_ein(123456789))
+
+    def test_npi_extraction_is_limited_to_the_hospital_metadata(self):
+        data = b'hospital_name,type_2_npi\nExample Hospital,1234567893|1234567890\n'
+        self.assertEqual(price_npis(data), ["1234567893"])
+        self.assertEqual(price_npis(b'{"standard_charge_information":[{"type_2_npi":[1234567893]}]}'), [])
+        self.assertEqual(price_npis(b'{"hospital_name":"Example","type_2_npi":[1234567893],"standard_charge_information":['),
+                         ["1234567893"])
+        zipped = io.BytesIO()
+        with zipfile.ZipFile(zipped, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("test_standardcharges.csv", data)
+        self.assertEqual(price_npis(zipped.getvalue()), ["1234567893"])
 
 
 if __name__ == "__main__":

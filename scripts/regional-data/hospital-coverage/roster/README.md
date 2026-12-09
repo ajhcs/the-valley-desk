@@ -19,7 +19,7 @@ The roster also retains nine documented former hospitals, nine historical Medica
 
 - `sites.jsonl` holds site identity, publisher name, address, county, facility type, status, denominator flag and source evidence. State directory keys retain the publisher’s exact FACID. Supplementary keys beginning with `campus-`, `historical-`, `program-`, `outpatient-` or `state-` are local identifiers. A null state facility ID indicates no independently verified state directory identifier for that site.
 - `identities.jsonl` records each crosswalk relationship, namespace, exact identifier, source URL and locator. The scope of a provider-quality measure or a price file stays with its source. Multi-campus CCNs, enrollment suffixes and distinct-part unit codes are preserved.
-- `reviewed-cms.csv` names the selected CMS POS or PECOS provider, enrollment and campus address. `reviewed-wave.csv` identifies the selected regional reporting subject. `reviewed-additional.jsonl` records links supported by state-published accreditation letters and building records. `supplemental.jsonl` supplies sourced hospital campuses, federal/state sites, historical providers and separately identified non-inpatient price-file locations. Location labels alone cannot generate a crosswalk.
+- `reviewed-cms.csv` names the selected CMS POS or PECOS provider, enrollment and campus address. `reviewed-wave.csv` identifies the selected regional reporting subject. `reviewed-additional.jsonl` records links supported by state-published accreditation letters and building records. `supplemental.jsonl` supplies sourced hospital campuses, federal/state sites, historical providers and separately identified non-inpatient price-file locations. Location labels alone cannot generate a crosswalk. The additional review file also holds proposed NPI and EIN links and manual decisions.
 - `snapshot.json` records the review date, downloads and source digests. The New Jersey ASP.NET search-result digest covers its regional names and counties because the surrounding form includes session state.
 
 ## Reproduction
@@ -34,6 +34,27 @@ python3 -m unittest discover -s scripts/regional-data/hospital-coverage/roster -
 ```
 
 Omit `--fetch` for replay using the original downloaded files. Review changes from live directories against the dated manifest. The Pennsylvania facility directory is filtered by county and hospital type. Two hospital listings lack a survey link; their IDs are verified in PA DOH’s GIS data by source name, street number, ZIP and county. The New Jersey publisher's acute-care resource contains several facility types. The collector selects its hospital categories, then reconciles the regional facility names against the state's four hospital categories in its independent licensing portal. A listed license does not establish a new expiration date. CMS addresses and provider identities are checked against individually reviewed selectors, including second locations recorded through a parent enrollment. New or unresolved reporting subjects stay unmatched until supported by source evidence.
+
+## Organizational NPIs and EINs
+
+The `npi` and `ein` rows use the same site, identifier, source URL and locator fields as the other relationships. The locator names the corroborating record. Links apply to the listed organization and site, with shared organizations represented once per supported site.
+
+- For NPIs, start with the reviewed CCN and CMS enrollment, including the separate additional-NPI table. Read Type 2 NPIs in the associated publisher MRF's metadata or a CMS-format filename. Accept a site link when at least one of those disclosures agrees with the active Type 2 NPPES record on organization name and practice street, state and ZIP. Published alternate organization names and additional practice locations can corroborate the match. Shared CCNs and MRFs can cover sites with different NPIs.
+- For EINs, join a nine-digit tax ID in a reviewed publisher filename to the same identifier on a Form 990. Independently verified filings and regulatory documents can also support a manual EIN link. In the coverage matrix, Form 990 records and compensation use the EIN for organization-level attribution. The filing organization keeps its own reporting period and scope. Price rates still apply to the sites identified in the publisher's file.
+- Conflicts and single-source candidates are recorded as `pending-review` in `reviewed-additional.jsonl`. Confirmations can use `reviewed-organizational-npi` or `reviewed-billing-organization` with both source references. Use `reviewed-rejected` for a confirmed mismatch and `reviewed-unresolved` when the reviewed evidence still falls short. Manual decisions persist across collection. Pending, unresolved and rejected rows are excluded from the generated crosswalk. The Albert Einstein group-ruling filing has a different EIN from the two individual hospital billing entities and awaits supported site attribution.
+
+The December 9 review checked 47 NPI candidates and 25 EIN candidates. It accepted 24 NPI links as proposed, assigned one CHOP psychiatric NPI to the correct Cedar Avenue campus, and accepted 17 EIN links. It rejected 15 NPI proposals, including the original CHOP main-campus proposal, and left eight NPI and eight EIN proposals unresolved. The review file records each disposition, the source or address conflict, and the remaining evidence needed. Registry address variants are limited to individually documented roster sites and streets.
+
+The roster tests verify the NPI checksum, EIN format and organization/address match against the dated NPPES response fields retained in `snapshot.json`. To refresh the evidence, run the following commands with the directory and CMS enrollment files from the roster reproduction step in the same workspace cache. Supply `--price-inputs /workspace/path/to/originals` to reuse available original price files. Use a fresh cache for a new NPPES observation. The first command resumes incomplete public-source fetches in that cache. The second writes the evidence and candidate decisions for review.
+
+```sh
+roster_cache=/workspace/build/builderbob/roster
+python3 scripts/regional-data/hospital-coverage/roster/provider_identities.py --cache "$roster_cache" --fetch
+python3 scripts/regional-data/hospital-coverage/roster/provider_identities.py --cache "$roster_cache" --reviewed-on 2026-12-09
+python3 scripts/regional-data/hospital-coverage/roster/collect.py --cache "$roster_cache"
+python3 scripts/regional-data/hospital-coverage/build.py
+npm run test:regional-data
+```
 
 ## Selected scope decisions
 

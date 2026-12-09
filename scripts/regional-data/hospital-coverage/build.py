@@ -183,6 +183,10 @@ def add_wave_group(groups, domain, row):
         group.evidence_url = fields.get('index_url') or row['source_url']
         group.display_name = fields.get('hospital_name_as_reported') or group.display_name
         group.mrf_urls.update(filter(None,[fields.get('mrf_url'), *fields.get('mirror_urls', [])]))
+    if domain == 'finance' and group.scope == 'organization' and subject.startswith('filing-organization:'):
+        ein = fields.get('ein')
+        if isinstance(ein, str) and re.fullmatch(r'[0-9]{9}', ein) and subject == 'filing-organization:' + ein:
+            group.identity_keys.add(('ein', ein))
     if fields.get('nj_facility_id'):
         group.identity_keys.add(('nj-facility',fields['nj_facility_id']))
     if fields.get('nj_license_number'):
@@ -234,7 +238,8 @@ def numeric_groups(groups, sources):
         group.availability = 'values' if r['return_id'] in available else 'document'
         if r['county_fips'] in COUNTIES:
             group.counties.add(r['county_fips'])
-        # Only use Schedule H entries explicitly reviewed for this return.
+        group.identity_keys.add(('ein', r['ein']))
+        # Schedule H also preserves independently reviewed return-specific links.
         for facility in r['facilities']:
             if facility['state']=='NJ' and facility.get('state_license'):
                 group.identity_keys.add(('nj-hospital-license',facility['state_license']))

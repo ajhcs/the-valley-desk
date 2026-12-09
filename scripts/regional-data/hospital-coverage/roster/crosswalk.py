@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from collect import ADDITIONAL, HERE, PECOS, POS, WAVES, csv_rows, identity, read_lines
+from provider_identities import UNPUBLISHED_RELATIONSHIPS
 
 
 def cms_rows(cache, sites):
@@ -71,7 +72,8 @@ def wave_rows(sites):
 
 def build_identities(cache, site_rows):
     sites = {r["site_id"]: r for r in site_rows}
-    yield from read_lines(HERE / "reviewed-additional.jsonl")
+    yield from (row for row in read_lines(HERE / "reviewed-additional.jsonl")
+                if row["relationship"] not in UNPUBLISHED_RELATIONSHIPS)
     yield from cms_rows(cache, sites)
     yield from wave_rows(sites)
     for sid, station, file in [
