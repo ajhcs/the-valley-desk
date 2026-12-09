@@ -1,0 +1,351 @@
+{
+ "text": "Patterns are Python regular expressions applied to lower-case text with every run of other characters replaced by one space. Line rules see 'payer | plan'. A payer rule with field 'payer_name' never reads the plan name.",
+ "payer_rules": [
+  {
+   "payer": "independence",
+   "tier": "specific",
+   "pattern": "\\b(ibc|ibx|khpe|independence|keystone health plan east|keystone hmo|keystone 65|personal choice)\\b"
+  },
+  {
+   "payer": "amerihealth",
+   "tier": "specific",
+   "pattern": "\\bamerihealth\\b(?! caritas)"
+  },
+  {
+   "payer": "amerihealth-caritas",
+   "tier": "specific",
+   "pattern": "\\b(amerihealth caritas|keystone first|keystone mercy|keystone vip)\\b"
+  },
+  {
+   "payer": "aetna",
+   "tier": "specific",
+   "pattern": "\\baetna\\b"
+  },
+  {
+   "payer": "aetna-coventry",
+   "tier": "specific",
+   "pattern": "\\b(coventry|health ?america|advantra)\\b"
+  },
+  {
+   "payer": "first-health",
+   "tier": "specific",
+   "pattern": "\\bfirst health\\b"
+  },
+  {
+   "payer": "cigna",
+   "tier": "specific",
+   "pattern": "\\bcigna\\b(?! health ?spring)|\\bevernorth\\b"
+  },
+  {
+   "payer": "healthspring",
+   "tier": "specific",
+   "pattern": "\\bhealth ?spring\\b"
+  },
+  {
+   "payer": "unitedhealthcare",
+   "tier": "specific",
+   "pattern": "\\bunited ?health ?care\\b|\\buhc\\b|\\bunited health\\b|\\bunited (medicare|commercial|behavioral)\\b|^united$|\\boxford\\b|\\bumr\\b|\\bamerichoice\\b|\\bubh\\b|\\boptum\\b|\\burn\\b"
+  },
+  {
+   "payer": "horizon",
+   "tier": "specific",
+   "pattern": "\\bhorizon\\b|\\bbraven\\b|blue cross blue shield of new jersey"
+  },
+  {
+   "payer": "highmark",
+   "tier": "specific",
+   "pattern": "\\bhighmark\\b|\\bgateway\\b|\\bwholecare\\b"
+  },
+  {
+   "payer": "capital-blue-cross",
+   "tier": "specific",
+   "pattern": "\\bcapital (blue|bc)\\b|\\bblue cross pa capital\\b"
+  },
+  {
+   "payer": "elevance",
+   "tier": "specific",
+   "pattern": "\\b(anthem|amerigroup|wellpoint|carelon|elevance|beacon health)\\b"
+  },
+  {
+   "payer": "humana",
+   "tier": "specific",
+   "pattern": "\\bhumana\\b|\\bchoice ?care\\b"
+  },
+  {
+   "payer": "geisinger",
+   "tier": "specific",
+   "pattern": "\\bgeisinger\\b"
+  },
+  {
+   "payer": "upmc",
+   "tier": "specific",
+   "pattern": "\\bupmc\\b"
+  },
+  {
+   "payer": "community-care-behavioral-health",
+   "tier": "specific",
+   "pattern": "\\bccbh\\b|\\bcommunity care beh"
+  },
+  {
+   "payer": "community-behavioral-health",
+   "tier": "specific",
+   "pattern": "\\bcbh\\b|\\bcommunity behavioral health\\b|\\bcity of philadelphia behavioral\\b"
+  },
+  {
+   "payer": "magellan",
+   "tier": "specific",
+   "pattern": "\\bmagellan\\b"
+  },
+  {
+   "payer": "performcare",
+   "tier": "specific",
+   "pattern": "\\bperform ?care\\b"
+  },
+  {
+   "payer": "oscar",
+   "tier": "specific",
+   "pattern": "\\boscar\\b"
+  },
+  {
+   "payer": "centene",
+   "tier": "specific",
+   "pattern": "\\b(ambetter|allwell|wellcare|fidelis|centene|cenpatico)\\b|\\bpa health (and )?wellness\\b|\\bpennsylvania health and wellness\\b|\\bhealth ?net\\b"
+  },
+  {
+   "payer": "jefferson-health-plans",
+   "tier": "specific",
+   "pattern": "\\bjefferson health plans?\\b|\\bhealth partners?\\b|\\bkidz ?partners\\b"
+  },
+  {
+   "payer": "clover",
+   "tier": "specific",
+   "pattern": "\\bclover\\b"
+  },
+  {
+   "payer": "devoted",
+   "tier": "specific",
+   "pattern": "\\bdevoted\\b"
+  },
+  {
+   "payer": "kaiser",
+   "tier": "specific",
+   "pattern": "\\bkaiser\\b"
+  },
+  {
+   "payer": "emblem",
+   "tier": "specific",
+   "pattern": "\\bemblem\\b"
+  },
+  {
+   "payer": "provider-partners",
+   "tier": "specific",
+   "pattern": "\\bproviders? pa(r)?tners?\\b"
+  },
+  {
+   "payer": "multiplan",
+   "tier": "specific",
+   "pattern": "\\bmulti ?plan\\b|\\bmulitplan\\b|\\bphcs\\b|\\bprivate health ?care (systems|services)\\b|\\bbeech street\\b"
+  },
+  {
+   "payer": "devon",
+   "tier": "specific",
+   "pattern": "\\bdevon\\b"
+  },
+  {
+   "payer": "intergroup",
+   "tier": "specific",
+   "pattern": "\\bintergroup\\b"
+  },
+  {
+   "payer": "qualcare",
+   "tier": "specific",
+   "pattern": "\\bqualcare\\b"
+  },
+  {
+   "payer": "magnacare",
+   "tier": "specific",
+   "pattern": "\\bmagnacare\\b"
+  },
+  {
+   "payer": "consumer-health-network",
+   "tier": "specific",
+   "pattern": "\\bconsumer health network\\b|\\bchn\\b"
+  },
+  {
+   "payer": "prime-health-services",
+   "tier": "specific",
+   "pattern": "\\bprime health\\b"
+  },
+  {
+   "payer": "provider-network-of-america",
+   "tier": "specific",
+   "pattern": "\\bprovider network of america\\b"
+  },
+  {
+   "payer": "centivo",
+   "tier": "specific",
+   "pattern": "\\bcentivo\\b"
+  },
+  {
+   "payer": "elap",
+   "tier": "specific",
+   "pattern": "\\belap\\b|\\bclaims? watcher\\b"
+  },
+  {
+   "payer": "pace-program",
+   "tier": "specific",
+   "pattern": "\\binnovage\\b|\\bpace\\b|\\binspira life\\b|\\bmercy life\\b|\\blife st francis\\b|\\bnew courtland\\b|\\bpenn life\\b"
+  },
+  {
+   "payer": "correctional-health",
+   "tier": "specific",
+   "pattern": "\\bnaphcare\\b|\\bprimecare medical\\b|\\bcorrectional\\b"
+  },
+  {
+   "payer": "international-patients",
+   "tier": "specific",
+   "pattern": "^pgm\\b|\\bpenn global\\b|\\bembassy\\b|\\binternational pfs\\b"
+  },
+  {
+   "payer": "medicare",
+   "tier": "specific",
+   "pattern": "^(traditional )?medicare$",
+   "field": "payer_name"
+  },
+  {
+   "payer": "medicaid",
+   "tier": "specific",
+   "pattern": "^(traditional )?medicaid( nj)?$|^pa medical assistance$",
+   "field": "payer_name"
+  },
+  {
+   "payer": "blue-plan-unspecified",
+   "tier": "generic",
+   "pattern": "\\bblue (cross|shield|care network|distinction|quality centers)\\b|\\bbcbs\\b|\\bbcn\\b"
+  },
+  {
+   "payer": "military-va",
+   "tier": "generic",
+   "pattern": "\\b(tricare|champus|champva|veterans)\\b|\\bva\\b",
+   "field": "payer_name"
+  },
+  {
+   "payer": "workers-comp-auto",
+   "tier": "generic",
+   "pattern": "\\bworkers? comp|\\boccunet\\b|\\bmedrisk\\b|\\bone call\\b|\\bliberty mutual\\b|\\bauto insurance\\b|\\bmva\\b",
+   "field": "payer_name"
+  },
+  {
+   "payer": "self-pay",
+   "tier": "generic",
+   "pattern": "\\bself pay\\b|\\bcharity care\\b",
+   "field": "payer_name"
+  },
+  {
+   "payer": "unnamed-other",
+   "tier": "generic",
+   "pattern": "\\b(commercial|medicare|medicaid|managed|nj) other$",
+   "field": "payer_name"
+  }
+ ],
+ "line_precedence": [
+  "medicare-ffs",
+  "medicaid-ffs",
+  "dual-eligible",
+  "military-va",
+  "workers-comp",
+  "auto",
+  "pace",
+  "correctional",
+  "international",
+  "self-pay",
+  "medicare-advantage",
+  "medicaid-managed",
+  "exchange",
+  "commercial"
+ ],
+ "line_rules": [
+  {
+   "line": "medicare-ffs",
+   "pattern": "^(traditional )?medicare \\|"
+  },
+  {
+   "line": "medicaid-ffs",
+   "pattern": "^(traditional )?medicaid( nj)? \\||^pa medical assistance \\|"
+  },
+  {
+   "line": "military-va",
+   "pattern": "\\b(tricare|champus|champva|veterans|humana military|us family health)\\b|\\bva\\b|\\bva ?ccn\\b"
+  },
+  {
+   "line": "workers-comp",
+   "pattern": "\\bworkers? comp|\\bwc\\b|\\boccunet\\b|\\bmedrisk\\b|\\bone call\\b|\\bcasualty\\b"
+  },
+  {
+   "line": "auto",
+   "pattern": "\\bauto\\b|\\bmva\\b|\\bmotor vehicle\\b"
+  },
+  {
+   "line": "pace",
+   "pattern": "\\binnovage\\b|\\bpace\\b|\\binspira life\\b|\\bmercy life\\b|\\blife st francis\\b|\\bnew courtland\\b|\\bpenn life\\b|\\bliving independently\\b"
+  },
+  {
+   "line": "correctional",
+   "pattern": "\\bnaphcare\\b|\\bcorrectional\\b|\\bprimecare medical\\b"
+  },
+  {
+   "line": "international",
+   "pattern": "^pgm\\b|\\bpenn global\\b|\\bembassy\\b|\\binternational\\b"
+  },
+  {
+   "line": "self-pay",
+   "pattern": "\\bself pay\\b|\\bcharity\\b|\\buninsured\\b"
+  },
+  {
+   "line": "medicare-advantage",
+   "pattern": "\\bmedicare\\b|\\bmdcr\\b|\\bmed adv\\b|\\bsenior|\\b65\\b|\\bd ?snp\\b|\\bsnp\\b|\\bdual\\b|\\bclover\\b|\\bdevoted\\b|\\bbraven\\b|\\bhealth ?spring\\b|\\badvantra\\b|\\ballwell\\b|\\bupmc for life\\b|\\bproviders? pa(r)?tners?\\b|\\baetna assure\\b|\\bvip\\b|\\blongevity\\b"
+  },
+  {
+   "line": "medicaid-managed",
+   "pattern": "\\bmedicaid\\b|\\bmedical assistance\\b|\\bchip\\b|\\bhealth ?choices\\b|\\bcommunity plans?\\b|\\b(uhc|unitedhealthcare) community\\b|\\bbetter health\\b|\\bchc\\b|\\bcommunity health choices\\b|\\bhorizon nj (health|total)\\b|\\bfamily ?care\\b|\\bwholecare\\b|\\bgateway\\b|\\bkeystone first\\b|\\bkeystone mercy\\b|\\bamerihealth caritas\\b|\\bcbh\\b|\\bcommunity behavioral health\\b|\\bccbh\\b|\\bcommunity care beh|\\bmagellan \\w+ (co|county)\\b|\\bperform ?care\\b|\\bkidz\\b|\\bamerigroup\\b"
+  },
+  {
+   "line": "exchange",
+   "pattern": "\\baca\\b|\\bqhp\\b|\\bqualified health plan\\b|\\bexchange\\b|\\bmarketplace\\b|\\bambetter\\b|\\boscar\\b"
+  },
+  {
+   "line": "commercial",
+   "pattern": "\\bcommercial\\b|\\bppo\\b|\\bhmo\\b|\\bpos\\b|\\bepo\\b|\\bindemnity\\b|\\bemployee\\b|\\btraditional\\b|\\bhpn\\b|\\bopen access\\b|\\bmanaged care\\b|\\bomnia\\b|\\bshbp\\b|\\bpebtf\\b|\\bnew business\\b|\\bwhole health\\b|\\bpersonal choice\\b|\\bkeystone health plan east\\b|\\brental\\b"
+  }
+ ],
+ "product_rules": [
+  {
+   "product": "hmo",
+   "pattern": "\\bhmo\\b"
+  },
+  {
+   "product": "ppo",
+   "pattern": "\\bppo\\b"
+  },
+  {
+   "product": "pos",
+   "pattern": "\\bpos\\b"
+  },
+  {
+   "product": "epo",
+   "pattern": "\\bepo\\b"
+  },
+  {
+   "product": "indemnity",
+   "pattern": "\\bindemnity\\b|\\btraditional\\b(?! (medicare|medicaid))"
+  },
+  {
+   "product": "behavioral-health",
+   "pattern": "\\bbehavioral\\b|\\bbeh\\b|\\bmental health\\b|\\bcbh\\b|\\bccbh\\b|\\bubh\\b|\\bmagellan\\b|\\bcomp ?psych\\b|\\bperform ?care\\b"
+  },
+  {
+   "product": "transplant",
+   "pattern": "\\btransplants?\\b|\\burn\\b|\\blifetrac\\b|\\binterlink\\b|\\blifesource\\b|\\bbdct\\b|\\bbqct\\b|\\bkidney exchange\\b"
+  }
+ ]
+}
