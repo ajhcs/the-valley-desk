@@ -288,12 +288,16 @@ def reviewed_context(alias, scopes):
                 "sources": AFFILIATE_SOURCES,
             })
         else:
-            hints.append({
+            context = {
                 "hospital_source_sha256": sha,
                 "status": "comparison_context_only",
                 "network_label": comparison.get("compared_network") or comparison.get("network"),
                 "source_url": comparison["source_url"],
-            })
+            }
+            if "fixed_offset" in comparison:
+                context["fixed_offset"] = comparison["fixed_offset"]
+                context["payer_file_scope"] = comparison["payer_file_scope"]
+            hints.append(context)
     return hints
 
 
