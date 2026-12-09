@@ -105,7 +105,9 @@ test("stored totals and ordered reads return the same search results as direct q
       const out = [];
       for (const query of cases) {
         const params = new URLSearchParams(query);
-        out.push({ query, result: await researchQuery(db, params, institutions), feed: await researchFeed(db, params, institutions) });
+        // Cursors come only with stored totals; the listings themselves must not differ.
+        const { cursors: _cursors, ...result } = await researchQuery(db, params, institutions);
+        out.push({ query, result, feed: await researchFeed(db, params, institutions) });
       }
       return JSON.parse(JSON.stringify(out));
     };

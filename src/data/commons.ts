@@ -422,10 +422,20 @@ function filterTree(params: URLSearchParams, measure: string, countyChoices: str
   return { op: "and", content };
 }
 
-async function distinct(db: CommonsDb, field: string, measure: string) {
-  const sql = fields.observations[field]!.sql;
-  const rows = await all<{ v: string }>(db, `SELECT DISTINCT ${sql} AS v FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY 1 LIMIT 60`, measure);
-  return rows.map((r) => r.v).filter((v) => v !== "" && v !== null);
+/**
+ * The values a measure has in each of several fields, up to 60 a field in sorted order. One pass
+ * over the measure's observations answers every field; asking field by field read them once
+ * each, and again through the geography join (about 15,000 rows a page view against 1,500).
+ */
+async function distinct(db: CommonsDb, names: string[], measure: string) {
+  const [row] = await all<Record<string, string>>(db,
+    `SELECT ${names.map((name, i) => `json_group_array(DISTINCT ${fields.observations[name]!.sql}) AS c${i}`).join(",")} FROM observations o WHERE o.measure_id=?`, measure);
+  return names.map((_, i) => {
+    const values = JSON.parse(row?.[`c${i}`] ?? "[]") as (string | null)[];
+    // Empty and missing values sort first and count toward the 60, as they did in the sorted query.
+    const sorted = values.sort((a, b) => a === b ? 0 : a === null ? -1 : b === null ? 1 : a < b ? -1 : 1).slice(0, 60);
+    return sorted.filter((v): v is string => v !== "" && v !== null);
+  });
 }
 
 /** What a selection covers, shown above its results: source, period, geography and dates. */
@@ -626,7 +636,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
     const facetFields = isIrs ? ["fiscal_end_year"] : ["period", "sex", "race", "age", "other"];
     const countyEligible = geoTypes.includes("county") && (!params.get("geo_type") || params.get("geo_type") === "county") && !params.get("geo_id");
     const [[periods, sexes, races, ages, others], filers, comparable] = await Promise.all([
-      Promise.all(facetFields.map((f) => distinct(db, f, measure.id))),
+      distinct(db, facetFields, measure.id),
       isIrs ? all<{ id: string; code: string; name: string }>(db,
         "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure.id) : [],
       countyEligible ? comparableCountyPeriod(db, measure.id, params) : null,
