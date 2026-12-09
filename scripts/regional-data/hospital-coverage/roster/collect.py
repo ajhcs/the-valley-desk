@@ -157,11 +157,15 @@ def main():
     if len({r["site_id"] for r in sites}) != len(sites):
         raise ValueError("Duplicate site IDs")
     from crosswalk import build_identities
+    from provider_identities import REGISTRY_SNAPSHOT, validate_provider_identities
     ids.extend(build_identities(args.cache, sites))
     site_ids = {r["site_id"] for r in sites}
     keys = [(r["site_id"], r["namespace"], r["identifier"]) for r in ids]
     if len(set(keys)) != len(keys) or any(sid not in site_ids for sid, _, _ in keys):
         raise ValueError("Invalid site identity links")
+    snapshot_path = HERE / "snapshot.json"
+    snapshot = json.loads(snapshot_path.read_text())
+    validate_provider_identities(ids, {s["site_id"]: s for s in sites}, snapshot)
     write_rows(HERE / "sites.jsonl", sites)
     write_rows(HERE / "identities.jsonl", sorted(ids, key=lambda r: (r["site_id"], r["namespace"], r["identifier"])))
     if args.reviewed_on:
@@ -175,7 +179,8 @@ def main():
         value = json.dumps(regional, separators=(",", ":"), ensure_ascii=False).encode()
         bounds["sources"].append({"file": "nj-hosp-dir.html", "url": NJ_PORTAL,
                                   "checked_rows": len(regional), "regional_listing_sha256": hashlib.sha256(value).hexdigest()})
-        (HERE / "snapshot.json").write_text(json.dumps(bounds, indent=2) + "\n")
+        bounds["sources"].extend(entry for entry in snapshot["sources"] if entry["url"] == REGISTRY_SNAPSHOT)
+        snapshot_path.write_text(json.dumps(bounds, indent=2) + "\n")
     print(len(sites), Counter(s["county_fips"] for s in sites if s["in_hospital_denominator"]), len(ids))
 
 

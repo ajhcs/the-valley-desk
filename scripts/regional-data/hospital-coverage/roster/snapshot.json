@@ -56,6 +56,1885 @@
       "url": "https://healthapps.nj.gov/facilities/acSetSearch.aspx?by=name",
       "checked_rows": 21,
       "regional_listing_sha256": "d80c9fe023f53232d1311a72e76ddfa65656979e77f4bd9110cbd4faba70629d"
+    },
+    {
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1",
+      "reviewed_on": "2026-12-09",
+      "records": [
+        {
+          "addresses": [
+            {
+              "address_1": "5301 CEDAR AVE STE 100",
+              "city": "PHILADELPHIA",
+              "postal_code": "191431917",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1013627215",
+          "organization_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+          "other_names": [],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "4641 ROOSEVELT BLVD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191242343",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1023099405",
+          "organization_name": "FRIENDS BEHAVIORAL HEALTH SYSTEM, LP",
+          "other_names": [],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "218A SUNSET RD",
+              "city": "WILLINGBORO",
+              "postal_code": "080461110",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1053316844",
+          "organization_name": "VIRTUA WILLINGBORO HOSPITAL INC",
+          "other_names": [
+            "VIRTUA HEALTH & WELLNESS CENTER"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "800 SPRUCE ST",
+              "city": "PHILA",
+              "postal_code": "191076130",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1063489342",
+          "organization_name": "THE PENNSYLVANIA HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA HEALTH SYS",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1 CAPITAL WAY",
+              "city": "PENNINGTON",
+              "postal_code": "085342520",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1073516183",
+          "organization_name": "CAPITAL HEALTH SYSTEM, INC.",
+          "other_names": [
+            "CAPITAL HEALTH MEDICAL CENTER - HOPEWELL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1208 NEWTON-LANGHORNE ROAD",
+              "city": "LANGHORNE",
+              "postal_code": "19047",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1083041776",
+          "organization_name": "ST MARY REHABILITATION HOSPITAL LLP",
+          "other_names": [
+            "ST MARY REHABILITATION HOSPITAL"
+          ],
+          "primary_taxonomy": "283X00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "5800 RIDGE AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191281737",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1083986129",
+          "organization_name": "PRIME HEALTHCARE SERVICES ROXBOROUGH LLC",
+          "other_names": [
+            "ROXBOROUGH MEMORIAL HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "5800 RIDGE AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191281737",
+              "state": "PA"
+            },
+            {
+              "address_1": "2701 DEKALB PIKE",
+              "city": "NORRISTOWN",
+              "postal_code": "194011820",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1093087157",
+          "organization_name": "PRIME HEALTHCARE SERVICES ROXBOROUGH LLC",
+          "other_names": [
+            "ROXBOROUGH MEMORIAL HOSPITAL"
+          ],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "559 W GERMANTOWN PIKE",
+              "city": "EAST NORRITON",
+              "postal_code": "194034250",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1104192590",
+          "organization_name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "4900 FRANKFORD AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191242618",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1114095791",
+          "organization_name": "JEFFERSON HEALTH - NORTHEAST",
+          "other_names": [
+            "ARIA HEALTH FRANKFORD CAMPUS"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "136 DIAMOND ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191221721",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1114953619",
+          "organization_name": "KENSINGTON HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "2601 HOLME AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191522007",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1124023015",
+          "organization_name": "NAZARETH HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "175 MADISON AVE",
+              "city": "MOUNT HOLLY",
+              "postal_code": "080602038",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1134125016",
+          "organization_name": "VIRTUA - MEMORIAL HOSPITAL BURLINGTON COUNTY, INC.",
+          "other_names": [
+            "VIRTUA MOUNT HOLLY HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "34TH & CIVIC CENTER BLVD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191044306",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1134321748",
+          "organization_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+          "other_names": [],
+          "primary_taxonomy": "273Y00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "655 SUGARTOWN RD",
+              "city": "MALVERN",
+              "postal_code": "193553303",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1174201842",
+          "organization_name": "ABH PENNSYLVANIA CHILDRENS SERVICES INC",
+          "other_names": [
+            "ABH PENNSYLVANIA CHILDREN'S SERVICES INC - DCBHC",
+            "THE DEVEREUX CHILDREN'S BEHAVIORAL HEALTH CENTER"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "5501 OLD YORK RD",
+              "city": "PHILA",
+              "postal_code": "191413018",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1174522114",
+          "organization_name": "ALBERT EINSTEIN MEDICAL CENTER",
+          "other_names": [
+            "MOSSREHAB"
+          ],
+          "primary_taxonomy": "273Y00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "175 MADISON AVE",
+              "city": "MOUNT HOLLY",
+              "postal_code": "080602038",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1174529846",
+          "organization_name": "VIRTUA - MEMORIAL HOSPITAL BURLINGTON COUNTY, INC",
+          "other_names": [
+            "MEMORIAL HOSPITAL OF BURLINGTON COUNTY - PSYCHIATRY UNIT"
+          ],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "160 E ERIE AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191341011",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1194368167",
+          "organization_name": "STC OPCO LLC",
+          "other_names": [
+            "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN- ACUTE CARE"
+          ],
+          "primary_taxonomy": "282NC2000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "380 OXFORD VALLEY RD",
+              "city": "LANGHORNE",
+              "postal_code": "190478304",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1205904885",
+          "organization_name": "JEFFERSON HEALTH - NORTHEAST",
+          "other_names": [
+            "ARIA HEALTH BUCKS COUNTY CAMPUS"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "255 W LANCASTER AVE",
+              "city": "PAOLI",
+              "postal_code": "193011763",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1215042114",
+          "organization_name": "MAIN LINE HOSPITALS, INC.",
+          "other_names": [
+            "PAOLI HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "561 FAIRTHORNE AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191282412",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1215902168",
+          "organization_name": "UHS OF FAIRMOUNT INC",
+          "other_names": [],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "111 S 11TH ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191074824",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1215916002",
+          "organization_name": "THOMAS JEFFERSON UNIVERSITY HOSPITALS INC",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "34TH AND CIVIC CENTER BLVD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191044306",
+              "state": "PA"
+            },
+            {
+              "address_1": "550 S GODDARD BLVD",
+              "city": "KING OF PRUSSIA",
+              "postal_code": "194062922",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1215921457",
+          "organization_name": "CHILDRENS HOSPITAL OF PHILADELPHIA",
+          "other_names": [],
+          "primary_taxonomy": "282NC2000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "595 W STATE ST",
+              "city": "DOYLESTOWN",
+              "postal_code": "189012597",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1225091697",
+          "organization_name": "DOYLESTOWN HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1600 HADDON AVENUE",
+              "city": "CAMDEN",
+              "postal_code": "081033101",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1235134024",
+          "organization_name": "VIRTUA OUR LADY OF LOURDES HOSPITAL INC",
+          "other_names": [
+            "VIRTUA OUR LADY OF LOURDES HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "2000 OLD WEST CHESTER PIKE",
+              "city": "HAVERTOWN",
+              "postal_code": "190832712",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1235333089",
+          "organization_name": "KINDRED HOSPITALS EAST, LLC",
+          "other_names": [
+            "KINDRED HOSPITAL PHILADELPHIA - HAVERTOWN"
+          ],
+          "primary_taxonomy": "282E00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "51 N 39TH ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191042640",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1245207521",
+          "organization_name": "PRESBYTERIAN MEDICAL CENTER OF THE UNIVERSITY OF PENNSYLVANIA HEALTH S",
+          "other_names": [
+            "UPHS PRESBYTERIAN MEDICAL CENTER"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "100 E LANCASTER AVE",
+              "city": "WYNNEWOOD",
+              "postal_code": "190963450",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1245335629",
+          "organization_name": "MAIN LINE HOSPITALS, INC.",
+          "other_names": [
+            "LANKENAU MEDICAL CENTER"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "2000 OLD WEST CHESTER PIKE",
+              "city": "HAVERTOWN",
+              "postal_code": "190832712",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1245826254",
+          "organization_name": "KINDRED HOSPITALS EAST, LLC",
+          "other_names": [
+            "KINDRED HOSPITAL PHILADELPHIA - HAVERTOWN (ACUTE REHAB UNIT)"
+          ],
+          "primary_taxonomy": "273Y00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1600 HADDON AVENUE",
+              "city": "CAMDEN",
+              "postal_code": "081033101",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1255336731",
+          "organization_name": "VIRTUA OUR LADY OF LOURDES HOSPITAL, INC.",
+          "other_names": [
+            "VIRTUA ACUTE REHABILITATION CENTER"
+          ],
+          "primary_taxonomy": "273Y00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1513 RACE ST",
+              "city": "PHILA",
+              "postal_code": "19102",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1265410047",
+          "organization_name": "MAGEE REHABILITATION HOSPITAL",
+          "other_names": [
+            "MAGEE MEMORIAL HOSPITAL FOR CONVALESCENTS",
+            "MAGEE REHABILITATION HOSPITAL"
+          ],
+          "primary_taxonomy": "283X00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "454 ENTERPRISE DR",
+              "city": "ROYERSFORD",
+              "postal_code": "194681200",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1265664544",
+          "organization_name": "PHYSICIANS CARE SURGICAL HOSPITAL LP",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "333 COTTMAN AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191112434",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1275157455",
+          "organization_name": "TEMPLE UNIVERSITY HOSPITAL, INC",
+          "other_names": [
+            "TEMPLE UNIVERSITY HOSPITAL-FOX CHASE OUTPATIENT DEPARTMENT"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "750 BRUNSWICK AVE",
+              "city": "TRENTON",
+              "postal_code": "086384143",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1275583726",
+          "organization_name": "CAPITAL HEALTH SYSTEM INC",
+          "other_names": [
+            "REGIONAL MEDICAL CENTER"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "218A SUNSET ROAD",
+              "city": "WILLINGBORO",
+              "postal_code": "080461110",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1285630087",
+          "organization_name": "VIRTUA WILLINGBORO HOSPITAL, INC.",
+          "other_names": [
+            "VIRTUA WILLINGBORO HOSPITAL - PSYCH"
+          ],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1800 LOMBARD ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191468400",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1295706422",
+          "organization_name": "TRUSTEES OF THE UNIVERSITY OF PENNSYLVANIA",
+          "other_names": [
+            "HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA"
+          ],
+          "primary_taxonomy": "273Y00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "722 E BUTLER PIKE",
+              "city": "AMBLER",
+              "postal_code": "190022310",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1295708832",
+          "organization_name": "UHS OF PENNSYLVANIA INC",
+          "other_names": [
+            "HORSHAM CLINIC"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "100 E LEHIGH AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191251012",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1295902518",
+          "organization_name": "TEMPLE UNIVERSITY HOSPITAL, INC - PSYCH UNIT",
+          "other_names": [],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "6129 PALMETTO ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191115729",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1306918040",
+          "organization_name": "KINDRED HOSPITALS EAST, LLC",
+          "other_names": [
+            "KINDRED HOSPITAL - PHILADELPHIA"
+          ],
+          "primary_taxonomy": "282E00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "3300 TILLMAN DRIVE",
+              "city": "BENSALEM",
+              "postal_code": "19020",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1336378132",
+          "organization_name": "ROTHMAN ORTHOPAEDIC SPECIALTY HOSPITAL, LLC",
+          "other_names": [
+            "BUCKS COUNTY SPECIALTY HOSPITAL, LLC"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "833 EAST BUTLER AVENUE",
+              "city": "DOYLESTOWN",
+              "postal_code": "189012298",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1346441722",
+          "organization_name": "UHS OF DOYLESTOWN, LLC",
+          "other_names": [
+            "FOUNDATIONS BEHAVIORAL HEALTH"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "701 E MARSHALL ST",
+              "city": "WEST CHESTER",
+              "postal_code": "193804412",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1356333579",
+          "organization_name": "CHESTER COUNTY HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "7600 CENTRAL AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191112442",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1356981443",
+          "organization_name": "TEMPLE UNIVERSITY HOSPITAL, INC",
+          "other_names": [
+            "TEMPLE UNIVERSITY HOSPITAL - JEANES CAMPUS"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "700 MULLICA HILL RD",
+              "city": "MULLICA HILL",
+              "postal_code": "080624413",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1366097032",
+          "organization_name": "INSPIRA MEDICAL CENTERS, INC.",
+          "other_names": [
+            "INSPIRA MEDICAL CENTER MULLICA HILL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "400 E MARSHALL ST",
+              "city": "WEST CHESTER",
+              "postal_code": "193805412",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1376248369",
+          "organization_name": "HAVEN BEHAVIORAL SERVICES OF WEST CHESTER, LLC",
+          "other_names": [
+            "HAVEN BEHAVIORAL HOSPITAL OF WEST CHESTER"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "50 BEECH DR",
+              "city": "NORRISTOWN",
+              "postal_code": "194035421",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1386637734",
+          "organization_name": "MONTGOMERY COUNTY MH-MR EMERGENCY SERVICE",
+          "other_names": [
+            "MONTGOMERY COUNTY EMERGENCY SERVICE, INC."
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "18 E LAUREL RD",
+              "city": "STRATFORD",
+              "postal_code": "080841327",
+              "state": "NJ"
+            },
+            {
+              "address_1": "435 HURFFVILLE CROSS KEYS RD",
+              "city": "TURNERSVILLE",
+              "postal_code": "080122453",
+              "state": "NJ"
+            },
+            {
+              "address_1": "2201 CHAPEL AVE W",
+              "city": "CHERRY HILL",
+              "postal_code": "080022048",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1386746592",
+          "organization_name": "KENNEDY UNIVERSITY HOSPITAL INC.",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "100 MEDICAL CAMPUS DR",
+              "city": "LANSDALE",
+              "postal_code": "194461259",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1386896306",
+          "organization_name": "LANSDALE HOSPITAL CORPORATION",
+          "other_names": [
+            "LANSDALE HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "600 PEMBERTON BROWNS MILLS RD",
+              "city": "PEMBERTON",
+              "postal_code": "080681537",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1396093613",
+          "organization_name": "ASPEN HILLS HEALTHCARE CENTER LLC",
+          "other_names": [
+            "BEHAVIORAL HEALTH AT BUTTONWOOD LLC"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "414 PAOLI PIKE",
+              "city": "MALVERN",
+              "postal_code": "193553311",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1396850368",
+          "organization_name": "MAIN LINE HOSPITALS, INC.",
+          "other_names": [
+            "BRYN MAWR REHABILITATION HOSPITAL"
+          ],
+          "primary_taxonomy": "283X00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1033 W GERMANTOWN PIKE",
+              "city": "NORRISTOWN",
+              "postal_code": "194033905",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1407430291",
+          "organization_name": "AVENUES RECOVERY MEDICAL CENTER AT VALLEY FORGE",
+          "other_names": [
+            "VALLEY FORGE MEDICAL CENTER"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1068 W BALTIMORE PIKE",
+              "city": "MEDIA",
+              "postal_code": "190635104",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1407856099",
+          "organization_name": "RIDDLE MEMORIAL HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "2381 LAWRENCEVILLE RD",
+              "city": "LAWRENCEVILLE",
+              "postal_code": "086482025",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1417679481",
+          "organization_name": "LAWRENCE IRF LLC",
+          "other_names": [
+            "LAWRENCE REHABILITATION HOSPITAL"
+          ],
+          "primary_taxonomy": "283X00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1800 LOMBARD ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191468400",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1427232818",
+          "organization_name": "PHILADELPHIA POST ACUTE PARTNERS, LLC",
+          "other_names": [
+            "PENN MEDICINE GOOD SHEPHERD REHABILITATION"
+          ],
+          "primary_taxonomy": "282E00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "8835 GERMANTOWN AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191182718",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1437865953",
+          "organization_name": "CHH COMMUNITY HEALTH",
+          "other_names": [
+            "CHESTNUT HILL HOSPITAL - TEMPLE HEALTH"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1001 STERIGERE ST",
+              "city": "NORRISTOWN",
+              "postal_code": "194015300",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1447233317",
+          "organization_name": "PENNSYLVANIA DEPARTMENT OF HUMAN SERVICES",
+          "other_names": [
+            "NORRISTOWN STATE HOSPITAL"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "650 RANCOCAS RD",
+              "city": "WESTAMPTON",
+              "postal_code": "080605613",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1457324196",
+          "organization_name": "UHS OF HAMPTON INC",
+          "other_names": [
+            "HAMPTON HOSPITAL"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "200 TRENTON RD",
+              "city": "BROWNS MILLS",
+              "postal_code": "080151705",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1467440743",
+          "organization_name": "DEBORAH HEART AND LUNG CENTER",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "100 EAGLEVILLE RD",
+              "city": "EAGLEVILLE",
+              "postal_code": "194031829",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1467510560",
+          "organization_name": "EAGLEVILLE HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "276400000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "101 SULLIVAN WAY",
+              "city": "TRENTON",
+              "postal_code": "086283425",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1467552240",
+          "organization_name": "STATE OF NEW JERSEY OMB CENTRALIZED PAYROLL",
+          "other_names": [
+            "TRENTON PSYCHIATRIC HOSPITAL"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "425 WOODBURY TURNERSVILLE RD",
+              "city": "BLACKWOOD",
+              "postal_code": "080122960",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1487070793",
+          "organization_name": "ELMWOOD HILLS HEALTHCARE CENTER LLC",
+          "other_names": [
+            "NORTHBROOK BEHAVIORAL HEALTH HOSPITAL LLC"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "51 N 39TH ST",
+              "city": "PHILA",
+              "postal_code": "191042640",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1497804249",
+          "organization_name": "PENN PRESBYTERIAN MEDICAL CENTER",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "130 S BRYN MAWR AVE",
+              "city": "BRYN MAWR",
+              "postal_code": "190103121",
+              "state": "PA"
+            },
+            {
+              "address_1": "80 LANCASTER AVE",
+              "city": "DEVON",
+              "postal_code": "193331331",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1508971441",
+          "organization_name": "MAIN LINE HOSPITALS, INC.",
+          "other_names": [
+            "BRYN MAWR HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "905 HERRONTOWN RD",
+              "city": "PRINCETON",
+              "postal_code": "085401901",
+              "state": "NJ"
+            },
+            {
+              "address_1": "1460 LIVINGSTON AVE BLDG 100",
+              "city": "NORTH BRUNSWICK",
+              "postal_code": "089021873",
+              "state": "NJ"
+            },
+            {
+              "address_1": "351 NEW ALBANY RD",
+              "city": "MOORESTOWN",
+              "postal_code": "080571117",
+              "state": "NJ"
+            },
+            {
+              "address_1": "615 HOPE RD BLDG 1B",
+              "city": "EATONTOWN",
+              "postal_code": "077241277",
+              "state": "NJ"
+            },
+            {
+              "address_1": "1000 HERRONTOWN RD",
+              "city": "PRINCETON",
+              "postal_code": "085407716",
+              "state": "NJ"
+            },
+            {
+              "address_1": "741 MOUNT LUCAS RD",
+              "city": "PRINCETON",
+              "postal_code": "085401911",
+              "state": "NJ"
+            },
+            {
+              "address_1": "300 CLOCKTOWER DR STE 101",
+              "city": "HAMILTON",
+              "postal_code": "086903010",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1518009588",
+          "organization_name": "PRINCETON HEALTHCARE SYSTEM, A NEW JERSEY NON-PROFIT CORPORATION",
+          "other_names": [
+            "PENN MEDICINE PRINCETON HOUSE BEHAVIORAL HEALTH"
+          ],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "100 BOWMAN DR",
+              "city": "VOORHEES",
+              "postal_code": "080439612",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1528064409",
+          "organization_name": "VIRTUA - WEST JERSEY HEALTH SYSTEM, INC.",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "501 BATH RD",
+              "city": "BRISTOL",
+              "postal_code": "190073101",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1528319621",
+          "organization_name": "PRIME HEALTHCARE SERVICES LOWER BUCKS LLC",
+          "other_names": [
+            "LOWER BUCKS HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "92 BRICK RD",
+              "city": "MARLTON",
+              "postal_code": "080532177",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1528512266",
+          "organization_name": "KESSLER INSTITUTE FOR REHABILITATION, INC.",
+          "other_names": [],
+          "primary_taxonomy": "283X00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "3551 N BROAD ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191404160",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1558404632",
+          "organization_name": "SHRINERS HOSPITALS FOR CHILDREN",
+          "other_names": [],
+          "primary_taxonomy": "282NC2000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1 COOPER PLZ",
+              "city": "CAMDEN",
+              "postal_code": "081031461",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1568442309",
+          "organization_name": "THE COOPER HEALTH SYSTEM",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "700 LAWN AVE",
+              "city": "SELLERSVILLE",
+              "postal_code": "189601548",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1568459287",
+          "organization_name": "ST. LUKE'S HOSPITAL GRAND VIEW CAMPUS",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "30 OAK ST",
+              "city": "WOODBURY",
+              "postal_code": "080961677",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1578318010",
+          "organization_name": "INSPIRA MEDICAL CENTERS, INC.",
+          "other_names": [
+            "INSPIRA INPATIENT ADULT BEHAVIORAL HEALTH WOODBURY"
+          ],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "218 A SUNSET RD",
+              "city": "WILLINGBORO",
+              "postal_code": "080461110",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1578543468",
+          "organization_name": "ACUITY SPECIALTY HOSPITAL LLC",
+          "other_names": [
+            "ACUITY SPECIALTY HOSPITAL OF SOUTHERN NEW JERSEY"
+          ],
+          "primary_taxonomy": "282E00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "7170 LAFAYETTE AVE",
+              "city": "FORT WASHINGTON",
+              "postal_code": "190342301",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1588603872",
+          "organization_name": "BHC NORTHWEST PSYCHIATRIC HOSPITAL LLC",
+          "other_names": [
+            "BROOKE GLEN BEHAVIORAL HOSPITAL"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1 HAMILTON HEALTH PL",
+              "city": "HAMILTON",
+              "postal_code": "086903542",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1629069638",
+          "organization_name": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "301 SPRING GARDEN RD",
+              "city": "HAMMONTON",
+              "postal_code": "080372516",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1629155502",
+          "organization_name": "STATE OF NEW JERSEY OMB CENTRALIZED PAYROLL",
+          "other_names": [
+            "ANCORA PSYCHIATRIC HOSPITAL"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "4200 MONUMENT RD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191311625",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1629468137",
+          "organization_name": "BELMONT BEHAVIORAL HOSPITAL, LLC",
+          "other_names": [
+            "BELMONT BEHAVIORAL HOSPITAL"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "5501 OLD YORK RD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191413018",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1639287311",
+          "organization_name": "ALBERT EINSTEIN MEDICAL CENTER",
+          "other_names": [],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "8835 GERMANTOWN AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191182718",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1639869233",
+          "organization_name": "CHH COMMUNITY HEALTH",
+          "other_names": [
+            "PSYCHIATRIC UNIT"
+          ],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1600 E HIGH ST",
+              "city": "POTTSTOWN",
+              "postal_code": "194645008",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1649794421",
+          "organization_name": "POTTSTOWN HOSPITAL, LLC",
+          "other_names": [
+            "POTTSTOWN HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "780 BALTIMORE PIKE",
+              "city": "GLEN MILLS",
+              "postal_code": "193421040",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1669341400",
+          "organization_name": "ENCOMPASS HEALTH REHABILITATION HOSPITAL OF CONCORDVILLE, LLC",
+          "other_names": [],
+          "primary_taxonomy": "283X00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "3000 ST LUKES DR",
+              "city": "QUAKERTOWN",
+              "postal_code": "189511696",
+              "state": "PA"
+            },
+            {
+              "address_1": "1021 PARK AVE",
+              "city": "QUAKERTOWN",
+              "postal_code": "189511573",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1669405072",
+          "organization_name": "ST LUKES QUAKERTOWN HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "92 BRICK ROAD",
+              "city": "MARLTON",
+              "postal_code": "08053",
+              "state": "NJ"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1689614927",
+          "organization_name": "HBA MANAGEMENT, INC.",
+          "other_names": [
+            "WEISMAN CHILDREN'S REHABILITATION HOSPITAL"
+          ],
+          "primary_taxonomy": "283XC2000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1015 W BALTIMORE PIKE",
+              "city": "WEST GROVE",
+              "postal_code": "193909459",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1699515304",
+          "organization_name": "CHRISTIANA CARE EMERUS NEIGHBORHOOD HOSPITAL PENNSYLVANIA LLC",
+          "other_names": [
+            "CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1930 S BROAD ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191452328",
+              "state": "PA"
+            },
+            {
+              "address_1": "3905 FORD RD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191312824",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1700438660",
+          "organization_name": "MALVERN CONSTITUTION LLC",
+          "other_names": [],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "2301 E ALLEGHENY AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191344427",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1710117742",
+          "organization_name": "TEMPLE UNIVERSITY HOSPITAL, INC",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1500 LANSDOWNE AVE",
+              "city": "DARBY",
+              "postal_code": "190231200",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1730173550",
+          "organization_name": "MERCY CATHOLIC MEDICAL CENTER OF SOUTHEASTERN PA",
+          "other_names": [
+            "MERCY FITZGERALD HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "333 COTTMAN AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191112434",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1730195017",
+          "organization_name": "AMERICAN ONCOLOGIC HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "284300000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "5800 RIDGE AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191281737",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1730451899",
+          "organization_name": "PRIME HEALTHCARE SERVICES ROXBOROUGH LLC",
+          "other_names": [
+            "ROXBOROUGH MEMORIAL HOSPITAL"
+          ],
+          "primary_taxonomy": "273Y00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1648 HUNTINGDON PIKE",
+              "city": "MEADOWBROOK",
+              "postal_code": "190468001",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1750371522",
+          "organization_name": "HOLY REDEEMER HEALTH SYSTEM",
+          "other_names": [
+            "HOLY REDEEMER HOSPITAL & MEDICAL CENTER"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "140 NUTT RD",
+              "city": "PHOENIXVILLE",
+              "postal_code": "194603906",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1750805552",
+          "organization_name": "PHOENIXVILLE HOSPITAL, LLC",
+          "other_names": [
+            "PHOENIXVILLE HOSPITAL",
+            "PHOENIXVILLE OUTPATIENT THERAPIES PT/OT/ST"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "700 LAWN AVE",
+              "city": "SELLERSVILLE",
+              "postal_code": "189601548",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1760587182",
+          "organization_name": "ST. LUKE'S HOSPITAL GRAND VIEW CAMPUS",
+          "other_names": [],
+          "primary_taxonomy": "273Y00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1201 LANGHORNE-NEWTOWN RD",
+              "city": "LANGHORNE",
+              "postal_code": "190471295",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1780686931",
+          "organization_name": "ST MARY MEDICAL CENTER",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "10800 KNIGHTS RD",
+              "city": "PHILADELPHIA",
+              "postal_code": "191144200",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1801963343",
+          "organization_name": "JEFFERSON HEALTH - NORTHEAST",
+          "other_names": [
+            "ARIA HEALTH TORRESDALE CAMPUS"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1200 OLD YORK RD",
+              "city": "ABINGTON",
+              "postal_code": "190013720",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1811992084",
+          "organization_name": "ABINGTON MEMORIAL HOSPITAL",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "3400 SPRUCE ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191044206",
+              "state": "PA"
+            },
+            {
+              "address_1": "501 S 54TH ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191431900",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1851370910",
+          "organization_name": "TRUSTEES OF THE UNIVERSITY OF PENNSYLVANIA",
+          "other_names": [
+            "HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "840 WALNUT ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191075180",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1881899284",
+          "organization_name": "CITY OF PHILA TRUSTEE ACTING BY THE BRD OF DIR OF CITY TRUSTS",
+          "other_names": [
+            "WILLS EYE HOSPITAL"
+          ],
+          "primary_taxonomy": "284300000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "700 TURNER INDUSTRIAL WAY STE 100",
+              "city": "ASTON",
+              "postal_code": "190142846",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1902788771",
+          "organization_name": "CHRISTIANA CARE EMERUS NEIGHBORHOOD HOSPITAL PENNSYLVANIA LLC",
+          "other_names": [
+            "CHRISTIANACARE HOSPITAL, ASTON"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "5501 OLD YORK RD",
+              "city": "PHILA",
+              "postal_code": "191413018",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1902805245",
+          "organization_name": "ALBERT EINSTEIN MEDICAL CENTER",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "3300 HENRY AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191291121",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1912341629",
+          "organization_name": "HAVEN BEHAVIORAL SERVICES OF PHILADELPHIA, LLC",
+          "other_names": [
+            "HAVEN BEHAVIORAL HOSPITAL OF PHILADELPHIA"
+          ],
+          "primary_taxonomy": "283Q00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "1331 E WYOMING AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191243808",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1932813789",
+          "organization_name": "TEMPLE UNIVERSITY HOSPITAL, INC",
+          "other_names": [
+            "TEMPLE WOMEN AND FAMILIES HOSPITAL"
+          ],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "100 E LEHIGH AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191251012",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1942364781",
+          "organization_name": "TEMPLE UNIVERSITY HOSPITAL, INC",
+          "other_names": [],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "3401 N BROAD ST",
+              "city": "PHILADELPHIA",
+              "postal_code": "191405103",
+              "state": "PA"
+            },
+            {
+              "address_1": "7600 CENTRAL AVE",
+              "city": "PHILADELPHIA",
+              "postal_code": "191112442",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1962579029",
+          "organization_name": "TEMPLE UNIVERSITY HOSPITAL, INC",
+          "other_names": [],
+          "primary_taxonomy": "282N00000X",
+          "status": "A"
+        },
+        {
+          "addresses": [
+            {
+              "address_1": "501 BATH RD",
+              "city": "BRISTOL",
+              "postal_code": "190073101",
+              "state": "PA"
+            }
+          ],
+          "enumeration_type": "NPI-2",
+          "number": "1992055305",
+          "organization_name": "PRIME HEALTHCARE SERVICES LOWER BUCKS LLC",
+          "other_names": [
+            "LOWER BUCKS HOSPITAL - PSYCH UNIT"
+          ],
+          "primary_taxonomy": "273R00000X",
+          "status": "A"
+        }
+      ]
     }
   ]
 }

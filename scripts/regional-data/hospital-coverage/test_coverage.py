@@ -13,6 +13,18 @@ class CoverageTests(unittest.TestCase):
         cls.sites = {s['id']: s for s in cls.matrix['sites']}
         cls.sources = {s['source_id']: s for s in cls.matrix['sources']}
 
+    def test_shared_ein_links_returns_at_organization_scope(self):
+        capital = ("nj:NJ11102", "nj:NJ11104")
+        for site_id in capital:
+            matches = [row for row in self.sites[site_id]["domains"]["finance"]["matches"]
+                       if row["source_id"] in ("regional:irs-990-hospital-filings", "irs-form-990-compensation")]
+            self.assertTrue(any(row["subject_id"] == "filing-organization:223548695" for row in matches))
+            self.assertTrue(any(row["source_id"] == "regional:irs-990-hospital-filings" for row in matches))
+            self.assertTrue(all(row["scope"] == "organization" for row in matches))
+        self.assertFalse(any(r["subject_id"] == "filing-organization:223548695"
+                             for r in self.sites["nj:NJ22345C"]["domains"]["finance"]["matches"]))
+
+
     def test_every_roster_entry_has_every_domain(self):
         sites = list(build.read_jsonl(build.HERE / 'roster' / 'sites.jsonl'))
         self.assertEqual(len(sites), len(self.sites))
