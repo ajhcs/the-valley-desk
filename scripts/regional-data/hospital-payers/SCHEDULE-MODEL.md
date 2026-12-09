@@ -1,0 +1,55 @@
+# Hospital and payer schedule model
+
+Version 1 · Frozen December 9, 2026 for prospective runs. Replay uses the December inputs, filters and rounding. Use the prospective rules after the canonical replay and independent check pass.
+
+## Keys and evidence
+
+| Layer | Key | Evidence that admits a link |
+| --- | --- | --- |
+| Site | Jurisdiction and facility ID, or supplemental roster ID | Licensing, enrollment or hospital evidence for a named inpatient site and physical address. |
+| Billing identity | Nine-digit EIN and ten-digit organizational NPI together | A reviewed roster link supplies campus attribution. A payer group supplies pair co-occurrence. Record parent and professional-only scope. |
+| Payer | Namespaced legal issuer ID | Filing metadata or issuer documents. Keep publisher and partner separately. Index plan key uses publisher, reported issuer, typed plan ID, market and supplied sponsor. Retain names and locators. With no ID, retain the occurrence and mark identity unknown. |
+| Contract schedule | Hospital payload digest and literal payer/plan labels, or payer payload digest, network label/code and file-local provider reference resolved to the billing pair. Retain term and date scope. | Source locators identify published schedules. Confirm a shared contract through documents covering issuer, product, billing scope and effective terms. Price patterns describe published observations. |
+| Network | Literal label and any reported ID scoped to issuer, source and dated release | Embedded metadata supplies the label. An index links plans to files. A hospital alias needs explicit issuer or plan-document evidence for network and scope. Patient enrollment needs separate evidence. |
+
+**Cardinality.** A site can use several pairs (Jefferson Einstein Philadelphia) and a pair can serve several sites (HUP and HUP Cedar Avenue). An issuer can publish several schedule occurrences (Independence inter-plan). A hospital file can carry several schedules (Jefferson’s main PPO and affiliate entries). A file can serve several plan entries, and a plan can point to several files. Highmark’s Blue High Performance Network EPO points to files with three network names. Independence posting codes reuse payloads and files can bear several network labels. A logical schedule may serve several networks. The underlying cardinality remains unknown. Independence evidence comes from inter-plan listings by other Blue plans.
+
+## Invariants and tests
+
+| Class | Claim and named test | Observation that breaks the claim |
+| --- | --- | --- |
+| Pipeline | `accounting_partition` gives each occurrence one disposition. Expansion keeps parent and child counts, including zero-child parents. | Missing, extra or duplicate ID, missing reason, or unclosed ledger. Stop the stage. |
+| Pipeline | `identical_replay_bytes` pins inputs and options. `input_order_invariant` permutes source submission or identified occurrences, preserving file bytes and locators. | Any governed output digest changes. |
+| Data | `identifier_format` checks EIN digits and NPI format/checksum. `one_amount_per_code` checks uniqueness within schedule, class, setting, unit and terms. `date_order` checks start ≤ end. | Invalid format, conflicting amounts or reversed dates. Report each violation and missing value without halting. |
+| World | `paired_amount_agreement` divides supporting codes by comparable shared singleton codes on an independently established contract link. `index_label_agreement` tests distinct plan occurrences × unsigned file URLs. Collapse whitespace and casefold. Any match qualifies. Visible labels with no match are mismatches. Absent labels are unverified. Flag matches with discordant co-labels and keep literal labels. | A code fails its relationship, support falls below threshold, or a visible label set lacks a match. A mismatch measures lexical agreement. Establish misfiling separately. |
+
+Report a secondary label × unsigned URL count within each index to show how employer group repetition affects the primary count. Keep the posted date and publisher update date separately.
+
+**Extractor statement.** For finite distinct occurrence IDs, `classify(id)` returns `Emitted(id)` or `Aside(id, reason)`. The two projected ID multisets partition the input. Thus `input = emitted + Σ aside(reason)`. Test empty, mixed, all-emitted and all-aside cases, repeated contents at different locators, invalid reasons and duplicate IDs. An unreadable payload fails at file level. The row denominator requires successful enumeration. The abstract partition has a [Lean proof](ExtractorPartition.lean).
+
+## Prospective numeric tests
+
+Align DRG system/version, code, class and setting. Count hospital-only, payer-only, multivalue, different-unit and unknown-term codes. Monetary comparison requires one amount per side, a common documented payment unit and effective terms covering the preregistered reference day. Keep publication dates distinct. Use exact source decimals `H` and `P`. Dominant relationships require ≥10 supporting codes, ≥25% evaluable hospital coverage and ≥80% support among evaluable codes. Offset and ratio support must span two hospital amounts. Resolve coqualifying transforms as ambiguous unless exact qualifies. Keep each numerator and denominator. Fitted parameters describe observations. Freeze parameters before testing predictions.
+
+| Relationship and test | Numeric falsifier |
+| --- | --- |
+| Exact · `relation_exact` | `P ≠ H`. |
+| Fixed offset · `relation_offset` | `sign(d) × floor(abs(d) + 0.5) ≠ b` for gap `d = P − H` and candidate nonzero dollar bin `b`. A gap of −1.5 rounds to −2. The cause remains unidentified. |
+| Fixed ratio · `relation_ratio` | For positive `H` and `P`, the exact reduced fraction `P/H` differs from the candidate ratio, excluding 1. The test uses source precision without cent-rounding. A zero or negative amount cannot support a ratio. |
+| Flat payer amount · `payer_level_repeat`, `relation_flat_payer` | Payer-level repeat fails if fewer than 10 unambiguous payer codes share the exact level. A paired flat pattern fails without 10 comparable shared codes at that level spanning two hospital amounts and ≥25% evaluable hospital coverage. Below the applicable threshold report the occurrence count. Use all eligible payer codes for the payer-repeat denominator. |
+| Different payment unit · `relation_unit` | Fewer than one code with two explicitly different units supports a code-level claim. For a schedule-wide claim require 10 supporting codes covering 25% of eligible hospital codes and 80% of shared codes with both units known. |
+| Unexplained · `relation_unexplained` | At least one evaluable code failing the preregistered or uniquely supported transform establishes a code-level exception. At schedule level require ≥10 evaluable codes covering ≥25% of eligible hospital codes and zero qualifying dominant transforms. Multiple qualifying explanations remain ambiguous. Below coverage record insufficient evidence. |
+
+Keep agreement proportions and monetary parameters private. Public results carry relationship types, counts and permitted sources. Unknown dates, exact plan assignments and causes stay open.
+
+Sources include the [site and identifier roster](../hospital-coverage/roster/README.md), [December comparison procedure](rate-comparison-procedure.md), [CMS payer index specification](https://github.com/CMSgov/price-transparency-guide/blob/master/schemas/table-of-contents/README.md), [Highmark December index](https://mrfdata.hmhs.com/files/378/pa/inbound/local/2026-12-01_Highmark_Blue_Shield_of_Pennsylvania_index.json) and [Horizon December index](https://horizonblue.sapphiremrfhub.com/tocs/202612/2026-12-01_horizon-healthcare-services_index.json).
+
+## Check the proof
+
+Run this from the repository root with Lean 4.36.0 available.
+
+```sh
+lean scripts/regional-data/hospital-payers/ExtractorPartition.lean
+```
+
+The proof establishes complete and disjoint membership, a reason for each set-aside occurrence, and conservation of total and per-ID counts for the abstract disposition function. Applying that contract to actual reader receipts requires separate tests.

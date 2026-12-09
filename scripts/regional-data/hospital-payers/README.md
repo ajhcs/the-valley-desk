@@ -60,3 +60,18 @@ python3 -B scripts/regional-data/hospital-payers/publish_schedule_evidence.py \
 ```
 
 `schedule-release.json` records the exact hospital SHA-256, payer file SHA-256, provider group and reviewed counts for the first release. `published-schedules.json` carries relationship types, counts, codes and source references. Each code belongs to exactly one relationship, and the exception reasons account for every unexplained code. The recurring dollar gap is the rounded payer-minus-hospital difference, and the record carries it as `offset_dollars`. Publishing that one whole-dollar figure was approved on December 9, 2026. The record carries the original source dates and provider-group pointer. Parsed amounts, the flat payer amount, agreement percentages, other hospital comparisons and full-run rankings stay in private output. The Jefferson and HUP regression cases use synthetic amounts with the observed agreement and unit patterns.
+
+## Replay the December evidence
+
+The [schedule model](SCHEDULE-MODEL.md) records the future comparison rules and the extractor partition claim. The historical replay uses the original December rules. Use Python 3.11 or later and the frozen private hospital archive, payer snapshot, pattern parameters and history bundle. Keep the history directory at the location declared relative to the historical fixture. Set the four input paths and a new empty private output path. From the root of this checkout, run:
+
+```sh
+python3 -B scripts/regional-data/hospital-payers/compare_rates.py \
+  --price-archive "$PRIVATE_HOSPITAL_ARCHIVE" \
+  --payer-snapshot "$PRIVATE_PAYER_SNAPSHOT" \
+  --pattern-parameters "$PRIVATE_PATTERN_PARAMETERS" \
+  --historical-fixture "$PRIVATE_HISTORICAL_FIXTURE" \
+  --output "$PRIVATE_COMPARISON_OUTPUT"
+```
+
+Exit success requires the frozen report and panel checks, the Jefferson and HUP counts, and the eight payer-group identity corroborations. Review `accounting.json` for the disposition totals and `replay-validation.json` for the historical checks. A failure leaves a private diagnostic output directory. Use a fresh output directory for any rerun. The extractor also writes row and source evidence to private output. Use the reviewed projection command above to check the tracked public derivative.

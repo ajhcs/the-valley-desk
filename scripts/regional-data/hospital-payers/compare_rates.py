@@ -9,10 +9,14 @@ import json
 import re
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from functools import lru_cache, partial
+from io import TextIOWrapper
 from pathlib import Path
 
+from pilot_coverage import PilotCoverage
+from replay_checks import verify_historical_replay
 from schedule_relationships import describe
 
 
@@ -39,6 +43,22 @@ def load_gz(path):
 def read_jsonl(path, opener=open):
     with opener(path, "rt", encoding="utf-8") as stream:
         yield from map(json.loads, stream)
+
+
+@contextmanager
+def write_gzip(path):
+    with path.open("wb") as stream:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=stream, compresslevel=3, mtime=0) as compressed:
+            with TextIOWrapper(compressed, encoding="utf-8") as output:
+                yield output
+
+
+def partition(total, dispositions):
+    if total != sum(dispositions.values()) or any(count < 0 for count in dispositions.values()):
+        raise ValueError("Extractor counts do not reconcile")
+    return {"input": total, "emitted": dispositions["emitted"],
+            "set_aside": {key: dispositions[key] for key in sorted(dispositions)
+                          if key != "emitted" and dispositions[key]}}
 
 
 def dump(output, name, obj):
@@ -201,30 +221,43 @@ def scan_hospital(sha, *, archive, receipts, output):
     layout, common, fields = positions(meta["columns"] or [])
     layout = "json" if meta["format"] == "json" else layout
     counts = Counter()
+    row_dispositions = Counter()
+    observation_dispositions = Counter()
+    observations = rate_rows = 0
     methods = Counter()
     codes, plans = set(), set()
-    with gzip.open(output / "hospital-rates" / f"{sha}.jsonl.gz", "wt", encoding="utf-8", compresslevel=3) as out:
+    with write_gzip(output / "hospital-rates" / f"{sha}.jsonl.gz") as out:
         for shard in range(meta["shard_count"]):
             payload = gzip.decompress((folder / "rows" / f"{shard:06d}.json.gz").read_bytes())
             if b"drg" not in payload.lower():
-                counts["archive_rows"] += payload.count(b'{"n":')
+                outside = payload.count(b'{"n":')
+                counts["archive_rows"] += outside
+                row_dispositions["no_drg_code"] += outside
                 continue
             rows = json.loads(payload)["rows"]
             counts["archive_rows"] += len(rows)
             for row in rows:
                 panel = {drg(code, system) for code, system in row["c"]} - {None}
                 if not panel:
+                    row_dispositions["no_drg_code"] += 1
                     continue
                 counts["drg_source_rows"] += 1
+                emitted = False
                 for setting, billing, modifier, payer, plan, raw, method, percent, algorithm, pointer in (
                     hospital_observations(row, layout, common, fields)
                 ):
+                    observations += 1
                     amount = dollar(raw)
                     if amount is None or not (payer or plan):
+                        reason = "no_finite_amount" if amount is None else "no_plan_label"
+                        observation_dispositions[reason] += 1
                         continue
                     if setting.lower() not in INPATIENT:
                         counts["dollar_observations_outside_inpatient"] += 1
+                        observation_dispositions["outside_inpatient"] += 1
                         continue
+                    emitted = True
+                    observation_dispositions["emitted"] += 1
                     counts["inpatient_dollar_observations"] += 1
                     buckets = classes(billing, hospital=True)
                     if not buckets:
@@ -234,6 +267,7 @@ def scan_hospital(sha, *, archive, receipts, output):
                     counts["negative_dollars"] += amount < 0
                     methods[method or "(unreported)"] += 1
                     for code in sorted(panel):
+                        rate_rows += 1
                         codes.add(code)
                         plans.add((payer, plan))
                         out.write(json.dumps({
@@ -243,6 +277,7 @@ def scan_hospital(sha, *, archive, receipts, output):
                             "algorithm_present": bool(algorithm), "record": row["n"],
                             "source_pointer": pointer,
                         }, separators=(",", ":")) + "\n")
+                row_dispositions["emitted" if emitted else "no_eligible_dollar"] += 1
     if counts["archive_rows"] != meta["row_count"]:
         raise ValueError(f"Archive row count differs for {sha}: {counts['archive_rows']} vs {meta['row_count']}")
     metadata = meta["metadata"]
@@ -252,28 +287,48 @@ def scan_hospital(sha, *, archive, receipts, output):
         metadata = dict(zip(metadata["columns"], metadata["values"]))
     profile = dict(counts) | {"layout": layout, "date": clean(metadata.get("last_updated_on")),
                                "drg_codes": len(codes), "hospital_pairs": len(plans), "methods": dict(methods)}
-    return sha, profile
+    accounting = {"source_rows": partition(meta["row_count"], row_dispositions),
+                  "observations": partition(observations, observation_dispositions), "rate_rows": rate_rows}
+    return sha, profile, accounting
 
 
-def payer_identity(part, identities, doc):
+def payer_identity(part, identities, doc, *, candidate_pairs=(), census=None, dispositions=None, pilot=None):
     groups = defaultdict(list)
     channels = set()
     network_code = part.get("network_code", part["file"].split("_")[1] if part["family"] == "highmark-pa" else "")
     for i, ref in enumerate(doc["provider_references"]):
         for j, group in enumerate(ref["provider_groups"]):
             tin = group["tin"]
+            npis = set(map(str, group["npi"]))
+            if pilot is not None:
+                pilot.observe(part["family"], tin, npis)
             if tin["type"].lower() != "ein":
+                if dispositions is not None:
+                    dispositions["non_ein"] += 1
                 continue
             ein = clean(tin["value"]).replace("-", "")
-            for npi in sorted(set(map(str, group["npi"])) & identities.get(ein, set())):
-                for network in ref.get("network_name", []):
+            linked_npis = npis & identities.get(ein, set())
+            candidates = sorted(npi for npi in npis if (ein, npi) in candidate_pairs)
+            networks = ref.get("network_name", [])
+            if dispositions is not None:
+                reason = ("emitted" if candidates or (linked_npis and networks) else
+                          "no_literal_network" if linked_npis else "unmatched_pair")
+                dispositions[reason] += 1
+            pointer = f"/provider_references/{i}/provider_groups/{j}"
+            for npi in candidates:
+                census[ref["provider_group_id"]].append({
+                    "ein": ein, "npi": npi, "provider_pointer": pointer,
+                    "rate_blocks": 0, "institutional_blocks": 0, "first_rate_pointer": None,
+                })
+            for npi in sorted(linked_npis):
+                for network in networks:
                     channel = (ein, npi, part["family"], network, network_code)
                     channels.add(channel)
-                    groups[ref["provider_group_id"]].append((channel, f"/provider_references/{i}/provider_groups/{j}"))
+                    groups[ref["provider_group_id"]].append((channel, pointer))
     return groups, channels
 
 
-def scan_payer(files, snapshot, output, flat_amount):
+def scan_payer(files, snapshot, output, flat_amount, candidate_pairs=(), pilot=None):
     identities = defaultdict(set)
     for entry in files.values():
         for pair in entry["identifiers"]:
@@ -286,36 +341,84 @@ def scan_payer(files, snapshot, output, flat_amount):
     level_groups = defaultdict(set)
     group_info = {}
     rows_written = 0
-    with gzip.open(output / "payer-rates.jsonl.gz", "wt", encoding="utf-8", compresslevel=3) as out:
-        for part in load(snapshot / "files.json"):
+    part_dispositions = Counter()
+    file_accounting = {}
+    pair_rows = []
+    parts = load(snapshot / "files.json")
+    part_by_name = {part["file"]: part for part in parts}
+    if len(part_by_name) != len(parts):
+        raise ValueError("Payer manifest has duplicate filenames")
+    # Keep the retained Independence cohort first while making arrival order irrelevant.
+    parts.sort(key=lambda part: (part["family"] != "independence", part["family"], part["file"]))
+    with write_gzip(output / "payer-rates.jsonl.gz") as out:
+        for part in parts:
             name = part["file"]
             compressed = (snapshot / "raw" / name).read_bytes()
             if hashlib.sha256(compressed).hexdigest() != part["compressed_sha256"]:
                 raise ValueError(f"Payer gzip differs: {name}")
-            if part["identical_json_to"]:
-                continue
             payload = gzip.decompress(compressed)
             if hashlib.sha256(payload).hexdigest() != part["json_sha256"]:
                 raise ValueError(f"Payer JSON differs: {name}")
+            if original := part["identical_json_to"]:
+                survivor = part_by_name.get(original)
+                if survivor is None or survivor["identical_json_to"] or survivor["json_sha256"] != part["json_sha256"]:
+                    raise ValueError(f"Missing or different primary payer part for {name}")
+                part_dispositions["duplicate_json"] += 1
+                continue
+            part_dispositions["emitted"] += 1
             doc = json.loads(payload, parse_float=Decimal)
             del payload
-            groups, these_channels = payer_identity(part, identities, doc)
+            census = defaultdict(list)
+            provider_dispositions = Counter()
+            groups, these_channels = payer_identity(part, identities, doc, candidate_pairs=candidate_pairs, census=census,
+                                                    dispositions=provider_dispositions, pilot=pilot)
             channels.update(these_channels)
             counts = Counter()
+            item_dispositions, block_dispositions, price_dispositions = Counter(), Counter(), Counter()
+            blocks_in = prices_in = 0
             for i, item in enumerate(doc["in_network"]):
                 code = drg(item["billing_code"], item["billing_code_type"])
-                if code is None:
-                    continue
-                counts["drg_items"] += 1
+                item_dispositions["emitted" if code else "non_drg"] += 1
+                if code:
+                    counts["drg_items"] += 1
                 for j, block in enumerate(item["negotiated_rates"]):
-                    for group in sorted(set(block["provider_references"]) & groups.keys()):
-                        for k, price in enumerate(block["negotiated_prices"]):
-                            setting = clean(price.get("setting")).lower()
-                            method = clean(price.get("negotiated_type")).lower()
-                            billing = clean(price.get("billing_class")).lower()
-                            amount = dollar(price["negotiated_rate"])
-                            if setting not in INPATIENT or method not in PAYER_DOLLARS or amount is None:
-                                continue
+                    references = set(block["provider_references"])
+                    prices = block["negotiated_prices"]
+                    blocks_in += 1
+                    prices_in += len(prices)
+                    target_groups = references & census.keys()
+                    if target_groups:
+                        institutional = any(price.get("billing_class") == "institutional" for price in prices)
+                        for group in target_groups:
+                            for match in census[group]:
+                                match["rate_blocks"] += 1
+                                match["institutional_blocks"] += institutional
+                                if match["first_rate_pointer"] is None:
+                                    match["first_rate_pointer"] = f"/in_network/{i}/negotiated_rates/{j}"
+                    linked = references & groups.keys()
+                    if not code or not linked:
+                        reason = "non_drg" if not code else "no_linked_group"
+                        block_dispositions[reason] += 1
+                        price_dispositions[reason] += len(prices)
+                        continue
+                    block_dispositions["emitted"] += 1
+                    eligible = []
+                    for k, price in enumerate(prices):
+                        setting = clean(price.get("setting")).lower()
+                        method = clean(price.get("negotiated_type")).lower()
+                        billing = clean(price.get("billing_class")).lower()
+                        amount = dollar(price["negotiated_rate"])
+                        if setting not in INPATIENT:
+                            price_dispositions["outside_inpatient"] += 1
+                        elif method not in PAYER_DOLLARS:
+                            price_dispositions["unsupported_negotiated_type"] += 1
+                        elif amount is None:
+                            price_dispositions["no_finite_amount"] += 1
+                        else:
+                            price_dispositions["emitted"] += 1
+                            eligible.append((k, price, setting, method, billing, amount))
+                    for group in sorted(linked):
+                        for k, price, setting, method, billing, amount in eligible:
                             for channel, provider_pointer in groups[group]:
                                 group_key = (name, group, *channel)
                                 group_info[group_key] = provider_pointer
@@ -343,8 +446,20 @@ def scan_payer(files, snapshot, output, flat_amount):
             profile.append({"file": name, "compressed_sha256": part["compressed_sha256"],
                             "json_sha256": part["json_sha256"], "date": doc["last_updated_on"],
                             "hash_checked": True, "matched_channels": len(these_channels), **counts})
+            provider_count = sum(len(ref["provider_groups"]) for ref in doc["provider_references"])
+            file_accounting[name] = {
+                "provider_groups": partition(provider_count, provider_dispositions),
+                "items": partition(len(doc["in_network"]), item_dispositions),
+                "blocks": partition(blocks_in, block_dispositions),
+                "prices": partition(prices_in, price_dispositions),
+                "rate_rows": counts["joined_rates"],
+            }
+            pair_rows.extend({"file": name, "file_sha256": part["compressed_sha256"], "family": part["family"],
+                              "group_id": group, **match}
+                             for group, matches in sorted(census.items()) for match in matches)
             del doc
-    return rates, channels, profile, primary, primary_methods, level_groups, group_info, rows_written
+    accounting = {"parts": partition(len(parts), part_dispositions), "files": file_accounting}
+    return rates, channels, profile, primary, primary_methods, level_groups, group_info, rows_written, accounting, pair_rows
 
 
 def distance(x, y):
@@ -478,6 +593,8 @@ def main():
                         help="Private directory containing files.json and raw payer gzips")
     parser.add_argument("--pattern-parameters", type=Path, required=True,
                         help="Private JSON file containing the fixed_offset and flat_payer_amount decimal strings")
+    parser.add_argument("--historical-fixture", type=Path,
+                        help="Private JSON with the frozen reports, panels, and provider-pair expectations to check")
     parser.add_argument("--output", type=Path, required=True,
                         help="Empty private output directory outside this checkout")
     parser.add_argument("--workers", type=int, default=4)
@@ -485,7 +602,17 @@ def main():
     archive = args.price_archive / "hospital-prices/v1"
     if args.pattern_parameters.resolve().is_relative_to(REPO):
         parser.error("Keep pattern parameters in the private workspace outside this checkout")
+    if args.historical_fixture is not None and args.historical_fixture.resolve().is_relative_to(REPO):
+        parser.error("Keep historical fixtures in the private workspace outside this checkout")
     parameters = load(args.pattern_parameters)
+    fixture = load(args.historical_fixture) if args.historical_fixture else {}
+    candidates = {(row["ein"], row["npi"]) for row in fixture.get("identity_pairs", [])}
+    pilot = None
+    if "pilot_coverage" in fixture:
+        historical = args.historical_fixture.parent / fixture["legacy_reports"]["directory"]
+        pilot = PilotCoverage(list(read_jsonl(historical / "pilot-roster-sites.jsonl")),
+                              read_jsonl(historical / "pilot-roster-identities.jsonl"),
+                              read_jsonl(historical / "pilot-roster-reviewed-additional.jsonl"))
     offset = dollar(parameters.get("fixed_offset"))
     flat_amount = dollar(parameters.get("flat_payer_amount"))
     if offset is None or offset != offset.to_integral_value() or flat_amount is None:
@@ -499,14 +626,16 @@ def main():
     (output / "hospital-rates").mkdir(parents=True)
     files = file_inventory(archive)
     profiles = {}
+    hospital_accounting = {}
     scan = partial(scan_hospital, archive=archive, receipts=args.price_archive / "receipts", output=output)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        for sha, profile in pool.map(scan, files):
+        for sha, profile, accounting in pool.map(scan, files):
             profiles[sha] = profile
+            hospital_accounting[sha] = accounting
             print(f"{files[sha]['location']}: {profile['hospital_pairs']} DRG plan labels", flush=True)
     dump(output, "hospital-profile.json", profiles)
-    schedules, networks, payer_profile, groups, group_methods, levels, group_info, payer_count = scan_payer(
-        files, args.payer_snapshot, output, flat_amount)
+    (schedules, networks, payer_profile, groups, group_methods, levels, group_info, payer_count,
+     payer_accounting, pair_rows) = scan_payer(files, args.payer_snapshot, output, flat_amount, candidates, pilot)
     network_by_pair = defaultdict(list)
     for channel in sorted(networks):
         network_by_pair[channel[:2]].append(channel)
@@ -603,6 +732,20 @@ def main():
     dump(output, "summary.json", summary)
     if nonzero_patterns:
         csv_output(output, f"offset-{offset}-candidates.csv", nonzero_patterns)
+    hospital_file_dispositions = Counter(tallies)
+    hospital_file_dispositions["emitted"] = hospital_file_dispositions.pop("compared", 0)
+    scored = summary["scored_comparisons"]
+    dump(output, "accounting.json", {
+        "hospital_files": partition(len(files), hospital_file_dispositions),
+        "hospital": hospital_accounting,
+        "payer": payer_accounting,
+        "comparisons": partition(len(results), Counter(emitted=scored, no_shared_drg_codes=len(results) - scored)),
+    })
+    if fixture:
+        dump(output, "payer-identity-evidence.json", pair_rows)
+        receipt = verify_historical_replay(output, args.historical_fixture, fixture, pair_rows, target_reports, flat_amount,
+                                           pilot=pilot)
+        dump(output, "replay-validation.json", receipt)
     print(json.dumps({k: v for k, v in summary.items() if k != "payer_profile"}, indent=2))
 
 

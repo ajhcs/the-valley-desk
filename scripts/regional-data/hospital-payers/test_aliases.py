@@ -1,6 +1,7 @@
 """Offline checks on the hospital payer and plan name classification."""
 import json
 import random
+import re
 import unittest
 from collections import Counter
 
@@ -112,6 +113,16 @@ class PayerAliasTests(unittest.TestCase):
         for alias in build.build(refreshed, self.rules, self.payers, reviewed):
             if (alias["payer_name"], alias["plan_name"]) in comparisons:
                 self.assertNotIn("rate_comparison", alias)
+
+    def test_reviewed_evidence_contains_no_amounts_or_percentages(self):
+        measured_value = re.compile(r"\$\s*\d|\d\s*%|\d\s*(?:US\s*)?dollars?\b", re.IGNORECASE)
+        for example in ("$1", "1 dollar", "1%"):
+            self.assertIsNotNone(measured_value.search(example))
+
+        reviewed = build.read_lines(HERE / "reviewed.jsonl")
+        public_evidence = [a["rate_comparison"] for a in self.aliases if "rate_comparison" in a]
+        for evidence in reviewed + public_evidence:
+            self.assertIsNone(measured_value.search(evidence["basis"]))
 
     def test_specific_names_outrank_generic_ones(self):
         self.assertEqual(self.one("BLUE CROSS - PA (INDEPENDENCE)")["payer"], "independence")

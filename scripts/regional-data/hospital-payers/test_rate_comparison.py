@@ -1,11 +1,19 @@
 """Reproduce the reviewed comparison patterns without redistributing source rates."""
 
 import copy
+import gzip
+import hashlib
+import json
+import tempfile
 import unittest
+from collections import Counter
 from decimal import Decimal
+from pathlib import Path
 
-from compare_rates import drg, measure, payer_identity, rank
+from compare_rates import drg, measure, partition, payer_identity, rank, read_jsonl, scan_hospital, scan_payer
+from pilot_coverage import PilotCoverage
 from publish_schedule_evidence import OUTPUT, load, release, validate
+from replay_checks import affiliate_numbers
 from schedule_relationships import describe
 
 
@@ -89,6 +97,134 @@ class ScheduleRegressionTests(unittest.TestCase):
         self.assertEqual(channel[-1], "000002130")
         self.assertEqual(pointer, "/provider_references/0/provider_groups/0")
         self.assertEqual(len(groups[3]), 1)
+
+    def test_accounting_partition_rejects_unassigned_record(self):
+        self.assertEqual(partition(4, Counter({"emitted": 1, "outside_scope": 3})),
+                         {"input": 4, "emitted": 1, "set_aside": {"outside_scope": 3}})
+        with self.assertRaisesRegex(ValueError, "reconcile"):
+            partition(4, Counter({"emitted": 1, "outside_scope": 2}))
+
+    def test_hospital_reader_accounts_rows_before_expansion_and_keeps_fee_schedule(self):
+        def hospital_row(number, codes, plan, setting, amount, method):
+            return {"n": number, "c": codes, "v": [setting, "facility", "Example", plan, amount, method]}
+
+        panel = [
+            hospital_row(1, [["190", "MS-DRG"], ["19", "APR-DRG"]], "Main PPO", "inpatient", "110", "fee schedule"),
+            hospital_row(2, [["470", "MS-DRG"]], "Main PPO", "inpatient", "100", "case rate"),
+            hospital_row(3, [["807", "MS-DRG"]], "Main PPO", "inpatient", "100", "per diem"),
+            hospital_row(4, [["190", "MS-DRG"]], "Affiliate", "inpatient", "95", "case rate"),
+            hospital_row(5, [["191", "MS-DRG"]], "Main PPO", "outpatient", "110", "fee schedule"),
+            hospital_row(6, [["192", "MS-DRG"]], "Main PPO", "inpatient", "NaN", "fee schedule"),
+            hospital_row(7, [["12345", "CPT"]], "Main PPO", "inpatient", "100", "fee schedule"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / "archive" / "files" / "synthetic"
+            (folder / "rows").mkdir(parents=True)
+            receipt = {"row_count": len(panel), "rows_sha256": "pinned-for-test"}
+            columns = ["setting", "billing_class", "payer_name", "plan_name",
+                       "standard_charge|negotiated_dollar", "standard_charge|methodology"]
+            (folder / "meta.json.gz").write_bytes(gzip.compress(json.dumps({
+                **receipt, "sha256": "synthetic", "columns": columns, "format": "csv",
+                "shard_count": 1, "metadata": "{}",
+            }).encode()))
+            (folder / "rows" / "000000.json.gz").write_bytes(gzip.compress(json.dumps({"rows": panel}).encode()))
+            (root / "synthetic.json").write_text(json.dumps({"summary": receipt}), encoding="utf-8")
+            first, second = (root / name for name in ("first", "second"))
+            for output in (first, second):
+                (output / "hospital-rates").mkdir(parents=True)
+                _, _, accounting = scan_hospital("synthetic", archive=root / "archive", receipts=root, output=output)
+                self.assertEqual(accounting["source_rows"],
+                                 {"input": 7, "emitted": 4, "set_aside": {"no_drg_code": 1, "no_eligible_dollar": 2}})
+                self.assertEqual(accounting["rate_rows"], 5)
+            first_rates, second_rates = (output / "hospital-rates" / "synthetic.jsonl.gz" for output in (first, second))
+            self.assertEqual(first_rates.read_bytes(), second_rates.read_bytes())
+            self.assertEqual(first_rates.read_bytes()[4:8], b"\0" * 4)
+            self.assertEqual(first_rates.read_bytes()[3] & 8, 0)
+            extracted = list(read_jsonl(first_rates, gzip.open))
+            self.assertEqual(len(extracted), 5)
+            main = {row["code"]: row["method"] for row in extracted if row["plan"] == "Main PPO"}
+            self.assertEqual(main, {"MS-DRG:190": "fee schedule", "APR-DRG:19": "fee schedule",
+                                    "MS-DRG:470": "case rate", "MS-DRG:807": "per diem"})
+            self.assertEqual({row["code"] for row in extracted
+                              if row["plan"] == "Main PPO" and row["method"] == "case rate"}, {"MS-DRG:470"})
+
+    def test_payer_reader_accounts_for_non_drg_census_and_unsorted_parts(self):
+        pair = ("123456789", "1234567890")
+        price = {"setting": "inpatient", "negotiated_type": "negotiated",
+                 "billing_class": "institutional", "negotiated_rate": 100}
+        payload = json.dumps({
+            "last_updated_on": "2026-10-31",
+            "provider_references": [{"provider_group_id": 1, "network_name": ["Example"], "provider_groups": [
+                {"tin": {"type": "ein", "value": "12-3456789"}, "npi": [1234567890]},
+                {"tin": {"type": "ein", "value": "98-7654321"}, "npi": [5555555555]},
+            ]}],
+            "in_network": [
+                {"billing_code": "12345", "billing_code_type": "CPT", "negotiation_arrangement": "ffs",
+                 "negotiated_rates": [{"provider_references": [1], "negotiated_prices": [price]}]},
+                {"billing_code": "190", "billing_code_type": "MS-DRG", "negotiation_arrangement": "bundle",
+                 "negotiated_rates": [{"provider_references": [1], "negotiated_prices": [
+                     price, price | {"setting": "outpatient"},
+                 ]}, {"provider_references": [3], "negotiated_prices": [price]}]},
+            ],
+        }).encode()
+        compressed = gzip.compress(payload)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "raw").mkdir()
+            manifest = []
+            for name, duplicate in (("a.json.gz", None), ("b.json.gz", "a.json.gz")):
+                (root / "raw" / name).write_bytes(compressed)
+                manifest.append({"file": name, "family": "independence", "identical_json_to": duplicate,
+                                 "compressed_sha256": hashlib.sha256(compressed).hexdigest(),
+                                 "json_sha256": hashlib.sha256(payload).hexdigest()})
+            outs = []
+            for name, parts in (("forward", manifest), ("reverse", manifest[::-1])):
+                (root / "files.json").write_text(json.dumps(parts), encoding="utf-8")
+                out = root / name
+                out.mkdir()
+                files = {"input": {"identifiers": [{"ein": pair[0], "npi": pair[1]}]}}
+                *_, accounting, pairs = scan_payer(files, root, out, Decimal(100), {pair})
+                self.assertEqual(accounting["parts"], {"input": 2, "emitted": 1, "set_aside": {"duplicate_json": 1}})
+                stages = accounting["files"]["a.json.gz"]
+                self.assertEqual(stages["provider_groups"], {"input": 2, "emitted": 1, "set_aside": {"unmatched_pair": 1}})
+                self.assertEqual(stages["items"], {"input": 2, "emitted": 1, "set_aside": {"non_drg": 1}})
+                self.assertEqual(stages["blocks"], {"input": 3, "emitted": 1, "set_aside": {"non_drg": 1,
+                                                                                           "no_linked_group": 1}})
+                self.assertEqual(stages["prices"], {"input": 4, "emitted": 1, "set_aside": {"non_drg": 1,
+                                                                                           "no_linked_group": 1,
+                                                                                           "outside_inpatient": 1}})
+                self.assertEqual(pairs[0]["institutional_blocks"], 2)
+                self.assertEqual(pairs[0]["rate_blocks"], 2)
+                self.assertEqual(pairs[0]["provider_pointer"], "/provider_references/0/provider_groups/0")
+                outs.append(((out / "payer-rates.jsonl.gz").read_bytes(), accounting, pairs))
+            self.assertEqual(*outs)
+
+    def test_pilot_npi_hits_without_inventing_same_group_pairs(self):
+        sites = [{"site_id": identifier, "name": identifier, "in_hospital_denominator": True}
+                 for identifier in ("alpha", "beta", "gamma")]
+        verified = [
+            {"site_id": "alpha", "namespace": "npi", "identifier": "1111111111"},
+            {"site_id": "alpha", "namespace": "ein", "identifier": "123456789"},
+            {"site_id": "beta", "namespace": "npi", "identifier": "2222222222"},
+        ]
+        pilot = PilotCoverage(sites, verified, [])
+        pilot.observe("payer", {"type": "ein", "value": "98-7654321"}, {"1111111111"})
+        pilot.observe("payer", {"type": "ein", "value": "12-3456789"}, {"2222222222"})
+        evidence = pilot.site_rows()
+        self.assertEqual(len(evidence), 3)
+        self.assertEqual([row["seen_roster_npis"] for row in evidence], ["1111111111", "2222222222", ""])
+        self.assertEqual([row["same_group_roster_pairs"] for row in evidence], ["", "", ""])
+        self.assertEqual([row["seen_roster_eins"] for row in evidence], ["123456789", "", ""])
+        self.assertEqual(pilot.family_pair_counts(), {"payer": 2})
+
+    def test_affiliate_panel_comparison_keeps_original_thresholds(self):
+        result = affiliate_numbers(Decimal(100), {Decimal(90), Decimal(104)}, {Decimal(110)}, set())
+        self.assertEqual(result, {"jefferson_commercial_case_rate": "100", "independence_ppo_case_rates": "90|104",
+                                  "ppo_min_pct_delta": "-10.0000", "ppo_max_pct_delta": "4.0000",
+                                  "any_ppo_exact": "False", "any_ppo_within_5pct": "True",
+                                  "any_ppo_within_10pct": "True", "all_observed_network_case_rates": "110",
+                                  "plain_ibc_ppo_case_rate": ""})
 
     def test_publication_is_rate_free_and_reconciles_all_codes(self):
         record, = load(OUTPUT)["schedules"]
