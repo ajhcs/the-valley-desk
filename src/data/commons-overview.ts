@@ -61,10 +61,11 @@ export async function countyFeature(db: CommonsDb, params: URLSearchParams, sour
 }
 
 /** Rows for the hospital door: each reviewed hospital view that has data behind it. */
-export function hospitalLinks(sources: Sources, hasCostReports: boolean) {
+export function hospitalLinks(sources: Sources, hasCostReports: boolean, hasRateSchedules: boolean) {
   const links: [string, string][] = [];
   if (sources.some((s) => s.track === "health-measures" && s.source_id === "cms-hospital-hai-2026-11")) links.push(["?view=infections", "Hospital infections"]);
   if (hasCostReports) links.push(["?view=finances#facilities", "Hospital cost reports"]);
+  if (hasRateSchedules) links.push(["?view=rate-schedules", "Inpatient rate schedules"]);
   if (sources.some((s) => s.track.startsWith("hospital-"))) links.push(["?view=hospitals", "Hospital reporting"]);
   return links.map(([query, name]) => `<li><a href="${commons}${html(query)}">${html(name)}</a></li>`).join("");
 }
