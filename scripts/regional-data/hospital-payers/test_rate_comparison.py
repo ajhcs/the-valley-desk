@@ -4,7 +4,7 @@ import copy
 import unittest
 from decimal import Decimal
 
-from compare_rates import OFFSET, drg, measure, payer_identity, rank
+from compare_rates import drg, measure, payer_identity, rank
 from publish_schedule_evidence import OUTPUT, load, release, validate
 from schedule_relationships import describe
 
@@ -18,18 +18,20 @@ def schedule(values):
 
 class ScheduleRegressionTests(unittest.TestCase):
     def test_jefferson_includes_fee_schedule_and_preserves_per_diem_exception(self):
-        # Synthetic bases preserve the observed gaps and payment labels.
+        # Synthetic amounts preserve the observed counts and payment labels.
+        offset = Decimal(1400)
         hospital = schedule(dict.fromkeys(PANEL, 10000))
-        deltas = dict.fromkeys(PANEL, "1369.95")
+        deltas = dict.fromkeys(PANEL, "1399.95")
         del deltas[192]
-        deltas.update({469: "1612.1417", 470: 0, 807: "5090"})
+        deltas.update({469: "1700.125", 470: 0, 807: "5000"})
         payer = schedule({code: 10000 + Decimal(delta) for code, delta in deltas.items()})
         h_methods = {code: {"fee schedule"} for code in hospital}
         h_methods.update({"MS-DRG:470": {"case rate"}, "MS-DRG:807": {"per diem"}})
         p_methods = {code: {"negotiated"} for code in payer}
-        score = measure(hospital, payer)
-        self.assertEqual((score["shared_codes"], score["offset_1370_codes"], score["exact_sets"]), (11, 8, 1))
-        evidence = describe(hospital, payer, h_methods, p_methods, offset=OFFSET)
+        score = measure(hospital, payer, offset=offset)
+        self.assertEqual((score["shared_codes"], score["offset_1400_codes"], score["exact_sets"]), (11, 8, 1))
+        self.assertEqual(measure(hospital, payer, offset=Decimal(1500))["offset_1500_codes"], 0)
+        evidence = describe(hospital, payer, h_methods, p_methods, offset=offset)
         self.assertEqual([g["count"] for g in evidence["relationships"]], [1, 8, 0, 2])
         self.assertEqual(evidence["exceptions"], {"other_difference": 1, "different_payment_units": 1})
         self.assertEqual(evidence["hospital_only_codes"], 1)

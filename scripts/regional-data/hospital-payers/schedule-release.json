@@ -19,7 +19,8 @@
     "file": "2026-12_362_52G0_in-network-rates_01_of_04.json.gz",
     "group_id": 362779,
     "provider_pointer": "/provider_references/778/provider_groups/0",
-    "network_label": "Independence PPO"
+    "network_label": "Independence PPO",
+    "publication_scope": "Independence file for members of other Blue plans, listed by Highmark Blue Shield"
   },
   "expected": {
     "hospital_codes": 764,
@@ -32,7 +33,6 @@
     "different_payment_units": 10,
     "multiple_posted_amounts": 0,
     "other_difference": 26,
-    "offset_dollars": 1370,
     "offset_within_ten_cents": 174
   }
 }

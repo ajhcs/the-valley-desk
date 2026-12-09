@@ -101,9 +101,6 @@
 .rate-schedule-title p { margin: .35rem 0; }
 .rate-schedule-summary { border-block-start: 2px solid var(--rule); border-block-end: 1px solid var(--line); padding-block: 1rem; }
 .rate-schedule-summary h2 { max-width: 37ch; font-size: clamp(1.4rem, 3vw, 2rem); }
-.rate-schedule-summary meter { display: block; width: min(100%, 32rem); height: 1rem; margin-block: .65rem; }
-.rate-schedule-summary meter::-webkit-meter-optimum-value { background: var(--viz-1); }
-.rate-schedule-summary meter::-moz-meter-bar { background: var(--viz-1); }
 .rate-schedule-codes { margin-block: 1.5rem; }
 .rate-schedule-codes .comparison-menu { margin: .45rem 0 .8rem; }
 .rate-schedule-codes nav strong { margin-left: .35rem; font-variant-numeric: tabular-nums; }

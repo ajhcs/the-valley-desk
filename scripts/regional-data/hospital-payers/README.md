@@ -45,12 +45,13 @@ The tests check that every observed pair is classified once, that record and fil
 
 [The fixed comparison procedure](rate-comparison-procedure.md) defines the eligible dollar observations, exact EIN–NPI joins, network scoring, and tie checks. `compare_rates.py` is the repository reader for payer rate files and the canonical comparison entry point. It also reads the existing private hospital archive, so the earlier work-folder scripts are retained as run evidence. Use the repository entry point for subsequent runs.
 
-Use the existing archived hospital inputs and the payer snapshot with its `files.json` receipt and `raw/` files. Choose an empty output directory on the private workspace volume outside the checkout.
+Use the existing archived hospital inputs and the payer snapshot with its `files.json` receipt and `raw/` files. Use the retained private pattern parameter JSON with decimal strings for `fixed_offset` and `flat_payer_amount`. Choose an empty output directory on the private workspace volume outside the checkout.
 
 ```sh
 python3 -B scripts/regional-data/hospital-payers/compare_rates.py \
   --price-archive "$PRIVATE_HOSPITAL_ARCHIVE" \
   --payer-snapshot "$PRIVATE_PAYER_SNAPSHOT" \
+  --pattern-parameters "$PRIVATE_PATTERN_PARAMETERS" \
   --output "$PRIVATE_COMPARISON_OUTPUT"
 python3 -B scripts/regional-data/hospital-payers/publish_schedule_evidence.py \
   --run "$PRIVATE_COMPARISON_OUTPUT"
@@ -58,4 +59,4 @@ python3 -B scripts/regional-data/hospital-payers/publish_schedule_evidence.py \
   --check --run "$PRIVATE_COMPARISON_OUTPUT"
 ```
 
-`schedule-release.json` authorizes the first release by exact hospital SHA-256, payer file SHA-256, provider group, and reviewed counts. `published-schedules.json` holds only the reviewed comparison. Each code belongs to exactly one relationship, and the exception reasons account for every unexplained code. The recurring dollar gap is the rounded payer-minus-hospital difference. The record carries the original source dates and provider-group pointer. Parsed rates, other hospital comparisons, and full-run rankings stay in private output. The Jefferson and HUP regression cases use synthetic amounts with the observed agreement and unit patterns.
+`schedule-release.json` records the exact hospital SHA-256, payer file SHA-256, provider group and reviewed counts for the first release. `published-schedules.json` carries relationship types, counts, codes and source references. Each code belongs to exactly one relationship, and the exception reasons account for every unexplained code. The recurring dollar gap is the rounded payer-minus-hospital difference. The record carries the original source dates and provider-group pointer. Parsed amounts, relationship amounts, agreement percentages, other hospital comparisons and full-run rankings stay in private output. The Jefferson and HUP regression cases use synthetic amounts with the observed agreement and unit patterns.

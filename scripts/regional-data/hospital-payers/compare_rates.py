@@ -23,9 +23,7 @@ REPO = HERE.parents[2]
 JEFFERSON = "d2affc4d10ee3f723756c600b664cbae9090ee558f95a07087e4bc423c4740c5"
 HUP = "30da4b62c4adbe3cc3a46e47d93f6df75114894194b2725860f92dfdd2cb1372"
 PPO_FILE = "2026-12_362_52G0_in-network-rates_01_of_04.json.gz"
-OFFSET = Decimal("1370")
 OFFSET_WINDOW = Decimal("0.10")
-LEVEL = Decimal("18579")
 INPATIENT = {"inpatient", "both"}
 PAYER_DOLLARS = {"negotiated", "derived", "fee schedule", "per diem"}
 
@@ -275,7 +273,7 @@ def payer_identity(part, identities, doc):
     return groups, channels
 
 
-def scan_payer(files, snapshot, output):
+def scan_payer(files, snapshot, output, flat_amount):
     identities = defaultdict(set)
     for entry in files.values():
         for pair in entry["identifiers"]:
@@ -329,7 +327,7 @@ def scan_payer(files, snapshot, output):
                                             or channel[:2] == ("231352685", "1851370910")):
                                         primary[group_key][code].add(amount)
                                         primary_methods[group_key][code].add(method)
-                                    if amount == LEVEL:
+                                    if amount == flat_amount:
                                         level_groups[group_key].add(code)
                                 out.write(json.dumps({
                                     "file": name, "group_id": group, "ein": channel[0], "npi": channel[1],
@@ -366,7 +364,7 @@ def code_score(hospital, payer):
     return mean, max(*forward, *reverse)
 
 
-def measure(hospital, payer, codes=None):
+def measure(hospital, payer, codes=None, *, offset=None):
     shared = sorted(hospital.keys() & payer.keys() if codes is None else codes)
     if not shared:
         return {"shared_codes": 0, "fit": None}
@@ -384,7 +382,8 @@ def measure(hospital, payer, codes=None):
         counts["payer_multivalue_codes"] += len(right) > 1
         if code.startswith("MS-DRG:") and len(left) == len(right) == 1:
             counts["singleton_msdrg"] += 1
-            counts["offset_1370_codes"] += abs(next(iter(right)) - next(iter(left)) - OFFSET) <= OFFSET_WINDOW
+            if offset is not None:
+                counts[f"offset_{offset}_codes"] += abs(next(iter(right)) - next(iter(left)) - offset) <= OFFSET_WINDOW
     return {"shared_codes": len(shared), "fit": round(100 - 50 * sum(errors) / len(shared), 6), **counts}
 
 
@@ -416,7 +415,7 @@ def display(channel):
     return " | ".join(value for value in channel[2:5] if value)
 
 
-def pattern_checks(output, hospital, methods, primary, primary_methods, level_groups, group_info):
+def pattern_checks(output, hospital, methods, primary, primary_methods, level_groups, group_info, offset, flat_amount):
     rows = []
     target_reports = {}
     for sha, plan, group, pair, name in (
@@ -447,27 +446,27 @@ def pattern_checks(output, hospital, methods, primary, primary_methods, level_gr
                          "payer_amounts": "|".join(map(str, sorted(p[code]))), "payer_minus_hospital": gap,
                          "hospital_methods": "|".join(sorted(h_methods)), "payer_file": PPO_FILE, "group_id": group,
                          "provider_pointer": group_info[pkey]})
-        level = sorted(code for code, amount in p.items() if LEVEL in amount)
+        level = sorted(code for code, amount in p.items() if flat_amount in amount)
         relationship = describe(
             h, p, {code: methods[sha, plan, code] for code in shared}, primary_methods[pkey],
-            offset=OFFSET if name == "jefferson" else None,
-            flat=LEVEL if name == "hup" else None,
+            offset=offset if name == "jefferson" else None,
+            flat=flat_amount if name == "hup" else None,
         )
         target_reports[name] = {
             "hospital_file": sha, "payer_group": group, "hospital_codes": len(h), "payer_codes": len(p),
             "shared_codes": len(shared), "singleton_codes": len(singleton),
-            "offset_1370_codes": sum(abs(gap - OFFSET) <= OFFSET_WINDOW for gap in deltas.values()),
+            f"offset_{offset}_codes": sum(abs(gap - offset) <= OFFSET_WINDOW for gap in deltas.values()),
             "exact_dollars": sum(gap == 0 for gap in deltas.values()),
             "offset_modes_whole_dollars": [[str(k), n] for k, n in modes.most_common(10)],
-            "singleton_hospital_methods": dict(method_counts), "payer_18579_codes": level,
-            "payer_18579_shared_codes": sorted(set(level) & shared), "network_fit": str(measure(h, p)["fit"]),
+            "singleton_hospital_methods": dict(method_counts), f"payer_{flat_amount}_codes": level,
+            f"payer_{flat_amount}_shared_codes": sorted(set(level) & shared), "network_fit": str(measure(h, p)["fit"]),
             "rate_relationships": relationship,
         }
     repeated = [{"file": k[0], "group_id": k[1], "ein": k[2], "npi": k[3], "carrier": k[4], "network": k[5],
                  "provider_pointer": group_info[k], "code_count": len(v), "ms_drgs": "|".join(sorted(v))}
                 for k, v in sorted(level_groups.items())]
     csv_output(output, "pattern-code-evidence.csv", rows)
-    csv_output(output, "payer-18579-groups.csv", repeated)
+    csv_output(output, f"payer-{flat_amount}-groups.csv", repeated)
     return target_reports, repeated
 
 
@@ -477,11 +476,23 @@ def main():
                         help="Private directory containing hospital-prices/v1 and receipts")
     parser.add_argument("--payer-snapshot", type=Path, required=True,
                         help="Private directory containing files.json and raw payer gzips")
+    parser.add_argument("--pattern-parameters", type=Path, required=True,
+                        help="Private JSON file containing the fixed_offset and flat_payer_amount decimal strings")
     parser.add_argument("--output", type=Path, required=True,
                         help="Empty private output directory outside this checkout")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
     archive = args.price_archive / "hospital-prices/v1"
+    if args.pattern_parameters.resolve().is_relative_to(REPO):
+        parser.error("Keep pattern parameters in the private workspace outside this checkout")
+    parameters = load(args.pattern_parameters)
+    offset = dollar(parameters.get("fixed_offset"))
+    flat_amount = dollar(parameters.get("flat_payer_amount"))
+    if offset is None or offset != offset.to_integral_value() or flat_amount is None:
+        parser.error("Use a whole-dollar fixed_offset and a finite flat_payer_amount")
+    offset = Decimal(format(offset, ".0f"))
+    flat_amount = Decimal(format(flat_amount.normalize(), "f"))
+    offset_key = f"offset_{offset}_codes"
     output = args.output.resolve()
     if output.is_relative_to(REPO) or (output.exists() and any(output.iterdir())):
         parser.error("Use an empty private output directory outside this checkout")
@@ -495,7 +506,7 @@ def main():
             print(f"{files[sha]['location']}: {profile['hospital_pairs']} DRG plan labels", flush=True)
     dump(output, "hospital-profile.json", profiles)
     schedules, networks, payer_profile, groups, group_methods, levels, group_info, payer_count = scan_payer(
-        files, args.payer_snapshot, output)
+        files, args.payer_snapshot, output, flat_amount)
     network_by_pair = defaultdict(list)
     for channel in sorted(networks):
         network_by_pair[channel[:2]].append(channel)
@@ -536,7 +547,7 @@ def main():
                 for channel in network_by_pair[pair_key]:
                     k = channel + (plan[2],)
                     payer = schedules[k]
-                    metrics = measure(hospital, payer)
+                    metrics = measure(hospital, payer, offset=offset)
                     check = supported(metrics, len(hospital))
                     candidates.append({"channel": k, "supported": check, **metrics})
                     results.append({
@@ -546,7 +557,7 @@ def main():
                         **{field: metrics.get(field, 0) for field in (
                             "exact_sets", "within_1pct", "within_5pct", "within_10pct",
                             "hospital_multivalue_codes", "payer_multivalue_codes",
-                            "singleton_msdrg", "offset_1370_codes",
+                            "singleton_msdrg", offset_key,
                         )},
                     })
                 outcome = rank(candidates, hospital, schedules)
@@ -577,8 +588,8 @@ def main():
     csv_output(output, "best-and-runner-up.csv", tops)
     dump(output, "source-inventory.json", inventory)
     target_reports, repeated = pattern_checks(
-        output, hospital_patterns, method_patterns, groups, group_methods, levels, group_info)
-    nonzero_patterns = [r for r in results if r["offset_1370_codes"]]
+        output, hospital_patterns, method_patterns, groups, group_methods, levels, group_info, offset, flat_amount)
+    nonzero_patterns = [r for r in results if r[offset_key]]
     summary = {"archive_files": len(files), "file_statuses": tallies,
                "archive_rows": sum(x["archive_rows"] for x in profiles.values()),
                "hospital_inpatient_dollar_observations": sum(x.get("inpatient_dollar_observations", 0) for x in profiles.values()),
@@ -586,11 +597,12 @@ def main():
                "candidate_comparisons": len(results), "scored_comparisons": sum(r["fit"] is not None for r in results),
                "ranked_plan_provider_pairs": len(tops), "supported_winners": sum(r["best_supported"] for r in tops),
                "tied_winners": sum(r["lead_score_points"] == 0 for r in tops),
-               "payer_18579_groups": len(repeated), "payer_18579_provider_pairs": len({(r["ein"], r["npi"]) for r in repeated}),
-               "nonzero_1370_candidate_counts": len(nonzero_patterns), "target_patterns": target_reports}
+               f"payer_{flat_amount}_groups": len(repeated),
+               f"payer_{flat_amount}_provider_pairs": len({(r["ein"], r["npi"]) for r in repeated}),
+               f"nonzero_{offset}_candidate_counts": len(nonzero_patterns), "target_patterns": target_reports}
     dump(output, "summary.json", summary)
     if nonzero_patterns:
-        csv_output(output, "offset-1370-candidates.csv", nonzero_patterns)
+        csv_output(output, f"offset-{offset}-candidates.csv", nonzero_patterns)
     print(json.dumps({k: v for k, v in summary.items() if k != "payer_profile"}, indent=2))
 
 

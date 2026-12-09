@@ -12,6 +12,7 @@ OUTPUT = HERE / "published-schedules.json"
 KINDS = ("exact", "fixed_offset", "flat_rate", "unexplained")
 REASONS = ("different_payment_units", "multiple_posted_amounts", "other_difference")
 TOTALS = ("hospital_codes", "payer_codes", "shared_codes", "hospital_only_codes", "payer_only_codes")
+PUBLIC_FIELDS = (*TOTALS, "relationships", "exceptions", "offset_within_ten_cents")
 
 
 def load(path):
@@ -29,10 +30,9 @@ def release():
 
 def validate(payload, review):
     header = {key: value for key, value in review.items() if key != "expected"}
-    fields = set(TOTALS) | {"relationships", "exceptions", "offset_dollars", "offset_within_ten_cents"}
-    if set(payload) != set(header) | fields or any(payload[k] != v for k, v in header.items()):
+    if set(payload) != set(header) | set(PUBLIC_FIELDS) or any(payload[k] != v for k, v in header.items()):
         raise ValueError("Schedule has unreviewed metadata or extra fields")
-    if any(type(payload[k]) is not int or payload[k] < 0 for k in TOTALS):
+    if any(type(payload[k]) is not int or payload[k] < 0 for k in (*TOTALS, "offset_within_ten_cents")):
         raise ValueError("Invalid code count")
     if any(payload[f"{side}_codes"] != payload["shared_codes"] + payload[f"{side}_only_codes"]
            for side in ("hospital", "payer")):
@@ -56,7 +56,8 @@ def validate(payload, review):
                 if row["reason"] not in REASONS:
                     raise ValueError("Invalid exception reason")
                 reasons[row["reason"]] += 1
-    if len(seen) != payload["shared_codes"] or payload["exceptions"] != reasons:
+    if (len(seen) != payload["shared_codes"] or payload["exceptions"] != reasons
+            or payload["offset_within_ten_cents"] > counts["fixed_offset"]):
         raise ValueError("Relationship and exception counts do not account for all shared codes")
     actual = {**payload, **counts, **dict.fromkeys(REASONS, 0), **reasons}
     if any(actual[key] != value for key, value in review["expected"].items()):
@@ -75,8 +76,9 @@ def project(run, review):
     payer_row, = [row for row in summary["payer_profile"] if row["file"] == payer["file"]]
     if payer_row["compressed_sha256"] != payer["sha256"] or payer_row["date"] != payer["date"] or not payer_row["hash_checked"]:
         raise ValueError("Payer file evidence differs from the review")
+    relationships = pattern["rate_relationships"]
     payload = {**{key: value for key, value in review.items() if key != "expected"},
-               **pattern["rate_relationships"]}
+               **{key: relationships[key] for key in PUBLIC_FIELDS}}
     validate(payload, review)
     return payload
 
