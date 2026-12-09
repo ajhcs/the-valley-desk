@@ -64,6 +64,7 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
     .filter((row) => !entered || row.code === "MS-DRG:" + Number(entered))
     .sort((a, b) => Number(a.code.split(":")[1]) - Number(b.code.split(":")[1]));
   const offset = groups.find((group) => group.kind === "fixed_offset")?.count ?? 0;
+  const offsetLabel = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(schedule.offset_dollars);
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
   return {
@@ -71,7 +72,7 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
     content: `<header class="commons-title rate-schedule-title"><p><a href="/discover/data?view=prices">Hospital prices</a></p><h1>${title}</h1>
       <p>${html(schedule.hospital)} · ${html(schedule.payer)}</p></header>
       <section class="rate-schedule-summary" aria-labelledby="rate-schedule-finding">
-        <h2 id="rate-schedule-finding">${count(offset)} of ${count(schedule.shared_codes)} shared codes showed a recurring dollar gap</h2>
+        <h2 id="rate-schedule-finding">${count(offset)} of ${count(schedule.shared_codes)} shared codes were about ${html(offsetLabel)} higher in the payer file</h2>
         <p>${count(schedule.offset_within_ten_cents)} were within ten cents of that gap. Its cause remains unverified.</p>
       </section>
       <section class="rate-schedule-codes" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Compare shared MS-DRGs</h2>
@@ -93,7 +94,7 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
           <dt>Payer file</dt><dd>${externalLink(payer.index_url, "December BlueCard file index")} · ${html(payer.date)} · provider group ${payer.group_id} · ${count(schedule.payer_codes)} codes<br>
             Network label as reported: ${html(payer.network_label)}</dd>
         </dl>
-        <p>The recurring gap counts codes with one posted dollar amount per source whose differences round to the same whole dollar. Pricing similarities leave the network assignment and contract terms unverified.</p>
+        <p>The recurring gap counts codes with one posted dollar amount per source whose difference rounds to ${html(offsetLabel)}. Pricing similarities leave the network assignment and contract terms unverified.</p>
         <p>The payer amounts come from an Independence in-network file posted for members of other Blue plans and listed in the Highmark Blue Shield index. Independence’s files for its own members were not read.</p>
         <p><a href="${api}">Download schedule evidence (JSON)</a></p>
       </details>`,

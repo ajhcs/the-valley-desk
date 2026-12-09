@@ -33,6 +33,7 @@
     "different_payment_units": 10,
     "multiple_posted_amounts": 0,
     "other_difference": 26,
+    "offset_dollars": 1370,
     "offset_within_ten_cents": 174
   }
 }

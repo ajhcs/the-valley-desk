@@ -40,7 +40,7 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   assert.deepEqual(evidence, release);
   assert.deepEqual(Object.keys(evidence.schedules[0]!).sort(), [
     "exceptions", "hospital", "hospital_codes", "hospital_only_codes", "hospital_plan", "hospital_source",
-    "id", "offset_within_ten_cents", "payer", "payer_codes", "payer_only_codes", "payer_source",
+    "id", "offset_dollars", "offset_within_ten_cents", "payer", "payer_codes", "payer_only_codes", "payer_source",
     "relationships", "shared_codes", "site_id",
   ]);
   assert.equal(await (await read(api, "HEAD")).text(), "");
@@ -50,10 +50,10 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   assert.equal(page.status, 200);
   assert.equal(page.headers.get("cache-control"), "no-store");
   const html = await page.text();
-  assert.match(html, /202 of 239 shared codes/);
+  assert.match(html, /202 of 239 shared codes were about \$1,370 higher in the payer file/);
   assert.match(html, /Different payment units/);
   assert.match(html, /posted for members of other Blue plans/);
-  assert.doesNotMatch(html, /Penn Medicine|\$\s*\d|\d+(?:\.\d+)?%|<meter\b/);
+  assert.doesNotMatch(html, /Penn Medicine|18,579|\d+(?:\.\d+)?%|<meter\b/);
   const match = await (await read(rateSchedulesPath + "&code=470")).text();
   assert.ok(match.includes('<th scope="row">470</th>'));
   assert.ok(match.includes("<td>Exact dollar agreement</td>"));
