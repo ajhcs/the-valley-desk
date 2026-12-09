@@ -75,3 +75,26 @@ python3 -B scripts/regional-data/hospital-payers/compare_rates.py \
 ```
 
 Exit success requires the frozen report and panel checks, the Jefferson and HUP counts, and the eight payer-group identity corroborations. Review `accounting.json` for the disposition totals and `replay-validation.json` for the historical checks. A failure leaves a private diagnostic output directory. Use a fresh output directory for any rerun. The extractor also writes row and source evidence to private output. Use the reviewed projection command above to check the tracked public derivative.
+
+## Evaluate a documented contract prospectively
+
+Add `--prospective-scope "$PRIVATE_SCOPE_JSON"` to evaluate the frozen model on a documented schedule pair. The file contains a `comparisons` array. Each entry gives `id`, `reference_day`, `code_system`, `setting`, `billing_class`, `contract_evidence`, and the `hospital` and `payer` selectors.
+
+- The hospital selector gives `sha256`, `payer_name` and `plan_name`. The payer selector gives `file`, `group_id`, `network`, `ein` and `npi`.
+- Each side gives `version`, `version_source` and `terms` with `start`, `end`, `unit` and `source`. A side can use `units_by_code` to give a qualified code an explicitly documented `unit` and `source`.
+- An optional `prediction` gives `kind` and `parameter` as exact text. Without a prediction, fitted relationships are observations within the declared scope. The model defines the support tests.
+
+Review `prospective-relationships.json` in the private output. It records missing or incompatible evidence, relationship support and data exceptions. It can contain measured parameters and agreement proportions. Use `publish_schedule_evidence.py` for the separate reviewed public projection.
+
+## Replay the December plan-to-file evidence
+
+Use the same private payer snapshot as the historical replay. The two frozen table-of-contents files are in its `raw/` directory. Set two separate empty output paths outside the checkout, then run:
+
+```sh
+python3 -B scripts/regional-data/hospital-payers/payer_index.py \
+  --pilot "$PRIVATE_PAYER_SNAPSHOT" --output "$PRIVATE_INDEX_TABLES" &&
+python3 -B scripts/regional-data/hospital-payers/network_aliases.py \
+  --tables "$PRIVATE_INDEX_TABLES" --output "$PRIVATE_ALIAS_EVIDENCE"
+```
+
+The index reader writes plan, file and link tables with publisher dates, source hashes and unsigned URLs. An embedded label requires exact source URL and payload evidence. The count receipt distinguishes visible-label agreement, visible-label disagreement and unverified links. The alias review uses hospital payer-and-plan names and documentary source evidence. Candidate and confirmed assignments have separate statuses. Independence evidence comes from inter-plan files listed by other Blue plans. Keep the generated tables and candidate receipts private.

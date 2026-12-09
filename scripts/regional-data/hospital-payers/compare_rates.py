@@ -4,7 +4,6 @@ import argparse
 import bisect
 import csv
 import gzip
-import hashlib
 import json
 import re
 from collections import Counter, defaultdict
@@ -15,9 +14,10 @@ from functools import lru_cache, partial
 from io import TextIOWrapper
 from pathlib import Path
 
+from payer_payload import read_payer_payload
 from pilot_coverage import PilotCoverage
 from replay_checks import verify_historical_replay
-from schedule_relationships import describe
+from schedule_relationships import assess_prospective, describe
 
 
 HERE = Path(__file__).resolve().parent
@@ -353,12 +353,7 @@ def scan_payer(files, snapshot, output, flat_amount, candidate_pairs=(), pilot=N
     with write_gzip(output / "payer-rates.jsonl.gz") as out:
         for part in parts:
             name = part["file"]
-            compressed = (snapshot / "raw" / name).read_bytes()
-            if hashlib.sha256(compressed).hexdigest() != part["compressed_sha256"]:
-                raise ValueError(f"Payer gzip differs: {name}")
-            payload = gzip.decompress(compressed)
-            if hashlib.sha256(payload).hexdigest() != part["json_sha256"]:
-                raise ValueError(f"Payer JSON differs: {name}")
+            payload = read_payer_payload(snapshot, part)
             if original := part["identical_json_to"]:
                 survivor = part_by_name.get(original)
                 if survivor is None or survivor["identical_json_to"] or survivor["json_sha256"] != part["json_sha256"]:
@@ -585,6 +580,58 @@ def pattern_checks(output, hospital, methods, primary, primary_methods, level_gr
     return target_reports, repeated
 
 
+def evaluate_prospective(output, selection):
+    """Select one billing scope per documented pair from the canonical extracts."""
+    comparisons = selection["comparisons"]
+    ids = {comparison["id"] for comparison in comparisons}
+    if len(ids) != len(comparisons) or not all(ids):
+        raise ValueError("Prospective comparison IDs must be unique and nonempty")
+    reports = []
+    for scope in sorted(comparisons, key=lambda comparison: comparison["id"]):
+        hospital_scope, payer_scope = (scope[name] for name in ("hospital", "payer"))
+        sha = hospital_scope["sha256"]
+        if not re.fullmatch(r"[a-f0-9]{64}", sha):
+            raise ValueError("Prospective hospital selection must specify a canonical SHA-256")
+        billing_class = scope["billing_class"]
+        if scope["setting"] != "inpatient" or billing_class not in {"facility", "professional"}:
+            raise ValueError("Prospective evaluation requires one explicit inpatient billing class")
+        prefix = scope["code_system"] + ":"
+        hospitals, payers = defaultdict(set), defaultdict(set)
+        hospital_path = output / "hospital-rates" / f"{sha}.jsonl.gz"
+        if hospital_path.exists():
+            for row in read_jsonl(hospital_path, gzip.open):
+                if (row["payer"] == hospital_scope["payer_name"] and row["plan"] == hospital_scope["plan_name"]
+                        and clean(row["setting"]).lower() in INPATIENT and billing_class in row["classes"]
+                        and row["code"].startswith(prefix)):
+                    hospitals[row["code"]].add(Decimal(row["amount"]))
+        versions = set()
+        for row in read_jsonl(output / "payer-rates.jsonl.gz", gzip.open):
+            if (all(row[field] == payer_scope.get(field) for field in ("file", "group_id", "network", "ein", "npi"))
+                    and row["setting"] in INPATIENT and billing_class in classes(row["billing_class"], hospital=False)
+                    and row["code"].startswith(prefix)):
+                payers[row["code"]].add(Decimal(row["amount"]))
+                if row["version"] is not None:
+                    versions.add(clean(row["version"]))
+        stated_version = clean(payer_scope.get("version"))
+        qualified = scope | {"payer": payer_scope | {
+            "version_conflict": bool(stated_version and versions - {"", stated_version}),
+        }}
+        results = assess_prospective(hospitals, payers, qualified, prediction=scope.get("prediction"))
+        results["id"] = scope["id"]
+        results["reference_day"] = scope.get("reference_day")
+        results["reported_payer_versions"] = sorted(versions - {""})
+        results["source_references"] = {
+            "contract": scope.get("contract_evidence"),
+            "hospital_sha256": sha,
+            "payer_file": payer_scope.get("file"),
+            "payer_group_id": payer_scope.get("group_id"),
+            "hospital_terms": (hospital_scope.get("terms") or {}).get("source"),
+            "payer_terms": (payer_scope.get("terms") or {}).get("source"),
+        }
+        reports.append(results)
+    return reports
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--price-archive", type=Path, required=True,
@@ -595,6 +642,8 @@ def main():
                         help="Private JSON file containing the fixed_offset and flat_payer_amount decimal strings")
     parser.add_argument("--historical-fixture", type=Path,
                         help="Private JSON with the frozen reports, panels, and provider-pair expectations to check")
+    parser.add_argument("--prospective-scope", type=Path,
+                        help="Private documented schedule selections for the frozen prospective relationship tests")
     parser.add_argument("--output", type=Path, required=True,
                         help="Empty private output directory outside this checkout")
     parser.add_argument("--workers", type=int, default=4)
@@ -604,6 +653,8 @@ def main():
         parser.error("Keep pattern parameters in the private workspace outside this checkout")
     if args.historical_fixture is not None and args.historical_fixture.resolve().is_relative_to(REPO):
         parser.error("Keep historical fixtures in the private workspace outside this checkout")
+    if args.prospective_scope is not None and args.prospective_scope.resolve().is_relative_to(REPO):
+        parser.error("Keep prospective scope documents in the private workspace outside this checkout")
     parameters = load(args.pattern_parameters)
     fixture = load(args.historical_fixture) if args.historical_fixture else {}
     candidates = {(row["ein"], row["npi"]) for row in fixture.get("identity_pairs", [])}
@@ -746,6 +797,8 @@ def main():
         receipt = verify_historical_replay(output, args.historical_fixture, fixture, pair_rows, target_reports, flat_amount,
                                            pilot=pilot)
         dump(output, "replay-validation.json", receipt)
+    if args.prospective_scope:
+        dump(output, "prospective-relationships.json", evaluate_prospective(output, load(args.prospective_scope)))
     print(json.dumps({k: v for k, v in summary.items() if k != "payer_profile"}, indent=2))
 
 
