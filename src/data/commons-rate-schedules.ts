@@ -19,6 +19,18 @@ const reasons = {
 };
 const groupLabel = (kind: string) => labels[kind as keyof typeof labels];
 const reasonLabel = (reason?: string) => reasons[reason as keyof typeof reasons];
+const jeffersonQccCheck = {
+  scheduleId: "jefferson-independence-ppo-2026-12",
+  hospitalSha256: "d2affc4d10ee3f723756c600b664cbae9090ee558f95a07087e4bc423c4740c5",
+  originalPayerSha256: "f668cdc93adf04bea482e952554dfa9f8d6a19fec24c18b80ff340417fd398b6",
+  originalGroupId: 362779,
+  indexUrl: "https://storage.googleapis.com/ihg-dart-edw-mrf-prod-public/qcc/2026-11-01_45584_index.json",
+  fileUrl: "https://storage.googleapis.com/ihg-dart-edw-mrf-prod-public/qcc/2026-10-31_QCCMRF1.json.gz",
+  date: "2026-10-31",
+  groupId: 362779,
+  recurringCodes: 202,
+  sharedCodes: 239,
+};
 
 /** A schedule leaves the Commons when the exact indexed hospital record changes or goes on hold. */
 export async function publishedRateSchedules(db: CommonsDb) {
@@ -67,6 +79,10 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
   const offsetLabel = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(schedule.offset_dollars);
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
+  const qcc = schedule.id === jeffersonQccCheck.scheduleId
+    && source.sha256 === jeffersonQccCheck.hospitalSha256
+    && payer.sha256 === jeffersonQccCheck.originalPayerSha256
+    && payer.group_id === jeffersonQccCheck.originalGroupId ? jeffersonQccCheck : undefined;
   return {
     status: 200, title,
     content: `<header class="commons-title rate-schedule-title"><p><a href="/discover/data?view=prices">Hospital prices</a></p><h1>${title}</h1>
@@ -93,9 +109,11 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
           <dt>Hospital file</dt><dd>${externalLink(source.publisher_page, "Jefferson Health price transparency")} · ${html(source.date)} · ${html(schedule.hospital_plan)} · ${count(schedule.hospital_codes)} codes</dd>
           <dt>Payer file</dt><dd>${externalLink(payer.index_url, "December BlueCard file index")} · ${html(payer.date)} · provider group ${payer.group_id} · ${count(schedule.payer_codes)} codes<br>
             Network label as reported: ${html(payer.network_label)}</dd>
+          ${qcc ? `<dt>QCC comparison</dt><dd>${externalLink(qcc.fileUrl, "QCC in-network file")} · ${html(qcc.date)} · provider group ${qcc.groupId} · ${externalLink(qcc.indexUrl, "Lower Merion Personal Choice index")}</dd>` : ""}
         </dl>
-        <p>The recurring gap counts codes with one posted dollar amount per source whose difference rounds to ${html(offsetLabel)}. Pricing similarities leave the network assignment and contract terms unverified.</p>
-        <p>The payer amounts come from an Independence in-network file posted for members of other Blue plans and listed in the Highmark Blue Shield index. Independence’s files for its own members were not read.</p>
+        <p>The recurring gap counts codes with one posted dollar amount per source whose differences round to the same whole dollar. Pricing similarities leave the network assignment and contract terms unverified.</p>
+        <p>The table uses an Independence in-network file posted for members of other Blue plans and listed in the Highmark Blue Shield index.</p>
+        ${qcc ? `<p>In the separate QCC file, one of four provider groups with Jefferson’s EIN, NPI and the Independence PPO label showed the same recurring gap on ${count(qcc.recurringCodes)} of ${count(qcc.sharedCodes)} shared codes. Which group serves the hospital plan remains unverified.</p>` : ""}
         <p><a href="${api}">Download schedule evidence (JSON)</a></p>
       </details>`,
   };

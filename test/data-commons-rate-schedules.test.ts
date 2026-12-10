@@ -76,6 +76,20 @@ test("withdrawing or revising the exact indexed source hides both schedule read 
   assert.deepEqual((await (await read(api)).json() as { schedules: unknown[] }).schedules, []);
 });
 
+test("the Jefferson disclosure distinguishes the QCC corroboration from the chart source", async (t) => {
+  const { read, sql } = fixture();
+  t.after(() => sql.close());
+  const html = await (await read(rateSchedulesPath)).text();
+  assert.match(html, /The table uses an Independence in-network file posted for members of other Blue plans/);
+  assert.match(html, /QCC in-network file/);
+  assert.match(html, /https:\/\/storage\.googleapis\.com\/ihg-dart-edw-mrf-prod-public\/qcc\/2026-10-31_QCCMRF1\.json\.gz/);
+  assert.match(html, /Lower Merion Personal Choice index/);
+  assert.match(html, /one of four provider groups with Jefferson’s EIN, NPI and the Independence PPO label showed the same recurring gap on 202 of 239 shared codes/);
+  assert.match(html, /Which group serves the hospital plan remains unverified/);
+  assert.doesNotMatch(html, /files for its own members were not read/);
+  assert.deepEqual([...new Set(html.match(/\$\s*[\d,]+(?:\.\d+)?/g))], ["$1,370"]);
+});
+
 test("the overview links the schedule view only while a schedule is published", async (t) => {
   const { sql } = fixture();
   t.after(() => sql.close());
