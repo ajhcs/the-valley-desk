@@ -12,7 +12,7 @@ OUTPUT = HERE / "published-schedules.json"
 KINDS = ("exact", "fixed_offset", "flat_rate", "unexplained")
 REASONS = ("different_payment_units", "multiple_posted_amounts", "other_difference")
 TOTALS = ("hospital_codes", "payer_codes", "shared_codes", "hospital_only_codes", "payer_only_codes")
-PUBLIC_FIELDS = (*TOTALS, "relationships", "exceptions", "offset_within_ten_cents")
+PUBLIC_FIELDS = (*TOTALS, "relationships", "exceptions", "offset_dollars", "offset_within_ten_cents")
 
 
 def load(path):
@@ -32,7 +32,7 @@ def validate(payload, review):
     header = {key: value for key, value in review.items() if key != "expected"}
     if set(payload) != set(header) | set(PUBLIC_FIELDS) or any(payload[k] != v for k, v in header.items()):
         raise ValueError("Schedule has unreviewed metadata or extra fields")
-    if any(type(payload[k]) is not int or payload[k] < 0 for k in (*TOTALS, "offset_within_ten_cents")):
+    if any(type(payload[k]) is not int or payload[k] < 0 for k in (*TOTALS, "offset_dollars", "offset_within_ten_cents")):
         raise ValueError("Invalid code count")
     if any(payload[f"{side}_codes"] != payload["shared_codes"] + payload[f"{side}_only_codes"]
            for side in ("hospital", "payer")):
