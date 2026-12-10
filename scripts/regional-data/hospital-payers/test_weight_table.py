@@ -169,6 +169,12 @@ class WeightTableRelationshipTests(unittest.TestCase):
         self.assertEqual(result["source_references"]["payer_group_id"], 30)
         self.assertEqual(result["unexplained_codes"], 0)
 
+        predicted = evaluate_posted_case(hospital, payer, scope | {"prediction": {"kind": "exact"}},
+                                         weight_tables=TABLES)
+        self.assertEqual(predicted["paired_amount_agreement"]["evaluable_codes"], 12)
+        self.assertEqual(predicted["prediction"]["evaluable_codes"], 0)
+        self.assertEqual(predicted["prediction"]["assessment_scope"], "nominal_version_qualified_case")
+
     def test_conflicting_group_versions_do_not_trigger_inference(self):
         group = {"file": "synthetic.json.gz", "group_id": 30, "network": "Example", "ein": "123456789",
                  "npi": "1234567893"}

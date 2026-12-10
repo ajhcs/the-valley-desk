@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from datetime import date
+import re
 
 from payer_network_membership import file_version, prefix_identity, valid_sha256
 
@@ -15,6 +16,8 @@ HORIZON_FAMILIES = {
     frozenset({"OEX1", "OEX2"}): "managed_care",
 }
 CONFIRMED = {"confirmed", "confirmed_set"}
+PLAN_POINTER = re.compile(r"/reporting_structure/([0-9]+)/reporting_plans/[0-9]+")
+FILE_POINTER = re.compile(r"/reporting_structure/([0-9]+)/in_network_files/[0-9]+")
 
 
 def _index_link(row, family, files):
@@ -142,11 +145,19 @@ def attach_confirmations(rows, terminology, index_links, membership, billing_sco
     if any(not row.get("sources") or not isinstance(row.get("families"), list) for row in terms.values()):
         raise ValueError("Literal terminology needs a source and explicit plan family disposition")
     families = defaultdict(list)
+    files_at_pointer = {}
     for item in index_links:
-        if (not valid_sha256(item["index_sha256"]) or not item["plan_pointer"].startswith("/reporting_structure/")
-                or not item["files"] or any(not row["pointer"].startswith("/reporting_structure/")
-                                            for row in item["files"])):
+        index_sha = item["index_sha256"]
+        plan = PLAN_POINTER.fullmatch(item["plan_pointer"])
+        if not valid_sha256(index_sha) or plan is None or not item["files"]:
             raise ValueError("Network confirmation requires exact indexed plan-to-file evidence")
+        for row in item["files"]:
+            pointer = FILE_POINTER.fullmatch(row["pointer"])
+            if pointer is None or pointer.group(1) != plan.group(1):
+                raise ValueError("An indexed plan and file must be in the same reporting structure")
+            key = (index_sha, row["pointer"])
+            if files_at_pointer.setdefault(key, row["file_url"]) != row["file_url"]:
+                raise ValueError("One index file pointer has a conflicting file URL")
         families[item["payer"], item["family"]].append(item)
     files = _indexed(membership["files"], lambda row: row["file_url"])
     statuses = _indexed(membership["site_file_membership"], lambda row: (row["file_url"], row["site_id"]))

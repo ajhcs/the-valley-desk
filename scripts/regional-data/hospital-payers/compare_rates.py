@@ -825,7 +825,8 @@ def posted_relationship_receipt(result):
     result["payer_level_repeats"] = levels | {"levels": [{k: v for k, v in row.items() if k != "parameter"}
                                                        for row in levels["levels"]]}
     if prediction := result.get("prediction"):
-        fields = {"kind", "ratio_basis", "supporting_codes", "non_supporting_codes", "evaluable_codes"}
+        fields = {"kind", "ratio_basis", "supporting_codes", "non_supporting_codes", "evaluable_codes",
+                  "assessment_scope"}
         if prediction["kind"] == "fixed_ratio":
             fields.add("parameter")
         result["prediction"] = {k: v for k, v in prediction.items() if k in fields}
@@ -854,7 +855,9 @@ def evaluate_posted_case(hospital_rows, payer_rows, scope, *, weight_tables=None
                                        compare_nominal=False)
         if candidate["relationship"] == "weight_table":
             if "prediction" in result:
-                candidate["prediction"] = result["prediction"]
+                candidate["prediction"] = result["prediction"] | {
+                    "assessment_scope": "nominal_version_qualified_case",
+                }
             result = candidate
             evidence["unit_accounting"]["case"] = weight_scope["accounting"]
             evidence["code_dispositions"]["case"] = weight_scope["code_dispositions"]

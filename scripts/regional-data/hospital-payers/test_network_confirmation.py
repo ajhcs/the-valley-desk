@@ -20,10 +20,10 @@ ALIAS = {
 }
 
 
-def index_set(*urls):
+def index_set(*urls, structure=0):
     return {"payer": "horizon", "family": "omnia", "index_sha256": SHA,
-            "plan_pointer": "/reporting_structure/0/reporting_plans/0", "plan_name": "OMNIA",
-            "files": [{"file_url": url, "pointer": f"/reporting_structure/0/in_network_files/{i}"}
+            "plan_pointer": f"/reporting_structure/{structure}/reporting_plans/0", "plan_name": "OMNIA",
+            "files": [{"file_url": url, "pointer": f"/reporting_structure/{structure}/in_network_files/{i}"}
                       for i, url in enumerate(urls)]}
 
 
@@ -70,7 +70,7 @@ class NetworkConfirmationTests(unittest.TestCase):
         registered, = row["confirmed_networks"]
         self.assertEqual(registered["status"], "confirmed_set")
         self.assertEqual(len(registered["files"]), 2)
-        row, _ = assign(membership(b="present"), [index_set(FILE_A), index_set(FILE_B)])
+        row, _ = assign(membership(b="present"), [index_set(FILE_A), index_set(FILE_B, structure=1)])
         self.assertEqual(row["network_assignments"][0]["reason"], "remaining_files_not_colisted")
         self.assertFalse(row["confirmed_networks"])
 
@@ -118,3 +118,15 @@ class NetworkConfirmationTests(unittest.TestCase):
         link, = highmark_family_links([row], {"2026-11-24"})
         self.assertEqual(link["family"], "PPO BLUE")
         self.assertEqual([f["file_url"] for f in link["files"]], [FILE_A])
+
+    def test_files_from_different_reporting_structures_cannot_form_a_confirmed_set(self):
+        stitched = index_set(FILE_A, FILE_B)
+        stitched["files"][1]["pointer"] = "/reporting_structure/1/in_network_files/0"
+        with self.assertRaisesRegex(ValueError, "same reporting structure"):
+            assign(membership(b="present"), [stitched])
+
+    def test_one_index_file_pointer_cannot_identify_two_urls(self):
+        first = index_set(FILE_A)
+        second = index_set(FILE_B) | {"plan_pointer": "/reporting_structure/0/reporting_plans/1"}
+        with self.assertRaisesRegex(ValueError, "conflicting file URL"):
+            assign(membership(b="present"), [first, second])
