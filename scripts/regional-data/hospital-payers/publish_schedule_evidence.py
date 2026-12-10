@@ -15,6 +15,9 @@ REASONS = ("different_payment_units", "multiple_posted_amounts", "other_differen
 TOTALS = ("hospital_codes", "payer_codes", "shared_codes", "hospital_only_codes", "payer_only_codes")
 PUBLIC_FIELDS = (*TOTALS, "relationships", "exceptions")
 OFFSET_FIELDS = ("offset_dollars", "offset_within_ten_cents")
+HEADER_FIELDS = {"id", "site_id", "hospital", "payer", "hospital_plan", "hospital_source", "payer_source"}
+HOSPITAL_FIELDS = {"source_id", "record_id", "date", "sha256", "url", "publisher_page"}
+PAYER_FIELDS = {"date", "sha256", "index_url", "file", "group_id", "provider_pointer", "network_label", "publication_scope"}
 
 
 def load(path):
@@ -49,8 +52,18 @@ def validate(payload, review):
     source_group(payload)
     expected = review["expected"]
     header = {key: value for key, value in review.items() if key != "expected"}
-    if set(header) & {*PUBLIC_FIELDS, *OFFSET_FIELDS, "ratio_basis"}:
-        raise ValueError("Reviewed source metadata overlaps schedule result fields")
+    payer = header["payer_source"]
+    hospital = header.get("hospital_source", {})
+    if (not isinstance(hospital, dict) or set(header) - HEADER_FIELDS
+            or set(payer) - PAYER_FIELDS or set(hospital) - HOSPITAL_FIELDS):
+        raise ValueError("Unsupported fields in reviewed source metadata")
+    labels = (header.keys() - {"hospital_source", "payer_source"})
+    if (any(not isinstance(header[key], str) for key in labels)
+            or any(not isinstance(value, str) for value in hospital.values())
+            or any(not isinstance(value, str) for key, value in payer.items() if key != "group_id")):
+        raise ValueError("Invalid reviewed source metadata")
+    if not payer.get("file", "").strip() or not re.fullmatch(r"[0-9a-f]{64}", payer.get("sha256", "")):
+        raise ValueError("Reviewed provider group requires a pinned payer file and digest")
     if set(payload) != set(header) | set(public_fields(review)) or any(payload[k] != v for k, v in header.items()):
         raise ValueError("Schedule has unreviewed metadata or extra fields")
     within = payload.get("offset_within_ten_cents", 0)

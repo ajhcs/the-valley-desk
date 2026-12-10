@@ -20,7 +20,7 @@ def reviewed_schedule(group_id=7, *, ratio_basis="exact_source_precision"):
         relationships.insert(2, {
             "kind": "fixed_ratio", "count": 1, "codes": [{"code": "MS-DRG:2"}], "ratio_basis": ratio_basis,
         })
-    group = {"group_id": group_id}
+    group = {"group_id": group_id, "file": "example.json.gz", "sha256": "a" * 64}
     totals = sum(row["count"] for row in relationships)
     expected = {row["kind"]: row["count"] for row in relationships}
     expected["offset_within_ten_cents"] = 0
@@ -82,6 +82,15 @@ class PublishScheduleEvidenceTests(unittest.TestCase):
                     (group if at_group else group["codes"][0])[field] = 2
                     with self.assertRaisesRegex(ValueError, "Invalid relationship group|unexpected source price"):
                         validate(payload, review)
+
+    def test_group_requires_a_pinned_file_and_rejects_extra_source_fields(self):
+        for fields in ({"file": ""}, {"sha256": "short"}, {"file": {"amount": 25}}, {"negotiated_rate": 25}):
+            with self.subTest(fields=fields):
+                payload, review = reviewed_schedule()
+                for record in (payload, review):
+                    record["payer_source"].update(fields)
+                with self.assertRaisesRegex(ValueError, "payer file|source metadata"):
+                    validate(payload, review)
 
     def test_ratio_codes_participate_in_the_shared_ledger(self):
         payload, review = reviewed_schedule()

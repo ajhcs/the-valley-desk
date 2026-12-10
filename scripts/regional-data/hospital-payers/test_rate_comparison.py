@@ -284,6 +284,7 @@ class ScheduleRegressionTests(unittest.TestCase):
                  p | {"code": "MS-DRG:4", "amount": "107.6"}, p | {"code": "MS-DRG:4", "amount": "108.6"},
                  p | {"code": "MS-DRG:7", "modifiers": ["LT"]},
                  p | {"code": "MS-DRG:6", "arrangement": "bundle"}, p | {"code": "MS-DRG:8", "method": "derived"},
+                 p | {"arrangement": "capitation", "amount": "36"},
                  p | {"file": "other.gz", "amount": "10"}, p | {"group_id": 43, "amount": "20"},
                  p | {"ein": "000000000", "amount": "30"}, p | {"npi": "1111111111", "amount": "40"}]
 
@@ -310,8 +311,8 @@ class ScheduleRegressionTests(unittest.TestCase):
             self.assertEqual(result["row_accounting"]["hospital"], {"input": 10, "emitted": 6, "set_aside": {
                 "absent_or_other_billing_class": 1, "different_hospital_alias": 1, "modifier": 1, "payment_method": 1,
             }})
-            self.assertEqual(result["row_accounting"]["payer"], {"input": 14, "emitted": 8, "set_aside": {
-                "different_payer_source_group": 4, "modifier": 1, "payment_method": 1,
+            self.assertEqual(result["row_accounting"]["payer"], {"input": 15, "emitted": 8, "set_aside": {
+                "different_payer_source_group": 4, "modifier": 1, "payment_method": 1, "negotiation_arrangement": 1,
             }})
             for private_amount in ('"106.6"', '"107.6"', '"108.6"'):
                 self.assertNotIn(private_amount, json.dumps(result))

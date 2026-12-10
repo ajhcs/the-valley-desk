@@ -590,6 +590,7 @@ def pattern_checks(output, hospital, methods, primary, primary_methods, level_gr
 SOURCE_METHOD_UNITS = {"case rate": "case", "per case": "case", "per diem": "day", "per day": "day"}
 POSTED_CASE_BASIS = "posted_case_assumption"
 PAYER_SOURCE_FIELDS = ("file", "network", "ein", "npi")
+POSTED_CASE_ARRANGEMENTS = {"ffs", "bundle"}
 
 
 def qualify_source_units(side, methods_by_code):
@@ -646,7 +647,11 @@ def posted_payment_lane(row, *, payer):
     if payer:
         if method == "per diem":
             return "daily", None
-        return ("case", None) if method == "negotiated" else (None, "payment_method")
+        if method != "negotiated":
+            return None, "payment_method"
+        if clean(row.get("arrangement")).lower() not in POSTED_CASE_ARRANGEMENTS:
+            return None, "negotiation_arrangement"
+        return "case", None
     unit = SOURCE_METHOD_UNITS.get(method)
     if unit == "day":
         return "daily", None

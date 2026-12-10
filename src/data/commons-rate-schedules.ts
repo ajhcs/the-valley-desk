@@ -50,10 +50,19 @@ const jeffersonQccCheck = {
   sharedCodes: 239,
 };
 
+function isOriginalJeffersonComparison(schedule: Schedule) {
+  return schedule.id === jeffersonQccCheck.scheduleId
+    && schedule.hospital_source?.sha256 === jeffersonQccCheck.hospitalSha256
+    && schedule.payer_source?.sha256 === jeffersonQccCheck.originalPayerSha256
+    && String(schedule.payer_source?.group_id) === String(jeffersonQccCheck.originalGroupId);
+}
+
 /** A schedule leaves the Commons when the exact indexed hospital record changes or goes on hold. */
 export async function publishedRateSchedules(db: CommonsDb) {
   const decisions = await Promise.all(release.schedules.map(async (schedule: Schedule) => {
-    if (!validProviderGroup(schedule.payer_source?.group_id) || schedule.relationships.some(
+    if (!validProviderGroup(schedule.payer_source?.group_id)
+        || (schedule.offset_dollars !== undefined && !isOriginalJeffersonComparison(schedule))
+        || schedule.relationships.some(
       (group) => group.kind === "fixed_ratio" && !Object.hasOwn(ratioBasisCopy, group.ratio_basis ?? ""),
     )) return false;
     const source = schedule.hospital_source;
@@ -105,7 +114,8 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
   const ratio = groups.find((group) => group.kind === "fixed_ratio");
   const sharedCodes = `${count(schedule.shared_codes)} shared codes`;
   const ratioFinding = ratio ? `${count(ratio.count)} of ${sharedCodes} showed a recurring ratio` : undefined;
-  const offsetDollars = schedule.offset_dollars;
+  const qcc = isOriginalJeffersonComparison(schedule) ? jeffersonQccCheck : undefined;
+  const offsetDollars = qcc ? schedule.offset_dollars : undefined;
   const offsetLabel = offsetDollars ? new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: 0,
   }).format(Math.abs(offsetDollars)) : undefined;
@@ -119,10 +129,6 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
   const ratioExplanation = ratioBasisCopy[ratio?.ratio_basis as keyof typeof ratioBasisCopy];
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
-  const qcc = schedule.id === jeffersonQccCheck.scheduleId
-    && source.sha256 === jeffersonQccCheck.hospitalSha256
-    && payer.sha256 === jeffersonQccCheck.originalPayerSha256
-    && payer.group_id === jeffersonQccCheck.originalGroupId ? jeffersonQccCheck : undefined;
   return {
     status: 200, title,
     content: `<header class="commons-title rate-schedule-title"><p><a href="/discover/data?view=prices">Hospital prices</a></p><h1>${title}</h1>

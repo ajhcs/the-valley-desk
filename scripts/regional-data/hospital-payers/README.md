@@ -86,6 +86,12 @@ Add `--prospective-scope "$PRIVATE_SCOPE_JSON"` to evaluate the frozen model on 
 
 Review `prospective-relationships.json` in the private output. It records missing or incompatible evidence, relationship support and data exceptions. It can contain measured parameters and agreement proportions. Use `publish_schedule_evidence.py` for the separate reviewed public projection.
 
+## Compare posted inpatient case schedules
+
+Use the same `--prospective-scope` option with `basis` set to `posted_case_assumption`. Each comparison needs an `id`, `code_system` of `MS-DRG`, `setting` of `inpatient`, and `billing_class` of `facility`. Give the exact hospital revision and literal payer and plan labels. Give the payer file, its local `group_id`, the reported network label, and the EIN and NPI found together in that group. Include each reported code version when available. Any unstated hospital version leaves version equivalence unverified.
+
+The comparison treats institutional `negotiated` DRG dollars for `ffs` and `bundle` arrangements and eligible hospital postings as case amounts. Explicit per diem rows have separate accounting. The private receipt includes the selected group, provider pointers, the code counts for each payment unit, and the [relationship tests](SCHEDULE-MODEL.md), including ratios rounded to three decimal places. Record the comparison rule and any prediction before the run. An optional fixed-ratio prediction may give a three-decimal string and `ratio_basis` of `posted_case_three_decimals`. The receipt describes the posted relationship. Contract terms and plan assignment still need independent evidence.
+
 ## Replay the December network evidence
 
 Use the same private payer snapshot as the historical replay. Its `raw/` directory contains the pinned December tables of contents. The code and file joins can replay from already captured metadata receipts. The private `file-evidence.jsonl` receipts record exact source URLs, provider-section scope, literal network labels, matched billing pairs, and group-level institutional evidence.

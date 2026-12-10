@@ -53,7 +53,8 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   assert.match(html, /202 of 239 shared codes were about \$1,370 higher in the payer file/);
   assert.match(html, /Different payment units/);
   assert.match(html, /posted for members of other Blue plans/);
-  assert.doesNotMatch(html, /Penn Medicine|18,579|\d+(?:\.\d+)?%|<meter\b/);
+  assert.doesNotMatch(html, /Penn Medicine|\d+(?:\.\d+)?%|<meter\b/);
+  assert.deepEqual(html.match(/\$\s*[\d,]+(?:\.\d+)?/g), ["$1,370"]);
   const match = await (await read(rateSchedulesPath + "&code=470")).text();
   assert.ok(match.includes('<th scope="row">470</th>'));
   assert.ok(match.includes("<td>Exact dollar agreement</td>"));
@@ -88,7 +89,15 @@ test("a scoped comparison displays recurring ratios and gaps as separate code re
   assert.doesNotMatch(ratio.content, /<th scope="row">001<\/th>/);
   assert.match(ratio.content, /provider group 7/);
   assert.match(ratio.content, /ratio at source precision/);
-  assert.doesNotMatch(ratio.content, /posted for members of other Blue plans/);
+  assert.doesNotMatch(ratio.content, /QCC in-network file|\$\s*\d/);
+  for (const unapproved of [
+    { ...schedule, payer_source: { ...schedule.payer_source, group_id: 7 } },
+    { ...schedule, payer_source: { ...schedule.payer_source, sha256: "c".repeat(64) } },
+    { ...schedule, hospital_source: { ...schedule.hospital_source, sha256: "d".repeat(64) } },
+  ]) {
+    const other = renderRateSchedule(unapproved, new URLSearchParams());
+    assert.doesNotMatch(other.content, /QCC in-network file|\$\s*\d/);
+  }
   const gap = renderRateSchedule(example, new URLSearchParams({ relationship: "fixed_offset" }));
   assert.match(gap.content, /<th scope="row">001<\/th>/);
   assert.doesNotMatch(gap.content, /<th scope="row">002<\/th>/);
