@@ -5,9 +5,98 @@ from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
+from statistics import median
 
 EXACT_RATIO_BASIS = "exact_source_precision"
 POSTED_CASE_RATIO_BASIS = "posted_case_three_decimals"
+SIMPLE_KINDS = {"exact", "fixed_offset", "fixed_ratio"}
+
+
+def ms_drg_version(value):
+    """Normalize a CMS major-version spelling while preserving other source labels."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    version = re.fullmatch(r"([1-9][0-9]*)(?:\.0+)?", text)
+    return version[1] if version else text or None
+
+
+def weight_support(values):
+    if len(values) < 10:
+        return Fraction(0), set()
+    center = median(values.values())
+    support = {code for code, value in values.items() if abs(value - center) * 100 <= center}
+    return Fraction(len(support), len(values)), support
+
+
+def weight_scores(amounts, tables):
+    scores = {}
+    for version, weights in tables.items():
+        quotients = {code: amount / Fraction(weights[code]) for code, amount in amounts.items()
+                     if weights.get(code, 0) > 0}
+        share, support = weight_support(quotients)
+        scores[version] = share, support, quotients
+    return scores
+
+
+def best_weight_version(scores):
+    top = max(score[0] for score in scores.values())
+    winners = [version for version, (share, _, _) in scores.items() if share == top]
+    return winners[0] if len(winners) == 1 else None
+
+
+def clear_runner_up(scores, version):
+    return len(scores) > 1 and all(share < Fraction(1, 2) for key, (share, _, _) in scores.items()
+                                  if key != version)
+
+
+def describe_weight_table(hospital, payer, payer_version, weight_tables):
+    """Test weight-adjusted case amounts without returning either fitted base rate."""
+    amounts = {side: {} for side in ("hospital", "payer")}
+    for code in hospital.keys() & payer.keys():
+        left, right = hospital[code], payer[code]
+        if not code.startswith("MS-DRG:") or len(left) != 1 or len(right) != 1:
+            continue
+        h, = left
+        p, = right
+        if h.is_finite() and p.is_finite() and h > 0 and p > 0:
+            amounts["hospital"][code], amounts["payer"][code] = Fraction(h), Fraction(p)
+    codes = len(amounts["hospital"])
+    if codes < 10 or not weight_tables:
+        return None
+
+    stated = ms_drg_version(payer_version)
+    inferred = stated not in weight_tables
+    payer_tables = weight_tables if inferred else {stated: weight_tables[stated]}
+    p_scores = weight_scores(amounts["payer"], payer_tables)
+    h_scores = weight_scores(amounts["hospital"], weight_tables)
+    p_version = best_weight_version(p_scores) if inferred else stated
+    h_version = best_weight_version(h_scores)
+    if p_version is None or h_version is None:
+        return None
+    if inferred and not (clear_runner_up(p_scores, p_version) and clear_runner_up(h_scores, h_version)):
+        return None
+    p_share, p_support, p_quotients = p_scores[p_version]
+    h_share, h_support, h_quotients = h_scores[h_version]
+    if min(p_share, h_share) < Fraction(4, 5):
+        return None
+    ratios = {code: p_quotients[code] / h_quotients[code] for code in p_quotients.keys() & h_quotients.keys()}
+    r_share, r_support = weight_support(ratios)
+    if r_share < Fraction(4, 5):
+        return None
+    thousandths = int(median(ratios.values()) * 1000 + Fraction(1, 2))
+    whole, fraction = divmod(thousandths, 1000)
+    return {
+        "payer_version": p_version, "hospital_version": h_version, "payer_version_inferred": inferred,
+        "base_ratio": f"{whole}.{fraction:03d}", "eligible_case_codes": codes,
+        "base_relationship": "equal_base" if thousandths == 1000 else "scaled_base",
+        "joint_supporting_codes": len(p_support & h_support & r_support),
+        "shares": {name: {"supporting_codes": len(support), "evaluable_codes": len(values),
+                          "missing_weight_codes": codes - len(values)}
+                   for name, support, values in (("payer", p_support, p_quotients),
+                                                 ("hospital", h_support, h_quotients),
+                                                 ("base_ratio", r_support, ratios))},
+    }
 
 
 def describe(hospital, payer, hospital_methods, payer_methods, *, offset=None, flat=None):
@@ -173,7 +262,8 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
                              diagnostics=diagnostics, prediction=prediction)
 
 
-def assess_posted_case(hospital, payer, *, prediction=None):
+def assess_posted_case(hospital, payer, *, prediction=None, payer_version=None, weight_tables=None,
+                       compare_nominal=True):
     """Compare case-scoped code-to-Decimal-set maps supplied by the caller.
 
     Keep all eligible hospital codes in the map, including those without an amount.
@@ -183,10 +273,12 @@ def assess_posted_case(hospital, payer, *, prediction=None):
     diagnostics = {"one_amount_per_code": {"hospital": one_amount_per_code(hospital),
                                           "payer": one_amount_per_code(payer)}}
     return _assess_schedules(hospital, payer, sides=None, outside_scope="",
-                             diagnostics=diagnostics, prediction=prediction)
+                             diagnostics=diagnostics, prediction=prediction, payer_version=payer_version,
+                             weight_tables=weight_tables, compare_nominal=compare_nominal)
 
 
-def _assess_schedules(hospital, payer, *, sides, outside_scope, diagnostics, prediction):
+def _assess_schedules(hospital, payer, *, sides, outside_scope, diagnostics, prediction, payer_version=None,
+                      weight_tables=None, compare_nominal=True):
     posted_case = sides is None
     shared = hospital.keys() & payer.keys()
     dispositions = Counter()
@@ -219,6 +311,8 @@ def _assess_schedules(hospital, payer, *, sides, outside_scope, diagnostics, pre
                                              else int(precise_ratio * 1000 + Fraction(1, 2)))
             assessed[code] = observed
             dispositions["evaluable"] += 1
+            if not compare_nominal:
+                continue
             for kind, parameter in observed.items():
                 if (parameter is None or (kind == "fixed_ratio" and parameter == 1)
                         or (kind == "rounded_ratio" and parameter == 1000)):
@@ -266,7 +360,14 @@ def _assess_schedules(hospital, payer, *, sides, outside_scope, diagnostics, pre
                 dominant.append(candidate)
 
     exact = next((candidate for candidate in dominant if candidate["kind"] == "exact"), None)
-    selected = exact or (dominant[0] if len(dominant) == 1 else None)
+    weight = None
+    if posted_case and weight_tables and not SIMPLE_KINDS.intersection(candidate["kind"] for candidate in dominant):
+        weight = describe_weight_table(hospital, payer, payer_version, weight_tables)
+    if weight:
+        selected = {"kind": "weight_table", "supporting_codes": weight["joint_supporting_codes"]}
+        dominant.append(selected)
+    else:
+        selected = exact or (dominant[0] if len(dominant) == 1 else None)
     if selected:
         relationship = selected["kind"]
     elif len(dominant) > 1:
@@ -300,6 +401,8 @@ def _assess_schedules(hospital, payer, *, sides, outside_scope, diagnostics, pre
         relation["parameter"] = selected["parameter"]
     if selected and "ratio_basis" in selected:
         relation["ratio_basis"] = selected["ratio_basis"]
+    if weight:
+        relation["weight_table"] = weight
     if posted_case:
         relation["basis"] = "posted_case_assumption"
         relation["exact_rational_ratio"] = exact_ratio_diagnostic

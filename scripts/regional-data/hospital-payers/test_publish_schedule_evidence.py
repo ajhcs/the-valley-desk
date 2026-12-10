@@ -36,6 +36,13 @@ def reviewed_schedule(group_id=7, *, ratio_basis="exact_source_precision"):
 
 
 class PublishScheduleEvidenceTests(unittest.TestCase):
+    def test_private_weight_table_relationship_cannot_enter_reviewed_projection(self):
+        payload, review = reviewed_schedule()
+        payload["relationships"][2] = {"kind": "weight_table", "count": 1, "codes": [{"code": "MS-DRG:2"}],
+                                      "base_relationship": "scaled_base", "base_ratio": "1.153"}
+        with self.assertRaisesRegex(ValueError, "relationship groups"):
+            validate(payload, review)
+
     def test_accepts_fixed_ratio_beside_fixed_offset_and_original_shape(self):
         for basis in ("exact_source_precision", "posted_case_three_decimals", None):
             with self.subTest(basis=basis):

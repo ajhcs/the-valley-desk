@@ -92,6 +92,16 @@ Use the same `--prospective-scope` option with `basis` set to `posted_case_assum
 
 The comparison treats institutional `negotiated` DRG dollars for `ffs` and `bundle` arrangements and eligible hospital postings as case amounts. Explicit per diem rows have separate accounting. The private receipt includes the selected group, provider pointers, the code counts for each payment unit, and the [relationship tests](SCHEDULE-MODEL.md), including ratios rounded to three decimal places. Record the comparison rule and any prediction before the run. An optional fixed-ratio prediction may give a three-decimal string and `ratio_basis` of `posted_case_three_decimals`. The receipt describes the posted relationship. Contract terms and plan assignment still need independent evidence.
 
+When the exact, fixed gap and fixed ratio tests yield no qualifying candidate, the posted-case comparison also checks for a `weight_table` relationship. Its private receipt gives the stated or inferred payer version, fitted hospital version, support counts for the two sides and their weight-adjusted ratio, and the unitless base-rate ratio. The `base_relationship` is `equal_base` at a rounded ratio of `1.000` and `scaled_base` otherwise. Scaled base shows a shared pricing construction. Contract assignment requires separate evidence. The reported hospital version is inferred from the fit. Any publication of these results requires a separate reviewed projection.
+
+The analyzer loads the checked-in CMS IPPS Table 5 weights for versions 35–43 in `cms-ms-drg-weights.csv`. The [source manifest](cms-ms-drg-sources.json) records the publisher, URLs, retrieval timestamps, workbook tabs, weight columns, source and derivative SHA-256 values, and the reuse basis. The sources for versions 41–43 use the column with the 10% cap applied. Versions 37 and 42 use the correction-notice worksheet in the combined CMS workbook.
+
+To verify the derivative from the publisher files, place each ZIP referenced by the manifest at `vNN/t5.zip` under one private archive directory. Run the following command from the repository root.
+
+```sh
+python3 -B scripts/regional-data/hospital-payers/cms_weight_tables.py --archives "$PRIVATE_CMS_TABLE5_ARCHIVES"
+```
+
 ## Replay the December network evidence
 
 Use the same private payer snapshot as the historical replay. Its `raw/` directory contains the pinned December tables of contents. The code and file joins can replay from already captured metadata receipts. The private `file-evidence.jsonl` receipts record exact source URLs, provider-section scope, literal network labels, matched billing pairs, and group-level institutional evidence.

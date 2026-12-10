@@ -17,7 +17,7 @@ from pathlib import Path
 from payer_payload import read_payer_payload
 from pilot_coverage import PilotCoverage
 from replay_checks import verify_historical_replay
-from schedule_relationships import assess_prospective, describe, documented_unit
+from schedule_relationships import SIMPLE_KINDS, assess_prospective, describe, documented_unit, ms_drg_version
 
 
 HERE = Path(__file__).resolve().parent
@@ -669,7 +669,52 @@ def posted_group_id(value):
     return None
 
 
-def select_posted_payment_units(hospital_rows, payer_rows, scope):
+def qualify_posted_panel(panel, opposite_payer, invalid_hospital, invalid_payer, bad_versions):
+    hospital, payer = panel["hospital"], panel["payer"]
+    reasons, dispositions, comparable = Counter(), {}, set()
+    for code, h in sorted(hospital.items()):
+        p = payer.get(code)
+        if code in invalid_hospital:
+            reason = "hospital_amount_unresolved"
+        elif p is None:
+            reason = "different_payment_unit" if code in opposite_payer else "no_eligible_payer_posting"
+        elif code in bad_versions:
+            reason = "payer_version_unresolved"
+        elif code in invalid_payer:
+            reason = "payer_amount_unresolved"
+        elif len(h) != 1 or len(p) != 1:
+            reason = "multiple_posted_amounts"
+        else:
+            reason = "emitted"
+            comparable.add(code)
+        reasons[reason] += 1
+        dispositions[code] = "evaluable" if reason == "emitted" else reason
+    for code in invalid_hospital:
+        hospital[code] = set()
+    for code in invalid_payer | bad_versions:
+        payer[code] = set()
+    return partition(len(hospital), reasons), dispositions, comparable
+
+
+def posted_weight_scope(panels, invalid, payer_versions, stated):
+    """Select the exact payer version without requiring the hospital to use it."""
+    by_code = {code: {ms_drg_version(version) for version in versions}
+               for code, versions in payer_versions.items()}
+    versions = set().union(*by_code.values()) - {None}
+    if len(versions) != 1:
+        return None
+    version, = versions
+    if stated and stated != "unverified" and stated != version:
+        return None
+    bad_versions = {code for code, observed in by_code.items() if observed != {version}}
+    panel = {name: amounts.copy() for name, amounts in panels["case"].items()}
+    accounting, dispositions, _ = qualify_posted_panel(
+        panel, panels["daily"]["payer"], invalid["hospital"]["case"], invalid["payer"]["case"], bad_versions,
+    )
+    return {"panel": panel, "payer_version": version, "accounting": accounting, "code_dispositions": dispositions}
+
+
+def select_posted_payment_units(hospital_rows, payer_rows, scope, *, include_weight_case=False):
     """Return ephemeral schedule sets and closed, price-free scope ledgers."""
     hospital_scope, payer_scope = scope["hospital"], scope["payer"]
     if (scope.get("code_system"), scope.get("setting"), scope.get("billing_class")) != ("MS-DRG", "inpatient", "facility"):
@@ -727,37 +772,16 @@ def select_posted_payment_units(hospital_rows, payer_rows, scope):
         row_accounting[side] = partition(total, dispositions)
 
     declared = {clean(side.get("version")) for side in (hospital_scope, payer_scope)} - {"", "unverified"}
+    weight_case = (posted_weight_scope(panels, invalid, payer_versions["case"], ms_drg_version(payer_scope.get("version")))
+                   if include_weight_case else None)
     unit_accounting, code_dispositions, matched = {}, {}, {}
     for lane, panel in panels.items():
-        hospital, payer = (panel[side] for side in ("hospital", "payer"))
+        opposite = "daily" if lane == "case" else "case"
         bad_versions = {code for code, versions in payer_versions[lane].items()
                         if len(versions) != 1 or "" in versions or (declared and versions != declared)}
-        reasons, dispositions, comparable = Counter(), {}, set()
-        for code, h in sorted(hospital.items()):
-            p = payer.get(code)
-            if code in invalid["hospital"][lane]:
-                reason = "hospital_amount_unresolved"
-            elif p is None:
-                opposite_lane = "daily" if lane == "case" else "case"
-                reason = "different_payment_unit" if code in panels[opposite_lane]["payer"] else "no_eligible_payer_posting"
-            elif code in bad_versions:
-                reason = "payer_version_unresolved"
-            elif code in invalid["payer"][lane]:
-                reason = "payer_amount_unresolved"
-            elif len(h) != 1 or len(p) != 1:
-                reason = "multiple_posted_amounts"
-            else:
-                reason = "emitted"
-                comparable.add(code)
-            reasons[reason] += 1
-            dispositions[code] = "evaluable" if reason == "emitted" else reason
-        unit_accounting[lane] = partition(len(hospital), reasons)
-        code_dispositions[lane] = dispositions
-        matched[lane] = comparable
-        for code in invalid["hospital"][lane]:
-            hospital[code].clear()
-        for code in invalid["payer"][lane] | bad_versions:
-            payer[code].clear()
+        unit_accounting[lane], code_dispositions[lane], matched[lane] = qualify_posted_panel(
+            panel, panels[opposite]["payer"], invalid["hospital"][lane], invalid["payer"][lane], bad_versions,
+        )
 
     daily = panels["daily"]
     evidence = {
@@ -781,6 +805,8 @@ def select_posted_payment_units(hospital_rows, payer_rows, scope):
                               ),
                               "payer_provider_pointers": sorted(pointers)},
     }
+    if weight_case:
+        panels["weight_case"] = weight_case
     return panels, evidence
 
 
@@ -806,12 +832,32 @@ def posted_relationship_receipt(result):
     return result
 
 
-def evaluate_posted_case(hospital_rows, payer_rows, scope):
+def evaluate_posted_case(hospital_rows, payer_rows, scope, *, weight_tables=None):
     from schedule_relationships import assess_posted_case
 
-    panels, evidence = select_posted_payment_units(hospital_rows, payer_rows, scope)
+    panels, evidence = select_posted_payment_units(hospital_rows, payer_rows, scope,
+                                                   include_weight_case=bool(weight_tables))
     case = panels["case"]
-    result = assess_posted_case(case["hospital"], case["payer"], prediction=scope.get("prediction"))
+    weight_scope = panels.get("weight_case")
+    same_scope = weight_scope and weight_scope["panel"] == case
+    result = assess_posted_case(case["hospital"], case["payer"], prediction=scope.get("prediction"),
+                                weight_tables=weight_tables if same_scope else None,
+                                payer_version=weight_scope["payer_version"] if same_scope else None)
+    if weight_scope and not same_scope and not SIMPLE_KINDS.intersection(
+        candidate["kind"] for candidate in result["dominant_candidates"]
+    ):
+        # The original posting rules use their original version-qualified panel.
+        # Only the weight-table test may use the separately versioned case panel.
+        weight_case = weight_scope["panel"]
+        candidate = assess_posted_case(weight_case["hospital"], weight_case["payer"],
+                                       payer_version=weight_scope["payer_version"], weight_tables=weight_tables,
+                                       compare_nominal=False)
+        if candidate["relationship"] == "weight_table":
+            if "prediction" in result:
+                candidate["prediction"] = result["prediction"]
+            result = candidate
+            evidence["unit_accounting"]["case"] = weight_scope["accounting"]
+            evidence["code_dispositions"]["case"] = weight_scope["code_dispositions"]
     if result["paired_amount_agreement"]["evaluable_codes"] != evidence["unit_accounting"]["case"]["emitted"]:
         raise ValueError("Posted selector and relationship code counts differ")
     return posted_relationship_receipt(result) | evidence | {
@@ -825,7 +871,7 @@ def evaluate_prospective(output, selection):
     ids = {comparison["id"] for comparison in comparisons}
     if len(ids) != len(comparisons) or not all(ids):
         raise ValueError("Prospective comparison IDs must be unique and nonempty")
-    reports = []
+    reports, weight_tables = [], None
     for scope in sorted(comparisons, key=lambda comparison: comparison["id"]):
         hospital_scope, payer_scope = (scope[name] for name in ("hospital", "payer"))
         sha = hospital_scope["sha256"]
@@ -833,9 +879,13 @@ def evaluate_prospective(output, selection):
             raise ValueError("Prospective hospital selection must specify a canonical SHA-256")
         hospital_path = output / "hospital-rates" / f"{sha}.jsonl.gz"
         if scope.get("basis") == POSTED_CASE_BASIS:
+            if weight_tables is None:
+                from cms_weight_tables import load_weight_tables
+
+                weight_tables = load_weight_tables()
             hospital_rows = read_jsonl(hospital_path, gzip.open) if hospital_path.exists() else ()
             payer_rows = read_jsonl(output / "payer-rates.jsonl.gz", gzip.open)
-            reports.append(evaluate_posted_case(hospital_rows, payer_rows, scope))
+            reports.append(evaluate_posted_case(hospital_rows, payer_rows, scope, weight_tables=weight_tables))
             continue
         billing_class = scope["billing_class"]
         if scope["setting"] != "inpatient" or billing_class not in {"facility", "professional"}:
