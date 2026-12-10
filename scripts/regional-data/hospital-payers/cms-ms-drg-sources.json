@@ -1,0 +1,192 @@
+{
+  "id": "cms:ipps-table-5-ms-drg-relative-weights-v35-v43",
+  "publisher": "Centers for Medicare & Medicaid Services (CMS)",
+  "license_basis": "CMS publishes these numeric IPPS final-rule Table 5 weights as a U.S. government work. CMS public-domain reuse and attribution guidance is at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data. This derivative contains the MS-DRG codes and weights only.",
+  "weights_sha256": "5f412b7a5a950bc7115e4f49dc321ff7b1bf248495de9553e1fa0ea8b65c5e2e",
+  "versions": [
+    {
+      "version": 35,
+      "fiscal_year": 2018,
+      "url": "https://www.cms.gov/Medicare/Medicare-Fee-for-Service-Payment/AcuteInpatientPPS/Downloads/FY2018-CMS-1677-FR-Table-5.zip",
+      "resolved_url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2018-cms-1677-fr-table-5.zip",
+      "bytes": 118886,
+      "sha256": "d68abf51942f994e681539f812e1df578e0e7e541768fe6bac13c1b8648d50ec",
+      "retrieved_at": "2026-12-10T04:34:06+00:00",
+      "workbook": "CMS-1677 Table 5_Weight_File_FR_CN.xlsx",
+      "worksheet": "FR Table 5 v35 Cost Weights",
+      "weight_column": 7,
+      "weight_header": "Weights",
+      "rows": {
+        "input": 755,
+        "emitted": 752,
+        "set_aside": {
+          "missing_or_unusable_weight": 2,
+          "non_drg_row": 1
+        }
+      }
+    },
+    {
+      "version": 36,
+      "fiscal_year": 2019,
+      "url": "https://www.cms.gov/Medicare/Medicare-Fee-for-Service-Payment/AcuteInpatientPPS/Downloads/FY2019-CMS-1694-FR-Table-5.zip",
+      "resolved_url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2019-cms-1694-fr-table-5.zip",
+      "bytes": 73012,
+      "sha256": "6567cf66044d4f43b11ca1636bdc0e030bbea22027250a492f5fbdcbc8f3effd",
+      "retrieved_at": "2026-12-10T04:34:06+00:00",
+      "workbook": "CMS-1694-F Table 5.xlsx",
+      "worksheet": "Table 5 v36 Cost Weights",
+      "weight_column": 7,
+      "weight_header": "Weights",
+      "rows": {
+        "input": 762,
+        "emitted": 759,
+        "set_aside": {
+          "missing_or_unusable_weight": 2,
+          "non_drg_row": 1
+        }
+      }
+    },
+    {
+      "version": 37,
+      "fiscal_year": 2020,
+      "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2020-fr-table-5.zip",
+      "resolved_url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2020-fr-table-5.zip",
+      "bytes": 133986,
+      "sha256": "62de4db36cc7eb2025217b9533eb94c5cea749cb1a92814ada622685838a78fe",
+      "retrieved_at": "2026-12-10T04:34:06+00:00",
+      "workbook": "CMS 1716 Table 5 FR and CN.xlsx",
+      "worksheet": "FY 2020 Table 5 CN",
+      "weight_column": 7,
+      "weight_header": "Weights",
+      "rows": {
+        "input": 762,
+        "emitted": 759,
+        "set_aside": {
+          "missing_or_unusable_weight": 2,
+          "non_drg_row": 1
+        }
+      }
+    },
+    {
+      "version": 38,
+      "fiscal_year": 2021,
+      "url": "https://www.cms.gov/files/zip/fy-2021-ipps-fr-table-5.zip",
+      "resolved_url": "https://www.cms.gov/files/zip/fy-2021-ipps-fr-table-5.zip",
+      "bytes": 132946,
+      "sha256": "dd961b5ee4770eca8f2cf3e7fe1e9fd7a75c2c374ab6ebe90471dc890fb88b57",
+      "retrieved_at": "2026-12-10T04:34:07+00:00",
+      "workbook": "CMS-1735-FR and CN Table 5.xlsx",
+      "worksheet": "FR Table 5 v38 Cost Weights",
+      "weight_column": 7,
+      "weight_header": "Weights",
+      "rows": {
+        "input": 767,
+        "emitted": 765,
+        "set_aside": {
+          "missing_or_unusable_weight": 2
+        }
+      }
+    },
+    {
+      "version": 39,
+      "fiscal_year": 2022,
+      "url": "https://www.cms.gov/files/zip/fy2022-ipps-fr-table-5-fy-2022-ms-drgs-relative-weighting-factors-and-geometric-and-arithmetic-mean.zip",
+      "resolved_url": "https://www.cms.gov/files/zip/fy2022-ipps-fr-table-5-fy-2022-ms-drgs-relative-weighting-factors-and-geometric-and-arithmetic-mean.zip",
+      "bytes": 78453,
+      "sha256": "4002ccbb3ca37fde198d1b36708803a35f0d520887b40d4b5842374553445c18",
+      "retrieved_at": "2026-12-10T04:34:07+00:00",
+      "workbook": "CMS-1752-F Table 5.xlsx",
+      "worksheet": "FY 2022 Table 5 FR",
+      "weight_column": 7,
+      "weight_header": "Weights",
+      "rows": {
+        "input": 767,
+        "emitted": 765,
+        "set_aside": {
+          "missing_or_unusable_weight": 2
+        }
+      }
+    },
+    {
+      "version": 40,
+      "fiscal_year": 2023,
+      "url": "https://www.cms.gov/files/zip/fy2023-ipps-fr-table-5.zip",
+      "resolved_url": "https://www.cms.gov/files/zip/fy2023-ipps-fr-table-5.zip",
+      "bytes": 78312,
+      "sha256": "eda9acaa4b90339c21273c7897869a22084d9b007d505ac75ce589f0ba0fcb53",
+      "retrieved_at": "2026-12-10T04:34:07+00:00",
+      "workbook": "CMS-1771-F Table 5.xlsx",
+      "worksheet": "FY 2023 Table 5 FR",
+      "weight_column": 7,
+      "weight_header": "Weights",
+      "rows": {
+        "input": 767,
+        "emitted": 765,
+        "set_aside": {
+          "missing_or_unusable_weight": 2
+        }
+      }
+    },
+    {
+      "version": 41,
+      "fiscal_year": 2024,
+      "url": "https://www.cms.gov/files/zip/fy2024-ipps-fr-table-5.zip",
+      "resolved_url": "https://www.cms.gov/files/zip/fy2024-ipps-fr-table-5.zip",
+      "bytes": 81966,
+      "sha256": "090b0c9d3b4f2565cea62cb858b0c913e53131458adb11c0d5691238e3b3923c",
+      "retrieved_at": "2026-12-10T04:34:07+00:00",
+      "workbook": "CMS-1785-F Table 5.xlsx",
+      "worksheet": "FY 2024 Table 5 FR",
+      "weight_column": 8,
+      "weight_header": "Weights - 10% Cap Applied",
+      "rows": {
+        "input": 766,
+        "emitted": 764,
+        "set_aside": {
+          "missing_or_unusable_weight": 2
+        }
+      }
+    },
+    {
+      "version": 42,
+      "fiscal_year": 2025,
+      "url": "https://www.cms.gov/files/zip/fy-2025-ipps-final-rule-table-5.zip",
+      "resolved_url": "https://www.cms.gov/files/zip/fy-2025-ipps-final-rule-table-5.zip",
+      "bytes": 146382,
+      "sha256": "d5e0a0bd231412e1828ee3d1629cc1da2c0731b93fad1585a1aaa3ade9f798ed",
+      "retrieved_at": "2026-12-10T04:34:07+00:00",
+      "workbook": "FY2025 IPPS Final Rule and Correction Notice Table 5.xlsx",
+      "worksheet": "FY 2025 Table 5 CN",
+      "weight_column": 8,
+      "weight_header": "Weights - 10% Cap Applied",
+      "rows": {
+        "input": 773,
+        "emitted": 771,
+        "set_aside": {
+          "missing_or_unusable_weight": 2
+        }
+      }
+    },
+    {
+      "version": 43,
+      "fiscal_year": 2026,
+      "url": "https://www.cms.gov/files/zip/fy2026-ipps-fr-table-5.zip",
+      "resolved_url": "https://www.cms.gov/files/zip/fy2026-ipps-fr-table-5.zip",
+      "bytes": 83328,
+      "sha256": "14dba6b8f06ab8191302280b80231c38c27baf35cff455d4e8888d1cd37ee81a",
+      "retrieved_at": "2026-12-10T04:34:07+00:00",
+      "workbook": "CMS-1833-F Table 5.xlsx",
+      "worksheet": "FY 2026 Table 5 FR",
+      "weight_column": 8,
+      "weight_header": "Weights - 10% Cap Applied",
+      "rows": {
+        "input": 773,
+        "emitted": 770,
+        "set_aside": {
+          "missing_or_unusable_weight": 2,
+          "non_drg_row": 1
+        }
+      }
+    }
+  ]
+}
