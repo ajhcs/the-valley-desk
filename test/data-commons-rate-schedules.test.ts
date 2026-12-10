@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { hospitalLinks } from "../src/data/commons-overview";
-import { hasPublishedRateSchedules, rateSchedulesPath } from "../src/data/commons-rate-schedules";
+import { hasPublishedRateSchedules, rateSchedulesPath, renderRateSchedule } from "../src/data/commons-rate-schedules";
 import type { CommonsDb } from "../src/data/commons";
 import release from "../scripts/regional-data/hospital-payers/published-schedules.json" with { type: "json" };
 import worker from "../worker.js";
@@ -53,12 +53,65 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   assert.match(html, /202 of 239 shared codes were about \$1,370 higher in the payer file/);
   assert.match(html, /Different payment units/);
   assert.match(html, /posted for members of other Blue plans/);
-  assert.doesNotMatch(html, /Penn Medicine|18,579|\d+(?:\.\d+)?%|<meter\b/);
+  assert.doesNotMatch(html, /Penn Medicine|\d+(?:\.\d+)?%|<meter\b/);
+  assert.deepEqual(html.match(/\$\s*[\d,]+(?:\.\d+)?/g), ["$1,370"]);
   const match = await (await read(rateSchedulesPath + "&code=470")).text();
   assert.ok(match.includes('<th scope="row">470</th>'));
   assert.ok(match.includes("<td>Exact dollar agreement</td>"));
   assert.match(await (await read(rateSchedulesPath + "&code=192")).text(), /outside the 239 codes shared/);
   assert.equal((await read(rateSchedulesPath + "&relationship=unknown")).status, 400);
+});
+
+test("a scoped comparison displays recurring ratios and gaps as separate code relationships", () => {
+  const example = {
+    ...schedule,
+    id: "example-schedule",
+    hospital: "Example Hospital",
+    payer: "Example Payer",
+    hospital_codes: 2,
+    payer_codes: 2,
+    shared_codes: 2,
+    hospital_only_codes: 0,
+    payer_only_codes: 0,
+    offset_within_ten_cents: 1,
+    payer_source: { ...schedule.payer_source, group_id: 7 },
+    relationships: [
+      { kind: "fixed_offset", count: 1, codes: [{ code: "MS-DRG:1" }] },
+      { kind: "fixed_ratio", count: 1, codes: [{ code: "MS-DRG:2" }], ratio_basis: "exact_source_precision" },
+    ],
+  };
+  const ratio = renderRateSchedule(example, new URLSearchParams({ relationship: "fixed_ratio" }));
+  assert.equal(ratio.status, 200);
+  assert.match(ratio.content, /1 of 2 shared codes showed a recurring dollar gap/);
+  assert.match(ratio.content, /1 of 2 shared codes showed a recurring ratio/);
+  assert.match(ratio.content, /relationship=fixed_ratio/);
+  assert.match(ratio.content, /<th scope="row">002<\/th>/);
+  assert.doesNotMatch(ratio.content, /<th scope="row">001<\/th>/);
+  assert.match(ratio.content, /provider group 7/);
+  assert.match(ratio.content, /ratio at source precision/);
+  assert.doesNotMatch(ratio.content, /QCC in-network file|\$\s*\d/);
+  for (const unapproved of [
+    { ...schedule, payer_source: { ...schedule.payer_source, group_id: 7 } },
+    { ...schedule, payer_source: { ...schedule.payer_source, sha256: "c".repeat(64) } },
+    { ...schedule, hospital_source: { ...schedule.hospital_source, sha256: "d".repeat(64) } },
+  ]) {
+    const other = renderRateSchedule(unapproved, new URLSearchParams());
+    assert.doesNotMatch(other.content, /QCC in-network file|\$\s*\d/);
+  }
+  const gap = renderRateSchedule(example, new URLSearchParams({ relationship: "fixed_offset" }));
+  assert.match(gap.content, /<th scope="row">001<\/th>/);
+  assert.doesNotMatch(gap.content, /<th scope="row">002<\/th>/);
+  const { offset_within_ten_cents: _gapCount, ...ratioScope } = example;
+  const ratioOnly = renderRateSchedule({
+    ...ratioScope, hospital_codes: 1, payer_codes: 1, shared_codes: 1,
+    relationships: [{ ...example.relationships[1]!, ratio_basis: "posted_case_three_decimals" }],
+  }, new URLSearchParams());
+  assert.equal(ratioOnly.status, 200);
+  assert.match(ratioOnly.content, /1 of 1 shared codes showed a recurring ratio/);
+  assert.match(ratioOnly.content, /<th scope="row">002<\/th>/);
+  assert.match(ratioOnly.content, /rounded to three decimal places/);
+  assert.match(ratioOnly.content, /case payment unit remains an assumption/);
+  assert.doesNotMatch(ratioOnly.content, /recurring dollar gap/);
 });
 
 test("withdrawing or revising the exact indexed source hides both schedule read paths", async (t) => {
@@ -74,6 +127,20 @@ test("withdrawing or revising the exact indexed source hides both schedule read 
   assert.equal((await read(rateSchedulesPath)).status, 404);
   sql.prepare("UPDATE commons_records SET fields=json_set(fields,'$.sha256',?,'$.full_price_status','lookup_only')").run(source.sha256);
   assert.deepEqual((await (await read(api)).json() as { schedules: unknown[] }).schedules, []);
+});
+
+test("the Jefferson disclosure distinguishes the QCC corroboration from the chart source", async (t) => {
+  const { read, sql } = fixture();
+  t.after(() => sql.close());
+  const html = await (await read(rateSchedulesPath)).text();
+  assert.match(html, /The table uses an Independence in-network file posted for members of other Blue plans/);
+  assert.match(html, /QCC in-network file/);
+  assert.match(html, /https:\/\/storage\.googleapis\.com\/ihg-dart-edw-mrf-prod-public\/qcc\/2026-10-31_QCCMRF1\.json\.gz/);
+  assert.match(html, /Lower Merion Personal Choice index/);
+  assert.match(html, /one of four provider groups with Jefferson’s EIN, NPI and the Independence PPO label showed the same recurring gap on 202 of 239 shared codes/);
+  assert.match(html, /Which group serves the hospital plan remains unverified/);
+  assert.doesNotMatch(html, /files for its own members were not read/);
+  assert.deepEqual([...new Set(html.match(/\$\s*[\d,]+(?:\.\d+)?/g))], ["$1,370"]);
 });
 
 test("the overview links the schedule view only while a schedule is published", async (t) => {

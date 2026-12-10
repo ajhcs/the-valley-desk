@@ -9,8 +9,13 @@ const api = "/api/data/v1" + rateSchedulesRoute;
 const labels = {
   exact: "Exact dollar agreement",
   fixed_offset: "Recurring dollar gap",
+  fixed_ratio: "Recurring ratio",
   flat_rate: "Repeated payer amount",
   unexplained: "Exceptions",
+};
+const ratioBasisCopy = {
+  exact_source_precision: "The recurring ratio groups codes with the same payer-to-hospital ratio at source precision.",
+  posted_case_three_decimals: "Payer-to-hospital ratios are rounded to three decimal places. The case payment unit remains an assumption.",
 };
 const reasons = {
   different_payment_units: "Different payment units",
@@ -19,10 +24,47 @@ const reasons = {
 };
 const groupLabel = (kind: string) => labels[kind as keyof typeof labels];
 const reasonLabel = (reason?: string) => reasons[reason as keyof typeof reasons];
+type ReleaseSchedule = (typeof release.schedules)[number];
+type Schedule = Omit<ReleaseSchedule, "relationships" | "payer_source" | "offset_dollars" | "offset_within_ten_cents"> & {
+  relationships: { kind: string; count: number; codes: { code: string; reason?: string }[]; ratio_basis?: string }[];
+  payer_source: Omit<ReleaseSchedule["payer_source"], "group_id"> & { group_id: number | string };
+  offset_dollars?: number;
+  offset_within_ten_cents?: number;
+};
+
+function validProviderGroup(value: unknown) {
+  return typeof value === "number" ? Number.isSafeInteger(value) && value >= 0
+    : typeof value === "string" && /^(?:0|[1-9][0-9]*)$/.test(value);
+}
+
+const jeffersonQccCheck = {
+  scheduleId: "jefferson-independence-ppo-2026-12",
+  hospitalSha256: "d2affc4d10ee3f723756c600b664cbae9090ee558f95a07087e4bc423c4740c5",
+  originalPayerSha256: "f668cdc93adf04bea482e952554dfa9f8d6a19fec24c18b80ff340417fd398b6",
+  originalGroupId: 362779,
+  indexUrl: "https://storage.googleapis.com/ihg-dart-edw-mrf-prod-public/qcc/2026-11-01_45584_index.json",
+  fileUrl: "https://storage.googleapis.com/ihg-dart-edw-mrf-prod-public/qcc/2026-10-31_QCCMRF1.json.gz",
+  date: "2026-10-31",
+  groupId: 362779,
+  recurringCodes: 202,
+  sharedCodes: 239,
+};
+
+function isOriginalJeffersonComparison(schedule: Schedule) {
+  return schedule.id === jeffersonQccCheck.scheduleId
+    && schedule.hospital_source?.sha256 === jeffersonQccCheck.hospitalSha256
+    && schedule.payer_source?.sha256 === jeffersonQccCheck.originalPayerSha256
+    && String(schedule.payer_source?.group_id) === String(jeffersonQccCheck.originalGroupId);
+}
 
 /** A schedule leaves the Commons when the exact indexed hospital record changes or goes on hold. */
 export async function publishedRateSchedules(db: CommonsDb) {
-  const decisions = await Promise.all(release.schedules.map(async (schedule) => {
+  const decisions = await Promise.all(release.schedules.map(async (schedule: Schedule) => {
+    if (!validProviderGroup(schedule.payer_source?.group_id)
+        || (schedule.offset_dollars !== undefined && !isOriginalJeffersonComparison(schedule))
+        || schedule.relationships.some(
+      (group) => group.kind === "fixed_ratio" && !Object.hasOwn(ratioBasisCopy, group.ratio_basis ?? ""),
+    )) return false;
     const source = schedule.hospital_source;
     const { results } = await db.prepare(`SELECT 1 AS available FROM commons_records r
       JOIN commons_sources s USING (track,source_id)
@@ -52,10 +94,15 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
   if (!schedule) return {
     status: 404, title, content: `<h1>${title}</h1><p>There is currently no published schedule comparison. <a href="/discover/data?view=prices">Browse hospital price files</a>.</p>`,
   };
+  return renderRateSchedule(schedule, params);
+}
 
-  const current = params.get("relationship") || "unexplained";
-  const entered = params.get("code")?.trim() ?? "";
+export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) {
+  const title = "Inpatient rate schedules";
   const groups = schedule.relationships.filter((group) => group.count > 0);
+  const defaultRelationship = groups.some((group) => group.kind === "unexplained") ? "unexplained" : "all";
+  const current = params.get("relationship") || defaultRelationship;
+  const entered = params.get("code")?.trim() ?? "";
   if ((current !== "all" && !groups.some((group) => group.kind === current)) || (entered && !/^\d{1,3}$/.test(entered))) {
     return { status: 400, title, content: `<h1>${title}</h1><p>Choose a relationship or enter a one- to three-digit MS-DRG code. <a href="${rateSchedulesPath}">Return to the comparison</a>.</p>` };
   }
@@ -64,7 +111,22 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
     .filter((row) => !entered || row.code === "MS-DRG:" + Number(entered))
     .sort((a, b) => Number(a.code.split(":")[1]) - Number(b.code.split(":")[1]));
   const offset = groups.find((group) => group.kind === "fixed_offset")?.count ?? 0;
-  const offsetLabel = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(schedule.offset_dollars);
+  const ratio = groups.find((group) => group.kind === "fixed_ratio");
+  const sharedCodes = `${count(schedule.shared_codes)} shared codes`;
+  const ratioFinding = ratio ? `${count(ratio.count)} of ${sharedCodes} showed a recurring ratio` : undefined;
+  const qcc = isOriginalJeffersonComparison(schedule) ? jeffersonQccCheck : undefined;
+  const offsetDollars = qcc ? schedule.offset_dollars : undefined;
+  const offsetLabel = offsetDollars ? new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD", maximumFractionDigits: 0,
+  }).format(Math.abs(offsetDollars)) : undefined;
+  let gapFinding: string | undefined;
+  if (offset) {
+    const finding = offsetLabel && offsetDollars !== undefined
+      ? `were about ${offsetLabel} ${offsetDollars > 0 ? "higher" : "lower"} in the payer file`
+      : "showed a recurring dollar gap";
+    gapFinding = `${count(offset)} of ${sharedCodes} ${finding}`;
+  }
+  const ratioExplanation = ratioBasisCopy[ratio?.ratio_basis as keyof typeof ratioBasisCopy];
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
   return {
@@ -72,8 +134,10 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
     content: `<header class="commons-title rate-schedule-title"><p><a href="/discover/data?view=prices">Hospital prices</a></p><h1>${title}</h1>
       <p>${html(schedule.hospital)} · ${html(schedule.payer)}</p></header>
       <section class="rate-schedule-summary" aria-labelledby="rate-schedule-finding">
-        <h2 id="rate-schedule-finding">${count(offset)} of ${count(schedule.shared_codes)} shared codes were about ${html(offsetLabel)} higher in the payer file</h2>
-        <p>${count(schedule.offset_within_ten_cents)} were within ten cents of that gap. Its cause remains unverified.</p>
+        <h2 id="rate-schedule-finding">${html(gapFinding ?? ratioFinding ?? `${sharedCodes} compared`)}</h2>
+        ${gapFinding && ratioFinding ? `<p>${html(ratioFinding)}.</p>` : ""}
+        ${gapFinding && schedule.offset_within_ten_cents !== undefined
+          ? `<p>${count(schedule.offset_within_ten_cents)} were within ten cents of that gap. Its cause remains unverified.</p>` : ""}
       </section>
       <section class="rate-schedule-codes" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Compare shared MS-DRGs</h2>
         <nav class="comparison-menu" aria-label="Code relationships">
@@ -90,12 +154,16 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
       </section>
       <details class="commons-disclosure" open><summary>Sources and scope</summary>
         <dl class="rate-schedule-sources">
-          <dt>Hospital file</dt><dd>${externalLink(source.publisher_page, "Jefferson Health price transparency")} · ${html(source.date)} · ${html(schedule.hospital_plan)} · ${count(schedule.hospital_codes)} codes</dd>
-          <dt>Payer file</dt><dd>${externalLink(payer.index_url, "December BlueCard file index")} · ${html(payer.date)} · provider group ${payer.group_id} · ${count(schedule.payer_codes)} codes<br>
+          <dt>Hospital file</dt><dd>${externalLink(source.publisher_page, qcc ? "Jefferson Health price transparency" : "Hospital price transparency")} · ${html(source.date)} · ${html(schedule.hospital_plan)} · ${count(schedule.hospital_codes)} codes</dd>
+          <dt>Payer file</dt><dd>${externalLink(payer.index_url, qcc ? "December BlueCard file index" : "Payer file index")} · ${html(payer.date)} · provider group ${html(String(payer.group_id))} · ${count(schedule.payer_codes)} codes<br>
             Network label as reported: ${html(payer.network_label)}</dd>
+          ${qcc ? `<dt>QCC comparison</dt><dd>${externalLink(qcc.fileUrl, "QCC in-network file")} · ${html(qcc.date)} · provider group ${qcc.groupId} · ${externalLink(qcc.indexUrl, "Lower Merion Personal Choice index")}</dd>` : ""}
         </dl>
-        <p>The recurring gap counts codes with one posted dollar amount per source whose difference rounds to ${html(offsetLabel)}. Pricing similarities leave the network assignment and contract terms unverified.</p>
-        <p>The payer amounts come from an Independence in-network file posted for members of other Blue plans and listed in the Highmark Blue Shield index. Independence’s files for its own members were not read.</p>
+        ${gapFinding ? "<p>The recurring gap counts codes with one posted dollar amount per source whose differences round to the same whole dollar.</p>" : ""}
+        ${ratioExplanation ? `<p>${html(ratioExplanation)}</p>` : ""}
+        <p>Pricing similarities leave the network assignment and contract terms unverified.</p>
+        ${qcc ? "<p>The table uses an Independence in-network file posted for members of other Blue plans and listed in the Highmark Blue Shield index.</p>" : ""}
+        ${qcc ? `<p>In the separate QCC file, one of four provider groups with Jefferson’s EIN, NPI and the Independence PPO label showed the same recurring gap on ${count(qcc.recurringCodes)} of ${count(qcc.sharedCodes)} shared codes. Which group serves the hospital plan remains unverified.</p>` : ""}
         <p><a href="${api}">Download schedule evidence (JSON)</a></p>
       </details>`,
   };

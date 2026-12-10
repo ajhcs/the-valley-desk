@@ -60,3 +60,68 @@ python3 -B scripts/regional-data/hospital-payers/publish_schedule_evidence.py \
 ```
 
 `schedule-release.json` records the exact hospital SHA-256, payer file SHA-256, provider group and reviewed counts for the first release. `published-schedules.json` carries relationship types, counts, codes and source references. Each code belongs to exactly one relationship, and the exception reasons account for every unexplained code. The recurring dollar gap is the rounded payer-minus-hospital difference, and the record carries it as `offset_dollars`. Publishing that one whole-dollar figure was approved on December 9, 2026. The record carries the original source dates and provider-group pointer. Parsed amounts, the flat payer amount, agreement percentages, other hospital comparisons and full-run rankings stay in private output. The Jefferson and HUP regression cases use synthetic amounts with the observed agreement and unit patterns.
+
+## Replay the December evidence
+
+The [schedule model](SCHEDULE-MODEL.md) records the future comparison rules and the extractor partition claim. The historical replay uses the original December rules. Use Python 3.11 or later and the frozen private hospital archive, payer snapshot, pattern parameters and history bundle. Keep the history directory at the location declared relative to the historical fixture. Set the four input paths and a new empty private output path. From the root of this checkout, run:
+
+```sh
+python3 -B scripts/regional-data/hospital-payers/compare_rates.py \
+  --price-archive "$PRIVATE_HOSPITAL_ARCHIVE" \
+  --payer-snapshot "$PRIVATE_PAYER_SNAPSHOT" \
+  --pattern-parameters "$PRIVATE_PATTERN_PARAMETERS" \
+  --historical-fixture "$PRIVATE_HISTORICAL_FIXTURE" \
+  --output "$PRIVATE_COMPARISON_OUTPUT"
+```
+
+Exit success requires the frozen report and panel checks, the Jefferson and HUP counts, and the eight payer-group identity corroborations. Review `accounting.json` for the disposition totals and `replay-validation.json` for the historical checks. A failure leaves a private diagnostic output directory. Use a fresh output directory for any rerun. The extractor also writes row and source evidence to private output. Use the reviewed projection command above to check the tracked public derivative.
+
+## Evaluate a documented contract prospectively
+
+Add `--prospective-scope "$PRIVATE_SCOPE_JSON"` to evaluate the frozen model on a documented schedule pair. The file contains a `comparisons` array. Each entry gives `id`, `reference_day`, `code_system`, `setting`, `billing_class`, `contract_evidence`, and the `hospital` and `payer` selectors.
+
+- The hospital selector gives `sha256`, `payer_name` and `plan_name`. The payer selector gives `file`, `group_id`, `network`, `ein` and `npi`.
+- Each side gives `version`, `version_source` and `terms` with `start`, `end`, `unit` and `source`. A side can use `units_by_code` to give a qualified code an explicitly documented `unit` and `source`. The comparison checks explicit payment units on the selected source rows before testing amounts.
+- An optional `prediction` gives `kind` and `parameter` as exact text. Prediction support and misses close against the prediction denominator. The observed classification and unexplained count retain their own accounting. The model defines the support tests.
+
+Review `prospective-relationships.json` in the private output. It records missing or incompatible evidence, relationship support and data exceptions. It can contain measured parameters and agreement proportions. Use `publish_schedule_evidence.py` for the separate reviewed public projection.
+
+## Compare posted inpatient case schedules
+
+Use the same `--prospective-scope` option with `basis` set to `posted_case_assumption`. Each comparison needs an `id`, `code_system` of `MS-DRG`, `setting` of `inpatient`, and `billing_class` of `facility`. Give the exact hospital revision and literal payer and plan labels. Give the payer file, its local `group_id`, the reported network label, and the EIN and NPI found together in that group. Include each reported code version when available. Any unstated hospital version leaves version equivalence unverified.
+
+The comparison treats institutional `negotiated` DRG dollars for `ffs` and `bundle` arrangements and eligible hospital postings as case amounts. Explicit per diem rows have separate accounting. The private receipt includes the selected group, provider pointers, the code counts for each payment unit, and the [relationship tests](SCHEDULE-MODEL.md), including ratios rounded to three decimal places. Record the comparison rule and any prediction before the run. An optional fixed-ratio prediction may give a three-decimal string and `ratio_basis` of `posted_case_three_decimals`. The receipt describes the posted relationship. Contract terms and plan assignment still need independent evidence.
+
+## Replay the December network evidence
+
+Use the same private payer snapshot as the historical replay. Its `raw/` directory contains the pinned December tables of contents. The code and file joins can replay from already captured metadata receipts. The private `file-evidence.jsonl` receipts record exact source URLs, provider-section scope, literal network labels, matched billing pairs, and group-level institutional evidence.
+
+To regenerate the file evidence, choose separate private output directories outside the checkout. Highmark uses the retained archive. The Horizon command opens a single stream at a time for the pinned November payload URLs, with a decoded byte budget of 384 MiB per file. Set `--institutional providers` for a provider-only scan. Use `--institutional full` without a byte limit to request a complete metadata traversal. Full-mode acceptance requires a complete billing traversal through the end of the payload. Use a fresh output directory if the roster, reader, scan scope or retained file version changes. `--retry-set-aside` retries set-aside receipts in the same scope. The reader discards negotiated values and does not write response bodies. A bounded scan can prove a positive institutional reference. A missing reference remains unknown until the billing scope is complete.
+
+```sh
+umask 077
+python3 -B scripts/regional-data/hospital-payers/payer_file_evidence.py \
+  --pilot "$PRIVATE_PAYER_SNAPSHOT" --payer highmark --output "$PRIVATE_HIGHMARK_SCAN" &&
+python3 -B scripts/regional-data/hospital-payers/payer_file_evidence.py \
+  --pilot "$PRIVATE_PAYER_SNAPSHOT" --payer horizon --byte-limit 402653184 \
+  --output "$PRIVATE_HORIZON_SCAN"
+```
+
+Choose fresh private outputs for the joins, alias table, and membership report. Use the roster snapshot that generated the scan receipts. The membership join checks the recorded roster hashes and file version. The index join provides the full compressed digest for retained files or a compressed prefix digest with its exact byte extent. For a custom `--files` cohort, carry the same fingerprint fields from the pinned file descriptors. Missing or conflicting receipt scope leaves the membership unverified. The index and alias commands retain their historical behavior when called without the added evidence arguments.
+
+```sh
+python3 -B scripts/regional-data/hospital-payers/payer_index.py \
+  --pilot "$PRIVATE_PAYER_SNAPSHOT" \
+  --file-evidence "$PRIVATE_HIGHMARK_SCAN/file-evidence.jsonl" \
+  --file-evidence "$PRIVATE_HORIZON_SCAN/file-evidence.jsonl" \
+  --output "$PRIVATE_INDEX_TABLES" &&
+python3 -B scripts/regional-data/hospital-payers/network_aliases.py \
+  --tables "$PRIVATE_INDEX_TABLES" --join-tables "$PRIVATE_INDEX_TABLES" \
+  --output "$PRIVATE_ALIAS_EVIDENCE" &&
+python3 -B scripts/regional-data/hospital-payers/payer_network_membership.py \
+  --index-join-dir "$PRIVATE_INDEX_TABLES" --receipts-jsonl \
+  "$PRIVATE_HIGHMARK_SCAN/file-evidence.jsonl" "$PRIVATE_HORIZON_SCAN/file-evidence.jsonl" \
+  > "$PRIVATE_MEMBERSHIP_REPORT"
+```
+
+`network-join-counts.json` reconciles the Highmark plan suffix and same-structure local file code. `horizon-families.jsonl` groups Horizon plans by their exact linked file sets. The index also writes plan, file and link tables with publisher dates, source hashes and unsigned URLs. A provider-section prefix digest records only the observed compressed bytes. Lexical agreement remains a separate descriptive measure. The alias report carries the candidate path from the hospital's product or family wording through the published file to its embedded name. A single observed label with an unread eligible alternative retains an incomplete candidate scope. A candidate requires separate evidence for confirmation. Independence evidence comes from inter-plan files listed by other Blue plans. Keep the generated tables and provider receipts private.

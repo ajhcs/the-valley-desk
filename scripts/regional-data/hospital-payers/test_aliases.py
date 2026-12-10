@@ -1,10 +1,12 @@
 """Offline checks on the hospital payer and plan name classification."""
 import json
 import random
+import re
 import unittest
 from collections import Counter
 
 import build
+from network_aliases import reviewed_context
 from observe import wide_pairs
 
 HERE = build.HERE
@@ -112,6 +114,38 @@ class PayerAliasTests(unittest.TestCase):
         for alias in build.build(refreshed, self.rules, self.payers, reviewed):
             if (alias["payer_name"], alias["plan_name"]) in comparisons:
                 self.assertNotIn("rate_comparison", alias)
+
+    def test_reviewed_evidence_preserves_only_the_scoped_jefferson_offset(self):
+        measured_value = re.compile(r"\$\s*\d|\d\s*%|\d\s*(?:US\s*)?dollars?\b", re.IGNORECASE)
+        for example in ("$1", "1 dollar", "1%"):
+            self.assertIsNotNone(measured_value.search(example))
+
+        pair = ("IBC", "JCC001 PPO")
+        phrase = "approximately $1,370 payer-minus-hospital offset"
+        offset = {"payer_minus_hospital_dollars": 1370, "approximate": True}
+        reviewed = [((row["payer_name"], row["plan_name"]), row["basis"], row.get("rate_comparison", {}))
+                    for row in build.read_lines(HERE / "reviewed.jsonl")]
+        released = [(key, row["rate_comparison"]["basis"], row["rate_comparison"])
+                    for key, row in self.by_pair.items() if "rate_comparison" in row]
+        for key, basis, evidence in reviewed + released:
+            if key == pair:
+                self.assertEqual(evidence.get("fixed_offset"), offset)
+                self.assertEqual(evidence["payer_file_scope"], "other-blue-members")
+                self.assertEqual(basis.count(phrase), 1)
+                self.assertIn("eight of ten comparable MS-DRGs", basis)
+                self.assertIn("cause is unidentified", basis)
+                basis = basis.replace(phrase, "", 1)
+            else:
+                self.assertNotIn("fixed_offset", evidence)
+            self.assertIsNone(measured_value.search(basis))
+
+        alias = self.by_pair[pair]
+        source_sha = alias["rate_comparison"]["hospital_source_sha256"]
+        context, = reviewed_context(alias, [source_sha])
+        self.assertEqual(context["status"], "comparison_context_only")
+        self.assertEqual(context["fixed_offset"], offset)
+        self.assertEqual(context["payer_file_scope"], "other-blue-members")
+        self.assertEqual(reviewed_context(alias, ["0" * 64]), [])
 
     def test_specific_names_outrank_generic_ones(self):
         self.assertEqual(self.one("BLUE CROSS - PA (INDEPENDENCE)")["payer"], "independence")

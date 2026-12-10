@@ -9,10 +9,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE / "published-schedules.json"
-KINDS = ("exact", "fixed_offset", "flat_rate", "unexplained")
+KINDS = ("exact", "fixed_offset", "fixed_ratio", "flat_rate", "unexplained")
+RATIO_BASES = ("exact_source_precision", "posted_case_three_decimals")
 REASONS = ("different_payment_units", "multiple_posted_amounts", "other_difference")
 TOTALS = ("hospital_codes", "payer_codes", "shared_codes", "hospital_only_codes", "payer_only_codes")
-PUBLIC_FIELDS = (*TOTALS, "relationships", "exceptions", "offset_dollars", "offset_within_ten_cents")
+PUBLIC_FIELDS = (*TOTALS, "relationships", "exceptions")
+OFFSET_FIELDS = ("offset_dollars", "offset_within_ten_cents")
+HEADER_FIELDS = {"id", "site_id", "hospital", "payer", "hospital_plan", "hospital_source", "payer_source"}
+HOSPITAL_FIELDS = {"source_id", "record_id", "date", "sha256", "url", "publisher_page"}
+PAYER_FIELDS = {"date", "sha256", "index_url", "file", "group_id", "provider_pointer", "network_label", "publication_scope"}
 
 
 def load(path):
@@ -28,22 +33,63 @@ def release():
     return review
 
 
+def source_group(record):
+    source = record.get("payer_source")
+    group = source.get("group_id") if isinstance(source, dict) else None
+    if type(group) is int and 0 <= group < 2**53:
+        return str(group)
+    if isinstance(group, str) and re.fullmatch(r"0|[1-9][0-9]*", group):
+        return group
+    raise ValueError("Schedule must identify a valid file-local provider group")
+
+
+def public_fields(review):
+    return (*PUBLIC_FIELDS, *(key for key in OFFSET_FIELDS if key in review["expected"]))
+
+
 def validate(payload, review):
+    source_group(review)
+    source_group(payload)
+    expected = review["expected"]
     header = {key: value for key, value in review.items() if key != "expected"}
-    if set(payload) != set(header) | set(PUBLIC_FIELDS) or any(payload[k] != v for k, v in header.items()):
+    payer = header["payer_source"]
+    hospital = header.get("hospital_source", {})
+    if (not isinstance(hospital, dict) or set(header) - HEADER_FIELDS
+            or set(payer) - PAYER_FIELDS or set(hospital) - HOSPITAL_FIELDS):
+        raise ValueError("Unsupported fields in reviewed source metadata")
+    labels = (header.keys() - {"hospital_source", "payer_source"})
+    if (any(not isinstance(header[key], str) for key in labels)
+            or any(not isinstance(value, str) for value in hospital.values())
+            or any(not isinstance(value, str) for key, value in payer.items() if key != "group_id")):
+        raise ValueError("Invalid reviewed source metadata")
+    if not payer.get("file", "").strip() or not re.fullmatch(r"[0-9a-f]{64}", payer.get("sha256", "")):
+        raise ValueError("Reviewed provider group requires a pinned payer file and digest")
+    if set(payload) != set(header) | set(public_fields(review)) or any(payload[k] != v for k, v in header.items()):
         raise ValueError("Schedule has unreviewed metadata or extra fields")
-    if any(type(payload[k]) is not int or payload[k] < 0 for k in (*TOTALS, "offset_dollars", "offset_within_ten_cents")):
+    within = payload.get("offset_within_ten_cents", 0)
+    code_counts = [payload[key] for key in TOTALS] + [within]
+    if any(type(value) is not int or value < 0 for value in code_counts):
         raise ValueError("Invalid code count")
     if any(payload[f"{side}_codes"] != payload["shared_codes"] + payload[f"{side}_only_codes"]
            for side in ("hospital", "payer")):
         raise ValueError("Source totals and overlap do not reconcile")
     groups = payload["relationships"]
-    if [group["kind"] for group in groups] != list(KINDS):
+    kinds = [group["kind"] for group in groups]
+    if kinds != [kind for kind in KINDS if kind != "fixed_ratio" or kind in kinds]:
         raise ValueError("Missing or reordered relationship groups")
+    if ("fixed_ratio" in kinds) != ("ratio_basis" in expected):
+        raise ValueError("Schedule must pin the reviewed ratio basis")
     seen, counts, reasons = set(), {}, Counter()
+    ratio_basis = None
     for group in groups:
         kind = group["kind"]
-        if set(group) != {"kind", "count", "codes"} or group["count"] != len(group["codes"]):
+        keys = {"kind", "count", "codes"}
+        if kind == "fixed_ratio":
+            keys.add("ratio_basis")
+            ratio_basis = group.get("ratio_basis")
+            if ratio_basis not in RATIO_BASES or ratio_basis != expected["ratio_basis"]:
+                raise ValueError("Invalid or unreviewed ratio basis")
+        if set(group) != keys or type(group["count"]) is not int or group["count"] != len(group["codes"]):
             raise ValueError("Invalid relationship group")
         counts[kind] = group["count"]
         for row in group["codes"]:
@@ -56,20 +102,28 @@ def validate(payload, review):
                 if row["reason"] not in REASONS:
                     raise ValueError("Invalid exception reason")
                 reasons[row["reason"]] += 1
-    if (len(seen) != payload["shared_codes"] or payload["exceptions"] != reasons
-            or payload["offset_within_ten_cents"] > counts["fixed_offset"]):
+    if len(seen) != payload["shared_codes"] or payload["exceptions"] != reasons or within > counts["fixed_offset"]:
         raise ValueError("Relationship and exception counts do not account for all shared codes")
+    if "offset_dollars" in payload and (
+        type(payload["offset_dollars"]) is not int or not payload["offset_dollars"] or not counts["fixed_offset"]
+    ):
+        raise ValueError("A reviewed derived offset requires a nonzero dollar gap and supporting codes")
     actual = {**payload, **counts, **dict.fromkeys(REASONS, 0), **reasons}
-    if any(actual[key] != value for key, value in review["expected"].items()):
+    actual["ratio_basis"] = ratio_basis
+    if any(key not in actual or actual[key] != value for key, value in expected.items()):
         raise ValueError("Results differ from the reviewed comparison")
 
 
 def project(run, review):
+    from compare_rates import PPO_FILE
+
     summary = load(run / "summary.json")
     pattern = summary["target_patterns"]["jefferson"]
     hospital, payer = review["hospital_source"], review["payer_source"]
-    if pattern["hospital_file"] != hospital["sha256"] or pattern["payer_group"] != payer["group_id"]:
-        raise ValueError("Private run does not contain the reviewed provider group and hospital revision")
+    # The historical target receipt uses the file pinned in the analyzer.
+    if (payer["file"] != PPO_FILE or pattern["hospital_file"] != hospital["sha256"]
+            or str(pattern["payer_group"]) != source_group(review)):
+        raise ValueError("Private run does not contain the reviewed payer file, provider group and hospital revision")
     source, = [row for row in load(run / "source-inventory.json") if row["source_sha256"] == hospital["sha256"]]
     if source["date"] != hospital["date"] or source["source_url"] != hospital["url"] or review["site_id"] not in source["site_ids"]:
         raise ValueError("Hospital source evidence differs from the review")
@@ -78,7 +132,7 @@ def project(run, review):
         raise ValueError("Payer file evidence differs from the review")
     relationships = pattern["rate_relationships"]
     payload = {**{key: value for key, value in review.items() if key != "expected"},
-               **{key: relationships[key] for key in PUBLIC_FIELDS}}
+               **{key: relationships[key] for key in public_fields(review)}}
     validate(payload, review)
     return payload
 
