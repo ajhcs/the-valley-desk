@@ -260,6 +260,70 @@ class ScheduleRegressionTests(unittest.TestCase):
                         self.assertEqual(result["diagnostics"]["source_pricing_methods"][side_name]["MS-DRG:1"],
                                          sorted({row["method"] for row in rows if row["code"] == "MS-DRG:1"}))
 
+    def test_posted_case_comparison_separates_daily_and_exact_provider_scopes(self):
+        sha = "b" * 64
+        payer_scope = {"file": "selected.gz", "group_id": 42, "network": "Network A",
+                       "ein": "123456789", "npi": "1234567893"}
+        scope = {"id": "posted", "basis": "posted_case_assumption", "code_system": "MS-DRG",
+                 "setting": "inpatient", "billing_class": "facility",
+                 "hospital": {"sha256": sha, "payer_name": "ABC", "plan_name": "Regional"},
+                 "payer": payer_scope}
+        common = {"setting": "inpatient", "code": "MS-DRG:1"}
+        h = common | {"payer": "ABC", "plan": "Regional", "amount": "100", "billing_class": "facility",
+                      "classes": ["facility"], "method": "case rate"}
+        p = common | payer_scope | {"amount": "106.6", "billing_class": "institutional", "version": "test-v1",
+                                   "method": "negotiated", "arrangement": "ffs",
+                                   "provider_pointer": "/provider_references/0/provider_groups/0"}
+        hospital = [h, h | {"method": "per diem", "amount": "25"}, h | {"code": "MS-DRG:2"},
+                    h | {"code": "MS-DRG:3"}, h | {"code": "MS-DRG:4"},
+                    h | {"code": "MS-DRG:5", "billing_class": ""}, h | {"code": "MS-DRG:6", "method": "fee schedule"},
+                    h | {"code": "MS-DRG:4", "modifier": "LT"}, h | {"plan": "Other"},
+                    h | {"code": "MS-DRG:9", "method": "percentage of billed charges", "amount": "", "percentage": "5"}]
+        payer = [p, p | {"method": "per diem", "amount": "26"}, p | {"code": "MS-DRG:2", "method": "per diem"},
+                 p | {"code": "MS-DRG:3"}, p | {"code": "MS-DRG:3", "version": "test-v2"},
+                 p | {"code": "MS-DRG:4", "amount": "107.6"}, p | {"code": "MS-DRG:4", "amount": "108.6"},
+                 p | {"code": "MS-DRG:7", "modifiers": ["LT"]},
+                 p | {"code": "MS-DRG:6", "arrangement": "bundle"}, p | {"code": "MS-DRG:8", "method": "derived"},
+                 p | {"file": "other.gz", "amount": "10"}, p | {"group_id": 43, "amount": "20"},
+                 p | {"ein": "000000000", "amount": "30"}, p | {"npi": "1111111111", "amount": "40"}]
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "hospital-rates").mkdir()
+            for path, rows in ((output / "hospital-rates" / f"{sha}.jsonl.gz", hospital),
+                               (output / "payer-rates.jsonl.gz", payer)):
+                with gzip.open(path, "wt", encoding="utf-8") as stream:
+                    stream.writelines(json.dumps(row) + "\n" for row in rows)
+            result, = evaluate_prospective(output, {"comparisons": [scope]})
+            self.assertEqual(result["basis"], "posted_case_assumption")
+            self.assertEqual(result["contract_status"], "unverified")
+            self.assertEqual(result["source_references"]["payer_file"], payer_scope["file"])
+            self.assertEqual(result["source_references"]["payer_group_id"], payer_scope["group_id"])
+            self.assertTrue(result["source_references"]["payer_scope_observed_in_extract"])
+            self.assertEqual(result["source_references"]["payer_provider_pointers"], [p["provider_pointer"]])
+            self.assertEqual(result["unit_accounting"]["case"], {"input": 5, "emitted": 2, "set_aside": {
+                "different_payment_unit": 1, "payer_version_unresolved": 1, "multiple_posted_amounts": 1,
+            }})
+            self.assertEqual(result["unit_accounting"]["daily"], {"input": 1, "emitted": 1, "set_aside": {}})
+            self.assertEqual(result["mixed_method_codes"], {"hospital": 1, "payer": 1})
+            self.assertEqual(result["payer_arrangements"], {"case": {"bundle": 1, "ffs": 5}, "daily": {"ffs": 2}})
+            self.assertEqual(result["row_accounting"]["hospital"], {"input": 10, "emitted": 6, "set_aside": {
+                "absent_or_other_billing_class": 1, "different_hospital_alias": 1, "modifier": 1, "payment_method": 1,
+            }})
+            self.assertEqual(result["row_accounting"]["payer"], {"input": 14, "emitted": 8, "set_aside": {
+                "different_payer_source_group": 4, "modifier": 1, "payment_method": 1,
+            }})
+            for private_amount in ('"106.6"', '"107.6"', '"108.6"'):
+                self.assertNotIn(private_amount, json.dumps(result))
+            self.assertEqual(result["payer_level_repeats"]["levels"], [{"supporting_codes": 2, "qualifies": False}])
+
+            changed_scope = scope | {"payer": payer_scope | {"group_id": 99}}
+            unobserved, = evaluate_prospective(output, {"comparisons": [changed_scope]})
+            self.assertFalse(unobserved["source_references"]["payer_scope_observed_in_extract"])
+            self.assertEqual(unobserved["source_references"]["payer_provider_pointers"], [])
+            self.assertEqual(unobserved["unit_accounting"]["case"], {"input": 5, "emitted": 0,
+                                                                   "set_aside": {"no_eligible_payer_posting": 5}})
+
     def test_pilot_npi_hits_without_inventing_same_group_pairs(self):
         sites = [{"site_id": identifier, "name": identifier, "in_hospital_denominator": True}
                  for identifier in ("alpha", "beta", "gamma")]

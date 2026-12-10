@@ -8,6 +8,7 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 
+import schedule_relationships
 from compare_rates import evaluate_prospective
 from schedule_relationships import (
     assess_prospective,
@@ -67,12 +68,96 @@ class ProspectiveRelationshipTests(unittest.TestCase):
                                     schedule([Decimal(i) * Decimal("1.5") for i in range(100, 110)]), scope())
         self.assertEqual(result["relationship"], "fixed_ratio")
         self.assertEqual(result["parameter"], "3/2")
+        self.assertEqual(result["ratio_basis"], "exact_source_precision")
         values = [Decimal(i) / 100 for i in range(60, 90, 3)]
         payer = [Decimal(i) / 100 for i in range(20, 30)]
         repeating_fraction = assess_prospective(schedule(values), schedule(payer), scope())
         self.assertEqual(repeating_fraction["parameter"], "1/3")
         no_ratio = assess_prospective(schedule(range(-10, 0)), schedule(range(-30, 0, 3)), scope())
         self.assertEqual(no_ratio["relationship"], "unexplained")
+
+    def test_rounded_case_ratio_qualifies_without_exact_rational(self):
+        hospital = schedule(range(1000, 5000, 100))
+        payer = schedule([Decimal(amount) * Decimal("1.022") + Decimal(index) / 100
+                          for index, amount in enumerate(range(1000, 2000, 100))])
+        prediction = {"kind": "fixed_ratio", "ratio_basis": "posted_case_three_decimals", "parameter": "1.066"}
+
+        result = schedule_relationships.assess_posted_case(hospital, payer, prediction=prediction)
+
+        self.assertEqual(result["basis"], "posted_case_assumption")
+        self.assertEqual(result["relationship"], "fixed_ratio")
+        self.assertEqual(result["ratio_basis"], "posted_case_three_decimals")
+        self.assertEqual(result["parameter"], "1.022")
+        self.assertEqual(result["paired_amount_agreement"], {"supporting_codes": 10, "evaluable_codes": 10})
+        self.assertEqual(result["unexplained_codes"], 0)
+        self.assertEqual(result["prediction"], prediction | {
+            "supporting_codes": 0, "non_supporting_codes": 10, "evaluable_codes": 10,
+        })
+        self.assertEqual(result["exact_rational_ratio"]["strongest_supporting_codes"], 1)
+        self.assertEqual(result["hospital_only_codes"], 30)
+        self.assertEqual(assess_prospective(hospital, payer, scope())["relationship"], "unexplained")
+
+        lower_coverage = schedule_relationships.assess_posted_case(
+            hospital | {"MS-DRG:41": {Decimal(5000)}}, payer)
+        self.assertEqual(lower_coverage["relationship"], "insufficient")
+
+        payer["MS-DRG:1"].add(Decimal(1100))
+        multivalue = schedule_relationships.assess_posted_case(hospital, payer)
+        self.assertEqual(multivalue["relationship"], "insufficient")
+        self.assertEqual(multivalue["shared_dispositions"], {"evaluable": 9, "multivalue": 1})
+
+    def test_rounded_case_ratio_requires_diversity_and_case_units(self):
+        hospital = schedule([1000] * 10)
+        payer = schedule([Decimal("1066") + Decimal(index) / 100 for index in range(10)])
+        level_hospital = schedule_relationships.assess_posted_case(hospital, payer)
+        self.assertNotIn("fixed_ratio", {row["kind"] for row in level_hospital["dominant_candidates"]})
+
+        hospital = schedule(range(1000, 2000, 100))
+        payer = schedule([Decimal(amount) * Decimal("1.066") + Decimal(index) / 100
+                          for index, amount in enumerate(range(1000, 2000, 100))])
+        daily_scope = scope()
+        for side in ("hospital", "payer"):
+            daily_scope[side]["terms"]["unit"] = "day"
+        daily = assess_prospective(hospital, payer, daily_scope)
+        self.assertNotIn("fixed_ratio", {row["kind"] for row in daily["dominant_candidates"]})
+
+    def test_rounded_case_ratio_prediction_uses_exact_boundary_arithmetic(self):
+        hospital_amounts = range(1000, 2200, 100)
+        ratios = ["1.0655"] * 4 + ["1.066499999999999"] * 6 + ["1.0665"] * 2
+        payer = schedule([Decimal(amount) * Decimal(ratio) for amount, ratio in zip(hospital_amounts, ratios)])
+        prediction = {"kind": "fixed_ratio", "ratio_basis": "posted_case_three_decimals", "parameter": "1.066"}
+
+        result = schedule_relationships.assess_posted_case(schedule(hospital_amounts), payer, prediction=prediction)
+
+        self.assertEqual(result["relationship"], "fixed_ratio")
+        self.assertEqual(result["ratio_basis"], "posted_case_three_decimals")
+        self.assertEqual(result["unexplained_codes"], 2)
+        self.assertEqual(result["prediction"], prediction | {
+            "supporting_codes": 10, "non_supporting_codes": 2, "evaluable_codes": 12,
+        })
+
+        hospital = schedule(range(1000, 2300, 100))
+        payer["MS-DRG:13"] = {Decimal(2200) * Decimal("1.070")}
+        below_support = schedule_relationships.assess_posted_case(hospital, payer, prediction=prediction)
+        self.assertEqual(below_support["relationship"], "unexplained")
+        self.assertEqual(below_support["prediction"], prediction | {
+            "supporting_codes": 10, "non_supporting_codes": 3, "evaluable_codes": 13,
+        })
+
+    def test_rounded_case_ratio_does_not_hide_coqualifying_offset(self):
+        hospital = schedule([100, 101] * 5)
+        payer = schedule([Decimal(amount) * Decimal("1.022") + Decimal(index) / 10000
+                          for index, amount in enumerate([100, 101] * 5)])
+
+        result = schedule_relationships.assess_posted_case(hospital, payer)
+
+        self.assertEqual(result["relationship"], "ambiguous")
+        self.assertEqual({row["kind"] for row in result["dominant_candidates"]},
+                         {"fixed_offset", "fixed_ratio"})
+
+        exact = schedule_relationships.assess_posted_case(schedule([100] * 10 + [110, 120]), schedule([100] * 12))
+        self.assertEqual(exact["relationship"], "exact")
+        self.assertEqual({row["kind"] for row in exact["dominant_candidates"]}, {"exact", "flat_payer"})
 
     def test_payer_level_repeat_and_relation_flat_payer(self):
         hospitals = schedule(range(100, 125))

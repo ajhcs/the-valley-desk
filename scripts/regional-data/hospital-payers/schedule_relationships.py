@@ -6,6 +6,9 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 
+EXACT_RATIO_BASIS = "exact_source_precision"
+POSTED_CASE_RATIO_BASIS = "posted_case_three_decimals"
+
 
 def describe(hospital, payer, hospital_methods, payer_methods, *, offset=None, flat=None):
     shared = hospital.keys() & payer.keys()
@@ -128,14 +131,24 @@ def transform_values(hospital, payer):
     }
 
 
-def validate_prediction(prediction):
+def validate_prediction(prediction, *, posted_case=False):
     kind = prediction["kind"]
+    ratio_basis = prediction.get("ratio_basis")
+    text = prediction.get("parameter")
+    if kind == "fixed_ratio" and ratio_basis == POSTED_CASE_RATIO_BASIS:
+        if not posted_case or not isinstance(text, str) or not re.fullmatch(r"[0-9]+\.[0-9]{3}", text):
+            raise ValueError("A posted-case ratio prediction requires an exact three-decimal parameter")
+        thousandths = int(text.replace(".", ""))
+        if thousandths == 1000:
+            raise ValueError("The unit ratio does not qualify as a fixed-ratio prediction")
+        return "rounded_ratio", thousandths
+    if ratio_basis is not None and (kind != "fixed_ratio" or ratio_basis != EXACT_RATIO_BASIS):
+        raise ValueError("Unknown prospective ratio basis")
     if kind == "exact":
         return kind, True
     converters = {"fixed_offset": int, "fixed_ratio": Fraction, "flat_payer": Decimal}
     if kind not in converters:
         raise ValueError("Unknown prospective prediction")
-    text = prediction.get("parameter")
     if not isinstance(text, str) or (kind == "fixed_offset" and not re.fullmatch(r"-?[0-9]+", text)):
         raise ValueError("A prospective prediction parameter must use exact text")
     parameter = converters[kind](text)
@@ -156,6 +169,25 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
                                 for name, values in (("hospital", hospital), ("payer", payer))},
     }
     outside_scope = term_scope(scope, diagnostics)
+    return _assess_schedules(hospital, payer, sides=sides, outside_scope=outside_scope,
+                             diagnostics=diagnostics, prediction=prediction)
+
+
+def assess_posted_case(hospital, payer, *, prediction=None):
+    """Compare case-scoped code-to-Decimal-set maps supplied by the caller.
+
+    Keep all eligible hospital codes in the map, including those without an amount.
+    This descriptive comparison assumes compatible posted case units.
+    The private result can include fitted parameters and repeated payer amounts.
+    """
+    diagnostics = {"one_amount_per_code": {"hospital": one_amount_per_code(hospital),
+                                          "payer": one_amount_per_code(payer)}}
+    return _assess_schedules(hospital, payer, sides=None, outside_scope="",
+                             diagnostics=diagnostics, prediction=prediction)
+
+
+def _assess_schedules(hospital, payer, *, sides, outside_scope, diagnostics, prediction):
+    posted_case = sides is None
     shared = hospital.keys() & payer.keys()
     dispositions = Counter()
     evidence = defaultdict(set)
@@ -163,7 +195,7 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
     assessed = {}
     for code in sorted(shared):
         left, right = hospital[code], payer[code]
-        unit_h, unit_p = (documented_unit(sides[name], code) for name in sides)
+        unit_h, unit_p = ("case", "case") if posted_case else (documented_unit(sides[name], code) for name in sides)
         if outside_scope:
             dispositions[outside_scope] += 1
         elif not unit_h or not unit_p:
@@ -177,12 +209,21 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
         else:
             h, = left
             p, = right
-            assessed[code] = transform_values(h, p)
+            if not h.is_finite() or not p.is_finite():
+                dispositions["invalid_amount"] += 1
+                continue
+            observed = transform_values(h, p)
+            if posted_case:
+                precise_ratio = observed["fixed_ratio"]
+                observed["rounded_ratio"] = (None if precise_ratio is None
+                                             else int(precise_ratio * 1000 + Fraction(1, 2)))
+            assessed[code] = observed
             dispositions["evaluable"] += 1
-            for kind, parameter in assessed[code].items():
-                if kind == "fixed_ratio" and parameter == 1:
+            for kind, parameter in observed.items():
+                if (parameter is None or (kind == "fixed_ratio" and parameter == 1)
+                        or (kind == "rounded_ratio" and parameter == 1000)):
                     continue
-                if (kind != "flat_payer" and not parameter):
+                if kind in {"exact", "fixed_offset"} and not parameter:
                     continue
                 key = kind, parameter
                 evidence[key].add(code)
@@ -192,21 +233,37 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
         raise ValueError("Prospective schedule code counts do not reconcile")
     evaluable = dispositions["evaluable"]
     sufficient = evaluable >= 10 and 4 * evaluable >= len(hospital)
-    both_units = sum(dispositions[name] for name in ("different_payment_unit", "missing_amount", "multivalue", "evaluable"))
+    both_units = sum(dispositions[name] for name in (
+        "different_payment_unit", "missing_amount", "multivalue", "invalid_amount", "evaluable",
+    ))
     unit_count = dispositions["different_payment_unit"]
     unit_qualifies = unit_count >= 10 and 4 * unit_count >= len(hospital) and 5 * unit_count >= 4 * both_units
     dominant, paired_flat = [], []
+    exact_ratio_diagnostic = {"strongest_supporting_codes": 0, "qualifying_candidates": []}
     for (kind, parameter), codes in sorted(evidence.items()):
         count = len(codes)
+        if posted_case and kind == "fixed_ratio":
+            exact_ratio_diagnostic["strongest_supporting_codes"] = max(
+                count, exact_ratio_diagnostic["strongest_supporting_codes"],
+            )
         if not sufficient or count < 10 or (kind != "exact" and len(hospital_amounts[kind, parameter]) < 2):
             continue
         candidate = {"kind": kind, "supporting_codes": count}
         if kind != "exact":
             candidate["parameter"] = str(parameter)
+        if kind == "fixed_ratio":
+            candidate["ratio_basis"] = EXACT_RATIO_BASIS
+        elif kind == "rounded_ratio":
+            whole, fraction = divmod(parameter, 1000)
+            candidate.update(kind="fixed_ratio", ratio_basis=POSTED_CASE_RATIO_BASIS,
+                             parameter=f"{whole}.{fraction:03d}")
         if kind == "flat_payer":
             paired_flat.append({"parameter": str(parameter), "supporting_codes": count})
         if 5 * count >= 4 * evaluable:
-            dominant.append(candidate)
+            if posted_case and kind == "fixed_ratio":
+                exact_ratio_diagnostic["qualifying_candidates"].append(candidate)
+            else:
+                dominant.append(candidate)
 
     exact = next((candidate for candidate in dominant if candidate["kind"] == "exact"), None)
     selected = exact or (dominant[0] if len(dominant) == 1 else None)
@@ -221,7 +278,8 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
     else:
         relationship = "insufficient"
 
-    payer_levels = Counter(next(iter(amounts)) for amounts in payer.values() if len(amounts) == 1)
+    payer_levels = Counter(amount for amounts in payer.values() if len(amounts) == 1
+                           for amount in amounts if amount.is_finite())
     supporting = selected["supporting_codes"] if selected else 0
     unexplained = evaluable - supporting if selected or relationship == "unexplained" else None
     relation = {
@@ -240,10 +298,15 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
     }
     if selected and "parameter" in selected:
         relation["parameter"] = selected["parameter"]
+    if selected and "ratio_basis" in selected:
+        relation["ratio_basis"] = selected["ratio_basis"]
+    if posted_case:
+        relation["basis"] = "posted_case_assumption"
+        relation["exact_rational_ratio"] = exact_ratio_diagnostic
     if relationship == "insufficient":
         relation["reason"] = outside_scope or "insufficient_evaluable_coverage"
     if prediction is not None:
-        kind, value = validate_prediction(prediction)
+        kind, value = validate_prediction(prediction, posted_case=posted_case)
         count = sum(observed[kind] == value for observed in assessed.values())
         relation["prediction"] = prediction | {
             "supporting_codes": count,

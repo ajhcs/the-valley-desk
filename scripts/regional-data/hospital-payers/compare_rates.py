@@ -588,6 +588,8 @@ def pattern_checks(output, hospital, methods, primary, primary_methods, level_gr
 
 
 SOURCE_METHOD_UNITS = {"case rate": "case", "per case": "case", "per diem": "day", "per day": "day"}
+POSTED_CASE_BASIS = "posted_case_assumption"
+PAYER_SOURCE_FIELDS = ("file", "network", "ein", "npi")
 
 
 def qualify_source_units(side, methods_by_code):
@@ -626,6 +628,192 @@ def qualify_source_units(side, methods_by_code):
     return side | {"units_by_code": units_by_code}, conflicts
 
 
+def posted_payment_lane(row, *, payer):
+    """Qualify the structural scope before reading any amount."""
+    if not clean(row.get("code")).startswith("MS-DRG:"):
+        return None, "different_code_system"
+    if clean(row.get("setting")).lower() not in INPATIENT:
+        return None, "different_setting"
+    billing = clean(row.get("billing_class")).lower()
+    if (payer and billing != "institutional") or (not payer and "facility" not in classes(billing, hospital=False)):
+        return None, "absent_or_other_billing_class"
+    modifiers = row.get("modifiers" if payer else "modifier")
+    if isinstance(modifiers, (list, tuple)):
+        modifiers = any(clean(value) for value in modifiers)
+    if modifiers:
+        return None, "modifier"
+    method = " ".join(clean(row.get("method")).lower().replace("-", " ").split())
+    if payer:
+        if method == "per diem":
+            return "daily", None
+        return ("case", None) if method == "negotiated" else (None, "payment_method")
+    unit = SOURCE_METHOD_UNITS.get(method)
+    if unit == "day":
+        return "daily", None
+    if (method.startswith("per ") and unit is None) or re.search(r"\b(percent(?:age)?|algorithm|capitation)\b", method):
+        return None, "payment_method"
+    return "case", None
+
+
+def posted_group_id(value):
+    """Accept canonical extract integers and equivalent streaming ID strings."""
+    if type(value) is int and value >= 0:
+        return str(value)
+    if isinstance(value, str) and re.fullmatch(r"0|[1-9][0-9]*", value):
+        return value
+    return None
+
+
+def select_posted_payment_units(hospital_rows, payer_rows, scope):
+    """Return ephemeral schedule sets and closed, price-free scope ledgers."""
+    hospital_scope, payer_scope = scope["hospital"], scope["payer"]
+    if (scope.get("code_system"), scope.get("setting"), scope.get("billing_class")) != ("MS-DRG", "inpatient", "facility"):
+        raise ValueError("Posted comparison requires facility inpatient MS-DRG scope")
+    sha = hospital_scope.get("sha256")
+    if not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{64}", sha):
+        raise ValueError("Posted hospital selection must specify a canonical SHA-256")
+    alias = tuple(hospital_scope.get(field) for field in ("payer_name", "plan_name"))
+    if not all(isinstance(label, str) for label in alias) or not any(alias):
+        raise ValueError("Posted hospital selection must specify one literal payer and plan alias")
+    group_id = posted_group_id(payer_scope.get("group_id"))
+    if (group_id is None or any(not clean(payer_scope.get(field)) for field in PAYER_SOURCE_FIELDS)
+            or not re.fullmatch(r"[0-9]{9}", clean(payer_scope["ein"]))
+            or not re.fullmatch(r"[0-9]{10}", clean(payer_scope["npi"]))):
+        raise ValueError("Posted payer selection requires an exact file, group, network and EIN–NPI pair")
+
+    lanes = ("case", "daily")
+    panels = {lane: {"hospital": defaultdict(set), "payer": defaultdict(set)} for lane in lanes}
+    invalid = {side: {lane: set() for lane in lanes} for side in ("hospital", "payer")}
+    payer_versions = {lane: defaultdict(set) for lane in lanes}
+    arrangements = {lane: Counter() for lane in lanes}
+    pointers = set()
+    row_accounting = {}
+    for side, rows in (("hospital", hospital_rows), ("payer", payer_rows)):
+        payer = side == "payer"
+        dispositions, total = Counter(), 0
+        for total, row in enumerate(rows, 1):
+            if payer:
+                if (posted_group_id(row.get("group_id")) != group_id
+                        or any(row.get(field) != payer_scope[field] for field in PAYER_SOURCE_FIELDS)):
+                    dispositions["different_payer_source_group"] += 1
+                    continue
+                if pointer := clean(row.get("provider_pointer")):
+                    pointers.add(pointer)
+            elif (row.get("payer"), row.get("plan")) != alias:
+                dispositions["different_hospital_alias"] += 1
+                continue
+            lane, reason = posted_payment_lane(row, payer=payer)
+            if reason:
+                dispositions[reason] += 1
+                continue
+            code = row["code"]
+            amounts = panels[lane][side][code]
+            if payer:
+                payer_versions[lane][code].add(clean(row.get("version")))
+            amount = dollar(row.get("amount"))
+            if amount is None:
+                invalid[side][lane].add(code)
+                dispositions["missing_or_invalid_amount"] += 1
+                continue
+            amounts.add(amount)
+            dispositions["emitted"] += 1
+            if payer:
+                arrangements[lane][clean(row.get("arrangement")) or "unreported"] += 1
+        row_accounting[side] = partition(total, dispositions)
+
+    declared = {clean(side.get("version")) for side in (hospital_scope, payer_scope)} - {"", "unverified"}
+    unit_accounting, code_dispositions, matched = {}, {}, {}
+    for lane, panel in panels.items():
+        hospital, payer = (panel[side] for side in ("hospital", "payer"))
+        bad_versions = {code for code, versions in payer_versions[lane].items()
+                        if len(versions) != 1 or "" in versions or (declared and versions != declared)}
+        reasons, dispositions, comparable = Counter(), {}, set()
+        for code, h in sorted(hospital.items()):
+            p = payer.get(code)
+            if code in invalid["hospital"][lane]:
+                reason = "hospital_amount_unresolved"
+            elif p is None:
+                opposite_lane = "daily" if lane == "case" else "case"
+                reason = "different_payment_unit" if code in panels[opposite_lane]["payer"] else "no_eligible_payer_posting"
+            elif code in bad_versions:
+                reason = "payer_version_unresolved"
+            elif code in invalid["payer"][lane]:
+                reason = "payer_amount_unresolved"
+            elif len(h) != 1 or len(p) != 1:
+                reason = "multiple_posted_amounts"
+            else:
+                reason = "emitted"
+                comparable.add(code)
+            reasons[reason] += 1
+            dispositions[code] = "evaluable" if reason == "emitted" else reason
+        unit_accounting[lane] = partition(len(hospital), reasons)
+        code_dispositions[lane] = dispositions
+        matched[lane] = comparable
+        for code in invalid["hospital"][lane]:
+            hospital[code].clear()
+        for code in invalid["payer"][lane] | bad_versions:
+            payer[code].clear()
+
+    daily = panels["daily"]
+    evidence = {
+        "row_accounting": row_accounting,
+        "unit_accounting": unit_accounting,
+        "code_dispositions": code_dispositions,
+        "daily_agreement": {"evaluable_codes": len(matched["daily"]), "exact_codes": sum(
+            daily["hospital"][code] == daily["payer"][code] for code in matched["daily"]
+        )},
+        "mixed_method_codes": {side: len(panels["case"][side].keys() & panels["daily"][side].keys())
+                               for side in ("hospital", "payer")},
+        "payer_arrangements": {lane: dict(sorted(counts.items())) for lane, counts in arrangements.items()},
+        "reported_payer_versions": sorted({version for versions in payer_versions.values()
+                                           for observed in versions.values() for version in observed if version}),
+        "source_references": {"hospital_sha256": sha, "payer_file": payer_scope["file"],
+                              "payer_group_id": payer_scope["group_id"], "payer_network": payer_scope["network"],
+                              "payer_ein": payer_scope["ein"], "payer_npi": payer_scope["npi"],
+                              "payer_scope_observed_in_extract": (
+                                  row_accounting["payer"]["input"]
+                                  > row_accounting["payer"]["set_aside"].get("different_payer_source_group", 0)
+                              ),
+                              "payer_provider_pointers": sorted(pointers)},
+    }
+    return panels, evidence
+
+
+def posted_relationship_receipt(result):
+    """Remove fitted dollar values while retaining relationship labels and counts."""
+    result = result.copy()
+    if result["relationship"] != "fixed_ratio":
+        result.pop("parameter", None)
+    result["dominant_candidates"] = [
+        candidate if candidate["kind"] == "fixed_ratio" else {k: v for k, v in candidate.items() if k != "parameter"}
+        for candidate in result["dominant_candidates"]
+    ]
+    result["paired_flat_patterns"] = [{"supporting_codes": row["supporting_codes"]}
+                                       for row in result["paired_flat_patterns"]]
+    levels = result["payer_level_repeats"]
+    result["payer_level_repeats"] = levels | {"levels": [{k: v for k, v in row.items() if k != "parameter"}
+                                                       for row in levels["levels"]]}
+    if prediction := result.get("prediction"):
+        fields = {"kind", "ratio_basis", "supporting_codes", "non_supporting_codes", "evaluable_codes"}
+        if prediction["kind"] == "fixed_ratio":
+            fields.add("parameter")
+        result["prediction"] = {k: v for k, v in prediction.items() if k in fields}
+    return result
+
+
+def evaluate_posted_case(hospital_rows, payer_rows, scope):
+    from schedule_relationships import assess_posted_case
+
+    panels, evidence = select_posted_payment_units(hospital_rows, payer_rows, scope)
+    case = panels["case"]
+    result = assess_posted_case(case["hospital"], case["payer"], prediction=scope.get("prediction"))
+    if result["paired_amount_agreement"]["evaluable_codes"] != evidence["unit_accounting"]["case"]["emitted"]:
+        raise ValueError("Posted selector and relationship code counts differ")
+    return posted_relationship_receipt(result) | evidence | {
+        "id": scope["id"], "basis": POSTED_CASE_BASIS, "contract_status": "unverified",
+    }
+
+
 def evaluate_prospective(output, selection):
     """Select one billing scope per documented pair from the canonical extracts."""
     comparisons = selection["comparisons"]
@@ -638,13 +826,18 @@ def evaluate_prospective(output, selection):
         sha = hospital_scope["sha256"]
         if not re.fullmatch(r"[a-f0-9]{64}", sha):
             raise ValueError("Prospective hospital selection must specify a canonical SHA-256")
+        hospital_path = output / "hospital-rates" / f"{sha}.jsonl.gz"
+        if scope.get("basis") == POSTED_CASE_BASIS:
+            hospital_rows = read_jsonl(hospital_path, gzip.open) if hospital_path.exists() else ()
+            payer_rows = read_jsonl(output / "payer-rates.jsonl.gz", gzip.open)
+            reports.append(evaluate_posted_case(hospital_rows, payer_rows, scope))
+            continue
         billing_class = scope["billing_class"]
         if scope["setting"] != "inpatient" or billing_class not in {"facility", "professional"}:
             raise ValueError("Prospective evaluation requires one explicit inpatient billing class")
         prefix = scope["code_system"] + ":"
         hospitals, payers = defaultdict(set), defaultdict(set)
         hospital_methods, payer_methods = defaultdict(set), defaultdict(set)
-        hospital_path = output / "hospital-rates" / f"{sha}.jsonl.gz"
         if hospital_path.exists():
             for row in read_jsonl(hospital_path, gzip.open):
                 if (row["payer"] == hospital_scope["payer_name"] and row["plan"] == hospital_scope["plan_name"]
