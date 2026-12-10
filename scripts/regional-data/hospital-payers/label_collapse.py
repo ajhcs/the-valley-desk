@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, product
 from statistics import median
 
 from schedule_relationships import weight_support
@@ -65,6 +65,13 @@ class PayerGroup:
     schedule: dict[str, set[Decimal]]
 
 
+@dataclass(frozen=True)
+class ConfirmedFileSet:
+    """Exact file locators co-listed by the issuer and confirmed by membership."""
+
+    files: tuple[str, ...]
+
+
 def _aligned_group_pair(groups_a, groups_b):
     if not groups_a or not groups_b:
         return None, "missing_provider_group"
@@ -80,15 +87,7 @@ def _aligned_group_pair(groups_a, groups_b):
     return first, None
 
 
-def _aligned_pair(hospital, files, payer_files, pair):
-    label_a, label_b = pair
-    file_a, file_b = (files.get(label) for label in pair)
-    if file_a is None or file_b is None:
-        return {"class": "not_testable", "reason": "unmapped_label"}
-    if file_a == file_b:
-        return {"class": "not_testable", "reason": "same_file", "files": (file_a, file_b)}
-
-    groups_a, groups_b = payer_files[file_a], payer_files[file_b]
+def _compare_file_pair(hospital, label_a, label_b, file_a, file_b, groups_a, groups_b):
     selected, reason = _aligned_group_pair(groups_a, groups_b)
     evidence = {"files": (file_a, file_b)}
     if reason is not None:
@@ -113,18 +112,70 @@ def _aligned_pair(hospital, files, payer_files, pair):
     return evidence | {"class": kind}
 
 
+def _qualified_set(files, payer_files):
+    selected = {}
+    for file_a, file_b in combinations(files, 2):
+        ids, reason = _aligned_group_pair(payer_files[file_a], payer_files[file_b])
+        if reason:
+            return None, "set_schedule_unverified"
+        for file, group in zip((file_a, file_b), ids):
+            if file in selected and group not in selected[file]:
+                return None, "set_schedule_unverified"
+            selected[file] = {group: payer_files[file][group]}
+    members = [next(iter(selected[file].values())) for file in files]
+    if not frozenset.intersection(*(member.billing_pairs for member in members)):
+        return None, "set_schedule_unverified"
+    checks = [compare_case_schedules(a.schedule, b.schedule) for a, b in combinations(members, 2)]
+    if any(check["testable"] and not check["equal_schedule"] for check in checks):
+        return None, "set_with_differing_schedules"
+    if any(not check["testable"] for check in checks):
+        return None, "set_schedule_unverified"
+    return selected, None
+
+
+def _aligned_pair(hospital, mapped, payer_files, qualified_sets, pair):
+    label_a, label_b = pair
+    files_a, files_b = (mapped.get(label) for label in pair)
+    if not files_a or not files_b:
+        return {"class": "not_testable", "reason": "unmapped_label"}
+    if files_a == files_b:
+        return {"class": "not_testable", "reason": "same_file" if len(files_a) == 1 else "same_file_set",
+                "files": (files_a[0], files_b[0]) if len(files_a) == 1 else (files_a, files_b)}
+    if set(files_a) & set(files_b):
+        return {"class": "not_testable", "reason": "overlapping_file_sets", "files": (files_a, files_b)}
+    observed = [
+        _compare_file_pair(hospital, label_a, label_b, file_a, file_b,
+                           qualified_sets.get(label_a, payer_files)[file_a],
+                           qualified_sets.get(label_b, payer_files)[file_b])
+        for file_a, file_b in product(files_a, files_b)
+    ]
+    if len(observed) == 1:
+        return observed[0]
+    classes = {row["class"] for row in observed}
+    if classes == {"not_testable"}:
+        result = {"class": "not_testable", "reason": "set_cross_comparison_unverified"}
+    elif len(classes) != 1:
+        result = {"class": "not_testable", "reason": "set_cross_comparison_disagreement"}
+    else:
+        result = {"class": classes.pop()}
+    return result | {"files": (files_a, files_b), "aligned_file_pairs": observed}
+
+
 def _rollup(classes):
     tested = sum(classes.values()) - classes["not_testable"]
     collapse = classes["hospital_equal_payer_scaled"]
     if tested == 0:
         return "not_classifiable", "no_testable_aligned_pair"
+    reverse = classes["hospital_scaled_payer_equal"]
     if collapse:
-        if collapse < tested:
+        if reverse:
+            return "mixed", None
+        if classes["agree_scaled"] or classes["scaled_ratio_disagreement"]:
             return "partial_collapse", None
         if collapse >= 2:
             return "full_collapse", None
         return "not_classifiable", "single_collapse_pair"
-    if classes["hospital_scaled_payer_equal"]:
+    if reverse:
         return "reverse", None
     if classes["scaled_ratio_disagreement"]:
         return "not_classifiable", "scaled_ratio_disagreement"
@@ -135,29 +186,35 @@ def classify_label_collapse(hospital, reviewed_files, payer_files, *, record_pai
     """Summarize one hospital revision and payer using explicit, independently supplied mappings.
 
     Hospital keys are literal label pairs, with values as per-case schedules.
-    Reviewed files maps each hospital key to exact payer file locators.
+    Reviewed files maps each hospital key to exact payer file locators or a ConfirmedFileSet.
     Payer files maps each locator to file-local IDs and PayerGroup instances.
     Callers qualify sources, groups and case observations before passing inputs.
     A private callback may retain source-scoped pair records without parameters.
     """
-    mapped, mapping_counts = {}, Counter()
+    mapped, mapping_counts, qualified_sets = {}, Counter(), {}
     for label in hospital:
-        files = set(reviewed_files.get(label, ()))
+        assignment = reviewed_files.get(label, ())
+        confirmed_set = isinstance(assignment, ConfirmedFileSet)
+        files = tuple(sorted(set(assignment.files if confirmed_set else assignment)))
         if not files:
             mapping_counts["no_reviewed_mapping"] += 1
-        elif len(files) > 1:
+        elif len(files) > 1 and not confirmed_set:
             mapping_counts["ambiguous_file_mapping"] += 1
+        elif any(file not in payer_files for file in files):
+            mapping_counts["mapped_file_not_in_scope"] += 1
         else:
-            file, = files
-            if file in payer_files:
-                mapped[label] = file
-                mapping_counts["mapped"] += 1
-            else:
-                mapping_counts["mapped_file_not_in_scope"] += 1
+            if len(files) > 1:
+                selected, reason = _qualified_set(files, payer_files)
+                if reason:
+                    mapping_counts[reason] += 1
+                    continue
+                qualified_sets[label] = selected
+            mapped[label] = files
+            mapping_counts["mapped"] += 1
 
     classes, set_aside = Counter(), Counter()
     for pair in combinations(sorted(hospital), 2):
-        evidence = _aligned_pair(hospital, mapped, payer_files, pair)
+        evidence = _aligned_pair(hospital, mapped, payer_files, qualified_sets, pair)
         classes[evidence["class"]] += 1
         if "reason" in evidence:
             set_aside[evidence["reason"]] += 1

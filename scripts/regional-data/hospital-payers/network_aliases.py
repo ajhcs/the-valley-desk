@@ -452,6 +452,10 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--alias-dir", type=Path, default=HERE)
     parser.add_argument("--join-tables", type=Path, help="Canonical code and file join receipt directory.")
+    parser.add_argument("--confirmation-input", type=Path,
+                        help="Private dated cohort, indexed plan links, membership receipt and billing scopes.")
+    parser.add_argument("--terminology", type=Path, default=HERE / "network-terminology.jsonl",
+                        help="Cited literal hospital payer and plan wording.")
     args = parser.parse_args()
     alias_path, observed_path = (args.alias_dir / name for name in ("aliases.jsonl", "observed.jsonl"))
     plans, files, links = (jsonl(args.tables / f"{name}.jsonl") for name in ("plans", "files", "links"))
@@ -460,6 +464,19 @@ def main():
     rows, conflicts, counts = alias_evidence(
         list(jsonl(alias_path)), jsonl(observed_path), candidate_inputs(plans, files, links), joins,
     )
+    if args.confirmation_input is not None:
+        from network_confirmation import attach_confirmations
+
+        evidence = json.loads(args.confirmation_input.read_bytes())
+        rows, assignment_counts = attach_confirmations(
+            rows, list(jsonl(args.terminology)), evidence["index_links"], evidence["membership"],
+            evidence["billing_scopes"], cohort=evidence["cohort"],
+        )
+        counts["network_confirmation"] = assignment_counts | {
+            "cohort": evidence["cohort"],
+            "source_sha256": sha256(args.confirmation_input.read_bytes()).hexdigest(),
+            "terminology_sha256": sha256(args.terminology.read_bytes()).hexdigest(),
+        }
     expected = {"independence": 208, "highmark": 85}
     if joins is not None:
         expected["horizon"] = 87

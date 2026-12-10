@@ -1,7 +1,7 @@
 from decimal import Decimal
 import unittest
 
-from label_collapse import PayerGroup, classify_label_collapse, compare_case_schedules
+from label_collapse import ConfirmedFileSet, PayerGroup, classify_label_collapse, compare_case_schedules
 
 
 def schedule(count=20):
@@ -83,7 +83,7 @@ class AlignedLabelCollapseTests(unittest.TestCase):
         self.assertEqual(result["pair_classes"], {"hospital_equal_payer_scaled": 5, "not_testable": 1})
         self.assertEqual(result["pair_set_aside"], {"same_file": 1})
 
-    def test_one_agreement_and_one_collapse_are_partial(self):
+    def test_one_equal_agreement_and_one_collapse_do_not_meet_the_rollup_minimum(self):
         all_codes = schedule()
         first_half = {f"MS-DRG:{n}": {Decimal(n)} for n in range(1, 11)}
         second_half = {f"MS-DRG:{n}": {Decimal(n)} for n in range(11, 21)}
@@ -95,7 +95,8 @@ class AlignedLabelCollapseTests(unittest.TestCase):
             hospital, {label: (label,) for label in hospital},
             {file: {file: PayerGroup(frozenset({PAIR}), values)} for file, values in payer.items()},
         )
-        self.assertEqual(result["rollup"], "partial_collapse")
+        self.assertEqual(result["rollup"], "not_classifiable")
+        self.assertEqual(result["rollup_reason"], "single_collapse_pair")
         self.assertEqual(result["pair_classes"], {"agree_equal": 1, "hospital_equal_payer_scaled": 1, "not_testable": 1})
         self.assertEqual(result["pair_set_aside"], {"insufficient_shared_codes": 1})
 
@@ -154,3 +155,36 @@ class AlignedLabelCollapseTests(unittest.TestCase):
         for result in results:
             label_count = sum(result["label_mapping"].values())
             self.assertEqual(sum(result["pair_classes"].values()), label_count * (label_count - 1) // 2)
+
+    def test_capital_with_an_agreeing_payer_equal_pair_is_full_collapse(self):
+        result, _ = aligned({"a": 1, "b": 1, "c": 1}, {"a": 1, "b": 1, "c": 2})
+        self.assertEqual(result["rollup"], "full_collapse")
+        self.assertEqual(result["pair_classes"], {"agree_equal": 1, "hospital_equal_payer_scaled": 2})
+
+    def test_collapse_and_scaled_agreement_make_partial(self):
+        result, _ = aligned({"a": 1, "b": 1, "c": 2}, {"a": 1, "b": 2, "c": 2})
+        self.assertEqual(result["rollup"], "mixed")
+        self.assertEqual(result["pair_classes"], {
+            "agree_scaled": 1, "hospital_equal_payer_scaled": 1, "hospital_scaled_payer_equal": 1,
+        })
+        result, _ = aligned({"a": 1, "b": 1, "c": 3}, {"a": 1, "b": 2, "c": 3})
+        self.assertEqual(result["rollup"], "partial_collapse")
+
+    def test_confirmed_set_requires_every_member_to_agree(self):
+        mapping = {"a": ConfirmedFileSet(("a1", "a2")), "b": ("b",)}
+        result, rows = aligned({"a": 1, "b": 1}, {"a1": 1, "a2": 1, "b": 2}, mapping)
+        self.assertEqual(result["pair_classes"], {"hospital_equal_payer_scaled": 1})
+        self.assertEqual(len(rows[0]["aligned_file_pairs"]), 2)
+        result, _ = aligned({"a": 1, "b": 1}, {"a1": 1, "a2": 3, "b": 2}, mapping)
+        self.assertEqual(result["label_mapping"]["set_with_differing_schedules"], 1)
+        self.assertEqual(result["pair_classes"], {"not_testable": 1})
+
+    def test_an_observed_set_difference_is_retained_with_an_undercovered_member(self):
+        files = {
+            "a1": {"one": PayerGroup(frozenset({PAIR}), schedule(8))},
+            "a2": {"two": PayerGroup(frozenset({PAIR}), schedule())},
+            "a3": {"three": PayerGroup(frozenset({PAIR}), scaled(3))},
+        }
+        result = classify_label_collapse({"a": schedule()},
+                                         {"a": ConfirmedFileSet(("a1", "a2", "a3"))}, files)
+        self.assertEqual(result["label_mapping"], {"set_with_differing_schedules": 1})
