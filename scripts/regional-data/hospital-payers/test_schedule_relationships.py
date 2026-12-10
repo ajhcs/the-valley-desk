@@ -46,6 +46,22 @@ class ProspectiveRelationshipTests(unittest.TestCase):
         self.assertEqual(result["parameter"], "-2")
         self.assertEqual(result["prediction"]["supporting_codes"], 10)
 
+    def test_prediction_misses_leave_observed_residual_unchanged(self):
+        hospital = payer = schedule(range(100, 110))
+        prediction = {"kind": "fixed_offset", "parameter": "2"}
+
+        observed = assess_prospective(hospital, payer, scope())
+        replay = assess_prospective(hospital, payer, scope(), prediction=prediction)
+
+        self.assertEqual(observed["relationship"], "exact")
+        self.assertEqual(observed["unexplained_codes"], 0)
+        self.assertEqual(replay["unexplained_codes"], observed["unexplained_codes"])
+        self.assertEqual(replay["paired_amount_agreement"], {"supporting_codes": 10, "evaluable_codes": 10})
+        self.assertEqual(replay["shared_dispositions"], {"evaluable": 10})
+        self.assertEqual(replay["prediction"], prediction | {
+            "supporting_codes": 0, "non_supporting_codes": 10, "evaluable_codes": 10,
+        })
+
     def test_relation_ratio(self):
         result = assess_prospective(schedule(range(100, 110)),
                                     schedule([Decimal(i) * Decimal("1.5") for i in range(100, 110)]), scope())
@@ -84,10 +100,16 @@ class ProspectiveRelationshipTests(unittest.TestCase):
         payer = schedule([100 + index * index for index in range(11)])
         replay = assess_prospective(hospital, payer, scope(), prediction={"kind": "exact"})
         self.assertEqual(replay["relationship"], "unexplained")
-        self.assertEqual(replay["prediction"], {"kind": "exact", "supporting_codes": 2, "evaluable_codes": 11})
-        insufficient = assess_prospective(schedule(range(100, 150)), schedule(range(100, 110)), scope())
+        self.assertEqual(replay["unexplained_codes"], 11)
+        self.assertEqual(replay["prediction"], {"kind": "exact", "supporting_codes": 2,
+                                                "non_supporting_codes": 9, "evaluable_codes": 11})
+        insufficient = assess_prospective(schedule(range(100, 150)), schedule(range(100, 110)), scope(),
+                                          prediction={"kind": "exact"})
         self.assertEqual(insufficient["relationship"], "insufficient")
         self.assertEqual(insufficient["reason"], "insufficient_evaluable_coverage")
+        self.assertIsNone(insufficient["unexplained_codes"])
+        self.assertEqual(insufficient["prediction"], {"kind": "exact", "supporting_codes": 10,
+                                                      "non_supporting_codes": 0, "evaluable_codes": 10})
 
     def test_schedule_threshold_boundaries(self):
         paired = schedule(range(100, 110))
@@ -112,11 +134,13 @@ class ProspectiveRelationshipTests(unittest.TestCase):
     def test_coqualifying_offset_and_ratio_are_ambiguous(self):
         hospital = schedule([100] * 5 + [101] * 5)
         payer = schedule(["102"] * 5 + ["103.02"] * 5)
-        replay = assess_prospective(hospital, payer, scope())
+        replay = assess_prospective(hospital, payer, scope(), prediction={"kind": "exact"})
         self.assertEqual(replay["relationship"], "ambiguous")
         self.assertEqual({candidate["kind"] for candidate in replay["dominant_candidates"]},
                          {"fixed_offset", "fixed_ratio"})
         self.assertIsNone(replay["unexplained_codes"])
+        self.assertEqual(replay["prediction"], {"kind": "exact", "supporting_codes": 0,
+                                                "non_supporting_codes": 10, "evaluable_codes": 10})
 
     def test_unknown_dates_units_version_and_contract_are_distinct(self):
         hospital = schedule(range(100, 110))

@@ -10,7 +10,9 @@ from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
-from compare_rates import drg, measure, partition, payer_identity, rank, read_jsonl, scan_hospital, scan_payer
+from compare_rates import (
+    drg, evaluate_prospective, measure, partition, payer_identity, rank, read_jsonl, scan_hospital, scan_payer,
+)
 from pilot_coverage import PilotCoverage
 from publish_schedule_evidence import OUTPUT, load, release, validate
 from replay_checks import affiliate_numbers
@@ -151,17 +153,21 @@ class ScheduleRegressionTests(unittest.TestCase):
 
     def test_payer_reader_accounts_for_non_drg_census_and_unsorted_parts(self):
         pair = ("123456789", "1234567890")
+        group = {"tin": {"type": "ein", "value": "12-3456789"}, "npi": [1234567890]}
         price = {"setting": "inpatient", "negotiated_type": "negotiated",
                  "billing_class": "institutional", "negotiated_rate": 100}
         payload = json.dumps({
             "last_updated_on": "2026-10-31",
             "provider_references": [{"provider_group_id": 1, "network_name": ["Example"], "provider_groups": [
-                {"tin": {"type": "ein", "value": "12-3456789"}, "npi": [1234567890]},
+                group,
                 {"tin": {"type": "ein", "value": "98-7654321"}, "npi": [5555555555]},
             ]}],
             "in_network": [
                 {"billing_code": "12345", "billing_code_type": "CPT", "negotiation_arrangement": "ffs",
                  "negotiated_rates": [{"provider_references": [1], "negotiated_prices": [price]}]},
+                {"billing_code": "12346", "billing_code_type": "CPT", "negotiation_arrangement": "ffs",
+                 "negotiated_rates": [{"provider_groups": [group], "negotiated_prices": [price]}]},
+                {"billing_code": "", "billing_code_type": "MS-DRG"},
                 {"billing_code": "190", "billing_code_type": "MS-DRG", "negotiation_arrangement": "bundle",
                  "negotiated_rates": [{"provider_references": [1], "negotiated_prices": [
                      price, price | {"setting": "outpatient"},
@@ -188,17 +194,71 @@ class ScheduleRegressionTests(unittest.TestCase):
                 self.assertEqual(accounting["parts"], {"input": 2, "emitted": 1, "set_aside": {"duplicate_json": 1}})
                 stages = accounting["files"]["a.json.gz"]
                 self.assertEqual(stages["provider_groups"], {"input": 2, "emitted": 1, "set_aside": {"unmatched_pair": 1}})
-                self.assertEqual(stages["items"], {"input": 2, "emitted": 1, "set_aside": {"non_drg": 1}})
-                self.assertEqual(stages["blocks"], {"input": 3, "emitted": 1, "set_aside": {"non_drg": 1,
+                self.assertEqual(stages["items"], {"input": 4, "emitted": 1, "set_aside": {"non_drg": 3}})
+                self.assertEqual(stages["blocks"], {"input": 4, "emitted": 1, "set_aside": {"non_drg": 2,
                                                                                            "no_linked_group": 1}})
-                self.assertEqual(stages["prices"], {"input": 4, "emitted": 1, "set_aside": {"non_drg": 1,
+                self.assertEqual(stages["prices"], {"input": 5, "emitted": 1, "set_aside": {"non_drg": 2,
                                                                                            "no_linked_group": 1,
                                                                                            "outside_inpatient": 1}})
+                rates = list(read_jsonl(out / "payer-rates.jsonl.gz", gzip.open))
+                self.assertEqual([(row["code"], row["amount"]) for row in rates], [("MS-DRG:190", "100")])
                 self.assertEqual(pairs[0]["institutional_blocks"], 2)
                 self.assertEqual(pairs[0]["rate_blocks"], 2)
                 self.assertEqual(pairs[0]["provider_pointer"], "/provider_references/0/provider_groups/0")
                 outs.append(((out / "payer-rates.jsonl.gz").read_bytes(), accounting, pairs))
             self.assertEqual(*outs)
+
+    def test_prospective_comparison_respects_explicit_source_payment_units(self):
+        sha = "a" * 64
+        terms = {"start": "2026-01-01", "end": "2026-12-31", "source": "reviewed terms", "unit": "case"}
+        side = {"version": "test-v1", "version_source": "reviewed version", "terms": terms}
+        hospital_scope = side | {"sha256": sha, "payer_name": "Example Payer", "plan_name": "Example Plan"}
+        payer_scope = side | {"file": "example.json.gz", "group_id": 5, "network": "Example Network",
+                              "ein": "123456789", "npi": "1234567893"}
+        scope = {"id": "synthetic", "reference_day": "2026-12-01", "code_system": "MS-DRG",
+                 "setting": "inpatient", "billing_class": "facility", "contract_evidence": "reviewed scope",
+                 "hospital": hospital_scope, "payer": payer_scope}
+        hospital_rows, payer_rows = [], []
+        for code in range(1, 11):
+            charge = {"code": f"MS-DRG:{code}", "setting": "inpatient", "amount": str(100 + code)}
+            hospital_rows.append(charge | {"payer": "Example Payer", "plan": "Example Plan",
+                                           "classes": ["facility"], "method": "per diem"})
+            payer_rows.append(charge | {"file": "example.json.gz", "group_id": 5, "network": "Example Network",
+                                        "ein": "123456789", "npi": "1234567893",
+                                        "billing_class": "institutional", "version": "test-v1", "method": "negotiated"})
+        specific_case = hospital_scope | {"units_by_code": {"MS-DRG:1": {"unit": "case", "source": "reviewed code"}}}
+        unknown = payer_scope | {"terms": terms | {"unit": ""}}
+        daily = payer_scope | {"terms": terms | {"unit": "per day"}}
+        cases = (
+            ("hospital per diem", hospital_rows, payer_rows, scope, {"different_payment_unit": 10}),
+            ("payer per diem", [row | {"method": "case rate"} for row in hospital_rows],
+             [row | {"method": "per diem"} for row in payer_rows], scope, {"different_payment_unit": 10}),
+            ("mixed source methods", hospital_rows + [hospital_rows[0] | {"method": "case rate"}], payer_rows,
+             scope, {"different_payment_unit": 9, "unknown_payment_unit": 1}),
+            ("specific documented conflict", hospital_rows, payer_rows, scope | {"hospital": specific_case},
+             {"different_payment_unit": 9, "unknown_payment_unit": 1}),
+            ("generic method without unit evidence", hospital_rows, payer_rows, scope | {"payer": unknown},
+             {"unknown_payment_unit": 10}),
+            ("compatible documented per-day unit", hospital_rows, payer_rows, scope | {"payer": daily},
+             {"evaluable": 10}),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "hospital-rates").mkdir()
+            hospital_path = output / "hospital-rates" / f"{sha}.jsonl.gz"
+            payer_path = output / "payer-rates.jsonl.gz"
+            for name, hospital, payer, selected, expected in cases:
+                with self.subTest(name=name):
+                    for path, rows in ((hospital_path, hospital), (payer_path, payer)):
+                        with gzip.open(path, "wt", encoding="utf-8") as stream:
+                            stream.writelines(json.dumps(row) + "\n" for row in rows)
+                    result, = evaluate_prospective(output, {"comparisons": [selected]})
+                    self.assertEqual(result["shared_codes"], 10)
+                    self.assertEqual(result["shared_dispositions"], expected)
+                    self.assertEqual(result["paired_amount_agreement"]["evaluable_codes"], expected.get("evaluable", 0))
+                    for side_name, rows in (("hospital", hospital), ("payer", payer)):
+                        self.assertEqual(result["diagnostics"]["source_pricing_methods"][side_name]["MS-DRG:1"],
+                                         sorted({row["method"] for row in rows if row["code"] == "MS-DRG:1"}))
 
     def test_pilot_npi_hits_without_inventing_same_group_pairs(self):
         sites = [{"site_id": identifier, "name": identifier, "in_hospital_denominator": True}

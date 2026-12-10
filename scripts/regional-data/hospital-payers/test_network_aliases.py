@@ -1,6 +1,6 @@
 import unittest
 
-from network_aliases import alias_evidence, candidate_inputs, joined_network_inputs
+from network_aliases import HERE, alias_evidence, candidate_inputs, joined_network_inputs, jsonl, reviewed_context
 
 
 def hospital(name, payer="highmark", status="matched", scope=True, source="hospital", candidates=(), payer_text=None):
@@ -63,7 +63,127 @@ def join_plan(payer, number, name, files, *, status=None, code=None):
     }
 
 
+def original_reviewed_alias():
+    decision = next(row for row in jsonl(HERE / "reviewed.jsonl")
+                    if (row["payer_name"], row["plan_name"]) == ("IBC", "JCC001 PPO"))
+    alias, _ = hospital(decision["plan_name"], payer=decision["payer"],
+                        payer_text=decision["payer_name"], status="reviewed")
+    comparison = {
+        **decision["rate_comparison"], "source_url": decision["source_url"], "basis": decision["basis"],
+    }
+    return alias | {"rate_comparison": comparison}, comparison
+
+
 class NetworkAliasTests(unittest.TestCase):
+    def test_reviewed_fixed_offset_context_retains_original_panel_basis(self):
+        alias, comparison = original_reviewed_alias()
+        source = comparison["hospital_source_sha256"]
+        context, = reviewed_context(alias, ["unrelated-hospital-source", source])
+        self.assertEqual(context["hospital_source_sha256"], source)
+        self.assertEqual(context["fixed_offset"], comparison["fixed_offset"])
+        self.assertEqual(context["payer_file_scope"], "other-blue-members")
+        self.assertIn("reviewed_comparison_basis", context.keys())
+        basis = context["reviewed_comparison_basis"]
+        self.assertEqual(basis, comparison["basis"])
+        for phrase in ("group 362779", "October 31, 2026", "September 15",
+                       "eight of ten comparable MS-DRGs", "cause is unidentified"):
+            self.assertIn(phrase, basis)
+
+    def test_copied_fixed_offset_cannot_escape_original_reviewed_scope(self):
+        alias, comparison = original_reviewed_alias()
+        source = comparison["hospital_source_sha256"]
+        alternate_aliases = {
+            "hospital plan name": {"plan_name": "Other PPO"},
+            "hospital payer name": {"payer_name": "IBC Affiliate"},
+            "canonical payer": {"payer": "highmark"},
+            "review status": {"status": "matched"},
+            "line": {"line": "exchange"},
+            "file scope": {"in_payer_file_scope": False},
+        }
+        alternate_evidence = {
+            "payer index source": {"source_url": "https://fixture.invalid/interplan"},
+            "payer file scope": {"payer_file_scope": "own-members"},
+            "network label": {"compared_network": "Other PPO"},
+            "reviewed assessment": {"assessment": "different-network"},
+            "reviewed basis": {"basis": "A different scope."},
+            "offset qualifier": {"fixed_offset": comparison["fixed_offset"] | {"approximate": False}},
+        }
+        unapproved = [
+            (change, alias | alternative, [source]) for change, alternative in alternate_aliases.items()
+        ] + [
+            (change, alias | {"rate_comparison": comparison | alternative}, [source])
+            for change, alternative in alternate_evidence.items()
+        ]
+        different_hospital = "unrelated-hospital-source"
+        unapproved.append((
+            "hospital digest",
+            alias | {"rate_comparison": comparison | {"hospital_source_sha256": different_hospital}},
+            [different_hospital],
+        ))
+        for change, alternate, scopes in unapproved:
+            with self.subTest(change=change):
+                for context in reviewed_context(alternate, scopes):
+                    self.assertNotIn("fixed_offset", context.keys())
+                    self.assertNotIn("payer_file_scope", context.keys())
+                    self.assertNotIn("reviewed_comparison_basis", context.keys())
+
+    def test_horizon_unread_alternative_does_not_yield_singleton(self):
+        tier1 = join_file("OMT1", "OMNIA tier one")
+        unread_tier = join_file("OMT2", "Unobserved tier", verified=False)
+        plan = join_plan("horizon", 1, "OMNIA", [tier1, unread_tier])
+        alias, observed = hospital("OMNIA", payer="horizon")
+        rows, _, counts = alias_evidence(
+            [alias], [observed], candidate_inputs([], [], []), joined_network_inputs([plan]),
+        )
+        row, = rows
+        self.assertEqual(row["outcome"], "incomplete_candidate_scope")
+        self.assertEqual(row["reason"], "unresolved_linked_network_files")
+        self.assertEqual([lead["network_label"] for lead in row["network_candidates"]], ["OMNIA tier one"])
+        self.assertEqual(row["confirmed_networks"], [])
+        self.assertEqual(row["unresolved_network_files"], [{
+            "index_sha256": plan["index_sha256"],
+            "unsigned_url": unread_tier["unsigned_url"],
+            "file_set_keys": ["OMT2"],
+            "label_status": "unread",
+            "index_file_pointers": [unread_tier["index_file_pointer"]],
+            "plan_pointers": [plan["plan_pointer"]],
+        }])
+        self.assertEqual(counts["payers"]["horizon"]["outcomes"],
+                         {"incomplete_candidate_scope": 1, "one_confirmed": 0})
+
+    def test_highmark_unread_agreeing_code_file_does_not_yield_singleton(self):
+        local_code = "000008010"
+        first = join_file(local_code, "PremierBlue Shield")
+        unread_url = "https://fixture.invalid/part-two.json.gz"
+        unread = join_file(local_code, "Unobserved label", url=unread_url, verified=False)
+        plan = join_plan("highmark", 1, "PPO BLUE:Issuer:378000008010", [first, unread], code=local_code)
+        alias, observed = hospital("PPO Blue")
+        indexes = candidate_inputs([], [], [])
+        rows, _, _ = alias_evidence([alias], [observed], indexes, joined_network_inputs([plan]))
+        self.assertEqual(rows[0]["outcome"], "incomplete_candidate_scope")
+        self.assertEqual(rows[0]["unresolved_network_files"][0]["unsigned_url"], unread_url)
+        self.assertEqual(len(rows[0]["network_candidates"]), 1)
+
+        plan["files"][1] = join_file(local_code, "PremierBlue Shield", url=unread_url)
+        rows, _, _ = alias_evidence([alias], [observed], indexes, joined_network_inputs([plan]))
+        self.assertEqual(rows[0]["outcome"], "one_unconfirmed")
+        self.assertEqual(rows[0]["network_candidates"][0]["source_file_count"], 2)
+        self.assertFalse(rows[0].get("unresolved_network_files"))
+
+    def test_horizon_named_tier_and_historical_scope_exclude_unread_files(self):
+        tier1 = join_file("OMT1", "OMNIA tier one")
+        unread_tier = join_file("OMT2", "Unobserved tier", verified=False)
+        historical = join_file("OMT1", "Unobserved historical label",
+                               url="https://fixture.invalid/previous.html", verified=False)
+        historical["current"] = False
+        plan = join_plan("horizon", 1, "OMNIA", [tier1, unread_tier, historical])
+        alias, observed = hospital("OMNIA Tier 1", payer="horizon")
+        rows, _, _ = alias_evidence(
+            [alias], [observed], candidate_inputs([], [], []), joined_network_inputs([plan]),
+        )
+        self.assertEqual(rows[0]["outcome"], "one_unconfirmed")
+        self.assertFalse(rows[0].get("unresolved_network_files"))
+
     def test_highmark_products_follow_agreeing_codes_without_a_network_text_join(self):
         premier = join_file("000008010", "PremierBlue Shield")
         narrow = join_file("000009020", "Different Network")

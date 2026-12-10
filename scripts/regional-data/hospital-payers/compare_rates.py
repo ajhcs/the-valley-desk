@@ -17,7 +17,7 @@ from pathlib import Path
 from payer_payload import read_payer_payload
 from pilot_coverage import PilotCoverage
 from replay_checks import verify_historical_replay
-from schedule_relationships import assess_prospective, describe
+from schedule_relationships import assess_prospective, describe, documented_unit
 
 
 HERE = Path(__file__).resolve().parent
@@ -376,9 +376,16 @@ def scan_payer(files, snapshot, output, flat_amount, candidate_pairs=(), pilot=N
                 item_dispositions["emitted" if code else "non_drg"] += 1
                 if code:
                     counts["drg_items"] += 1
-                for j, block in enumerate(item["negotiated_rates"]):
-                    references = set(block["provider_references"])
-                    prices = block["negotiated_prices"]
+                blocks = item["negotiated_rates"] if code else item.get("negotiated_rates") or ()
+                for j, block in enumerate(blocks):
+                    # Non-DRG blocks can supply inline groups. Only a file-local reference
+                    # supports the all-code provider census.
+                    if code:
+                        references = set(block["provider_references"])
+                        prices = block["negotiated_prices"]
+                    else:
+                        references = set(block.get("provider_references") or ())
+                        prices = block.get("negotiated_prices") or ()
                     blocks_in += 1
                     prices_in += len(prices)
                     target_groups = references & census.keys()
@@ -390,8 +397,8 @@ def scan_payer(files, snapshot, output, flat_amount, candidate_pairs=(), pilot=N
                                 match["institutional_blocks"] += institutional
                                 if match["first_rate_pointer"] is None:
                                     match["first_rate_pointer"] = f"/in_network/{i}/negotiated_rates/{j}"
-                    linked = references & groups.keys()
-                    if not code or not linked:
+                    linked = references & groups.keys() if code else set()
+                    if not linked:
                         reason = "non_drg" if not code else "no_linked_group"
                         block_dispositions[reason] += 1
                         price_dispositions[reason] += len(prices)
@@ -580,6 +587,45 @@ def pattern_checks(output, hospital, methods, primary, primary_methods, level_gr
     return target_reports, repeated
 
 
+SOURCE_METHOD_UNITS = {"case rate": "case", "per case": "case", "per diem": "day", "per day": "day"}
+
+
+def qualify_source_units(side, methods_by_code):
+    """Use explicit price methods and resolve generic methods through documented units.
+
+    A schedule default is a fallback for generic methods. An explicit method and
+    a documented unit for the same code must agree. Mixed effective units leave
+    that side unresolved while preserving the shared code for accounting.
+    """
+    units_by_code = dict(side.get("units_by_code") or {})
+    conflicts = {}
+    for code, methods in sorted(methods_by_code.items()):
+        code_evidence = units_by_code.get(code)
+        original_unit = documented_unit(side, code)
+        label = original_unit.replace("-", " ")
+        unit = SOURCE_METHOD_UNITS.get(label, original_unit)
+        method_units = {SOURCE_METHOD_UNITS.get(" ".join(method.casefold().replace("-", " ").split()))
+                        for method in methods}
+        explicit = method_units - {None}
+        if not explicit:
+            if unit != original_unit:
+                evidence = code_evidence or side["terms"]
+                units_by_code[code] = evidence | {"unit": unit}
+            continue
+
+        candidates = set(explicit)
+        if None in method_units or (code_evidence and unit):
+            candidates.add(unit)
+        if len(candidates) == 1:
+            units_by_code[code] = {"unit": next(iter(candidates)), "source": "explicit source pricing method"}
+        else:
+            units_by_code[code] = {"unit": "", "source": "unresolved source payment unit"}
+            conflicts[code] = {"explicit_units": sorted(explicit), "documented_unit": unit,
+                               "documented_by_code": bool(code_evidence),
+                               "has_generic_method": None in method_units}
+    return side | {"units_by_code": units_by_code}, conflicts
+
+
 def evaluate_prospective(output, selection):
     """Select one billing scope per documented pair from the canonical extracts."""
     comparisons = selection["comparisons"]
@@ -597,26 +643,40 @@ def evaluate_prospective(output, selection):
             raise ValueError("Prospective evaluation requires one explicit inpatient billing class")
         prefix = scope["code_system"] + ":"
         hospitals, payers = defaultdict(set), defaultdict(set)
+        hospital_methods, payer_methods = defaultdict(set), defaultdict(set)
         hospital_path = output / "hospital-rates" / f"{sha}.jsonl.gz"
         if hospital_path.exists():
             for row in read_jsonl(hospital_path, gzip.open):
                 if (row["payer"] == hospital_scope["payer_name"] and row["plan"] == hospital_scope["plan_name"]
                         and clean(row["setting"]).lower() in INPATIENT and billing_class in row["classes"]
                         and row["code"].startswith(prefix)):
-                    hospitals[row["code"]].add(Decimal(row["amount"]))
+                    code = row["code"]
+                    hospitals[code].add(Decimal(row["amount"]))
+                    hospital_methods[code].add(clean(row.get("method")))
         versions = set()
         for row in read_jsonl(output / "payer-rates.jsonl.gz", gzip.open):
             if (all(row[field] == payer_scope.get(field) for field in ("file", "group_id", "network", "ein", "npi"))
                     and row["setting"] in INPATIENT and billing_class in classes(row["billing_class"], hospital=False)
                     and row["code"].startswith(prefix)):
-                payers[row["code"]].add(Decimal(row["amount"]))
+                code = row["code"]
+                payers[code].add(Decimal(row["amount"]))
+                payer_methods[code].add(clean(row.get("method")))
                 if row["version"] is not None:
                     versions.add(clean(row["version"]))
         stated_version = clean(payer_scope.get("version"))
-        qualified = scope | {"payer": payer_scope | {
+        hospital_qualified, hospital_conflicts = qualify_source_units(hospital_scope, hospital_methods)
+        payer_qualified, payer_conflicts = qualify_source_units(payer_scope, payer_methods)
+        qualified = scope | {"hospital": hospital_qualified, "payer": payer_qualified | {
             "version_conflict": bool(stated_version and versions - {"", stated_version}),
         }}
         results = assess_prospective(hospitals, payers, qualified, prediction=scope.get("prediction"))
+        results["diagnostics"]["source_pricing_methods"] = {
+            name: {code: sorted(values) for code, values in sorted(methods.items())}
+            for name, methods in (("hospital", hospital_methods), ("payer", payer_methods))
+        }
+        results["diagnostics"]["source_payment_unit_conflicts"] = {
+            "hospital": hospital_conflicts, "payer": payer_conflicts,
+        }
         results["id"] = scope["id"]
         results["reference_day"] = scope.get("reference_day")
         results["reported_payer_versions"] = sorted(versions - {""})

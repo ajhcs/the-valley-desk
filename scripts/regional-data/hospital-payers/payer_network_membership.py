@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -14,6 +15,9 @@ IDENTIFIER = {'ein': re.compile(r'[0-9]{9}'), 'npi': re.compile(r'[0-9]{10}')}
 INSTITUTIONAL = {'confirmed', 'not_observed', 'unverified'}
 RATE_POINTER = re.compile(r'/in_network/[0-9]+/negotiated_rates/[0-9]+(?:/negotiated_prices/[0-9]+)?')
 HORIZON_SCOPE = {'OMT1': 'omnia_tier_1', 'OMT2': 'omnia_tier_2'}
+FILE_VERSION_FIELDS = ('compressed_sha256', 'compressed_prefix_sha256', 'compressed_bytes_read', 'payload_updated_on')
+ROSTER_HASH_FIELDS = ('roster_sites_sha256', 'roster_identifiers_sha256')
+SHA256 = re.compile(r'[0-9a-f]{64}')
 
 
 def partition(total, emitted, set_aside=None):
@@ -30,12 +34,13 @@ class Roster:
     pair_sites: dict
     identities: dict
     accounting: dict
+    source_hashes: dict | None = None
 
     def targets(self):
         return {'eins': sorted(self.ein_sites), 'pairs': [list(pair) for pair in sorted(self.pair_sites)]}
 
 
-def build_roster(site_rows, identity_rows):
+def build_roster(site_rows, identity_rows, *, source_hashes=None):
     sites = {row['site_id']: row for row in site_rows}
     if len(sites) != len(site_rows):
         raise ValueError('Duplicate roster site key')
@@ -64,16 +69,25 @@ def build_roster(site_rows, identity_rows):
             for npi in keys['npi']:
                 pair_sites[ein, npi].append(site)
     return Roster(sites, dict(ein_sites), dict(pair_sites), identities,
-                  partition(len(identity_rows), len(admitted), aside))
+                  partition(len(identity_rows), len(admitted), aside), source_hashes)
 
 
 def load_roster(sites_path, identities_path):
-    return build_roster(read_jsonl(sites_path), read_jsonl(identities_path))
+    sites, identifiers = sites_path.read_bytes(), identities_path.read_bytes()
+    return build_roster([json.loads(line) for line in sites.splitlines()],
+                        [json.loads(line) for line in identifiers.splitlines()], source_hashes={
+                            'roster_sites_sha256': sha256(sites).hexdigest(),
+                            'roster_identifiers_sha256': sha256(identifiers).hexdigest(),
+                        })
 
 
 def read_jsonl(path):
     with path.open(encoding='utf-8') as stream:
         return [json.loads(line) for line in stream]
+
+
+def file_version(row):
+    return {field: row[field] for field in FILE_VERSION_FIELDS if row.get(field) is not None}
 
 
 def membership_cohort(index_join_dir):
@@ -87,7 +101,8 @@ def membership_cohort(index_join_dir):
             raise ValueError('Duplicate current Horizon file')
         group = HORIZON_SCOPE.get(file['file_code'], f"horizon:{file['file_set_key'] or 'unknown_code'}")
         files[url] = {'file_url': url, 'report_group': group, 'source_payer': 'horizon',
-                      'file_code': file['file_code'], 'embedded_labels': file.get('embedded_labels', {})}
+                      'file_code': file['file_code'], 'embedded_labels': file.get('embedded_labels', {}),
+                      **file_version(file)}
     for plan in read_jsonl(index_join_dir / 'network-joins.jsonl'):
         if plan['payer'] != 'highmark':
             continue
@@ -96,11 +111,53 @@ def membership_cohort(index_join_dir):
             if not url or not code:
                 continue  # The upstream index ledger records unparsed local URLs and codes.
             row = {'file_url': url, 'report_group': f'highmark:{code}', 'source_payer': 'highmark',
-                   'file_code': code, 'embedded_labels': file.get('embedded_labels', {})}
+                   'file_code': code, 'embedded_labels': file.get('embedded_labels', {}),
+                   **file_version(file.get('supplemental_acquisition', {})), **file_version(file)}
             if url in files and files[url] != row:
                 raise ValueError('Conflicting membership descriptors for one exact file')
             files[url] = row
     return [files[url] for url in sorted(files)]
+
+
+def valid_sha256(value):
+    return isinstance(value, str) and SHA256.fullmatch(value) is not None
+
+
+def prefix_identity(row):
+    digest, extent = row.get('compressed_prefix_sha256'), row.get('compressed_bytes_read')
+    if valid_sha256(digest) and type(extent) is int and extent > 0:
+        return digest, extent
+    return None
+
+
+def receipt_scope_problem(roster, file, receipt):
+    """Check the roster filter and byte version before allowing any membership inference."""
+    source_hashes = roster.source_hashes or {}
+    settings = receipt.get('request_settings')
+    if (not isinstance(settings, dict) or not all(
+            valid_sha256(source_hashes.get(key)) and valid_sha256(settings.get(key)) for key in ROSTER_HASH_FIELDS)):
+        return 'receipt_roster_unbound'
+    if any(settings[key] != source_hashes[key] for key in ROSTER_HASH_FIELDS):
+        return 'receipt_roster_mismatch'
+    for field in ('source_payer', 'payload_updated_on'):
+        if file.get(field) is not None and receipt.get(field) is not None and file[field] != receipt[field]:
+            return 'receipt_payload_mismatch'
+
+    expected_full, observed_full = file.get('compressed_sha256'), receipt.get('compressed_sha256')
+    expected_prefix, observed_prefix = prefix_identity(file), prefix_identity(receipt)
+    full_comparable = valid_sha256(expected_full) and valid_sha256(observed_full)
+    same_prefix_extent = (expected_prefix is not None and observed_prefix is not None
+                          and expected_prefix[1] == observed_prefix[1])
+    if (full_comparable and expected_full != observed_full
+            or same_prefix_extent and expected_prefix != observed_prefix):
+        return 'receipt_payload_mismatch'
+    if full_comparable:
+        return None
+    if expected_prefix is not None and observed_prefix is not None and not same_prefix_extent:
+        return 'receipt_payload_mismatch'
+    if same_prefix_extent and receipt.get('read_complete') is False:
+        return None
+    return 'receipt_payload_unbound'
 
 
 def read_file_memberships(roster, source, receipt):
@@ -191,7 +248,7 @@ def join_membership(roster, files, receipts):
     by_receipt = {row.get('source_url', row.get('acquisition_url')): row for row in receipts}
     if len(by_url) != len(files) or len(by_receipt) != len(receipts):
         raise ValueError('Duplicate exact URL in membership inputs')
-    accepted = {}
+    accepted, rejected = {}, {}
     receipt_aside = Counter()
     for url, receipt in by_receipt.items():
         status = receipt.get('acquisition_status', 'accepted')
@@ -200,11 +257,16 @@ def join_membership(roster, files, receipts):
         if url not in by_url:
             receipt_aside['outside_exact_file_cohort'] += 1
         elif status == 'set_aside':
-            receipt_aside['acquisition_set_aside'] += 1
+            rejected[url] = 'acquisition_set_aside'
         else:
             if receipt.get('acquisition_url') != url:
                 raise ValueError('Accepted receipt does not identify the exact acquired file')
-            accepted[url] = receipt
+            reason = receipt_scope_problem(roster, by_url[url], receipt)
+            if reason:
+                rejected[url] = reason
+            else:
+                accepted[url] = receipt
+    receipt_aside.update(rejected.values())
     current = {site: row for site, row in sorted(roster.sites.items()) if row['in_hospital_denominator']}
     matches, site_rows, file_rows = [], [], []
     cohorts = defaultdict(lambda: defaultdict(lambda: {'ein_only': set(), 'strict': set()}))
@@ -215,8 +277,7 @@ def join_membership(roster, files, receipts):
             raise ValueError('Invalid exact membership source URL')
         ein_hits, members, evidence, scope = read_file_memberships(roster, url, accepted.get(url))
         matches.extend(evidence)
-        if url in by_receipt and url not in accepted:
-            scope = 'acquisition_set_aside'
+        scope = rejected.get(url, scope)
         complete = scope == 'complete_provider_groups'
         if not complete:
             file_aside[scope] += 1
@@ -317,7 +378,7 @@ def main():
     parser.add_argument('--roster-dir', type=Path, default=ROSTER_DIR)
     parser.add_argument('--emit-roster-targets', action='store_true')
     cohort = parser.add_mutually_exclusive_group()
-    cohort.add_argument('--files', type=Path, help='Exact file cohort, including unread files')
+    cohort.add_argument('--files', type=Path, help='Exact file cohort with pinned full or bounded compressed fingerprints')
     cohort.add_argument('--index-join-dir', type=Path, help='Use current files from the index join outputs')
     parser.add_argument('--receipts', type=Path, nargs='*', default=[])
     parser.add_argument('--receipts-jsonl', type=Path, nargs='*', default=[])

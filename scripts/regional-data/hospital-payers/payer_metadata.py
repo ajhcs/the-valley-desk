@@ -4,10 +4,12 @@ import json
 import re
 from collections import Counter, defaultdict
 from datetime import date
+from decimal import Decimal, InvalidOperation
 
 
 CHUNK = 128 * 1024
 MAX_EARLY_REFERENCES = 80_000
+MAX_PLAIN_PROVIDER_ID_DIGITS = 128
 WHITESPACE = re.compile(rb"[ \t\r\n]*")
 QUOTED = re.compile(rb'(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"')
 STRING_RUN = re.compile(rb'[^"\\\x00-\x1f]*')
@@ -131,12 +133,17 @@ class JSONStream:
                 self.pos += 1
         self.take(93)
 
-    def keys(self, *, decode=True):
+    def keys(self, *, decode=True, unique=False):
         self.take(123)
+        seen = set() if unique else None
         if self.peek() != 125:
             while True:
                 key = self.string(decode=decode)
                 self.take(58)
+                if seen is not None:
+                    if key in seen:
+                        raise MalformedJSON()
+                    seen.add(key)
                 yield key
                 if self.peek() != 44:
                     break
@@ -173,6 +180,33 @@ class JSONStream:
             return None
         return text if IDENTIFIER.fullmatch(text) else None
 
+    def provider_id(self):
+        """Normalize an integral JSON number without changing identifier syntax for NPIs."""
+        char = self.peek()
+        if char is None or char not in b"-0123456789":
+            self.skip()
+            return None
+        token = self.scalar()
+        if token.isdigit() and len(token) <= MAX_PLAIN_PROVIDER_ID_DIGITS:
+            return token.decode("ascii")
+        try:
+            number = Decimal(token.decode("ascii"))
+        except InvalidOperation:
+            return None
+        if not number:
+            return "0"
+        sign, digits, exponent = number.as_tuple()
+        coefficient = "".join(map(str, digits))
+        significant = coefficient.rstrip("0")
+        exponent += len(coefficient) - len(significant)
+        if exponent < 0:
+            return None
+        # Use the same compact spelling for large exponents and their expanded equivalents.
+        prefix = "-" if sign else ""
+        if len(significant) + exponent <= MAX_PLAIN_PROVIDER_ID_DIGITS:
+            return prefix + significant + "0" * exponent
+        return f"{prefix}{significant}e{exponent}" if exponent else prefix + significant
+
 
 class MetadataScan:
     def __init__(self, tokens, admitted_eins, admitted_pairs, mode):
@@ -198,6 +232,7 @@ class MetadataScan:
         self.early_references = set()
         self.early_references_limited = False
         self.inline_rates = False
+        self.unresolved_rate_provider_references = 0
         self.target_ids = set()
 
     def observe(self, stage, reason="emitted"):
@@ -206,9 +241,9 @@ class MetadataScan:
     def read_provider_group(self):
         parser = self.tokens
         tin, npis = {}, set()
-        for key in parser.keys():
+        for key in parser.keys(unique=True):
             if key == "tin" and parser.peek() == 123:
-                for field in parser.keys():
+                for field in parser.keys(unique=True):
                     if field in {"type", "value"}:
                         tin[field] = parser.optional_string()
                     else:
@@ -223,12 +258,8 @@ class MetadataScan:
         raw_ein = tin.get("value") or ""
         ein = raw_ein.replace("-", "") if re.fullmatch(r"[0-9]{2}-?[0-9]{7}", raw_ein) else None
         if tin.get("type") != "ein" or ein not in self.eins:
-            self.observe("provider_groups", "outside_admitted_eins")
             return None, ()
-        self.ein_hits.add(ein)
-        matches = tuple(sorted(npis & self.targets.get(ein, set())))
-        self.observe("provider_groups", "emitted" if matches else "ein_without_admitted_pair")
-        return ein, matches
+        return ein, sorted(npis & self.targets.get(ein, set()))
 
     def read_provider_references(self):
         parser = self.tokens
@@ -236,26 +267,38 @@ class MetadataScan:
             self.inputs["provider_references"] += 1
             group_id, inline, external = None, False, False
             pairs = []
+            labels, ein_hits = {}, set()
+            dispositions = Counter()
             reference_pointer = f"/provider_references/{ref_index}"
-            for key in parser.keys():
+            for key in parser.keys(unique=True):
                 if key == "provider_group_id":
-                    group_id = parser.identifier()
+                    group_id = parser.provider_id()
                 elif key == "network_name" and parser.peek() == 91:
                     for label_index in parser.array():
                         label = parser.optional_string()
                         if label and label.strip():
-                            self.labels.setdefault(label, f"{reference_pointer}/network_name/{label_index}")
+                            labels.setdefault(label, f"{reference_pointer}/network_name/{label_index}")
                 elif key == "provider_groups" and parser.peek() == 91:
                     inline = True
                     for group_index in parser.array():
                         self.inputs["provider_groups"] += 1
                         ein, npis = self.read_provider_group()
-                        pairs.extend((ein, npi, group_index) for npi in npis)
+                        if ein is None:
+                            dispositions["outside_admitted_eins"] += 1
+                        else:
+                            ein_hits.add(ein)
+                            dispositions["emitted" if npis else "ein_without_admitted_pair"] += 1
+                            pairs.extend((ein, npi, group_index) for npi in npis)
                 elif key == "location":
                     external = True
                     parser.skip()
                 else:
                     parser.skip()
+            # Root JSON pointers only qualify after the entire source object closes unambiguously.
+            for label, pointer in labels.items():
+                self.labels.setdefault(label, pointer)
+            self.ein_hits.update(ein_hits)
+            self.dispositions["provider_groups"].update(dispositions)
             if group_id is not None:
                 self.ids[group_id] += 1
             if external or not inline:
@@ -267,49 +310,59 @@ class MetadataScan:
         self.complete_providers = True
         self.target_ids = {row["group_id"] for row in self.matches if row["group_id"] is not None}
 
-    def read_prices(self, pointer):
+    def read_prices(self, pointer, dispositions):
         parser = self.tokens
         witness = None
         unknown = False
         for index in parser.array():
             self.inputs["prices"] += 1
             billing = None
-            for key in parser.keys():
+            for key in parser.keys(unique=True):
                 if key == "billing_class":
                     billing = parser.optional_string()
                 else:
                     parser.skip()
             if billing == "institutional":
                 witness = witness or f"{pointer}/negotiated_prices/{index}"
-                self.observe("prices")
+                dispositions["emitted"] += 1
             elif billing in {"professional", "both"}:
-                self.observe("prices", f"literal_{billing}")
+                dispositions[f"literal_{billing}"] += 1
             else:
-                self.observe("prices", "unknown_billing_class")
+                dispositions["unknown_billing_class"] += 1
                 unknown = True
         return witness, unknown
 
-    def read_block(self, pointer):
+    def read_block(self, pointer, witnesses, dispositions):
         parser = self.tokens
         references = set()
         witness, unknown = None, True
-        for key in parser.keys():
-            if key == "provider_references" and parser.peek() == 91:
+        unresolved = 0
+        for key in parser.keys(unique=True):
+            if key == "provider_references":
+                if parser.peek() != 91:
+                    unresolved += 1
+                    parser.skip()
+                    continue
                 for _ in parser.array():
-                    reference = parser.identifier()
-                    if reference is not None and (not self.complete_providers or reference in self.target_ids):
+                    reference = parser.provider_id()
+                    if reference is None:
+                        unresolved += 1
+                    elif not self.complete_providers or reference in self.target_ids:
                         references.add(reference)
             elif key == "negotiated_prices" and parser.peek() == 91:
-                witness, unknown = self.read_prices(pointer)
+                witness, unknown = self.read_prices(pointer, dispositions["prices"])
             elif key == "provider_groups":
                 self.inline_rates = True
                 parser.skip()
             else:
                 parser.skip()
+        self.unresolved_rate_provider_references += unresolved
         if not references:
-            self.observe("blocks", "no_target_group_reference" if self.complete_providers else "no_group_reference")
+            reason = ("unresolved_provider_reference_id" if unresolved else
+                      "no_target_group_reference" if self.complete_providers else "no_group_reference")
+            dispositions["blocks"][reason] += 1
             return
-        self.observe("blocks")
+        dispositions["blocks"]["emitted"] += 1
         if not self.complete_providers:
             unseen = references - self.early_references
             slots = MAX_EARLY_REFERENCES - len(self.early_references)
@@ -319,7 +372,7 @@ class MetadataScan:
             self.early_references.update(references)
         for reference in references:
             if witness:
-                self.witnesses.setdefault(reference, witness)
+                witnesses.setdefault(reference, witness)
             if unknown:
                 self.unknown_class.add(reference)
 
@@ -333,17 +386,24 @@ class MetadataScan:
         for item_index in parser.array():
             self.inputs["items"] += 1
             found_rates = False
-            for key in parser.keys():
+            witnesses = {}
+            dispositions = {stage: Counter() for stage in ("blocks", "prices")}
+            for key in parser.keys(unique=True):
                 if key == "negotiated_rates" and parser.peek() == 91:
                     found_rates = True
                     for block_index in parser.array():
                         self.inputs["blocks"] += 1
-                        self.read_block(f"/in_network/{item_index}/negotiated_rates/{block_index}")
-                        if self.mode == "witness" and self.enough_witnesses():
-                            raise StopScan("all_institutional_witnesses")
+                        self.read_block(f"/in_network/{item_index}/negotiated_rates/{block_index}", witnesses, dispositions)
                 else:
                     parser.skip()
+            # Later members of this item can still make the witness pointer ambiguous.
+            for reference, pointer in witnesses.items():
+                self.witnesses.setdefault(reference, pointer)
+            for stage, observed in dispositions.items():
+                self.dispositions[stage].update(observed)
             self.observe("items", "emitted" if found_rates else "no_negotiated_rates")
+            if self.mode == "witness" and self.enough_witnesses():
+                raise StopScan("all_institutional_witnesses")
         self.complete_prices = True
 
     def read_root(self):
@@ -354,6 +414,20 @@ class MetadataScan:
             if key in seen:
                 if key == "provider_references":
                     self.complete_providers = False
+                    self.labels.clear()
+                    self.ein_hits.clear()
+                    self.matches.clear()
+                    for stage in ("provider_references", "provider_groups"):
+                        observed = self.dispositions[stage]
+                        if emitted := observed.pop("emitted", 0):
+                            observed["ambiguous_provider_section"] += emitted
+                elif key == "in_network":
+                    self.complete_prices = False
+                    self.witnesses.clear()
+                    for stage in ("items", "blocks", "prices"):
+                        observed = self.dispositions[stage]
+                        if emitted := observed.pop("emitted", 0):
+                            observed["ambiguous_billing_section"] += emitted
                 raise MalformedJSON()
             seen.add(key)
             if key == "last_updated_on":
@@ -392,6 +466,7 @@ class MetadataScan:
             resolvable = self.complete_providers and self.ids[reference] == 1
             witness = self.witnesses.get(reference) if resolvable else None
             negative = (resolvable and at_eof and self.complete_prices and not self.external and not self.inline_rates
+                        and not self.unresolved_rate_provider_references
                         and not self.early_references_limited and reference not in self.unknown_class)
             group["institutional_status"] = "confirmed" if witness else "not_observed" if negative else "unverified"
             group["institutional_pointer"] = witness
@@ -405,7 +480,7 @@ class MetadataScan:
             if incomplete:
                 aside["scan_stopped_before_disposition"] = incomplete
             accounting[stage] = {"input": self.inputs[stage], "emitted": observed["emitted"], "set_aside": aside}
-        return {
+        result = {
             "read_complete": at_eof, "stop_reason": stop_reason,
             "provider_references_complete": self.complete_providers, "provider_section_complete": self.complete_providers,
             "institutional_section_complete": self.complete_prices, "decompressed_bytes_read": self.tokens.loaded,
@@ -414,6 +489,9 @@ class MetadataScan:
             "matched_groups": self.matches, "unresolved_external_provider_references": self.external,
             "accounting": accounting,
         }
+        if self.unresolved_rate_provider_references:
+            result["unresolved_rate_provider_references"] = self.unresolved_rate_provider_references
+        return result
 
 
 def scan(readable, admitted_eins, admitted_pairs, *, institution_mode="witness", byte_limit=None):

@@ -245,7 +245,9 @@ def assess_prospective(hospital, payer, scope, *, prediction=None):
     if prediction is not None:
         kind, value = validate_prediction(prediction)
         count = sum(observed[kind] == value for observed in assessed.values())
-        relation["prediction"] = prediction | {"supporting_codes": count, "evaluable_codes": evaluable}
-        if relationship != "ambiguous":
-            relation["unexplained_codes"] = evaluable - count
+        relation["prediction"] = prediction | {
+            "supporting_codes": count,
+            "non_supporting_codes": evaluable - count,
+            "evaluable_codes": evaluable,
+        }
     return relation

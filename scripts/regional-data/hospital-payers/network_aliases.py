@@ -23,6 +23,7 @@ AFFILIATE_SOURCES = [
     "https://www.mainlinehealth.org/employees",
     "https://www.jefferson.edu/content/dam/academic/skmc/documents/skmc-benefits-2026-bargaining-residents.pdf",
 ]
+HISTORICAL_FIXED_OFFSET_ALIAS = ("IBC", "JCC001 PPO")
 HIGHMARK_PREFIX = re.compile(r"^highmark(?: blue (?:cross blue shield|shield)(?: of pennsylvania)?)? ")
 HORIZON_TERMINOLOGY = (
     ("omnia", r"\bomnia\b", ("OMT1", "OMT2")),
@@ -202,18 +203,24 @@ def horizon_leads(alias, families, terminology):
     return [(family, row) for family, plans in families.items() if wanted.intersection(family) for row in plans]
 
 
-def join_receipt_labels(payer, row, file, terminology):
+def in_joined_file_scope(payer, row, file, terminology):
     if payer == "highmark":
         if row["status"] != "agreeing_local_code":
-            return {}
+            return False
         if not row["network_code"] or file["file_code"] != row["network_code"]:
             raise ValueError("Highmark file code differs in an agreeing join receipt")
+        return True
+    if terminology and terminology["ambiguity"] == "named_tier":
+        if tuple(file["file_set_keys"]) != terminology["file_set_keys"]:
+            return False
+    return file["current"]
+
+
+def join_receipt_labels(payer, file):
+    if payer == "highmark":
         verified = file["label_status"] in {"single_label", "multiple_labels"} and file.get("payload_sha256")
     else:
-        if terminology and terminology["ambiguity"] == "named_tier":
-            if tuple(file["file_set_keys"]) != terminology["file_set_keys"]:
-                return {}
-        verified = file["current"] and file["label_status"] == "single_label" and file.get("provider_references_complete")
+        verified = file["label_status"] == "single_label" and file.get("provider_references_complete")
     labels = file["embedded_labels"]
     if not verified:
         return {}
@@ -241,7 +248,7 @@ def joined_network_leads(alias, joins):
     else:
         plan_leads = horizon_leads(alias, families, terminology)
 
-    plans, networks = [], defaultdict(list)
+    plans, networks, unresolved = [], defaultdict(list), defaultdict(set)
     lead_kind = "highmark_code_join" if payer == "highmark" else "horizon_file_family_join"
     for family, row in sorted(plan_leads, key=lambda lead: (lead[1]["index_sha256"], lead[1]["plan_pointer"])):
         source_plan = {
@@ -252,7 +259,18 @@ def joined_network_leads(alias, joins):
                 if payer == "highmark" else {"file_family_keys": list(family)})
         plans.append(source_plan | path | {"join_status": row["status"], "status": "candidate"})
         for file in row["files"]:
-            for network, pointer in join_receipt_labels(payer, row, file, terminology).items():
+            if not in_joined_file_scope(payer, row, file, terminology):
+                continue
+            labels = join_receipt_labels(payer, file)
+            if not labels:
+                if not file["index_file_pointer"]:
+                    raise ValueError("Unresolved payer join is missing a file pointer")
+                unresolved_key = (
+                    row["index_sha256"], file["unsigned_url"],
+                    tuple(sorted(file["file_set_keys"])), file["label_status"],
+                )
+                unresolved[unresolved_key].add((file["index_file_pointer"], row["plan_pointer"]))
+            for network, pointer in labels.items():
                 networks[network].append(source_plan | path | {
                     "kind": lead_kind, "index_file_pointer": file["index_file_pointer"],
                     "unsigned_url": file["unsigned_url"], "file_set_keys": file["file_set_keys"],
@@ -269,8 +287,38 @@ def joined_network_leads(alias, joins):
         "source_file_count": len({(row["index_sha256"], row["unsigned_url"]) for row in witnesses}),
         "supporting_plan_occurrences": len({(row["index_sha256"], row["plan_pointer"]) for row in witnesses}),
     } for network, witnesses in sorted(networks.items())]
+    unresolved_files = [{
+        "index_sha256": index_sha, "unsigned_url": url,
+        "file_set_keys": list(file_sets), "label_status": status,
+        "index_file_pointers": sorted({file_pointer for file_pointer, _ in pointers}),
+        "plan_pointers": sorted({plan_pointer for _, plan_pointer in pointers}),
+    } for (index_sha, url, file_sets, status), pointers in sorted(unresolved.items())]
     context = [{"status": "hospital_terminology_lead", "hospital_terminology": terminology}] if terminology else []
-    return candidates, plans, context
+    return candidates, plans, context, unresolved_files
+
+
+def historical_fixed_offset_context(alias, comparison):
+    if (
+        "fixed_offset" not in comparison
+        or alias_key(alias) != HISTORICAL_FIXED_OFFSET_ALIAS
+        or alias["status"] != "reviewed"
+        or alias["in_payer_file_scope"] is not True
+    ):
+        return {}
+    for decision in jsonl(HERE / "reviewed.jsonl"):
+        if alias_key(decision) != HISTORICAL_FIXED_OFFSET_ALIAS:
+            continue
+        if (alias["payer"], alias["line"]) != (decision["payer"], decision["line"]):
+            return {}
+        evidence = decision["rate_comparison"]
+        approved = evidence | {"source_url": decision["source_url"], "basis": decision["basis"]}
+        if canonical_json(comparison) == canonical_json(approved):
+            return {
+                "fixed_offset": evidence["fixed_offset"],
+                "payer_file_scope": evidence["payer_file_scope"],
+                "reviewed_comparison_basis": decision["basis"],
+            }
+    return {}
 
 
 def reviewed_context(alias, scopes):
@@ -294,9 +342,7 @@ def reviewed_context(alias, scopes):
                 "network_label": comparison.get("compared_network") or comparison.get("network"),
                 "source_url": comparison["source_url"],
             }
-            if "fixed_offset" in comparison:
-                context["fixed_offset"] = comparison["fixed_offset"]
-                context["payer_file_scope"] = comparison["payer_file_scope"]
+            context.update(historical_fixed_offset_context(alias, comparison))
             hints.append(context)
     return hints
 
@@ -332,13 +378,13 @@ def alias_evidence(aliases, observed, indexes, joins=None):
         if payer not in managed_payers:
             aside["other_or_unassigned_payer"] += 1
             continue
-        join_context = []
+        join_context, unresolved_files = [], []
         if alias["in_payer_file_scope"] is False:
             candidates, plan_candidates = [], []
             reason = "explicit_other_line"
         else:
             if joins is not None and payer in JOIN_PAYERS:
-                candidates, plan_candidates, join_context = joined_network_leads(alias, joins)
+                candidates, plan_candidates, join_context, unresolved_files = joined_network_leads(alias, joins)
             else:
                 candidates, plan_candidates = network_leads(alias, indexes)
             if candidates:
@@ -350,6 +396,8 @@ def alias_evidence(aliases, observed, indexes, joins=None):
             else:
                 reason = "no_candidate_in_retained_evidence"
         outcome = "none" if not candidates else "one_unconfirmed" if len(candidates) == 1 else "several_candidates"
+        if outcome == "one_unconfirmed" and unresolved_files:
+            outcome, reason = "incomplete_candidate_scope", "unresolved_linked_network_files"
         outcomes[payer][outcome] += 1
         literal_outcomes[payer][key[1]].add(outcome)
         lines[payer][reason] += 1
@@ -366,6 +414,7 @@ def alias_evidence(aliases, observed, indexes, joins=None):
             "outcome": outcome, "reason": reason, "network_candidates": candidates,
             "candidate_index_plans": plan_candidates, "context": context,
             "confirmed_networks": [],
+            **({"unresolved_network_files": unresolved_files} if unresolved_files else {}),
         })
     counts = {}
     for payer in sorted(managed_payers):
