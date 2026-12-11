@@ -33,6 +33,7 @@ import {
   optionsFor,
   institutionFor,
   projectQuery,
+  recordFieldsByKind,
   researchQuery,
   takeCursor,
   researchByActivity,
@@ -996,6 +997,11 @@ async function renderPublicDirectory(
       // The page's place in the list is read once and kept out of every link the page builds.
       const cursor = takeCursor(searchParams);
       const params = new URLSearchParams(searchParams);
+      // The project-only fallback shares the HTML software catalog. Keep the
+      // mixed JSON endpoint's explicit scope even when no other kind is visible.
+      if (combinedApi && !hasPubs && !hasRegionalData && params.get("kind") !== "project") {
+        for (const field of recordFieldsByKind.project) params.delete(field);
+      }
       // "Other science" has no topic feed, and HTML views do not offer it as a topic filter.
       const nonHealth = params.getAll("topic").filter((t) => !healthTopic(t));
       if (nonHealth.length && path === feedPath) return page({ kind: "not-found" }, 404);
@@ -1243,6 +1249,7 @@ async function renderPublicDirectory(
           summary: description,
           path,
           canonical: landing ? canonicalPath : canonicalPath + "?" + canonicalQuery(searchParams),
+          datasetCollections: datasetsLanding ? hasRegionalData ? hasDatasets ? "both" : "regional-data" : "dataset" : undefined,
           robots: landing || publicationsLanding ? undefined : "noindex, follow",
           content: renderResearch({
             header,

@@ -7,7 +7,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import worker from "../worker.js";
 import { openApiDocument, openApiPath } from "../src/ingest/public-directory-openapi";
-import { datasetFields, fields } from "../src/ingest/public-directory-research";
+import { jsonAlternate } from "../src/ingest/public-directory-page";
+import { datasetFields, fields, recordFieldsByKind } from "../src/ingest/public-directory-research";
 import { directoryNotificationPath } from "../src/ingest/directory-notifications";
 
 const origin = "https://thevalleydesk.org";
@@ -23,9 +24,10 @@ function sources(dir: string): string[] {
 
 /** Query parameters the directory handler reads. Page-only parameters are listed and excluded. */
 function handlerParameters() {
-  // Page-only: software filters, the sent notice, and the pager's cursor, which the JSON routes ignore.
-  const pageOnly = new Set(["tools", "sent", "after", "before"]);
-  const read = new Set<string>([...fields, "label", ...datasetFields]);
+  // Page-only: software explorer, sent notice, pager cursor, What's new display
+  // mode and the Connections comparison partner. JSON ignores these controls.
+  const pageOnly = new Set(["tools", "sent", "after", "before", "mode", "partner"]);
+  const read = new Set<string>([...fields, "label", ...datasetFields, ...Object.values(recordFieldsByKind).flat()]);
   for (const file of ["src/ingest/public-directory.ts", "src/ingest/public-directory-research.ts"]) {
     const source = readFileSync(file, "utf8");
     for (const match of source.matchAll(/\b(?:params|searchParams|query)\.(?:get|getAll)\("([a-z_]+)"\)/g)) read.add(match[1]);
@@ -64,19 +66,53 @@ test("the OpenAPI document lists every query parameter the search routes read", 
   const listings = doc.paths["/api/directory/listings"].get.parameters.filter((p: { in: string }) => p.in === "query").map((p: { name: string }) => p.name);
   const read = handlerParameters();
   for (const name of read) assert.ok(listings.includes(name), `${name} is read by the handler but missing from the OpenAPI document`);
+  assert.deepEqual([...listings].sort(), read, "only API filters, exactly once");
   for (const name of ["q", "kind", "institution", "topic", "county", "label", "access", "datatype", "repository", "date_from", "date_to", "added_from", "added_to", "sort", "page"]) {
     assert.ok(listings.includes(name), name);
   }
-  for (const path of ["/api/directory/publications", "/api/directory/studies", "/api/directory/datasets", "/api/directory/regional-data"]) {
-    const names = doc.paths[path].get.parameters.map((p: { name: string }) => p.name);
-    assert.deepEqual(names, listings.filter((name: string) => name !== "kind"), path);
+  const scoped: Record<string, string> = {
+    language: "project", license: "project", site: "study", status: "study",
+    publisher: "regional-data", granularity: "regional-data", time_span: "regional-data",
+  };
+  for (const [name, kind] of Object.entries(scoped)) {
+    const parameter = doc.paths["/api/directory/listings"].get.parameters.find((p: { name: string }) => p.name === name);
+    assert.ok(parameter, name);
+    assert.match(parameter.description, new RegExp("kind=" + kind + "\\b"));
+    assert.equal(parameter.schema.type, "string");
+    if (name === "site") {
+      assert.equal(parameter.schema.maxLength, 120);
+      assert.match(parameter.description, /Substring.*same site/);
+    }
   }
+  for (const [path, kind] of Object.entries({
+    "/api/directory/publications": "publication", "/api/directory/studies": "study",
+    "/api/directory/datasets": "dataset", "/api/directory/regional-data": "regional-data",
+  })) {
+    const names = doc.paths[path].get.parameters.map((p: { name: string }) => p.name);
+    assert.deepEqual(names, listings.filter((name: string) => name !== "kind" && (!scoped[name] || scoped[name] === kind)), path);
+  }
+  assert.deepEqual(doc.paths["/api/directory/projects"].get.parameters, [], "the full software catalog has no filters");
   const sort = doc.paths["/api/directory/listings"].get.parameters.find((p: { name: string }) => p.name === "sort");
   for (const value of ["activity", "original", "name", "added"]) assert.ok(sort.schema.enum.includes(value), value);
   assert.match(sort.description, /activity \(recommended\)/);
   for (const name of ["added_from", "added_to"]) {
     assert.match(doc.paths["/api/directory/listings"].get.parameters.find((p: { name: string }) => p.name === name).description, /added to the directory, not a source date/);
   }
+});
+
+test("alternate JSON links keep applicable filters without forwarding HTML-only controls", () => {
+  assert.equal(jsonAlternate("/discover/new?mode=updated"), undefined);
+  assert.equal(jsonAlternate("/discover/new?mode=new&date_from=2025&date_to=2026"),
+    "/api/directory/listings?added_from=2025&added_to=2026&sort=added");
+  assert.equal(jsonAlternate("/discover/works?kind=study&site=Camden&view=compact&partner=upenn"),
+    "/api/directory/listings?kind=study&site=Camden");
+  assert.equal(jsonAlternate("/discover/datasets?kind=regional-data&publisher=Example+agency"),
+    "/api/directory/regional-data?publisher=Example+agency");
+  assert.equal(jsonAlternate("/discover/datasets?kind=dataset&access=open"), "/api/directory/datasets?access=open");
+  assert.equal(jsonAlternate("/discover/datasets", "both"), undefined);
+  assert.equal(jsonAlternate("/discover/datasets", "dataset"), "/api/directory/datasets");
+  assert.equal(jsonAlternate("/discover/datasets?publisher=Agency", "regional-data"), "/api/directory/regional-data?publisher=Agency");
+  assert.equal(jsonAlternate("/discover/datasets?kind=dataset", "regional-data"), undefined);
 });
 
 test("the Worker serves the OpenAPI document with CORS", async () => {

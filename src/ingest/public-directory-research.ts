@@ -259,6 +259,12 @@ function card<K extends ListingKind>(item: Listing<K>, catalog: DirectoryCatalog
 export const fields = ["institution", "topic", "county"] as const;
 /** Facets only datasets carry. Their filters appear on the datasets page. */
 export const datasetFields = ["access", "datatype", "repository"] as const;
+/** Single-value filters read from kind-specific public record fields. */
+export const recordFieldsByKind = {
+  project: ["language", "license"],
+  study: ["status"],
+  "regional-data": ["publisher", "granularity", "time_span"],
+} as const;
 export type Options = Record<(typeof fields)[number], Map<string, string>>;
 export function institutionFor(refs: Institution[], value: string) {
   const key = facetSlug(value);
@@ -367,9 +373,7 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
     faceted.push(condition("l.record"));
     facetedArgs.push(...values);
   }
-  const recordFields = kind === "project" ? ["language", "license"]
-    : kind === "study" ? ["status"]
-    : kind === "regional-data" ? ["publisher", "granularity", "time_span"] : [];
+  const recordFields = kind === "project" || kind === "study" || kind === "regional-data" ? recordFieldsByKind[kind] : [];
   for (const field of recordFields) {
     const value = params.get(field)?.trim();
     if (value) recordFilter((row) => `json_extract(${row},'$.${field}')=? COLLATE NOCASE`, value);

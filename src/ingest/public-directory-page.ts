@@ -19,11 +19,13 @@ import { supportersBand } from "./public-support-band";
 import { directoryAssetPath } from "./public-directory-assets";
 import { countyGlyphShapes } from "./public-directory-glyph";
 
+type DatasetCollections = "dataset" | "regional-data" | "both";
 export type DirectoryView =
   | {
       kind: "research"; stylesheets?: string[]; scripts?: string[]; title: string; summary: string; path: string; content: string;
       /** Defaults to path. Filtered views name themselves and carry robots "noindex, follow". */
       canonical?: string; robots?: string; schema?: Record<string, unknown> | Record<string, unknown>[];
+      datasetCollections?: DatasetCollections;
       breadcrumbs?: [string, string][]; meta?: string; feed?: { title: string; href: string }; ogType?: string;
     }
   | DirectoryHomeView
@@ -425,9 +427,9 @@ function jsonLd(schemas: Schema[], nonce?: string) {
 }
 
 /** The JSON twin of a directory page, so agents can skip the HTML. */
-export function jsonAlternate(path: string | undefined) {
+export function jsonAlternate(path: string | undefined, collections: DatasetCollections = "both") {
   if (!path) return undefined;
-  const [base, query = ""] = path.split("?");
+  const [base, raw = ""] = path.split("?");
   const record: [RegExp, string][] = [
     [/^\/discover\/publication\/(.+)$/, "/api/directory/publications/"],
     [/^\/discover\/study\/(.+)$/, "/api/directory/studies/"],
@@ -439,9 +441,35 @@ export function jsonAlternate(path: string | undefined) {
     const match = pattern.exec(base);
     if (match) return api + match[1];
   }
+  const params = new URLSearchParams(raw);
+  if (base === "/discover/new") {
+    // Updated records compares each source's original and latest dates. There
+    // is no equivalent API filter. New listings uses intake date bounds.
+    const mode = params.get("mode");
+    if (mode === "updated") return undefined;
+    if (mode === "new") {
+      for (const end of ["from", "to"]) {
+        const date = params.get("date_" + end);
+        if (date) params.set("added_" + end, date);
+        params.delete("date_" + end);
+      }
+    }
+    params.set("sort", mode === "new" ? "added" : "activity");
+  }
+  for (const field of ["tools", "sent", "after", "before", "mode", "partner", "view"]) params.delete(field);
+  if (base === "/discover/datasets") {
+    const selected = params.get("kind");
+    const kind = selected === "dataset" || selected === "regional-data" ? selected : collections;
+    // There is no JSON route for the combined catalog. A disabled collection
+    // has no endpoint either, even when an old link names it explicitly.
+    if (kind === "both" || (collections !== "both" && collections !== kind)) return undefined;
+    const api = kind === "regional-data" ? "/api/directory/regional-data" : "/api/directory/datasets";
+    params.delete("kind");
+    return api + (params.size ? "?" + params : "");
+  }
+  const query = params.toString();
   const scope = /^\/discover\/(institution|topic|county)\/([^/]+)$/.exec(base);
   if (scope) return `/api/directory/listings?${scope[1]}=${scope[2]}${query ? "&" + query : ""}`;
-  if (base === "/discover/datasets") return "/api/directory/datasets" + (query ? "?" + query : "");
   if (base === "/discover/works" || base === "/discover/new" || base === "/") return "/api/directory/listings" + (query ? "?" + query : "");
   return undefined;
 }
@@ -480,6 +508,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     }
   }
   const head = pageHead(view, origin, catalog, !!nav.commons);
+  const alternate = jsonAlternate(head.canonical, view.kind === "research" ? view.datasetCollections : undefined);
   const title = `${head.title} · ${siteName}`;
   const canonical = head.canonical ? origin + head.canonical : undefined;
   const robots = canonical ? head.robots : "noindex";
@@ -507,7 +536,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     <meta property="og:image:alt" content="The Valley Desk, healthcare research in the Delaware Valley">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="alternate" type="application/rss+xml" title="${html(feed.title)}" href="${html(feed.href)}">` : ""}
-    ${jsonAlternate(head.canonical) ? `<link rel="alternate" type="application/json" href="${html(jsonAlternate(head.canonical)!)}">` : ""}
+    ${alternate ? `<link rel="alternate" type="application/json" href="${html(alternate)}">` : ""}
     ${head.meta ?? ""}
     ${jsonLd(head.schema, nonce)}
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -65,6 +65,7 @@ test("regional data is public only while enabled, even after a summary refresh",
   assert.doesNotMatch(filtered, /name="repository"|name="access"/);
   assert.match(await text("/discover/datasets"), /placeholder="Find a dataset"/);
   assert.match(await text("/discover/datasets"), /Research deposits <span>1<\/span>/);
+  assert.doesNotMatch(await text("/discover/datasets"), /rel="alternate" type="application\/json"/);
   assert.doesNotMatch(await text("/discover/datasets?kind=regional-data&publisher=Other"),/Fixture regional health data/);
   const clamped = await text("/discover/datasets?kind=publication");
   assert.doesNotMatch(clamped,/>Paper<\/a>/);
@@ -98,6 +99,8 @@ test("regional data is public only while enabled, even after a summary refresh",
   commons.close();
   db.prepare("DELETE FROM research_listings WHERE id IN (?,?)").run(...ids);
   env.PUBLICATIONS_PUBLIC_ENABLED = "false";
+  assert.match(await text("/discover/datasets?publisher=Fixture+agency"),
+    /rel="alternate" type="application\/json" href="\/api\/directory\/regional-data\?publisher=Fixture\+agency"/);
   for (const route of ["/discover/works", "/api/directory/listings", "/discover/updates.xml", "/discover/datasets", "/discover/county/camden"]) {
     const result = await text(route);
     assert.match(result,/Fixture regional health data/,route);
