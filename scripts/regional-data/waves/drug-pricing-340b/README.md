@@ -44,14 +44,18 @@ To place one, add its exact reported address to `reviewed-addresses.csv` with th
 
 OPAIS has no stable download URL. The Reports page streams the file when the button is pressed, so `fetch-opais.mjs` presses it in headless Chromium.
 
+Keep the archive on the workspace volume across checkouts. Every successful `--fetch` retains the validated ZIP and `receipt.json` under `ARCHIVE/YYYY-MM-DD/EXPORT-NAME/SHA256/`. The date comes from the publisher's filename. The receipt also records when the bytes were archived, the most recent record edit, the covered entity count, and the ZIP and member digests. Repeated downloads of the same export preserve the first receipt. Different releases on the same day are retained with their own receipts.
+
 ```sh
-python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais --fetch            # inspect the new export
-python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais --fetch --accept   # pin it in inputs.json
-python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais --geography        # rebuild county-evidence.csv
-python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais                    # rebuild records.jsonl
+opais_cache=/workspace/tmp/builderbob/tvd-340b-opais
+opais_archive=/workspace/worktrees/builderbob/thevalleydesk/work/340b-opais-history
+python3 -B collect.py "$opais_cache" --archive-dir "$opais_archive" --fetch
+python3 -B collect.py "$opais_cache" --archive-dir "$opais_archive" --fetch --accept
+python3 -B collect.py "$opais_cache" --archive-dir "$opais_archive" --geography
+python3 -B collect.py "$opais_cache" --archive-dir "$opais_archive"
 ```
 
-The cache directory keeps the pinned export and the Census ZCTA relationship file. Each new export changes the source revision. Before a new projection is committed and loaded, review its county evidence, and look into any large drop in registrations or contracts. The refresh policy (`refresh.json`, review mode, every 7 days) only flags the source for review. It does not collect.
+Use `--seed-archive` to copy an existing reviewed export from a flat cache into the archive. December 10 and December 11, 2026 are the first retained exports. The archive is local workspace data and includes the source's unprojected fields, so keep it out of Git. The Census ZCTA and geocoder files stay in the cache. Use `--accept` when starting review of a new projection. Review the county evidence and investigate large drops in registrations or contracts before committing and loading it. The seven-day refresh policy continues to flag the source for review. Archiving runs on each collector fetch.
 
 ## Reuse
 

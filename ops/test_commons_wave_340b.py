@@ -1,6 +1,8 @@
 """Check the 340B OPAIS projection loads through the reviewed-records staging SQL."""
 
 import csv
+from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
 import sqlite3
@@ -21,6 +23,11 @@ SUPPLEMENTAL_SOURCES = {
     'drug-pricing-340b-integrity:hrsa-340b-covered-entity-audits',
     'drug-pricing-340b-disclosures:irs-340b-hospital-disclosures',
     'drug-pricing-340b-disclosures:hospital-publisher-340b-disclosures',
+    'drug-pricing-340b-policy:federal-340b-contract-pharmacy',
+    'drug-pricing-340b-policy:manufacturer-340b-contract-pharmacy-policies',
+    'drug-pricing-340b-policy:340b-esp-manufacturer-notice-index',
+    'drug-pricing-340b-policy:pa-340b-contract-pharmacy-policy',
+    'drug-pricing-340b-policy:nj-340b-contract-pharmacy-policy',
 }
 CONTACT_KEYS = {'authorizing_official', 'primary_contact', 'phone', 'phone_number', 'comments', 'authorizingOfficial',
                 'primaryContact', 'phoneNumber', 'phoneNumberExtension'}
@@ -35,6 +42,27 @@ def records():
 
 
 class Program340B(unittest.TestCase):
+    def test_archive_keeps_revisions_without_replacing_the_first_receipt(self):
+        module = spec_from_file_location('opais_archive_test', FOLDER / 'collect.py')
+        collector = module_from_spec(module)
+        module.loader.exec_module(collector)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / '340B_CoveredEntityJson_Daily_20261210_190648.zip'
+            source.write_bytes(b'first export')
+            spec = {'filename': source.name, 'retrieved': '2026-12-10',
+                    'sha256': sha256(source.read_bytes()).hexdigest()}
+            first = collector.archive_export(source, root / 'snapshots', spec, 50_000, 'reviewed-cache')
+            receipt = first.with_name('receipt.json').read_bytes()
+            self.assertEqual(collector.archive_export(source, root / 'snapshots', spec, 50_000, 'daily-export'), first)
+            self.assertEqual(first.with_name('receipt.json').read_bytes(), receipt)
+            source.write_bytes(b'revised export')
+            revised = {**spec, 'sha256': sha256(source.read_bytes()).hexdigest()}
+            second = collector.archive_export(source, root / 'snapshots', revised, 50_001, 'daily-export')
+            self.assertNotEqual(first, second)
+            self.assertEqual(first.read_bytes(), b'first export')
+            self.assertEqual(second.read_bytes(), b'revised export')
+
     def test_sources_stage_and_load_with_refresh_policies(self):
         policies, errors = load_policies(WAVES)
         self.assertFalse(errors)
@@ -56,6 +84,18 @@ class Program340B(unittest.TestCase):
                 self.assertEqual(loaded, receipt['records'])
                 self.assertGreater(loaded, 0)
             self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+            outside = db.execute("""SELECT count(*), count(DISTINCT subject_id),
+                    count(json_extract(fields, '$.dsh_adjustment_percentage'))
+                FROM commons_records
+                WHERE source_id='cms-hcris-hospital-dsh' AND county_fips IS NULL
+                  AND json_extract(fields, '$.opais_parent_340b_id') IS NOT NULL
+                  AND json_extract(fields, '$.provider_control_type_code')='2'""").fetchone()
+            self.assertEqual(outside, (21, 6, 13))
+            notice_count, effective_count = db.execute("""SELECT count(*),
+                    count(CASE WHEN json_extract(fields, '$.date_basis')='Effective date' THEN 1 END)
+                FROM commons_records WHERE source_id='340b-esp-manufacturer-notice-index'
+                  AND county_fips IS NULL""").fetchone()
+            self.assertEqual((notice_count, effective_count), (36, 0))
 
     def test_records_stay_regional_and_omit_contact_details(self):
         rows = records()

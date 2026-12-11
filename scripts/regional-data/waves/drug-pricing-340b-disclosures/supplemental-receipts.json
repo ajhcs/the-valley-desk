@@ -683,5 +683,259 @@
     "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
     "sha256": "7dcc85bf473432b373d06341f901f03ea1c51cb5c5d2f7a30aee3dda6bbaabca",
     "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202641359349315934_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231396794",
+      "OBJECT_ID": "201101309349301740",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ALBERT EINSTEIN MEDICAL CENTER",
+      "TAX_PERIOD": "201006"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=231396794",
+    "sha256": "33b5497a9d944a91cafb69005fdfd0600024630322907f5af880b2be0a0a901f",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201101309349301740_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "204193243",
+      "OBJECT_ID": "201101309349301975",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "NEW REGIONAL MEDICAL CENTER INC",
+      "TAX_PERIOD": "201006"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=204193243",
+    "sha256": "f102aa1d38daac26ba1735c52fb85946ae57e435f41849288e16aa9a78646f73",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201101309349301975_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201143149349300404",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL HAMILTON",
+      "TAX_PERIOD": "201012"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "e2db527fef31ce3d65f5b80d81ed52ab77778bfb3450466af567c2ef78fccbe3",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201143149349300404_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231396794",
+      "OBJECT_ID": "201201239349300240",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ALBERT EINSTEIN MEDICAL CENTER",
+      "TAX_PERIOD": "201106"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=231396794",
+    "sha256": "9efac60ca645e16cac3ef6f8398cde3779916561e685a4cf141290bbce19395f",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201201239349300240_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "204193243",
+      "OBJECT_ID": "201231239349300523",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "TAX_PERIOD": "201106"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=204193243",
+    "sha256": "d749762cb1985cf0adc8d3e8392a2bddcd7ded48e282b6b24235ab36e7e28bbc",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201231239349300523_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201320249349300027",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL HAMILTON",
+      "TAX_PERIOD": "201112"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "d73b73a5cd1cc47e45a644c4f497cb3e0097298c7596331502d8356046118044",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201320249349300027_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "204193243",
+      "OBJECT_ID": "201321349349301532",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "TAX_PERIOD": "201206"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=204193243",
+    "sha256": "f7e93a1476dcaae02990788cf9454d6c7031425a7c9c7a6241a4236d50577420",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201321349349301532_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201323189349303282",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201212"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "72839145b653ef88181023ed5e391ffb2cd92b914083ff78838fbcee80d8a728",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201323189349303282_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231396794",
+      "OBJECT_ID": "201331349349301808",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ALBERT EINSTEIN MEDICAL CENTER",
+      "TAX_PERIOD": "201206"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=231396794",
+    "sha256": "293a6bde5259202d4e009df684d49778f75af142efe9d7e00c82a12b65a97b79",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201331349349301808_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201433219349301033",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": null,
+      "TAX_PERIOD": "201312"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "69ded31112fd7f62df899489082707631be330cb4ed7b20d75ea80565de2dd83",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201433219349301033_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201543209349306679",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201412"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "3eda994f80b43cd45a1fab79cc029ae05105628a4a3c4f67cd55e0b87908bb63",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201543209349306679_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201643199349312564",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201512"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "6aaa86679d24fa8bf123db8ebe99188d17fd64808d8ef9debde9b6d17209ad82",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201643199349312564_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201743199349308359",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201612"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "5a7d6f1cab6d93b48f6bfae11671474b5697dd96a5086ca3affba1d4fcbce0db",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201743199349308359_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93493319055388",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "201833199349305538",
+      "RETURN_ID": "16054606",
+      "RETURN_TYPE": "990",
+      "SUB_DATE": "2/1/2019 5:44:27 PM",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+      "TAX_PERIOD": "201712"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2019/index_2019.csv",
+    "sha256": "794393b58b328293984b9c84434813415c53932ef64f3d5bd41e53a11bf60842",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201833199349305538_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93493319105149",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "201943199349310514",
+      "RETURN_ID": "17127022",
+      "RETURN_TYPE": "990",
+      "SUB_DATE": "2/7/2020 8:47:26 PM",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+      "TAX_PERIOD": "201812"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2020/index_2020.csv",
+    "sha256": "a0dcf74c741c447daa0cbff01f3ffc47c64dd5e2176fc02775110d5110caa2d8",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201943199349310514_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393316017871",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202123169339301787",
+      "RETURN_ID": "20477631",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "10/21/2022 2:29:00 PM",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202012"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2021/index_2021.csv",
+    "sha256": "59db5e6098b8530ce4a27b3e4e473c1abd523c47d339e264243706a594635856",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202123169339301787_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393319047163",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202313199339304716",
+      "RETURN_ID": "22095394",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "2023",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202212"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "5eeea918fb85eaed1c646cfaeb73f79b6e24398640acfdba0deee17b583cc017",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202313199339304716_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393319033744",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202443199339303374",
+      "RETURN_ID": "22902087",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "2024",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202312",
+      "XML_BATCH_ID": "2024_TEOS_XML_11A"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "b089824bf2a7d6fe6092f5287486021d068a78b73538da3e54fcb515ddfbad0e",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202443199339303374_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393318039085",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202533189339303908",
+      "RETURN_ID": "",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "2025",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202412",
+      "XML_BATCH_ID": "2025_TEOS_XML_11B"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "033c6baf4b9aaa0fa19a176c483cefc2cafd9e7f582f5a3054d6da02e40a925e",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202533189339303908_public.xml"
   }
 ]

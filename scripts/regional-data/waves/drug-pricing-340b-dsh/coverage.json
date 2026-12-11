@@ -1,10 +1,49 @@
 {
-  "distinct_ccns": 77,
+  "distinct_ccns": 83,
+  "opais_outside_parent_snapshot_date": "2026-12-10",
+  "opais_outside_parents": {
+    "080001": {
+      "id_340b": "DSH080001",
+      "regional_child_sites": 2,
+      "reports": 3,
+      "reports_with_dsh_adjustment_percentage": 3
+    },
+    "083300": {
+      "id_340b": "PED083300-00",
+      "regional_child_sites": 9,
+      "reports": 4,
+      "reports_with_dsh_adjustment_percentage": 0
+    },
+    "310032": {
+      "id_340b": "DSH310032",
+      "regional_child_sites": 8,
+      "reports": 4,
+      "reports_with_dsh_adjustment_percentage": 4
+    },
+    "313300": {
+      "id_340b": "PED313300-00",
+      "regional_child_sites": 1,
+      "reports": 4,
+      "reports_with_dsh_adjustment_percentage": 0
+    },
+    "390044": {
+      "id_340b": "DSH390044",
+      "regional_child_sites": 5,
+      "reports": 3,
+      "reports_with_dsh_adjustment_percentage": 3
+    },
+    "390100": {
+      "id_340b": "RRC390100-00",
+      "regional_child_sites": 1,
+      "reports": 3,
+      "reports_with_dsh_adjustment_percentage": 3
+    }
+  },
   "report_counts_by_hcris_archive_year": {
-    "2022": 76,
-    "2023": 74,
-    "2024": 75,
-    "2025": 28,
+    "2022": 82,
+    "2023": 80,
+    "2024": 81,
+    "2025": 31,
     "2026": 0
   },
   "report_counts_by_roster_county": {
@@ -16,14 +55,23 @@
     "42029": 14,
     "42045": 10,
     "42091": 47,
-    "42101": 77
+    "42101": 77,
+    "unassigned": 21
   },
-  "report_records": 253,
+  "report_records": 274,
   "reports_by_available_field": {
-    "dsh_adjustment_percentage": 123,
-    "dsh_patient_percentage": 142,
-    "medicaid_day_share_pct": 135,
-    "medicare_ssi_day_share_pct": 138
+    "dsh_adjustment_percentage": 136,
+    "dsh_patient_percentage": 155,
+    "medicaid_day_share_pct": 148,
+    "medicare_ssi_day_share_pct": 151,
+    "provider_control_type_code": 274
+  },
+  "reports_by_provider_control_type_code": {
+    "1": 10,
+    "10": 9,
+    "2": 166,
+    "4": 81,
+    "5": 8
   },
   "roster_ccns_without_a_report_in_published_archives": [
     "310081",

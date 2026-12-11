@@ -75,7 +75,8 @@ async function facilities(db: CommonsDb, sources: SourceRow[]): Promise<Facility
   if (!sources.length) return [];
   // One row per CMS facility, including those with an unavailable overall rating.
   const { results } = await db.prepare(`SELECT r.subject_id AS id, r.county_fips AS county,
-      COALESCE(NULLIF(json_extract(r.fields,'$.facility_name_as_reported'),''),json_extract(r.fields,'$.roster_facility_name'),r.subject_id) AS name
+      COALESCE(NULLIF(json_extract(r.fields,'$.facility_name_as_reported'),''),json_extract(r.fields,'$.roster_facility_name'),
+        json_extract(r.fields,'$.opais_parent_name'),r.subject_id) AS name
     FROM commons_records r JOIN commons_sources s USING (track,source_id)
     WHERE s.active=1 AND r.source_id IN (${sources.map(() => "?").join(",")}) GROUP BY r.subject_id ORDER BY name COLLATE NOCASE,id`)
     .bind(...sources.map((s) => s.source_id)).all<Facility>();

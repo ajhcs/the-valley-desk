@@ -119,7 +119,9 @@ The `drug-pricing-340b` track projects HRSA's 340B OPAIS Covered Entity Daily Ex
 
 The registration records retain the state attached to each OPAIS NPI or Medicaid billing number. Shared numbers describe billing relationships and can appear on registrations at several addresses.
 
-The CMS final-rule payment remedy projects the published amount once per reviewed Medicare provider, including explicit zeros. Medicaid Exclusion File records identify fee-for-service carve-in in the published quarter. HRSA audit records retain the audit year, findings and corrective action reported by the agency. Hospital disclosures preserve each filing's scope and can be found by linked county and Medicare facility. The hospital view sends `hospital_links=1` with the same filters to its JSON and CSV exports. The HCRIS source exposes Medicare DSH adjustment and patient percentages and the Medicaid and Medicare SSI day shares with the report periods.
+The OPAIS collector archives each successful fetch by source date and SHA-256. The [refresh procedure](../scripts/regional-data/waves/drug-pricing-340b/README.md#refreshing) identifies the shared workspace archive and explains how to replay a reviewed export.
+
+The CMS final-rule payment remedy projects the published amount once per reviewed Medicare provider, including explicit zeros. Medicaid Exclusion File records identify fee-for-service carve-in in the published quarter. HRSA audit records retain the audit year, findings and corrective action reported by the agency. Hospital disclosures preserve each filing's scope and can be found by linked county and Medicare facility. The hospital view sends `hospital_links=1` with the same filters to its JSON and CSV exports. The HCRIS source exposes Medicare DSH adjustment and patient percentages, Medicaid and Medicare SSI day shares, and provider control as reported in each cost report. It includes reports for six OPAIS parents outside the region with participating regional child sites. The [policy track](../scripts/regional-data/waves/drug-pricing-340b-policy/README.md) provides dated manufacturer notices and federal, Pennsylvania and New Jersey policy records.
 
 Stage the 340B sources locally:
 
@@ -133,7 +135,12 @@ python3 -B ops/commons_wave_data.py RUN_DIR/records \
   drug-pricing-340b-integrity:hrsa-340b-medicaid-exclusion \
   drug-pricing-340b-integrity:hrsa-340b-covered-entity-audits \
   drug-pricing-340b-disclosures:irs-340b-hospital-disclosures \
-  drug-pricing-340b-disclosures:hospital-publisher-340b-disclosures
+  drug-pricing-340b-disclosures:hospital-publisher-340b-disclosures \
+  drug-pricing-340b-policy:federal-340b-contract-pharmacy \
+  drug-pricing-340b-policy:manufacturer-340b-contract-pharmacy-policies \
+  drug-pricing-340b-policy:340b-esp-manufacturer-notice-index \
+  drug-pricing-340b-policy:pa-340b-contract-pharmacy-policy \
+  drug-pricing-340b-policy:nj-340b-contract-pharmacy-policy
 ```
 
 ## Hospital coverage and complete standard charges

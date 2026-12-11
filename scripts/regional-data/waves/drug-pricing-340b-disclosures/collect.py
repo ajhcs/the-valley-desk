@@ -279,6 +279,16 @@ def cohort_coverage(review, tax, paper, extra):
         })
 
     eins = {ein for site in scope for ein in site['verified_eins']}
+    followup = read_json(HERE / 'ein-followup.json')
+    searched = followup['ein_reviews']
+    candidates = {
+        object_id: ein
+        for ein, item in searched.items()
+        for object_id in item['official_index_object_ids'] + item['givingtuesday_index_object_ids']
+    }
+    for object_id, ein in candidates.items():
+        if object_id not in tax or tax[object_id]['ein'] != ein:
+            raise ValueError(f'Follow-up IRS object {object_id} was not checked for EIN {ein}')
     return {
         'reviewed_on': review['reviewed_on'],
         'inpatient_sites': len(sites),
@@ -298,6 +308,13 @@ def cohort_coverage(review, tax, paper, extra):
         'electronic_return_period_end_max': max(row['period_end'] for row in tax.values()),
         'supplemental_indexed_returns': len(extra),
         'supplemental_unavailable_returns': sorted(entry['index']['OBJECT_ID'] for entry in extra if 'error' in entry),
+        'exact_ein_followup': {
+            'reviewed_on': followup['reviewed_on'],
+            'searched_eins': len(searched),
+            'matched_returns': len(candidates),
+            'eins_with_matches': sorted(set(candidates.values())),
+            'eins_without_matches': sorted(searched.keys() - set(candidates.values())),
+        },
         'paper_return_ids_without_verified_340b_narrative': sorted(row['return_id'] for row in paper),
         'sites': sorted(scope, key=lambda row: (row['county_fips'], row['site_id'])),
     }

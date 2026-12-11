@@ -24,6 +24,7 @@ const trackNames: Record<string, string> = {
   "drug-pricing-340b-integrity": "340B Medicaid billing and audits",
   "drug-pricing-340b-disclosures": "340B hospital disclosures",
   "drug-pricing-340b-dsh": "Medicare cost reports and DSH",
+  "drug-pricing-340b-policy": "340B contract-pharmacy policy",
 };
 const sourceLabels: Record<string, string> = {
   "bls-qcew-annual": "Employment and wages by industry",
@@ -86,7 +87,8 @@ export function recordTitle(row: Row) {
     const code = [field(row, "code_type_as_published"), field(row, "code_as_published")].filter(Boolean).join(" ");
     return [field(row, "file_scope_name"), code].filter(Boolean).join(" · ");
   }
-  const name = field(row, "person_name_as_filed", "facility_name_as_reported", "roster_facility_name", "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
+  const name = field(row, "person_name_as_filed", "facility_name_as_reported", "roster_facility_name", "opais_parent_name",
+    "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
     "facility_name", "hospital_name", "property_name", "establishment_name", "hospital", "document_title", "title",
     "subject_name", "location", "lookup_title",
     "institution_as_reported", "issuer_name", "recipient_name", "recipient_name_as_reported", "borrower", "name");
@@ -159,6 +161,9 @@ function highlight(row: Row): Highlight {
   if (row.record_type === "340b-cost-report-dsh") {
     return { label: "Medicare DSH adjustment", value: typeof f.dsh_adjustment_percentage === "number"
       ? number.format(f.dsh_adjustment_percentage) + "%" : "Not reported" };
+  }
+  if (row.record_type === "340b-contract-pharmacy-policy" || row.record_type === "340b-manufacturer-notice-index") {
+    return { label: field(row, "policy_kind"), value: field(row, "policy_status") };
   }
   if (row.record_type === "340b-opps-remedy-payment" && f.lump_sum_remedy_usd === 0) {
     return { label: "CMS published zero remedy", value: money.format(0) };
@@ -358,7 +363,8 @@ export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...
   const measure = row.record_type === "340b-contract-pharmacy" ? [field(row, "facility_name_as_reported") + (entityPlace ? ` (${entityPlace})` : ""), field(row, "pharmacy_city_as_reported")].filter(Boolean).join(" · ")
     : row.record_type === "340b-registration" ? [field(row, "id_340b"), field(row, "city_as_reported")].filter(Boolean).join(" · ")
     : field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
-  const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership", "subject_name", "street_address"),
+  const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership",
+    "provider_control_type", "subject_name", "street_address"),
     row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : ""].filter(Boolean);
   return `<li><div><a class="rr-title" href="${html(href)}">${html(recordTitle(row))}</a><span class="rr-meta">${context.map(html).join(" · ")}</span></div>
   <div class="rr-highlight"><b>${html(h.value)}</b><span>${html(h.label)}</span></div><span class="rr-period">${html(period(row))}${row.status !== "reported" ? `<strong>${html(labelFor(row.status ?? ""))}</strong>` : ""}</span></li>`;
