@@ -248,6 +248,72 @@ class ScheduleWorldIntegration(unittest.TestCase):
         self.assertEqual(claims["same"]["reason"], "assignment_unresolved")
         self.assertEqual(claims["different"]["reason"], "assignment_unresolved")
 
+    def test_documented_comparison_adds_to_a_confirmed_assignment(self):
+        run = fixture(self.root)
+        scopes_path = Path(run["scope_documents"]["path"])
+        scopes = json.loads(scopes_path.read_bytes())
+        scopes.append(scopes[1] | {"label": "A", "documented_comparison": True,
+                                   "provider_pointers": ["/provider_references/0/provider_groups/0"]})
+        run["scope_documents"] = write_json(scopes_path, scopes)
+        run["requests"] = [{"id": "gap", "form": "fixed_difference", "labels": ["A"], "gap": "500"},
+                           {"id": "same", "form": "same_schedule", "labels": ["A"]}]
+        write_json(self.manifest, run)
+        preliminary = self.root / "preliminary"
+        self.run_cli("build", preliminary)
+        scope = {row["id"]: row["fixed_difference_scope_sha256"]
+                 for row in read_rows(preliminary / "scopes.jsonl")}["A"]
+        run["approvals"] = write_json(self.root / "approval.json", [{
+            "rule": "schedule-world-draft-3", "form": "fixed_difference",
+            "scope_sha256": scope, "gap": "500", "approval_ref": "synthetic approval",
+        }])
+        write_json(self.manifest, run)
+        output = self.root / "output"
+        self.run_cli("build", output)
+        self.run_cli("check", output)
+        assignment = next(row for row in read_rows(output / "assignments.jsonl") if row["id"] == "A")
+        self.assertEqual(assignment["status"], "confirmed_file")
+        relations = [row for row in read_rows(output / "relations.jsonl")
+                     if row["labels"] == ["A"] and row["kind"] == "direct"]
+        self.assertEqual(len(relations), 2)
+        claims = {row["id"]: row for row in read_rows(output / "claims.jsonl")}
+        # Plan A matches the hospital and plan B is $500 higher, so neither claim holds for both.
+        self.assertEqual({row["status"] for row in claims.values()}, {"set_aside"})
+        self.assertEqual({row["reason"] for row in claims.values()}, {"finding_not_established"})
+        basis = claims["gap"]["sources"][0]["basis"]
+        self.assertEqual(basis["assignment"], "confirmed_file")
+        self.assertEqual(basis["assigned_files"], [BASE_URL + "plan-A.json.gz"])
+        self.assertEqual(basis["documented_comparison_files"], [BASE_URL + "plan-B.json.gz"])
+
+    def test_snapshot_and_hospital_dates_must_match_their_pinned_sources(self):
+        run = fixture(self.root)
+        output = self.root / "output"
+        write_json(self.manifest, run | {"snapshot": run["snapshot"] | {"posted_on": "2026-11-30"}})
+        self.run_cli("build", output, failure="Snapshot date needs")
+        receipt = write_json(self.root / "posting.json", {
+            "url": run["snapshot"]["url"], "sha256": run["snapshot"]["document"]["sha256"], "posted_on": SNAPSHOT})
+        write_json(self.manifest, run | {"snapshot": run["snapshot"] | {"posted_on": "2026-11-30",
+                                                                           "posting_receipt": receipt}})
+        self.run_cli("build", output, failure="posting receipt differs")
+        inventory_path = Path(run["hospital_inventory"]["path"])
+        inventory = json.loads(inventory_path.read_bytes())
+        inventory[0]["date"] = "2026-09-16"
+        write_json(self.manifest, run | {"hospital_inventory": write_json(inventory_path, inventory)})
+        self.run_cli("build", output, failure="posting date")
+
+    def test_parsed_inputs_are_the_bytes_that_matched_the_pin(self):
+        path = self.root / "approvals.json"
+        reference = write_json(path, [{"gap": "500"}])
+
+        class RacedInputs(schedule_world.Inputs):
+            def pinned(self, reference):
+                found = super().pinned(reference)
+                path.write_text(json.dumps([{"gap": "900"}]), encoding="utf-8")
+                return found
+
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            RacedInputs(self.manifest).document(reference)
+        self.assertEqual(schedule_world.Inputs(self.manifest).document(pinned(path)), [{"gap": "900"}])
+
     def test_changing_cms_weights_after_load_stops_the_build(self):
         write_json(self.manifest, fixture(self.root))
         weights, sources = (self.root / path.name for path in (WEIGHTS, SOURCES))

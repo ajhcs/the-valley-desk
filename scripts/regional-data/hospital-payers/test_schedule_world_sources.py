@@ -98,6 +98,24 @@ class HospitalSourceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "logical rows"):
                 read_hospital_schedule(folder, **options)
 
+    def test_combined_professional_and_facility_rows_are_outside_case_scope(self):
+        rows = [csv_row(4, 20, "2000"), csv_row(5, 21, "2100", billing="both"),
+                csv_row(6, 22, "2200", billing="Institutional"), csv_row(7, 20, "2050", billing="both")]
+        with tempfile.TemporaryDirectory() as source:
+            folder = Path(source)
+            options = write_archive(folder, rows, columns=[
+                "payer_name", "plan_name", "standard_charge|negotiated_dollar", "standard_charge|methodology",
+                "setting", "billing_class", "modifiers",
+            ])
+            result = read_hospital_schedule(folder, **options)
+        self.assertEqual(result.schedule.eligible, {"MS-DRG:20", "MS-DRG:22"})
+        self.assertEqual(dict(result.schedule.amounts), {"MS-DRG:20": Fraction(2000), "MS-DRG:22": Fraction(2200)})
+        by_pointer = {row["pointer"]: row for row in result.receipt["occurrences"]}
+        self.assertEqual(by_pointer["row:5/column:3"]["disposition"], "combined_professional_and_facility_rate")
+        self.assertEqual(by_pointer["row:7/column:3"]["disposition"], "combined_professional_and_facility_rate")
+        self.assertEqual(by_pointer["row:5/column:3"]["literal_scope"],
+                         {"setting": "inpatient", "billing_class": "both"})
+
     def test_wide_missing_amount_requires_an_explicit_observation(self):
         name = "standard_charge|Carrier|Literal"
         columns = [f"{name}|negotiated_dollar", f"{name}|methodology", "setting", "billing_class"]

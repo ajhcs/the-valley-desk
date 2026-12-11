@@ -7,8 +7,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from payer_network_membership import build_roster
+from payer_index import index_tables
 from schedule_world_assignment import (
-    assign, check_assignments, documented_membership, read_provider_file, read_snapshot,
+    assign, check_assignments, check_candidate_scope, documented_membership, read_provider_file, read_snapshot,
 )
 
 
@@ -69,13 +70,13 @@ class ScheduleWorldAssignmentTests(unittest.TestCase):
         self.work = TemporaryDirectory()
         self.addCleanup(self.work.cleanup)
 
-    def provider(self, url, *refs, version=None):
+    def provider(self, url, *refs, version=None, in_network=(), issuer=ISSUER):
         payload = {"reporting_entity_name": "Example Health", "last_updated_on": "2026-11-24",
-                   "provider_references": refs, "in_network": []}
+                   "provider_references": refs, "in_network": list(in_network)}
         raw = gzip.compress(json.dumps(payload).encode("utf-8"), mtime=0)
         path = Path(self.work.name) / "provider.json.gz"
         path.write_bytes(raw)
-        return read_provider_file(path, url=url, issuer=ISSUER, sha256=version or sha256(raw).hexdigest(),
+        return read_provider_file(path, url=url, issuer=issuer, sha256=version or sha256(raw).hexdigest(),
                                   roster=self.roster)
 
     def derive(self, index, providers=None, terms=None):
@@ -246,6 +247,122 @@ class ScheduleWorldAssignmentTests(unittest.TestCase):
                                                    "file_pointer": "/reporting_structure/1/in_network_files/0"}])
         with self.assertRaisesRegex(ValueError, "absent from the pinned snapshot"):
             documented_membership(index, NEW, None, HOSPITAL, self.roster)
+
+    def test_all_nine_two_file_membership_states_over_one_colisted_set(self):
+        index = snapshot(entry([plan(), plan("Same file set", plan_id="Other")], OLD, NEW))
+        states = {
+            "true": {OLD: self.provider(OLD, reference(11, "Group")),
+                     NEW: self.provider(NEW, reference(12, "Group"))},
+            "false": {OLD: self.provider(OLD, reference(13, "Elsewhere", ein="202020202")),
+                      NEW: self.provider(NEW, reference(14, "Elsewhere", ein="202020202"))},
+            "unknown": {},
+        }
+        expected = {
+            ("true", "true"): "confirmed_set", ("true", "false"): "confirmed_file",
+            ("true", "unknown"): "unverified", ("false", "true"): "confirmed_file",
+            ("false", "false"): "all_excluded", ("false", "unknown"): "unverified",
+            ("unknown", "true"): "unverified", ("unknown", "false"): "unverified",
+            ("unknown", "unknown"): "unverified",
+        }
+        for (old, new), outcome in expected.items():
+            providers = {url: states[state][url] for url, state in ((OLD, old), (NEW, new))
+                         if url in states[state]}
+            with self.subTest(old=old, new=new):
+                receipt = self.derive(index, providers)
+                self.assertEqual(receipt["status"], outcome)
+                self.assertEqual([row["membership"] for row in receipt["candidates"]], [old, new])
+
+    def test_exact_identity_applies_within_the_documented_family(self):
+        hmo = "https://ibx.example/keystone-hmo.json.gz"
+        ppo = "https://ibx.example/personal-choice-ppo.json.gz"
+        literal = "https://ibx.example/employer-plan.json.gz"
+        index = snapshot(entry([plan("Keystone HMO")], hmo), entry([plan("Personal Choice PPO")], ppo),
+                         issuer="independence")
+        evidence = {hmo: self.provider(hmo, reference(1, "HMO", ein="202020202"), issuer="independence"),
+                    ppo: self.provider(ppo, reference(2, "PPO"), issuer="independence")}
+        term = TERM | {"payer": "independence", "families": ["keystone_hmo"], "index_plan_identity": IDENTITY}
+        receipt = self.derive(index, evidence, [term])
+        self.assertEqual(receipt["status"], "all_excluded")
+        self.assertEqual([row["url"] for row in receipt["candidates"]], [hmo])
+        self.assertEqual([row["plan_name"] for row in receipt["scoped_plan_occurrences"]], ["Keystone HMO"])
+        check_assignments([receipt], index, [HOSPITAL], [term], evidence, self.roster)
+        # A literal title is not a recognized family, so the exact identity keeps it in scope.
+        titled = snapshot(entry([plan("Keystone HMO")], hmo), entry([plan("Employer plan")], literal),
+                          issuer="independence")
+        held = self.derive(titled, {hmo: evidence[hmo]}, [term])
+        self.assertEqual({row["url"] for row in held["candidates"]}, {hmo, literal})
+        self.assertEqual(held["status"], "unverified")
+
+    def test_e4_rejects_a_candidate_outside_the_documented_family(self):
+        hmo = "https://ibx.example/keystone-hmo.json.gz"
+        ppo = "https://ibx.example/personal-choice-ppo.json.gz"
+        index = snapshot(entry([plan("Keystone HMO")], hmo), entry([plan("Personal Choice PPO")], ppo),
+                         issuer="independence")
+        term = TERM | {"payer": "independence", "families": ["keystone_hmo"], "index_plan_identity": IDENTITY}
+        receipt = self.derive(index, terms=[term])
+        check_candidate_scope(receipt, index)
+        widened = deepcopy(receipt)
+        widened["candidates"].append(widened["candidates"][0] | {"url": ppo})
+        with self.assertRaisesRegex(ValueError, "E4: candidate receipt"):
+            check_candidate_scope(widened, index)
+        extra = deepcopy(receipt)
+        extra["scoped_plan_occurrences"].append({"pointer": "/reporting_structure/1/reporting_plans/0"})
+        with self.assertRaisesRegex(ValueError, "E4: plan occurrence receipt"):
+            check_candidate_scope(extra, index)
+        with self.assertRaisesRegex(ValueError, "E4"):
+            check_assignments([widened], index, [HOSPITAL], [term], {}, self.roster)
+
+    def test_occurrence_with_unknown_family_stays_in_scope_when_its_link_is_usable(self):
+        uncoded = f"{ORIGIN}/network-rates.json.gz"
+        evidence = {OLD: self.provider(OLD, reference(11, "Network"))}
+        for title in ("OMNIA group variant", "Unclassified plan"):
+            index = snapshot(entry([plan()], OLD), entry([plan(title, plan_id="variant")], uncoded))
+            with self.subTest(title=title):
+                receipt = self.derive(index, evidence)
+                self.assertEqual({row["url"] for row in receipt["candidates"]}, {OLD, uncoded})
+                self.assertEqual(receipt["status"], "ambiguous")
+                check_candidate_scope(receipt, index)
+        named = snapshot(entry([plan("Horizon Indemnity", plan_id="variant")], uncoded), entry([plan()], OLD))
+        self.assertEqual(self.derive(named, evidence)["status"], "confirmed_file")
+        highmark = snapshot(entry([plan("Unparsed plan title")], "https://highmark.example/rates.json.gz"),
+                            issuer="highmark")
+        term = TERM | {"payer": "highmark", "families": ["PPO Blue"]}
+        self.assertEqual(len(self.derive(highmark, terms=[term])["candidates"]), 1)
+
+    def test_unread_or_unreadable_provider_groups_leave_membership_unknown(self):
+        index = snapshot(entry([plan()], OLD))
+        inline = [{"negotiation_arrangement": "ffs", "name": "Case", "billing_code_type": "MS-DRG",
+                   "billing_code": "470", "negotiated_rates": [{
+                       "provider_groups": [{"tin": {"type": "ein", "value": EIN}, "npi": [NPI]}],
+                       "negotiated_prices": [{"negotiated_type": "negotiated", "negotiated_rate": 10,
+                                              "expiration_date": "9999-12-31", "billing_class": "institutional",
+                                              "setting": "inpatient"}]}]}]
+        other = reference(1, "Other", ein="202020202")
+        cases = {
+            "inline": self.provider(OLD, other, in_network=inline),
+            "type": self.provider(OLD, other | {"provider_groups": [{"tin": {"type": "EIN", "value": EIN},
+                                                                      "npi": [NPI]}]}),
+            "value": self.provider(OLD, other | {"provider_groups": [{"tin": {"type": "ein", "value": "12 3456789"},
+                                                                       "npi": [NPI]}]}),
+        }
+        for name, source in cases.items():
+            with self.subTest(case=name):
+                receipt = self.derive(index, {OLD: source})
+                self.assertEqual((receipt["status"], receipt["candidates"][0]["membership"],
+                                  receipt["candidates"][0]["reason"]),
+                                 ("unverified", "unknown", "provider_groups_not_fully_read"))
+        npi_tin = self.provider(OLD, other | {"provider_groups": [{"tin": {"type": "npi", "value": NPI},
+                                                                    "npi": [NPI]}]})
+        self.assertEqual(self.derive(index, {OLD: npi_tin})["status"], "all_excluded")
+
+    def test_unversioned_index_is_accepted_only_by_the_schedule_world_reader(self):
+        document = {"reporting_entity_name": "QCC", "reporting_structure": []}
+        with self.assertRaisesRegex(ValueError, "CMS v2"):
+            index_tables(document, {"sha256": "a" * 64}, {})
+        index_tables(document, {"sha256": "a" * 64}, {}, allow_unversioned=True)
+        for version in ("1.0.0", ""):
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, "CMS v2"):
+                index_tables(document | {"version": version}, {"sha256": "a" * 64}, {}, allow_unversioned=True)
 
 
 if __name__ == "__main__":

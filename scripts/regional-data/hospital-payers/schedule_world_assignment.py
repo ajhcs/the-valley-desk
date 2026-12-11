@@ -50,6 +50,7 @@ class PlanOccurrence:
     identity: tuple[str, ...] | None
     partial_identity: tuple[str, ...] | None
     families: frozenset[str]
+    family_recognized: bool
     links: tuple[tuple[str, str], ...]
     unusable_file_pointers: tuple[str, ...]
 
@@ -101,7 +102,12 @@ def _citation_url(value):
     _source_url(urldefrag(value).url)
 
 
-def _plan_families(issuer, name, links, *, unusable=False):
+def _plan_families(issuer, name, links):
+    """Return the plan's families and whether they come from a recognized issuer mapping.
+
+    An empty family set means the index does not say which family the occurrence
+    belongs to, so family scope keeps it as a possible member.
+    """
     title = " ".join(name.casefold().split())
     if issuer == "horizon":
         result = {"hmo"} if title in HORIZON_HMO_TITLES else set()
@@ -109,18 +115,19 @@ def _plan_families(issuer, name, links, *, unusable=False):
             if urlsplit(url).hostname == HORIZON_HOST:
                 for code in horizon_file_identity(filename(url))["file_set_keys"]:
                     result.update(HORIZON_FILE_FAMILIES.get(code, ()))
-        if not result and unusable:
+        if not result:
+            # Without a coded file name, the published title is the only family clue.
             result = {family for family, pattern in HORIZON_UNRESOLVED_TITLE_FAMILIES.items()
                       if pattern.search(title)}
-        return frozenset(result)
+        return frozenset(result), bool(result)
     if issuer == "highmark":
         matched = HIGHMARK_PLAN_CODE.fullmatch(name)
-        return frozenset({matched["product"].strip()} if matched else ())
+        return frozenset({matched["product"].strip()} if matched else ()), bool(matched)
     if issuer == "independence" and title in INDEPENDENCE_PLAN_TITLES:
-        return frozenset({INDEPENDENCE_PLAN_TITLES[title]})
+        return frozenset({INDEPENDENCE_PLAN_TITLES[title]}), True
     # Other publishers can cite an exact plan identity or use the published literal title
     # in the terminology row. Treat spelling variants as distinct documentary scope.
-    return frozenset({name} if name else ())
+    return frozenset({name} if name else ()), False
 
 
 def read_snapshot(raw, *, issuer, url, sha256, posted_on):
@@ -154,7 +161,7 @@ def read_snapshot(raw, *, issuer, url, sha256, posted_on):
             plans.append(PlanOccurrence(
                 pointer, plan["plan_name"], raw_identity if complete else None,
                 None if complete else raw_identity,
-                _plan_families(issuer, plan["plan_name"], links, unusable=bool(unusable)),
+                *_plan_families(issuer, plan["plan_name"], links),
                 tuple((url, file_pointer) for url, file_pointer in links if file_pointer in usable),
                 unusable,
             ))
@@ -220,7 +227,11 @@ def _selected_occurrences(snapshot, term):
                 or any(not identity[field].strip() for field in IDENTITY_FIELDS[:-1])):
             raise ValueError("Exact plan identity needs the complete documented identity fields")
         target = tuple(identity[field] for field in IDENTITY_FIELDS)
-        named = [plan for plan in snapshot.plans if not name or plan.name in {"", name}]
+        # The exact identity applies within the documented family. An occurrence whose
+        # issuer mapping places it in another family is outside scope.
+        named = [plan for plan in snapshot.plans
+                 if (not name or plan.name in {"", name})
+                 and (not plan.family_recognized or family in plan.families)]
         scoped = [plan for plan in named if plan.identity == target]
         possible_incomplete = [
             plan for plan in named
@@ -230,30 +241,19 @@ def _selected_occurrences(snapshot, term):
         ]
         if possible_incomplete:
             return scoped + possible_incomplete, "incomplete_index_identity_could_be_in_scope"
-        if snapshot.issuer in {"horizon", "highmark"} and any(
-            plan.families and family not in plan.families for plan in scoped
-        ):
-            return scoped, "exact_plan_conflicts_with_indexed_family"
         return scoped, None
     if name is not None:
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Documented plan name must retain literal wording")
-        scoped = [plan for plan in snapshot.plans if plan.name == name and (
-            family in plan.families or plan.unusable_file_pointers and not plan.families
-        )]
+        scoped = [plan for plan in snapshot.plans
+                  if plan.name == name and (family in plan.families or not plan.families)]
         scopes = {plan.identity for plan in scoped}
         if len(scopes) > 1 or None in scopes:
             return scoped, "documented_plan_name_does_not_resolve_one_identity"
         return scoped, None
-    # An unresolved location can be the only available family clue on Horizon.
-    # Preserve possible members if neither a coded URL nor a published title
-    # determines which family contains the unusable link.
-    return [
-        plan for plan in snapshot.plans
-        if family in plan.families or (
-            not plan.families and plan.unusable_file_pointers
-        )
-    ], None
+    # The world is open: keep an occurrence whose family neither a coded URL nor a
+    # published title determines, whether or not its links are usable.
+    return [plan for plan in snapshot.plans if family in plan.families or not plan.families], None
 
 
 def _provider_membership(snapshot, url, provider, sites, pairs, roster):
@@ -284,6 +284,10 @@ def _provider_membership(snapshot, url, provider, sites, pairs, roster):
     admitted_eins = {ein for site in sites for ein in roster.identities[site]["ein"]}
     if admitted_eins.intersection(ein_hits):
         return candidate | {"reason": "listed_ein_without_admitted_pair", "network_labels": labels}
+    if evidence["inline_provider_groups"] or evidence["unreadable_provider_tins"]:
+        # Absence needs every provider group read. Inline rate groups are not read and an
+        # unreadable tax ID could name the hospital.
+        return candidate | {"reason": "provider_groups_not_fully_read", "network_labels": labels}
     return candidate | {"membership": "false", "reason": "complete_section_without_admitted_ein",
                         "network_labels": labels}
 
@@ -388,7 +392,53 @@ def assign(snapshot, labels, terminology, providers, roster):
     return sorted(results, key=lambda row: (row["hospital_sha256"], row["payer_name"], row["plan_name"]))
 
 
+def _documented_scope(snapshot, term):
+    """Enumerate §3 step 2 directly from the snapshot, separately from assign(), for E4."""
+    family, = term["families"]
+    identity = term.get("index_plan_identity")
+    name = term.get("index_plan_name")
+    pointers = set()
+    for plan in snapshot.plans:
+        possible_member = family in plan.families or not plan.families
+        if identity is not None:
+            target = tuple(identity[field] for field in IDENTITY_FIELDS)
+            reported = plan.identity or plan.partial_identity
+            in_scope = (
+                (not plan.family_recognized or family in plan.families)
+                and (not name or plan.name in {"", name})
+                and reported is not None
+                and all(observed == expected or plan.identity is None and not observed
+                        for observed, expected in zip(reported, target))
+            )
+        elif name is not None:
+            in_scope = plan.name == name and possible_member
+        else:
+            in_scope = possible_member
+        if in_scope:
+            pointers.add(plan.pointer)
+    return pointers
+
+
+def check_candidate_scope(row, snapshot):
+    """E4: compare a receipt's scope and candidates with a separate enumeration of the snapshot."""
+    term = row["terminology"]
+    if term is None or len(term["families"]) != 1:
+        return
+    expected = _documented_scope(snapshot, term)
+    if {occurrence["pointer"] for occurrence in row["scoped_plan_occurrences"]} != expected:
+        raise ValueError("E4: plan occurrence receipt differs from the documented scope in the snapshot")
+    plans = [plan for plan in snapshot.plans if plan.pointer in expected]
+    if {candidate["url"] for candidate in row["candidates"]} != {url for plan in plans for url, _ in plan.links}:
+        raise ValueError("E4: candidate receipt differs from the scoped snapshot links")
+    if set(row["unusable_file_pointers"]) != {p for plan in plans for p in plan.unusable_file_pointers}:
+        raise ValueError("E4: unusable link receipt differs from the scoped snapshot links")
+
+
 def check_assignments(recorded, snapshot, labels, terminology, providers, roster):
     """Rebuild Edges E1–E5, including the candidate set and source dates, and compare receipts."""
+    if snapshot.sha256 and any(row["snapshot"]["sha256"] != snapshot.sha256 for row in recorded):
+        raise ValueError("E4: assignment receipt names a different snapshot")
+    for row in recorded:
+        check_candidate_scope(row, snapshot)
     if recorded != assign(snapshot, labels, terminology, providers, roster):
         raise ValueError("Assignment receipt differs from documentary and provider evidence")

@@ -44,6 +44,16 @@ class ResolvedLabel:
     assignment: str
     evidence: Mapping[str, object]
     payer_versions: Mapping[tuple[str, ...], str | None] = field(default_factory=dict)
+    # Files confirmed by §3 assignment, and files added by a documented comparison.
+    # Every claim must hold across both.
+    assigned_files: tuple[str, ...] = ()
+    documented_files: tuple[str, ...] = ()
+
+    def assigned_payers(self):
+        if not self.documented_files:
+            return self.payers
+        return tuple(schedule for schedule in self.payers
+                     if schedule.owner[0] == "payer" and schedule.owner[1] in self.assigned_files)
 
 
 def _citation_url(value, *, documentary):
@@ -141,6 +151,9 @@ def _source(label, resolved):
         "index_snapshot_date": iso_date(resolved.snapshot_date),
         "hospital_schedule_sha256": resolved.hospital.digest(),
         "payer_schedule_sha256s": sorted(schedule.digest() for schedule in resolved.payers),
+        "basis": {"assignment": resolved.assignment,
+                  "assigned_files": sorted(resolved.assigned_files),
+                  "documented_comparison_files": sorted(resolved.documented_files)},
         "evidence": evidence,
     }
 
@@ -224,9 +237,9 @@ def _scope_available(resolved):
         and all(schedule.scope == CASE_SCOPE for schedule in resolved.payers)
         and len({schedule.owner for schedule in resolved.payers}) == len(resolved.payers)
         and (resolved.assignment != "confirmed_set"
-             or (len(resolved.payers) > 1
+             or (len(resolved.assigned_payers()) > 1
                  and all(_pair(a, b)["verdict"] == "agree"
-                         for a, b in combinations(resolved.payers, 2))))
+                         for a, b in combinations(resolved.assigned_payers(), 2))))
     )
 
 

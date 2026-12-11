@@ -2,7 +2,7 @@
 
 from collections import Counter
 from datetime import date
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 import re
@@ -95,12 +95,19 @@ class Inputs:
             raise ValueError("Pinned file changed or was referenced with a different digest")
         return path
 
+    def pinned_bytes(self, reference):
+        """Return the exact bytes whose SHA-256 matched the pin, so parsing uses what was hashed."""
+        path = self.pinned(reference)
+        data = path.read_bytes()
+        if sha256(data).hexdigest() != reference["sha256"]:
+            raise ValueError("Pinned artifact SHA-256 or filesystem identity differs")
+        return data
+
     def document(self, reference):
-        return json_value(self.pinned(reference).read_bytes())
+        return json_value(self.pinned_bytes(reference))
 
     def jsonl(self, reference):
-        with self.pinned(reference).open("rb") as stream:
-            return [json_value(line) for line in stream if line.strip()]
+        return [json_value(line) for line in self.pinned_bytes(reference).splitlines() if line.strip()]
 
     def check_unchanged(self):
         if any(_signature(path.stat()) != signature for path, (_, signature) in self.checked.items()):

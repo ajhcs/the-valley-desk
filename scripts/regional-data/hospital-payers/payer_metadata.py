@@ -233,6 +233,7 @@ class MetadataScan:
         self.early_references = set()
         self.early_references_limited = False
         self.inline_rates = False
+        self.unreadable_tins = 0
         self.unresolved_rate_provider_references = 0
         self.target_ids = set()
 
@@ -258,6 +259,9 @@ class MetadataScan:
                 parser.skip()
         raw_ein = tin.get("value") or ""
         ein = raw_ein.replace("-", "") if re.fullmatch(r"[0-9]{2}-?[0-9]{7}", raw_ein) else None
+        if tin.get("type") not in {"ein", "npi"} or tin.get("type") == "ein" and ein is None:
+            # A tax ID that cannot be read could name an admitted EIN.
+            self.unreadable_tins += 1
         if tin.get("type") != "ein" or ein not in self.eins:
             return None, ()
         return ein, sorted(npis & self.targets.get(ein, set()))
@@ -495,6 +499,10 @@ class MetadataScan:
         }
         if self.unresolved_rate_provider_references:
             result["unresolved_rate_provider_references"] = self.unresolved_rate_provider_references
+        if self.retain_reference_networks:
+            # Absence evidence for Schedule World: groups that were present but not read.
+            result["inline_provider_groups"] = self.inline_rates
+            result["unreadable_provider_tins"] = self.unreadable_tins
         return result
 
 

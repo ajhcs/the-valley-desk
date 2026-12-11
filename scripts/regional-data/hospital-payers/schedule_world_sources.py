@@ -13,7 +13,7 @@ import re
 from urllib.parse import urlsplit
 import zlib
 
-from compare_rates import classes, drg, key, positions, posted_group_id
+from compare_rates import drg, key, positions, posted_group_id
 from payer_file_evidence import CountedStream
 from payer_metadata import JSONStream, MalformedJSON
 from schedule_relationships import ms_drg_version
@@ -115,7 +115,8 @@ class ScheduleBuilder:
         self.observations = defaultdict(list)
         self.eligible = set()
 
-    def add(self, code, pointer, *, reason=None, raw=None, version=None, expiration=None, unit_document=None):
+    def add(self, code, pointer, *, reason=None, raw=None, version=None, expiration=None, unit_document=None,
+            literal_scope=None):
         if reason is None:
             self.eligible.add(code)
             amount = positive_amount(raw)
@@ -124,6 +125,9 @@ class ScheduleBuilder:
         else:
             amount = None
         row = {"code": code, "pointer": pointer}
+        if literal_scope is not None:
+            # Keep the posted setting and billing class so the case-rate scope can be audited.
+            row["literal_scope"] = literal_scope
         if version is not None:
             row["stated_version"] = version
         if expiration is not None:
@@ -196,7 +200,10 @@ def hospital_slots(row, layout, common, fields, columns, label):
 def hospital_reason(setting, billing, modifiers, method):
     if normalized(setting) not in {"inpatient", "both"}:
         return "different_setting"
-    if "facility" not in classes(billing, hospital=False):
+    if normalized(billing) == "both":
+        # A combined professional and facility charge is outside the institutional scope.
+        return "combined_professional_and_facility_rate"
+    if normalized(billing) not in {"facility", "institutional"}:
         return "absent_or_other_billing_class"
     if modifiers:
         return "modified_rate"
@@ -274,7 +281,8 @@ def read_hospital_schedule(folder, *, meta_sha256, archive_receipt, source_sha25
             for setting, billing, modifiers, method, amount, pointer in slots:
                 reason = hospital_reason(setting, billing, modifiers, method)
                 for code in sorted(codes):
-                    builder.add(code, pointer, reason=reason, raw=amount)
+                    builder.add(code, pointer, reason=reason, raw=amount,
+                                literal_scope={"setting": setting, "billing_class": billing})
     if seen != meta["row_count"] or digest.hexdigest() != meta["rows_sha256"]:
         raise ValueError("Hospital archive logical rows differ from the pinned receipt")
     owner = ("hospital", source_sha256, payer_name, plan_name)

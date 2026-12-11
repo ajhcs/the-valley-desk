@@ -12,7 +12,9 @@ from urllib.parse import urlsplit
 from cms_weight_tables import SOURCES, WEIGHTS, load_weight_tables
 from payer_index import unsigned_url
 from payer_network_membership import load_roster
-from schedule_world_assignment import assign, documented_membership, read_provider_file, read_snapshot
+from schedule_world_assignment import (
+    assign, check_candidate_scope, documented_membership, read_provider_file, read_snapshot,
+)
 from schedule_world_io import (
     Inputs, account, check_receipt, fields, iso_date, json_value, receipt_bytes,
     rows, sha256_string, source_url, text, unique_by, write_receipt,
@@ -186,17 +188,24 @@ def resolve_schedules(hospital, assignment, provider_files, scopes, *, snapshot,
             raise ValueError("Documentary scope must reference a pinned payer file version")
         if url not in candidates and not document.get("documented_comparison"):
             raise ValueError("Assignment scope documents must reference an enumerated candidate")
-    selected = assignment["selected_files"]
+    assigned = list(assignment["selected_files"]) if status in CONFIRMED else []
     documented = sorted(url for url, scope in scopes.items() if scope.get("documented_comparison"))
+    added = [url for url in documented if url not in assigned]
     schedule_receipts = [hospital.receipt]
-    if documented and documented != selected:
-        selected = documented
-        status = "documented_comparison"
-        for url in selected:
+    selected = assigned
+    if added:
+        # A documented comparison adds files to the label's confirmed assignment. It never
+        # replaces them, so every claim must also hold for the assigned schedules.
+        for url in added:
             candidates[url] = documented_membership(snapshot, url, provider_files[url][2], hospital_source, roster)
             schedule_receipts.append({"kind": "documentary_membership", "evidence": candidates[url]})
-        occurrence_pointers = sorted({link["plan_pointer"] for url in selected
-                                      for link in candidates[url]["index_links"]})
+        selected = sorted(set(assigned) | set(documented))
+        if not assigned:
+            status = "documented_comparison"
+        occurrence_pointers = sorted(
+            set(assignment["supporting_plan_pointers"] if assigned else ())
+            | {link["plan_pointer"] for url in added for link in candidates[url]["index_links"]}
+        )
     else:
         if not selected:
             return None, schedule_receipts, assignment["reason"]
@@ -251,6 +260,7 @@ def resolve_schedules(hospital, assignment, provider_files, scopes, *, snapshot,
     label = ResolvedLabel(
         hospital=hospital.schedule, payers=tuple(payers), hospital_date=h["posted_on"],
         snapshot_date=index["posted_on"], assignment=status, payer_versions=versions,
+        assigned_files=tuple(assigned), documented_files=tuple(documented),
         evidence={
             "hospital": {"url": h["url"], "sha256": assignment["hospital_sha256"],
                          "payer_name": assignment["payer_name"], "plan_name": assignment["plan_name"],
@@ -272,7 +282,7 @@ def relations_for(label_id, label, tables):
             result.append({"labels": [label_id], "kind": "cms",
                            "receipt": cms_relation(label.hospital, payer, tables, label.payer_versions[payer.owner])})
     if label.assignment == "confirmed_set":
-        for left, right in combinations(label.payers, 2):
+        for left, right in combinations(label.assigned_payers(), 2):
             result.append({"labels": [label_id], "kind": "confirmed_set_pair",
                            "receipt": measure(left, right, bilateral=True)})
     return result
@@ -313,6 +323,9 @@ def derive(manifest_path):
     roster_files = manifest["roster"]
     fields(roster_files, ("sites", "identifiers"))
     roster = load_roster(inputs.pinned(roster_files["sites"]), inputs.pinned(roster_files["identifiers"]))
+    if roster.source_hashes != {"roster_sites_sha256": roster_files["sites"]["sha256"],
+                                "roster_identifiers_sha256": roster_files["identifiers"]["sha256"]}:
+        raise ValueError("Roster bytes differ from the pinned roster")
     terminology = inputs.jsonl(manifest["terminology"])
     labelled = hospital_inputs(manifest, inputs)
     provider_files = provider_inputs(manifest, inputs, roster)
@@ -336,6 +349,8 @@ def derive(manifest_path):
 
     source_labels = [labelled[key][0] for key in sorted(labelled)]
     assignments = assign(snapshot, source_labels, terminology, {url: f[2] for url, f in provider_files.items()}, roster)
+    for row in assignments:
+        check_candidate_scope(row, snapshot)
     by_key = unique_by(assignments, _label_key)
     expected_keys = unique_by(source_labels, _label_key)
     if by_key.keys() != expected_keys.keys():
@@ -364,7 +379,7 @@ def derive(manifest_path):
             schedule_aside[label_id] = reason
             continue
         if label.assignment == "confirmed_set" and any(
-            pair_verdict(a, b) != "agree" for a, b in combinations(label.payers, 2)
+            pair_verdict(a, b) != "agree" for a, b in combinations(label.assigned_payers(), 2)
         ):
             schedule_aside[label_id] = "confirmed_set_schedules_disagree_or_cannot_be_compared"
             relation_table.extend(relations_for(label_id, label, tables))

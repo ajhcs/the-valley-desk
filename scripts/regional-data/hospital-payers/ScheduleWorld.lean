@@ -128,7 +128,14 @@ theorem gap_breaks_across_versions :
   have := h 2 3 0 0 1
   omega
 
-/-! ## 5. Network assignment: confirmed means true in every world the evidence allows -/
+/-! ## 5. Network assignment: what confirmation entails under A1
+
+These theorems model candidates and memberships, not how candidates are enumerated.
+A1 assumes the actual file is a candidate; candidate completeness (A1c) is checked by
+E4 in the Python stage, not derived here. Under A1 and consistent evidence, any sole
+surviving candidate is entailed, witnessed or not (`sole_survivor_entailed`). The
+positive witness is what discharges A1's membership claim for the confirmed file
+(`confirmed_has_member_witness`); it does not check A1a–A1c. -/
 
 /-- The exact plan scope, when documented, filters occurrences within a family
 before projection to files. The proof layer assumes the supplied documents. -/
@@ -149,6 +156,8 @@ provider section, and `none` when unknown. -/
 structure Evidence (F : Type) where
   cands : List F
   mem : F → Option Bool
+  /-- File sets listed by the scoped plan occurrences. -/
+  occs : List (List F) := []
 
 /-- A possible state of the world: which files truly include the hospital, and which
 file the hospital's label truly refers to. -/
@@ -217,11 +226,14 @@ theorem two_open_candidates_not_entailed {F : Type} [DecidableEq F] (ev : Eviden
       | true => rfl
   exact ⟨mk f, mk g, cons f, a1 f hf hf', rfl, cons g, a1 g hg hg', rfl, hfg⟩
 
-/-- Set confirmation: every file in the set `T` has a positive witness and every other
-candidate is verified absent. -/
+/-- Set confirmation: every file in the set `T` has a positive witness, every other
+candidate is verified absent, `T` has at least two files, and one scoped plan occurrence
+lists exactly `T`. Without such an occurrence the survivors are `ambiguous`. -/
 def ConfirmsSet {F : Type} (ev : Evidence F) (T : List F) : Prop :=
   (∀ f, f ∈ T → f ∈ ev.cands ∧ ev.mem f = some true) ∧
-  (∀ g, g ∈ ev.cands → g ∉ T → ev.mem g = some false)
+  (∀ g, g ∈ ev.cands → g ∉ T → ev.mem g = some false) ∧
+  2 ≤ T.length ∧
+  (∃ o, o ∈ ev.occs ∧ ∀ f, f ∈ o ↔ f ∈ T)
 
 /-- Soundness of set confirmation: in every world consistent with the evidence and A1,
 the label refers to some file in the confirmed set. (Which one is not determined; the
@@ -231,7 +243,7 @@ theorem confirmed_set_contains_actual {F : Type} (ev : Evidence F) (T : List F)
     w.actual ∈ T := by
   apply Classical.byContradiction
   intro hn
-  have habs : ev.mem w.actual = some false := hc.2 w.actual ha.1 hn
+  have habs : ev.mem w.actual = some false := hc.2.1 w.actual ha.1 hn
   have := hw w.actual false habs
   rw [ha.2] at this
   contradiction
@@ -246,14 +258,14 @@ theorem confirmed_sets_same_members {F : Type} (ev : Evidence F) (S T : List F)
     apply Classical.byContradiction
     intro hn
     have positive := (hs.1 f h).2
-    have negative := ht.2 f (hs.1 f h).1 hn
+    have negative := ht.2.1 f (hs.1 f h).1 hn
     rw [positive] at negative
     contradiction
   · intro h
     apply Classical.byContradiction
     intro hn
     have positive := (ht.1 f h).2
-    have negative := hs.2 f (ht.1 f h).1 hn
+    have negative := hs.2.1 f (ht.1 f h).1 hn
     rw [positive] at negative
     contradiction
 
@@ -275,8 +287,25 @@ theorem unknown_blocks_confirmation {F : Type} (ev : Evidence F) (unknown : F)
     by_cases h : unknown ∈ T
     · have positive := (ht.1 unknown h).2
       simp [hu] at positive
-    · have excluded := ht.2 unknown hc h
+    · have excluded := ht.2.1 unknown hc h
       simp [hu] at excluded
+
+/-- Under A1 and consistent evidence, a sole survivor is the actual file whatever its
+membership evidence. So entailment comes from A1 and the exclusions, not the witness. -/
+theorem sole_survivor_entailed {F : Type} (ev : Evidence F) (f : F) (w : World F)
+    (hrest : ∀ g, g ∈ ev.cands → g ≠ f → ev.mem g = some false)
+    (hw : Consistent ev w) (ha : A1 ev w) : w.actual = f := by
+  apply Classical.byContradiction
+  intro hne
+  have := hw w.actual false (hrest w.actual ha.1 hne)
+  rw [ha.2] at this
+  contradiction
+
+/-- What the positive witness adds: a confirmed file is a member in every world consistent
+with the evidence, so A1's membership claim for it comes from evidence, not assumption. -/
+theorem confirmed_has_member_witness {F : Type} (ev : Evidence F) (f : F) (w : World F)
+    (hc : Confirms ev f) (hw : Consistent ev w) : f ∈ ev.cands ∧ w.member f = true :=
+  ⟨hc.1, hw f true hc.2.1⟩
 
 /-- A comparison established for every admitted file/group possibility applies
 to the actual group, conditional on its admission. -/
