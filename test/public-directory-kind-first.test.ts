@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import worker from "../worker.js";
+import { servePublicDirectory } from "../src/ingest/public-directory";
+import { createDirectoryCatalog, type DirectoryProject } from "../src/ingest/public-directory-data";
 import { researchFeed, researchQuery } from "../src/ingest/public-directory-research";
 
 const sizeLookup = "SELECT scope_field,scope_value,kind,n FROM research_summary_kinds";
@@ -143,6 +145,91 @@ test("datasets page filter choices are read from the two data kinds", async () =
   for (const option of ['<option value="camden"', '<option value="philadelphia" selected', '<option value="controlled"', '<option value="geo"'])
     assert.ok(page.includes(option), option);
   sqlite.close();
+});
+
+test("registry status and local site filters agree across text search, county, feed and order", async () => {
+  const { sqlite, db } = directory();
+  try {
+    const env = { DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: db(true) };
+    const read = async (query: string) => (await worker.fetch(new Request("https://thevalleydesk.org/discover/works?" + query), env, {})).text();
+    sqlite.exec(`UPDATE research_listings SET record=json_set(record,'$.sites',json('[
+      {"facility":"Bay Research Center","city":"Camden","county":"Camden","zip":"08103","status":"NOT_YET_RECRUITING"},
+      {"facility":"River Hospital","city":"Philadelphia","county":"Philadelphia","zip":"19104","status":"RECRUITING"}
+    ]')) WHERE id='study:0000'`);
+    const selection = "kind=study&county=camden&status=RECRUITING&site=Bay";
+    for (const suffix of ["", "&q=Alpha", "&sort=original", "&q=Alpha&sort=name"]) {
+      const selected = await researchQuery(db(true), new URLSearchParams(selection + suffix), []);
+      assert.deepEqual(selected.items.map((i) => i.record.id), ["study:0000"]);
+    }
+    assert.equal((await researchQuery(db(true), new URLSearchParams("kind=study&status=COMPLETED"), [])).total, 0);
+    assert.equal((await researchQuery(db(true), new URLSearchParams("kind=study&site=River"), [])).total, 1);
+    assert.equal((await researchQuery(db(true), new URLSearchParams("kind=study&site=River&county=camden"), [])).total, 0);
+    assert.equal((await researchQuery(db(true), new URLSearchParams("kind=study&site=River&county=camden&county=philadelphia"), [])).total, 1);
+    const page = await read(selection + "&q=Alpha");
+    assert.match(page, /<option value="RECRUITING" selected>Recruiting/);
+    assert.match(page, /Registry status <strong>Recruiting<\/strong>/);
+    assert.match(page, /Check availability with the local site/);
+    assert.match(page, /Remove Studies filter/);
+    assert.match(page, /href="\/discover\/works\?q=Alpha">Search all research/);
+    assert.doesNotMatch(page, /Software filters|software-filters/);
+    assert.match(page, /updates.xml\?kind=study&amp;county=camden&amp;status=RECRUITING&amp;site=Bay/);
+    const empty = await read("q=zzzznotfound+Camden");
+    assert.match(empty, /href="#directory-search">Edit search/);
+    assert.match(empty, /href="\/discover\/county\/camden" target="_blank"/);
+    assert.match(empty, /q=diabetes/);
+    assert.match(empty, /q=asthma/);
+    assert.doesNotMatch(empty, /Clear filters/);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("software controls and Cards or Compact links preserve project scope, filters, sort and page", async () => {
+  const { sqlite, db } = directory();
+  try {
+    const projects = Array.from({ length: 34 }, (_, i): DirectoryProject => ({
+      id: String(i + 1000), code: "https://github.com/fixture/tool" + i, name: "Fixture tool " + i, purpose: "Testing",
+      topic: "Public health", label: "Verified", institution: "Test College", language: i ? "C++" : "C",
+      license: i ? "MIT" : "Apache", pushed: "2026-01-20", created: "2026-01-01",
+    }));
+    const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+    for (const project of projects) {
+      insert.run(project.id, "project", project.name, "2026-01-20", project.pushed!, project.topic, project.id,
+        project.name, JSON.stringify(project), JSON.stringify({ institution: ["test-college"] }));
+    }
+    sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+    const catalog = createDirectoryCatalog(projects);
+    const origin = "https://thevalleydesk.org";
+    const read = async (path: string, fragment = false) => {
+      const request = new Request(origin + path, fragment ? { headers: { "X-Valley-Desk-Fragment": "results" } } : {});
+      return (await servePublicDirectory(request, db(true), origin, undefined, catalog, true)).text();
+    };
+    const inline = await read("/discover/works?kind=project&q=Fixture&language=C%2B%2B&license=MIT&date_from=2026-01-15&sort=original");
+    assert.match(inline, /<summary>Language, license and activity<\/summary>/);
+    assert.match(inline, /value="C\+\+" selected/);
+    assert.match(inline, /value="original" selected>Created on GitHub/);
+    assert.match(inline, /<b>33<\/b><\/span> software projects/);
+    assert.match(inline, /tools=project&amp;q=Fixture&amp;language=C%2B%2B&amp;license=MIT&amp;since=2026-01-15&amp;sort=created/);
+    const projectsOnly = await read("/discover/works?tools=project");
+    assert.match(projectsOnly, /href="\/discover\/works\?tools=project&amp;view=compact"/);
+    const filter = "tools=project&institution=Test+College&language=C%2B%2B&sort=name";
+    const cards = await read("/discover/works?" + filter + "&page=2");
+    const target = /href="([^"]+)" data-directory-link data-view-link="compact"/.exec(cards)?.[1].replaceAll("&amp;", "&");
+    assert.equal(target, "/discover/works?" + filter + "&view=compact&page=2");
+    const compact = await read(target!, true);
+    const ids = (markup: string) => [...markup.matchAll(/class="record-title"><a href="([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(ids(cards).length > 0);
+    assert.deepEqual(ids(cards), ids(compact));
+    for (const markup of [cards, compact]) {
+      assert.match(markup, /<input type="hidden" name="tools" value="project">/);
+      assert.match(markup, /name="language" value="C\+\+" checked/);
+      assert.match(markup, /name="institution" value="Test College" checked/);
+      assert.match(markup, /value="name" selected>Name A–Z/);
+      assert.match(markup, /33 projects/);
+    }
+  } finally {
+    sqlite.close();
+  }
 });
 
 test("listings order by source dates: the latest by default, the original on request, never the date added", async () => {

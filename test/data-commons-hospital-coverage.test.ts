@@ -38,6 +38,16 @@ test("matrix counts distinct roster sites even without matches and exports unlin
     const selected = await (await hospitalCoverageApi(d1,new URLSearchParams({county:"Camden"}))).json();
     assert.equal(selected.sites[0].id,"nj:2"); assert.equal(selected.unmatched.length,0); assert.equal(selected.regional_sites,2); assert.equal(selected.selected_hospitals,0);
     const detail = await hospitalCoverageView(d1,new URLSearchParams({site:"pa:1"}));
+    assert.match(detail.content,/class="hospital-checklist"/);
+    assert.match(detail.content,/data-coverage="matched"><h3>Hospital quality/);
+    assert.match(detail.content,/data-coverage="no_match"><h3>Building energy/);
+    assert.match(detail.content,/No property match/);
+    assert.match(detail.content,/value="nj:2"/);
+    const matrix = await hospitalCoverageView(d1,new URLSearchParams({county:"42101",domain:"quality"}));
+    assert.match(matrix.content,/name="domain" value="quality"/);
+    assert.match(matrix.content,/name="site" required/);
+    assert.doesNotMatch(matrix.content,/value="nj:2"/);
+    assert.match(matrix.content,/aria-describedby="coverage-scroll" tabindex="0"/);
     assert.match(detail.content,/Facility 123/); assert.match(detail.content,/example.org\/verified/);
     assert.match((await hospitalCoverageView(d1,p)).content,/Regional A/);
     const download = await hospitalCoverageApi(d1,new URLSearchParams({format:"csv"}));

@@ -3,7 +3,7 @@
  * counties most active for a search, and the institutions that most often share listings with
  * an institution. Every view is about groups and records, never about individual people.
  */
-import { rows, type Listing, type ResearchDb } from "./public-directory-research";
+import { rows, rankedMatches, type Institution, type Listing, type ResearchDb } from "./public-directory-research";
 import { entityHref, type Names } from "./public-directory-entity";
 import { count, html } from "./public-directory-ui";
 
@@ -113,16 +113,17 @@ export type ActiveGroups = { institution: { value: string; n: number }[]; county
  * The institutions and counties recorded most often among the `groupSample` listings that best
  * match a search. Bounded so that a broad search costs the same as a narrow one.
  */
-export async function activeGroups(db: ResearchDb, match: string): Promise<ActiveGroups> {
+export async function activeGroups(db: ResearchDb, params: URLSearchParams, refs: Institution[]): Promise<ActiveGroups> {
+  const search = rankedMatches(params, refs);
+  if (!search) return { institution: [], county: [], sampled: 0 };
   const found = await rows<{ field: "institution" | "county" | "sampled"; value: string; n: number }>(
     db,
     `WITH m AS MATERIALIZED (
-       SELECT v.id FROM research_search s JOIN research_listings l ON l.rowid=s.rowid JOIN research_visible v ON v.id=l.id
-       WHERE research_search MATCH ? ORDER BY rank LIMIT ${groupSample})
-     SELECT f.field,f.value,count(*) n FROM m JOIN research_facets f ON f.id=+m.id
+       SELECT v.id,v.group_id${search.matches} ORDER BY s.rank,l.id LIMIT ${groupSample})
+     SELECT f.field,f.value,count(DISTINCT m.group_id) n FROM m JOIN research_facets f ON f.id=+m.id
      WHERE +f.field IN ('institution','county') GROUP BY f.field,f.value
      UNION ALL SELECT 'sampled','',count(*) FROM m`,
-    match,
+    ...search.args,
   );
   const pick = (field: "institution" | "county", limit: number) =>
     found.filter((r) => r.field === field).sort((a, b) => b.n - a.n || a.value.localeCompare(b.value)).slice(0, limit).map(({ value, n }) => ({ value, n }));
@@ -163,10 +164,14 @@ export function partnerList(rows: { partner: string; n: number }[], names: Names
  * A strip above a search's listings: the institutions, then counties, named most often among the
  * best matches. The first five show; the rest open under "more". Each link narrows the search.
  */
-export function groupList(groups: ActiveGroups, names: Names, q: string, exact = false) {
+export function groupList(groups: ActiveGroups, names: Names, params: URLSearchParams, exact = false) {
   if (!groups.institution.length) return "";
-  const within = (field: "institution" | "county", value: string) =>
-    `${entityHref(field, value)}?${new URLSearchParams({ q })}`;
+  const within = (field: "institution" | "county", value: string) => {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    next.delete(field);
+    return `${entityHref(field, value)}?${next}`;
+  };
   const sample = !exact && groups.sampled >= groupSample ? `the ${count(groupSample)} best matches` : `the ${count(groups.sampled)} matches`;
   const item = (field: "institution" | "county", r: { value: string; n: number }) =>
     `<li><a href="${html(within(field, r.value))}">${html(field === "county" ? names.county(r.value) + " County" : names.institution(r.value))}</a> <span class="n">${count(r.n)}</span></li>`;
@@ -174,7 +179,8 @@ export function groupList(groups: ActiveGroups, names: Names, q: string, exact =
   return `<section class="groups-strip" aria-labelledby="groups-title"><h2 id="groups-title" title="Named most often among ${sample}">Who works on this:</h2><ul>${groups.institution
     .slice(0, 5)
     .map((r) => item("institution", r))
-    .join("")}</ul>${rest.length ? `<details class="groups-more"><summary>more</summary><ul>${rest.join("")}</ul></details>` : ""}</section>`;
+    .join("")}</ul>${rest.length ? `<details class="groups-more"><summary>more</summary><ul>${rest.join("")}</ul></details>` : ""}
+    <p class="group-scope">Distinct ${params.get("kind") === "study" ? "studies" : "works"} per institution among ${sample}. A ${params.get("kind") === "study" ? "study" : "work"} can name several institutions.</p></section>`;
 }
 
 /**
@@ -206,7 +212,7 @@ export function insightLine(
       : "",
     insight.publications > 2 && series.some(Boolean)
       ? `<span class="nowrap"><b>${years[0]}–${years.at(-1)!.slice(2)}</b> <span class="mini-bars" role="img" aria-label="Publications by year: ${years.map((year, i) => `${year}, ${count(series[i])}`).join("; ")}">${series
-          .map((value) => `<i style="--v:${Math.round((value / peak) * 100)}%"></i>`)
+          .map((value, i) => `<i title="${years[i]} · ${count(value)}" style="--v:${Math.round((value / peak) * 100)}%"></i>`)
           .join("")}</span></span>`
       : "",
     insight.publications > 2 ? `<span class="nowrap">${Math.round((insight.open / insight.publications) * 100)}% of publications open access</span>` : "",

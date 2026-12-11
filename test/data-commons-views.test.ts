@@ -89,8 +89,12 @@ test("the commons opens with entry points and each dataset's coverage", async (t
   const landing = await (await get("/discover/data")).text();
   for (const door of [/href="\/discover\/data\?view=measures">Explore measures<\/a>/, /href="\/discover\/data\?view=sites">Find service sites<\/a>/, /href="\/discover\/data\?view=finances">Hospital finances<\/a>/]) assert.match(landing, door);
   assert.match(landing, /href="\/discover\/works\?kind=project">software<\/a>/);
-  // The named ways in come first, ahead of any figure, and the subjects open the explorer.
-  assert.match(landing, /<nav class="commons-ways"[^>]*><ul><li><a href="\/discover\/data\?view=explore">[\s\S]*?<span>Compare counties<\/span>/);
+  // Comparison tools and subjects stay accessible when reviewed charts are unavailable.
+  assert.match(landing, /<nav class="commons-ways"[^>]*><ul><li><a href="\/discover\/data\?view=explore">[\s\S]*?<span>Explore all nine counties<\/span>/);
+  assert.match(landing, /view=comparisons"[\s\S]*?Compare two counties/);
+  assert.match(landing, /view=hospital-index"[\s\S]*?Hospitals/);
+  assert.match(landing, /Compare places and measures/);
+  assert.match(landing, /href="\/discover\/datasets\?kind=regional-data">Browse the full regional data catalog/);
   assert.ok(landing.indexOf('class="commons-ways"') < landing.indexOf('class="data-doors"'));
   assert.match(landing, /href="\/discover\/data\?view=explore&amp;subject=care">Care and prevention<\/a>/);
   assert.match(landing, /PLACES county<\/a>[\s\S]*?<td>CDC<\/td><td>2021 to 2022<\/td><td class="num">6 values<\/td><td class="nowrap">2025-12-04<\/td>/);
@@ -100,7 +104,7 @@ test("the commons opens with entry points and each dataset's coverage", async (t
   assert.match(landing, /<ul class="viz-meters"[^>]*><li><a href="\/discover\/data\?view=measures&amp;topic=Health%20Risk%20Behaviors">Health Risk Behaviors<\/a><svg[\s\S]*?<b>1<\/b><\/li><\/ul>/);
   assert.equal((landing.match(/<svg class="viz-mini viz-mini-map"[\s\S]*?<\/svg>/)![0].match(/class="viz-dot"/g) ?? []).length, 2);
   assert.match(landing, /data-tip="2025: 1[0-9] returns"/);
-  assert.match(landing, /<b>3<\/b> datasets from <b>3<\/b> publishers · <b>10<\/b> values in <b>3<\/b> measures · <b>2<\/b> sites in <b>1<\/b> lists/);
+  assert.match(landing, /<b>3<\/b> datasets available in Commons from <b>3<\/b> publishers · <b>10<\/b> values in <b>3<\/b> measures · <b>2<\/b> sites in <b>1<\/b> lists/);
   const measures = await (await get("/discover/data?view=measures")).text();
   assert.match(measures, /<h1>Explore measures<\/h1>/);
   assert.match(measures, /measure=cdc-swc5-untb%2Fsleep">Short sleep among adults<\/a>/);

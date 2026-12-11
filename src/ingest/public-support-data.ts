@@ -3,7 +3,7 @@ import supportJson from "../content/support.json";
 export const supportPath = "/support";
 
 export type SupporterKind = "person" | "institution";
-/** founder: one gift, listed for good. year: listed for twelve months from the gift. in-kind: a collaborating organization. */
+/** Founders stay listed, year listings last twelve months and in-kind listings name collaborating organizations. */
 export type SupportTier = "founder" | "year" | "in-kind";
 export type Supporter = {
   /** The name shown, exactly as the giver asked: theirs, their institution's, or the person the gift honors. */
@@ -18,9 +18,12 @@ export type Supporter = {
   givenBy?: string;
 };
 type Offer = "personYear" | "personFounder" | "institutionYear" | "institutionFounder";
+/** Confirm against the offer's exact Stripe price. The listing tier says nothing about billing. */
+export type Billing = "one-time" | { interval: "day" | "week" | "month" | "year"; count: number };
 export type SupportData = {
   checkout: Record<Offer, string | null>;
   prices: Record<Offer, number>;
+  billing?: Partial<Record<Offer, Billing | null>>;
   inKindEmail: string;
   supporters: Supporter[];
   unnamed: number;

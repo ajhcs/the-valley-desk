@@ -171,7 +171,7 @@ export function countyMap(values: { fips: string; name: string; value: number | 
     const has = row && typeof row.value === "number";
     const tip = row ? `${row.name} County: ${has ? format(row.value as number) : "no value"}` : "";
     const path = `<path d="${countyGeometry[fips]!.path}" fill-rule="evenodd"/>`;
-    return `<g data-tone="${has ? tone(row.value as number) : 0}"${tip ? ` data-tip="${html(tip)}"` : ""}>${tip ? `<title>${html(tip)}</title>` : ""}${row?.href ? `<a href="${html(row.href)}" aria-label="${html(tip)}">${path}</a>` : path}</g>`;
+    return `<g data-tone="${has ? tone(row.value as number) : 0}"${tip ? ` data-tip="${html(tip)}"` : ""}>${tip ? `<title>${html(tip)}</title>` : ""}${row?.href ? `<a href="${html(row.href)}" data-county="${fips}" aria-label="${html(tip)}">${path}</a>` : path}</g>`;
   }).join("");
   const labels = values.filter((v) => countyGeometry[v.fips]).map((v) => {
     const { x, y } = countyGeometry[v.fips]!;

@@ -109,6 +109,11 @@ test("pages offer similar research, who works on a search, partners and recent p
     assert.match(nav(await text("/discover/works?kind=publication")), /<a href="\/discover\/works\?kind=publication" aria-current="page">/);
     assert.match(nav(publication), /<a href="\/discover\/works\?kind=publication" aria-current="true">/);
     assert.match(nav(await text("/discover/methodology")), /<a href="\/discover\/methodology" aria-current="page">About<\/a>/);
+    const about = await text("/discover/methodology");
+    assert.match(about, /<h1>About The Valley Desk<\/h1>[\s\S]*I started The Valley Desk[\s\S]*Cole Lyons<\/a>, founder/);
+    for (const id of ["coverage", "regional-evidence", "corrections", "citing", "data"]) {
+      assert.ok(about.includes(`href="#${id}"`) && about.includes(`id="${id}"`), id);
+    }
     // The full skyline and supporters stand on the home page only; other pages have the strip.
     assert.match(home, /<footer class="directory-chrome desk-footer">/);
     assert.match(publication, /<footer class="directory-chrome desk-footer is-strip">/);

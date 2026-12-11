@@ -40,6 +40,10 @@ test("records use active source counts, filterable distribution and cursor-based
   assert.match(list, /status=reported&amp;after=registry%3A19/);
   const next = (await read("source_id=registry&county_fips=42101&status=reported&after=registry%3A19")).content;
   assert.match(next, /Clinic &lt;20&gt;/);
+  assert.match(next, /id="record-registry:20"/);
+  assert.match(next, /after=registry%3A19&amp;size=20&amp;format=csv">Download this page as CSV/);
+  const back = await read("source_id=registry&county_fips=42101&status=reported&after=registry%3A19&id=registry%3A20");
+  assert.match(back.content, /data-results-back href="[^"]*source_id=registry&amp;county_fips=42101&amp;status=reported&amp;after=registry%3A19#record-registry%3A20"/);
   assert.doesNotMatch(next, /Clinic &lt;19&gt;|Next records/);
   assert.doesNotMatch((await read("source_id=registry&county_fips=34007")).content, /Clinic &lt;/);
   assert.match((await read("source_id=&county_fips=&status=")).content, /29<\/strong> reviewed records/);
@@ -61,6 +65,8 @@ test("R&D comparison uses each institution fiscal year and publisher values with
   t.after(() => db.close());
   const q = "track=research-funding&source_id=nsf-ncses-herd";
   const list = (await read(q)).content;
+  assert.match(list, /From the records/);
+  assert.match(list, /track=research-funding&amp;source_id=nsf-ncses-herd&amp;record_type=research-expenditures">View university R&amp;D records/);
   assert.match(list, /Institution fiscal year 2025 · 3 reviewed institutions/);
   assert.match(list, /\$2.21B total/);
   assert.match(list, /\$1.05B federal/);
@@ -102,6 +108,8 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
   const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("'", "&#39;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const list = (await read("track=drug-pricing-340b")).content;
   assert.match(list, /340B drug pricing program/);
+  assert.match(list, /<summary>Change topic<\/summary><nav aria-label="Record topics"/);
+  assert.ok(list.includes("Contract ID " + contract.fields.contract_id + "</strong>" + contract.period_start));
   assert.ok(list.includes(esc(contract.fields.pharmacy_name_as_reported)), "contract rows are titled by pharmacy");
   assert.ok(list.includes(esc(registration.fields.facility_name_as_reported + " · " + registration.fields.subdivision_as_reported)));
   assert.match(list, /<b>Participating<\/b>/);

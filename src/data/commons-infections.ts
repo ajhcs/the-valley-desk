@@ -58,7 +58,9 @@ function interval(components: Components, max: number) {
   const x = (v: number) => (3 + (v / max) * 194).toFixed(2);
   const tick = (v: number) => `<path class="hai-limit" d="M${x(v)} 6v8"/>`;
   const segment = lower !== null && upper !== null ? `<path class="hai-span" d="M${x(lower)} 10H${x(upper)}"/>` : "";
-  return `<svg class="hai-interval" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path class="hai-track" d="M3 10H197"/><path class="hai-reference" d="M${x(1)} 0v20"/>${segment}${lower !== null ? tick(lower) : ""}${upper !== null ? tick(upper) : ""}<svg x="${Number(x(value)) - 2.7}" y="6.5" width="5.4" height="7" viewBox="0 0 6 6"><circle class="hai-estimate" cx="3" cy="3" r="3"/></svg></svg>`;
+  const anchor = max === 1 ? "end" : max === 2 ? "middle" : "start";
+  return `<svg class="hai-label" width="100%" height="17" aria-hidden="true"><text x="${Number(x(1)) / 2}%" y="13" text-anchor="${anchor}">1 · Reference</text></svg>
+    <svg class="hai-interval" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path class="hai-track" d="M3 10H197"/><path class="hai-reference" d="M${x(1)} 0v20"/>${segment}${lower !== null ? tick(lower) : ""}${upper !== null ? tick(upper) : ""}<svg x="${Number(x(value)) - 2.7}" y="6.5" width="5.4" height="7" viewBox="0 0 6 6"><circle class="hai-estimate" cx="3" cy="3" r="3"/></svg></svg>`;
 }
 
 export async function infectionView(db: CommonsDb, params: URLSearchParams) {
@@ -91,7 +93,11 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams) {
   const pageSize = 12, pages = Math.max(1, Math.ceil(matched.length / pageSize));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.get("page") || "", 10) || 1));
   const visible = matched.slice((page - 1) * pageSize, page * pageSize);
-  const selection = {family,period:period(scope),county,facility,peer,benchmark:designation};
+  // A pin is a bookmark while browsing. Only an explicit pair changes the cohort.
+  const pinned = !facility && !peer ? geography.find((r) => r.ccn === params.get("pin")) : undefined;
+  const pin = pinned?.ccn || "";
+  const selection = {family,period:period(scope),county,facility,peer,benchmark:designation,pin};
+  const current = { ...selection, page: String(page) };
   const scale = Math.max(1, ...rows.flatMap((r) => [numeric(r.data.sir) ?? 0, numeric(r.data.confidence_upper) ?? 0, numeric(r.data.confidence_lower) ?? 0]));
   const axisMax = Math.ceil(scale);
   const source = rows[0]!;
@@ -114,11 +120,26 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams) {
   const activeNames = [...new Set([facility,peer].filter(Boolean))].map((ccn) => rows.find((r) => r.ccn === ccn)?.name || ccn);
   const countyOptions = Object.entries(countyNames).sort((a,b) => a[1].localeCompare(b[1])).map(([fips,name]) => option(fips,name,county)).join("");
   const notes = (c: Component) => c.footnotes.length ? ` <span class="hai-notes">CMS ${c.footnotes.length === 1 ? "note" : "notes"} ${c.footnotes.map(html).join(", ")}</span>` : "";
+  function pinAction(r: Hospital) {
+    let target: string, action: string;
+    if (facility || peer) {
+      const other = [facility, peer].find((id) => id && id !== r.ccn);
+      target = link({ family, period: selection.period, county, pin: other || "" });
+      action = "Unpin";
+    } else if (pin && pin !== r.ccn) {
+      target = link({ family, period: selection.period, county, facility: pin, peer: r.ccn });
+      action = "Compare with pin";
+    } else {
+      target = link({ ...current, pin: pin ? "" : r.ccn });
+      action = pin ? "Unpin" : "Pin for comparison";
+    }
+    return `<a class="hai-pin" href="${target}#infection-results" aria-label="${action} · ${html(r.name)}">${action}</a>`;
+  }
   const table = visible.map((r) => {
     const {sir,confidence_lower:lo,confidence_upper:hi} = r.data;
     const sharedNotes = sir.footnotes.length > 0 && [lo,hi].every((c) => c.footnotes.join("|") === sir.footnotes.join("|"));
     const record = `${base}?${html(new URLSearchParams({view:"records",id:r.id}).toString())}`;
-    return `<li class="hai-row"><div class="hai-name"><a href="${record}">${html(r.name)}</a><small>${html(countyNames[r.county] || r.county)} County · CCN ${html(r.ccn)}</small></div>
+    return `<li class="hai-row"><div class="hai-name"><a href="${record}">${html(r.name)}</a><small>${html(countyNames[r.county] || r.county)} County · CCN ${html(r.ccn)}</small>${pinAction(r)}</div>
       <div class="hai-plot">${interval(r.data,axisMax)}</div><div class="hai-values"><strong>${printed(sir)}</strong>${notes(sir)}<small>Lower ${printed(lo)}${sharedNotes ? "" : notes(lo)} · Upper ${printed(hi)}${sharedNotes ? "" : notes(hi)}</small></div>
       <span class="hai-classification">${html(r.designation ?? "Not stated")}</span></li>`;
   }).join("");
@@ -128,11 +149,14 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams) {
       <nav class="hai-families" aria-label="Infection measure">${families.map((f) => `<a href="${link({family:f,county,facility,peer})}"${f === family ? ' aria-current="page"' : ""}>${html(familyLabel(f))}</a>`).join("")}</nav>
       <form class="hai-family-picker" action="${base}">${hidden("view","infections")}${hidden("county",county)}${hidden("facility",facility)}${hidden("peer",peer)}<label>Infection measure<select name="family">${families.map((f) => option(f,familyLabel(f),family)).join("")}</select></label><button class="button secondary">View</button></form>
       <section class="hai-summary"><h2>${html(scope.label)}</h2><p>${html(periodLabel(scope))} · ${cohort.length} ${cohort.length === 1 ? "hospital" : "hospitals"} · ${html(county ? (countyNames[county] || county) + " County" : "Delaware Valley")}</p>
-      <h3>CMS national benchmark comparison</h3>${distribution}<nav class="hai-benchmarks" aria-label="Filter by CMS national benchmark comparison">${[...categories].map(([d,label], index) => `<a class="hai-bench hai-tone-${index}" href="${link({...selection,benchmark:d === designation ? "" : d})}"${d === designation ? ' aria-current="true"' : ""}><b>${totals.get(d) ?? 0}</b><span>${html(label)}</span></a>`).join("")}</nav></section>
+      <h3>CMS national benchmark comparison</h3>${distribution}<nav class="hai-benchmarks" aria-label="Filter by CMS national benchmark comparison">${[...categories].map(([d,label], index) => `<a class="hai-bench hai-tone-${index}" href="${link({...selection,benchmark:d === designation ? "" : d})}"${d === designation ? ' aria-current="true"' : ""}${d === "Not Available" ? ' aria-describedby="hai-unavailable"' : ""}><b>${totals.get(d) ?? 0}</b><span>${html(label)}</span></a>`).join("")}</nav>
+      <p id="hai-unavailable">Unavailable means CMS did not report a national benchmark comparison for this measure and period.</p></section>
       <div class="hai-tools"><form method="get" action="${base}">${hidden("view","infections")}${hidden("family",family)}${periodSelect}<label>County<select name="county">${option("","All counties",county)}${countyOptions}</select></label><button class="button secondary">Apply</button></form>
-      <details class="hai-pair"><summary>Compare hospitals${activeNames.length ? ` (${activeNames.length})` : ""}</summary><form method="get" action="${base}">${hidden("view","infections")}${hidden("family",family)}${hidden("period",period(scope))}${hidden("county",county)}<label>First hospital<select name="facility">${hospitalOptions(facility)}</select></label><label>Second hospital<select name="peer">${hospitalOptions(peer)}</select></label><button class="button primary">Compare</button></form></details>
+      <details class="hai-pair"><summary>Compare hospitals${activeNames.length ? ` (${activeNames.length})` : ""}</summary><form method="get" action="${base}">${hidden("view","infections")}${hidden("family",family)}${hidden("period",period(scope))}${hidden("county",county)}<label>First hospital<select name="facility">${hospitalOptions(facility || pin)}</select></label><label>Second hospital<select name="peer">${hospitalOptions(peer)}</select></label><button class="button primary">Compare</button></form></details>
       ${county || activeNames.length || designation ? `<a href="${link({family,period:period(scope)})}">Clear filters</a>` : ""}</div>
-      <section class="hai-results"><h2>Standardized infection ratios</h2><p class="hai-key">Scale 0–${axisMax} · Points show CMS ratios. End marks show reported confidence limits. The dashed line marks 1.</p>
+      <section class="hai-results" id="infection-results"><h2>Standardized infection ratios</h2><p class="hai-key">Scale 0–${axisMax} · Points show CMS ratios. End marks show reported confidence limits. The dashed line marks 1.</p>
+      ${pinned ? `<p class="hai-applied"><strong>Pinned · ${html(pinned.name)}</strong> · Select another hospital to compare. <a href="${link({...current,pin:""})}#infection-results">Unpin</a></p>` : ""}
+      ${activeNames.length ? `<p class="hai-applied">Pinned · ${activeNames.map(html).join(" · ")} <a href="${link({family,period:period(scope),county})}#infection-results">Return to all hospitals</a></p>` : ""}
       ${designation ? `<p class="hai-applied">CMS comparison · ${html(designation)} <a href="${link({...selection,benchmark:""})}">Show all comparisons</a></p>` : ""}
       ${table ? `<div class="hai-columns" aria-hidden="true"><span>Hospital</span><div class="hai-axis"><span>0</span><span>${axisMax}</span></div><span>Ratio and limits</span><span>CMS comparison</span></div><ul class="hai-list">${table}</ul>` : `<p>No hospital records match this selection. <a href="${link({family,period:period(scope)})}">Show all hospitals for this measure</a>.</p>`}
       ${pages > 1 ? `<nav class="hai-pager" aria-label="Hospital pages">${page > 1 ? `<a href="${link({...selection,page:String(page-1)})}">Previous hospitals</a>` : ""}<span>${(page-1)*pageSize+1}–${Math.min(page*pageSize,matched.length)} of ${matched.length}</span>${page < pages ? `<a href="${link({...selection,page:String(page+1)})}">Next hospitals</a>` : ""}</nav>` : ""}</section>

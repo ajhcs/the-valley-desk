@@ -133,8 +133,7 @@ function periodLabel(row: SeriesRow) {
     : row.year;
 }
 
-export async function loadCountyComparisons(db: CommonsDb, slug?: string | null, year?: string | null): Promise<CountyComparisons | null> {
-  const rows = await seriesRows(db);
+function comparablePeriods(rows: SeriesRow[]) {
   const groups = new Map<string, Map<string, SeriesRow[]>>();
   for (const row of rows) {
     if (!validPeriod(row)) continue;
@@ -149,6 +148,11 @@ export async function loadCountyComparisons(db: CommonsDb, slug?: string | null,
       if (group.some((row) => row.period_start !== group[0]!.period_start || row.period_end !== group[0]!.period_end)) byYear.delete(year);
     }
   }
+  return groups;
+}
+
+export async function loadCountyComparisons(db: CommonsDb, slug?: string | null, year?: string | null): Promise<CountyComparisons | null> {
+  const groups = comparablePeriods(await seriesRows(db));
   const available = presets.filter((preset) => groups.get(preset.source)?.size);
   const preset = slug ? available.find((p) => p.slug === slug) : available[0];
   if (!preset) return null;
@@ -171,16 +175,17 @@ export async function loadCountyComparisons(db: CommonsDb, slug?: string | null,
 
 /** Every reviewed county series, by preset and publisher year, for the explorer. Only reported values are kept. */
 export async function countySeries(db: CommonsDb) {
-  const rows = (await seriesRows(db)).filter(validPeriod);
+  const groups = comparablePeriods(await seriesRows(db));
   return presets.flatMap((preset) => {
-    const own = rows.filter((row) => row.source_id === preset.source);
+    const byYear = groups.get(preset.source);
+    if (!byYear?.size) return [];
     const periods: Record<string, Record<string, number>> = {};
-    for (const year of [...new Set(own.map((row) => row.year))].sort()) {
-      const values = countyValues(own.filter((row) => row.year === year), preset).filter((county) => county.value !== null);
+    for (const [year, rows] of byYear) {
+      const values = countyValues(rows, preset).filter((county) => county.value !== null);
       if (values.length >= 3) periods[year] = Object.fromEntries(values.map((county) => [county.fips, county.value!]));
     }
     if (!Object.keys(periods).length) return [];
-    return [{ slug: preset.slug, label: preset.title, unit: preset.unit, money: Boolean(preset.money), publisher: own[0]!.publisher, periods }];
+    return [{ slug: preset.slug, label: preset.title, unit: preset.unit, money: Boolean(preset.money), publisher: byYear.values().next().value![0]!.publisher, periods }];
   });
 }
 
@@ -201,7 +206,7 @@ export async function comparisonView(db: CommonsDb, url: URL) {
   const params = url.searchParams, slug = params.get("compare"), year = params.get("year");
   const comparison = await loadCountyComparisons(db, slug, year);
   const back = `<p class="record-kind"><a href="${path}">Regional data commons</a></p>`;
-  const heading = "Compare counties";
+  const heading = "Compare two counties";
   if (!comparison) return {
     status: slug || year ? 404 : 200, title: heading,
     content: `${back}<h1>${heading}</h1><p>No reviewed county comparison is available${slug || year ? " for that selection" : ""}.</p><p><a href="${path}${slug || year ? "?view=comparisons" : "?view=measures"}">${slug || year ? "Browse available comparisons" : "Explore regional measures"}</a></p>`,
@@ -214,6 +219,11 @@ export async function comparisonView(db: CommonsDb, url: URL) {
   if (!left || !right) return { status: 400, title: heading, content: `${back}<h1>${heading}</h1><p>Choose two counties in the nine-county region.</p><p><a href="${html(comparison.href)}">Choose counties</a></p>` };
   const otherByCounty = new Map(comparison.otherCounties.map((c) => [c.fips, c]));
   const reported = counties.filter((c) => c.value !== null).length;
+  const explore = new URLSearchParams({ view: "explore", county: first, right: second, chart: "rank", subject: "money" });
+  if (reported >= 3) {
+    explore.set("a", "series:" + selected.slug);
+    explore.set("period", comparison.year);
+  }
   const peak = Math.max(1, ...counties.map((c) => c.value ?? 0));
   const focusTile = (c: ComparisonCounty) => `<div><dt>${html(c.name)}</dt><dd>${valueLink(c, formatValue)}</dd></div>`;
   const gap = left.value !== null && right.value !== null && first !== second ? left.value - right.value : null;
@@ -228,6 +238,7 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     <label>Year<select name="year">${years.map((y) => `<option${y === comparison.year ? " selected" : ""}>${y}</option>`).join("")}</select></label><button type="submit">Compare</button></form>
     <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : html(left.name + " minus " + right.name)}</dt><dd>${gapLabel}</dd></div></dl>
     ${first === second ? '<p class="comparison-meta">Choose a different second county to see the difference.</p>' : ""}
+    <p class="comparison-meta">${reported < 3 ? "This measure needs at least three counties reporting for a map. " : ""}<a href="${path}?${html(explore.toString())}">Explore all nine counties</a></p>
     <h2>County ranking</h2>
     <p class="data-source"><strong>${html(source.publisher)}</strong> · ${externalLink(source.url, source.title)}${source.attribution ? " · " + html(source.attribution) : ""}</p>
     <table class="data-table comparison-ranking"><caption>${html(selected.unit)} · Ranked by ${comparison.year}</caption>

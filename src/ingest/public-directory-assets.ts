@@ -5,6 +5,8 @@ const directoryAssets = new Set([
   "commons.css", "commons-catalog.css", "commons-sites.css", "commons-finance.css",
   "commons-measure.css", "commons-explorer.css", "commons-explorer.js", "commons-reviewed-records.css", "commons-infections.css",
   "webmcp.js", "directory-feedback.js", "directory-search.js", "directory-charts.js",
+  "desk-home.css", "desk-answers.css", "desk-hospitals.css", "desk-directory.css", "desk-records.css",
+  "desk-profiles.css", "desk-profiles.js", "desk-actions.js",
 ]);
 
 export function directoryAssetPath(name: string, version?: string) {

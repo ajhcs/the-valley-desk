@@ -704,7 +704,9 @@ input, select { accent-color: var(--accent); }
 .results-bar { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem 1.25rem; flex-wrap: wrap; padding-bottom: .7rem; }
 .results-bar .ledger { flex: 1 1 26rem; font-size: .95rem; line-height: 1.6; }
 .ledger .glyph { width: 1em; height: 1em; margin-right: .28em; vertical-align: -.13em; }
-.results-meta { display: flex; align-items: center; gap: .9rem; color: var(--muted); font-size: .86rem; white-space: nowrap; }
+.results-meta { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: .25rem .9rem; color: var(--muted); font-size: .86rem; }
+.results-meta .order-control { min-width: 0; }
+.results-meta .order-control select { width: 100%; }
 .feed-link { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-block: -6px; border-radius: 8px; color: var(--muted); }
 .feed-link:hover { background: var(--surface); color: var(--accent); }
 .feed-link .glyph { width: 1rem; height: 1rem; }
@@ -880,6 +882,14 @@ input, select { accent-color: var(--accent); }
 .directory-site :is(.record-meta, .record-place, .record-head .record-kind, .breadcrumb, .record-details) a:is(:hover, :focus-visible),
 .directory-site .tally li a:is(:hover, :focus-visible) { color: var(--text); text-decoration-color: currentColor; }
 .directory-site .record-meta .verified-word { color: var(--verified-text); }
+.more-institutions { background: none; border: 0; border-bottom: 1px dotted; padding: 0 .15rem; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.more-institutions[aria-expanded="true"] { background: var(--card); }
+.record .study-status { color: var(--muted); font-size: .83rem; line-height: 1.45; }
+.study-status strong { color: var(--text); margin-left: .3em; }
+.record .regional-explore { font-size: .88rem; }
+@media (max-width: 40rem) {
+  .record-software .record-summary { -webkit-line-clamp: 2; line-clamp: 2; }
+}
 
 /* Record pages: bookkeeping as one quiet line, with the rest folded into "Record details". */
 .record-details { margin-top: .7rem; color: var(--muted); font-size: .86rem; }

@@ -1,5 +1,5 @@
 import { softwareUseGuidance } from "./directory-use-guidance";
-import { renderUseGuidance } from "./public-directory-ui";
+import { recordBack, recordSectionHeading, renderUseGuidance } from "./public-directory-ui";
 import type { RetiredEditorialSection } from "../lib/editorial-retirement";
 import {
   activityCutoff, apiPath, browsePath, counties, githubAccount, httpsUrl, lastActivity, methodPath, paperUrl, projectPapers, projectPath,
@@ -65,15 +65,25 @@ function section(view: DirectoryView, at?: string) {
   return record ? (record[1] === "work" ? "project" : record[1]) : "";
 }
 
+function themeControl(id: string) {
+  return `<div class="desk-theme" role="group" aria-label="Colour theme" id="${id}">
+    <button type="button" data-theme-choice="light" aria-pressed="false">${icon("sun")}Day</button><button type="button" data-theme-choice="dark" aria-pressed="false">${icon("moon")}Night</button><button type="button" data-theme-choice="system" aria-pressed="false" title="Follow this device’s setting">${icon("auto")}Auto</button>
+  </div>`;
+}
+
 function header(view: DirectoryView, nav: DirectoryNav) {
   const here = section(view, nav.at);
   const at = nav.at ?? "";
   const shown = { publication: nav.publications, project: true, study: nav.studies, data: nav.datasets, commons: nav.commons, about: true };
-  const links = sections.filter(([key]) => shown[key]).map(([key, path, label]) => {
+  const visible = sections.filter(([key]) => shown[key]);
+  const link = ([key, path, label]: typeof sections[number], text: string = label) => {
     // The section's own page is the current page; a record or a filtered view sits within the section.
     const state = key !== here ? "" : at === path || view.kind === "methodology" ? ' aria-current="page"' : ' aria-current="true"';
-    return `<a href="${path}"${state}>${label}</a>`;
-  });
+    return `<a href="${path}"${state}>${text}</a>`;
+  };
+  const research = visible.filter(([key]) => key !== "commons" && key !== "about");
+  const commons = visible.find(([key]) => key === "commons");
+  const about = visible.find(([key]) => key === "about")!;
   return `<a class="skip-link" href="#main">Skip to content</a>
     <header class="directory-chrome desk-masthead">
       <div class="desk-frame desk-masthead-inner">
@@ -81,7 +91,22 @@ function header(view: DirectoryView, nav: DirectoryNav) {
           <img class="desk-mark" src="/mark-a-fold.svg" alt="" width="32" height="32">
           <span class="desk-wordmark">The Valley Desk</span>
         </a>
-        <nav class="desk-primary${links.length > 5 ? " is-full" : ""}" aria-label="Primary">${links.join("")}</nav>
+        <nav class="desk-primary${visible.length > 5 ? " is-full" : ""}" aria-label="Primary">${visible.map(item => link(item)).join("")}</nav>
+        <nav class="desk-compact" aria-label="Primary">
+          <details name="desk-navigation">
+            <summary${research.some(([key]) => key === here) ? ' class="is-current"' : ""}>Research</summary>
+            <div class="desk-options">${research.map(item => link(item)).join("")}<a href="${browsePath}">All research</a></div>
+          </details>
+          ${commons ? link(commons, "Data Commons") : ""}
+          <details name="desk-navigation">
+            <summary${here === "about" ? ' class="is-current"' : ""}>More</summary>
+            <div class="desk-options">
+              ${link(about)}<a href="/discover/new">What’s new</a><a href="/discover/connect">Connect an assistant</a>
+              <a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
+              ${themeControl("menu-theme")}
+            </div>
+          </details>
+        </nav>
       </div>
     </header>`;
 }
@@ -100,9 +125,7 @@ function footer(view: DirectoryView, nav: DirectoryNav) {
       <nav class="desk-footer-links" aria-label="Footer">
         <a href="/discover/new">What’s new</a><a href="${browsePath}">Search</a><a href="/discover/updates.xml">RSS</a>${nav.commons ? `<a href="${dataCommonsPath}">Data commons</a>` : ""}<a href="${methodPath}#data">API and feeds</a><a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
       </nav>
-      <div class="desk-theme" role="group" aria-label="Colour theme" id="directory-theme">
-        <button type="button" data-theme-choice="light" aria-pressed="false">${icon("sun")}Day</button><button type="button" data-theme-choice="dark" aria-pressed="false">${icon("moon")}Night</button><button type="button" data-theme-choice="system" aria-pressed="false" title="Follow this device’s setting">${icon("auto")}Auto</button>
-      </div>
+      ${themeControl("directory-theme")}
       <p class="desk-footer-copy"><a class="desk-footer-brand" href="/">The Valley Desk</a> · Built by <a href="https://colelyons.com/">Cole Lyons</a></p>
     </div>
     </div>
@@ -123,7 +146,7 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
   const created = timestamp(project.created);
   const facts = [
     ["License", project.license && `<a href="${facetHref("license", project.license)}">${html(project.license)}</a>`],
-    ["Last repository update", updated],
+    ["Repository metadata updated", updated],
     ["GitHub stars at capture", project.stars != null ? count(project.stars) : ""],
     ["GitHub topics", tags],
   ].filter(([, value]) => value);
@@ -132,6 +155,7 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
   return `<article class="frame page record-page project-page">
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="${browsePath}">Directory</a><span aria-hidden="true">/</span>${entityLink(catalog, "topic", project.topic)}
+      ${recordBack(browsePath + "?kind=project")}
     </nav>
     <header class="record-head">
       <p class="record-kind">${kindIcon("software", "Software")}${project.language ? `<a href="${facetHref("language", project.language)}">${html(project.language)}</a>` : ""}${created ? `<span>Created on GitHub ${created}</span>` : ""}${pushed ? `<span>Code pushed ${pushed}</span>` : ""}</p>
@@ -144,7 +168,7 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
     <div class="record-body">
       <div>
         <section class="record-section" aria-labelledby="connection-title">
-          <h2 id="connection-title">Regional connection</h2>
+          ${recordSectionHeading()}
           <p class="record-evidence">${regionalLabel(project)} <span class="muted">${labelDefinitions[project.label]}</span></p>
           ${project.connection ? `<p>${html(project.connection)}</p>` : ""}
           <p class="detail-links">${externalLink(project.source, "View regional source ↗")}<a href="${methodPath}#regional-evidence">How regional evidence is labelled</a></p>
@@ -181,7 +205,7 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
       <div class="section-heading"><h2>Related work at the same institution</h2></div>
       ${projectCards(catalog, related.sameTopic)}
     </section>` : ""}
-    ${feedbackBlock(projectPath(project), contactLink("Request removal by email", project))}
+    ${feedbackBlock(projectPath(project), contactLink("Request removal by email", project), project.name)}
   </article>`;
 }
 
@@ -190,8 +214,16 @@ function methodology(publications = false, studies = false, datasets = false, re
     .map(county => `<a href="/discover/county/${county.name.toLowerCase()}">${county.name}</a>`).join(", ");
   return `<article class="frame page prose-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav>
-    <h1>Methodology</h1>
-    <p class="lede">How listings are chosen, what the regional evidence labels mean, which dates are recorded, and how to correct or remove a listing. Every date shown comes from the source: when a paper was published, when a repository was created on GitHub and when its code was last pushed, when a study was first posted and last updated on ClinicalTrials.gov, when a dataset was released, and when a publisher last updated a regional dataset. Listings can be sorted by the latest of these dates or by the original one.</p>
+    <h1>About The Valley Desk</h1>
+    <p class="lede">I started The Valley Desk because good healthcare research in this region was hard to find in one place: the papers, the code, the datasets, the trials.</p>
+    <p class="desk-signature"><a href="https://colelyons.com/">Cole Lyons</a>, founder</p>
+    <nav class="desk-jumps" aria-label="About this directory">
+      <a href="#coverage">Coverage</a><a href="#regional-evidence">Verification</a><a href="#corrections">Corrections</a><a href="#citing">Cite</a><a href="#data">API</a>
+    </nav>
+    <section>
+      <h2>Methodology</h2>
+      <p>Every date shown comes from the source: when a paper was published, when a repository was created on GitHub and when its code was last pushed, when a study was first posted and last updated on ClinicalTrials.gov, when a dataset was released, and when a publisher last updated a regional dataset. Listings can be sorted by the latest of these dates or by the original one.</p>
+    </section>
     <section>
       <h2>What gets listed</h2>
       ${publications ? `<p>A publication needs a persistent DOI, PubMed ID or preprint identifier, a health or life-science subject, and a regional institution named in the affiliation metadata. Corrections and retraction notices are excluded. An eligible paper that has been retracted carries a retraction label. Linked preprint and journal versions have separate records and count once in publication totals.</p>` : ""}
@@ -225,15 +257,15 @@ function methodology(publications = false, studies = false, datasets = false, re
       </ul>
       <p>A label describes the evidence for the regional connection. Follow the project’s regional source for the specific claim. Placement in the directory does not establish ownership, employment, a worksite or clinical validation.</p>
     </section>
-    <section>
+    <section id="coverage">
       <h2>Regional and repository coverage</h2>
       <p><strong>Pennsylvania</strong> ${places("PA")}.</p>
       <p><strong>New Jersey</strong> ${places("NJ")}.</p>
       <p>County counts include listings with a source-supported county. Activity uses the last code push when captured, or the GitHub repository update date otherwise. Repository update dates can reflect changes besides code. Missing language, license, paper and county fields are omitted from project summaries.</p>
     </section>
-    <section>
+    <section id="corrections">
       <h2>Corrections, removals and submissions</h2>
-      <p><a href="/discover/suggest">Suggest a paper, codebase, dataset or open tool</a>. Every listing page also has a short correction form. For a removal request, ${contactLink("email the directory team")} with the listing URL or directory ID and the reason for the request.</p>
+      <p><a href="/discover/suggest">Suggest research</a>. Every listing page also has a short correction form. For a removal request, ${contactLink("email the directory team")} with the listing URL or directory ID and the reason for the request.</p>
     </section>
     <section id="citing">
       <h2>Citing a listing</h2>
@@ -363,11 +395,11 @@ function pageHead(view: DirectoryView, origin: string, catalog: DirectoryCatalog
       }, breadcrumbSchema(origin, [["Directory", browsePath], [project.topic, catalog.entityHref("topic", project.topic)], [project.name, path]])] };
     }
     case "methodology": {
-      const head = basic("Methodology", "How The Valley Desk selects healthcare research listings, what Verified and Listed regional evidence means, which dates it records, and how to request a correction or removal.", methodPath);
+      const head = basic("About The Valley Desk", "How The Valley Desk selects healthcare research listings, what Verified and Listed regional evidence means, which dates it records, and how to request a correction or removal.", methodPath);
       return { ...head, schema: [
         { "@type": "AboutPage", name: head.title, url: url(methodPath), description: head.description, isPartOf: { "@id": origin + "/#website" } },
         dataCatalogSchema(origin, !!view.publications),
-        breadcrumbSchema(origin, [["Directory", browsePath], ["Methodology", methodPath]]),
+        breadcrumbSchema(origin, [["Directory", browsePath], ["About The Valley Desk", methodPath]]),
       ] };
     }
     default: return basic(...pageMessage(view));
@@ -414,6 +446,25 @@ export function jsonAlternate(path: string | undefined) {
   return undefined;
 }
 
+/** Scope enhancements to the server-rendered page. Commons chooses its own sheets
+ * from the requested view and supplies them through the same versioned loader. */
+function pageAssets(view: DirectoryView) {
+  const stylesheets = new Set(view.kind === "research" ? view.stylesheets : undefined);
+  const scripts = new Set(["desk-actions.js", ...(view.kind === "research" ? view.scripts ?? [] : [])]);
+  stylesheets.add("desk-home.css");
+  if (view.kind === "results") stylesheets.add("desk-directory.css");
+  if (view.kind === "project") stylesheets.add("desk-records.css");
+  if (view.kind === "research") {
+    const path = view.path.split("?")[0].replace(/\/$/, "");
+    const profile = /^\/discover\/(?:county|institution|topic)\//.test(path);
+    if (profile || [browsePath, datasetsPath, "/discover/new"].includes(path)) stylesheets.add("desk-directory.css");
+    if (profile || path === "/discover/new" || path === "/discover/connections") stylesheets.add("desk-profiles.css");
+    if (path === "/discover/connections") scripts.add("desk-profiles.js");
+    if (/^\/discover\/(?:publication|study|work|dataset|regional-data)\//.test(path)) stylesheets.add("desk-records.css");
+  }
+  return { stylesheets: [...stylesheets], scripts: [...scripts] };
+}
+
 export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatalog, origin: string, nonce?: string, nav: DirectoryNav = {}, assetVersion?: string) {
   let content: string;
   switch (view.kind) {
@@ -434,6 +485,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
   const robots = canonical ? head.robots : "noindex";
   const feed = head.feed ?? { title: "Directory additions", href: "/discover/updates.xml" };
   const asset = (name: string) => directoryAssetPath(name, assetVersion);
+  const { stylesheets, scripts } = pageAssets(view);
   return `<!doctype html>
 <html lang="en-US">
   <head>
@@ -462,13 +514,13 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Serif:wght@500;600&amp;display=optional">
     <link rel="stylesheet" href="${asset("directory-chrome.css")}">
     <link rel="stylesheet" href="${asset("directory.css")}">
-    ${view.kind === "research" ? (view.stylesheets ?? []).map((sheet) => `<link rel="stylesheet" href="${html(asset(sheet))}">`).join("") : ""}
+    ${stylesheets.map((sheet) => `<link rel="stylesheet" href="${html(asset(sheet))}">`).join("")}
     <script src="${asset("theme.js")}"></script>
     <script src="${asset("directory-theme.js")}" defer></script>
     <script src="${asset("webmcp.js")}" defer></script>
     ${view.kind === "project" || view.kind === "research" ? `<script src="${asset("directory-feedback.js")}" defer></script>` : ""}
     <script src="${asset("directory-search.js")}" defer></script>
-    ${view.kind === "research" ? (view.scripts ?? []).map((script) => `<script src="${html(asset(script))}" defer></script>`).join("") : ""}
+    ${scripts.map((script) => `<script src="${html(asset(script))}" defer></script>`).join("")}
     ${view.kind === "research" && view.path === "/discover/data" ? `<script src="${asset("directory-charts.js")}" defer></script>` : ""}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">

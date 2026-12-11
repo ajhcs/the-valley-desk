@@ -6,9 +6,126 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
 import { projectRecordsSql } from "../src/ingest/public-directory-store";
+import { directoryCatalog } from "../src/ingest/public-directory-data";
+import { renderDirectoryPage } from "../src/ingest/public-directory-page";
+import { Script } from "node:vm";
 
 const origin = "https://thevalleydesk.org";
 const workerVersion = "bd85879c-a28e-4f7c-9ce1-0dfa872e3d9e";
+
+test("returning to an earlier release opens its disclosures before focus and preserves the query", () => {
+  const source = new Script(readFileSync("public/desk-actions.js", "utf8"));
+  const events: string[] = [];
+  const result = origin + "/discover/data?measure=diabetes&county=34007";
+  const search = "/discover/search?q=Diabetes%20in%20Camden%20County";
+  class Group {
+    open = false;
+    constructor(readonly parentElement?: Group) {}
+    matches(selector: string) { return selector === "details:not([open])" && !this.open; }
+  }
+  const releases = new Group(), older = new Group(releases), unrelated = new Group();
+  const institution = origin + "/discover/institution/fixture-institute";
+  const affiliations = {
+    hidden: true,
+    previousElementSibling: {
+      matches: (selector: string) => selector === "button.more-institutions",
+      click() { affiliations.hidden = !affiliations.hidden; },
+    },
+  };
+  class Link {
+    constructor(readonly href: string, readonly parentElement: Group) {}
+    // Chromium can return rectangles for links in a closed details element.
+    getClientRects() { return [{}]; }
+    closest(selector: string) {
+      if (selector === ".other-institutions[hidden]" && this.href === institution && affiliations.hidden) return affiliations;
+      return this.parentElement.matches(selector) ? this.parentElement : null;
+    }
+    focus() { assert.ok(releases.open && older.open); events.push("focus"); }
+    scrollIntoView() { events.push("scroll"); }
+  }
+  const back = { href: "/discover/works" };
+  const links = [new Link(result + "&year=2020", unrelated), new Link(result, older)];
+  function visit(referrer: string, location: URL) {
+    source.runInNewContext({
+      URL, location, HTMLAnchorElement: Link,
+      history: { replaceState(_state: unknown, _title: string, url: string) { events.push(url); } },
+      document: {
+        referrer,
+        querySelectorAll(selector: string) { return selector === "a[data-results-back]" ? [back] : links; },
+        createElement: () => ({ setAttribute() {} }), body: { append() {} },
+        addEventListener() {}, documentElement: { classList: { add() {} } },
+      },
+    });
+  }
+  visit("https://example.org" + search, new URL(result));
+  assert.equal(back.href, "/discover/works", "external referrals never become return links");
+  visit(origin + search, new URL(result));
+  assert.equal(back.href, search + "#desk-return");
+  visit(result, new URL(back.href, origin));
+  assert.deepEqual(events, ["focus", "scroll", search]);
+  assert.equal(unrelated.open, false);
+  assert.equal(affiliations.hidden, true);
+  links.push(new Link(institution, older));
+  events.length = 0;
+  visit(institution, new URL(back.href, origin));
+  assert.deepEqual(events, ["focus", "scroll", search]);
+  assert.equal(affiliations.hidden, false);
+});
+
+test("new reader styles and scripts ship at versioned URLs with the current Worker", async () => {
+  const env = {
+    CF_VERSION_METADATA: { id: workerVersion },
+    ASSETS: {
+      async fetch(request: Request) {
+        const path = new URL(request.url).pathname;
+        assert.match(path, /^\/desk-[a-z]+\.(?:css|js)$/);
+        return new Response(readFileSync("public" + path, "utf8"));
+      },
+    },
+  };
+  const files = [
+    "desk-home.css", "desk-answers.css", "desk-hospitals.css", "desk-directory.css",
+    "desk-profiles.css", "desk-records.css", "desk-actions.js", "desk-profiles.js",
+  ];
+  for (const file of files) {
+    const request = new Request(origin + "/_directory-assets/" + workerVersion + "/" + file);
+    const response = await worker.fetch(request, env);
+    assert.equal(response.status, 200, file);
+    assert.match(response.headers.get("cache-control") ?? "", /immutable/, file);
+    const source = await response.text();
+    assert.ok(source.trim(), file);
+    assert.equal(source, readFileSync("public/" + file, "utf8"), file);
+    if (file.endsWith(".js")) new Script(source, { filename: file });
+  }
+});
+
+test("directory pages load the right enhancements once and keep interactive scripts deferred", () => {
+  const prefix = "/_directory-assets/" + workerVersion + "/desk-";
+  for (const [path, style] of [
+    ["/discover/works?kind=publication", "directory"],
+    ["/discover/publication/pmid%3A990000001", "records"],
+    ["/discover/study/NCT00000001", "records"],
+    ["/discover/dataset/doi%3A10.1234%2Fdata", "records"],
+    ["/discover/county/camden", "profiles"],
+    ["/discover/institution/fixture-institute", "profiles"],
+    ["/discover/topic/clinical-care", "profiles"],
+    ["/discover/new", "profiles"],
+    ["/discover/connections", "profiles"],
+  ]) {
+    const html = renderDirectoryPage({
+      kind: "research", title: "Fixture", summary: "Test", path, content: "<p>Example</p>",
+      stylesheets: ["desk-home.css"], scripts: ["desk-actions.js"],
+    }, directoryCatalog, origin, "test", {}, workerVersion);
+    for (const file of ["home.css", style + ".css", "actions.js"]) {
+      assert.equal(html.split(prefix + file).length - 1, 1, path + " → " + file);
+    }
+    assert.equal(html.includes(prefix + "profiles.js"), path === "/discover/connections", path);
+    assert.equal(html.includes(prefix + "records.css"), style === "records", path);
+    for (const [tag] of html.matchAll(/<script\b[^>]*\/desk-[^>]*>/g)) {
+      assert.match(tag, /\bdefer\b/, path);
+    }
+  }
+});
 
 class MemoryCache {
   entries = new Map<string, Response>();

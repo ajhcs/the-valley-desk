@@ -1,0 +1,34 @@
+.question-results #measure-results { max-width: 52rem; }
+.question-results #measure-results h2 { font: 600 1.2rem/1.4 var(--serif); color: var(--text); letter-spacing: normal; text-transform: none; }
+.answer-list > li { padding-block: .75rem; border-bottom: 1px solid var(--line); }
+.answer-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: baseline;
+  gap: .15rem 1rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.answer-line a { justify-self: start; font-weight: 600; text-underline-offset: .18em; }
+.answer-line strong { grid-row: 1/3; grid-column: 2; align-self: center; font: 600 1.55rem/1.2 var(--serif); }
+.answer-context, .answer-publisher { grid-column: 1; font-size: .9rem; }
+.answer-publisher { color: var(--muted); }
+.answer-list summary, .answer-sources summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: .9rem;
+  padding-block: .5rem;
+}
+.answer-list summary:hover, .answer-sources summary:hover { text-decoration: underline; }
+.answer-list summary:focus-visible, .answer-sources summary:focus-visible { outline: 2px solid var(--accent); outline-offset: .15rem; }
+.answer-list details .answer-line { padding-left: 1rem; border-left: 2px solid var(--line); }
+.answer-sources { margin-top: .5rem; }
+.answer-empty a { display: inline-block; padding-block: .38rem; }
+.answer-empty p:first-of-type a:first-child { font-weight: 600; }
+.question-results #directory-search { scroll-margin-block: 6rem; }
+@media (max-width: 36rem) {
+  .answer-line { grid-template-columns: minmax(0, 1fr); }
+  .answer-line strong { grid-column: 1; grid-row: 2; margin: .15rem 0; }
+  .answer-list summary, .answer-sources summary, .answer-empty a { padding-block: .65rem; }
+}

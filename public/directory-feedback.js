@@ -4,6 +4,13 @@
   const block = document.querySelector(".page-feedback");
   if (!block) return;
   const status = block.querySelector(".feedback-status");
+  const correction = block.querySelector(".feedback-more");
+  const report = document.querySelector('a[href="#correction"]');
+  if (correction && report) {
+    // Open before the browser follows the fragment so the labelled field receives focus.
+    if (location.hash === "#correction") correction.open = true;
+    report.addEventListener("click", () => { correction.open = true; });
+  }
   for (const form of block.querySelectorAll("form[data-feedback]")) {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -27,7 +34,8 @@
           form.hidden = true;
           if (rated === "not-useful") block.querySelector(".feedback-more")?.setAttribute("open", "");
         } else {
-          block.querySelector(".feedback-more").hidden = true;
+          correction.hidden = true;
+          if (report) report.href = "#feedback";
         }
       } else {
         status.textContent = "That did not go through. Please try again in a moment.";

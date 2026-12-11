@@ -152,7 +152,7 @@ test("the explorer finds measures, shows values with their source notice, and li
   assert.doesNotMatch(sites, /cmd\(\) Clinic/);
   assert.match(sites, /Provided by PA DOH\./);
   const none = await text("/discover/data?places=regional%3Apa-hospitals-2025&county=Bucks");
-  assert.match(none, /<p>0 sites\./);
+  assert.match(none, /<strong>0 sites in Bucks County<\/strong>/);
   assert.match(none, /No sites match these filters\./);
   assert.match(none, /Provided by PA DOH\./);
   assert.match(await text("/discover/data?measure=nope"), /not in the data commons/);
@@ -255,14 +255,14 @@ test("PLACES pages name the CDC release and the BRFSS survey year, list the newe
   const groups = (page: string) => [...page.matchAll(/<section class="catalog-source">([\s\S]*?)<\/section>/g)].map((m) => m[1]);
   const [newer, older] = groups(landing);
   assert.match(newer, /<h3>PLACES County Data, 2025 release<\/h3>/);
-  assert.match(newer, /measure=cdc-swc5-untb%2Fdiabetes[\s\S]*?<td data-label="Geography">County<\/td><td data-label="BRFSS survey year">2022 to 2023<\/td>/);
+  assert.match(newer, /measure=cdc-swc5-untb%2Fdiabetes[\s\S]*?<small>3 counties · BRFSS survey year 2022 to 2023 · % · 4 rows<\/small>/);
   assert.match(older, /<h3>PLACES County Data 2024 release<\/h3>/);
-  assert.match(older, /measure=cdc-fu4u-a9bh%2Fdiabetes[\s\S]*?<td data-label="BRFSS survey year">2022<\/td>/);
+  assert.match(older, /measure=cdc-fu4u-a9bh%2Fdiabetes[\s\S]*?<small>1 county · BRFSS survey year 2022 · % · 1 row<\/small>/);
   db.exec("UPDATE datasets SET title='PLACES county' WHERE id='regional:cdc-swc5-untb'");
   assert.match(await text("/discover/data?q=diabetes"), /<h3>PLACES county<\/h3><p>CDC · CDC release 2025/);
   const [poverty] = groups(await text("/discover/data?q=poverty"));
   assert.match(poverty, /<h3>Poverty<\/h3>/);
-  assert.match(poverty, /<td data-label="Geography">County<\/td><td data-label="Period">2020-2024<\/td>/);
+  assert.match(poverty, /<small>1 county · Period 2020-2024 · people · 1 row<\/small>/);
 
   const current = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv");
   assert.match(current, /<strong>CDC release 2025 · BRFSS survey year 2022\/2023\.<\/strong> The year beside each value is the BRFSS survey year, not the CDC release year\. CSV and JSON give it as <code>period<\/code>; <code>dataset_id<\/code> \(regional:cdc-swc5-untb\) identifies the release\./);

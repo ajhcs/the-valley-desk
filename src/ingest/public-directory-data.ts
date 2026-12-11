@@ -69,6 +69,8 @@ export type Facet = { name: string; count: number };
 type Sort = "updated" | "name" | "relevance" | "stars" | "added" | "created";
 
 export type DirectoryQuery = {
+  /** Keep the software explorer distinct from the mixed /discover/works listing. */
+  tools?: "project";
   q: string;
   facets: Partial<Record<FacetKey, string[]>>;
   paper: boolean;
@@ -172,6 +174,7 @@ export function readDirectoryQuery(params: URLSearchParams): DirectoryQuery {
   const view = field("view");
   const page = field("page");
   return {
+    ...(field("tools") === "project" ? { tools: "project" } : {}),
     q, facets, paper: field("paper") === "1", since: isoDate(field("since")),
     sort: sort === "name" || sort === "stars" || sort === "added" || sort === "created" || (sort === "relevance" && normalizeSearch(q)) ? sort : "updated",
     view: view === "compact" || view === "cards" ? view : "",
@@ -181,6 +184,7 @@ export function readDirectoryQuery(params: URLSearchParams): DirectoryQuery {
 
 export function directoryParams(query: Partial<DirectoryQuery>): URLSearchParams {
   const params = new URLSearchParams();
+  if (query.tools) params.set("tools", query.tools);
   if (query.q) params.set("q", query.q);
   for (const key of facetKeys) for (const value of query.facets?.[key] ?? []) params.append(key, value);
   if (query.paper) params.set("paper", "1");

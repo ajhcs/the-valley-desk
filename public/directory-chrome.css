@@ -39,6 +39,52 @@
 
 .directory-chrome :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* A copy button is useful only once its handler is ready. The readable
+   source and the ordinary links remain available without JavaScript. */
+html:not(.desk-actions) button:is([data-copy-url], [data-copy-text]) { display: none; }
+:where(button[data-copy-url], button[data-copy-text], .desk-copy-dialog button) {
+  padding: .4rem .7rem;
+  min-height: 2.5rem;
+  color: var(--accent);
+  border: 1px solid var(--field);
+  border-radius: 3px;
+  background: var(--paper);
+  cursor: pointer;
+}
+:where(button[data-copy-url], button[data-copy-text], .desk-copy-dialog button):hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.desk-copy-status:not(:empty) {
+  position: fixed;
+  z-index: 11;
+  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+  background: var(--button);
+  color: var(--button-text);
+  padding: .6rem 1rem;
+  font: 600 .9rem/1.5 var(--sans);
+  pointer-events: none;
+}
+.desk-copy-dialog {
+  width: min(34rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--field);
+}
+.desk-copy-dialog::backdrop { background: rgb(0 0 0 / .4); }
+.desk-copy-dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 8rem;
+  margin: .8rem 0;
+  padding: .6rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--field);
+}
+
 /* A heavy ink rule over a quiet masthead, as on a printed title page. */
 .directory-chrome.desk-masthead { border-top: 4px solid var(--rule); }
 .directory-chrome .desk-masthead-inner {
@@ -71,6 +117,67 @@
 }
 .directory-chrome .desk-primary a:hover { color: var(--text); }
 .directory-chrome .desk-primary a[aria-current] { color: var(--text); border-bottom-color: var(--rule); }
+.directory-chrome .desk-compact { display: none; }
+
+/* Keep all three mobile destinations on one line. Each disclosure opens below that line,
+   across the full masthead, so the theme buttons and long link names have room. */
+@media (max-width: 52rem) {
+  .directory-chrome .desk-masthead-inner { padding-block: .25rem; }
+  .directory-chrome .desk-primary { display: none; }
+  .directory-chrome .desk-compact {
+    --river-muted: var(--muted);
+    --river-text: var(--text);
+    --river: var(--paper);
+    --river-link: var(--accent);
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    font-size: clamp(.86rem, 4.2vw, .98rem);
+  }
+  .directory-chrome .desk-compact :is(summary, a) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    color: var(--text);
+    font-weight: 500;
+    list-style: none;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .directory-chrome .desk-compact summary::-webkit-details-marker { display: none; }
+  .directory-chrome .desk-compact summary::after {
+    content: "";
+    width: .42em;
+    height: .42em;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    margin: -.18em .1em 0 .6em;
+    transform: rotate(45deg);
+  }
+  .directory-chrome .desk-compact [open] summary::after { transform: rotate(225deg); margin-top: .18em; }
+  .directory-chrome .desk-compact :is(a:hover, summary:hover, [open] summary) { color: var(--accent); }
+  .directory-chrome .desk-compact :is(.is-current, [aria-current]) { border-bottom-color: var(--rule); }
+  .directory-chrome .desk-options {
+    position: absolute;
+    z-index: 20;
+    inset: 100% 0 auto;
+    max-height: 65vh;
+    overflow-y: auto;
+    padding: .25rem .85rem .65rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top-color: var(--rule);
+    box-shadow: 0 .65rem 1.1rem #0807131c;
+  }
+  .directory-chrome .desk-options a { border-bottom: 1px solid var(--line); }
+  .directory-chrome .desk-options a[aria-current] { color: var(--accent); font-weight: 600; }
+  .directory-chrome .desk-options .desk-theme { margin-top: .75rem; }
+  .directory-chrome .desk-options .desk-theme button { min-height: 40px; padding-inline: .6rem; }
+  :root:not([data-theme]) .directory-chrome .desk-options .desk-theme { display: none; }
+}
 
 /* The footer is a view of the city from the Schuylkill: an evening sky (where supporters are
    thanked on the home page), the skyline, and the river the footer links sit on. By day the river
@@ -212,21 +319,6 @@
   .directory-chrome .desk-footer-links { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
   .directory-chrome .desk-footer-links a { min-height: 40px; }
   .directory-chrome .desk-theme { justify-self: start; }
-  .directory-chrome .desk-masthead-inner { padding-block: .25rem; }
-  /* Brand on one row; the sections follow on one row at full size and scroll sideways when they
-     do not fit. The row runs to the screen edge so a cut-off link shows there is more. */
-  .directory-chrome .desk-primary {
-    flex-wrap: nowrap;
-    column-gap: 1.15rem;
-    width: calc(100% + var(--frame-gutter));
-    margin-inline-end: calc(-1 * var(--frame-gutter));
-    padding-inline-end: var(--frame-gutter);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-  .directory-chrome .desk-primary::-webkit-scrollbar { display: none; }
-  .directory-chrome .desk-primary a { flex: none; white-space: nowrap; }
   .directory-chrome .desk-footer-inner { grid-template-columns: 1fr; }
   .directory-chrome .patron-title::before,
   .directory-chrome .patron-title::after { display: none; }

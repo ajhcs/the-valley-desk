@@ -1,10 +1,10 @@
 import { dataCommonsPath } from "./public-directory-research";
 import { countyGeometry, countyViewBox } from "./public-directory-counties";
-import { browsePath, counties, type DirectoryCatalog } from "./public-directory-data";
+import { counties, type DirectoryCatalog } from "./public-directory-data";
 import { entityHref, summaryLedger, type DirectorySummary, type Names } from "./public-directory-entity";
 import { icon } from "./public-directory-icons";
-import { count, healthTopic, html, ledgerKinds, searchInput } from "./public-directory-ui";
-import { homeActivity, type PublicationFigures } from "./public-directory-publications";
+import { count, healthTopic, html, ledgerKinds, partialDateText, searchInput } from "./public-directory-ui";
+import { homeActivity, homeSpotlight, type PublicationFigures } from "./public-directory-publications";
 import type { Listing } from "./public-directory-research";
 
 export type DirectoryHomeView = {
@@ -58,7 +58,7 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
     return `<a class="c-${fips}" href="${html(url)}" tabindex="-1"><text x="${x}" y="${y}" dy=".35em">${short}</text></a>`;
   });
   return `<section class="home-counties" aria-labelledby="home-counties-title">
-    <h2 id="home-counties-title">Research by county</h2>
+    <h2 id="home-counties-title">Research ${unit === "projects" ? "software projects" : "listings"} by county</h2>
     <svg class="county-map" viewBox="${countyViewBox}" role="list">
       <g class="county-shapes" role="none">${shapes.join("")}</g>
       <g class="county-rings" aria-hidden="true">${rows.map(({ fips }) => `<use class="c-${fips}" href="#county-${fips}"/>`).join("")}</g>
@@ -68,14 +68,15 @@ function countyMap(rows: { fips: string; name: string; state: keyof typeof state
   </section>`;
 }
 
-/** The four ways into the data commons, as one ruled row of named links. */
+/** The main ways into the data commons. */
 const commonsWays = `<section class="home-commons" aria-labelledby="home-commons-title">
     <div class="home-section-head">
-      <h2 id="home-commons-title">Data commons</h2>
+      <h2 id="home-commons-title">Data Commons</h2>
       <a href="${dataCommonsPath}?view=records">Source records ${icon("arrow")}</a>
     </div>
     <ul>
-      <li><a href="${dataCommonsPath}?view=comparisons">${icon("regional")}<span>Compare counties</span>${icon("arrow")}</a></li>
+      <li><a href="${dataCommonsPath}?view=comparisons">${icon("regional")}<span>Compare two counties</span>${icon("arrow")}</a></li>
+      <li><a href="${dataCommonsPath}?view=explore">${icon("place")}<span>Explore all nine counties</span>${icon("arrow")}</a></li>
       <li><a href="${dataCommonsPath}?view=measures">${icon("dataset")}<span>Explore measures</span>${icon("arrow")}</a></li>
       <li><a href="${dataCommonsPath}?view=sites">${icon("place")}<span>Find service sites</span>${icon("arrow")}</a></li>
       <li><a href="${dataCommonsPath}?view=finances">${icon("institution")}<span>Hospital finances</span>${icon("arrow")}</a></li>
@@ -128,28 +129,29 @@ export function renderDirectoryHome(
         return { name: many[0].toUpperCase() + many.slice(1), href: entry.href!, n: entry.n, tone: entry.kind };
       })
     : [];
-  const weekLink = week ? `<p class="tally-foot"><a href="${browsePath}?sort=activity">${count(week)} new or updated this week</a></p>` : "";
+  const range = summary?.weekRange;
+  const weekLink = week ? `<p class="tally-foot"><a href="/discover/new${range ? `?date_from=${html(range.from)}&amp;date_to=${html(range.to)}` : ""}">${range ? `${count(week)} new or updated · ${partialDateText(range.from)} – ${partialDateText(range.to)}` : "What’s new"}</a></p>` : "";
   const searchLabel = "Search the research directory";
   return `<div class="frame home">
     <div class="home-opening">
       <header class="home-head">
         <h1>${commons ? "The Delaware Valley in data" : "Healthcare research in the Delaware Valley"}</h1>
-        ${commons ? "" : `<p class="lede">${research ? "Explore the region’s research by topic, institution or county." : `${count(home.total)} research software projects.`}</p>`}
+        <p class="lede">${commons ? "Health data and research across nine counties" : research ? "Explore the region’s research by topic, institution or county." : `${count(home.total)} research software projects.`}</p>
       </header>
-      <div class="home-feature">${map}</div>
       <div class="home-query">
         <form class="home-search" role="search" action="/discover/search" method="get">
-          ${searchInput("", commons ? "Search data and research" : "Ask a question", commons ? {} : { label: searchLabel, buttonText: "Search" })}
+          ${searchInput("", commons ? "Search the Desk" : "Ask a question", commons ? {} : { label: searchLabel, buttonText: "Search" })}
         </form>
         ${examples.length ? `<ul class="home-examples" aria-label="Example searches">${examples.map(q => `<li><a href="/discover/search?q=${encodeURIComponent(q)}">${html(q)}</a></li>`).join("")}</ul>` : ""}
       </div>
+      <div class="home-feature">${map}</div>
     </div>
     ${kindBand(typeRows, weekLink)}
+    ${homeSpotlight(activity?.figures, commons)}
     ${activity && summary
       ? homeActivity(activity.figures, {
           recent: activity.recent,
           catalog,
-          today: activity.today,
         })
       : ""}
     <section class="home-directory" aria-labelledby="home-directory-title">

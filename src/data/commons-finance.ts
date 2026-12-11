@@ -15,7 +15,7 @@ type Value = { measure_id: string; geo_id: string; period: string; other: string
 
 const dataset = "irs-990-hospital-filings";
 const cmsReleases = ["2022", "2023", "2024"].map((year) => `cms-hospital-cost-report-${year}`);
-const cmsMetrics = new Map([
+export const cmsMetrics = new Map([
   ["net-patient-revenue", "Net patient revenue"],
   ["cost-of-charity-care", "Cost of charity care"],
   ["cost-of-uncompensated-care", "Cost of uncompensated care"],
@@ -174,6 +174,9 @@ async function facilityComparison(db: Db, all: All, commons: string, params: URL
   const label = cmsMetrics.get(metric)!;
   const showAll = params.get("cms_rows") === "all";
   const displayed = showAll ? sorted : sorted.slice(0, 6);
+  const comparison = new URLSearchParams({ cms_metric: metric });
+  if (county) comparison.set("cms_county", county);
+  if (showAll) comparison.set("cms_rows", "all");
   const toggle = new URLSearchParams({ view: "finances", cms_metric: metric });
   if (county) toggle.set("cms_county", county);
   if (!showAll) toggle.set("cms_rows", "all");
@@ -185,6 +188,7 @@ async function facilityComparison(db: Db, all: All, commons: string, params: URL
     return `<td><span class="finance-mobile-year" aria-hidden="true">${year} file</span>${values.length ? values.map((row) => {
       const exact = row.suppressed ? "Suppressed" : row.value === null ? "Not reported" : money(row.value);
       const raw = new URLSearchParams({ measure: source.measure_id, geo_id: row.geo_id, period: row.period, other: row.other });
+      raw.set("from_finances", comparison.toString());
       const description = `${facility.name}, ${label}, ${exact}, period ${row.period.replace("/", " to ")}, CMS report ${row.other}`;
       const [begin, end] = row.period.split("/");
       const period = begin && end ? `${ended(begin)}–${ended(end)}` : row.period;
@@ -196,7 +200,7 @@ async function facilityComparison(db: Db, all: All, commons: string, params: URL
     <tbody>${displayed.map((facility) => `<tr><th scope="row">${html(facility.name)}<small>CCN ${html(facility.geoId.replace(/^facility:/, ""))} · ${html([...facility.counties].join(", "))}</small></th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`).join("")}</tbody></table>`;
   const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>CMS identifies each facility by its certification number (CCN). Each amount links to its report and exact fiscal period. Multiple reports for a facility in one file appear separately.</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
   return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 id="cms-title">Hospital cost reports</h2>${form}
-    <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${label}</h3><span>Nominal USD · ${sorted.length} ${sorted.length === 1 ? "facility" : "facilities"}${county ? " in " + html(countyLabel(county)) + " County" : ""}</span></div>
+    <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyLabel(county)) : "All"} facilities · ${label}</h3><span>Nominal USD · ${sorted.length} ${sorted.length === 1 ? "facility" : "facilities"}${county ? " in " + html(countyLabel(county)) + " County" : ""}</span></div>
     ${sorted.length ? `<p class="finance-scope">Ordered by amount in the ${fileYear(latest)} file. Bars share one dollar scale. Each report shows its fiscal period.</p>${table}` : '<p>No facility reports match this county and measure.</p>'}
     ${sorted.length > 6 ? `<a class="finance-toggle" href="${commons}?${html(toggle.toString())}#facilities">${showAll ? "Show first 6 facilities" : `Show all ${sorted.length} facilities`}</a>` : ""}${sourcesNote}</section>`;
 }
@@ -230,9 +234,10 @@ async function hub(db: Db, all: All, paths: { commons: string; api: string }, re
     content: `<p class="record-kind"><a href="${paths.commons}">Data commons</a></p>
       <h1>Hospital finances</h1>
       <p class="lede finance-lede">Medicare cost reports by facility and IRS filings by organization. The two cover different entities and are never added together.</p>
-      <nav class="finance-index" aria-label="Finance sections"><a href="#facilities">CMS cost reports</a><a href="#filers">IRS filing organizations</a><a href="#coverage">Fiscal year coverage</a></nav>
+      <nav class="finance-index" aria-label="Finance sections"><a href="#facilities">CMS cost reports</a><a href="#filers">All filing organizations</a><a href="#coverage">Fiscal year coverage</a></nav>
       ${cms}
       <section class="record-section" id="filers"><h2>IRS filing organizations</h2>
+        <p class="finance-scope"><strong>All filing organizations</strong> · The facility county filter applies only to CMS cost reports.</p>
         <p class="muted">${filers.length} organizations · ${irsFilings.length.toLocaleString("en-US")} reviewed returns · fiscal years ending ${years[0]}–${years.at(-1)}. Latest return per organization. Margin is revenue less expenses as a share of revenue.</p>
         ${table}
       </section>

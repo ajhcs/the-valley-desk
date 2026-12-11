@@ -1,0 +1,88 @@
+/* Record pages retain the directory's serif titles and small section captions. */
+.record-page,
+.record-page .record-body > *,
+.record-page .inbox-form > * { min-inline-size: 0; }
+.record-page { overflow-wrap: anywhere; }
+.record-page .breadcrumb [data-results-back] { margin-inline-start: auto; color: var(--accent); }
+.record-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 .6rem;
+  margin-bottom: .6rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid var(--rule);
+}
+.record-section-head h2 {
+  font: 600 .75rem/1.3 var(--sans);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.record-section-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  margin-block: -.5rem;
+  font-size: .86rem;
+}
+.record-page #correction { scroll-margin-top: 10rem; }
+.record-page #correction-title { font: 500 1.08rem/1.35 var(--serif); }
+.record-page .record-copy { font: 600 .875rem/1.3 var(--sans); }
+.record-actions .record-copy { min-height: 2.75rem; }
+.record-page :is(dd, p:not(.record-actions)) .record-copy {
+  min-height: 2rem;
+  padding: .2rem .45rem;
+  margin-block: .15rem;
+  vertical-align: middle;
+}
+
+/* Keep the registry status, date and identifier together at every width. */
+.study-registry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem clamp(1rem, 4vw, 3rem);
+  margin-top: 1rem;
+  padding-block: .65rem;
+  border-block: 1px solid var(--line);
+}
+.study-registry dt { color: var(--muted); font-size: .86rem; }
+.study-registry dd { font-size: .96rem; font-weight: 600; }
+.study-registry > div:first-child dd { color: var(--study); }
+.study-page .sites-heading { font: 600 1.13rem/1.3 var(--serif); }
+.study-page .study-sites { max-width: 80ch; }
+
+/* Only the command scrolls. The copy action stays outside the scroll area. */
+.record-command {
+  display: flex;
+  align-items: center;
+  gap: .35rem .65rem;
+  margin-block: .4rem .75rem;
+}
+.record-command pre {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0;
+  padding: .65rem .8rem;
+  white-space: pre;
+  background: var(--surface);
+  border-inline-start: 3px solid var(--software);
+  font-size: .88rem;
+}
+.record-command .record-copy { flex: none; }
+.regional-page .record-section h3 { margin-block: 1rem .35rem; }
+
+@media (max-width: 40rem) {
+  .record-command { flex-direction: column; align-items: start; }
+  .record-command pre { width: 100%; }
+  .record-section-head { row-gap: .5rem; }
+  .study-registry { display: grid; gap: .2rem; }
+  .study-registry > div {
+    display: grid;
+    grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: .5rem;
+  }
+}

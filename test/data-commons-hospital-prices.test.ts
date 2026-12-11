@@ -76,6 +76,11 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   assert.equal((await query({file:id,code:"0450"})).status,404);assert.deepEqual(calls,[]);
   db.exec("UPDATE commons_records SET fields=json_set(fields,'$.full_price_lookup_url','https://hospital.example/patient-lookup')");
   const restricted = (await view({file:id})).content;
+  const directory = (await view({})).content;
+  assert.match(directory,/Download file directory \(JSON\)/);
+  assert.match(directory,/Hospital · Publisher lookup · Update date unavailable/);
+  assert.match(directory,/patient-lookup" rel="noreferrer">Open publisher lookup/);
+  assert.doesNotMatch(directory,/hospital.example\/(charges|patient-prices|index)/);
   assert.match(restricted,/patient-lookup/);assert.match(restricted,/hospital.example\/terms/);
   assert.doesNotMatch(restricted,/hospital.example\/(charges|patient-prices|index)/);
   const restrictedFile=(await (await query({})).json()).files[0];

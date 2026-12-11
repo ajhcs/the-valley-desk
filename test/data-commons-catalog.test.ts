@@ -36,7 +36,7 @@ test("catalog pagination reaches every measure and preserves old bookmarked offs
   t.after(() => sqlite.close());
   const initial = await get("view=measures");
   assert.match(initial, /Showing 1–40 of 5,214/);
-  assert.match(initial, /<p class="catalog-common-scope">County · Period 2024 to 2025<\/p>/);
+  assert.match(initial, /<p class="catalog-common-scope">County · Period 2024 to 2025 · %<\/p>/);
   assert.match(initial, /class="catalog-measure-index"/);
   assert.equal(initial.match(/Period 2024 to 2025/g)?.length, 1);
   assert.match(initial, /rel="next" href="[^"]*measures_from=40"/);
@@ -64,4 +64,26 @@ test("topic counts and click targets keep query, geography and dataset while swi
   assert.match(empty, /No measures match these filters/);
   assert.match(empty, /view=measures">Browse all measures/);
   assert.doesNotMatch(empty, /class="catalog-source"/);
+});
+
+test("the catalog combines topic case variants and verifies shared county coverage from actual rows", async (t) => {
+  const { sqlite, get } = catalog();
+  t.after(() => sqlite.close());
+  sqlite.exec(`
+    UPDATE measures SET topic=CASE id WHEN 'g1' THEN 'Health Outcomes' ELSE 'Health outcomes' END,
+      geo_types='["county"]', n=9, unit='%' WHERE dataset_id='regional:two';
+    INSERT INTO observations (measure_id,geo_id,period,county_fips)
+      SELECT measures.id,value,'2024',value FROM measures,json_each('["34005","34007","34015","34021","42017","42029","42045","42091","42101"]')
+      WHERE dataset_id='regional:two';
+    UPDATE observations SET county_fips='34007',period='2023' WHERE measure_id='g3' AND county_fips='34005';
+  `);
+  const page = await get("view=measures&topic=Health+outcomes&q=local");
+  assert.match(page, /<option selected>Health Outcomes<\/option>/);
+  assert.doesNotMatch(page, />Health outcomes</);
+  assert.match(page, /<summary>All topics \(1\)<\/summary>/);
+  assert.match(page, /<h2>3 measures<\/h2>/);
+  assert.match(page, /9 counties · Period 2024 · % · 9 rows per measure · except where shown/);
+  assert.equal(page.match(/9 rows/g)?.length, 1);
+  assert.match(page, /measure=g3">Local jobs<\/a><small>8 counties<\/small>/);
+  assert.equal(sqlite.prepare("SELECT topic FROM measures WHERE id='g2'").get()?.topic, "Health outcomes");
 });

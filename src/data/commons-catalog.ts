@@ -8,6 +8,7 @@ type Catalog = {
   list: DatasetRow[];
   topics: { topic: string; n: number }[];
   params: URLSearchParams;
+  countyCoverage: Map<string, number>;
   searchForm: string;
   api: string;
   datasetLink: (dataset: DatasetRow) => string;
@@ -43,7 +44,7 @@ function topicPlot(catalog: Catalog) {
   });
   return `<aside class="catalog-topics" aria-label="Measures by topic"><h2>Measures by topic</h2>
     <ul>${items.slice(0, 6).join("")}</ul>
-    ${items.length > 6 ? `<details><summary>All ${count(items.length)} topics</summary><ul>${items.slice(6).join("")}</ul></details>` : ""}
+    <details${items.length <= 6 ? ' class="catalog-few-topics"' : ""}><summary>All topics (${count(items.length)})</summary><ul>${items.join("")}</ul></details>
   </aside>`;
 }
 
@@ -66,23 +67,24 @@ function measureGroups(catalog: Catalog) {
         ? `${m.period_start} to ${m.period_end}` : m.period_start ?? m.period_end ?? "Not stated";
       const geography = m.geo_types.map((g) => catalog.geoLabels[g] ?? g).join(", ") || "Not stated";
       const link = `<a href="${catalog.commonsPath}?measure=${encodeURIComponent(m.id)}">${html(m.label)}</a>`;
-      return { geography, period, link, n: m.n };
+      const n = catalog.countyCoverage.get(m.id);
+      const area = n ? `${n} ${n === 1 ? "county" : "counties"}` : geography;
+      return { area, period, link, unit: m.unit, rows: `${count(m.n)} ${m.n === 1 ? "row" : "rows"}` };
     });
-    // Put a repeated geography and time window in the group heading once.
-    // They describe the measures shown on this page, including partial source pages.
-    const first = entries[0]!;
-    const commonScope = entries.length >= 2 && entries.every((e) => e.geography === first.geography && e.period === first.period);
-    const sameCount = entries.every((e) => e.n === first.n);
-    const scope = commonScope ? [
-      first.geography,
-      first.period === "Not stated" ? `${periodName} not stated` : `${periodName} ${first.period}`,
-      sameCount ? `${count(first.n)} ${first.n === 1 ? "row" : "rows"} per measure` : "",
-    ].filter(Boolean).join(" · ") : "";
-    const results = commonScope
-      ? `<ul class="catalog-measure-index">${entries.map((e) => `<li>${e.link}${sameCount ? "" : `<small>${count(e.n)} ${e.n === 1 ? "row" : "rows"}</small>`}</li>`).join("")}</ul>`
-      : `<table aria-label="${html(measures[0]!.dataset_title)} measures"><thead><tr><th scope="col">Measure</th><th scope="col">Geography</th><th scope="col">${periodName}</th><th scope="col" class="catalog-row-count">Rows</th></tr></thead>
-        <tbody>${entries.map((e) => `<tr><th scope="row">${e.link}</th><td data-label="Geography">${html(e.geography)}</td><td data-label="${periodName}">${html(e.period)}</td>
-          <td data-label="Rows" class="catalog-row-count">${count(e.n)}</td></tr>`).join("")}</tbody></table>`;
+    // Each shared label describes just the measures shown in this group. Put exceptions next to their links.
+    const common = (key: "area" | "period" | "unit" | "rows") => {
+      const values = new Map<string, number>();
+      for (const e of entries) values.set(e[key], (values.get(e[key]) ?? 0) + 1);
+      const majority = [...values].find(([value, n]) => value && n > entries.length / 2);
+      return majority && entries.length > 1 ? majority[0] : "";
+    };
+    const area = common("area"), period = common("period"), unit = common("unit"), rows = common("rows");
+    const exceptions = entries.some((e) => (area && area !== e.area) || (period && period !== e.period) || (unit && unit !== e.unit) || (rows && rows !== e.rows));
+    const scope = [area, period && `${periodName} ${period}`, unit, rows && rows + " per measure", exceptions && "except where shown"].filter(Boolean).join(" · ");
+    const results = `<ul class="catalog-measure-index">${entries.map((e) => {
+      const info = [area !== e.area && e.area, period !== e.period && periodName + " " + e.period, unit !== e.unit && (e.unit || "Unit not stated"), rows !== e.rows && e.rows].filter(Boolean).join(" · ");
+      return `<li>${e.link}${info ? `<small>${html(info)}</small>` : ""}</li>`;
+    }).join("")}</ul>`;
     return `<section class="catalog-source">
       <header><h3>${html(measures[0]!.dataset_title)}</h3><p>${html(subtitle)}${subtitle ? " · " : ""}<a href="${html(regionalDataPath(id))}">Dataset details</a></p></header>
       ${scope ? `<p class="catalog-common-scope">${html(scope)}</p>` : ""}${results}</section>`;

@@ -57,11 +57,11 @@ export function regionalLabel(project: { label: string }) {
 }
 
 /**
- * The evidence label on a listing card: the plain word "Verified", linked to its definition, and
- * nothing for Listed. The label, connection sentence and source link stay on the listing's page.
+ * Name the aspect verified on publication cards. Other kinds use their own
+ * evidence criteria. The connection sentence and source stay on the detail page.
  */
-export function evidenceMark(label: string) {
-  return label === "Verified" ? `<a class="verified-word" href="${methodPath}#verified">Verified</a>` : "";
+export function evidenceMark(label: string, affiliation = false) {
+  return label === "Verified" ? `<a class="verified-word" href="${methodPath}#verified">Verified${affiliation ? " affiliation" : ""}</a>` : "";
 }
 
 /**
@@ -230,11 +230,23 @@ export function projectCards(
   return `<ol class="records" data-view="${variant === "compact" ? "compact" : "full"}">${projects.map(project => projectRecord(catalog, project)).join("")}</ol>`;
 }
 
+export function recordBack(href: string) {
+  return `<a data-results-back href="${html(href)}">Back to results</a>`;
+}
+
+export function recordSectionHeading(id = "connection-title", title = "Regional connection") {
+  return `<div class="record-section-head"><h2 id="${html(id)}">${html(title)}</h2><a href="#correction">Report an issue</a></div>`;
+}
+
+export function copyRecordText(text: string, label = "Copy citation") {
+  return `<button type="button" class="record-copy" data-copy-text="${html(text)}">${html(label)}</button>`;
+}
+
 /**
  * A quiet feedback block for listing pages: a one-click usefulness rating and a folded correction
  * form. Both post to the private reader inbox; /directory-feedback.js sends them without a reload.
  */
-export function feedbackBlock(page: string, removal: string) {
+export function feedbackBlock(page: string, removal: string, title: string) {
   const hidden = `<input type="hidden" name="page" value="${html(page)}">`;
   const trap = '<div class="inbox-trap" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>';
   return `<section class="page-feedback" id="feedback" aria-label="Feedback on this page">
@@ -246,7 +258,8 @@ export function feedbackBlock(page: string, removal: string) {
     <p class="feedback-status" role="status" hidden></p>
     <details class="feedback-more"><summary>Suggest a correction</summary>
       <form class="inbox-form" method="post" action="/discover/feedback" data-feedback>${hidden}
-        <label><span>What should change?</span><textarea name="message" rows="3" required maxlength="2000"></textarea></label>
+        <p id="correction-title">${html(title)}</p>
+        <label><span>What should change?</span><textarea id="correction" aria-describedby="correction-title" name="message" rows="3" required maxlength="2000"></textarea></label>
         <label><span>Your email <span class="muted">(optional, for a reply)</span></span><input type="email" name="email" maxlength="200" autocomplete="email"></label>
         ${trap}
         <button class="button secondary" type="submit">Send</button>
@@ -258,5 +271,5 @@ export function feedbackBlock(page: string, removal: string) {
 
 export function renderUseGuidance(steps: GuidanceStep[]) {
   if (!steps.length) return "";
-  return `<section class="record-section"><h2>How to use</h2><ol>${steps.map(step => `<li>${html(step.text)}${step.links?.map(link => ` ${externalLink(link.url, link.label)}`).join("") ?? ""}${step.command ? `<pre><code>${html(step.command)}</code></pre>` : ""}</li>`).join("")}</ol></section>`;
+  return `<section class="record-section"><h2>How to use</h2><ol>${steps.map(step => `<li>${html(step.text)}${step.links?.map(link => ` ${externalLink(link.url, link.label)}`).join("") ?? ""}${step.command ? `<div class="record-command"><pre tabindex="0" role="region" aria-label="Command"><code>${html(step.command)}</code></pre>${copyRecordText(step.command, "Copy command")}</div>` : ""}</li>`).join("")}</ol></section>`;
 }

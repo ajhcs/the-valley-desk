@@ -129,6 +129,9 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
   const ratioExplanation = ratioBasisCopy[ratio?.ratio_basis as keyof typeof ratioBasisCopy];
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
+  const exceptions = groups.find((group) => group.kind === "unexplained")?.count ?? 0;
+  const findingLink = (kind: string, n: number, noun: string) =>
+    `<a href="${html(facet(kind))}#schedule-results">See the ${count(n)} ${noun}${n === 1 ? "" : "s"}</a>`;
   return {
     status: 200, title,
     content: `<header class="commons-title rate-schedule-title"><p><a href="/discover/data?view=prices">Hospital prices</a></p><h1>${title}</h1>
@@ -138,8 +141,13 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
         ${gapFinding && ratioFinding ? `<p>${html(ratioFinding)}.</p>` : ""}
         ${gapFinding && schedule.offset_within_ten_cents !== undefined
           ? `<p>${count(schedule.offset_within_ten_cents)} were within ten cents of that gap. Its cause remains unverified.</p>` : ""}
+        <nav class="hospital-actions" aria-label="Evidence for the finding">
+          ${offset ? findingLink("fixed_offset", offset, "code") : ""}
+          ${ratio ? findingLink("fixed_ratio", ratio.count, offset ? "ratio code" : "code") : ""}
+          ${exceptions ? findingLink("unexplained", exceptions, "exception") : ""}
+        </nav>
       </section>
-      <section class="rate-schedule-codes" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Compare shared MS-DRGs</h2>
+      <section class="rate-schedule-codes" id="schedule-results" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Compare shared MS-DRGs</h2>
         <nav class="comparison-menu" aria-label="Code relationships">
           ${[...groups.map(({ kind, count: n }) => [kind, groupLabel(kind), n] as const), ["all", "All shared codes", schedule.shared_codes] as const]
             .map(([kind, label, n]) => `<a href="${html(facet(kind))}"${!entered && current === kind ? ' aria-current="page"' : ""}>${html(label)} <strong>${count(n)}</strong></a>`).join("")}</nav>
@@ -147,6 +155,11 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
           <input type="hidden" name="view" value="${rateSchedulesView}"><label for="rate-code">MS-DRG code</label>
           <input id="rate-code" name="code" type="search" inputmode="numeric" maxlength="3" value="${html(entered)}" placeholder="470" required>
           <button type="submit" class="button primary">Find code</button>${entered ? ` <a href="${rateSchedulesPath}">Clear</a>` : ""}</form>
+        <div class="hospital-rate-sources">
+          <p>${externalLink(source.publisher_page, "Hospital file")} · ${html(schedule.hospital)} · ${html(schedule.hospital_plan)} · ${html(source.date)}</p>
+          <p>${externalLink(payer.index_url, "Payer file index")} · ${html(schedule.payer)} · ${html(payer.date)} · provider group ${html(String(payer.group_id))}</p>
+          <p>Network label as reported: <strong>${html(payer.network_label)}</strong>. Pricing similarities leave the network assignment and contract terms unverified.</p>
+        </div>
         ${rows.length ? `<table class="data-table"><thead><tr><th scope="col">MS-DRG</th><th scope="col">Relationship</th><th scope="col">Reason</th></tr></thead>
           <tbody>${rows.map((row) => `<tr><th scope="row">${html(row.code.split(":")[1]?.padStart(3, "0") ?? "")}</th>
             <td>${html(groupLabel(row.kind))}</td><td>${html(reasonLabel("reason" in row ? row.reason : undefined) ?? "—")}</td></tr>`).join("")}</tbody></table>`

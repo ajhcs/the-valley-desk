@@ -598,7 +598,7 @@ async function handleFetch(request, env, origin, nonce, ctx) {
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/support" || path === "/support/")) {
     const { handleSupport, supportOpen } = await import("./src/ingest/public-support.ts");
-    if (supportOpen()) return handleSupport(request, origin, nonce, undefined, method === "GET" ? await publicNav(env) : {});
+    if (supportOpen()) return handleSupport(request, origin, nonce, undefined, method === "GET" ? await publicNav(env) : {}, env.CF_VERSION_METADATA?.id);
   }
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && stripSlash(path) === "/discover/search") {
@@ -625,6 +625,7 @@ async function handleFetch(request, env, origin, nonce, ctx) {
       build: env.CF_VERSION_METADATA?.id ?? env.BUILD_SHA ?? "",
       assetVersion: env.CF_VERSION_METADATA?.id,
       commons: Boolean(env.VALLEY_DATA_DB),
+      commonsDb: env.VALLEY_DATA_DB,
       timings: method === "GET" && (path.replace(/\/$/, "") === "/discover/works" || path.startsWith("/discover/publication/")),
       waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined,
     });

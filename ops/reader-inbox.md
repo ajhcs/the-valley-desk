@@ -7,7 +7,7 @@ every publication, study and software page. Both land in the private D1 table `r
 | Column | Meaning |
 | --- | --- |
 | `kind` | `suggestion` (a link to consider) or `feedback` (a rating or a note about a page) |
-| `item_type` | For suggestions: `publication`, `software`, `dataset`, `tool` or `other` |
+| `item_type` | Suggestions use `publication`, `software`, `dataset`, `tool` or `other`. A clinical study arrives as `other` with `[Clinical study]` at the start of the message. |
 | `url`, `connection` | The suggested link and the reader's note on its regional connection |
 | `page`, `rating` | The site path the feedback is about, and `useful` or `not-useful` |
 | `message`, `email` | Free text and an optional reply address. Treat both as personal data |

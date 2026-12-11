@@ -30,8 +30,13 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   assert.match(focus, /1,200 entries in Philadelphia County in Health centers/);
   assert.match(focus, />54.5%<\/b>/);
   const filtered = await read("places=" + id + "&county=Philadelphia&category=Clinic");
-  assert.match(filtered, /600 sites\. Philadelphia · Clinic/);
-  assert.match(filtered, /data-tip="Philadelphia: 600"/);
+  assert.match(filtered, /600 sites in Philadelphia County · Clinic<\/strong> · 2,200 in the full list/);
+  assert.doesNotMatch(filtered, /County counts|data-tip="Bucks:/);
+  assert.ok(filtered.indexOf("Change county") < filtered.indexOf('id="site-map"'));
+  assert.ok(filtered.indexOf('href="#site-addresses"') < filtered.indexOf('id="site-map"'));
+  assert.ok(filtered.indexOf('id="site-table"') < filtered.indexOf("HRSA sites."));
+  assert.match(filtered, /Table view/);
+  assert.match(focus, /county=Philadelphia">Health centers/);
   assert.match(filtered, /600 of 600 sites in this selection have coordinates/);
   assert.doesNotMatch(filtered, /Location 0001/);
   const second = await read("places=" + id + "&page=2");
@@ -43,4 +48,12 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   const last = await read("places=" + id + "&page=22");
   assert.match(last, /0 of 100 sites on this page have coordinates/);
   assert.doesNotMatch(last, /class="viz-dot"/);
+  assert.match(last, /Map unavailable/);
+  sql.exec("INSERT INTO datasets VALUES('regional:pa-nursing-homes','Nursing homes','PA DOH','https://example.org/pa',NULL,'','','places','2026-12-01',NULL,0,'revision')");
+  const camden = await read("view=sites&county=Camden");
+  assert.match(camden, /Outside coverage/);
+  assert.match(camden, /0 entries in Camden County in Health centers/);
+  assert.match(camden, /view=sites">All counties/);
+  sql.exec("UPDATE datasets SET row_count=2201 WHERE id='regional:hrsa-health-center-sites'");
+  assert.match(await read("view=sites&county=Camden"), /Unknown/);
 });

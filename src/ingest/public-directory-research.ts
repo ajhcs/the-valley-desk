@@ -4,6 +4,7 @@ import { kindLedger, renderUseGuidance } from "./public-directory-ui";
 import { regionalDataPath, type RegionalData, type RegionalProfile, type DirectoryAccess } from "./regional-data-contract";
 import { pagingNote, useSnippets } from "./regional-data-use";
 import { commonsDatasets } from "../data/commons-datasets";
+import type { CommonsDb } from "../data/commons";
 import {
   browsePath,
   counties,
@@ -13,6 +14,7 @@ import {
 } from "./public-directory-data";
 import {
   contactLink,
+  copyRecordText,
   count,
   cardMeta,
   evidenceMark,
@@ -26,7 +28,9 @@ import {
   partialDate,
   partialDateText,
   projectRecord,
+  recordBack,
   recordDetails,
+  recordSectionHeading,
   regionalLabel,
   searchInput,
   timestamp,
@@ -213,7 +217,7 @@ const templates: {
     plural: string;
     path: (id: string) => string;
     title: (record: RecordsByKind[K]) => string;
-    card: (record: RecordsByKind[K], catalog: DirectoryCatalog, words?: string[]) => string;
+    card: (record: RecordsByKind[K], catalog: DirectoryCatalog, words?: string[], commons?: boolean) => string;
   };
 } = {
   project: {
@@ -237,7 +241,7 @@ const templates: {
     title: (r) => r.title,
     card: (r, _catalog, words) => studyRecord(r, words),
   },
-  "regional-data": { name: "Regional data", plural: "Regional data", path: regionalDataPath, title: (r) => r.title, card: (r, _catalog, words) => regionalDataCard(r, words) },
+  "regional-data": { name: "Regional data", plural: "Regional data", path: regionalDataPath, title: (r) => r.title, card: (r, _catalog, words, commons) => regionalDataCard(r, words, commons) },
   dataset: {
     name: "Dataset",
     plural: "Datasets",
@@ -249,8 +253,8 @@ const templates: {
 export const listingTitle = <K extends ListingKind>(item: Listing<K>) => templates[item.kind].title(item.record);
 export const listingPath = (item: { kind: ListingKind; record: { id: string } }) =>
   templates[item.kind].path(item.record.id);
-function card<K extends ListingKind>(item: Listing<K>, catalog: DirectoryCatalog, words?: string[]) {
-  return templates[item.kind].card(item.record, catalog, words);
+function card<K extends ListingKind>(item: Listing<K>, catalog: DirectoryCatalog, words?: string[], commons?: boolean) {
+  return templates[item.kind].card(item.record, catalog, words, commons);
 }
 export const fields = ["institution", "topic", "county"] as const;
 /** Facets only datasets carry. Their filters appear on the datasets page. */
@@ -352,6 +356,34 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
     rankedArgs.push(kind);
   }
   const conditions = where.length;
+  // These fields are part of a kind's public record but have no cross-kind facet.
+  // Keep the same predicates for plain, text-ranked and kind-first queries. They
+  // also invalidate stored counts, which cover only the ordinary facets above.
+  function recordFilter(condition: (row: string) => string, ...values: string[]) {
+    where.push(condition("record"));
+    args.push(...values);
+    ranked.push(condition("l.record"));
+    rankedArgs.push(...values);
+    faceted.push(condition("l.record"));
+    facetedArgs.push(...values);
+  }
+  const recordFields = kind === "project" ? ["language", "license"]
+    : kind === "study" ? ["status"]
+    : kind === "regional-data" ? ["publisher", "granularity", "time_span"] : [];
+  for (const field of recordFields) {
+    const value = params.get(field)?.trim();
+    if (value) recordFilter((row) => `json_extract(${row},'$.${field}')=? COLLATE NOCASE`, value);
+  }
+  const site = kind === "study" && params.get("site")?.trim().slice(0, 120);
+  if (site) {
+    // A multi-site study must have one matching facility in a selected county.
+    const counties = params.getAll("county").filter(Boolean).slice(0, 15).map(facetSlug);
+    const local = counties.length ? " AND lower(json_extract(s.value,'$.county')) IN (SELECT value FROM json_each(?))" : "";
+    recordFilter((row) => `EXISTS (SELECT 1 FROM json_each(${row},'$.sites') s
+      WHERE instr(lower(coalesce(json_extract(s.value,'$.facility'),'') || ' ' ||
+        coalesce(json_extract(s.value,'$.city'),'') || ' ' || coalesce(json_extract(s.value,'$.zip'),'')),lower(?))>0${local})`,
+      site, ...(counties.length ? [JSON.stringify(counties)] : []));
+  }
   // Optional date bounds: added_from/added_to on the listing date, date_from/date_to on the
   // published or last-push date. A bound is YYYY, YYYY-MM or YYYY-MM-DD and is inclusive.
   for (const [key, column] of [["added", "added"], ["date", "activity"]]) {
@@ -412,6 +444,9 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
       : undefined;
   return { from, args, facetCount: facetQueries.length, stored, relevance, byKind };
 }
+
+/** The sampled institution list must use the same scope as the ranked result set. */
+export const rankedMatches = (params: URLSearchParams, refs: Institution[]) => searchSource(params, refs).relevance;
 
 /**
  * Chooses between collecting a filtered listing by facet and by kind, from the stored totals.
@@ -538,17 +573,35 @@ export const activityPages = 40;
 export async function researchByActivity(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string) {
   const filters = new URLSearchParams(params);
   filters.delete("sort");
+  const mode = activityMode(params);
+  const column = mode === "new" ? "added" : "activity";
+  if (mode === "new") {
+    // Carry the calendar range between tabs. On New listings it refers to intake.
+    for (const bound of ["from", "to"]) {
+      const value = dateBound(filters.get("date_" + bound));
+      if (value) filters.set("added_" + bound, value);
+      filters.delete("date_" + bound);
+    }
+  }
   const source = searchSource(filters, refs);
   const { stored } = source;
   const page = Math.min(pageNumber(params), activityPages);
-  const dated = "activity<=? AND length(activity)=10";
+  const order = column + " DESC,id";
+  // A check by the Desk is not an update at the source. Restrict updates to sources
+  // that record both dates, and require two different days, in chronological order.
+  const first = `CASE kind WHEN 'project' THEN json_extract(record,'$.created')
+    WHEN 'study' THEN json_extract(record,'$.first_posted')
+    WHEN 'regional-data' THEN json_extract(record,'$.publisher_created') END`;
+  const dated = `${column}<=? AND length(${column})=10` + (mode === "updated"
+    ? ` AND kind IN ('project','study','regional-data') AND length(${first})=10 AND activity>(${first})` : "");
   // A large facet value or a common kind is read in activity order; a small one is collected and sorted.
   const known = stored && (stored.scope || stored.kind) ? await storedCounts(db, stored.scope, stored.kind) : undefined;
-  const scan = known && orderedScan(stored!, known, known.counts.reduce((sum, row) => sum + row.n, 0), "activity DESC,id", page * 24 + 1);
+  const scan = known && orderedScan(stored!, known, known.counts.reduce((sum, row) => sum + row.n, 0), order, page * 24 + 1);
+  const columns = `SELECT kind,record,${column} AS day`;
   const sql = scan
-    ? "SELECT kind,record,activity" + scan.sql.replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
-    : "SELECT kind,record,activity" + source.from + (source.from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY activity DESC,id";
-  const result = await rows<{ kind: Listing["kind"]; record: string; activity: string }>(
+    ? columns + scan.sql.replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
+    : columns + source.from + (source.from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + order;
+  const result = await rows<{ kind: Listing["kind"]; record: string; day: string }>(
     db,
     sql + " LIMIT 25 OFFSET ?",
     ...(scan ? scan.args : source.args),
@@ -556,7 +609,7 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
     (page - 1) * 24,
   );
   const shown = result.slice(0, 24);
-  return { page, items: shown.map(readListing), days: shown.map((row) => row.activity), next: result.length > 24 && page < activityPages };
+  return { page, items: shown.map(readListing), days: shown.map((row) => row.day), next: result.length > 24 && page < activityPages };
 }
 /**
  * The column a listing order reads. Pages order by source dates: `activity` is the latest
@@ -837,6 +890,12 @@ function cardVenue(venue: string) {
   const short = venue.split(" : ")[0].trim();
   return `<span class="record-venue"${short !== venue ? ` title="${html(venue)}"` : ""}>${html(short || venue)}</span>`;
 }
+/** The unenhanced list exposes every name. The button folds only the extra links. */
+function affiliations(ids: string[]) {
+  const [first, ...others] = institutionLinks(ids);
+  if (!others.length) return first ?? "";
+  return `${first} <button type="button" class="more-institutions" hidden aria-expanded="false">+${count(others.length)} <span class="sr-only">other ${others.length === 1 ? "institution" : "institutions"}</span></button><span class="other-institutions">, ${others.join(", ")}</span>`;
+}
 function publicationRecord(p: Publication, words?: string[]) {
   return `<li class="record record-publication${p.retracted ? " is-retracted" : ""}">
     <h3 class="record-title"><a href="${html(pubPath(p.id))}">${markedTitle(displayTitle(p), words)}</a></h3>
@@ -844,7 +903,7 @@ function publicationRecord(p: Publication, words?: string[]) {
       p.retracted && '<strong class="retracted">Retracted</strong>',
       p.venue && cardVenue(p.venue),
       partialDate(p.published) && `<span class="nowrap">${partialDate(p.published)}</span>`,
-      whereItem(countyGlyph(p.counties), namedLinks(institutionLinks(p.institutions))), evidenceMark(p.label),
+      whereItem(countyGlyph(p.counties), affiliations(p.institutions)), evidenceMark(p.label, p.institutions.length > 0),
     ], topicTag(topicLink(p.topic)))}
   </li>`;
 }
@@ -859,10 +918,11 @@ export function registryLabel(value: string) {
 function studyRecord(study: ClinicalStudy, words?: string[]) {
   return `<li class="record record-study">
     <h3 class="record-title"><a href="${studyPath(study.id)}">${markedTitle(study.title, words)}</a></h3>
+    <p class="study-status">Registry status <strong>${html(registryLabel(study.status))}</strong></p>
     ${cardMeta(kindIcon("study", registryLabel(study.type)), [
-      html(registryLabel(study.status)), `<span class="nowrap">${html(study.id)}</span>`,
+      `<span class="nowrap">${html(study.id)}</span>`,
       ...sourceDates(["First posted", study.first_posted], ["Updated", study.last_updated]),
-      whereItem(countyGlyph(study.counties), namedLinks(study.institutions.length ? institutionLinks(study.institutions) : countyLinks(study.counties, true))),
+      whereItem(countyGlyph(study.counties), study.institutions.length ? affiliations(study.institutions) : namedLinks(countyLinks(study.counties, true))),
       // Every listed study is Verified by its registry site, so the word would repeat on every card.
     ])}
   </li>`;
@@ -937,7 +997,7 @@ function datasetRecord(d: Dataset, words?: string[]) {
       `<span class="record-repository">${html(d.repository)} ${html(mainId(d))}${more}</span>`,
       ...sourceDates(["Released", d.released]),
       accessText(d.access),
-      whereItem(countyGlyph(d.counties), namedLinks(d.institutions.length ? institutionLinks(d.institutions) : countyLinks(d.counties, true))),
+      whereItem(countyGlyph(d.counties), d.institutions.length ? affiliations(d.institutions) : namedLinks(countyLinks(d.counties, true))),
       evidenceMark(d.label),
     ], topicTag(topicLink(d.topic)))}
     ${d.summary ? `<p class="record-summary">${html(d.summary)}</p>` : ""}
@@ -948,17 +1008,20 @@ function regionalPlaces(names: string[]) {
   if (names.length === counties.length) return "All nine counties";
   return namedLinks(countyLinks(names.map((c) => counties.find((item) => facetSlug(item.name) === facetSlug(c))?.name ?? c), true));
 }
-function regionalDataCard(d: RegionalData, words?: string[]) {
+function regionalDataCard(d: RegionalData, words?: string[], commons = false) {
   const topic = d.topic.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
+  const explore = regionalDataLinks(d, commons);
   return `<li class="record record-regional">
     <h3 class="record-title"><a href="${html(regionalDataPath(d.id))}">${markedTitle(d.title, words)}</a></h3>
     ${cardMeta(kindIcon("regional", "Regional data"), [
       `<span class="record-repository">${html(d.publisher)}</span>`,
+      d.granularity && html(d.granularity), d.time_span && html(d.time_span),
       ...sourceDates(["First published", d.publisher_created], ["Last updated", d.publisher_updated]),
       d.update_cadence && `Updated ${html(d.update_cadence.toLowerCase())}`,
       accessText(d.access), whereItem(countyGlyph(d.counties), regionalPlaces(d.counties)),
     ], topicTag(topicLink(topic)))}
     ${d.summary ? `<p class="record-summary">${html(d.summary)}</p>` : ""}
+    ${explore ? `<p class="regional-explore">${explore}</p>` : ""}
   </li>`;
 }
 
@@ -1025,29 +1088,58 @@ function regionalQueries(d: PublicRegionalData) {
       ${snippets.map((s) => `<details class="use-snippet"><summary>${s.language}</summary><pre><code>${html(s.code)}</code></pre></details>`).join("")}`;
 }
 
-export function renderRegionalData(d: PublicRegionalData) {
+/** Cards share the same supported dataset routes as the individual record. */
+export function regionalDataLinks(d: Pick<RegionalData, "id">, enabled: boolean, total?: number) {
+  const kind = commonsDatasets[d.id];
+  if (!enabled || !kind || total === 0) return "";
+  const sites = kind === "places";
+  const noun = sites ? "site" : "measure";
+  const label = total === undefined ? (sites ? "View sites" : "Explore values")
+    : `${sites ? "View" : "Explore"} ${count(total)} ${noun}${total === 1 ? "" : "s"}`;
+  return `<a href="${dataCommonsPath}?${sites ? "places" : "dataset"}=${encodeURIComponent(d.id)}"${total === undefined ? "" : ' class="button primary"'}>${label}</a>`;
+}
+
+/** The catalog counts measures, not observations. Site datasets carry their full site count. */
+export async function regionalCatalogCount(db: CommonsDb, id: string) {
+  const kind = commonsDatasets[id];
+  if (!kind) return 0;
+  const sql = kind === "places"
+    ? "SELECT row_count AS n FROM datasets WHERE id=? AND kind='places'"
+    : "SELECT count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.dataset_id=? AND d.kind='observations'";
+  try {
+    const { results } = await db.prepare(sql).bind(id).all<{ n: number }>();
+    const total = results[0]?.n ?? 0;
+    return Number.isSafeInteger(total) && total > 0 ? total : 0;
+  } catch {
+    // The publisher record stays available if the separate Commons database is offline.
+    return 0;
+  }
+}
+
+export function renderRegionalData(d: PublicRegionalData, total = 0) {
   const value = (v: string | null | undefined) => v ? html(v) : "Not stated";
   const field = (name: string, content: string) => `<div><dt>${name}</dt><dd>${content}</dd></div>`;
   const countyNames = d.counties.map(c => counties.find(item => facetSlug(item.name) === facetSlug(c))?.name ?? c);
   const topic = d.topic.replaceAll("-", " ").replace(/^./, c => c.toUpperCase());
   const level = accessLevels[d.access];
-  const source = externalLink(d.url, "View public record ↗", "button primary");
+  const explore = regionalDataLinks(d, total > 0, total);
+  const source = externalLink(d.url, "View public record ↗", explore ? "button secondary" : "button primary");
   const api = d.api ? `${externalLink(d.api.url, d.api.type) || html(d.api.type)}` : "Not stated";
   const comparison = d.id === "regional:cms-hospital-hai-2026-11" ? ["?view=infections", "Compare hospital infections"]
     : /^regional:cms-hospital-cost-report-\d{4}$/.test(d.id) ? ["?view=finances#facilities", "Compare hospital cost reports"]
     : d.id === "regional:irs-990-hospital-filings" ? ["?view=finances", "Explore filing organizations"] : null;
   const covers = periodText(d.profile?.period ?? null) || value(d.time_span);
   return `<article class="frame page record-page dataset-page regional-page">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${datasetsPath}?kind=regional-data">Regional data</a></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${datasetsPath}?kind=regional-data">Regional data</a>${recordBack(datasetsPath + "?kind=regional-data")}</nav>
     <header class="record-head">
       <p class="record-kind">${kindIcon("regional", "Regional data")}<span>${html(d.publisher)}</span></p>
       <h1>${html(d.title)}</h1>
       <p class="lede">${html(d.summary)}</p>
-      <p class="record-actions">${source}</p>
+      <p class="record-actions">${explore} ${source}</p>
     </header>
     <div class="record-body">
       <section class="record-section" aria-labelledby="regional-coverage-title">
-        <h2 id="regional-coverage-title">Coverage</h2>
+        ${recordSectionHeading("regional-coverage-title", "Coverage")}
         <dl class="facts">
           ${field("Counties", countyNames.length ? countyLinks(countyNames).join(", ") : "Not stated")}
           ${field("Topic", topicLink(topic))}
@@ -1073,18 +1165,17 @@ export function renderRegionalData(d: PublicRegionalData) {
         ], d.metadata_reviewed === d.checked ? "Source and metadata checked" : "Source checked")}
       </section>
     </div>
-    ${regionalContents(d)}
     <section class="record-section" aria-labelledby="regional-use-title">
       <h2 id="regional-use-title">How to use it</h2>
       <p>${html(d.how_to_use.step)} ${externalLink(d.how_to_use.url, "Open the starter query or download ↗")}</p>
-      ${commonsDatasets[d.id] ? `<h3>Explore the values here</h3>
-      <p>This dataset's ${commonsDatasets[d.id] === "places" ? "sites are" : "values are"} in The Valley Desk's <a href="/discover/data">regional data commons</a>, with the other regional datasets, in one format. <a href="/discover/data?${commonsDatasets[d.id] === "places" ? "places" : "dataset"}=${encodeURIComponent(d.id)}">Explore ${commonsDatasets[d.id] === "places" ? "the sites" : "its measures"}</a>, or query them through the <a href="/discover/data#api">data API</a>.${comparison ? ` <a href="${dataCommonsPath}${comparison[0]}">${comparison[1]}</a>.` : ""}</p>` : ""}
-      ${regionalQueries(d)}
       ${d.how_to_use.caveats.length ? `<h3>Before you use it</h3><ul>${d.how_to_use.caveats.map(c => `<li>${html(c)}</li>`).join("")}</ul>` : ""}
-      <h3>How to cite</h3><p>${html(d.how_to_use.citation)}</p>
+      ${regionalQueries(d)}
+      ${explore ? `<p>Query these ${commonsDatasets[d.id] === "places" ? "sites" : "measures"} through the <a href="${dataCommonsPath}#api">Data Commons API</a>.${comparison ? ` <a href="${dataCommonsPath}${comparison[0]}">${comparison[1]}</a>.` : ""}</p>` : ""}
+      <h3>How to cite</h3><p>${html(d.how_to_use.citation)} ${copyRecordText(d.how_to_use.citation)}</p>
     </section>
+    ${regionalContents(d)}
     ${d.papers?.length ? `<section class="record-section"><h2>Publications</h2><ul class="plain-list">${d.papers.map(p => `<li><a href="${html(pubPath(p.id))}">${html(p.title)}</a></li>`).join("")}</ul></section>` : ""}
-    ${feedbackBlock(regionalDataPath(d.id), contactLink("Request removal by email", undefined, `Directory removal request for ${d.id}`))}
+    ${feedbackBlock(regionalDataPath(d.id), contactLink("Request removal by email", undefined, `Directory removal request for ${d.id}`), d.title)}
   </article>`;
 }
 
@@ -1095,6 +1186,19 @@ function paperLink(paper: DatasetPaper) {
   const doi = /^doi:(10\..+)$/.exec(paper.id)?.[1];
   return doi ? accessionLink(doi) : html(paper.id);
 }
+
+/** Keep a real description. The importer can otherwise repeat (or truncate) the title. */
+function datasetDescription(d: Dataset) {
+  const normalize = (s: string) => s.trim().replace(/\s+/g, " ").replace(/\.+$/, "").toLowerCase();
+  const title = normalize(d.title);
+  const summary = normalize(d.summary).replace(/^(research dataset|data from)\s*:\s*/, "");
+  if (summary && summary !== title && !(summary.endsWith("…") && title.startsWith(summary.slice(0, -1)))) return d.summary;
+  return [d.format, d.size, accessText(d.access)].filter(Boolean).join(" · ");
+}
+
+const citationText = (parts: (string | null | undefined)[], identifier: string) =>
+  [...parts.filter((part): part is string => !!part).map(part => /[.!?]$/.test(part) ? part : part + "."), identifier].join(" ");
+
 export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPaper[], similar: Listing[] = [], catalog?: DirectoryCatalog) {
   const entity = (kind: string, key: string, name: string) =>
     `<a href="/discover/${kind}/${encodeURIComponent(key)}">${html(name)}</a>`;
@@ -1102,13 +1206,15 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
   const counties = d.counties.map((c) => entity("county", facetSlug(c), c + " County"));
   const level = accessLevels[d.access];
   const contents = [d.size, d.format].filter(Boolean).map((v) => html(v!)).join(" · ");
-  const ids = d.accessions.map(accessionLink).join(", ");
+  const ids = d.accessions.length ? d.accessions : [mainId(d)];
+  const citation = citationText([d.title + " [dataset]", d.repository, partialDateText(d.released)],
+    ids.map(id => id.startsWith("10.") ? "https://doi.org/" + id : id).join(", "));
   const produced = papers.filter((p) => p.relation === "produced");
   const linked = papers.filter((p) => !produced.includes(p));
-  const cite = [...produced.map(paperLink), html(d.repository + " " + d.accessions.join(", "))];
+  const cite = [...produced.map(paperLink), html(d.repository + " " + ids.join(", "))];
   const get: [string, string][] = [
     ["Access", `${accessTag(d.access)}<span class="access-explain">${html(level?.explain ?? "")}</span>`],
-    [d.accessions.length === 1 ? "ID" : "IDs", ids],
+    [ids.length === 1 ? "ID" : "IDs", `${ids.map(accessionLink).join(", ")} ${copyRecordText(citation)}`],
     ["Repository", externalLink(d.url, d.repository) || html(d.repository)],
     ["Contents", contents],
     ["License", d.license ? html(d.license) : '<span class="muted">Not stated in the record</span>'],
@@ -1116,11 +1222,11 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
     ["How to cite", `<ol class="cite-list">${cite.map((c) => `<li>${c}</li>`).join("")}</ol>`],
   ];
   return `<article class="frame page record-page dataset-page">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${datasetsPath}">Datasets</a></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${datasetsPath}">Datasets</a>${recordBack(datasetsPath)}</nav>
     <header class="record-head">
       <p class="record-kind">${datasetKind(d)}</p>
       <h1>${html(d.title)}</h1>
-      <p class="lede">${html(d.summary)}</p>
+      <p class="lede">${html(datasetDescription(d))}</p>
       <p class="record-actions">${externalLink(d.url, `View on ${d.repository} ↗`, "button primary")}</p>
     </header>
     <div class="record-body">
@@ -1130,7 +1236,7 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
       </section>
       <div>
         <section class="record-section" aria-labelledby="connection-title">
-          <h2 id="connection-title">Regional connection</h2>
+          ${recordSectionHeading()}
           <p class="record-evidence">${regionalLabel(d)} ${html(!produced.length ? d.connection.replace(/^Produced by a paper with /, "Linked to a paper with ") : d.connection)} ${externalLink(d.source, "Regional source")}</p>
           <dl class="facts">
             ${places.length ? `<div><dt>${places.length === 1 ? "Institution" : "Institutions"}</dt><dd>${places.join(", ")}</dd></div>` : ""}
@@ -1145,7 +1251,7 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
     </div>
     ${renderUseGuidance(datasetUseGuidance(d))}
     ${catalog ? similarSection(similar, catalog) : ""}
-    ${feedbackBlock(datasetPath(d.id), contactLink("Request removal by email", undefined, `Directory removal request for ${d.id}`))}
+    ${feedbackBlock(datasetPath(d.id), contactLink("Request removal by email", undefined, `Directory removal request for ${d.id}`), d.title)}
   </article>`;
 }
 /** "Data from this paper": the listed datasets whose papers include a publication. */
@@ -1169,30 +1275,36 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
   const places = study.institutions.map((id) => entity("institution", id, refs.find((ref) => ref.id === id)?.name ?? id));
   const counties = study.counties.map((c) => entity("county", facetSlug(c), c + " County"));
   const phases = study.phases.filter((phase) => phase !== "NA").map((phase) => registryLabel(phase).replace(/phase(?=[0-9])/i, "Phase "));
-  const facts: [string, string][] = [
+  const registry = [
+    ["Registry status", html(registryLabel(study.status))],
+    ["Registry updated", partialDate(study.last_updated) || "Not stated"],
     ["Registry ID", externalLink(study.source, study.id) || html(study.id)],
+  ];
+  const facts: [string, string][] = [
     ["Phase", html(phases.join(" · "))],
     ["Conditions", html(study.conditions.join("; "))],
     ["First posted", study.first_posted ? partialDate(study.first_posted) : ""],
-    ["Registry updated", study.last_updated ? partialDate(study.last_updated) : ""],
   ];
   return `<article class="frame page record-page study-page">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${browsePath}?kind=study">Clinical studies</a></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${browsePath}?kind=study">Clinical studies</a>${recordBack(browsePath + "?kind=study")}</nav>
     <header class="record-head">
-      <p class="record-kind">${kindIcon("study", registryLabel(study.type))}<span>${html(registryLabel(study.status))}</span></p>
+      <p class="record-kind">${kindIcon("study", registryLabel(study.type))}</p>
       <h1>${html(study.title)}</h1>
+      <dl class="study-registry">${registry.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+      <h2 class="sites-heading">Delaware Valley sites</h2>
+      ${study.sites.length ? `<ul class="plain-list study-sites">${study.sites.map((site) => `<li>${html(site.facility)}<span class="muted"> · ${html(site.city)}, ${html(site.state)} · ${html(site.county)} County${site.status ? " · " + html(registryLabel(site.status)) : ""}</span></li>`).join("")}</ul>`
+        : "<p>The registry lists no named sites in the region.</p>"}
+      <p class="muted">The registry reports study and site status. Contact the study team to confirm current local availability.</p>
       <p class="record-actions">${externalLink(study.source, "View on ClinicalTrials.gov ↗", "button primary")}</p>
     </header>
     <div class="record-body">
       <section class="record-section" aria-labelledby="connection-title">
-        <h2 id="connection-title">Regional connection</h2>
+        ${recordSectionHeading()}
         <p class="record-evidence">${regionalLabel(study)} ${html(study.connection)}</p>
         <dl class="facts">
           ${places.length ? `<div><dt>${places.length === 1 ? "Institution" : "Institutions"}</dt><dd>${places.join(", ")}</dd></div>` : ""}
           ${counties.length ? `<div><dt>${counties.length === 1 ? "County" : "Counties"}</dt><dd>${counties.join(", ")}</dd></div>` : ""}
         </dl>
-        <h3 class="sites-heading">Delaware Valley sites</h3>
-        <ul class="plain-list study-sites">${study.sites.map((site) => `<li>${html(site.facility)}<span class="muted"> · ${html(site.city)}, ${html(site.state)} · ${html(site.county)} County${site.status ? " · " + html(registryLabel(site.status)) : ""}</span></li>`).join("")}</ul>
       </section>
       <section class="record-section" aria-labelledby="record-title">
         <h2 id="record-title">Registry record</h2>
@@ -1201,12 +1313,76 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
       </section>
     </div>
     ${catalog ? similarSection(similar, catalog) : ""}
-    ${feedbackBlock(studyPath(study.id), contactLink("Request removal by email", undefined, `Directory removal request for ${study.id}`))}
+    ${feedbackBlock(studyPath(study.id), contactLink("Request removal by email", undefined, `Directory removal request for ${study.id}`), study.title)}
   </article>`;
 }
 /** Listing cards. With `words`, the words searched for are marked in each title. */
-export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[]) {
-  return `<ol class="records" data-view="full">${items.map((item) => card(item, catalog, words)).join("")}</ol>`;
+export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>) {
+  return `<ol class="records" data-view="full">${items.map((item) => card(item, catalog, words, commons?.has(item.record.id))).join("")}</ol>`;
+}
+
+/** One bounded lookup per page of regional results. Match the detail page's rules
+ * for sites and measures, keeping the publisher listing if Commons is unavailable. */
+export async function regionalShortcuts(db: CommonsDb, items: Listing[]) {
+  const ids = items.flatMap(({ kind, record }) => kind === "regional-data" && commonsDatasets[record.id] ? [record.id] : []);
+  if (!ids.length) return undefined;
+  try {
+    const { results } = await db.prepare(`SELECT d.id,d.kind FROM datasets d WHERE d.id IN (SELECT value FROM json_each(?))
+      AND ((d.kind='places' AND d.row_count>0) OR
+        (d.kind='observations' AND EXISTS(SELECT 1 FROM measures WHERE dataset_id=d.id)))`)
+      .bind(JSON.stringify(ids)).all<{ id: string; kind: string }>();
+    return new Set(results.filter((r) => commonsDatasets[r.id] === r.kind).map((r) => r.id));
+  } catch {
+    return undefined;
+  }
+}
+
+const activityLabels = { activity: "Source activity", new: "New listings", updated: "Updated records" };
+function activityMode(params: URLSearchParams) {
+  const mode = params.get("mode");
+  return mode === "new" || mode === "updated" ? mode : "activity";
+}
+
+/** RSS follows additions within the selected subject, beyond one calendar window. */
+export function activityFeed(params: URLSearchParams) {
+  const scoped = new URLSearchParams(params);
+  for (const key of ["mode", "date_from", "date_to", "added_from", "added_to"]) scoped.delete(key);
+  return feedUrl(scoped);
+}
+
+export function activityHeader(params: URLSearchParams, feed: string) {
+  const selected = activityMode(params);
+  const navigation = new URLSearchParams(params);
+  navigation.delete("page");
+  const tabs = Object.entries(activityLabels).map(([mode, label]) => {
+    if (mode === "activity") navigation.delete("mode");
+    else navigation.set("mode", mode);
+    const href = newPath + (navigation.size ? "?" + navigation : "");
+    return `<a href="${html(href)}"${mode === selected ? ' aria-current="page"' : ""}>${label}</a>`;
+  }).join("");
+  const from = dateBound(params.get("date_from")), to = dateBound(params.get("date_to"));
+  navigation.delete("date_from");
+  navigation.delete("date_to");
+  if (selected === "activity") navigation.delete("mode");
+  else navigation.set("mode", selected);
+  const clear = newPath + (navigation.size ? "?" + navigation : "");
+  const range = from && to ? `${partialDate(from)} – ${partialDate(to)}` : from ? "From " + partialDate(from) : "Through " + partialDate(to);
+  const explanation = selected === "new" ? "Dates show when the Desk first listed each record. Source dates appear with the listings."
+    : selected === "updated" ? "Code pushes, study updates and regional data updates with a source date later than the original date."
+    : "Dates come from publications, code pushes, study registries and data releases or updates. Versions can appear separately.";
+  return `<header class="entity-head activity-head"><h1>What’s new</h1>
+    <div class="activity-tools"><nav aria-label="View by date">${tabs}</nav>
+      <a class="activity-feed" href="${html(feed)}">${icon("feed")} RSS for additions</a>
+    </div>
+    <p class="activity-explanation">${explanation}</p>
+    ${from || to ? `<p class="activity-range">${range} <a href="${html(clear)}">Clear dates</a></p>` : ""}
+  </header>`;
+}
+
+function activityInputs(params: URLSearchParams) {
+  const mode = activityMode(params);
+  const fields = [["mode", mode === "activity" ? "" : mode], ["date_from", dateBound(params.get("date_from"))], ["date_to", dateBound(params.get("date_to"))]];
+  return fields.map(([key, value]) => value ? `<input type="hidden" name="${key}" value="${html(value)}">` : "").join("");
 }
 
 export function feedUrl(params: URLSearchParams) {
@@ -1232,7 +1408,7 @@ export function kindCounts(counts: Results["counts"], withVersions = false) {
 }
 
 /** Page links. `totalPages` undefined means the total is not counted and `next` says whether a page follows. */
-function pageLinks(path: string, params: URLSearchParams, page: number, totalPages?: number, next = false, cursors?: { first: string; last: string }) {
+export function pageLinks(path: string, params: URLSearchParams, page: number, totalPages?: number, next = false, cursors?: { first: string; last: string }) {
   if (totalPages === undefined ? page < 2 && !next : totalPages < 2) return "";
   const link = (n: number, label: string, rel?: string) => {
     const target = new URLSearchParams(params);
@@ -1273,12 +1449,15 @@ export type ResearchPage = {
   datasetsAvailable?: boolean;
   regionalDataAvailable?: boolean;
   publicationsAvailable?: boolean;
+  commons?: ReadonlySet<string>;
+  software?: DirectoryProject[];
+  collections?: { deposits: number; regional: number };
   scope?: string;
   /** What's new: each listing's activity day, in order, and whether another page follows. Nothing is counted. */
   byDate?: { days: string[]; next: boolean };
   /** A strip above the listings: who works on the subject searched for. */
   aside?: string;
-  /** A landing page's opening, between its heading and the search box. */
+  /** The publications overview, following search and filters. */
   lead?: string;
   /** How many of the listings shown carry each filter value. A filter in use shows none. */
   counts?: FilterCounts;
@@ -1291,7 +1470,54 @@ export type ResearchPage = {
   feed?: string;
 };
 
-export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, scope = "", byDate, aside, lead, counts, index, facets, orders, feed }: ResearchPage) {
+function datasetCollections(params: URLSearchParams, totals: ResearchPage["collections"]) {
+  if (!totals?.deposits || !totals.regional) return "";
+  const tab = (kind: string, title: string, n: number) => {
+    const next = new URLSearchParams(params);
+    // Search words and place/topic filters apply across both collections.
+    for (const key of ["kind", "page", "publisher", "granularity", "time_span", "institution", ...datasetFields]) next.delete(key);
+    if (kind) next.set("kind", kind);
+    if (kind !== "regional-data" && next.get("sort") === "original") next.delete("sort");
+    const href = datasetsPath + (next.size ? "?" + next : "");
+    return `<a href="${html(href)}"${(params.get("kind") || "") === kind ? ' aria-current="page"' : ""}>${title} <span>${count(n)}</span></a>`;
+  };
+  return `<nav class="dataset-collections" aria-label="Dataset collections and total sizes">
+    ${tab("", "All", totals.deposits + totals.regional)}
+    ${tab("dataset", "Research deposits", totals.deposits)}
+    ${tab("regional-data", "Regional data", totals.regional)}
+  </nav>`;
+}
+
+function emptyResearch(params: URLSearchParams, path: string, options: Options, clear: string) {
+  const q = params.get("q") || "";
+  const filtered = [...params].some(([key, value]) => !!value && !["q", "sort", "page"].includes(key));
+  const county = counties.find((c) => params.getAll("county").some((name) => facetSlug(name) === facetSlug(c.name)) ||
+    new RegExp(`\\b${c.name}\\b`, "i").test(q));
+  const school = options.institution.get(params.get("institution") ?? "");
+  const profile = county ? [`/discover/county/${facetSlug(county.name)}`, county.name + " County"]
+    : school ? [`/discover/institution/${encodeURIComponent(params.get("institution")!)}`, school] : undefined;
+  const examples = path === datasetsPath ? ["health", "imaging"] : ["diabetes", "asthma"];
+  return `<div class="empty-result"><h2>No matching listings</h2>
+    <p>${filtered ? `<a href="${html(clear)}">Clear filters</a> or ` : ""}<a href="#directory-search">Edit search</a></p>
+    <p>Try ${examples.map((term) => `<a href="${path === datasetsPath ? datasetsPath : browsePath}?q=${term}">${term}</a>`).join(" or ")}.</p>
+    ${profile ? `<p><a href="${html(profile[0])}" target="_blank" rel="noopener">Open the ${html(profile[1])} profile<span class="sr-only"> in a new tab</span> ${icon("arrow")}</a></p>` : ""}
+  </div>`;
+}
+
+function projectExplorer(params: URLSearchParams, options: Options) {
+  // The project catalog uses names and its own sort vocabulary.
+  const next = new URLSearchParams({ tools: "project" });
+  for (const field of fields) {
+    for (const value of params.getAll(field)) if (value) next.append(field, options[field].get(facetSlug(value)) ?? value);
+  }
+  for (const key of ["q", "language", "license"]) if (params.get(key)) next.set(key, params.get(key)!);
+  if (params.get("date_from")) next.set("since", params.get("date_from")!);
+  const sort = params.get("sort") || (params.get("q") ? "relevance" : "activity");
+  next.set("sort", sort === "original" ? "created" : sort === "activity" ? "updated" : sort);
+  return `<a href="${html(browsePath + "?" + next)}">All software filters ${icon("arrow")}</a>`;
+}
+
+export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, commons, software, collections, scope = "", byDate, aside, lead, counts, index, facets, orders, feed }: ResearchPage) {
   // Filters in use take the accent, and their number shows on the phone's Filters line.
   let active = 0;
   // The words searched for, marked in each title.
@@ -1299,7 +1525,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   /** With `tally`, each choice shows how many of the listings shown it would keep, and a choice that would keep none is left out. */
   function select(name: string, label: string, choices: [string, string][], all = "All", tally?: Map<string, number>) {
     const selected = params.get(name) ?? "";
-    const chosen = choices.find(([v]) => v === selected || v === facetSlug(selected));
+    const chosen = choices.find(([v]) => v === selected) ?? choices.find(([v]) => v === facetSlug(selected));
     if (chosen) active++;
     // A filter in use offers every choice: picking another replaces it, so counts within it would mislead.
     const counted = chosen || !tally?.size ? undefined : tally;
@@ -1307,16 +1533,17 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       .filter(([v]) => !counted || counted.get(v))
       .map(
         ([v, n]) =>
-          `<option value="${html(v)}"${v === selected || v === facetSlug(selected) ? " selected" : ""}>${html(n)}${counted ? ` (${count(counted.get(v)!)})` : ""}</option>`,
+          `<option value="${html(v)}"${v === chosen?.[0] ? " selected" : ""}>${html(n)}${counted ? ` (${count(counted.get(v)!)})` : ""}</option>`,
       )
       .join("")}</select></label>`;
   }
   const names = { institution: ["Institution", "All institutions"], topic: ["Topic", "All topics"], county: ["County", "All counties"] };
   const totalPages = Math.ceil(data.total / 24);
   const first = (data.page - 1) * 24 + 1;
+  const cleared = params.get("q") ? `${path}?q=${encodeURIComponent(params.get("q")!)}` : path;
   let list = "";
   if (!data.items.length) {
-    list = `<div class="empty-result"><h2>No matching listings</h2><p>Try fewer words or <a href="${html(path)}">clear the filters</a>.</p></div>`;
+    list = emptyResearch(params, path, options, cleared);
   } else if (byDate) {
     const days: [string, Listing[]][] = [];
     data.items.forEach((item, i) => {
@@ -1325,9 +1552,9 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       else days.push([day, [item]]);
     });
     list = days
-      .map(([day, items]) => `<section class="day-group"><h2>${timestamp(day) || "Date not recorded"}</h2>${renderListingCards(items, catalog, words)}</section>`)
+      .map(([day, items]) => `<section class="day-group"><h2>${timestamp(day) || "Date not recorded"}</h2>${renderListingCards(items, catalog, words, commons)}</section>`)
       .join("");
-  } else list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words)}`;
+  } else list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons)}`;
   const kinds: ListingKind[] = [...(publicationsAvailable ? ["publication" as const] : []), "project", ...(studiesAvailable ? ["study" as const] : []), ...(datasetsAvailable ? ["dataset" as const] : []), ...(regionalDataAvailable ? ["regional-data" as const] : [])];
   const filters = (
     facets
@@ -1360,10 +1587,49 @@ export function renderResearch({ header, path, params, data, catalog, options, e
           .map(([v, n]) => `<option value="${v}"${params.get("sort") === v ? " selected" : ""}>${n}</option>`)
           .join("")}</select></label>`
       : "";
-  // One link clears every filter and keeps the search words.
-  const cleared = params.get("q") ? `${path}?q=${encodeURIComponent(params.get("q")!)}` : path;
   // Each figure narrows the listings to its kind.
   const narrowed = params.get("kind") ?? "";
+  const datasetKind = path === datasetsPath && (narrowed === "regional-data" || narrowed === "dataset") ? narrowed : "";
+  const current = kinds.find((kind) => narrowed === kind);
+  let interpretation = "";
+  if (current && path === browsePath && words?.length) {
+    const broader = new URLSearchParams(params);
+    for (const key of ["kind", "page", "status", "site", "language", "license"]) broader.delete(key);
+    if (current === "project") broader.delete("date_from");
+    const name = current === "study" ? "Studies" : templates[current].plural;
+    interpretation = `<p class="research-intent"><a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>
+      <a href="${html(cleared)}">Search all research</a></p>`;
+  }
+  let priority = "";
+  if (current === "study" && !byDate) {
+    const statuses = ["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION",
+      "COMPLETED", "SUSPENDED", "TERMINATED", "WITHDRAWN", "AVAILABLE", "NO_LONGER_AVAILABLE",
+      "TEMPORARILY_NOT_AVAILABLE", "APPROVED_FOR_MARKETING", "WITHHELD", "UNKNOWN"];
+    priority = `<div class="study-filters">
+      <div class="filter-controls">
+        ${select("status", "Registry status", statuses.map((s) => [s, registryLabel(s)]), "Any study status")}
+        <label class="site-filter"><span class="sr-only">Local site, city or ZIP code</span>
+          <input form="research-form" type="search" name="site" placeholder="Local site, city or ZIP" maxlength="120" value="${html(params.get("site") ?? "")}"></label>
+        <button class="button secondary" type="submit" form="research-form">Apply</button>
+      </div>
+      <p>Registry status covers the whole study. Check availability with the local site.</p>
+    </div>`;
+  }
+  if (software) {
+    const choices = (key: "language" | "license") => [...new Set(software.flatMap((p) => p[key] ? [p[key]!] : []))]
+      .sort((a, b) => a.localeCompare(b)).map((v): [string, string] => [v, v]);
+    const inUse = ["language", "license", "date_from"].some((key) => params.get(key));
+    priority = `<details class="software-filters"${inUse ? " open" : ""}>
+      <summary>Language, license and activity</summary>
+      <div class="filter-controls">
+        ${select("language", "Language", choices("language"), "All languages")}
+        ${select("license", "License", choices("license"), "All licenses")}
+        <label class="activity-filter">Pushed since <input form="research-form" type="date" name="date_from" value="${html(dateBound(params.get("date_from")))}"></label>
+        <button class="button secondary" type="submit" form="research-form">Apply</button>
+        ${projectExplorer(params, options)}
+      </div>
+    </details>`;
+  }
   const versions = data.counts.reduce((sum, row) => sum + row.n - row.works, 0);
   const ledger = byDate
     ? ""
@@ -1380,20 +1646,26 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   const feedLink = `<a class="feed-link" href="${html(feed ?? feedUrl(params))}" title="RSS feed of additions to this list">${icon("feed")}<span class="sr-only">RSS feed of additions</span></a>`;
   return `<div class="frame page research-page">${header}
     ${index ? `<details class="entity-about"><summary>${html(index.label)}</summary><div class="about-body">${index.body}</div></details>` : ""}
-    ${lead ?? ""}
-    <form id="research-form" class="research-search" action="${html(path)}" method="get" role="search">${searchInput(params.get("q") ?? "")}</form>
+    <form id="research-form" class="research-search" action="${html(path)}" method="get" role="search">
+      ${byDate ? activityInputs(params) : ""}
+      ${datasetKind ? `<input type="hidden" name="kind" value="${datasetKind}">` : ""}
+      ${searchInput(params.get("q") ?? "", path === datasetsPath ? "Find a dataset" : current ? "Search " + templates[current].plural.toLowerCase() : "Search the directory")}
+    </form>
+    ${interpretation}
+    ${lead ? '<nav class="publication-jumps" aria-label="Publications"><a href="#overview">Overview</a><a href="#browse-papers">Browse papers</a></nav>' : ""}
+    ${datasetCollections(params, collections)}
+    ${priority}
     ${filters.length ? `<details class="filter-row" id="research-filters">
       <summary>Filters${active ? `<span class="filter-count"> · ${count(active)} in use</span>` : ""}</summary>
       <div class="filter-controls">
         ${filters.join("")}
         ${active ? `<a class="filter-clear" href="${html(cleared)}">Clear</a>` : ""}
         <button class="button secondary filter-submit" type="submit" form="research-form">Apply</button>
-        ${path === browsePath ? '<a class="filter-more" href="/discover/works?tools=project">Software filters</a>' : ""}
-        ${byDate ? feedLink : ""}
       </div>
     </details>` : ""}
+    ${lead ?? ""}
     ${aside ?? ""}
-    <section class="research-results" aria-label="Listings">
+    <section class="research-results"${lead ? ' id="browse-papers"' : ""} aria-label="Listings">
       ${byDate ? "" : `<div class="results-bar">
         ${ledger}
         <p class="results-meta">${range ? `<span>${range}</span>` : ""}${versions > 0 ? `<span title="A preprint and its journal version count once">${count(data.total)} records with versions</span>` : ""}${order}${feedLink}</p>
@@ -1428,6 +1700,12 @@ export function renderPublication(
   );
   const counties = p.counties.map((c) => entity("county", facetSlug(c), c + " County"));
   const total = Math.max(p.author_count, p.authors.length);
+  const authors = p.authors.map(a => a.name).join(", ");
+  const citation = citationText([
+    authors && total > p.authors.length ? authors + ", et al." : authors,
+    displayTitle(p) + (p.retracted ? " [retracted]" : ""),
+    p.venue, partialDateText(p.published),
+  ], p.doi ? "https://doi.org/" + p.doi : p.url);
   const facts: [string, string][] = [
     ["Topic", topicLink(p.topic)],
     ["Subject terms", p.terms.map((t) => html(t)).join("; ")],
@@ -1438,18 +1716,18 @@ export function renderPublication(
     ["Open access", p.open_access?.url ? externalLink(p.open_access.url, p.open_access.status ? `Yes, ${p.open_access.status}` : "Yes") : ""],
   ];
   return `<article class="frame page record-page publication-page">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a>${healthTopic(p.topic) ? `<span aria-hidden="true">/</span>${topicLink(p.topic)}` : ""}</nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a>${healthTopic(p.topic) ? `<span aria-hidden="true">/</span>${topicLink(p.topic)}` : ""}${recordBack(browsePath + "?kind=publication")}</nav>
     <header class="record-head">
       <p class="record-kind">${kindIcon("publication", publicationType(p.type))}${p.venue ? `<span>${html(p.venue)}</span>` : ""}${partialDate(p.published) ? `<span>Published ${partialDate(p.published)}</span>` : ""}</p>
       <h1>${html(displayTitle(p))}</h1>
       ${p.retracted ? '<p class="retracted-notice"><strong>Retracted publication.</strong> The source record marks this paper as retracted.</p>' : ""}
-      <p class="byline">${p.authors.map((a) => html(a.name)).join(", ")}</p>
+      <p class="byline">${html(authors)}</p>
       ${total > p.authors.length ? `<p class="muted">${count(p.authors.length)} of ${count(total)} authors shown in byline order.</p>` : ""}
-      <p class="record-actions">${externalLink(p.url, "Read the publication ↗", "button primary")} ${externalLink(p.open_access?.url, "Open access copy ↗", "button secondary")}</p>
+      <p class="record-actions">${externalLink(p.url, "Read the publication ↗", "button primary")} ${copyRecordText(citation)} ${externalLink(p.open_access?.url, "Open access copy ↗", "button secondary")}</p>
     </header>
     <div class="record-body">
       <section class="record-section" aria-labelledby="connection-title">
-        <h2 id="connection-title">Regional connection</h2>
+        ${recordSectionHeading()}
         <p class="record-evidence">${evidence(p)}</p>
         <dl class="facts">
           ${places.length ? `<div><dt>${places.length === 1 ? "Institution" : "Institutions"}</dt><dd>${places.join(", ")}</dd></div>` : ""}
@@ -1470,7 +1748,7 @@ export function renderPublication(
     ${paperDatasets(datasets)}
     ${similarSection(similar, catalog)}
     ${more ? `<p class="related"><a href="${html(more.href)}">${html(more.heading)}</a></p>` : ""}
-    ${feedbackBlock(pubPath(p.id), contactLink("Request removal by email", undefined, `Directory removal request for ${p.id}`))}
+    ${feedbackBlock(pubPath(p.id), contactLink("Request removal by email", undefined, `Directory removal request for ${p.id}`), displayTitle(p))}
   </article>`;
 }
 export function rss(

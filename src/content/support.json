@@ -12,6 +12,13 @@
     "institutionYear": 500,
     "institutionFounder": 2500
   },
+  "$billing": "Confirm each Stripe price independently. Set billing to \"one-time\" or a recurring interval such as {\"interval\": \"month\", \"count\": 1}. Leave unverified offers null and clear the entry whenever its price or checkout link changes.",
+  "billing": {
+    "personYear": null,
+    "personFounder": null,
+    "institutionYear": null,
+    "institutionFounder": null
+  },
   "inKindEmail": "clyons@ajhcs.org",
   "supporters": [],
   "unnamed": 0

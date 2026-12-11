@@ -8,8 +8,6 @@
   const narrow = matchMedia('(max-width: 53rem)');
   const region = () => document.getElementById(regionId);
   const status = document.querySelector('.directory-pending');
-  // On a phone the sections scroll sideways; start with the current one in view.
-  document.querySelector('.desk-primary [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const searchMessage = 'Searching the directory…';
   const updateMessage = 'Updating results…';
   const pageMessage = 'Loading more results…';
@@ -49,9 +47,31 @@
   });
 
   document.documentElement.classList.add('directory-js');
+  for (const button of document.querySelectorAll('.more-institutions')) {
+    const names = button.nextElementSibling;
+    button.hidden = false;
+    names.hidden = true;
+    button.addEventListener('click', () => {
+      names.hidden = !names.hidden;
+      button.setAttribute('aria-expanded', String(!names.hidden));
+    });
+  }
   document.addEventListener('change', event => {
     const field = event.target;
     if (field instanceof HTMLSelectElement && field.form?.id === 'research-form') field.form.requestSubmit();
+  });
+  // Keep kind-specific filters out of unrelated searches, even when the user
+  // changes Kind while a disclosure is folded.
+  document.getElementById('research-form')?.addEventListener('formdata', event => {
+    const data = event.formData;
+    if (data.get('kind') !== 'project' && document.querySelector('.software-filters')) {
+      for (const key of ['language', 'license', 'date_from']) data.delete(key);
+    }
+    if (data.get('kind') !== 'study') {
+      data.delete('status');
+      data.delete('site');
+    }
+    for (const [key, value] of [...data]) if (!value) data.delete(key);
   });
 
   // The research filter row stays open on wide screens and folds behind "Filters" on phones.
@@ -59,6 +79,15 @@
   if (filterRow) {
     const phone = matchMedia('(max-width: 33rem)');
     const fit = () => { filterRow.open = !phone.matches; };
+    fit();
+    phone.addEventListener('change', fit);
+  }
+
+  // Secondary publication rankings start folded on phones, with no duplicate lists.
+  const rankings = document.querySelectorAll('.pub-secondary');
+  if (rankings.length) {
+    const phone = matchMedia('(max-width: 40rem)');
+    const fit = () => { for (const group of rankings) group.open = !phone.matches; };
     fit();
     phone.addEventListener('change', fit);
   }
@@ -129,7 +158,7 @@
     clearLoading();
   }
 
-  function replaceResults(next, mode, focus) {
+  function replaceResults(next, mode, focus, layoutTop) {
     const previous = region();
     const active = previous.contains(document.activeElement) ? document.activeElement : null;
     const focusedFacet = active?.closest('.facet');
@@ -169,6 +198,12 @@
     }
     if (target) {
       target.focus({ preventScroll: true });
+      // The result rows change height between Cards and Compact. Keep the
+      // switch itself in place after a swap, including asynchronous history restores.
+      if (focus === 'view' && Number.isFinite(layoutTop)) {
+        const drift = target.getBoundingClientRect().top - layoutTop;
+        if (Math.abs(drift) > 1) window.scrollBy({ top: drift, behavior: 'instant' });
+      }
       const list = target.closest('.facet ul');
       if (list) {
         const item = target.closest('li').getBoundingClientRect();
@@ -183,7 +218,7 @@
     }
   }
 
-  async function refresh(url, { mode = 'push', focus, message = updateMessage } = {}) {
+  async function refresh(url, { mode = 'push', focus, layoutTop, message = updateMessage } = {}) {
     cancelPending();
     if (url.href === displayedUrl && mode !== 'pop') return;
     const controller = new AbortController();
@@ -202,11 +237,19 @@
       if (controller.signal.aborted) return;
       const next = fragment.content.querySelector('#' + regionId);
       if (!next) throw new Error('Directory results fragment unavailable');
-      if (mode === 'push' && url.href !== location.href) history.pushState(null, '', url);
+      if (mode === 'push' && url.href !== location.href) {
+        let state = null;
+        if (focus === 'view') {
+          layoutTop = region()?.querySelector('[data-view-link][aria-current]')?.getBoundingClientRect().top;
+          state = { directoryLayout: { top: layoutTop, peer: location.href } };
+          history.replaceState({ ...history.state, directoryLayout: { top: layoutTop, peer: url.href } }, '');
+        }
+        history.pushState(state, '', url);
+      }
       if (mode === 'replace') history.replaceState(null, '', url);
       displayedUrl = url.href;
       saveView(url.searchParams.get('view'));
-      replaceResults(next, mode, focus);
+      replaceResults(next, mode, focus, layoutTop);
     } catch {
       if (!controller.signal.aborted) {
         navigating = true;
@@ -281,7 +324,11 @@
       message: link.hasAttribute('data-page-link') ? pageMessage : updateMessage,
     });
   });
-  addEventListener('popstate', () => refresh(new URL(location.href), { mode: 'pop' }));
+  addEventListener('popstate', event => {
+    const layout = event.state?.directoryLayout;
+    const restore = layout?.peer === displayedUrl ? { focus: 'view', layoutTop: layout.top } : {};
+    refresh(new URL(location.href), { mode: 'pop', ...restore });
+  });
 
   const url = new URL(location.href);
   if (url.searchParams.has('view')) saveView(url.searchParams.get('view'));

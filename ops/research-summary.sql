@@ -93,25 +93,38 @@ INSERT INTO research_summary_publications SELECT f.field,f.value,'',count(DISTIN
 -- publication so that pairing institutions is an index lookup; pairing them from an unindexed
 -- list exceeded D1's CPU limit on the full directory.
 DROP TABLE IF EXISTS research_summary_publication_roots;
-CREATE TABLE research_summary_publication_roots(group_id TEXT NOT NULL, root TEXT NOT NULL, PRIMARY KEY(group_id,root)) WITHOUT ROWID;
+CREATE TABLE research_summary_publication_roots(group_id TEXT NOT NULL, root TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(group_id,root,id)) WITHOUT ROWID;
 INSERT OR IGNORE INTO research_summary_publication_roots
 WITH roots AS (
   SELECT id, CASE coalesce(json_extract(record,'$.parent'), id)
     WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
     WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'), id) END AS root
   FROM research_institutions)
-SELECT b.group_id,r.root FROM research_summary_publication_base b
+SELECT b.group_id,r.root,b.id FROM research_summary_publication_base b
 JOIN research_facets f ON f.id=b.id AND f.field='institution' JOIN roots r ON r.id=f.value;
-INSERT INTO research_summary_publications SELECT 'root',root,'',count(*) FROM research_summary_publication_roots GROUP BY root;
+INSERT INTO research_summary_publications SELECT 'root',root,'',count(DISTINCT group_id) FROM research_summary_publication_roots GROUP BY root;
 -- Publications shared between each pair of the twelve institutions with the most publications.
 DELETE FROM research_summary_publication_roots WHERE root NOT IN (SELECT value FROM research_summary_publications WHERE field='root' ORDER BY n DESC,value LIMIT 12);
-INSERT INTO research_summary_publications SELECT 'root-pair',a.root,b.root,count(*) FROM research_summary_publication_roots a
-JOIN research_summary_publication_roots b ON b.group_id=a.group_id AND b.root>a.root GROUP BY a.root,b.root;
+-- Retain the evidence for the two matrices. IDs let the linked pages check each version
+-- against research_visible even if a removal is waiting for the next summary refresh.
+DROP TABLE IF EXISTS research_summary_shared_publications;
+CREATE TABLE research_summary_shared_publications(
+ field TEXT NOT NULL, value TEXT NOT NULL, other TEXT NOT NULL, group_id TEXT NOT NULL,
+ left_id TEXT NOT NULL, right_id TEXT NOT NULL,
+ PRIMARY KEY(field,value,other,group_id,left_id,right_id)) WITHOUT ROWID;
+INSERT INTO research_summary_shared_publications SELECT 'root-pair',a.root,b.root,a.group_id,a.id,b.id FROM research_summary_publication_roots a
+JOIN research_summary_publication_roots b ON b.group_id=a.group_id AND b.root>a.root;
 DROP TABLE research_summary_publication_roots;
--- Publications that name both counties of a pair, and each topic's publications in two or more counties.
-INSERT INTO research_summary_publications SELECT 'county-pair',a.value,c.value,count(DISTINCT b.group_id) FROM research_summary_publication_base b
+-- For counties, both connections must appear on one version of the work.
+INSERT INTO research_summary_shared_publications SELECT 'county-pair',a.value,c.value,b.group_id,b.id,b.id FROM research_summary_publication_base b
 JOIN research_facets a ON a.id=b.id AND a.field='county' JOIN research_facets c ON c.id=b.id AND c.field='county' AND a.value<c.value
-WHERE b.counties>1 GROUP BY a.value,c.value;
+WHERE b.counties>1;
+-- Read from the removal list into just the affected pairs between refreshes.
+CREATE INDEX research_pair_left ON research_summary_shared_publications(left_id);
+CREATE INDEX research_pair_right ON research_summary_shared_publications(right_id);
+INSERT INTO research_summary_publications SELECT field,value,other,count(DISTINCT group_id)
+FROM research_summary_shared_publications GROUP BY field,value,other;
+-- Each topic's publications in two or more counties.
 INSERT INTO research_summary_publications SELECT 'topic-multi',f.value,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b
 JOIN research_facets f ON f.id=b.id AND f.field='topic' WHERE b.counties>1 GROUP BY f.value;
 INSERT INTO research_summary_publications SELECT 'topic-located',f.value,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b
@@ -121,16 +134,18 @@ INSERT INTO research_summary_publications SELECT 'bridge',id,published,counties 
 WHERE counties>=3 AND length(published)=10 AND published<=date('now') ORDER BY published DESC,id LIMIT 10;
 -- Subject headings on publications dated in the year before this refresh. The window's first day
 -- is stored with them so the page can link each heading to the same period.
-INSERT INTO research_summary_publications SELECT 'term',t.value,'',count(DISTINCT b.group_id) n FROM research_summary_publication_base b
+-- Case variants can occur on the same publication. Group them before counting distinct works.
+INSERT INTO research_summary_publications SELECT 'term',min(trim(t.value)) label,'',count(DISTINCT b.group_id) n FROM research_summary_publication_base b
 JOIN research_listings l ON l.id=b.id, json_each(l.record,'$.terms') t
-WHERE b.published>=date('now','-1 year') AND b.published<=date('now') AND typeof(t.value)='text' GROUP BY t.value ORDER BY n DESC,t.value LIMIT 80;
+WHERE b.published>=date('now','-1 year') AND b.published<=date('now') AND typeof(t.value)='text' AND trim(t.value)<>''
+GROUP BY lower(trim(t.value)) ORDER BY n DESC,label LIMIT 80;
 INSERT INTO research_summary_publications VALUES('term-since',date('now','-1 year'),'',0);
 -- Written last for this table: the pages read it only once the total is there.
 INSERT INTO research_summary_publications SELECT 'total','','',count(DISTINCT group_id) FROM research_summary_publication_base;
 DROP TABLE research_summary_publication_base;
 -- Listings published, pushed, updated or released in the seven days before this refresh: the
 -- home page's "new or updated this week". Only full dates count; a year or month is too coarse.
-INSERT INTO research_summary_kinds SELECT 'week','',kind,count(DISTINCT group_id),NULL,NULL,max(activity),count(*) FROM research_visible WHERE length(activity)=10 AND activity>=date('now','-7 days') AND activity<=date('now') GROUP BY kind;
+INSERT INTO research_summary_kinds SELECT 'week','',kind,count(DISTINCT group_id),date('now','-6 days'),date('now'),max(activity),count(*) FROM research_visible WHERE length(activity)=10 AND activity>=date('now','-6 days') AND activity<=date('now') GROUP BY kind;
 -- Written last: its presence tells the pages that the refresh finished.
 INSERT INTO research_summary_kinds SELECT '','',kind,count(DISTINCT group_id),min(nullif(activity,'')),max(nullif(activity,'')),max(nullif(added,'')),count(*) FROM research_visible GROUP BY kind;
 -- Metadata-only updates can keep every total and date unchanged.

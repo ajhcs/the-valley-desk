@@ -27,11 +27,11 @@ export function supportersBand(data: SupportData = supportData, now = new Date()
   const groups = group("patrons-founders", "Founding supporters", founders, " is-founders")
     + group("patrons-year", labelled ? "Supporters" : null, supporters)
     + group("patrons-in-kind", "In-kind partners", partners, " is-partners");
-  const more = others ? `…and ${others.toLocaleString("en-US")} ${others === 1 ? "other" : "others"} who asked not to be named.` : "";
+  const more = others ? `${groups ? "…and " : ""}${others.toLocaleString("en-US")} ${others === 1 ? "other" : "others"} who asked not to be named.` : "";
   return `<section class="footer-patrons" id="supporters" aria-labelledby="footer-patrons-title">
       <div class="desk-frame">
-        <h2 id="footer-patrons-title" class="patron-title">With thanks to our supporters</h2>
-        ${groups || `<p class="patron-first">The first names will appear here.</p>`}
+        <h2 id="footer-patrons-title" class="patron-title">${groups ? "With thanks to our supporters" : "Support The Valley Desk"}</h2>
+        ${groups || `<p class="patron-first">If the directory has saved you time, I’d be grateful for your support.<br>— Cole Lyons</p>`}
         <p class="patron-more">${more ? `<span>${more}</span>` : ""}<a href="${supportPath}">Become a supporter</a></p>
       </div>
     </section>`;
