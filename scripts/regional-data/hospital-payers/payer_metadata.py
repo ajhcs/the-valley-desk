@@ -209,7 +209,7 @@ class JSONStream:
 
 
 class MetadataScan:
-    def __init__(self, tokens, admitted_eins, admitted_pairs, mode):
+    def __init__(self, tokens, admitted_eins, admitted_pairs, mode, retain_reference_networks):
         self.tokens = tokens
         self.targets = defaultdict(set)
         for ein, npi in admitted_pairs:
@@ -217,6 +217,7 @@ class MetadataScan:
         self.eins = set(admitted_eins) | self.targets.keys()
         self.npis = set().union(*self.targets.values())
         self.mode = mode
+        self.retain_reference_networks = retain_reference_networks
         self.inputs = Counter()
         self.dispositions = {stage: Counter() for stage in STAGES}
         self.complete_providers = False
@@ -305,8 +306,11 @@ class MetadataScan:
                 self.external += 1
             self.observe("provider_references", "emitted" if inline else "unresolved_provider_reference")
             for ein, npi, group_index in pairs:
-                self.matches.append({"ein": ein, "npi": npi, "group_id": group_id,
-                                     "provider_pointer": f"{reference_pointer}/provider_groups/{group_index}"})
+                match = {"ein": ein, "npi": npi, "group_id": group_id,
+                         "provider_pointer": f"{reference_pointer}/provider_groups/{group_index}"}
+                if self.retain_reference_networks:
+                    match["networks"] = labels
+                self.matches.append(match)
         self.complete_providers = True
         self.target_ids = {row["group_id"] for row in self.matches if row["group_id"] is not None}
 
@@ -494,11 +498,13 @@ class MetadataScan:
         return result
 
 
-def scan(readable, admitted_eins, admitted_pairs, *, institution_mode="witness", byte_limit=None):
+def scan(readable, admitted_eins, admitted_pairs, *, institution_mode="witness", byte_limit=None,
+         retain_reference_networks=False):
     """Project metadata from a decompressed binary stream, with optional early stopping."""
     if institution_mode not in {"providers", "witness", "full"} or (byte_limit is not None and byte_limit < 0):
         raise ValueError("Invalid metadata scanner mode or byte limit")
-    reader = MetadataScan(JSONStream(readable, byte_limit), admitted_eins, admitted_pairs, institution_mode)
+    reader = MetadataScan(JSONStream(readable, byte_limit), admitted_eins, admitted_pairs,
+                          institution_mode, retain_reference_networks)
     try:
         reader.read_root()
         stop_reason = "eof"

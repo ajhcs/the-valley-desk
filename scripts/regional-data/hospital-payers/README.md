@@ -43,6 +43,8 @@ The tests check that every observed pair is classified once, that record and fil
 
 ## Inpatient DRG schedule evidence
 
+For new private case-rate findings, use [Schedule World Draft 3](SCHEDULE-WORLD.md). It checks index assignment, case-rate extraction and claim evidence against pinned sources. The original December replay and approved publication procedure follow below.
+
 [The fixed comparison procedure](rate-comparison-procedure.md) defines the eligible dollar observations, exact EIN–NPI joins, network scoring, and tie checks. `compare_rates.py` is the repository reader for payer rate files and the canonical comparison entry point. It also reads the existing private hospital archive, so the earlier work-folder scripts are retained as run evidence. Use the repository entry point for subsequent runs.
 
 Use the existing archived hospital inputs and the payer snapshot with its `files.json` receipt and `raw/` files. Use the retained private pattern parameter JSON with decimal strings for `fixed_offset` and `flat_payer_amount`. Choose an empty output directory on the private workspace volume outside the checkout.

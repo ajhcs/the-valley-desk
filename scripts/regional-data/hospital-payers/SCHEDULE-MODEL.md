@@ -2,6 +2,8 @@
 
 The prospective schedule rules were frozen December 9, 2026. Replay uses the December inputs, filters and rounding. The December 9 network evidence revision adds separate code and file joins.
 
+[Schedule World Draft 3](SCHEDULE-WORLD.md) defines the offline path for new case-rate claims, with its own scope, receipt checks and review gates.
+
 ## Keys and evidence
 
 | Layer | Key | Evidence that admits a link |

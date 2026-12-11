@@ -176,8 +176,10 @@ def label_counts(results):
     }
 
 
-def index_tables(document, index, payloads):
-    if not str(document.get("version", "")).startswith("2."):
+def index_tables(document, index, payloads, *, allow_unversioned=False):
+    if not str(document.get("version", "")).startswith("2.") and not (
+        allow_unversioned and "version" not in document
+    ):
         raise ValueError("Expected CMS v2 payer TOC")
     entries = document["reporting_structure"]
     plans, files, links = {}, {}, {}
