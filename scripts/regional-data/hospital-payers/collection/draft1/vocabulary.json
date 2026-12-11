@@ -1,0 +1,287 @@
+{
+ "schema": "collect/1",
+ "version": 1,
+ "source_kinds": {
+  "S1": "Hospital price files",
+  "S2": "Insurer indexes (fully insured)",
+  "S3": "Administrator and employer indexes",
+  "S4": "Rate files",
+  "S5": "Insurer network and product documents",
+  "S6": "Contract notices",
+  "S7": "State regulatory and marketplace sources",
+  "S8": "Form 5500 bulk data",
+  "S9": "Identity registries",
+  "S10": "Hospital and system documents",
+  "S11": "Secondary sources (leads only)"
+ },
+ "witness_kinds": [
+  "full_parse",
+  "full_dataset",
+  "all_pages",
+  "listing"
+ ],
+ "locator_kinds": [
+  "json_pointer",
+  "csv_cell",
+  "csv_row",
+  "text"
+ ],
+ "resolution_rules": {
+  "key_in_excerpt": "machine",
+  "key_via_registry": "machine",
+  "documented_alias": "double_coded",
+  "judgment": "double_coded"
+ },
+ "search_outcomes": [
+  "found",
+  "none",
+  "partial",
+  "blocked",
+  "error"
+ ],
+ "optional_roles": {
+  "index_lists_plan": [
+   "plan_id",
+   "plan_id_type",
+   "market_type"
+  ],
+  "product_uses_network": [
+   "market",
+   "state"
+  ],
+  "identifier": [
+   "address_text"
+  ],
+  "plan_service_provider": [
+   "provider_ein",
+   "role_text"
+  ],
+  "plan_insurance_contract": [
+   "carrier_naic",
+   "contract_number"
+  ],
+  "file_header": [
+   "entity_type",
+   "version"
+  ]
+ },
+ "predicates": {
+  "posts_rate_label": {
+   "roles": [
+    "hospital_file",
+    "payer_text",
+    "plan_text"
+   ],
+   "authority": {
+    "S1": "H"
+   },
+   "negative": "full_parse"
+  },
+  "index_lists_plan": {
+   "roles": [
+    "index",
+    "plan_name",
+    "plan_id",
+    "plan_id_type",
+    "market_type"
+   ],
+   "authority": {
+    "S2": "H",
+    "S3": "H"
+   },
+   "negative": "full_parse"
+  },
+  "plan_links_file": {
+   "roles": [
+    "index",
+    "plan_pointer",
+    "file_url"
+   ],
+   "authority": {
+    "S2": "H",
+    "S3": "H"
+   },
+   "negative": "full_parse"
+  },
+  "file_header": {
+   "roles": [
+    "file",
+    "reporting_entity",
+    "entity_type",
+    "last_updated_on",
+    "version"
+   ],
+   "authority": {
+    "S4": "H"
+   },
+   "negative": null
+  },
+  "group_network": {
+   "roles": [
+    "file",
+    "group_id",
+    "network"
+   ],
+   "authority": {
+    "S4": "H"
+   },
+   "negative": "full_parse"
+  },
+  "group_lists_pair": {
+   "roles": [
+    "file",
+    "group_id",
+    "ein",
+    "npi"
+   ],
+   "authority": {
+    "S4": "H"
+   },
+   "negative": "full_parse"
+  },
+  "network_includes_facility": {
+   "roles": [
+    "insurer",
+    "network",
+    "facility"
+   ],
+   "authority": {
+    "S5": "H",
+    "S10": "L",
+    "S11": "L"
+   },
+   "negative": "stated_complete_list"
+  },
+  "product_uses_network": {
+   "roles": [
+    "insurer",
+    "product",
+    "network",
+    "market",
+    "state"
+   ],
+   "authority": {
+    "S5": "H",
+    "S7": "H",
+    "S11": "L"
+   },
+   "negative": "stated_complete_list"
+  },
+  "label_means": {
+   "roles": [
+    "party",
+    "label_text",
+    "meaning_text"
+   ],
+   "authority": {
+    "S1": "H",
+    "S10": "H",
+    "S5": "H",
+    "S11": "L"
+   },
+   "negative": null
+  },
+  "plan_funding": {
+   "roles": [
+    "sponsor",
+    "plan_number",
+    "year",
+    "funding_text"
+   ],
+   "authority": {
+    "S8": "H"
+   },
+   "negative": null
+  },
+  "plan_service_provider": {
+   "roles": [
+    "sponsor",
+    "plan_number",
+    "year",
+    "provider_name",
+    "provider_ein",
+    "role_text"
+   ],
+   "authority": {
+    "S8": "H"
+   },
+   "negative": "full_dataset"
+  },
+  "plan_insurance_contract": {
+   "roles": [
+    "sponsor",
+    "plan_number",
+    "year",
+    "carrier_name",
+    "carrier_naic",
+    "contract_number"
+   ],
+   "authority": {
+    "S8": "H"
+   },
+   "negative": "full_dataset"
+  },
+  "sponsor_posts_index": {
+   "roles": [
+    "sponsor",
+    "index_url"
+   ],
+   "authority": {
+    "S3": "H",
+    "S11": "L"
+   },
+   "negative": null
+  },
+  "contract_status": {
+   "roles": [
+    "system",
+    "insurer",
+    "status_text"
+   ],
+   "authority": {
+    "S6": "H",
+    "S10": "H",
+    "S11": "L"
+   },
+   "negative": null
+  },
+  "identifier": {
+   "roles": [
+    "entity_text",
+    "id_type",
+    "id_value",
+    "address_text"
+   ],
+   "authority": {
+    "S9": "H",
+    "S1": "H",
+    "S4": "H"
+   },
+   "negative": null
+  },
+  "affiliation": {
+   "roles": [
+    "child",
+    "parent",
+    "relation_text"
+   ],
+   "authority": {
+    "S9": "H",
+    "S10": "H",
+    "S11": "L"
+   },
+   "negative": null
+  },
+  "accepts_insurance": {
+   "roles": [
+    "hospital",
+    "insurance_text"
+   ],
+   "authority": {
+    "S10": "L",
+    "S11": "L"
+   },
+   "negative": null
+  }
+ }
+}

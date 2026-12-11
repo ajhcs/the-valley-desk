@@ -1,0 +1,436 @@
+{
+ "schema": "collect/2",
+ "version": 2,
+ "source_kinds": {
+  "S1": "Hospital price files",
+  "S2": "Insurer indexes (fully insured)",
+  "S3": "Administrator and employer indexes",
+  "S4": "Rate files",
+  "S5": "Insurer network and product documents",
+  "S6": "Contract notices",
+  "S7": "State regulatory and marketplace sources",
+  "S8": "Form 5500 bulk data",
+  "S9": "Identity registries",
+  "S10": "Hospital and system documents",
+  "S11": "Secondary sources"
+ },
+ "witness_kinds": {
+  "full_parse": "count of items at a pointer, or of rows, recounted from the bytes",
+  "full_dataset": "row count of a CSV member, recounted",
+  "all_pages": "every result page plus the located total the source reported",
+  "listing": "a server listing of a whole directory",
+  "stated_complete": "a located excerpt in which the publisher states the list is complete"
+ },
+ "locator_kinds": [
+  "json_pointer",
+  "csv_cell",
+  "csv_row",
+  "text"
+ ],
+ "resolution_rules": {
+  "key_in_excerpt": "machine",
+  "key_via_registry": "machine",
+  "judgment": "double"
+ },
+ "literal_types": {
+  "organization": [
+   "ein",
+   "naic",
+   "system",
+   "insurer-family"
+  ],
+  "facility": [
+   "ccn",
+   "state-facility"
+  ],
+  "provider": [
+   "npi"
+  ],
+  "billing_pair": [
+   "pair"
+  ],
+  "product": [
+   "product",
+   "hios-plan"
+  ],
+  "network": [
+   "network"
+  ],
+  "plan": [
+   "plan5500"
+  ],
+  "label": [
+   "label"
+  ]
+ },
+ "search_outcomes": [
+  "found",
+  "none",
+  "partial",
+  "blocked",
+  "error"
+ ],
+ "controllers": {
+  "hospital": "the hospital whose file it is, or the host its cms-hpt.txt names",
+  "reporting_entity": "the issuer or administrator named as reporting entity, or the host its own site links to",
+  "insurer": "the insurer, or a host its own site links to",
+  "insurer_or_regulator": "the insurer, or a state insurance regulator for filed products",
+  "labelling_party": "the party that uses the label in its own postings",
+  "filing": "the Department of Labor publication of a filing",
+  "sponsor": "the plan sponsor",
+  "either_party": "the hospital system or the insurer",
+  "registry_or_entity": "the registry operator (CMS, IRS, NAIC, state) or the entity itself",
+  "parent_or_registry": "the parent organization, or a registry",
+  "none": "no publisher is authoritative"
+ },
+ "time_kinds": {
+  "posting": "true at retrieval; from the stated update date if one is cited",
+  "stated": "the period the source states; undated means lead only",
+  "plan_year": "the stated plan year"
+ },
+ "persist_days": {
+  "posting": 92,
+  "stated": 0,
+  "plan_year": 0
+ },
+ "predicates": {
+  "posts_rate_label": {
+   "roles": [
+    "hospital_file",
+    "payer_text",
+    "plan_text"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "hospital_file"
+   ],
+   "controller": "hospital",
+   "time": "posting",
+   "negative": {
+    "witness": "full_parse",
+    "key": "payer_text+plan_text"
+   },
+   "typed": {},
+   "notes": ""
+  },
+  "index_lists_plan": {
+   "roles": [
+    "index",
+    "plan_name",
+    "plan_id",
+    "plan_id_type",
+    "market_type"
+   ],
+   "optional": [
+    "plan_id",
+    "plan_id_type",
+    "market_type"
+   ],
+   "artifact_roles": [
+    "index"
+   ],
+   "controller": "reporting_entity",
+   "time": "posting",
+   "negative": {
+    "witness": "full_parse",
+    "key": "plan_name"
+   },
+   "typed": {},
+   "notes": ""
+  },
+  "plan_links_file": {
+   "roles": [
+    "index",
+    "plan_name",
+    "file_url"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "index"
+   ],
+   "controller": "reporting_entity",
+   "time": "posting",
+   "negative": {
+    "witness": "full_parse",
+    "key": "plan_name"
+   },
+   "typed": {},
+   "notes": ""
+  },
+  "file_header": {
+   "roles": [
+    "file",
+    "reporting_entity",
+    "last_updated_on",
+    "version"
+   ],
+   "optional": [
+    "last_updated_on",
+    "version"
+   ],
+   "artifact_roles": [
+    "file"
+   ],
+   "controller": "reporting_entity",
+   "time": "posting",
+   "negative": null,
+   "typed": {},
+   "notes": ""
+  },
+  "group_network": {
+   "roles": [
+    "file",
+    "group_id",
+    "network"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "file"
+   ],
+   "controller": "reporting_entity",
+   "time": "posting",
+   "negative": {
+    "witness": "full_parse",
+    "key": "group_id"
+   },
+   "typed": {},
+   "notes": ""
+  },
+  "group_lists_pair": {
+   "roles": [
+    "file",
+    "group_id",
+    "ein",
+    "npi"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "file"
+   ],
+   "controller": "reporting_entity",
+   "time": "posting",
+   "negative": {
+    "witness": "full_parse",
+    "key": "ein",
+    "note": "absent means no group lists the EIN with any NPI"
+   },
+   "typed": {},
+   "notes": ""
+  },
+  "network_includes_facility": {
+   "roles": [
+    "insurer",
+    "network",
+    "facility"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "insurer"
+   ],
+   "controller": "insurer",
+   "time": "stated",
+   "negative": {
+    "witness": "stated_complete",
+    "key": "facility"
+   },
+   "typed": {},
+   "notes": "facility-level listings only; a physician hospital affiliation is not facility participation"
+  },
+  "product_uses_network": {
+   "roles": [
+    "insurer",
+    "product",
+    "network",
+    "market",
+    "state"
+   ],
+   "optional": [
+    "market",
+    "state"
+   ],
+   "artifact_roles": [
+    "insurer"
+   ],
+   "controller": "insurer_or_regulator",
+   "time": "stated",
+   "negative": {
+    "witness": "stated_complete",
+    "key": "network"
+   },
+   "typed": {},
+   "notes": ""
+  },
+  "label_means": {
+   "roles": [
+    "party",
+    "label_text",
+    "meaning_text"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "party"
+   ],
+   "controller": "labelling_party",
+   "time": "stated",
+   "negative": null,
+   "typed": {},
+   "notes": "authoritative only when the publisher is the party that uses the label"
+  },
+  "plan_funding": {
+   "roles": [
+    "sponsor_ein",
+    "plan_number",
+    "plan_year_begin",
+    "funding_code"
+   ],
+   "optional": [],
+   "artifact_roles": [],
+   "controller": "filing",
+   "time": "plan_year",
+   "negative": null,
+   "typed": {
+    "funding": [
+     "insured",
+     "self_funded",
+     "mixed",
+     "unknown"
+    ]
+   },
+   "notes": "funding codes cover all welfare benefits of the plan together"
+  },
+  "plan_service_provider": {
+   "roles": [
+    "sponsor_ein",
+    "plan_number",
+    "plan_year_begin",
+    "provider_name",
+    "provider_ein",
+    "service_codes"
+   ],
+   "optional": [
+    "provider_ein",
+    "service_codes"
+   ],
+   "artifact_roles": [],
+   "controller": "filing",
+   "time": "plan_year",
+   "negative": null,
+   "typed": {},
+   "notes": "no negative: Schedule C omits providers paid under $5,000 or from general assets"
+  },
+  "plan_insurance_contract": {
+   "roles": [
+    "sponsor_ein",
+    "plan_number",
+    "plan_year_begin",
+    "carrier_name",
+    "carrier_naic",
+    "contract_number"
+   ],
+   "optional": [
+    "carrier_naic",
+    "contract_number"
+   ],
+   "artifact_roles": [],
+   "controller": "filing",
+   "time": "plan_year",
+   "negative": null,
+   "typed": {},
+   "notes": ""
+  },
+  "sponsor_posts_index": {
+   "roles": [
+    "sponsor",
+    "index_url"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "sponsor"
+   ],
+   "controller": "sponsor",
+   "time": "posting",
+   "negative": null,
+   "typed": {},
+   "notes": ""
+  },
+  "contract_status": {
+   "roles": [
+    "system",
+    "insurer",
+    "status_text"
+   ],
+   "optional": [],
+   "artifact_roles": [],
+   "controller": "either_party",
+   "time": "stated",
+   "negative": null,
+   "typed": {
+    "status": [
+     "in_network",
+     "terminating_notice",
+     "terminated",
+     "renewed",
+     "continuity_of_care"
+    ]
+   },
+   "notes": "only terminated, evidenced on or after its effective date, removes worlds"
+  },
+  "identifier": {
+   "roles": [
+    "entity_text",
+    "id_type",
+    "id_value",
+    "address_text"
+   ],
+   "optional": [
+    "address_text"
+   ],
+   "artifact_roles": [],
+   "controller": "registry_or_entity",
+   "time": "posting",
+   "negative": null,
+   "typed": {
+    "id_kind": [
+     "ein",
+     "npi",
+     "ccn",
+     "naic",
+     "hios_issuer",
+     "hios_plan",
+     "state_facility",
+     "other"
+    ]
+   },
+   "notes": ""
+  },
+  "affiliation": {
+   "roles": [
+    "child",
+    "parent",
+    "relation_text"
+   ],
+   "optional": [],
+   "artifact_roles": [],
+   "controller": "parent_or_registry",
+   "time": "stated",
+   "negative": null,
+   "typed": {},
+   "notes": ""
+  },
+  "accepts_insurance": {
+   "roles": [
+    "hospital",
+    "insurance_text"
+   ],
+   "optional": [],
+   "artifact_roles": [
+    "hospital"
+   ],
+   "controller": "none",
+   "time": "stated",
+   "negative": null,
+   "typed": {},
+   "notes": "never authoritative"
+  }
+ }
+}
