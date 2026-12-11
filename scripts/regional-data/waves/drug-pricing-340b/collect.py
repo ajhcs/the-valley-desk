@@ -35,6 +35,7 @@ REGION = {'34005', '34007', '34015', '34021', '42017', '42029', '42045', '42091'
 STATE_FIPS = {'PA': '42', 'NJ': '34'}
 HOSPITAL_SOURCE = 'hrsa-340b-hospitals'
 OTHER_SOURCE = 'hrsa-340b-other-entities'
+OUTSIDE_SOURCE = 'hrsa-340b-outside-entities'
 HOSPITAL_TYPES = {'CAH', 'CAN', 'DSH', 'PED', 'RRC', 'SCH'}
 # HRSA's names: https://340bopais.hrsa.gov/help/Links/CoveredEntityAcronyms.htm
 TYPE_LABELS = {
@@ -144,10 +145,19 @@ def clean(value):
     return ' '.join(str(value or '').split())
 
 
+def address_lines(raw):
+    """The street line and the other line. Chain pharmacies usually put a store name in line 1."""
+    raw = raw or {}
+    first, second = clean(raw.get('addressLine1')).upper(), clean(raw.get('addressLine2')).upper()
+    if not first or (not first[0].isdigit() and second[:1].isdigit()):
+        return second, first
+    return first, second
+
+
 def address(raw):
     raw = raw or {}
     postal = re.sub(r'\D', '', clean(raw.get('zip')))[:5]
-    return (clean(raw.get('addressLine1')).upper(), clean(raw.get('city')).upper(),
+    return (address_lines(raw)[0], clean(raw.get('city')).upper(),
             clean(raw.get('state')).upper(), postal.zfill(5) if postal else '')
 
 
@@ -160,13 +170,12 @@ def possibly_regional(addr, zctas):
 
 
 def candidate_addresses(rows, zctas):
-    """Entity street addresses that may be regional, and the pharmacies those entities contract with."""
+    """Entity street addresses and contract pharmacy addresses that may be regional, from any entity."""
     found = set()
     for row in rows:
         own = address(row.get('streetAddress'))
-        if not possibly_regional(own, zctas):
-            continue
-        found.add(own)
+        if possibly_regional(own, zctas):
+            found.add(own)
         for pharmacy in row.get('contractPharmacies') or []:
             addr = address(pharmacy.get('address'))
             if possibly_regional(addr, zctas):
@@ -179,10 +188,16 @@ def batch_id(addr):
 
 
 def census_matches(cache, addresses):
+    """Census batch responses by address id; each cached response file is reused for the addresses it covers."""
     import requests
-    matches = {}
-    for start in range(0, len(addresses), CHUNK):
-        part = addresses[start:start + CHUNK]
+    answered = {}
+    for path in sorted(cache.glob('geocoder-*.csv')):
+        with path.open(newline='', encoding='utf-8') as stream:
+            for r in csv.reader(stream):
+                answered.setdefault(r[0], r)
+    missing = [a for a in addresses if batch_id(a) not in answered]
+    for start in range(0, len(missing), CHUNK):
+        part = missing[start:start + CHUNK]
         body = io.StringIO()
         csv.writer(body, lineterminator='\n').writerows([[batch_id(a), *a] for a in part])
         path = cache / f'geocoder-{hashlib.sha256(body.getvalue().encode()).hexdigest()[:16]}.csv'
@@ -201,9 +216,9 @@ def census_matches(cache, addresses):
         if {r[0] for r in rows} != {batch_id(a) for a in part}:
             raise ValueError(f'Census response differs from the requested addresses: {path}')
         for r in rows:
-            if len(r) >= 10 and r[2] == 'Match':
-                matches[r[0]] = r
-    return matches
+            answered[r[0]] = r
+    return {key: r for key in map(batch_id, addresses)
+            if len(r := answered[key]) >= 10 and r[2] == 'Match'}
 
 
 def decide(addr, match, zctas):
@@ -269,12 +284,14 @@ def contract_status(begin, end, snapshot):
     return 'active'
 
 
-def street_fields(prefix, addr, evidence):
+def street_fields(prefix, raw, evidence):
+    addr = address(raw)
     street, city, state, postal = addr
     row = evidence.get(addr) or {}
     county = row.get('county_fips') or None
     return {
         f'{prefix}street_as_reported': street or None,
+        f'{prefix}address_other_line_as_reported': address_lines(raw)[1] or None,
         f'{prefix}city_as_reported': city or None,
         f'{prefix}state': state or None,
         f'{prefix}zip': postal or None,
@@ -288,16 +305,27 @@ def project(cache):
     snapshot = spec['retrieved']
     evidence = load_evidence()
     rows = entities(cache)
-    locator = f"{spec['button']}, {spec['retrieved']} ({spec['filename']})"
+    # The pinned file name and digest are in inputs.json; each record names the export date.
+    locator = f"OPAIS daily export of {spec['retrieved']}"
     records = []
+    unplaced = Counter()
     for row in rows:
-        own = address(row.get('streetAddress'))
-        county = (evidence.get(own) or {}).get('county_fips')
-        if county not in REGION:
+        own = evidence.get(address(row.get('streetAddress')))
+        county = (own or {}).get('county_fips')
+        if own and not county:
+            # Possibly regional but unplaced: neither a regional entity nor clearly an outside one.
+            unplaced['entities'] += 1
             continue
+        regional = county in REGION
+        contracts = row.get('contractPharmacies') or []
+        if not regional:
+            contracts = [c for c in contracts
+                         if (evidence.get(address(c.get('address'))) or {}).get('county_fips') in REGION]
+            if not contracts:
+                continue
         kind = clean(row.get('entityType')).upper()
         hospital = kind in HOSPITAL_TYPES
-        source = HOSPITAL_SOURCE if hospital else OTHER_SOURCE
+        source = (HOSPITAL_SOURCE if hospital else OTHER_SOURCE) if regional else OUTSIDE_SOURCE
         id340b = clean(row['id340B'])
         parent = clean(row.get('parentId340B')) or None
         ccn = clean(row.get('cmsCertificationNumber')) or None
@@ -308,27 +336,26 @@ def project(cache):
         name = clean(row.get('name'))
         participating = clean(row.get('participating')).upper() == 'TRUE'
         start, terminated = day(row.get('participatingStartDate')), day(row.get('terminationDate'))
-        contracts = row.get('contractPharmacies') or []
         statuses = Counter(contract_status(day(c.get('beginDate')), day(c.get('terminationDate')), snapshot)
                            for c in contracts)
         base = {
             'id_340b': id340b,
             'parent_id_340b': parent,
             'entity_type': kind,
-            'entity_type_label': TYPE_LABELS.get(kind),
             'facility_name_as_reported': name,
             'subdivision_as_reported': clean(row.get('subName')) or None,
             'ccn': ccn,
         }
         fields = {
             **base,
+            'entity_type_label': TYPE_LABELS.get(kind),
             'participating': participating,
             'participating_start_date': start,
             'termination_date': terminated,
             'termination_reason': clean(row.get('terminationReason')) or None,
             'grant_number': clean(row.get('grantNumber')) or None,
             'site_id': clean(row.get('siteId')) or None,
-            **street_fields('', own, evidence),
+            **street_fields('', row.get('streetAddress'), evidence),
             'shipping_addresses': len(row.get('shippingAddresses') or []),
             'contract_pharmacies_active': statuses['active'],
             'contract_pharmacies_ended': statuses['ended'],
@@ -339,21 +366,34 @@ def project(cache):
         }
         # A record's last start can follow its last termination after a re-registration.
         end = terminated if (not participating and terminated and (not start or terminated >= start)) else None
-        records.append({
-            'id': f'{TRACK}:registration:{id340b}', 'source_id': source, 'subject_id': subject_id,
-            'subject_type': subject_type, 'record_type': '340b-registration', 'period_start': start,
-            'period_end': end, 'county_fips': county, 'status': 'reported', 'source_record_id': id340b,
-            'source_url': REPORTS, 'source_locator': f'{locator}, 340B ID {id340b}', 'fields': fields,
-        })
+        if regional:
+            records.append({
+                'id': f'{TRACK}:registration:{id340b}', 'source_id': source, 'subject_id': subject_id,
+                'subject_type': subject_type, 'record_type': '340b-registration', 'period_start': start,
+                'period_end': end, 'county_fips': county, 'status': 'reported', 'source_record_id': id340b,
+                'source_url': REPORTS, 'source_locator': f'{locator}, 340B ID {id340b}', 'fields': fields,
+            })
+        else:
+            # Outside entities have no registration record here; their contracts carry the entity's
+            # own reported location and are placed in the pharmacy's county.
+            street, city, state, postal = address(row.get('streetAddress'))
+            base.update({
+                'entity_participating': participating,
+                'entity_street_as_reported': street or None,
+                'entity_city_as_reported': city or None,
+                'entity_state': state or None,
+                'entity_zip': postal or None,
+            })
         for contract in contracts:
             contract_id = str(contract['contractId'])
             begin, ended = day(contract.get('beginDate')), day(contract.get('terminationDate'))
-            pharmacy = address(contract.get('address'))
+            pharmacy = street_fields('pharmacy_', contract.get('address'), evidence)
             records.append({
                 'id': f'{TRACK}:contract-pharmacy:{contract_id}', 'source_id': source, 'subject_id': subject_id,
                 'subject_type': subject_type, 'record_type': '340b-contract-pharmacy', 'period_start': begin,
                 'period_end': ended if ended and (not begin or ended >= begin) else None,
-                'county_fips': county, 'status': 'reported', 'source_record_id': contract_id,
+                'county_fips': county if regional else pharmacy['pharmacy_county_fips'],
+                'status': 'reported', 'source_record_id': contract_id,
                 'source_url': REPORTS,
                 'source_locator': f'{locator}, 340B ID {id340b}, contract {contract_id}',
                 'fields': {
@@ -364,8 +404,7 @@ def project(cache):
                     'termination_date': ended,
                     'pharmacy_id': str(contract.get('pharmacyId') or '') or None,
                     'pharmacy_name_as_reported': clean(contract.get('name')) or None,
-                    **street_fields('pharmacy_', pharmacy, evidence),
-                    'snapshot_date': snapshot,
+                    **pharmacy,
                 },
             })
     records.sort(key=lambda r: r['id'])
@@ -374,7 +413,7 @@ def project(cache):
     with (HERE / 'records.jsonl').open('w', encoding='utf-8') as stream:
         for record in records:
             stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
-    print(Counter((r['source_id'], r['record_type']) for r in records))
+    print(Counter((r['source_id'], r['record_type']) for r in records), dict(unplaced))
 
 
 def main():

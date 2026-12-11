@@ -28,7 +28,8 @@ class Program340B(unittest.TestCase):
         policies, errors = load_policies(WAVES)
         self.assertFalse(errors)
         keys = {f"{TRACK}:{s['source_id']}" for s in json.loads((FOLDER / 'sources.json').read_text())}
-        self.assertEqual(keys, {f'{TRACK}:hrsa-340b-hospitals', f'{TRACK}:hrsa-340b-other-entities'})
+        self.assertEqual(keys, {f'{TRACK}:hrsa-340b-hospitals', f'{TRACK}:hrsa-340b-other-entities',
+                                f'{TRACK}:hrsa-340b-outside-entities'})
         with tempfile.TemporaryDirectory() as directory, sqlite3.connect(':memory:') as db:
             out = Path(directory)
             db.executescript((ROOT / 'migrations-data/0003_reviewed_records.sql').read_text())
@@ -51,7 +52,14 @@ class Program340B(unittest.TestCase):
             fields = row['fields']
             self.assertFalse(CONTACT_KEYS & set(fields), row['id'])
             hospital = fields['entity_type'] in HOSPITAL_TYPES
-            self.assertEqual(row['source_id'], 'hrsa-340b-hospitals' if hospital else 'hrsa-340b-other-entities')
+            if row['source_id'] == 'hrsa-340b-outside-entities':
+                # Outside entities appear only through contracts with pharmacies placed in the region.
+                self.assertEqual(row['record_type'], '340b-contract-pharmacy')
+                self.assertEqual(fields['pharmacy_county_fips'], row['county_fips'])
+                self.assertTrue(fields['entity_state'])
+            else:
+                self.assertEqual(row['source_id'], 'hrsa-340b-hospitals' if hospital else 'hrsa-340b-other-entities')
+                self.assertNotIn('entity_state', fields)
             if hospital and fields['ccn']:
                 self.assertEqual(row['subject_id'], 'facility:' + fields['ccn'])
             else:
@@ -64,7 +72,8 @@ class Program340B(unittest.TestCase):
     def test_counts_and_county_evidence_agree(self):
         rows = records()
         registrations = {r['source_record_id']: r for r in rows if r['record_type'] == '340b-registration'}
-        contracts = [r for r in rows if r['record_type'] == '340b-contract-pharmacy']
+        contracts = [r for r in rows if r['record_type'] == '340b-contract-pharmacy'
+                     and r['source_id'] != 'hrsa-340b-outside-entities']
         per_entity = {}
         for row in contracts:
             per_entity.setdefault(row['fields']['id_340b'], []).append(row['fields']['contract_status'])
@@ -78,7 +87,12 @@ class Program340B(unittest.TestCase):
         located = {(r['street'], r['city'], r['state'], r['zip']) for r in evidence if r['county_fips']}
         for row in registrations.values():
             f = row['fields']
-            self.assertIn((f['street_as_reported'], f['city_as_reported'], f['state'], f['zip']), located)
+            self.assertIn((f['street_as_reported'], f['city_as_reported'], f['state'], f['zip'] or ''), located)
+        for row in contracts + [r for r in rows if r['source_id'] == 'hrsa-340b-outside-entities']:
+            f = row['fields']
+            pharmacy = (f['pharmacy_street_as_reported'], f['pharmacy_city_as_reported'], f['pharmacy_state'],
+                        f['pharmacy_zip'] or '')
+            self.assertEqual(bool(f['pharmacy_county_fips']), pharmacy in located, row['id'])
 
 
 if __name__ == '__main__':

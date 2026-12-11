@@ -14,5 +14,13 @@
     "probes": [
       "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm"
     ]
+  },
+  {
+    "source_id": "hrsa-340b-outside-entities",
+    "mode": "review",
+    "interval_days": 7,
+    "probes": [
+      "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm"
+    ]
   }
 ]

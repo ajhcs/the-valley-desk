@@ -87,11 +87,15 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
   db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,NULL,'2026-12-11','r',?,1)").run("drug-pricing-340b", "hrsa-340b-hospitals",
     "Health Resources and Services Administration, Office of Pharmacy Affairs", "340B hospitals", "https://340bopais.hrsa.gov/Reports",
     "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm", 2);
+  db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,NULL,'2026-12-11','r',?,1)").run("drug-pricing-340b", "hrsa-340b-outside-entities",
+    "Health Resources and Services Administration, Office of Pharmacy Affairs", "340B outside entities", "https://340bopais.hrsa.gov/Reports",
+    "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm", 1);
   const all = readFileSync("scripts/regional-data/waves/drug-pricing-340b/records.jsonl", "utf8").trim().split("\n").map((row) => JSON.parse(row));
   const registration = all.find((r) => r.source_id === "hrsa-340b-hospitals" && r.record_type === "340b-registration" && r.fields.participating && r.fields.subdivision_as_reported);
   const contract = all.find((r) => r.source_id === "hrsa-340b-hospitals" && r.record_type === "340b-contract-pharmacy" && r.fields.contract_status === "active");
+  const outside = all.find((r) => r.source_id === "hrsa-340b-outside-entities" && r.fields.entity_city_as_reported);
   const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-  for (const row of [registration, contract]) {
+  for (const row of [registration, contract, outside]) {
     insert.run(row.id, "drug-pricing-340b", row.source_id, row.subject_id, row.subject_type, row.record_type, row.period_start, row.period_end,
       row.county_fips, row.status, row.source_record_id, row.source_url, row.source_locator, JSON.stringify(row.fields));
   }
@@ -102,6 +106,9 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
   assert.ok(list.includes(esc(registration.fields.facility_name_as_reported + " · " + registration.fields.subdivision_as_reported)));
   assert.match(list, /<b>Participating<\/b>/);
   assert.match(list, /<b>Active<\/b><span>Contract pharmacy<\/span>/);
+  const outsideList = (await read("track=drug-pricing-340b&source_id=hrsa-340b-outside-entities")).content;
+  assert.ok(outsideList.includes(esc(`${outside.fields.facility_name_as_reported} (${outside.fields.entity_city_as_reported}, ${outside.fields.entity_state})`)),
+    "outside contracts name where the entity is registered");
   const detail = (await read("id=" + encodeURIComponent(registration.id))).content;
   assert.match(detail, /ID 340B/);
   assert.doesNotMatch(detail, /Authorizing|Primary contact|Phone/i);

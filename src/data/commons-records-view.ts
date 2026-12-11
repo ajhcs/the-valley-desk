@@ -26,6 +26,7 @@ const sourceLabels: Record<string, string> = {
   "cms-hospital-overall-stars-2026-11": "CMS overall hospital star ratings",
   "hrsa-340b-hospitals": "340B hospital registrations and contract pharmacies",
   "hrsa-340b-other-entities": "340B health center and clinic registrations and contract pharmacies",
+  "hrsa-340b-outside-entities": "340B contracts between outside entities and regional pharmacies",
   "irs-form-990-compensation": "Form 990 compensation",
   "njhcffa-recent-financings": "Healthcare bond financings",
   "cms-hospital-cost-report-2022": "CMS hospital cost reports · 2022",
@@ -319,7 +320,9 @@ function filterForm(selection: Selection, sources: SourceRow[]) {
 export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...selection, id: row.id })) {
   const h = highlight(row);
   const service = field(row, "code") ? [field(row, "code_type"), field(row, "code"), field(row, "setting"), field(row, "billing_class")].filter(Boolean).join(" · ") : "";
-  const measure = row.record_type === "340b-contract-pharmacy" ? [field(row, "facility_name_as_reported"), field(row, "pharmacy_city_as_reported")].filter(Boolean).join(" · ")
+  // Contracts of entities outside the region also name where the entity is registered.
+  const entityPlace = [field(row, "entity_city_as_reported"), field(row, "entity_state")].filter(Boolean).join(", ");
+  const measure = row.record_type === "340b-contract-pharmacy" ? [field(row, "facility_name_as_reported") + (entityPlace ? ` (${entityPlace})` : ""), field(row, "pharmacy_city_as_reported")].filter(Boolean).join(" · ")
     : row.record_type === "340b-registration" ? [field(row, "id_340b"), field(row, "city_as_reported")].filter(Boolean).join(" · ")
     : field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
   const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership", "subject_name", "street_address"),
