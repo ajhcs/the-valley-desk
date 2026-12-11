@@ -83,7 +83,7 @@ test("county, topic and institution profiles keep their scope and expose their o
   assert.doesNotMatch(await d.text("/discover/topic/medical-imaging"), /Search the Data Commons/);
 });
 
-test("source dates, tracked updates and directory additions follow the same visible seven-day window", async t => {
+test("source dates and tracked updates follow the same visible seven-day window", async t => {
   const d = directory();
   t.after(() => d.sqlite.close());
   d.publication("older", "older", 7);
@@ -99,11 +99,12 @@ test("source dates, tracked updates and directory additions follow the same visi
   assert.doesNotMatch(activity, /Research older/);
   assert.match(activity, /Clear dates/);
   assert.match(activity, /href="\/discover\/updates.xml\?county=camden"/);
+  // The date a record was added is not offered to readers; an old link shows source activity.
+  assert.doesNotMatch(activity, /New listings/);
   const additions = await d.text(path + "&mode=new");
-  assert.match(additions, /Research older/);
-  assert.match(additions, /name="mode" value="new"/);
-  assert.match(additions, /name="date_from"/);
-  assert.match(additions, new RegExp('<h2><time datetime="' + day(1) + '"'));
+  assert.doesNotMatch(additions, /Research older/);
+  assert.doesNotMatch(additions, /name="mode" value="new"/);
+  assert.doesNotMatch(additions, /first listed/);
   const records = [["changed", "project", "created", day(8)], ["same", "study", "first_posted", day(2)],
     ["regional", "regional-data", "publisher_created", day(4)], ["unknown", "project", "created", "2021"]];
   for (const [id, kind, key, start] of records) {

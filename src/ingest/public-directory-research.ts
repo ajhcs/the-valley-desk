@@ -578,15 +578,8 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   const filters = new URLSearchParams(params);
   filters.delete("sort");
   const mode = activityMode(params);
-  const column = mode === "new" ? "added" : "activity";
-  if (mode === "new") {
-    // Carry the calendar range between tabs. On New listings it refers to intake.
-    for (const bound of ["from", "to"]) {
-      const value = dateBound(filters.get("date_" + bound));
-      if (value) filters.set("added_" + bound, value);
-      filters.delete("date_" + bound);
-    }
-  }
+  // Readers see source dates only. The date a record was added stays in the feed and the API.
+  const column = "activity";
   const source = searchSource(filters, refs);
   const { stored } = source;
   const page = Math.min(pageNumber(params), activityPages);
@@ -1341,10 +1334,10 @@ export async function regionalShortcuts(db: CommonsDb, items: Listing[]) {
   }
 }
 
-const activityLabels = { activity: "Source activity", new: "New listings", updated: "Updated records" };
+const activityLabels = { activity: "Source activity", updated: "Updated records" };
 function activityMode(params: URLSearchParams) {
   const mode = params.get("mode");
-  return mode === "new" || mode === "updated" ? mode : "activity";
+  return mode === "updated" ? mode : "activity";
 }
 
 /** RSS follows additions within the selected subject, beyond one calendar window. */
@@ -1371,8 +1364,7 @@ export function activityHeader(params: URLSearchParams, feed: string) {
   else navigation.set("mode", selected);
   const clear = newPath + (navigation.size ? "?" + navigation : "");
   const range = from && to ? `${partialDate(from)} – ${partialDate(to)}` : from ? "From " + partialDate(from) : "Through " + partialDate(to);
-  const explanation = selected === "new" ? "Dates show when the Desk first listed each record. Source dates appear with the listings."
-    : selected === "updated" ? "Code pushes, study updates and regional data updates with a source date later than the original date."
+  const explanation = selected === "updated" ? "Code pushes, study updates and regional data updates with a source date later than the original date."
     : "Dates come from publications, code pushes, study registries and data releases or updates. Versions can appear separately.";
   return `<header class="entity-head activity-head"><h1>What’s new</h1>
     <div class="activity-tools"><nav aria-label="View by date">${tabs}</nav>

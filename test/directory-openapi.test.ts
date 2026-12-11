@@ -102,8 +102,9 @@ test("the OpenAPI document lists every query parameter the search routes read", 
 
 test("alternate JSON links keep applicable filters without forwarding HTML-only controls", () => {
   assert.equal(jsonAlternate("/discover/new?mode=updated"), undefined);
+  // Readers are not offered the date added. An old mode=new link reads as source activity.
   assert.equal(jsonAlternate("/discover/new?mode=new&date_from=2025&date_to=2026"),
-    "/api/directory/listings?added_from=2025&added_to=2026&sort=added");
+    "/api/directory/listings?date_from=2025&date_to=2026&sort=activity");
   assert.equal(jsonAlternate("/discover/works?kind=study&site=Camden&view=compact&partner=upenn"),
     "/api/directory/listings?kind=study&site=Camden");
   assert.equal(jsonAlternate("/discover/datasets?kind=regional-data&publisher=Example+agency"),

@@ -444,17 +444,9 @@ export function jsonAlternate(path: string | undefined, collections: DatasetColl
   const params = new URLSearchParams(raw);
   if (base === "/discover/new") {
     // Updated records compares each source's original and latest dates. There
-    // is no equivalent API filter. New listings uses intake date bounds.
-    const mode = params.get("mode");
-    if (mode === "updated") return undefined;
-    if (mode === "new") {
-      for (const end of ["from", "to"]) {
-        const date = params.get("date_" + end);
-        if (date) params.set("added_" + end, date);
-        params.delete("date_" + end);
-      }
-    }
-    params.set("sort", mode === "new" ? "added" : "activity");
+    // is no equivalent API filter.
+    if (params.get("mode") === "updated") return undefined;
+    params.set("sort", "activity");
   }
   for (const field of ["tools", "sent", "after", "before", "mode", "partner", "view"]) params.delete(field);
   if (base === "/discover/datasets") {
