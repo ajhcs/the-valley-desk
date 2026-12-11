@@ -1,0 +1,569 @@
+{
+ "schema": "collect/3",
+ "version": 3,
+ "source_kinds": {
+  "S1": "Hospital price files",
+  "S2": "Insurer indexes (fully insured)",
+  "S3": "Administrator and employer indexes",
+  "S4": "Rate files",
+  "S5": "Insurer network and product documents",
+  "S6": "Contract notices",
+  "S7": "State regulatory and marketplace sources",
+  "S8": "Form 5500 bulk data",
+  "S9": "Identity registries",
+  "S10": "Hospital and system documents",
+  "S11": "Secondary sources (leads only)"
+ },
+ "coverage_witness_kinds": {
+  "all_pages": "every result page, deduplicated, plus the located total",
+  "listing": "a stored server listing of a whole directory",
+  "enumerated": "a stored list of the universe (such as an index or sponsor list) with every member attempted"
+ },
+ "qualifier_dimensions": {
+  "line_of_business": [
+   "commercial",
+   "medicare_advantage",
+   "medicaid",
+   "exchange",
+   "other"
+  ],
+  "geography": null,
+  "service_scope": [
+   "all",
+   "emergency_only",
+   "specific_services"
+  ],
+  "tier": null,
+  "effective_scope": [
+   "new_groups",
+   "renewals",
+   "all",
+   "other"
+  ]
+ },
+ "resolution_rules": {
+  "key_via_registry": "machine: fresh registry run, complete universe, name maps to exactly one key",
+  "judgment": "double"
+ },
+ "literal_types": {
+  "organization": [
+   "ein",
+   "naic",
+   "system",
+   "insurer-family"
+  ],
+  "facility": [
+   "ccn",
+   "state-facility"
+  ],
+  "provider": [
+   "npi"
+  ],
+  "product": [
+   "product",
+   "hios-plan"
+  ],
+  "network": [
+   "network"
+  ],
+  "plan": [
+   "plan5500"
+  ],
+  "label": [
+   "label"
+  ]
+ },
+ "search_outcomes": [
+  "found",
+  "none",
+  "partial",
+  "blocked",
+  "error"
+ ],
+ "controllers": {
+  "hospital": "the hospital whose file it is, or the host its cms-hpt.txt names",
+  "reporting_entity": "the issuer or administrator named in the file, or a host its own site links to",
+  "insurer": "the insurer, or a host its own site links to",
+  "insurer_or_regulator": "the insurer, or a state insurance regulator for filed products",
+  "labelling_party": "the hospital or system that posts the label",
+  "filing": "the Department of Labor publication of a filing",
+  "sponsor": "the plan sponsor",
+  "either_party": "the hospital system or the insurer",
+  "registry_or_entity": "the registry operator (CMS, IRS, NAIC, a state) or the entity itself",
+  "parent_or_registry": "the parent organization, or a registry"
+ },
+ "predicates": {
+  "posts_rate_label": {
+   "roles": [
+    "hospital_file",
+    "payer_text",
+    "plan_text"
+   ],
+   "optional": [],
+   "publisher_roles": [],
+   "artifact_roles": [
+    "hospital_file"
+   ],
+   "controller": "hospital",
+   "read_by": "extractor",
+   "time": "posting",
+   "persist_forward_days": 92,
+   "persist_back_days": 92,
+   "negative": null,
+   "typed": {},
+   "notes": "",
+   "extractor": "draft3"
+  },
+  "index_lists_plan": {
+   "roles": [
+    "index",
+    "plan_name",
+    "plan_id",
+    "plan_id_type",
+    "market_type"
+   ],
+   "optional": [
+    "plan_id",
+    "plan_id_type",
+    "market_type"
+   ],
+   "publisher_roles": [],
+   "artifact_roles": [
+    "index"
+   ],
+   "controller": "reporting_entity",
+   "read_by": "extractor",
+   "time": "posting",
+   "persist_forward_days": 92,
+   "persist_back_days": 92,
+   "negative": null,
+   "typed": {},
+   "notes": "",
+   "extractor": "draft3"
+  },
+  "plan_links_file": {
+   "roles": [
+    "index",
+    "plan_pointer",
+    "file_url"
+   ],
+   "optional": [],
+   "publisher_roles": [],
+   "artifact_roles": [
+    "index"
+   ],
+   "controller": "reporting_entity",
+   "read_by": "extractor",
+   "time": "posting",
+   "persist_forward_days": 92,
+   "persist_back_days": 92,
+   "negative": null,
+   "typed": {},
+   "notes": "",
+   "extractor": "draft3"
+  },
+  "file_header": {
+   "roles": [
+    "file",
+    "reporting_entity",
+    "last_updated_on",
+    "version"
+   ],
+   "optional": [
+    "last_updated_on",
+    "version"
+   ],
+   "publisher_roles": [],
+   "artifact_roles": [
+    "file"
+   ],
+   "controller": "reporting_entity",
+   "read_by": "extractor",
+   "time": "posting",
+   "persist_forward_days": 92,
+   "persist_back_days": 92,
+   "negative": null,
+   "typed": {},
+   "notes": "",
+   "extractor": "draft3"
+  },
+  "group_network": {
+   "roles": [
+    "file",
+    "group_id",
+    "network"
+   ],
+   "optional": [],
+   "publisher_roles": [],
+   "artifact_roles": [
+    "file"
+   ],
+   "controller": "reporting_entity",
+   "read_by": "extractor",
+   "time": "posting",
+   "persist_forward_days": 92,
+   "persist_back_days": 92,
+   "negative": null,
+   "typed": {},
+   "notes": "",
+   "extractor": "draft3"
+  },
+  "group_lists_pair": {
+   "roles": [
+    "file",
+    "group_id",
+    "ein",
+    "npi"
+   ],
+   "optional": [],
+   "publisher_roles": [],
+   "artifact_roles": [
+    "file"
+   ],
+   "controller": "reporting_entity",
+   "read_by": "extractor",
+   "time": "posting",
+   "persist_forward_days": 92,
+   "persist_back_days": 92,
+   "negative": {
+    "rule": "recomputed_by_extractor",
+    "note": "absent means a full provider scan found no group listing the site EIN with any NPI; inline or unreadable groups make it unknown"
+   },
+   "typed": {},
+   "notes": "",
+   "extractor": "draft3"
+  },
+  "plan_service_provider": {
+   "optional": [
+    "provider_ein"
+   ],
+   "publisher_roles": [],
+   "artifact_roles": [],
+   "controller": "filing",
+   "read_by": "extractor",
+   "extractor": "form5500",
+   "time": "plan_year",
+   "persist_forward_days": 0,
+   "persist_back_days": 0,
+   "negative": null,
+   "roles": [
+    "sponsor_ein",
+    "plan_number",
+    "plan_year_begin",
+    "ack_id",
+    "provider_name",
+    "provider_ein"
+   ],
+   "typed": {
+    "service_codes": "list of Schedule C service codes, as filed",
+    "relation": "text",
+    "provider_state": "two letters",
+    "codes_source": [
+     "codes_file",
+     "row_text"
+    ]
+   },
+   "notes": "Schedule C Part I item 2. Only providers paid enough to be reported, and only for plans that file Schedule C, so absence means nothing. Code meanings come from the Schedule C instructions (a document to acquire)."
+  },
+  "plan_insurance_contract": {
+   "optional": [
+    "carrier_ein",
+    "carrier_naic",
+    "contract_number"
+   ],
+   "publisher_roles": [],
+   "artifact_roles": [],
+   "controller": "filing",
+   "read_by": "extractor",
+   "extractor": "form5500",
+   "time": "plan_year",
+   "persist_forward_days": 0,
+   "persist_back_days": 0,
+   "negative": null,
+   "roles": [
+    "sponsor_ein",
+    "plan_number",
+    "plan_year_begin",
+    "ack_id",
+    "carrier_name",
+    "carrier_ein",
+    "carrier_naic",
+    "contract_number"
+   ],
+   "typed": {
+    "benefits": [
+     "health",
+     "dental",
+     "vision",
+     "life",
+     "temp_disability",
+     "long_term_disability",
+     "unemployment",
+     "drug",
+     "stop_loss",
+     "hmo",
+     "ppo",
+     "indemnity",
+     "other"
+    ],
+    "other_benefit_text": "text",
+    "persons_covered": "int"
+   },
+   "notes": "Schedule A rows with any health-related benefit. Carrier names are written by the sponsor and vary; the NAIC code is the better key, and some filers list an administrator as a carrier. Never proves a plan is insured."
+  },
+  "registry_identifier": {
+   "roles": [
+    "entity_text",
+    "id_value",
+    "address_text"
+   ],
+   "optional": [
+    "address_text"
+   ],
+   "publisher_roles": [],
+   "artifact_roles": [],
+   "controller": "registry_or_entity",
+   "read_by": "extractor",
+   "time": "posting",
+   "persist_forward_days": 365,
+   "persist_back_days": 365,
+   "negative": null,
+   "typed": {
+    "id_kind": [
+     "ein",
+     "npi"
+    ],
+    "registry": [
+     "irs_eo_bmf",
+     "nppes"
+    ],
+    "name_kind": [
+     "legal",
+     "sort",
+     "other"
+    ]
+   },
+   "notes": "A name resolves to a key by machine only when, across fresh registry runs that are complete universes, the name maps to exactly one key.",
+   "extractor": "registry"
+  },
+  "network_includes_facility": {
+   "roles": [
+    "insurer",
+    "network",
+    "facility"
+   ],
+   "optional": [],
+   "publisher_roles": [
+    "insurer"
+   ],
+   "artifact_roles": [],
+   "controller": "insurer",
+   "read_by": "reader",
+   "time": "stated",
+   "persist_forward_days": 183,
+   "persist_back_days": 0,
+   "negative": {
+    "rule": "stated_complete_list",
+    "note": "only when the publisher states the list is complete and every entry is resolved to a key"
+   },
+   "typed": {},
+   "notes": "facility participation only; a physician hospital affiliation is not facility participation"
+  },
+  "product_uses_network": {
+   "roles": [
+    "insurer",
+    "product",
+    "network"
+   ],
+   "optional": [],
+   "publisher_roles": [
+    "insurer"
+   ],
+   "artifact_roles": [],
+   "controller": "insurer_or_regulator",
+   "read_by": "reader",
+   "time": "stated",
+   "persist_forward_days": 365,
+   "persist_back_days": 0,
+   "negative": {
+    "rule": "stated_complete_list",
+    "note": "only when the document lists every network of the product"
+   },
+   "typed": {},
+   "notes": ""
+  },
+  "label_means": {
+   "roles": [
+    "party",
+    "label_text",
+    "meaning_text"
+   ],
+   "optional": [],
+   "publisher_roles": [
+    "party"
+   ],
+   "artifact_roles": [],
+   "controller": "labelling_party",
+   "read_by": "reader",
+   "time": "stated",
+   "persist_forward_days": 183,
+   "persist_back_days": 183,
+   "negative": null,
+   "typed": {},
+   "notes": "authoritative only when the publisher is the hospital or its system and label_text equals the posted label text"
+  },
+  "contract_status": {
+   "roles": [
+    "system",
+    "insurer"
+   ],
+   "optional": [],
+   "publisher_roles": [
+    "system",
+    "insurer"
+   ],
+   "artifact_roles": [],
+   "controller": "either_party",
+   "read_by": "reader",
+   "time": "stated",
+   "persist_forward_days": 183,
+   "persist_back_days": 0,
+   "negative": null,
+   "typed": {
+    "status": [
+     "in_network",
+     "terminating_notice",
+     "terminated",
+     "renewed",
+     "continuity_of_care"
+    ],
+    "line_of_business": [
+     "commercial",
+     "medicare_advantage",
+     "medicaid",
+     "exchange",
+     "all",
+     "unstated"
+    ]
+   },
+   "notes": ""
+  },
+  "document_identifier": {
+   "roles": [
+    "entity_text",
+    "id_value"
+   ],
+   "optional": [],
+   "publisher_roles": [],
+   "artifact_roles": [],
+   "controller": "registry_or_entity",
+   "read_by": "reader",
+   "time": "stated",
+   "persist_forward_days": 365,
+   "persist_back_days": 365,
+   "negative": null,
+   "typed": {
+    "id_kind": [
+     "ein",
+     "npi",
+     "ccn",
+     "naic",
+     "hios_issuer",
+     "hios_plan",
+     "state_facility",
+     "other"
+    ]
+   },
+   "notes": "a lead for identity; machine resolution uses registry_identifier only"
+  },
+  "affiliation": {
+   "roles": [
+    "child",
+    "parent"
+   ],
+   "optional": [],
+   "publisher_roles": [
+    "parent"
+   ],
+   "artifact_roles": [],
+   "controller": "parent_or_registry",
+   "read_by": "reader",
+   "time": "stated",
+   "persist_forward_days": 730,
+   "persist_back_days": 0,
+   "negative": null,
+   "typed": {
+    "relation": [
+     "owns",
+     "operates",
+     "campus_of",
+     "subsidiary_of",
+     "administers_for",
+     "other"
+    ]
+   },
+   "notes": ""
+  },
+  "sponsor_posts_index": {
+   "roles": [
+    "sponsor",
+    "index_url"
+   ],
+   "optional": [],
+   "publisher_roles": [
+    "sponsor"
+   ],
+   "artifact_roles": [],
+   "controller": "sponsor",
+   "read_by": "reader",
+   "time": "posting",
+   "persist_forward_days": 92,
+   "persist_back_days": 92,
+   "negative": null,
+   "typed": {},
+   "notes": ""
+  },
+  "plan_filing": {
+   "optional": [
+    "sponsor_dba",
+    "admin_name",
+    "admin_ein"
+   ],
+   "publisher_roles": [],
+   "artifact_roles": [],
+   "controller": "filing",
+   "read_by": "extractor",
+   "extractor": "form5500",
+   "time": "plan_year",
+   "persist_forward_days": 0,
+   "persist_back_days": 0,
+   "negative": null,
+   "roles": [
+    "sponsor_ein",
+    "plan_number",
+    "plan_year_begin",
+    "plan_name",
+    "sponsor_name",
+    "sponsor_dba",
+    "ack_id",
+    "admin_name",
+    "admin_ein"
+   ],
+   "typed": {
+    "welfare_codes": "list of two-character benefit codes; 4A is health",
+    "funding": "insurance, sec412, trust, general_assets: true, false or null",
+    "benefit_arrangement": "same four flags",
+    "schedule_a_attached": "bool",
+    "schedule_a_count": "int",
+    "schedule_c_attached": "bool",
+    "collective_bargaining": "bool",
+    "amended": "bool",
+    "final_filing": "bool",
+    "sponsor_state": "two letters",
+    "filing_status": "text",
+    "date_received": "ISO date"
+   },
+   "notes": "One per health welfare filing. Funding flags cover every welfare benefit of the plan together, so they do not show how health benefits alone are funded."
+  }
+ }
+}
