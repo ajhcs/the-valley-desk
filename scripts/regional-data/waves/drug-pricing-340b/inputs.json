@@ -1,0 +1,16 @@
+{
+  "opais": {
+    "page": "https://340bopais.hrsa.gov/Reports",
+    "button": "Covered Entity Daily Export (JSON)",
+    "filename": "340B_CoveredEntityJson_Daily_20261210_190648.zip",
+    "member": "OPA_CE_DAILY_PUBLIC.JSON",
+    "retrieved": "2026-12-10",
+    "latest_edit_date": "2026-12-09",
+    "sha256": "ef13553b716168d491dfd73992dbe8dab1bc3f0d67a63cb4a61d49a504f23b1c",
+    "member_sha256": "9a1aea9e2d021e302fff043c1e367b7d4be249fc976d14cc4881fec6613918aa"
+  },
+  "zcta-county": {
+    "url": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
+    "sha256": "3ed41278d637dc249e0323306f68be8a6c234e3090f4de88ef328dee71aeaaaf"
+  }
+}

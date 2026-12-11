@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "hrsa-340b-hospitals",
+    "mode": "review",
+    "interval_days": 7,
+    "probes": [
+      "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm"
+    ]
+  },
+  {
+    "source_id": "hrsa-340b-other-entities",
+    "mode": "review",
+    "interval_days": 7,
+    "probes": [
+      "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm"
+    ]
+  }
+]

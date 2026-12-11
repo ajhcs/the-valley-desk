@@ -1,0 +1,396 @@
+"""Project HRSA 340B OPAIS registrations and contract pharmacies for the nine regional counties.
+
+Run in three steps against a cache directory that keeps the reviewed inputs:
+
+    python3 collect.py CACHE --fetch        # save today's OPAIS export (needs browser-env)
+    python3 collect.py CACHE --geography    # Census street matches -> county-evidence.csv
+    python3 collect.py CACHE                # county-evidence.csv + export -> records.jsonl
+
+A new export changes `inputs.json` only with --accept, after which the county
+evidence and the projected records must be reviewed before they are committed.
+"""
+
+import argparse
+from collections import Counter, defaultdict
+import csv
+from datetime import date
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import time
+from tempfile import NamedTemporaryFile
+from urllib.request import urlopen
+from zipfile import ZipFile
+
+HERE = Path(__file__).resolve().parent
+TRACK = 'drug-pricing-340b'
+INPUTS_PATH = HERE / 'inputs.json'
+EVIDENCE_PATH = HERE / 'county-evidence.csv'
+REGION = {'34005', '34007', '34015', '34021', '42017', '42029', '42045', '42091', '42101'}
+STATE_FIPS = {'PA': '42', 'NJ': '34'}
+HOSPITAL_SOURCE = 'hrsa-340b-hospitals'
+OTHER_SOURCE = 'hrsa-340b-other-entities'
+HOSPITAL_TYPES = {'CAH', 'CAN', 'DSH', 'PED', 'RRC', 'SCH'}
+# HRSA's names: https://340bopais.hrsa.gov/help/Links/CoveredEntityAcronyms.htm
+TYPE_LABELS = {
+    'BL': 'Black Lung Clinics Program',
+    'CAH': 'Critical Access Hospital',
+    'CAN': 'Free Standing Cancer Hospital',
+    'CH': 'HRSA-Funded Health Center',
+    'DSH': 'Disproportionate Share Hospital',
+    'FP': 'Family Planning – Title X',
+    'FQHCLA': 'Health Center Program Look-Alike',
+    'HM': 'Comprehensive Hemophilia Treatment Center',
+    'HV': 'Ryan White Part C',
+    'NH': 'Native Hawaiian Health Care Program',
+    'PED': "Children's Hospital",
+    'RRC': 'Rural Referral Center',
+    'RW4': 'Ryan White Part D',
+    'RWI': 'Ryan White Part A',
+    'RWII': 'Ryan White Part B',
+    'SCH': 'Sole Community Hospital',
+    'STD': 'Sexually Transmitted Diseases',
+    'TB': 'Tuberculosis',
+}
+REPORTS = 'https://340bopais.hrsa.gov/Reports'
+GEOCODER = 'https://geocoding.geo.census.gov/geocoder/geographies/addressbatch'
+GEOCODER_METHOD = 'Census street address (Current_Current)'
+ZCTA_METHOD = 'ZIP code inside one county (2020 ZCTA land area)'
+EVIDENCE_FIELDS = ['street', 'city', 'state', 'zip', 'county_fips', 'method', 'source_locator', 'source_url']
+CHUNK = 250
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def inputs():
+    return json.loads(INPUTS_PATH.read_text(encoding='utf-8'))
+
+
+def zcta_file(cache):
+    spec = inputs()['zcta-county']
+    path = cache / 'zcta-county.txt'
+    if not path.exists():
+        cache.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=cache, delete=False) as temp:
+            candidate = Path(temp.name)
+            try:
+                with urlopen(spec['url'], timeout=180) as response:
+                    shutil.copyfileobj(response, temp)
+                temp.flush()
+                candidate.replace(path)
+            finally:
+                candidate.unlink(missing_ok=True)
+    if digest(path) != spec['sha256']:
+        raise ValueError(f'Census ZCTA file differs from the reviewed release: {path}')
+    return path
+
+
+def zcta_counties(cache):
+    counties = defaultdict(set)
+    with zcta_file(cache).open(encoding='utf-8-sig', newline='') as stream:
+        for row in csv.DictReader(stream, delimiter='|'):
+            if row['GEOID_ZCTA5_20'] and int(row['AREALAND_PART'] or 0):
+                counties[row['GEOID_ZCTA5_20']].add(row['GEOID_COUNTY_20'])
+    return counties
+
+
+def entities(cache):
+    spec = inputs()['opais']
+    path = cache / spec['filename']
+    if digest(path) != spec['sha256']:
+        raise ValueError(f'OPAIS export differs from the reviewed release: {path}')
+    with ZipFile(path) as archive:
+        body = archive.read(spec['member'])
+    if hashlib.sha256(body).hexdigest() != spec['member_sha256']:
+        raise ValueError('OPAIS export member differs from the reviewed release')
+    rows = json.loads(body)['coveredEntities']
+    if len(rows) < 50_000:
+        raise ValueError(f'OPAIS export has only {len(rows)} covered entity records')
+    return rows
+
+
+def fetch(cache, accept):
+    """Save a new export; with --accept, pin it in inputs.json for review."""
+    cache.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ}
+    env.setdefault('PLAYWRIGHT_FROM', '/workspace/cache/builderbob/global-tools/npm/lib/node_modules')
+    name = subprocess.run(['browser-env', 'node', str(HERE / 'fetch-opais.mjs'), str(cache)], env=env,
+                          check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1]
+    path = cache / name
+    with ZipFile(path) as archive:
+        members = archive.namelist()
+        if members != [inputs()['opais']['member']]:
+            raise ValueError(f'Unexpected export members: {members}')
+        body = archive.read(members[0])
+    latest = max((row.get('editDate') or '')[:10] for row in json.loads(body)['coveredEntities'])
+    spec = {**inputs()['opais'], 'filename': name, 'retrieved': f'{name[-19:-15]}-{name[-15:-13]}-{name[-13:-11]}',
+            'latest_edit_date': latest, 'sha256': digest(path), 'member_sha256': hashlib.sha256(body).hexdigest()}
+    print(json.dumps(spec, indent=2))
+    if accept:
+        manifest = inputs()
+        manifest['opais'] = spec
+        INPUTS_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
+def clean(value):
+    return ' '.join(str(value or '').split())
+
+
+def address(raw):
+    raw = raw or {}
+    postal = re.sub(r'\D', '', clean(raw.get('zip')))[:5]
+    return (clean(raw.get('addressLine1')).upper(), clean(raw.get('city')).upper(),
+            clean(raw.get('state')).upper(), postal.zfill(5) if postal else '')
+
+
+def possibly_regional(addr, zctas):
+    _, _, state, postal = addr
+    if state not in STATE_FIPS or not addr[0]:
+        return False
+    found = zctas.get(postal)
+    return not found or bool(found & REGION)
+
+
+def candidate_addresses(rows, zctas):
+    """Entity street addresses that may be regional, and the pharmacies those entities contract with."""
+    found = set()
+    for row in rows:
+        own = address(row.get('streetAddress'))
+        if not possibly_regional(own, zctas):
+            continue
+        found.add(own)
+        for pharmacy in row.get('contractPharmacies') or []:
+            addr = address(pharmacy.get('address'))
+            if possibly_regional(addr, zctas):
+                found.add(addr)
+    return sorted(found)
+
+
+def batch_id(addr):
+    return hashlib.sha256(json.dumps(addr, separators=(',', ':')).encode()).hexdigest()[:20]
+
+
+def census_matches(cache, addresses):
+    import requests
+    matches = {}
+    for start in range(0, len(addresses), CHUNK):
+        part = addresses[start:start + CHUNK]
+        body = io.StringIO()
+        csv.writer(body, lineterminator='\n').writerows([[batch_id(a), *a] for a in part])
+        path = cache / f'geocoder-{hashlib.sha256(body.getvalue().encode()).hexdigest()[:16]}.csv'
+        for attempt in range(4):
+            if path.exists():
+                break
+            response = requests.post(GEOCODER, files={'addressFile': ('addresses.csv', body.getvalue(), 'text/csv')},
+                                     data={'benchmark': 'Public_AR_Current', 'vintage': 'Current_Current'}, timeout=600)
+            if response.status_code in (502, 503, 504) and attempt < 3:
+                time.sleep(30 * (attempt + 1))
+                continue
+            response.raise_for_status()
+            path.write_bytes(response.content)
+        with path.open(newline='', encoding='utf-8') as stream:
+            rows = list(csv.reader(stream))
+        if {r[0] for r in rows} != {batch_id(a) for a in part}:
+            raise ValueError(f'Census response differs from the requested addresses: {path}')
+        for r in rows:
+            if len(r) >= 10 and r[2] == 'Match':
+                matches[r[0]] = r
+    return matches
+
+
+def decide(addr, match, zctas):
+    _, _, state, postal = addr
+    if match:
+        matched = [part.strip() for part in match[4].rsplit(',', 3)]
+        county = match[8] + match[9]
+        if (len(matched) == 4 and matched[2] == state and county.startswith(STATE_FIPS[state])
+                and (match[3] == 'Exact' or matched[3] == postal)):
+            return county, GEOCODER_METHOD, f'{match[4]}, TIGER line {match[6]} side {match[7]}', GEOCODER
+    counties = zctas.get(postal, set())
+    if len(counties) == 1:
+        county, = counties
+        if county.startswith(STATE_FIPS[state]):
+            return county, ZCTA_METHOD, f'ZCTA {postal}', inputs()['zcta-county']['url']
+    return '', 'Unresolved', '', ''
+
+
+def prepare_geography(cache):
+    rows = entities(cache)
+    zctas = zcta_counties(cache)
+    addresses = candidate_addresses(rows, zctas)
+    matches = census_matches(cache, addresses)
+    with (HERE / 'reviewed-addresses.csv').open(newline='', encoding='utf-8') as stream:
+        reviewed = {tuple(r[k] for k in EVIDENCE_FIELDS[:4]): r for r in csv.DictReader(stream)}
+    if set(reviewed) - set(addresses):
+        raise ValueError('A reviewed address no longer occurs in the export')
+    kept = []
+    for addr in addresses:
+        county, method, locator, url = decide(addr, matches.get(batch_id(addr)), zctas)
+        if addr in reviewed:
+            row = reviewed[addr]
+            if county and county != row['county_fips']:
+                raise ValueError(f'Reviewed county conflicts with automatic evidence for {addr}')
+            county, method, locator, url = (row[k] for k in EVIDENCE_FIELDS[4:])
+        if not county or county in REGION:
+            kept.append([*addr, county, method, locator, url])
+    with EVIDENCE_PATH.open('w', newline='', encoding='utf-8') as stream:
+        writer = csv.writer(stream, lineterminator='\n')
+        writer.writerow(EVIDENCE_FIELDS)
+        writer.writerows(kept)
+    print(Counter(row[5] for row in kept))
+
+
+def load_evidence():
+    with EVIDENCE_PATH.open(newline='', encoding='utf-8') as stream:
+        return {tuple(row[k] for k in EVIDENCE_FIELDS[:4]): row for row in csv.DictReader(stream)}
+
+
+def day(value):
+    value = clean(value)[:10]
+    if not value:
+        return None
+    date.fromisoformat(value)
+    return value
+
+
+def contract_status(begin, end, snapshot):
+    if begin and begin > snapshot:
+        return 'future'
+    if end and end <= snapshot:
+        return 'ended'
+    return 'active'
+
+
+def street_fields(prefix, addr, evidence):
+    street, city, state, postal = addr
+    row = evidence.get(addr) or {}
+    county = row.get('county_fips') or None
+    return {
+        f'{prefix}street_as_reported': street or None,
+        f'{prefix}city_as_reported': city or None,
+        f'{prefix}state': state or None,
+        f'{prefix}zip': postal or None,
+        f'{prefix}county_fips': county,
+        f'{prefix}county_basis': row.get('method') if county else None,
+    }
+
+
+def project(cache):
+    spec = inputs()['opais']
+    snapshot = spec['retrieved']
+    evidence = load_evidence()
+    rows = entities(cache)
+    locator = f"{spec['button']}, {spec['retrieved']} ({spec['filename']})"
+    records = []
+    for row in rows:
+        own = address(row.get('streetAddress'))
+        county = (evidence.get(own) or {}).get('county_fips')
+        if county not in REGION:
+            continue
+        kind = clean(row.get('entityType')).upper()
+        hospital = kind in HOSPITAL_TYPES
+        source = HOSPITAL_SOURCE if hospital else OTHER_SOURCE
+        id340b = clean(row['id340B'])
+        parent = clean(row.get('parentId340B')) or None
+        ccn = clean(row.get('cmsCertificationNumber')) or None
+        if hospital and ccn:
+            subject_id, subject_type = f'facility:{ccn}', 'facility'
+        else:
+            subject_id, subject_type = f'hrsa-340b:{parent or id340b}', 'covered-entity'
+        name = clean(row.get('name'))
+        participating = clean(row.get('participating')).upper() == 'TRUE'
+        start, terminated = day(row.get('participatingStartDate')), day(row.get('terminationDate'))
+        contracts = row.get('contractPharmacies') or []
+        statuses = Counter(contract_status(day(c.get('beginDate')), day(c.get('terminationDate')), snapshot)
+                           for c in contracts)
+        base = {
+            'id_340b': id340b,
+            'parent_id_340b': parent,
+            'entity_type': kind,
+            'entity_type_label': TYPE_LABELS.get(kind),
+            'facility_name_as_reported': name,
+            'subdivision_as_reported': clean(row.get('subName')) or None,
+            'ccn': ccn,
+        }
+        fields = {
+            **base,
+            'participating': participating,
+            'participating_start_date': start,
+            'termination_date': terminated,
+            'termination_reason': clean(row.get('terminationReason')) or None,
+            'grant_number': clean(row.get('grantNumber')) or None,
+            'site_id': clean(row.get('siteId')) or None,
+            **street_fields('', own, evidence),
+            'shipping_addresses': len(row.get('shippingAddresses') or []),
+            'contract_pharmacies_active': statuses['active'],
+            'contract_pharmacies_ended': statuses['ended'],
+            'contract_pharmacies_future': statuses['future'],
+            'certified_or_decertified_date': day(row.get('certifiedDecertifiedDate')),
+            'edit_date': day(row.get('editDate')),
+            'snapshot_date': snapshot,
+        }
+        # A record's last start can follow its last termination after a re-registration.
+        end = terminated if (not participating and terminated and (not start or terminated >= start)) else None
+        records.append({
+            'id': f'{TRACK}:registration:{id340b}', 'source_id': source, 'subject_id': subject_id,
+            'subject_type': subject_type, 'record_type': '340b-registration', 'period_start': start,
+            'period_end': end, 'county_fips': county, 'status': 'reported', 'source_record_id': id340b,
+            'source_url': REPORTS, 'source_locator': f'{locator}, 340B ID {id340b}', 'fields': fields,
+        })
+        for contract in contracts:
+            contract_id = str(contract['contractId'])
+            begin, ended = day(contract.get('beginDate')), day(contract.get('terminationDate'))
+            pharmacy = address(contract.get('address'))
+            records.append({
+                'id': f'{TRACK}:contract-pharmacy:{contract_id}', 'source_id': source, 'subject_id': subject_id,
+                'subject_type': subject_type, 'record_type': '340b-contract-pharmacy', 'period_start': begin,
+                'period_end': ended if ended and (not begin or ended >= begin) else None,
+                'county_fips': county, 'status': 'reported', 'source_record_id': contract_id,
+                'source_url': REPORTS,
+                'source_locator': f'{locator}, 340B ID {id340b}, contract {contract_id}',
+                'fields': {
+                    **base,
+                    'contract_id': contract_id,
+                    'contract_status': contract_status(begin, ended, snapshot),
+                    'begin_date': begin,
+                    'termination_date': ended,
+                    'pharmacy_id': str(contract.get('pharmacyId') or '') or None,
+                    'pharmacy_name_as_reported': clean(contract.get('name')) or None,
+                    **street_fields('pharmacy_', pharmacy, evidence),
+                    'snapshot_date': snapshot,
+                },
+            })
+    records.sort(key=lambda r: r['id'])
+    if len({r['id'] for r in records}) != len(records):
+        raise ValueError('Duplicate 340B record identifiers')
+    with (HERE / 'records.jsonl').open('w', encoding='utf-8') as stream:
+        for record in records:
+            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
+    print(Counter((r['source_id'], r['record_type']) for r in records))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('cache', type=Path)
+    parser.add_argument('--fetch', action='store_true', help='save a new OPAIS export into the cache')
+    parser.add_argument('--accept', action='store_true', help='with --fetch, pin the new export in inputs.json')
+    parser.add_argument('--geography', action='store_true', help='rebuild county-evidence.csv')
+    args = parser.parse_args()
+    if args.fetch:
+        fetch(args.cache, args.accept)
+    elif args.geography:
+        prepare_geography(args.cache)
+    else:
+        project(args.cache)
+
+
+if __name__ == '__main__':
+    main()

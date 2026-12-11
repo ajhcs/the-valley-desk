@@ -113,6 +113,16 @@ This command rehearses both live collectors into local SQL with an isolated run 
 
 When a source must be held, set `commons_sources.active=0` for its exact track and source ID. The records API and source catalog omit held rows and send `Cache-Control: no-store`. Reloading a snapshot preserves that state. Handle any matching numeric projections and directory entry under the same release scope. Track the reason and reinstate only after the source is cleared again.
 
+## 340B Drug Pricing Program
+
+The `drug-pricing-340b` track projects HRSA's 340B OPAIS Covered Entity Daily Export for the nine counties: one `340b-registration` record per 340B ID (parents and child sites, participating or terminated) and one `340b-contract-pharmacy` record per contract, ended contracts included. Hospital registrations (`hrsa-340b-hospitals`) use `facility:<CCN>` subjects and appear in the hospital reporting view under "340B drug pricing program". Health centers, clinics and grantees (`hrsa-340b-other-entities`) are in the reviewed records view. Counties come from Census street matches, or from ZIP codes inside one county, in `county-evidence.csv`. Contact names, telephone numbers and comments are never projected. The export has no download URL, so `scripts/regional-data/waves/drug-pricing-340b/collect.py --fetch` presses the OPAIS button in headless Chromium. The refresh policy only flags the source for review every 7 days. See that folder's README for the steps.
+
+Stage it without a remote write:
+
+```
+python3 -B ops/commons_wave_data.py RUN_DIR/records drug-pricing-340b:hrsa-340b-hospitals drug-pricing-340b:hrsa-340b-other-entities
+```
+
 ## Hospital coverage and complete standard charges
 
 The [hospital coverage matrix](https://thevalleydesk.org/discover/data?view=hospital-coverage) identifies reporting evidence for each site and county, including shared Medicare providers, reporting organizations and licensed properties. Its JSON and CSV endpoint is `/api/data/v1/hospital-coverage`. The live views count current inpatient sites and retain other roster entries with their status. The matrix and its site identities are built from `scripts/regional-data/hospital-coverage/`. Stage it with `python3 -B ops/hospital_coverage_sql.py RUN_DIR/hospital-coverage.sql` and apply the reviewed site-coverage migration to the Commons database for the first release.

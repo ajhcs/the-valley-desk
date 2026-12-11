@@ -1,0 +1,6 @@
+street,city,state,zip,county_fips,method,source_locator,source_url
+1000 FLORAL VALE BLVD,YARDLEY,PA,19087,42017,Census one-line address match (reported ZIP differs),"1000 FLORAL VALE BLVD, YARDLEY, PA, 19067",https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress
+2251 GARRETT ROAD,DREXEL HILL,PA,19096,42045,Census one-line address match (reported ZIP differs),"2251 GARRETT RD, DREXEL HILL, PA, 19026",https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress
+55 N WILLOW ST,TRENTON,NJ,08625,34021,Census one-line address match (reported ZIP is a state government unique ZIP),"55 N WILLOW ST, TRENTON, NJ, 08608",https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress
+"55 N. WILLOW STREET, 3RD FLOOR",TRENTON,NJ,08625,34021,Census one-line address match (reported ZIP is a state government unique ZIP),"55 N WILLOW ST, TRENTON, NJ, 08608",https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress
+MONTGOMERY COUNTY HEALTH DEPARTMENT,NORRISTOWN,PA,19404,42091,"Reviewed: county health department in Norristown, the Montgomery County seat","Norristown Borough, Montgomery County, PA (2020 Census place 4254656)",https://www.census.gov/library/reference/code-lists/ansi.html
