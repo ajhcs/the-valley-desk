@@ -97,7 +97,9 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
   const contract = all.find((r) => r.source_id === "hrsa-340b-hospitals" && r.record_type === "340b-contract-pharmacy" && r.fields.contract_status === "active");
   const outside = all.find((r) => r.source_id === "hrsa-340b-outside-entities" && r.fields.entity_city_as_reported);
   const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-  for (const row of [registration, contract, outside]) {
+  const dropped = { ...registration, id: registration.id + "-dropped", source_record_id: registration.source_record_id + "-dropped",
+    fields: { ...registration.fields, opais_last_seen_export: "2026-12-10", opais_absent_since_export: "2026-12-11" } };
+  for (const row of [registration, contract, outside, dropped]) {
     insert.run(row.id, "drug-pricing-340b", row.source_id, row.subject_id, row.subject_type, row.record_type, row.period_start, row.period_end,
       row.county_fips, row.status, row.source_record_id, row.source_url, row.source_locator, JSON.stringify(row.fields));
   }
@@ -108,6 +110,7 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
   assert.ok(list.includes(esc(registration.fields.facility_name_as_reported + " · " + registration.fields.subdivision_as_reported)));
   assert.match(list, /<b>Participating<\/b>/);
   assert.match(list, /<b>Active<\/b><span>Contract pharmacy<\/span>/);
+  assert.match(list, /<b>No longer in OPAIS<\/b><span>Last listed in OPAIS 2026-12-10<\/span>/);
   const outsideList = (await read("track=drug-pricing-340b&source_id=hrsa-340b-outside-entities")).content;
   assert.ok(outsideList.includes(esc(`${outside.fields.facility_name_as_reported} (${outside.fields.entity_city_as_reported}, ${outside.fields.entity_state})`)),
     "outside contracts name where the entity is registered");

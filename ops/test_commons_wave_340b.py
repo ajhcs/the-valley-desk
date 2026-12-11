@@ -63,6 +63,42 @@ class Program340B(unittest.TestCase):
             self.assertEqual(first.read_bytes(), b'first export')
             self.assertEqual(second.read_bytes(), b'revised export')
 
+    def test_records_dropped_from_the_export_are_carried_forward(self):
+        module = spec_from_file_location('opais_carry_test', FOLDER / 'collect.py')
+        collector = module_from_spec(module)
+        module.loader.exec_module(collector)
+        locator = 'OPAIS daily export of 2026-12-10, 340B ID '
+
+        def registration(id340b):
+            return {'id': f'{TRACK}:registration:{id340b}', 'record_type': '340b-registration',
+                    'source_locator': locator + id340b, 'fields': {'id_340b': id340b}}
+
+        def contract(id340b, contract_id):
+            return {'id': f'{TRACK}:contract-pharmacy:{contract_id}', 'record_type': '340b-contract-pharmacy',
+                    'source_locator': f'{locator}{id340b}, contract {contract_id}',
+                    'fields': {'id_340b': id340b, 'contract_id': contract_id}}
+
+        previous = [registration('DSH1'), registration('DSH2'), registration('DSH3'),
+                    contract('DSH1', '10'), contract('DSH1', '11'), contract('DSH2', '20')]
+        # DSH1 keeps contract 10 and loses 11; DSH2 leaves the export; DSH3 stays in the
+        # export but no longer projects (for example, after its county evidence changed).
+        export = [{'id340B': 'DSH1', 'contractPharmacies': [{'contractId': 10}]},
+                  {'id340B': 'DSH3', 'contractPharmacies': []}]
+        current = [registration('DSH1'), contract('DSH1', '10')]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'records.jsonl'
+            path.write_text(''.join(json.dumps(row) + '\n' for row in previous), encoding='utf-8')
+            carried = collector.carry_forward(current, export, [path], '2026-12-11')
+            self.assertEqual(sorted(row['id'] for row in carried), [
+                f'{TRACK}:contract-pharmacy:11', f'{TRACK}:contract-pharmacy:20', f'{TRACK}:registration:DSH2'])
+            for row in carried:
+                self.assertEqual(row['fields']['opais_last_seen_export'], '2026-12-10')
+                self.assertEqual(row['fields']['opais_absent_since_export'], '2026-12-11')
+            # A later projection keeps the first absence date rather than moving it forward.
+            path.write_text(''.join(json.dumps(row) + '\n' for row in carried), encoding='utf-8')
+            again = collector.carry_forward([], [], [path], '2026-12-12')
+            self.assertEqual({row['fields']['opais_absent_since_export'] for row in again}, {'2026-12-11'})
+
     def test_sources_stage_and_load_with_refresh_policies(self):
         policies, errors = load_policies(WAVES)
         self.assertFalse(errors)

@@ -140,6 +140,10 @@ function highlight(row: Row): Highlight {
     return { label: "Hospital Ledger standardized items", value: count(f.standardized_item_count) };
   }
   if (row.record_type === "publisher_lookup") return { label: "Access", value: "Publisher lookup" };
+  const absent = field(row, "opais_absent_since_export");
+  if (absent && (row.record_type === "340b-registration" || row.record_type === "340b-contract-pharmacy")) {
+    return { label: `Last listed in OPAIS ${field(row, "opais_last_seen_export")}`, value: "No longer in OPAIS" };
+  }
   if (row.record_type === "340b-registration") {
     const value = f.participating === true ? "Participating" : field(row, "termination_date") ? "Terminated" : "Not participating";
     return { label: field(row, "entity_type_label", "entity_type") || "340B registration", value };

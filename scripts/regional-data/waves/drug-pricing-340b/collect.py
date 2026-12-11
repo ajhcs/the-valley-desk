@@ -485,20 +485,63 @@ def project(cache, archive_dir=None):
                     **pharmacy,
                 },
             })
-    records.sort(key=lambda r: r['id'])
-    if len({r['id'] for r in records}) != len(records):
-        raise ValueError('Duplicate 340B record identifiers')
     paths = {
         source: HERE / f'records-{source}.jsonl'
         for source in (HOSPITAL_SOURCE, OTHER_SOURCE, OUTSIDE_SOURCE)
     }
+    carried = carry_forward(records, rows, [HERE / 'records.jsonl', *paths.values()], snapshot)
+    records += carried
+    records.sort(key=lambda r: r['id'])
+    if len({r['id'] for r in records}) != len(records):
+        raise ValueError('Duplicate 340B record identifiers')
     partitions = {HERE / 'records.jsonl': [], **{path: [] for path in paths.values()}}
     for record in records:
         path = HERE / 'records.jsonl' if record['record_type'] == '340b-registration' else paths[record['source_id']]
         partitions[path].append(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
     for path, lines in partitions.items():
         path.write_text(''.join(lines), encoding='utf-8')
-    print(Counter((r['source_id'], r['record_type']) for r in records), dict(unplaced))
+    print(Counter((r['source_id'], r['record_type']) for r in records), dict(unplaced),
+          f'{len(carried)} carried from earlier exports')
+
+
+LAST_SEEN = re.compile(r'OPAIS daily export of (\d{4}-\d{2}-\d{2})')
+
+
+def carry_forward(records, rows, previous_files, snapshot):
+    """Keep records whose 340B ID or contract HRSA dropped from the export.
+
+    OPAIS removes some entities from its daily export entirely, with their contracts. A record
+    from an earlier projection stays, unchanged except for two dates, while its 340B ID (or, for
+    a contract, its ID under that entity) is absent from the current export. Records that leave
+    only because county evidence changed are not carried.
+    """
+    present = {r['id'] for r in records}
+    entities_in_export = {clean(row['id340B']) for row in rows}
+    contracts_in_export = {(clean(row['id340B']), str(c['contractId']))
+                           for row in rows for c in row.get('contractPharmacies') or []}
+    carried = []
+    for path in previous_files:
+        if not path.exists():
+            continue
+        with path.open(encoding='utf-8') as lines:
+            for record in map(json.loads, lines):
+                fields = record['fields']
+                if record['id'] in present:
+                    continue
+                if record['record_type'] == '340b-registration':
+                    dropped = fields['id_340b'] not in entities_in_export
+                else:
+                    dropped = (fields['id_340b'], fields['contract_id']) not in contracts_in_export
+                if not dropped:
+                    continue
+                if 'opais_absent_since_export' not in fields:
+                    seen = LAST_SEEN.search(record['source_locator'])
+                    if not seen or seen[1] >= snapshot:
+                        raise ValueError(f"No earlier export date for carried record {record['id']}")
+                    fields['opais_last_seen_export'] = seen[1]
+                    fields['opais_absent_since_export'] = snapshot
+                carried.append(record)
+    return carried
 
 
 def main():
