@@ -196,6 +196,27 @@ class RefreshTests(unittest.TestCase):
                 self.assertEqual(exact.call_count, expected_calls)
 
 
+    def test_rename_within_the_account_follows_the_listed_id(self):
+        old_url = 'https://github.com/Owner/repo'
+        listed = {'id': '1', 'code': old_url, 'stars': 3, 'description': 'Listed work'}
+        replacement = {'databaseId': 99, 'isPrivate': False, 'visibility': 'PUBLIC', 'url': old_url}
+        response = types.SimpleNamespace(returncode=0, stdout=json.dumps({'data': {'r0': replacement}}))
+        renamed = {'id': 1, 'private': False, 'html_url': 'https://github.com/owner/repo-legacy'}
+        with tempfile.TemporaryDirectory() as directory, patch.object(module, '_gh', return_value=response), \
+                patch.object(module, '_github', return_value=renamed) as exact:
+            records, skipped, reused = module.refresh_projects('.', directory, {'1': dict(listed)}, set(), '2026-12-11')
+        exact.assert_called_once_with('/repositories/1')
+        self.assertEqual((skipped, reused), (0, {}))
+        self.assertEqual(records['1'], {**listed, 'code': 'https://github.com/owner/repo-legacy'})
+        self.assertNotIn('99', records)
+        for current in ({**renamed, 'private': True}, {**renamed, 'id': 2}, {**renamed, 'html_url': old_url},
+                        {**renamed, 'html_url': 'https://github.com/other/repo-legacy'}, {'id': 1, 'private': False}):
+            with self.subTest(current=current), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(module, '_gh', return_value=response), patch.object(module, '_github', return_value=current):
+                with self.assertRaisesRegex(ValueError, 'identity or visibility mismatch'):
+                    module.refresh_projects('.', directory, {'1': dict(listed)}, set(), '2026-12-11')
+
+
 class BackoffClock:
     now = 1000
 

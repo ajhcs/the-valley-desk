@@ -75,25 +75,38 @@ def github_license(value):
     return None if not name or name == 'NOASSERTION' else name
 
 
-def _repository_path_reused(identity, url, source):
+def _repository_path_change(identity, url, source):
+    """Explain a different public repository at a listed path.
+
+    Returns ('reused', None) when the listed ID is gone, ('renamed', new URL) when
+    the listed ID is public under a new name in the same account (GitHub keeps an
+    ID across a rename, and the account may then reuse the old name), or (None, None).
+    A transfer to another account still needs review.
+    """
     replacement = source.get('databaseId')
     if (type(replacement) is not int or replacement <= 0 or source.get('visibility') != 'PUBLIC'
             or not isinstance(source.get('url'), str) or source['url'].casefold() != url.casefold()):
-        return False
+        return None, None
     try:
-        _github('/repositories/' + identity)
+        current = _github('/repositories/' + identity)
     except HTTPError as error:
         if error.code != 404:
             raise
-        return True
-    return False
+        return 'reused', None
+    old, new_url = GITHUB_RE.fullmatch(url), current.get('html_url')
+    new = GITHUB_RE.fullmatch(new_url) if isinstance(new_url, str) else None
+    if (old and new and str(current.get('id')) == identity and current.get('private') is False
+            and new.group(1).casefold() == old.group(1).casefold() and new_url.casefold() != url.casefold()):
+        return 'renamed', new_url
+    return None, None
 
 
 def refresh_projects(root, run_dir, existing, removed, day):
     """Return refreshed records, unavailable count, and confirmed reused paths by old ID.
 
-    A missing path retains the prior record. A different public ID at the exact
-    path, together with an unavailable original ID, invalidates the old listing.
+    A missing path retains the prior record. A repository renamed within its account
+    keeps its listing at the new URL. A different public ID at the exact path,
+    together with an unavailable original ID, invalidates the old listing.
     """
     root, run_dir = Path(root), Path(run_dir)
     result = {str(k): dict(v) for k, v in existing.items() if str(k) not in removed}
@@ -124,7 +137,12 @@ def refresh_projects(root, run_dir, existing, removed, day):
             if source.get('isPrivate') is not False:
                 raise ValueError(f'GitHub identity or visibility mismatch for {identity}')
             if str(source.get('databaseId')) != identity:
-                if not _repository_path_reused(identity, previous['code'], source):
+                change, renamed = _repository_path_change(identity, previous['code'], source)
+                if change == 'renamed':
+                    # Keep the prior values; the next run refreshes them at the new path.
+                    result[identity]['code'] = renamed
+                    continue
+                if change != 'reused':
                     raise ValueError(f'GitHub identity or visibility mismatch for {identity}')
                 reused_paths[identity] = str(source['databaseId'])
                 del result[identity]
