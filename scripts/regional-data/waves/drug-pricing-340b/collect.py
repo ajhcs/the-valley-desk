@@ -2,7 +2,7 @@
 
 Run in three steps against a cache directory that keeps the reviewed inputs:
 
-    python3 collect.py CACHE --fetch        # save today's OPAIS export (needs browser-env)
+    python3 collect.py CACHE --fetch        # archive today's OPAIS export (needs browser-env)
     python3 collect.py CACHE --geography    # Census street matches -> county-evidence.csv
     python3 collect.py CACHE                # county-evidence.csv + export -> records.jsonl
 
@@ -13,7 +13,7 @@ evidence and the projected records must be reviewed before they are committed.
 import argparse
 from collections import Counter, defaultdict
 import csv
-from datetime import date
+from datetime import UTC, date, datetime
 import hashlib
 import io
 import json
@@ -23,7 +23,7 @@ import re
 import shutil
 import subprocess
 import time
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -64,6 +64,7 @@ GEOCODER_METHOD = 'Census street address (Current_Current)'
 ZCTA_METHOD = 'ZIP code inside one county (2020 ZCTA land area)'
 EVIDENCE_FIELDS = ['street', 'city', 'state', 'zip', 'county_fips', 'method', 'source_locator', 'source_url']
 CHUNK = 250
+EXPORT_NAME = re.compile(r'340B_CoveredEntityJson_Daily_(\d{8}_\d{6})\.zip')
 
 
 def digest(path):
@@ -103,42 +104,110 @@ def zcta_counties(cache):
     return counties
 
 
-def entities(cache):
-    spec = inputs()['opais']
-    path = cache / spec['filename']
-    if digest(path) != spec['sha256']:
-        raise ValueError(f'OPAIS export differs from the reviewed release: {path}')
+def inspect_export(path, template):
+    published = EXPORT_NAME.fullmatch(path.name)
+    if not published:
+        raise ValueError(f'Unexpected OPAIS export name: {path.name}')
+    snapshot = datetime.strptime(published[1], '%Y%m%d_%H%M%S').date().isoformat()
     with ZipFile(path) as archive:
-        body = archive.read(spec['member'])
-    if hashlib.sha256(body).hexdigest() != spec['member_sha256']:
-        raise ValueError('OPAIS export member differs from the reviewed release')
+        if archive.namelist() != [template['member']]:
+            raise ValueError(f'Unexpected export members in {path.name}')
+        body = archive.read(template['member'])
     rows = json.loads(body)['coveredEntities']
-    if len(rows) < 50_000:
-        raise ValueError(f'OPAIS export has only {len(rows)} covered entity records')
-    return rows
+    if not isinstance(rows, list) or len(rows) < 50_000:
+        raise ValueError(f'Unexpected covered entity count in {path.name}')
+    spec = {
+        **template,
+        'filename': path.name,
+        'retrieved': snapshot,
+        'latest_edit_date': max((row.get('editDate') or '')[:10] for row in rows),
+        'sha256': digest(path),
+        'member_sha256': hashlib.sha256(body).hexdigest(),
+    }
+    return spec, rows
 
 
-def fetch(cache, accept):
-    """Save a new export; with --accept, pin it in inputs.json for review."""
+def archive_path(archive_dir, spec):
+    export = Path(spec['filename'])
+    return archive_dir / spec['retrieved'] / export.stem / spec['sha256'] / export
+
+
+def pinned_export(cache, archive_dir=None):
+    spec = inputs()['opais']
+    path = archive_path(archive_dir or cache / 'snapshots', spec)
+    if not path.is_file():
+        path = cache / spec['filename']
+    observed, rows = inspect_export(path, spec)
+    if observed != spec:
+        raise ValueError(f'OPAIS export differs from the reviewed release: {path}')
+    return path, spec, rows
+
+
+def entities(cache, archive_dir=None):
+    return pinned_export(cache, archive_dir)[2]
+
+
+def archive_export(source, archive_dir, spec, row_count, acquisition):
+    """Keep the ZIP and receipt together, including on repeated or concurrent fetches."""
+    path = archive_path(archive_dir, spec)
+    export_dir = path.parent.parent
+    export_dir.mkdir(parents=True, exist_ok=True)
+    if not path.parent.exists():
+        with TemporaryDirectory(dir=export_dir, prefix='.incoming-') as temporary:
+            staging = Path(temporary) / 'snapshot'
+            staging.mkdir()
+            copied = staging / path.name
+            shutil.copyfile(source, copied)
+            if digest(copied) != spec['sha256']:
+                raise ValueError(f'OPAIS archive copy changed: {source}')
+            receipt = {
+                'export': spec,
+                'archived_at_utc': datetime.now(UTC).isoformat(timespec='seconds'),
+                'covered_entity_rows': row_count,
+                'acquisition': acquisition,
+            }
+            (staging / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
+            try:
+                staging.rename(path.parent)
+            except OSError:
+                if not path.parent.is_dir():
+                    raise
+    receipt = json.loads(path.with_name('receipt.json').read_text(encoding='utf-8'))
+    if (receipt['export'] != spec or receipt['covered_entity_rows'] != row_count
+            or digest(path) != spec['sha256']):
+        raise ValueError(f'Existing OPAIS archive disagrees with its receipt: {path}')
+    return path
+
+
+def fetch(cache, archive_dir, accept):
+    """Download, validate and archive before optionally pinning a release for review."""
     cache.mkdir(parents=True, exist_ok=True)
     env = {**os.environ}
     env.setdefault('PLAYWRIGHT_FROM', '/workspace/cache/builderbob/global-tools/npm/lib/node_modules')
-    name = subprocess.run(['browser-env', 'node', str(HERE / 'fetch-opais.mjs'), str(cache)], env=env,
-                          check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1]
-    path = cache / name
-    with ZipFile(path) as archive:
-        members = archive.namelist()
-        if members != [inputs()['opais']['member']]:
-            raise ValueError(f'Unexpected export members: {members}')
-        body = archive.read(members[0])
-    latest = max((row.get('editDate') or '')[:10] for row in json.loads(body)['coveredEntities'])
-    spec = {**inputs()['opais'], 'filename': name, 'retrieved': f'{name[-19:-15]}-{name[-15:-13]}-{name[-13:-11]}',
-            'latest_edit_date': latest, 'sha256': digest(path), 'member_sha256': hashlib.sha256(body).hexdigest()}
-    print(json.dumps(spec, indent=2))
+    with TemporaryDirectory(dir=cache, prefix='.opais-download-') as temporary:
+        process = subprocess.run(['browser-env', 'node', str(HERE / 'fetch-opais.mjs'), temporary], env=env,
+                                 capture_output=True, text=True)
+        if process.returncode:
+            raise RuntimeError(process.stderr.strip() or 'OPAIS browser download failed')
+        name = process.stdout.strip().splitlines()[-1]
+        if not EXPORT_NAME.fullmatch(name):
+            raise ValueError(f'Unexpected OPAIS export name: {name}')
+        source = Path(temporary) / name
+        spec, rows = inspect_export(source, inputs()['opais'])
+        path = archive_export(source, archive_dir, spec, len(rows), 'daily-export')
+    print(f'Archived {len(rows)} OPAIS registrations at {path}')
     if accept:
         manifest = inputs()
         manifest['opais'] = spec
-        INPUTS_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        with NamedTemporaryFile(mode='w', encoding='utf-8', dir=HERE, delete=False) as temporary:
+            path = Path(temporary.name)
+            try:
+                json.dump(manifest, temporary, indent=2, ensure_ascii=False)
+                temporary.write('\n')
+                temporary.close()
+                path.replace(INPUTS_PATH)
+            finally:
+                path.unlink(missing_ok=True)
 
 
 def clean(value):
@@ -237,8 +306,8 @@ def decide(addr, match, zctas):
     return '', 'Unresolved', '', ''
 
 
-def prepare_geography(cache):
-    rows = entities(cache)
+def prepare_geography(cache, archive_dir=None):
+    rows = entities(cache, archive_dir)
     zctas = zcta_counties(cache)
     addresses = candidate_addresses(rows, zctas)
     matches = census_matches(cache, addresses)
@@ -276,6 +345,13 @@ def day(value):
     return value
 
 
+def billing_numbers(row, list_key, number_key):
+    return [
+        {'number': entry[number_key], 'state': entry.get('state') or None}
+        for entry in row.get(list_key) or []
+    ]
+
+
 def contract_status(begin, end, snapshot):
     if begin and begin > snapshot:
         return 'future'
@@ -300,11 +376,11 @@ def street_fields(prefix, raw, evidence):
     }
 
 
-def project(cache):
+def project(cache, archive_dir=None):
     spec = inputs()['opais']
     snapshot = spec['retrieved']
     evidence = load_evidence()
-    rows = entities(cache)
+    rows = entities(cache, archive_dir)
     # The pinned file name and digest are in inputs.json; each record names the export date.
     locator = f"OPAIS daily export of {spec['retrieved']}"
     records = []
@@ -355,6 +431,8 @@ def project(cache):
             'termination_reason': clean(row.get('terminationReason')) or None,
             'grant_number': clean(row.get('grantNumber')) or None,
             'site_id': clean(row.get('siteId')) or None,
+            'npi_numbers': billing_numbers(row, 'npiNumbers', 'npiNumber'),
+            'medicaid_numbers': billing_numbers(row, 'medicaidNumbers', 'medicaidNumber'),
             **street_fields('', row.get('streetAddress'), evidence),
             'shipping_addresses': len(row.get('shippingAddresses') or []),
             'contract_pharmacies_active': statuses['active'],
@@ -407,28 +485,87 @@ def project(cache):
                     **pharmacy,
                 },
             })
+    paths = {
+        source: HERE / f'records-{source}.jsonl'
+        for source in (HOSPITAL_SOURCE, OTHER_SOURCE, OUTSIDE_SOURCE)
+    }
+    carried = carry_forward(records, rows, [HERE / 'records.jsonl', *paths.values()], snapshot)
+    records += carried
     records.sort(key=lambda r: r['id'])
     if len({r['id'] for r in records}) != len(records):
         raise ValueError('Duplicate 340B record identifiers')
-    with (HERE / 'records.jsonl').open('w', encoding='utf-8') as stream:
-        for record in records:
-            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
-    print(Counter((r['source_id'], r['record_type']) for r in records), dict(unplaced))
+    partitions = {HERE / 'records.jsonl': [], **{path: [] for path in paths.values()}}
+    for record in records:
+        path = HERE / 'records.jsonl' if record['record_type'] == '340b-registration' else paths[record['source_id']]
+        partitions[path].append(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
+    for path, lines in partitions.items():
+        path.write_text(''.join(lines), encoding='utf-8')
+    print(Counter((r['source_id'], r['record_type']) for r in records), dict(unplaced),
+          f'{len(carried)} carried from earlier exports')
+
+
+LAST_SEEN = re.compile(r'OPAIS daily export of (\d{4}-\d{2}-\d{2})')
+
+
+def carry_forward(records, rows, previous_files, snapshot):
+    """Keep records whose 340B ID or contract HRSA dropped from the export.
+
+    OPAIS removes some entities from its daily export entirely, with their contracts. A record
+    from an earlier projection stays, unchanged except for two dates, while its 340B ID (or, for
+    a contract, its ID under that entity) is absent from the current export. Records that leave
+    only because county evidence changed are not carried.
+    """
+    present = {r['id'] for r in records}
+    entities_in_export = {clean(row['id340B']) for row in rows}
+    contracts_in_export = {(clean(row['id340B']), str(c['contractId']))
+                           for row in rows for c in row.get('contractPharmacies') or []}
+    carried = []
+    for path in previous_files:
+        if not path.exists():
+            continue
+        with path.open(encoding='utf-8') as lines:
+            for record in map(json.loads, lines):
+                fields = record['fields']
+                if record['id'] in present:
+                    continue
+                if record['record_type'] == '340b-registration':
+                    dropped = fields['id_340b'] not in entities_in_export
+                else:
+                    dropped = (fields['id_340b'], fields['contract_id']) not in contracts_in_export
+                if not dropped:
+                    continue
+                if 'opais_absent_since_export' not in fields:
+                    seen = LAST_SEEN.search(record['source_locator'])
+                    if not seen or seen[1] >= snapshot:
+                        raise ValueError(f"No earlier export date for carried record {record['id']}")
+                    fields['opais_last_seen_export'] = seen[1]
+                    fields['opais_absent_since_export'] = snapshot
+                carried.append(record)
+    return carried
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('cache', type=Path)
-    parser.add_argument('--fetch', action='store_true', help='save a new OPAIS export into the cache')
+    parser.add_argument('--archive-dir', type=Path, help='dated OPAIS archive directory (default: CACHE/snapshots)')
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument('--fetch', action='store_true', help='download and archive a new OPAIS export')
+    actions.add_argument('--seed-archive', action='store_true', help='archive the pinned export from an existing cache')
     parser.add_argument('--accept', action='store_true', help='with --fetch, pin the new export in inputs.json')
-    parser.add_argument('--geography', action='store_true', help='rebuild county-evidence.csv')
+    actions.add_argument('--geography', action='store_true', help='rebuild county-evidence.csv')
     args = parser.parse_args()
+    archive_dir = args.archive_dir or args.cache / 'snapshots'
+    if args.accept and not args.fetch:
+        parser.error('--accept requires --fetch')
     if args.fetch:
-        fetch(args.cache, args.accept)
+        fetch(args.cache, archive_dir, args.accept)
+    elif args.seed_archive:
+        path, spec, rows = pinned_export(args.cache, archive_dir)
+        print(archive_export(path, archive_dir, spec, len(rows), 'reviewed-cache'))
     elif args.geography:
-        prepare_geography(args.cache)
+        prepare_geography(args.cache, archive_dir)
     else:
-        project(args.cache)
+        project(args.cache, archive_dir)
 
 
 if __name__ == '__main__':

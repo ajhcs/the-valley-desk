@@ -1,0 +1,13 @@
+{
+  "DSH390180": {
+    "site_id": "pa:037201",
+    "ccn": "390180",
+    "source_url": "https://data.cms.gov/sites/default/files/2026-10/e5a8afbb-a1f4-4d3b-bdb9-3968e194da0e/Hospital_and_other.DATA.Q3_2026.csv",
+    "source_locator": "CMS Provider of Services Q3 2026, CCN 390180, Crozer-Chester Medical Center, One Medical Center Boulevard, Upland, PA 19013"
+  },
+  "CH0211280": {
+    "registration_id": "CH021280",
+    "source_url": "https://www.nj.gov/comptroller/news/docs/camcare_health_corporation_audit.pdf",
+    "source_locator": "NJ Office of the State Comptroller 2014 CAMcare audit, Gateway health center, 817 Federal Street, Camden, NJ; current OPAIS CH021280 at the same location"
+  }
+}

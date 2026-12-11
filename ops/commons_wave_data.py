@@ -77,50 +77,63 @@ def source_catalog(folder):
     return sources
 
 
-def group_records(path, track, sources):
-    if path.stat().st_size > MAX_BYTES:
-        raise ValueError(f'{track}: record input exceeds file limit')
+def record_lines(files):
+    for path in files:
+        if path.stat().st_size > MAX_BYTES:
+            raise ValueError(f'{path}: record input exceeds file limit')
+        with path.open(encoding='utf-8') as stream:
+            for number, line in enumerate(stream, start=1):
+                yield f'{path.name} row {number}', line
+
+
+def group_records(path, track, sources, *, partitions=()):
     grouped = defaultdict(list)
     seen = set()
-    with path.open(encoding='utf-8') as lines:
-        for number, line in enumerate(lines, start=1):
-            if number > MAX_RECORDS:
-                raise ValueError(f'{track}: too many records')
-            row = json.loads(line)
-            label = f'{track} row {number}'
-            if not isinstance(row, dict) or set(row) != set(RECORD_FIELDS):
-                raise ValueError(f'{label}: invalid record fields')
-            identity_fields = ('id', 'source_id', 'subject_id', 'subject_type', 'record_type', 'source_record_id')
-            if not all(valid_text(row[field]) for field in identity_fields):
-                raise ValueError(f'{label}: missing or invalid identifier')
-            identifier, source = row['id'], row['source_id']
-            if (identifier in seen or not identifier.startswith(track + ':') or source not in sources
-                    or not identifier.isascii() or ' ' in identifier):
-                raise ValueError(f'{label}: duplicate id, wrong track, or unapproved source')
-            seen.add(identifier)
-            if not valid_url(row['source_url']) or not valid_text(row['source_locator'], 1500):
-                raise ValueError(f'{label}: invalid source reference')
-            county = row['county_fips']
-            if county is not None and (not isinstance(county, str) or not re.fullmatch(r'\d{5}', county)):
-                raise ValueError(f'{label}: invalid county FIPS')
-            start, end = row['period_start'], row['period_end']
-            if not valid_period(start) or not valid_period(end) or (start and end and not end.startswith(start) and start > end):
-                raise ValueError(f'{label}: invalid period')
-            if row['status'] not in ('reported', 'suppressed', 'unavailable') or not isinstance(row['fields'], dict):
-                raise ValueError(f'{label}: invalid observation status or payload')
-            fields = json.dumps(row['fields'], ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(',', ':'))
-            if len(fields.encode()) > MAX_FIELDS_BYTES:
-                raise ValueError(f'{label}: field payload exceeds row limit')
-            grouped[source].append(row)
+    for number, (location, line) in enumerate(record_lines((path, *partitions)), start=1):
+        if number > MAX_RECORDS:
+            raise ValueError(f'{track}: too many records')
+        row = json.loads(line)
+        label = f'{track} {location}'
+        if not isinstance(row, dict) or set(row) != set(RECORD_FIELDS):
+            raise ValueError(f'{label}: invalid record fields')
+        identity_fields = ('id', 'source_id', 'subject_id', 'subject_type', 'record_type', 'source_record_id')
+        if not all(valid_text(row[field]) for field in identity_fields):
+            raise ValueError(f'{label}: missing or invalid identifier')
+        identifier, source = row['id'], row['source_id']
+        if (identifier in seen or not identifier.startswith(track + ':') or source not in sources
+                or not identifier.isascii() or ' ' in identifier):
+            raise ValueError(f'{label}: duplicate id, wrong track, or unapproved source')
+        seen.add(identifier)
+        if not valid_url(row['source_url']) or not valid_text(row['source_locator'], 1500):
+            raise ValueError(f'{label}: invalid source reference')
+        county = row['county_fips']
+        if county is not None and (not isinstance(county, str) or not re.fullmatch(r'\d{5}', county)):
+            raise ValueError(f'{label}: invalid county FIPS')
+        start, end = row['period_start'], row['period_end']
+        if not valid_period(start) or not valid_period(end) or (start and end and not end.startswith(start) and start > end):
+            raise ValueError(f'{label}: invalid period')
+        if row['status'] not in ('reported', 'suppressed', 'unavailable') or not isinstance(row['fields'], dict):
+            raise ValueError(f'{label}: invalid observation status or payload')
+        fields = json.dumps(row['fields'], ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(',', ':'))
+        if len(fields.encode()) > MAX_FIELDS_BYTES:
+            raise ValueError(f'{label}: field payload exceeds row limit')
+        grouped[source].append(row)
     if set(sources) != set(grouped):
         raise ValueError(f'{track}: sources and projected row groups differ')
     return grouped
 
 
+def wave_records(folder, sources):
+    partitions = sorted(folder.glob('records-*.jsonl'))
+    if any(path.name.removeprefix('records-').removesuffix('.jsonl') not in sources for path in partitions):
+        raise ValueError(f'{folder.name}: unapproved record partition')
+    return group_records(folder / 'records.jsonl', folder.name, sources, partitions=partitions)
+
+
 def cms_hai_rows(waves=WAVES):
     """Project the reviewed CMS component rows to the usual Commons measure input."""
     folder = waves / 'health-measures'
-    groups = group_records(folder / 'records.jsonl', folder.name, source_catalog(folder))
+    groups = wave_records(folder, source_catalog(folder))
     for record in groups['cms-hospital-hai-2026-11']:
         fields = record['fields']
         values = fields['components']
@@ -140,7 +153,7 @@ def cms_hai_rows(waves=WAVES):
 def cms_quality_rows(source_id, waves=WAVES):
     """Expose the reviewed facility scores and their CMS footnotes as observations."""
     folder = waves / 'hospital-quality'
-    groups = group_records(folder / 'records.jsonl', folder.name, source_catalog(folder))
+    groups = wave_records(folder, source_catalog(folder))
     for record in groups[source_id]:
         fields = record['fields']
         yield {
@@ -209,7 +222,7 @@ def stage(out, today, selected=(), *, waves=WAVES, d1=None):
         if not folder.is_dir() or not (folder / 'sources.json').is_file():
             continue
         sources = source_catalog(folder)
-        grouped = group_records(folder / 'records.jsonl', folder.name, sources)
+        grouped = wave_records(folder, sources)
         for identifier, source in sources.items():
             key = f'{folder.name}:{identifier}'
             if selected and key not in selected:
@@ -252,7 +265,7 @@ def collect(out, today, policy, folder, *, d1=None):
     source_id = policy['source_id']
     catalog = source_catalog(folder)
     source = catalog[source_id]
-    reviewed = group_records(folder / 'records.jsonl', folder.name, catalog)[source_id]
+    reviewed = wave_records(folder, catalog)[source_id]
     current = d1.rows(
         'SELECT revision,active FROM commons_sources '
         f'WHERE track={quote(folder.name)} AND source_id={quote(source_id)}',

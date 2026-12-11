@@ -1,0 +1,318 @@
+{
+  "reviewed_on": "2026-12-11",
+  "irs": [
+    {
+      "object_id": "201941359349302329",
+      "locator": "ReturnData[1]/IRS990ScheduleH[1]/SupplementalInformationGrp[3]/ExplanationTxt[1]",
+      "section": "Schedule H supplemental information for Part V, line 11",
+      "summary": "The filing organization describes using 340B to provide prescriptions to older adults and people with low incomes."
+    },
+    {
+      "object_id": "202521349349309452",
+      "locator": "ReturnData[1]/IRS990ScheduleO[1]/SupplementalInformationDetail[4]/ExplanationTxt[1]",
+      "section": "Schedule O",
+      "summary": "The filing organization describes using 340B to provide prescriptions to older adults and people with low incomes.",
+      "schedule_h_sites": [
+        {
+          "site_id": "pa:270601",
+          "filer_site_locator": "ReturnData[1]/IRS990ScheduleH[1]/HospitalFacilitiesGrp[1]",
+          "name_as_filed": "ALBERT EINSTEIN MEDICAL CENTER"
+        },
+        {
+          "site_id": "pa:22710101",
+          "filer_site_locator": "ReturnData[1]/IRS990ScheduleH[1]/HospitalFacilitiesGrp[2]",
+          "name_as_filed": "EINSTEIN MEDICAL CENTER MONTGOMERY"
+        }
+      ]
+    },
+    {
+      "object_id": "201901349349302110",
+      "locator": "ReturnData[1]/IRS990[1]/OtherRevenueMiscGrp[1]/Desc[1]",
+      "amount_locator": "ReturnData[1]/IRS990[1]/OtherRevenueMiscGrp[1]/TotalRevenueColumnAmt[1]",
+      "section": "Form 990 Part VIII, other revenue",
+      "kind": "reported_other_340b_pharmacy_revenue",
+      "amount_basis": "Other revenue, total revenue column, for the line labeled 340B PHARMACY",
+      "summary": "Kensington Hospital identified 340B pharmacy receipts in other revenue on its Form 990."
+    },
+    {
+      "object_id": "202241259349301339",
+      "locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[4]/Desc[1]",
+      "amount_locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[4]/TotalRevenueColumnAmt[1]",
+      "section": "Form 990 Part VIII, program service revenue",
+      "kind": "reported_340b_program_service_revenue",
+      "amount_basis": "Program service revenue, total revenue column, for the line labeled 340B PHARMACY PROGRAM",
+      "summary": "Kensington Hospital identified 340B pharmacy receipts in program service revenue on its Form 990."
+    },
+    {
+      "object_id": "202330139349300608",
+      "locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/Desc[1]",
+      "amount_locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/TotalRevenueColumnAmt[1]",
+      "section": "Form 990 Part VIII, program service revenue",
+      "kind": "reported_340b_program_service_revenue",
+      "amount_basis": "Program service revenue, total revenue column, for the line labeled 340B PHARMACY PROGRAM",
+      "summary": "Kensington Hospital identified 340B pharmacy receipts in program service revenue on its Form 990."
+    },
+    {
+      "object_id": "202302919349301100",
+      "locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/Desc[1]",
+      "amount_locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/TotalRevenueColumnAmt[1]",
+      "section": "Form 990 Part VIII, program service revenue",
+      "kind": "reported_340b_program_service_revenue",
+      "amount_basis": "Program service revenue, total revenue column, for the line labeled 340B PHARMACY PROGRAM",
+      "summary": "Kensington Hospital identified 340B pharmacy receipts in program service revenue on its Form 990."
+    },
+    {
+      "object_id": "202540229349301219",
+      "locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/Desc[1]",
+      "amount_locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/TotalRevenueColumnAmt[1]",
+      "section": "Form 990 Part VIII, program service revenue",
+      "kind": "reported_340b_program_service_revenue",
+      "amount_basis": "Program service revenue, total revenue column, for the line labeled 340B PHARMACY PROGRAM",
+      "summary": "Kensington Hospital identified 340B pharmacy receipts in program service revenue on its Form 990."
+    },
+    {
+      "object_id": "202610479349300911",
+      "locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/Desc[1]",
+      "amount_locator": "ReturnData[1]/IRS990[1]/ProgramServiceRevenueGrp[3]/TotalRevenueColumnAmt[1]",
+      "section": "Form 990 Part VIII, program service revenue",
+      "kind": "reported_340b_program_service_revenue",
+      "amount_basis": "Program service revenue, total revenue column, for the line labeled 340B PHARMACY PROGRAM",
+      "summary": "Kensington Hospital identified 340B pharmacy receipts in program service revenue on its Form 990."
+    }
+  ],
+  "issuer": [
+    {
+      "key": "temple-fy2023-savings",
+      "subject": "hospital-reporting-organization:temple-university-hospital",
+      "name": "Temple University Hospital",
+      "publisher": "Temple Health",
+      "document_type": "hospital news release",
+      "period_start": "2022-07-01",
+      "period_end": "2023-06-30",
+      "document_date": "2023-10-23",
+      "scope": "reporting_hospital",
+      "kind": "reported_drug_savings",
+      "amount_usd": 130000000,
+      "amount_basis": "Hospital-reported fiscal-year 340B savings in millions of dollars",
+      "url": "https://www.templehealth.org/about/news/in-the-media/temple-university-hospital-included-in-philadelphia-inquirer-article-about-340b-program",
+      "locator": "Article body, fiscal 2023 savings statement",
+      "sha256": "92bea28df4134efd992f6553f21c6234b969869fe4f73936a3d09e79deac57c0",
+      "site_ids": [
+        "pa:200701"
+      ],
+      "summary": "Temple University Hospital reported fiscal 2023 savings of $130 million from the 340B drug pricing program."
+    },
+    {
+      "key": "temple-2022-bond-risk",
+      "subject": "hospital-reporting-organization:temple-university-health-system",
+      "name": "Temple University Health System",
+      "publisher": "Temple University Health System",
+      "document_type": "bond official statement",
+      "period_start": null,
+      "period_end": null,
+      "document_date": "2022",
+      "scope": "obligated_group",
+      "kind": "financial_exposure",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://tuhsfinance.templehealth.org/OFFICIAL%20STATEMENTS/2022%20Official_Statement.pdf#page=74",
+      "locator": "PDF page 74, Section 340B Drug Pricing Program",
+      "sha256": "a76ae8dc45f6fb81566a8a2c573242d81ed0c9e31045445f7f370a6b0b1ea7f9",
+      "site_ids": [
+        "pa:200701"
+      ],
+      "summary": "The bond statement identifies loss of 340B eligibility, reduced discounted purchasing and reductions in drug reimbursement as risks to the obligated group."
+    },
+    {
+      "key": "cooper-fy2023-recognized-remedy",
+      "subject": "hospital-reporting-organization:cooper",
+      "name": "The Cooper Health System",
+      "publisher": "The Cooper Health System",
+      "document_type": "audited consolidated financial statements",
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "document_date": null,
+      "scope": "consolidated_health_system",
+      "kind": "medicare_remedy_recognized_revenue",
+      "amount_usd": 28249000,
+      "amount_basis": "Approximately $28,249 thousand attributed to the 340B Medicare settlement in the 2023 reporting period",
+      "url": "https://app.fac.gov/dissemination/report/pdf/2024-12-GSAFAC-0000381228#page=26",
+      "locator": "Federal Audit Clearinghouse report 2024-12-GSAFAC-0000381228, PDF page 26, printed page 23, Note 3, Net Patient Service Revenue",
+      "sha256": "b86f02813abeeda6bbe29e1c50c985f9459c11eb2a402c5984179b1502d134e3",
+      "site_ids": [
+        "nj:NJ10402"
+      ],
+      "summary": "Cooper included about $28.249 million from the Medicare 340B settlement in its 2023 patient service revenue estimates and received the payment in January 2024.",
+      "reuse_evidence_url": "https://www.fac.gov/data/"
+    },
+    {
+      "key": "penn-fy2024-received-remedy",
+      "subject": "hospital-reporting-organization:uphs",
+      "name": "University of Pennsylvania Health System",
+      "publisher": "University of Pennsylvania",
+      "document_type": "annual financial report",
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "document_date": null,
+      "scope": "consolidated_health_system",
+      "kind": "medicare_remedy_payment",
+      "amount_usd": 129000000,
+      "amount_basis": "One-time Medicare 340B settlement payment reported by UPHS in millions of dollars",
+      "url": "https://finance.upenn.edu/wp-content/uploads/Penn-Division-of-Finance-FY24-Annual-Report.pdf#page=9",
+      "locator": "PDF pages 5 and 9, Balance Sheet and Net Assets and UPHS Operating Performance and Financial Results",
+      "sha256": "2c222ad95903b76ee46d6e7487a366b3bfb4b9f8169eaa41e9c8f301daba11e9",
+      "site_ids": [
+        "pa:341101",
+        "pa:421101"
+      ],
+      "summary": "The university reported a one-time $129 million Medicare 340B settlement payment within UPHS net patient service revenue in fiscal 2024."
+    },
+    {
+      "key": "penn-bucks-yardley-plan-2024",
+      "subject": "hospital-reporting-organization:uphs",
+      "name": "University of Pennsylvania Health System",
+      "publisher": "University of Pennsylvania",
+      "document_type": "trustee resolution",
+      "period_start": null,
+      "period_end": null,
+      "document_date": "2024-09-26",
+      "scope": "specific_outpatient_project",
+      "kind": "planned_340b_use",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://secretary.upenn.edu/sites/default/files/2024-09/TrusteeMeetingBook-24-09-26.pdf#page=15",
+      "locator": "PDF page 15, Penn Medicine Bucks County resolution, Intention",
+      "sha256": "1368542ce88c09148ac7ce93ebc2041149b9044f8aef3a8e7bd1f46e6a419cca",
+      "site_ids": [
+        "pa:341101"
+      ],
+      "summary": "Penn projected 340B savings eligibility for an oncology and infusion practice in Yardley that would move under the Hospital of the University of Pennsylvania."
+    },
+    {
+      "key": "penn-cherry-hill-infusion-plan-2026",
+      "subject": "hospital-reporting-organization:uphs",
+      "name": "University of Pennsylvania Health System",
+      "publisher": "University of Pennsylvania",
+      "document_type": "trustee resolution",
+      "period_start": null,
+      "period_end": null,
+      "document_date": "2026-06-12",
+      "scope": "specific_outpatient_project",
+      "kind": "planned_340b_use",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://archives.upenn.edu/wp-content/uploads/2026/11/20260612tr.pdf#page=62",
+      "locator": "PDF page 62, Penn Medicine Cherry Hill resolution, Intention",
+      "sha256": "7e5aedc879d158612bb496830840b4c82fd15607fe12c281950561f18997bc5d",
+      "site_ids": [
+        "pa:421101"
+      ],
+      "summary": "Penn anticipated 340B savings eligibility for the expansion of a Cherry Hill cancer and infusion practice operated as a Penn Presbyterian ambulatory site."
+    },
+    {
+      "key": "einstein-philadelphia-2018-implementation",
+      "subject": "hospital-reporting-organization:einstein-healthcare-network",
+      "name": "Einstein Healthcare Network",
+      "publisher": "Einstein Healthcare Network",
+      "document_type": "community health implementation plan",
+      "period_start": null,
+      "period_end": null,
+      "document_date": "2018",
+      "scope": "named_hospital_community_program",
+      "kind": "reported_program_use",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://www.jeffersonhealth.org/content/dam/health2021/documents/informational/ip-emcp-emcep-nov-2018.pdf#page=3",
+      "locator": "PDF page 3, strategy on prescriptions and other services for older adults and people with low incomes",
+      "sha256": "b5daae19bfff91df5dd865c158db978e28e4bf193cfbabb2ba672119669bcc07",
+      "site_ids": [
+        "pa:270601"
+      ],
+      "summary": "Einstein reported offering 340B pricing for discharge prescriptions and described using the discounts to support access, medication education and community wellness."
+    },
+    {
+      "key": "einstein-philadelphia-2022-assessment",
+      "subject": "hospital-reporting-organization:einstein-healthcare-network",
+      "name": "Einstein Medical Center Philadelphia",
+      "publisher": "Einstein Medical Center Philadelphia",
+      "document_type": "community health needs assessment",
+      "period_start": null,
+      "period_end": null,
+      "document_date": "2022",
+      "scope": "named_hospital_community_program",
+      "kind": "reported_program_use",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://www.jeffersonhealth.org/content/dam/health2021/documents/informational/2022-rchna-einsteinphiladelphia.pdf#page=20",
+      "locator": "PDF page 20, description of past initiatives",
+      "sha256": "dc23443bfaf0dbf3473f49f0645948816a2b8ee26c12e2d90c011b331cbf49fb",
+      "site_ids": [
+        "pa:270601"
+      ],
+      "summary": "The hospital's assessment identifies prescriptions for older adults and people with low incomes as one of Einstein's 340B-supported activities."
+    },
+    {
+      "key": "chop-pharmaceutical-access",
+      "subject": "hospital-reporting-organization:chop",
+      "name": "Children's Hospital of Philadelphia",
+      "publisher": "Children's Hospital of Philadelphia",
+      "document_type": "hospital policy and program description",
+      "period_start": null,
+      "period_end": null,
+      "document_date": null,
+      "scope": "reporting_hospital",
+      "kind": "reported_program_use",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://www.chop.edu/centers-programs/government-affairs/pharmaceutical-access-and-pricing",
+      "locator": "Pharmaceutical Access and Pricing, 340B program description",
+      "sha256": "750699332b0e7c7c2ef05ce8e4d12d231dd4f8540a9393db0b28a4f998ebe6ea",
+      "site_ids": [
+        "pa:550401"
+      ],
+      "summary": "CHOP describes 340B as helping it provide lower-priced outpatient drugs, expand services and offset the expense of caring for patients unable to pay."
+    },
+    {
+      "key": "mainline-lankenau-infusion",
+      "subject": "hospital-reporting-organization:main-line-health",
+      "name": "Main Line Health",
+      "publisher": "Main Line Health",
+      "document_type": "hospital leadership biography",
+      "period_start": null,
+      "period_end": null,
+      "document_date": null,
+      "scope": "named_hospital_community_program",
+      "kind": "reported_program_use",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://www.mainlinehealth.org/about/senior-leadership/yonatan-kebede",
+      "locator": "Leadership biography, description of prior work at Lankenau Medical Center",
+      "sha256": null,
+      "site_ids": [
+        "pa:120401"
+      ],
+      "summary": "Main Line Health reports that Lankenau expanded its 340B status during a systemwide realignment of infusion services."
+    },
+    {
+      "key": "nazareth-340b-community-services",
+      "subject": "hospital-reporting-organization:nazareth-hospital",
+      "name": "Nazareth Hospital",
+      "publisher": "Trinity Health",
+      "document_type": "hospital program narrative",
+      "period_start": null,
+      "period_end": null,
+      "document_date": "2019",
+      "scope": "named_hospital_community_program",
+      "kind": "reported_program_use",
+      "amount_usd": null,
+      "amount_basis": null,
+      "url": "https://www.trinity-health.org/assets/documents/community-benefit/thma-nazareth-hospital-narrative.pdf#page=1",
+      "locator": "PDF page 1, Impact if the 340B Program Was Scaled Back",
+      "sha256": null,
+      "site_ids": [
+        "pa:400301"
+      ],
+      "summary": "Trinity Health says 340B helps Nazareth Hospital provide community education and preventive screening, including its free monthly Dine with the Docs program."
+    }
+  ]
+}

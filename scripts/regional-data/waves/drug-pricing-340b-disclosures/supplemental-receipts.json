@@ -1,0 +1,941 @@
+[
+  {
+    "filer_site_locator": "ReturnData/IRS990ScheduleH/HospitalFacilitiesGrp[1]",
+    "index": {
+      "EIN": "231381447",
+      "OBJECT_ID": "201901349349302110",
+      "TAXPAYER_NAME": "KENSINGTON HOSPITAL",
+      "TAX_PERIOD": "201806",
+      "index_year": 2019
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2019/index_2019.csv",
+    "sha256": "056311b2ba3af9800504a0fea76d9af41c656f26e9e6c38304534508f2c95a53",
+    "site_id": "pa:111101",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201901349349302110_public.xml"
+  },
+  {
+    "filer_site_locator": "ReturnData/IRS990ScheduleH/HospitalFacilitiesGrp[1]",
+    "index": {
+      "EIN": "231381447",
+      "OBJECT_ID": "202241259349301339",
+      "TAXPAYER_NAME": "KENSINGTON HOSPITAL",
+      "TAX_PERIOD": "202106",
+      "index_year": 2022
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2022/index_2022.csv",
+    "sha256": "ee3149d896b5a281224c05edea174c176ee8713f362c059b5c0f11c21c1af9a3",
+    "site_id": "pa:111101",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202241259349301339_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352203",
+      "OBJECT_ID": "202301339349300345",
+      "TAXPAYER_NAME": "ST LUKE'S QUAKERTOWN HOSPITAL",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "35c22f58a5341e09118173475be4021c6387f405f71c595cacb054000e0160ee",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202301339349300345_public.xml"
+  },
+  {
+    "filer_site_locator": "ReturnData/IRS990ScheduleH/HospitalFacilitiesGrp[1]",
+    "index": {
+      "EIN": "231381447",
+      "OBJECT_ID": "202302919349301100",
+      "TAXPAYER_NAME": "KENSINGTON HOSPITAL",
+      "TAX_PERIOD": "202306",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "745a6801ec8efb965793ce79062825e1cc9e6cd86ae0d7927dfecefb070a97e4",
+    "site_id": "pa:111101",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202302919349301100_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231550955",
+      "OBJECT_ID": "202303179349307600",
+      "TAXPAYER_NAME": "DEBORAH HEART AND LUNG CENTER",
+      "TAX_PERIOD": "202212",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "3433b12d79c1614e407699ba6bda94451f581fa360e77dec305b5ff7375428ba",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202303179349307600_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231529076",
+      "OBJECT_ID": "202311319349307421",
+      "TAXPAYER_NAME": "Riddle Memorial Hospital",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "49f62221e1948e42686fbe898cfb3d3cfc4b0bd1c2f4bd589eae5a9b885de230",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202311319349307421_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "230596940",
+      "OBJECT_ID": "202311359349305186",
+      "TAXPAYER_NAME": "JEFFERSON HEALTH - NORTHEAST",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "7bf970df9f438062bdaa55254f6dda76e9ecb8d3219e9363b34d164c9953f373",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202311359349305186_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "263359979",
+      "OBJECT_ID": "202311359349308071",
+      "TAXPAYER_NAME": "LANSDALE HOSPITAL CORPORATION",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "0f0102072ec1b86c18b8bf0e4dc460ad3db3daa84ca7fa8c735a0997ec6fd04c",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202311359349308071_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231476328",
+      "OBJECT_ID": "202311359349308461",
+      "TAXPAYER_NAME": "MAGEE REHABILITATION HOSPITAL",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "4b8b4593223aff61ad484f0e6b02921d49cbcc4a65a0a072804fdd98dc146296",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202311359349308461_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210635009",
+      "OBJECT_ID": "202321329349301922",
+      "TAXPAYER_NAME": "PRINCETON HEALTHCARE SYSTEM A NEW JERSEY NONPROFIT CORPORATION",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "c6dd9b16df3e6e8701e49bafcee630b9eb0224572caf44595f1f83e0efaf48f4",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202321329349301922_public.xml"
+  },
+  {
+    "filer_site_locator": "ReturnData/IRS990ScheduleH/HospitalFacilitiesGrp[1]",
+    "index": {
+      "EIN": "231381447",
+      "OBJECT_ID": "202330139349300608",
+      "TAXPAYER_NAME": "KENSINGTON HOSPITAL",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "053e2081dc268e8970c5fd17d324056b0e4b02b9728c69892a517ef406c122c6",
+    "site_id": "pa:111101",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202330139349300608_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352156",
+      "OBJECT_ID": "202331299349301503",
+      "TAXPAYER_NAME": "The American Oncologic Hospital",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "71d5f7bdd78835cf4b6d3bfbe1d59bb7455b09511a1c841ce8488c7cc38e241a",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202331299349301503_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "232794121",
+      "OBJECT_ID": "202331359349303833",
+      "TAXPAYER_NAME": "NAZARETH HOSPITAL",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "7011799004030065ddc4d19a19c6fa982fe26e346ce9c368e7368124de1bff02",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202331359349303833_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "236000204",
+      "OBJECT_ID": "202331359349319268",
+      "TAXPAYER_NAME": "CITY OF PHILADELPHIA TRUSTEE ADMINISTERING WILLS EYE HOSPITAL",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "d617a8d98d46ade02219f036da1d437e4405eb48beb12963bbd96ba8849d09d4",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202331359349319268_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "208283421",
+      "OBJECT_ID": "202341329349301364",
+      "TAXPAYER_NAME": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "d8bec2ffbe5cb2f74b4e463cd0e1f5c2e0f91bee18e2e7822dcbfdfb2e9ebdf7",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202341329349301364_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231529076",
+      "OBJECT_ID": "202342849349300609",
+      "TAXPAYER_NAME": "Riddle Memorial Hospital",
+      "TAX_PERIOD": "202206",
+      "index_year": 2023
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "ae89e75985fe488fdd1fb74ec280bfd10370ea9e0cd2aa6790ab4717d79601f2",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202342849349300609_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231550955",
+      "OBJECT_ID": "202403199349312470",
+      "TAXPAYER_NAME": "DEBORAH HEART AND LUNG CENTER",
+      "TAX_PERIOD": "202312",
+      "XML_BATCH_ID": "2024_TEOS_XML_11A",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "76d873ecdf042b298dfc60672fad7d410d552147d4bfe243484429292dbef9da",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202403199349312470_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352203",
+      "OBJECT_ID": "202411289349302981",
+      "TAXPAYER_NAME": "ST LUKE'S QUAKERTOWN HOSPITAL",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "ef38a80ebb7ee0ee328ac4f0f6a05a3c720356021626bf518045e76547110f77",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202411289349302981_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231529076",
+      "OBJECT_ID": "202411359349310731",
+      "TAXPAYER_NAME": "Riddle Memorial Hospital",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "7d12886dd36c7c4b7eb78a3adad7eeb8affc92e8bc5590605178110f97f8b352",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202411359349310731_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "236000204",
+      "OBJECT_ID": "202412289349302911",
+      "TAXPAYER_NAME": "CITY OF PHILADELPHIA TRUSTEE ADMINISTERING WILLS EYE HOSPITAL",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_08A",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "775bda8f8a6ebfbccbcfcdfae84ac3b8b105fff46699c2efe47503b7db017b46",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202412289349302911_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "208283421",
+      "OBJECT_ID": "202421359349301122",
+      "TAXPAYER_NAME": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "777ef2273cfc9cafd2c68f85e8504038cf06656f40a1a867552c5a85510d03b4",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202421359349301122_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "232794121",
+      "OBJECT_ID": "202421359349307497",
+      "TAXPAYER_NAME": "NAZARETH HOSPITAL",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "6f28d0f732e7b0cbcca88b2069e59851348ec9975578d0bd9ab16a1d0ff3afb3",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202421359349307497_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "883577015",
+      "OBJECT_ID": "202431319349304833",
+      "TAXPAYER_NAME": "CHH Community Health",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "b0e75bfda16c821896bbbf44b4abae6e48ac5295185e2ee04798ff9de5da2764",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202431319349304833_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210635009",
+      "OBJECT_ID": "202431359349307268",
+      "TAXPAYER_NAME": "PRINCETON HEALTHCARE SYSTEM A NEW JERSEY NONPROFIT CORPORATION",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "f4f24983dd3d218c01e743cd0aa2afe248e0ba5cfae312453f610b46c1d9afff",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202431359349307268_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "263359979",
+      "OBJECT_ID": "202431369349307028",
+      "TAXPAYER_NAME": "LANSDALE HOSPITAL CORPORATION",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "19e48aa9eadfc0edf6eba63b43dd78d1d7e20b1a956d36c098cae9e9c96e9ff3",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202431369349307028_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231476328",
+      "OBJECT_ID": "202431369349307108",
+      "TAXPAYER_NAME": "MAGEE REHABILITATION HOSPITAL",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "a139a8cefb0fa96bc36195d3b24bb5ce9852f5a72017b8a535e07e8f4ad18f90",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202431369349307108_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352156",
+      "OBJECT_ID": "202441309349303479",
+      "TAXPAYER_NAME": "The American Oncologic Hospital",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "3350c9c6dd8497197ce1986e2533d232d21fe894fc10d28ffa24a3444a536272",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202441309349303479_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "230596940",
+      "OBJECT_ID": "202441369349305744",
+      "TAXPAYER_NAME": "JEFFERSON HEALTH - NORTHEAST",
+      "TAX_PERIOD": "202306",
+      "XML_BATCH_ID": "2024_TEOS_XML_05a",
+      "index_year": 2024
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "9cf5970a7dcdcb73fc1c3e079a9c08ff386421e3dd8ed96bd1f1063cfa05d661",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202441369349305744_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352156",
+      "OBJECT_ID": "202501299349302065",
+      "TAXPAYER_NAME": "The American Oncologic Hospital",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "5b1d9d2196511c548f125b669241e3374684d490cfd2b679e04fa189ae80ed7d",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202501299349302065_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "883577015",
+      "OBJECT_ID": "202501299349303070",
+      "TAXPAYER_NAME": "CHH Community Health",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "9848963e9bf2bd578e8877bacac8c3ed4b9590d540e86797f24ebd30664da485",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202501299349303070_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231476328",
+      "OBJECT_ID": "202501349349308495",
+      "TAXPAYER_NAME": "The Magee Memorial Hospital for Convalescents",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "3afa8e448571301e6912fcd1235e5599b9220e2d107d5288b4ce2a87212dbd61",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202501349349308495_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210635009",
+      "OBJECT_ID": "202501359349309535",
+      "TAXPAYER_NAME": "PRINCETON HEALTHCARE SYSTEM A NEW JERSEY NONPROFIT CORPORATION",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "ff61fa6b09b714e27c8e07f34b3618aa65a510a8ee5f2390fda0c06388e165f0",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202501359349309535_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231550955",
+      "OBJECT_ID": "202503179349302380",
+      "TAXPAYER_NAME": "DEBORAH HEART AND LUNG CENTER",
+      "TAX_PERIOD": "202412",
+      "XML_BATCH_ID": "2025_TEOS_XML_11A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "fdb715cf5d22e06bf10b73802ecab724d5009412b0d7e9020588f753ae0d1aa6",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202503179349302380_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352203",
+      "OBJECT_ID": "202511269349303266",
+      "TAXPAYER_NAME": "ST LUKE'S QUAKERTOWN HOSPITAL",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "a7883c21e9af03774e16a637b80c03f51e0be64f21956483bc0bfada9c85c6d4",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202511269349303266_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "263359979",
+      "OBJECT_ID": "202521349349308022",
+      "TAXPAYER_NAME": "LANSDALE HOSPITAL",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "3190a4ac711188a84420868ffe1eb370b4a2a47211c4b3fe42ea10fef4c489cc",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202521349349308022_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "230596940",
+      "OBJECT_ID": "202521349349308267",
+      "TAXPAYER_NAME": "JEFFERSON HEALTH - NORTHEAST",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "c67cd054d03355c1ac8460226c20465bc03a034b8ee6468f9c781d1b1a3c2f65",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202521349349308267_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231529076",
+      "OBJECT_ID": "202521349349312922",
+      "TAXPAYER_NAME": "Riddle Memorial Hospital",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "cfde345ca07070f268866662fb823897de235a0988777da0c288357a98aab878",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202521349349312922_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "208283421",
+      "OBJECT_ID": "202531279349303153",
+      "TAXPAYER_NAME": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "49d455f692e9cd4eac53d85ce70d256b7ef14d57fdeba638bab4187fed5c63b4",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202531279349303153_public.xml"
+  },
+  {
+    "filer_site_locator": "ReturnData/IRS990ScheduleH/HospitalFacilitiesGrp[1]",
+    "index": {
+      "EIN": "231381447",
+      "OBJECT_ID": "202540229349301219",
+      "TAXPAYER_NAME": "KENSINGTON HOSPITAL",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_01A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "3ca60206219a65dd3a0924ad23ffab072bb8ec903f10fe705dd04ea71d11b5ae",
+    "site_id": "pa:111101",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202540229349301219_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "232794121",
+      "OBJECT_ID": "202541349349303984",
+      "TAXPAYER_NAME": "NAZARETH HOSPITAL",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_05A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "b040112c0ec607b89cb4edb80f0b49602421f177ebb483bfd9d043ce8677f2db",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202541349349303984_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "236000204",
+      "OBJECT_ID": "202542349349300634",
+      "TAXPAYER_NAME": "CITY OF PHILADELPHIA TRUSTEE ADMINISTERING WILLS EYE HOSPITAL",
+      "TAX_PERIOD": "202406",
+      "XML_BATCH_ID": "2025_TEOS_XML_09A",
+      "index_year": 2025
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "04287b5625a8704de1e066dbaada803566885c70a8795840f49457da118541f6",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202542349349300634_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "883577015",
+      "OBJECT_ID": "202601289349303810",
+      "TAXPAYER_NAME": "CHH Community Health",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "2f40257315bb46bcca30ef5cc6607c1fe3c0fb0b6da676938986e92d30073920",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202601289349303810_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231476328",
+      "OBJECT_ID": "202601339349306595",
+      "TAXPAYER_NAME": "The Magee Memorial Hospital for Convalescents",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "d47e8d31aa42ee8af839d654f002de58f6c0dfe5d2a85a61d45d59cf5219ffb0",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202601339349306595_public.xml"
+  },
+  {
+    "filer_site_locator": "ReturnData/IRS990ScheduleH/HospitalFacilitiesGrp[1]",
+    "index": {
+      "EIN": "231381447",
+      "OBJECT_ID": "202610479349300911",
+      "TAXPAYER_NAME": "KENSINGTON HOSPITAL",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_02A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "ccad08dc544344a8224f790d081b59c70aaea7efef2fa932b65b3eb6ea7677f0",
+    "site_id": "pa:111101",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202610479349300911_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "230596940",
+      "OBJECT_ID": "202611349349300946",
+      "TAXPAYER_NAME": "JEFFERSON HEALTH - NORTHEAST",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "299a41445ed3615ae9a4174405aade0a7a61b45bf7b22f08c8a4ba10f8c657c9",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202611349349300946_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210635009",
+      "OBJECT_ID": "202611349349310536",
+      "TAXPAYER_NAME": "PRINCETON HEALTHCARE SYSTEM A NEW JERSEY NONPROFIT CORPORATION",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "2e29914a94e10ef5d2e485de4ade0832ea01d46cb862598d5c1af28844148ba1",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202611349349310536_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352203",
+      "OBJECT_ID": "202621349349308107",
+      "TAXPAYER_NAME": "ST LUKE'S QUAKERTOWN HOSPITAL",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "60d1d5968d2f5559002981dbbe55ba27432b7f08b4fcb6c77911e18e5f440d87",
+    "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202621349349308107_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "232794121",
+      "OBJECT_ID": "202631349349300233",
+      "TAXPAYER_NAME": "NAZARETH HOSPITAL",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "ac9eb3771627cd06790de8521321180d2048c97d7023df3f375552c27979e079",
+    "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202631349349300233_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "208283421",
+      "OBJECT_ID": "202641259349301114",
+      "TAXPAYER_NAME": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "cc17caa25f19b61f8d29f031f7dfd9d608ef14da7a01f75eea57fd216f9924b4",
+    "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202641259349301114_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231352156",
+      "OBJECT_ID": "202641289349303809",
+      "TAXPAYER_NAME": "The American Oncologic Hospital",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "bdc790c03b62b7bead3d32e8992174f0b9ea9d397fc22f4ba7a668fdac22d173",
+    "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202641289349303809_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "263359979",
+      "OBJECT_ID": "202641339349306554",
+      "TAXPAYER_NAME": "LANSDALE HOSPITAL",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "91b2cbdb7f7b104bede34c3ede02a67a69e5a913af248daca73b6f7c67328ef0",
+    "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202641339349306554_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231529076",
+      "OBJECT_ID": "202641339349306854",
+      "TAXPAYER_NAME": "Riddle Memorial Hospital",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "8700bc15d791d1fe1da09608b2842b6e53eded9175c147793e6ef9e232f5c669",
+    "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202641339349306854_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "236000204",
+      "OBJECT_ID": "202641359349315934",
+      "TAXPAYER_NAME": "CITY OF PHILADELPHIA TRUSTEE ADMINISTERING WILLS EYE HOSPITAL",
+      "TAX_PERIOD": "202506",
+      "XML_BATCH_ID": "2026_TEOS_XML_05A",
+      "index_year": 2026
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+    "sha256": "7dcc85bf473432b373d06341f901f03ea1c51cb5c5d2f7a30aee3dda6bbaabca",
+    "source_url": "https://nccs-efile.s3.us-east-1.amazonaws.com/xml2/v2_3_patch/202641359349315934_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231396794",
+      "OBJECT_ID": "201101309349301740",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ALBERT EINSTEIN MEDICAL CENTER",
+      "TAX_PERIOD": "201006"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=231396794",
+    "sha256": "33b5497a9d944a91cafb69005fdfd0600024630322907f5af880b2be0a0a901f",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201101309349301740_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "204193243",
+      "OBJECT_ID": "201101309349301975",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "NEW REGIONAL MEDICAL CENTER INC",
+      "TAX_PERIOD": "201006"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=204193243",
+    "sha256": "f102aa1d38daac26ba1735c52fb85946ae57e435f41849288e16aa9a78646f73",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201101309349301975_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201143149349300404",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL HAMILTON",
+      "TAX_PERIOD": "201012"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "e2db527fef31ce3d65f5b80d81ed52ab77778bfb3450466af567c2ef78fccbe3",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201143149349300404_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231396794",
+      "OBJECT_ID": "201201239349300240",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ALBERT EINSTEIN MEDICAL CENTER",
+      "TAX_PERIOD": "201106"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=231396794",
+    "sha256": "9efac60ca645e16cac3ef6f8398cde3779916561e685a4cf141290bbce19395f",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201201239349300240_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "204193243",
+      "OBJECT_ID": "201231239349300523",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "TAX_PERIOD": "201106"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=204193243",
+    "sha256": "d749762cb1985cf0adc8d3e8392a2bddcd7ded48e282b6b24235ab36e7e28bbc",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201231239349300523_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201320249349300027",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL HAMILTON",
+      "TAX_PERIOD": "201112"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "d73b73a5cd1cc47e45a644c4f497cb3e0097298c7596331502d8356046118044",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201320249349300027_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "204193243",
+      "OBJECT_ID": "201321349349301532",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "TAX_PERIOD": "201206"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=204193243",
+    "sha256": "f7e93a1476dcaae02990788cf9454d6c7031425a7c9c7a6241a4236d50577420",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201321349349301532_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201323189349303282",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201212"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "72839145b653ef88181023ed5e391ffb2cd92b914083ff78838fbcee80d8a728",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201323189349303282_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "231396794",
+      "OBJECT_ID": "201331349349301808",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "ALBERT EINSTEIN MEDICAL CENTER",
+      "TAX_PERIOD": "201206"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=231396794",
+    "sha256": "293a6bde5259202d4e009df684d49778f75af142efe9d7e00c82a12b65a97b79",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201331349349301808_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201433219349301033",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": null,
+      "TAX_PERIOD": "201312"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "69ded31112fd7f62df899489082707631be330cb4ed7b20d75ea80565de2dd83",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201433219349301033_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201543209349306679",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201412"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "3eda994f80b43cd45a1fab79cc029ae05105628a4a3c4f67cd55e0b87908bb63",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201543209349306679_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201643199349312564",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201512"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "6aaa86679d24fa8bf123db8ebe99188d17fd64808d8ef9debde9b6d17209ad82",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201643199349312564_public.xml"
+  },
+  {
+    "index": {
+      "EIN": "210634572",
+      "OBJECT_ID": "201743199349308359",
+      "RETURN_TYPE": "990",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "201612"
+    },
+    "index_url": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=210634572",
+    "sha256": "5a7d6f1cab6d93b48f6bfae11671474b5697dd96a5086ca3affba1d4fcbce0db",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201743199349308359_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93493319055388",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "201833199349305538",
+      "RETURN_ID": "16054606",
+      "RETURN_TYPE": "990",
+      "SUB_DATE": "2/1/2019 5:44:27 PM",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+      "TAX_PERIOD": "201712"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2019/index_2019.csv",
+    "sha256": "794393b58b328293984b9c84434813415c53932ef64f3d5bd41e53a11bf60842",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201833199349305538_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93493319105149",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "201943199349310514",
+      "RETURN_ID": "17127022",
+      "RETURN_TYPE": "990",
+      "SUB_DATE": "2/7/2020 8:47:26 PM",
+      "TAXPAYER_NAME": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+      "TAX_PERIOD": "201812"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2020/index_2020.csv",
+    "sha256": "a0dcf74c741c447daa0cbff01f3ffc47c64dd5e2176fc02775110d5110caa2d8",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201943199349310514_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393316017871",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202123169339301787",
+      "RETURN_ID": "20477631",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "10/21/2022 2:29:00 PM",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202012"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2021/index_2021.csv",
+    "sha256": "59db5e6098b8530ce4a27b3e4e473c1abd523c47d339e264243706a594635856",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202123169339301787_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393319047163",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202313199339304716",
+      "RETURN_ID": "22095394",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "2023",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202212"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+    "sha256": "5eeea918fb85eaed1c646cfaeb73f79b6e24398640acfdba0deee17b583cc017",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202313199339304716_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393319033744",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202443199339303374",
+      "RETURN_ID": "22902087",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "2024",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202312",
+      "XML_BATCH_ID": "2024_TEOS_XML_11A"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+    "sha256": "b089824bf2a7d6fe6092f5287486021d068a78b73538da3e54fcb515ddfbad0e",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202443199339303374_public.xml"
+  },
+  {
+    "index": {
+      "DLN": "93393318039085",
+      "EIN": "210634572",
+      "FILING_TYPE": "EFILE",
+      "OBJECT_ID": "202533189339303908",
+      "RETURN_ID": "",
+      "RETURN_TYPE": "990T",
+      "SUB_DATE": "2025",
+      "TAXPAYER_NAME": "Robert Wood Johnson University Hospital at HAMILTON",
+      "TAX_PERIOD": "202412",
+      "XML_BATCH_ID": "2025_TEOS_XML_11B"
+    },
+    "index_url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+    "sha256": "033c6baf4b9aaa0fa19a176c483cefc2cafd9e7f582f5a3054d6da02e40a925e",
+    "source_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202533189339303908_public.xml"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "irs-340b-hospital-disclosures",
+    "publisher": "Internal Revenue Service",
+    "title": "Hospital Form 990 disclosures about 340B",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "reuse_evidence_url": "https://www.irs.gov/charities-non-profits/public-disclosure-and-availability-of-exempt-organizations-returns-and-applications-documents",
+    "attribution": "Public IRS returns filed by the named organizations. The projection retains filing references and reviewed summaries. Filing narrative and amounts describe the filing organization."
+  },
+  {
+    "source_id": "hospital-publisher-340b-disclosures",
+    "publisher": "Named hospital and health-system publishers",
+    "title": "Hospital and health-system disclosures about 340B",
+    "url": "https://www.templehealth.org/about/news/in-the-media/temple-university-hospital-included-in-philadelphia-inquirer-article-about-340b-program",
+    "reuse_evidence_url": "https://www.copyright.gov/help/faq/faq-protect.html",
+    "attribution": "Reviewed factual amounts and short original summaries from hospital and health-system statements. Each record links to the original disclosure and identifies the publisher, period and reporting scope."
+  }
+]

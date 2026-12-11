@@ -1,0 +1,114 @@
+{
+  "distinct_ccns": 83,
+  "opais_outside_parent_snapshot_date": "2026-12-10",
+  "opais_outside_parents": {
+    "080001": {
+      "id_340b": "DSH080001",
+      "regional_child_sites": 2,
+      "reports": 3,
+      "reports_with_dsh_adjustment_percentage": 3
+    },
+    "083300": {
+      "id_340b": "PED083300-00",
+      "regional_child_sites": 9,
+      "reports": 4,
+      "reports_with_dsh_adjustment_percentage": 0
+    },
+    "310032": {
+      "id_340b": "DSH310032",
+      "regional_child_sites": 8,
+      "reports": 4,
+      "reports_with_dsh_adjustment_percentage": 4
+    },
+    "313300": {
+      "id_340b": "PED313300-00",
+      "regional_child_sites": 1,
+      "reports": 4,
+      "reports_with_dsh_adjustment_percentage": 0
+    },
+    "390044": {
+      "id_340b": "DSH390044",
+      "regional_child_sites": 5,
+      "reports": 3,
+      "reports_with_dsh_adjustment_percentage": 3
+    },
+    "390100": {
+      "id_340b": "RRC390100-00",
+      "regional_child_sites": 1,
+      "reports": 3,
+      "reports_with_dsh_adjustment_percentage": 3
+    }
+  },
+  "report_counts_by_hcris_archive_year": {
+    "2022": 82,
+    "2023": 80,
+    "2024": 81,
+    "2025": 31,
+    "2026": 0
+  },
+  "report_counts_by_roster_county": {
+    "34005": 31,
+    "34007": 22,
+    "34015": 4,
+    "34021": 20,
+    "42017": 28,
+    "42029": 14,
+    "42045": 10,
+    "42091": 47,
+    "42101": 77,
+    "unassigned": 21
+  },
+  "report_records": 274,
+  "reports_by_available_field": {
+    "dsh_adjustment_percentage": 136,
+    "dsh_patient_percentage": 155,
+    "medicaid_day_share_pct": 148,
+    "medicare_ssi_day_share_pct": 151,
+    "provider_control_type_code": 274
+  },
+  "reports_by_provider_control_type_code": {
+    "1": 10,
+    "10": 9,
+    "2": 166,
+    "4": 81,
+    "5": 8
+  },
+  "roster_ccns_without_a_report_in_published_archives": [
+    "310081",
+    "319800",
+    "31S010",
+    "31S032A",
+    "39004F",
+    "390076",
+    "390080",
+    "39009F",
+    "390108",
+    "390115A",
+    "390115B",
+    "390132",
+    "390155",
+    "390167",
+    "390220",
+    "390290",
+    "390302",
+    "390312",
+    "390431",
+    "392046",
+    "392048",
+    "393057",
+    "394007",
+    "399805",
+    "399806",
+    "399808",
+    "399810",
+    "399811",
+    "399812",
+    "399813",
+    "399814",
+    "399816",
+    "399818",
+    "39T111",
+    "39T142A",
+    "39TA27"
+  ]
+}

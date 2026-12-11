@@ -1,0 +1,11 @@
+[
+  {
+    "source_id": "cms-340b-opps-remedy-2018-2022",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1793-f",
+      "https://www.cms.gov/files/zip/nfrm-opps-remedy-340b-acquired-drug-payment-addendum-aaa.zip"
+    ]
+  }
+]

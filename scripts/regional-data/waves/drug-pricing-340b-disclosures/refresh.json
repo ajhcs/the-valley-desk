@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "irs-340b-hospital-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+    ]
+  },
+  {
+    "source_id": "hospital-publisher-340b-disclosures",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cooperhealth.org/cooper-university-health-care-financial-reporting",
+      "https://finance.upenn.edu/financial-reports/",
+      "https://tuhsfinance.templehealth.org/"
+    ]
+  }
+]

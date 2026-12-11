@@ -117,10 +117,30 @@ When a source must be held, set `commons_sources.active=0` for its exact track a
 
 The `drug-pricing-340b` track projects HRSA's 340B OPAIS Covered Entity Daily Export for the nine counties: one `340b-registration` record per 340B ID (parents and child sites, participating or terminated) and one `340b-contract-pharmacy` record per contract, ended contracts included. Hospital registrations (`hrsa-340b-hospitals`) use `facility:<CCN>` subjects and appear in the hospital reporting view under "340B drug pricing program". Health centers, clinics and grantees (`hrsa-340b-other-entities`) are in the reviewed records view. Contracts between covered entities registered outside the nine counties and pharmacies inside them (`hrsa-340b-outside-entities`) are placed in the pharmacy's county and carry the entity's reported location; they have no registration records. Counties come from Census street matches, ZIP codes inside one county, or reviewed one-address lookups, in `county-evidence.csv`. Contact names, telephone numbers and comments are never projected. The export has no download URL, so `scripts/regional-data/waves/drug-pricing-340b/collect.py --fetch` presses the OPAIS button in headless Chromium. The refresh policy only flags the source for review every 7 days. See that folder's README for the steps.
 
-Stage it without a remote write:
+The registration records retain the state attached to each OPAIS NPI or Medicaid billing number. Shared numbers describe billing relationships and can appear on registrations at several addresses.
+
+The OPAIS collector archives each successful fetch by source date and SHA-256. The [refresh procedure](../scripts/regional-data/waves/drug-pricing-340b/README.md#refreshing) identifies the shared workspace archive and explains how to replay a reviewed export.
+
+The CMS final-rule payment remedy projects the published amount once per reviewed Medicare provider, including explicit zeros. Medicaid Exclusion File records identify fee-for-service carve-in in the published quarter. HRSA audit records retain the audit year, findings and corrective action reported by the agency. Hospital disclosures preserve each filing's scope and can be found by linked county and Medicare facility. The hospital view sends `hospital_links=1` with the same filters to its JSON and CSV exports. The HCRIS source exposes Medicare DSH adjustment and patient percentages, Medicaid and Medicare SSI day shares, and provider control as reported in each cost report. It includes reports for six OPAIS parents outside the region with participating regional child sites. The [policy track](../scripts/regional-data/waves/drug-pricing-340b-policy/README.md) provides dated manufacturer notices and federal, Pennsylvania and New Jersey policy records.
+
+Stage the 340B sources locally:
 
 ```
-python3 -B ops/commons_wave_data.py RUN_DIR/records drug-pricing-340b:hrsa-340b-hospitals drug-pricing-340b:hrsa-340b-other-entities drug-pricing-340b:hrsa-340b-outside-entities
+python3 -B ops/commons_wave_data.py RUN_DIR/records \
+  drug-pricing-340b:hrsa-340b-hospitals \
+  drug-pricing-340b:hrsa-340b-other-entities \
+  drug-pricing-340b:hrsa-340b-outside-entities \
+  drug-pricing-340b-remedy:cms-340b-opps-remedy-2018-2022 \
+  drug-pricing-340b-dsh:cms-hcris-hospital-dsh \
+  drug-pricing-340b-integrity:hrsa-340b-medicaid-exclusion \
+  drug-pricing-340b-integrity:hrsa-340b-covered-entity-audits \
+  drug-pricing-340b-disclosures:irs-340b-hospital-disclosures \
+  drug-pricing-340b-disclosures:hospital-publisher-340b-disclosures \
+  drug-pricing-340b-policy:federal-340b-contract-pharmacy \
+  drug-pricing-340b-policy:manufacturer-340b-contract-pharmacy-policies \
+  drug-pricing-340b-policy:340b-esp-manufacturer-notice-index \
+  drug-pricing-340b-policy:pa-340b-contract-pharmacy-policy \
+  drug-pricing-340b-policy:nj-340b-contract-pharmacy-policy
 ```
 
 ## Hospital coverage and complete standard charges

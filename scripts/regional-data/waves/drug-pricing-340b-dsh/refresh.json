@@ -1,0 +1,8 @@
+[
+  {
+    "source_id": "cms-hcris-hospital-dsh",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": ["https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year"]
+  }
+]
