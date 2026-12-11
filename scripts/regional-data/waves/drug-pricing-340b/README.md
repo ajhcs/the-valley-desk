@@ -1,0 +1,60 @@
+# 340B Drug Pricing Program participation
+
+HRSA's 340B Office of Pharmacy Affairs Information System (OPAIS) lists every hospital, health center and grantee registered to buy outpatient drugs at 340B ceiling prices, each registered child site, and each contract pharmacy that dispenses 340B drugs on an entity's behalf. These records come from the **Covered Entity Daily Export (JSON)** that OPAIS published on December 10, 2026. The file's latest record edit is dated December 9, 2026. The file is pinned by SHA-256 in `inputs.json`.
+
+| Source | Records |
+| --- | --- |
+| `hrsa-340b-hospitals` | 825 registrations (653 participating; 29 parent hospitals and their child sites under 34 CCNs) and 1,759 contracts (985 active, 758 ended, 16 not yet started) with 622 pharmacies |
+| `hrsa-340b-other-entities` | 446 registrations (293 participating) for health centers, look-alikes, Ryan White, STD, TB, family planning and hemophilia grantees, and 2,821 contracts (1,509 active, 1,273 ended, 39 not yet started) with 747 pharmacies |
+| `hrsa-340b-outside-entities` | 3,353 contracts (2,062 active, 1,193 ended, 98 not yet started) between 2,681 covered entities registered outside the nine counties and 139 pharmacies inside them. No registrations. |
+
+The two regional sources hold two record types. The outside source holds only contracts:
+
+- **`340b-registration`**: one record for each 340B ID, whether it is a parent entity or a child site, and whether it is participating, terminated, or due to start later. The period runs from the most recent participation start date to the termination date. A record that re-registered after a termination keeps that termination date in its fields, with no period end. Hospitals use `facility:<CCN>` as their subject, so they line up with CMS quality, cost report and oversight records. Other entities use `hrsa-340b:<340B ID>`, or the parent's ID when OPAIS gives one. Non-hospital sites in this export carry no parent ID, so each is its own subject.
+- **`340b-contract-pharmacy`**: one record for each OPAIS contract ID, including ended contracts. HRSA keeps ended contracts in the export, so contract history can be reconstructed. `contract_status` is `active`, `ended` or `future` as of the export date. The pharmacy county is filled in only where the county evidence places the pharmacy inside the nine counties. In the regional sources, the record's `county_fips` is the entity's county. In `hrsa-340b-outside-entities` it is the pharmacy's county, and the entity's own reported street, city, state, ZIP code and participation status are in `entity_*` fields.
+
+Regional entities have 969 contracts with in-region pharmacies among hospitals (450 active, with 223 pharmacies; 44% of those active contracts are in the hospital's own county) and 1,689 among other entities (843 active, with 274 pharmacies). Most active outside contracts go to a few mail-order and specialty pharmacies: 1,335 are with Express Scripts in Burlington, New Jersey, 213 with Avita Pharmacy on Chestnut Street in Philadelphia and 92 with Optum Infusion Services in Plymouth Meeting. 589 active outside contracts belong to 509 hospital registrations.
+
+OPAIS often puts a chain's store name in address line 1 and the street in line 2. `street_as_reported` is the line that starts with a house number, and `address_other_line_as_reported` keeps the other line, such as `DBA: CVS/PHARMACY # 01196`.
+
+**Not included:** HRSA also publishes each entity's authorizing official, primary contact, telephone numbers and free-text comments, and each pharmacy's telephone number. These are not projected. Shipping addresses are counted but not copied. The export has no ceiling prices, purchase volumes, savings or Medicaid carve-in status, so none appear here.
+
+## Region and county evidence
+
+OPAIS has no county field. `county-evidence.csv` places each street address:
+
+1. **Census street address (Current_Current):** a Census Geocoder batch match. The match must be exact, or the matched ZIP code must equal the reported one.
+2. **ZIP code inside one county (2020 ZCTA land area):** the reported ZIP code's 2020 ZCTA has land in only one county.
+3. **Reviewed decisions** in `reviewed-addresses.csv`, looked up one address at a time: a Census one-line match where the reported ZIP code is a post office box or unique ZIP, a match against the Census 2020 benchmark, an OpenStreetMap address point placed in a county by the Census coordinates lookup, or the county of the same Medicare hospital in another Commons track. Each row records the matched address or point.
+4. **Unresolved:** none of these applies. Entities at these addresses are left out, and their pharmacies have no county.
+
+A covered entity is regional when its own street address resolves to one of the nine counties: Bucks, Chester, Delaware, Montgomery and Philadelphia in Pennsylvania, and Burlington, Camden, Gloucester and Mercer in New Jersey. A regional child site of a parent outside the region, such as a Nemours or ChristianaCare site, is included under the parent's CCN. Contract pharmacies anywhere in the country are kept when the entity is regional. An entity whose address resolves outside the region contributes only its contracts with pharmacies that resolve inside it.
+
+Candidate addresses are every entity and contract pharmacy address in Pennsylvania or New Jersey whose ZIP code touches the region or has no ZCTA. `county-evidence.csv` keeps those that resolve inside the region or stay unresolved. The December 10 projection has 1,302 regional addresses: 1,147 Census street matches, 146 single-county ZIP codes and 9 reviewed placements. Seven addresses stay unresolved. Three are entity addresses. Their ZIP codes lie entirely inside the region, but they span two counties, so the entities are left out until someone places them:
+
+| 340B ID | Entity | Reported address | Possible counties |
+| --- | --- | --- | --- |
+| PED393303-19 | The Children's Hospital of Philadelphia | 819 Baltimore Pike, Glen Mills 19342 | Chester, Delaware |
+| DSH390027CU | Temple University Hospital | Oaks Medical Building, 450 Cresson Boulevard, Phoenixville 19460 | Chester, Montgomery |
+| STD19373 | Community Education Center (terminated) | 500 Cheyney Road, Thornton 19373 | Chester, Delaware |
+
+The other four are pharmacy addresses on 101 Nassau Park Boulevard in Princeton, Commons Drive in Oxford, Route 100 in Bechtelsville and Route 530 in Whiting. Three regional contracts (two active) use them, and their pharmacies have no county.
+
+To place one, add its exact reported address to `reviewed-addresses.csv` with the county and the evidence, then rerun `--geography`.
+
+## Refreshing
+
+OPAIS has no stable download URL. The Reports page streams the file when the button is pressed, so `fetch-opais.mjs` presses it in headless Chromium.
+
+```sh
+python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais --fetch            # inspect the new export
+python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais --fetch --accept   # pin it in inputs.json
+python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais --geography        # rebuild county-evidence.csv
+python3 collect.py /workspace/tmp/builderbob/tvd-340b-opais                    # rebuild records.jsonl
+```
+
+The cache directory keeps the pinned export and the Census ZCTA relationship file. Each new export changes the source revision. Before a new projection is committed and loaded, review its county evidence, and look into any large drop in registrations or contracts. The refresh policy (`refresh.json`, review mode, every 7 days) only flags the source for review. It does not collect.
+
+## Reuse
+
+HRSA built OPAIS to publish this registry. The daily reports are offered to public users who need bulk extracts (see the [Daily Reports help page](https://340bopais.hrsa.gov/help/Reports/DailyReports.htm)). The data are registration records that covered entities submit and HRSA maintains. Credit HRSA's Office of Pharmacy Affairs. HRSA's current website copyright page could not be retrieved automatically when this source was reviewed; check it before republishing beyond the Commons.

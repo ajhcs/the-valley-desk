@@ -14,9 +14,9 @@ const herdSource = "nsf-ncses-herd";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const compactMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn)\b/gi,
+const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn|340b)\b/gi,
   (word) => word.toLowerCase() === "rd" ? "R&D" : word.toUpperCase()).replace(/^./, (letter) => letter.toUpperCase());
-const trackNames: Record<string, string> = { "business-economy": "Business and economy", "healthcare-finance": "Healthcare finance" };
+const trackNames: Record<string, string> = { "business-economy": "Business and economy", "healthcare-finance": "Healthcare finance", "drug-pricing-340b": "340B drug pricing program" };
 const sourceLabels: Record<string, string> = {
   "bls-qcew-annual": "Employment and wages by industry",
   "census-bfs-county-applications": "County business applications",
@@ -24,6 +24,9 @@ const sourceLabels: Record<string, string> = {
   "bea-county-personal-income": "County personal income",
   "cms-hospital-hai-2026-11": "Hospital infection measures",
   "cms-hospital-overall-stars-2026-11": "CMS overall hospital star ratings",
+  "hrsa-340b-hospitals": "340B hospital registrations and contract pharmacies",
+  "hrsa-340b-other-entities": "340B health center and clinic registrations and contract pharmacies",
+  "hrsa-340b-outside-entities": "340B contracts between outside entities and regional pharmacies",
   "irs-form-990-compensation": "Form 990 compensation",
   "njhcffa-recent-financings": "Healthcare bond financings",
   "cms-hospital-cost-report-2022": "CMS hospital cost reports · 2022",
@@ -67,6 +70,10 @@ function field(row: Row, ...keys: string[]) {
   return "";
 }
 export function recordTitle(row: Row) {
+  if (row.record_type === "340b-contract-pharmacy" && field(row, "pharmacy_name_as_reported")) return field(row, "pharmacy_name_as_reported");
+  if (row.record_type === "340b-registration" && field(row, "facility_name_as_reported")) {
+    return [field(row, "facility_name_as_reported"), field(row, "subdivision_as_reported")].filter(Boolean).join(" · ");
+  }
   if (row.track === "hospital-price-extracts" && field(row, "file_scope_name")) {
     const code = [field(row, "code_type_as_published"), field(row, "code_as_published")].filter(Boolean).join(" ");
     return [field(row, "file_scope_name"), code].filter(Boolean).join(" · ");
@@ -123,6 +130,14 @@ function highlight(row: Row): Highlight {
     return { label: "Hospital Ledger standardized items", value: count(f.standardized_item_count) };
   }
   if (row.record_type === "publisher_lookup") return { label: "Access", value: "Publisher lookup" };
+  if (row.record_type === "340b-registration") {
+    const value = f.participating === true ? "Participating" : field(row, "termination_date") ? "Terminated" : "Not participating";
+    return { label: field(row, "entity_type_label", "entity_type") || "340B registration", value };
+  }
+  if (row.record_type === "340b-contract-pharmacy") {
+    const status = field(row, "contract_status");
+    return { label: "Contract pharmacy", value: status === "active" ? "Active" : status === "future" ? "Not yet started" : "Ended" };
+  }
   if (row.record_type === "hospital-payer-rates" && Array.isArray(f.payer_rates)) {
     return { label: "Published payer and plan entries in this record", value: count(f.payer_rates.length) };
   }
@@ -305,7 +320,11 @@ function filterForm(selection: Selection, sources: SourceRow[]) {
 export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...selection, id: row.id })) {
   const h = highlight(row);
   const service = field(row, "code") ? [field(row, "code_type"), field(row, "code"), field(row, "setting"), field(row, "billing_class")].filter(Boolean).join(" · ") : "";
-  const measure = field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
+  // Contracts of entities outside the region also name where the entity is registered.
+  const entityPlace = [field(row, "entity_city_as_reported"), field(row, "entity_state")].filter(Boolean).join(", ");
+  const measure = row.record_type === "340b-contract-pharmacy" ? [field(row, "facility_name_as_reported") + (entityPlace ? ` (${entityPlace})` : ""), field(row, "pharmacy_city_as_reported")].filter(Boolean).join(" · ")
+    : row.record_type === "340b-registration" ? [field(row, "id_340b"), field(row, "city_as_reported")].filter(Boolean).join(" · ")
+    : field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
   const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership", "subject_name", "street_address"),
     row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : ""].filter(Boolean);
   return `<li><div><a class="rr-title" href="${html(href)}">${html(recordTitle(row))}</a><span class="rr-meta">${context.map(html).join(" · ")}</span></div>

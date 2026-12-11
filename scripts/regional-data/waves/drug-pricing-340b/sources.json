@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "hrsa-340b-hospitals",
+    "title": "340B Drug Pricing Program hospital registrations and contract pharmacies, OPAIS daily export of December 10, 2026",
+    "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
+    "url": "https://340bopais.hrsa.gov/Reports",
+    "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
+    "attribution": "Health Resources and Services Administration, Office of Pharmacy Affairs, 340B Office of Pharmacy Affairs Information System (OPAIS). Registration data are submitted by covered entities and maintained by HRSA. Contact names and telephone numbers are not republished."
+  },
+  {
+    "source_id": "hrsa-340b-other-entities",
+    "title": "340B Drug Pricing Program health center, clinic and grantee registrations and contract pharmacies, OPAIS daily export of December 10, 2026",
+    "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
+    "url": "https://340bopais.hrsa.gov/Reports",
+    "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
+    "attribution": "Health Resources and Services Administration, Office of Pharmacy Affairs, 340B Office of Pharmacy Affairs Information System (OPAIS). Registration data are submitted by covered entities and maintained by HRSA. Contact names and telephone numbers are not republished."
+  },
+  {
+    "source_id": "hrsa-340b-outside-entities",
+    "title": "340B Drug Pricing Program contract pharmacies in the region used by covered entities registered outside it, OPAIS daily export of December 10, 2026",
+    "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
+    "url": "https://340bopais.hrsa.gov/Reports",
+    "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
+    "attribution": "Health Resources and Services Administration, Office of Pharmacy Affairs, 340B Office of Pharmacy Affairs Information System (OPAIS). Registration data are submitted by covered entities and maintained by HRSA. Contact names and telephone numbers are not republished."
+  }
+]

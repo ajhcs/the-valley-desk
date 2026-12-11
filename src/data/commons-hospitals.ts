@@ -14,7 +14,8 @@ function latestStarSources(sources: SourceRow[]) {
 }
 const sourceKey = (source: SourceRow) => source.track + ":" + source.source_id;
 const scope = (source: SourceRow) => source.track.startsWith("hospital-") || source.track === "healthcare-finance"
-  || (source.track === "health-measures" && source.source_id === "cms-hospital-hai-2026-11");
+  || (source.track === "health-measures" && source.source_id === "cms-hospital-hai-2026-11")
+  || (source.track === "drug-pricing-340b" && source.source_id === "hrsa-340b-hospitals");
 const categories = [
   ["hospital-quality", "Quality and patient experience"],
   ["hospital-capacity", "Beds, activity and staffing"],
@@ -33,6 +34,7 @@ const categories = [
 function category(source: SourceRow) {
   if (source.track === "healthcare-finance") return "Financial filings, compensation and bonds";
   if (source.track === "health-measures") return "Quality and patient experience";
+  if (source.track === "drug-pricing-340b") return "340B drug pricing program";
   return categories.find(([track]) => source.track === track || source.track.startsWith(track + "-"))?.[1] ?? "Other hospital reporting";
 }
 function url(source = "", county = "", facility = "", after = "", id = "", measure = "") {
