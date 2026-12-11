@@ -1,0 +1,277 @@
+{
+  "opais_snapshot_dates": [
+    "2026-12-10"
+  ],
+  "regional_340b_registrations": 1274,
+  "audits": {
+    "regional_records": 32,
+    "by_fiscal_year": {
+      "2012": {
+        "published_table_rows": 51,
+        "hrsa_reported_audits": 51,
+        "matched_region_rows": 0,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2013": {
+        "published_table_rows": 94,
+        "hrsa_reported_audits": 94,
+        "matched_region_rows": 1,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2014": {
+        "published_table_rows": 99,
+        "hrsa_reported_audits": 99,
+        "matched_region_rows": 3,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2015": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 0,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2016": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 4,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2017": {
+        "published_table_rows": 199,
+        "hrsa_reported_audits": 199,
+        "matched_region_rows": 2,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2018": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 6,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2019": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 1,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2020": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 4,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2021": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 3,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2022": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 3,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2023": {
+        "published_table_rows": 198,
+        "hrsa_reported_audits": 198,
+        "matched_region_rows": 1,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2024": {
+        "published_table_rows": 200,
+        "hrsa_reported_audits": 200,
+        "matched_region_rows": 2,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2025": {
+        "published_table_rows": 193,
+        "hrsa_reported_audits": 193,
+        "matched_region_rows": 2,
+        "exact_ids_excluded_for_state_conflict": []
+      },
+      "2026": {
+        "published_table_rows": 45,
+        "hrsa_reported_audits": 45,
+        "matched_region_rows": 0,
+        "exact_ids_excluded_for_state_conflict": []
+      }
+    }
+  },
+  "medicaid_exclusion": {
+    "2025-Q1": {
+      "national_workbook_rows": 116454,
+      "registration_ids_outside_regional_projection": 44716,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [
+        "DSH390226X",
+        "FP191044",
+        "RWI19027",
+        "STD19123"
+      ],
+      "regional_registration_quarters": 622,
+      "regional_workbook_rows": 1307,
+      "county_counts": {
+        "34005": 10,
+        "34007": 46,
+        "34015": 45,
+        "34021": 20,
+        "42017": 13,
+        "42029": 16,
+        "42045": 32,
+        "42091": 42,
+        "42101": 398
+      }
+    },
+    "2025-Q2": {
+      "national_workbook_rows": 118643,
+      "registration_ids_outside_regional_projection": 45273,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [
+        "DSH390226X",
+        "FP191044",
+        "RWI19027",
+        "STD19123"
+      ],
+      "regional_registration_quarters": 610,
+      "regional_workbook_rows": 1106,
+      "county_counts": {
+        "34005": 10,
+        "34007": 15,
+        "34015": 12,
+        "34021": 20,
+        "42017": 24,
+        "42029": 25,
+        "42045": 33,
+        "42091": 46,
+        "42101": 425
+      }
+    },
+    "2025-Q3": {
+      "national_workbook_rows": 121693,
+      "registration_ids_outside_regional_projection": 45912,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [
+        "DSH390226X",
+        "FP191044",
+        "RWI19027",
+        "STD19123"
+      ],
+      "regional_registration_quarters": 651,
+      "regional_workbook_rows": 1173,
+      "county_counts": {
+        "34005": 11,
+        "34007": 15,
+        "34015": 12,
+        "34021": 19,
+        "42017": 26,
+        "42029": 26,
+        "42045": 35,
+        "42091": 56,
+        "42101": 451
+      }
+    },
+    "2025-Q4": {
+      "national_workbook_rows": 123763,
+      "registration_ids_outside_regional_projection": 46897,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [
+        "DSH390174DZ",
+        "DSH390226X"
+      ],
+      "regional_registration_quarters": 646,
+      "regional_workbook_rows": 1307,
+      "county_counts": {
+        "34005": 12,
+        "34007": 17,
+        "34015": 12,
+        "34021": 17,
+        "42017": 26,
+        "42029": 27,
+        "42045": 30,
+        "42091": 58,
+        "42101": 447
+      }
+    },
+    "2026-Q1": {
+      "national_workbook_rows": 127032,
+      "registration_ids_outside_regional_projection": 47127,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [
+        "DSH390226X"
+      ],
+      "regional_registration_quarters": 690,
+      "regional_workbook_rows": 1365,
+      "county_counts": {
+        "34005": 12,
+        "34007": 17,
+        "34015": 12,
+        "34021": 17,
+        "42017": 40,
+        "42029": 28,
+        "42045": 31,
+        "42091": 76,
+        "42101": 457
+      }
+    },
+    "2026-Q2": {
+      "national_workbook_rows": 132935,
+      "registration_ids_outside_regional_projection": 47997,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [
+        "DSH390044Z"
+      ],
+      "regional_registration_quarters": 784,
+      "regional_workbook_rows": 1559,
+      "county_counts": {
+        "34005": 12,
+        "34007": 25,
+        "34015": 21,
+        "34021": 17,
+        "42017": 48,
+        "42029": 39,
+        "42045": 35,
+        "42091": 86,
+        "42101": 501
+      }
+    },
+    "2026-Q3": {
+      "national_workbook_rows": 136652,
+      "registration_ids_outside_regional_projection": 48206,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [],
+      "regional_registration_quarters": 784,
+      "regional_workbook_rows": 1553,
+      "county_counts": {
+        "34005": 12,
+        "34007": 26,
+        "34015": 21,
+        "34021": 17,
+        "42017": 48,
+        "42029": 39,
+        "42045": 34,
+        "42091": 86,
+        "42101": 501
+      }
+    },
+    "2026-Q4": {
+      "national_workbook_rows": 144044,
+      "registration_ids_outside_regional_projection": 49204,
+      "regional_ids_with_excluded_postal_or_state_mismatch": [],
+      "regional_ids_with_reviewed_county": [],
+      "regional_registration_quarters": 779,
+      "regional_workbook_rows": 1552,
+      "county_counts": {
+        "34005": 12,
+        "34007": 26,
+        "34015": 21,
+        "34021": 17,
+        "42017": 48,
+        "42029": 38,
+        "42045": 34,
+        "42091": 85,
+        "42101": 498
+      }
+    }
+  }
+}

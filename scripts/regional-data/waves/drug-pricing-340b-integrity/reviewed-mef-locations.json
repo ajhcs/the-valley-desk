@@ -1,0 +1,44 @@
+{
+  "DSH390044Z": {
+    "state_as_reported": "PR",
+    "zip_as_reported": "19460",
+    "county_fips": "42029",
+    "source_url": "https://towerhealth.org/locations/mcglinn-cancer-institute-reading-hospital-phoenixville-campus",
+    "source_locator": "McGlinn Cancer Institute, Reading Hospital Phoenixville Campus, MOB I suite 101, 824 Main Street, Phoenixville, PA 19460; exact OPAIS 340B ID with the same program and office. Workbook retains 842 Main Street and PR."
+  },
+  "DSH390174DZ": {
+    "state_as_reported": "PA",
+    "zip_as_reported": "19107",
+    "county_fips": "42101",
+    "source_url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
+    "source_locator": "Published workbook ZIP 19107 geographies match only Philadelphia County in the 2020 Census ZCTA-county land area relationship."
+  },
+  "DSH390226X": {
+    "state_as_reported": "PA",
+    "zip_as_reported": "19107",
+    "county_fips": "42101",
+    "source_url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
+    "source_locator": "Historical workbook ZIP 19107 geographies match only Philadelphia County in the 2020 Census ZCTA-county land area relationship."
+  },
+  "FP191044": {
+    "state_as_reported": "PA",
+    "zip_as_reported": "19139",
+    "county_fips": "42101",
+    "source_url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
+    "source_locator": "Historical workbook ZIP 19139 geographies match only Philadelphia County in the 2020 Census ZCTA-county land area relationship."
+  },
+  "RWI19027": {
+    "state_as_reported": "PA",
+    "zip_as_reported": "19123",
+    "county_fips": "42101",
+    "source_url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
+    "source_locator": "Historical workbook ZIP 19123 geographies match only Philadelphia County in the 2020 Census ZCTA-county land area relationship."
+  },
+  "STD19123": {
+    "state_as_reported": "PA",
+    "zip_as_reported": "19123",
+    "county_fips": "42101",
+    "source_url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
+    "source_locator": "Historical workbook ZIP 19123 geographies match only Philadelphia County in the 2020 Census ZCTA-county land area relationship."
+  }
+}

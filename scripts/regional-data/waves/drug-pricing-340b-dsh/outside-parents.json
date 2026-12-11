@@ -1,0 +1,96 @@
+{
+  "opais": {
+    "page": "https://340bopais.hrsa.gov/Reports",
+    "filename": "340B_CoveredEntityJson_Daily_20261210_190648.zip",
+    "retrieved": "2026-12-10",
+    "sha256": "ef13553b716168d491dfd73992dbe8dab1bc3f0d67a63cb4a61d49a504f23b1c"
+  },
+  "parents": [
+    {
+      "id_340b": "DSH080001",
+      "ccn": "080001",
+      "name": "CHRISTIANA CARE HEALTH SYSTEM",
+      "city": "WILMINGTON",
+      "state": "DE",
+      "zip": "19801",
+      "regional_child_ids": [
+        "DSH080001BG",
+        "DSH080001BR"
+      ]
+    },
+    {
+      "id_340b": "PED083300-00",
+      "ccn": "083300",
+      "name": "Nemours Children's Hospital, Delaware",
+      "city": "WILMINGTON",
+      "state": "DE",
+      "zip": "19803",
+      "regional_child_ids": [
+        "PED083300-06",
+        "PED083300-07",
+        "PED083300-08",
+        "PED083300-09",
+        "PED083300-10",
+        "PED083300-11",
+        "PED083300-12",
+        "PED083300-13",
+        "PED083300-14"
+      ]
+    },
+    {
+      "id_340b": "DSH310032",
+      "ccn": "310032",
+      "name": "Inspira Medical Centers, INC.",
+      "city": "VINELAND",
+      "state": "NJ",
+      "zip": "08360",
+      "regional_child_ids": [
+        "DSH310032B",
+        "DSH310032C",
+        "DSH310032E",
+        "DSH310032F",
+        "DSH310032H",
+        "DSH310032M",
+        "DSH310032R",
+        "DSH310032S"
+      ]
+    },
+    {
+      "id_340b": "PED313300-00",
+      "ccn": "313300",
+      "name": "CHILDRENS SPECIALIZED HOPSITAL",
+      "city": "MOUNTAINSIDE",
+      "state": "NJ",
+      "zip": "07094",
+      "regional_child_ids": [
+        "PED313300-02"
+      ]
+    },
+    {
+      "id_340b": "DSH390044",
+      "ccn": "390044",
+      "name": "READING HOSPITAL",
+      "city": "West Reading",
+      "state": "PA",
+      "zip": "19611",
+      "regional_child_ids": [
+        "DSH390044AA",
+        "DSH390044AB",
+        "DSH390044X",
+        "DSH390044Y",
+        "DSH390044Z"
+      ]
+    },
+    {
+      "id_340b": "RRC390100-00",
+      "ccn": "390100",
+      "name": "LANCASTER GENERAL HOSPITAL",
+      "city": "LANCASTER",
+      "state": "PA",
+      "zip": "17604",
+      "regional_child_ids": [
+        "RRC390100-23"
+      ]
+    }
+  ]
+}

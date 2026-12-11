@@ -1,0 +1,214 @@
+{
+  "ein_reviews": {
+    "200085660": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "5e490b993ba97657be2f88ddf44aae0b6d40e4a6297e1bbf6b358fbe7e1c6a20",
+      "official_index_object_ids": []
+    },
+    "202523648": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "89eb1825e117eaedbbcf83b9e6e53f3b6eff2dc78e8259db6f95cc9fad90ae89",
+      "official_index_object_ids": []
+    },
+    "204193243": {
+      "givingtuesday_index_object_ids": [
+        "201101309349301975",
+        "201231239349300523",
+        "201321349349301532"
+      ],
+      "givingtuesday_response_sha256": "24e253e755fe9c4523271aa57ef5aabf7420f1102f7061c4fed549501eb97603",
+      "official_index_object_ids": []
+    },
+    "208179692": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "27e678e293b8081117c6c87a99e9cd0e7bdd750164fd5f0458fdd12401c3d397",
+      "official_index_object_ids": []
+    },
+    "210634572": {
+      "givingtuesday_index_object_ids": [
+        "201143149349300404",
+        "201320249349300027",
+        "201323189349303282",
+        "201433219349301033",
+        "201543209349306679",
+        "201643199349312564",
+        "201743199349308359",
+        "201833199349305538",
+        "201943199349310514"
+      ],
+      "givingtuesday_response_sha256": "b03b95860c9e54861b0099734ae5bddfab32f4b2e8ac47c91bf947eed33e7286",
+      "official_index_object_ids": [
+        "201833199349305538",
+        "201943199349310514",
+        "202123169339301787",
+        "202313199339304716",
+        "202443199339303374",
+        "202533189339303908"
+      ]
+    },
+    "223486125": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "981d8c7e27c31794b2aeb17c3f392c797b1195ee15d1910412ea4b9e14b9b5c0",
+      "official_index_object_ids": []
+    },
+    "231396794": {
+      "givingtuesday_index_object_ids": [
+        "201101309349301740",
+        "201201239349300240",
+        "201331349349301808"
+      ],
+      "givingtuesday_response_sha256": "5fa86fbfd9312513d5e45211751d0e3fc3f1474a6c84dd2334d1c5995204cd67",
+      "official_index_object_ids": []
+    },
+    "232842434": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "3ab105c6e6c8a17ee910ff70ef27c193fd3a6bdb2fe751cc3c4900437b308177",
+      "official_index_object_ids": []
+    },
+    "232985430": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "b4b1c7385b1b46f42adf7f22283fdc23a653e5f9b72f4d1e0a010a1081ba4194",
+      "official_index_object_ids": []
+    },
+    "233044432": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "cd8b472f77949d86d576d873ccafcdf6915725f852cd310e070a75889ae5120e",
+      "official_index_object_ids": []
+    },
+    "261239962": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "4a662c12353cb034c147c9e88bf6c89dd09736f688686e5ebecd808760188cfe",
+      "official_index_object_ids": []
+    },
+    "270260289": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "e55e516fa5efbad09f0737bd699aca555b709778fd65a175b0545c7c994c1ea5",
+      "official_index_object_ids": []
+    },
+    "273938747": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "273204e997c55b63a7e31adede3ccab51b0ddb992734a919f98f2dc87c2d0a43",
+      "official_index_object_ids": []
+    },
+    "300827397": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "75dc92298da32a8db5bb9af3ed3b047aee66d3eb7087db2da36609b40ca58722",
+      "official_index_object_ids": []
+    },
+    "371707104": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "1c80bc62fece2748ca604706e3ccadc3156bf2bff0fc60faf392214834c82fa3",
+      "official_index_object_ids": []
+    },
+    "822062413": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "c0e402ac80334256c3881bc6c37c0c64a759d6432bed05bb647ca766ffdefb7c",
+      "official_index_object_ids": []
+    },
+    "822132538": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "9938657663d4d7b6c0be10ff7018fa3db10c61ccfa67aa4315f180dc2d1d3b8b",
+      "official_index_object_ids": []
+    },
+    "843224793": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "94c7f6e303e63fe1c471dba7a04861aaf062579f546373fae3ec693644ac956e",
+      "official_index_object_ids": []
+    },
+    "861139477": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "908bdff6b48e44a4b94e59544c1325a203776bc91aaade2fb34647d5fec5cac8",
+      "official_index_object_ids": []
+    },
+    "881405126": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "2b7d67365d1976eeb9f6a12e37d5bf9e347f05c9852d3a864d1a66f8a45399d5",
+      "official_index_object_ids": []
+    },
+    "882935009": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "489298300ba3dc669455ec25c5ae920d0b19d6b6bf51a99bf9c80130e7ccb55b",
+      "official_index_object_ids": []
+    },
+    "932117695": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "31b49a8117e2527784f6a2e3b5a38db4ce2a01638a44451769c30948ef216017",
+      "official_index_object_ids": []
+    },
+    "934487584": {
+      "givingtuesday_index_object_ids": [],
+      "givingtuesday_response_sha256": "ef99300858c6c96660b124af300f4a3f7a64a40e3322b9a15f7069b11ac65a39",
+      "official_index_object_ids": []
+    }
+  },
+  "irs_indexes": [
+    {
+      "sha256": "3dee0217a3686f57b8e02fd929b78c1bac85b39905ffa7274f053219497cccac",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2019/index_2019.csv",
+      "year": 2019
+    },
+    {
+      "sha256": "b7b0586ed868d301ed150edb0a18ba5952189ec2b9858f6d1ad61433b283c125",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2020/index_2020.csv",
+      "year": 2020
+    },
+    {
+      "sha256": "c810e27f276da4985c4ad90b28082f336b7709069aab5d4c8c2bad9c718dbec9",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2021/index_2021.csv",
+      "year": 2021
+    },
+    {
+      "sha256": "5493bf8850e25dbd3d44acf53faa92faed4f50931600aadc5e4e425379b74631",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2022/index_2022.csv",
+      "year": 2022
+    },
+    {
+      "sha256": "3906ff84e87285f3a3cf2ba328505b1ba348d9814f5dc95864fa7d1f9575a58e",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2023/index_2023.csv",
+      "year": 2023
+    },
+    {
+      "sha256": "c00051a33f65d408ea7f6d5fa008c7f82f9bc6223751f4a6e29d59f5e17f826d",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2024/index_2024.csv",
+      "year": 2024
+    },
+    {
+      "sha256": "e54ba6938d98b1746f2fd464a0f77e520efd956dc3da737d73843dc0013c6770",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2025/index_2025.csv",
+      "year": 2025
+    },
+    {
+      "sha256": "230455b11cd96958313f1c2dcf7d4389baef94f69365a7e637fe25d4d55f39d3",
+      "url": "https://apps.irs.gov/pub/epostcard/990/xml/2026/index_2026.csv",
+      "year": 2026
+    }
+  ],
+  "mirror_index_url_prefix": "https://990-infrastructure.gtdata.org/irs-data/efilexml?ein=",
+  "reviewed_on": "2026-12-11",
+  "supplemental_propublica_search": {
+    "http_status_by_ein": {
+      "200085660": 404,
+      "202523648": 404,
+      "208179692": 404,
+      "223486125": 404,
+      "232842434": 404,
+      "232985430": 404,
+      "233044432": 404,
+      "261239962": 404,
+      "270260289": 404,
+      "273938747": 404,
+      "300827397": 404,
+      "371707104": 404,
+      "822062413": 404,
+      "822132538": 404,
+      "843224793": 404,
+      "861139477": 404,
+      "881405126": 404,
+      "882935009": 404,
+      "932117695": 404,
+      "934487584": 404
+    },
+    "organization_api_template": "https://projects.propublica.org/nonprofits/api/v2/organizations/{ein}.json",
+    "scope": "EINs without matches in the IRS and GivingTuesday indexes"
+  }
+}

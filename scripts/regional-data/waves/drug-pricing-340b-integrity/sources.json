@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "hrsa-340b-medicaid-exclusion",
+    "title": "340B Medicaid Exclusion File, regional fee-for-service carve-in listings",
+    "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
+    "url": "https://340bopais.hrsa.gov/ReportsMedicaidExclusionFile",
+    "reuse_evidence_url": "https://340bregistration.hrsa.gov/help/CoveredEntity/Reports/MedicaidExclusionFile.htm",
+    "attribution": "HRSA Office of Pharmacy Affairs quarterly Medicaid Exclusion File. State and billing identifiers are reported per exact covered entity ID. An absent listing does not establish a carve-out or a Medicaid managed-care designation."
+  },
+  {
+    "source_id": "hrsa-340b-covered-entity-audits",
+    "title": "340B covered entity audits, published HRSA findings and corrective actions",
+    "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
+    "url": "https://www.hrsa.gov/opa/program-integrity",
+    "reuse_evidence_url": "https://www.hhs.gov/disclaimer.html",
+    "attribution": "Reviewed regional matches from HRSA's annual public audit tables. Findings and sanctions are summarized. No row means an audit has not been linked in this projection."
+  }
+]

@@ -1,0 +1,130 @@
+{
+  "observed_date": "2026-12-11",
+  "medicaid_exclusion": [
+    {
+      "quarter": "2025-Q1",
+      "filename": "medicaid-2025-Q1-340B_Medicaid_Exclusion_File_for_20250101-20250331.xlsx",
+      "sha256": "588fc5e9af514b60900b3d0a1d3cdb11d833e6543a75d56b09ed3539411b6f0e",
+      "snapshot_date": "2024-12-16"
+    },
+    {
+      "quarter": "2025-Q2",
+      "filename": "medicaid-2025-Q2-340B_Medicaid_Exclusion_File_for_20250401-20250630.xlsx",
+      "sha256": "3819b6b359c011a56c7ee7edae1d6d8cd76b3bf0680ba21a9cf0de1bb0ff7057",
+      "snapshot_date": "2025-03-16"
+    },
+    {
+      "quarter": "2025-Q3",
+      "filename": "medicaid-2025-Q3-340B_Medicaid_Exclusion_File_for_20250701-20250930.xlsx",
+      "sha256": "c61cc90d2e3f975b92d011d1e850ae8a78b4d06d1a51533fc95307f26e8aa5f2",
+      "snapshot_date": "2025-06-16"
+    },
+    {
+      "quarter": "2025-Q4",
+      "filename": "medicaid-2025-Q4-340B_Medicaid_Exclusion_File_for_20251001-20251231.xlsx",
+      "sha256": "20edb89b22d5d6cf4aca24b1d05c54e8095bcbd8b67dd25e602933c670dbdc68",
+      "snapshot_date": "2025-09-16"
+    },
+    {
+      "quarter": "2026-Q1",
+      "filename": "medicaid-2026-Q1-340B_Medicaid_Exclusion_File_for_20260101-20260331.xlsx",
+      "sha256": "571bbcae024075815370639840dfc3eaea03462c25fab967d9c960895311a447",
+      "snapshot_date": "2025-12-16"
+    },
+    {
+      "quarter": "2026-Q2",
+      "filename": "medicaid-2026-Q2-340B_Medicaid_Exclusion_File_for_20260401-20260630.xlsx",
+      "sha256": "0e658a6f25b65cf3cee3ff43e291086792881baad5211453ccb8981092e8c9a4",
+      "snapshot_date": "2026-03-16"
+    },
+    {
+      "quarter": "2026-Q3",
+      "filename": "medicaid-2026-Q3-340B_Medicaid_Exclusion_File_for_20260701-20260930.xlsx",
+      "sha256": "b62bdbb051d0b7edf229b98607dee65a36b0e05a3d7fcc6cffa167226df695ec",
+      "snapshot_date": "2026-06-16"
+    },
+    {
+      "quarter": "2026-Q4",
+      "filename": "medicaid-2026-Q4-340B_Medicaid_Exclusion_File_for_20261001-20261231.xlsx",
+      "sha256": "8907e56071cba1c2a932819b06ddf57fa82a3e13427af7b73e3e10d6a16df6ea",
+      "snapshot_date": "2026-09-16"
+    }
+  ],
+  "audits": [
+    {
+      "audit_fiscal_year": 2012,
+      "filename": "audit-2012.html",
+      "sha256": "08ebafd1f23e1cde472a7b004bed432c5099aa59d7d8e52747bcc3a213c9e990"
+    },
+    {
+      "audit_fiscal_year": 2013,
+      "filename": "audit-2013.html",
+      "sha256": "0edfdccba09a28abc73597a4e6fdf4c36a167149c761de9aa43551ad7cf41292"
+    },
+    {
+      "audit_fiscal_year": 2014,
+      "filename": "audit-2014.html",
+      "sha256": "346461f9b338968173be7054298b1528be2e4e2af020a17a400cae38de9aa486"
+    },
+    {
+      "audit_fiscal_year": 2015,
+      "filename": "audit-2015.html",
+      "sha256": "226b09d9ad4c6760de0229ad101953c49b69c6b7e56c8a2d4ea0016f5fe2f971"
+    },
+    {
+      "audit_fiscal_year": 2016,
+      "filename": "audit-2016.html",
+      "sha256": "503f17b49e1464156f4ceae9a3c6d7a57145e49ae32ab9a9ae540db7b4c3ebc9"
+    },
+    {
+      "audit_fiscal_year": 2017,
+      "filename": "audit-2017.html",
+      "sha256": "396006f0486b96288de1a582efa0baa26da297870b064fdb9dc6423cd1dee394"
+    },
+    {
+      "audit_fiscal_year": 2018,
+      "filename": "audit-2018.html",
+      "sha256": "364e4bddc2c1f8d5b43e36c9ea341789c667e02fd754c0848fa207619d98838f"
+    },
+    {
+      "audit_fiscal_year": 2019,
+      "filename": "audit-2019.html",
+      "sha256": "7d5ba78a13da6bc3e70a8ec0793d0d248a1c9d0e14424ca953ca411cd14ed946"
+    },
+    {
+      "audit_fiscal_year": 2020,
+      "filename": "audit-2020.html",
+      "sha256": "4c565ab238808fe7d987dd42c3f6d74d194e9022a7870df80726632acbee8bf7"
+    },
+    {
+      "audit_fiscal_year": 2021,
+      "filename": "audit-2021.html",
+      "sha256": "3e65f7ed20882869bec86527ac2256c8821c675ec8a9172e119a58230ecb93ca"
+    },
+    {
+      "audit_fiscal_year": 2022,
+      "filename": "audit-2022.html",
+      "sha256": "8108ddb639e92a450da944637b4e4c76d7680e0bc1a250c18b73335391491b88"
+    },
+    {
+      "audit_fiscal_year": 2023,
+      "filename": "audit-2023.html",
+      "sha256": "931cfb898c9cc99920c4d0148f35270906e7caa38231c7c5353d600d2f860670"
+    },
+    {
+      "audit_fiscal_year": 2024,
+      "filename": "audit-2024.html",
+      "sha256": "34ff20db429e6253c292da6015ac29e468acf6e87ed4e5f0c69294104cfcb51c"
+    },
+    {
+      "audit_fiscal_year": 2025,
+      "filename": "audit-2025.html",
+      "sha256": "06a68175785361aa1cb150fcd5dd8a0878c444796474349a1eb78353233182cf"
+    },
+    {
+      "audit_fiscal_year": 2026,
+      "filename": "audit-2026.html",
+      "sha256": "046c3a7cdf1de4063f0e1b3a84af165194197b7576cc29d732e645895797457c"
+    }
+  ]
+}

@@ -15,10 +15,17 @@ const herdSource = "nsf-ncses-herd";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const compactMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn|340b)\b/gi,
-  (word) => word.toLowerCase() === "rd" ? "R&D" : word.toUpperCase()).replace(/^./, (letter) => letter.toUpperCase());
+const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|npi|npis|dsh|ssi|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn|340b)\b/gi,
+  (word) => word.toLowerCase() === "npis" ? "NPIs" : word.toLowerCase() === "rd" ? "R&D" : word.toUpperCase()).replace(/^./, (letter) => letter.toUpperCase());
 const trackNames: Record<string, string> = {
-  "business-economy": "Business and economy", "healthcare-finance": "Healthcare finance", "drug-pricing-340b": "340B drug pricing program",
+  "business-economy": "Business and economy",
+  "healthcare-finance": "Healthcare finance",
+  "drug-pricing-340b": "340B drug pricing program",
+  "drug-pricing-340b-remedy": "340B Medicare payment remedy",
+  "drug-pricing-340b-integrity": "340B Medicaid billing and audits",
+  "drug-pricing-340b-disclosures": "340B hospital disclosures",
+  "drug-pricing-340b-dsh": "Medicare cost reports and DSH",
+  "drug-pricing-340b-policy": "340B contract-pharmacy policy",
   "hospital-prices": "Hospital price files",
   "hospital-price-extracts": "Standardized hospital prices",
   "hospital-quality": "Hospital quality and patient surveys",
@@ -96,7 +103,8 @@ export function recordTitle(row: Row) {
     const code = [field(row, "code_type_as_published"), field(row, "code_as_published")].filter(Boolean).join(" ");
     return [field(row, "file_scope_name"), code].filter(Boolean).join(" · ");
   }
-  const name = field(row, "person_name_as_filed", "facility_name_as_reported", "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
+  const name = field(row, "person_name_as_filed", "facility_name_as_reported", "roster_facility_name", "opais_parent_name",
+    "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
     "facility_name", "hospital_name", "property_name", "establishment_name", "hospital", "document_title", "title",
     "subject_name", "location", "lookup_title",
     "institution_as_reported", "issuer_name", "recipient_name", "recipient_name_as_reported", "borrower", "name");
@@ -148,6 +156,10 @@ function highlight(row: Row): Highlight {
     return { label: "Hospital Ledger standardized items", value: count(f.standardized_item_count) };
   }
   if (row.record_type === "publisher_lookup") return { label: "Access", value: "Publisher lookup" };
+  const absent = field(row, "opais_absent_since_export");
+  if (absent && (row.record_type === "340b-registration" || row.record_type === "340b-contract-pharmacy")) {
+    return { label: `Last listed in OPAIS ${field(row, "opais_last_seen_export")}`, value: "No longer in OPAIS" };
+  }
   if (row.record_type === "340b-registration") {
     const value = f.participating === true ? "Participating" : field(row, "termination_date") ? "Terminated" : "Not participating";
     return { label: field(row, "entity_type_label", "entity_type") || "340B registration", value };
@@ -155,6 +167,26 @@ function highlight(row: Row): Highlight {
   if (row.record_type === "340b-contract-pharmacy") {
     const status = field(row, "contract_status");
     return { label: "Contract pharmacy", value: status === "active" ? "Active" : status === "future" ? "Not yet started" : "Ended" };
+  }
+  if (row.record_type === "340b-medicaid-carve-in") {
+    return { label: "Medicaid fee-for-service", value: f.registration_ended_by_quarter_start === true ? "Ended by quarter start" : "Carve-in" };
+  }
+  if (row.record_type === "340b-covered-entity-audit") {
+    return { label: "Corrective action status", value: field(row, "corrective_action_status") || "See audit findings" };
+  }
+  if (row.record_type === "340b-hospital-disclosure") {
+    const label = labelFor(field(row, "disclosure_kind") || "Hospital disclosure");
+    return { label, value: typeof f.amount_usd === "number" ? money.format(f.amount_usd) : "Narrative disclosure" };
+  }
+  if (row.record_type === "340b-cost-report-dsh") {
+    return { label: "Medicare DSH adjustment", value: typeof f.dsh_adjustment_percentage === "number"
+      ? number.format(f.dsh_adjustment_percentage) + "%" : "Not reported" };
+  }
+  if (row.record_type === "340b-contract-pharmacy-policy" || row.record_type === "340b-manufacturer-notice-index") {
+    return { label: field(row, "policy_kind"), value: field(row, "policy_status") };
+  }
+  if (row.record_type === "340b-opps-remedy-payment" && f.lump_sum_remedy_usd === 0) {
+    return { label: "CMS published zero remedy", value: money.format(0) };
   }
   if (row.record_type === "hospital-payer-rates" && Array.isArray(f.payer_rates)) {
     return { label: "Published payer and plan entries in this record", value: count(f.payer_rates.length) };
@@ -198,6 +230,7 @@ function highlight(row: Row): Highlight {
     "research-award": ["award_amount_usd", "Award amount"],
     "research-expenditures": ["total_rd_expenditures_usd", "Total R&D"],
     "hospital-provider-cost-report": ["net_patient_revenue", "Net patient revenue"],
+    "340b-opps-remedy-payment": ["lump_sum_remedy_usd", "One-time Medicare remedy"],
     "form-990-part-vii-compensation": ["reportable_filer_usd", "Reportable from filer"],
     "form-990-schedule-j-compensation": ["total_filer_usd", "Schedule J total from filer"],
     "healthcare-bond-financing": ["financing_amount", "Financing amount"],
@@ -274,7 +307,9 @@ export function sourceCredit(source: SourceRow) {
   return `<div><strong>${credit}</strong> · ${publication} · ${externalLink(source.reuse_evidence_url, "Reuse terms")}</div>`;
 }
 function relatedView(track: string | undefined, sourceId: string | undefined) {
-  if (track?.startsWith("hospital-")) return `<a href="${base}?view=hospitals">Explore hospital reporting</a>`;
+  if (track?.startsWith("hospital-") || track === "drug-pricing-340b-remedy" || track === "drug-pricing-340b-disclosures" || track === "drug-pricing-340b-dsh") {
+    return `<a href="${base}?view=hospitals">Explore hospital reporting</a>`;
+  }
   if (track === "business-economy") return `<a href="${base}?view=comparisons">Compare two counties</a>`;
   if (track === "healthcare-finance") return `<a href="${base}?view=finances">Explore hospital finances</a>`;
   if (sourceId === "cms-hospital-hai-2026-11") return `<a href="${base}?view=infections">Compare hospital infections</a>`;
@@ -294,12 +329,17 @@ export function recordDetail(row: Row, source: SourceRow, selection: Selection, 
     externalLink(field(row, "full_extract_url"), "Download full extract"),
     externalLink(field(row, "hospital_source_url"), "View hospital source"),
   ].join("") : "";
+  const scopeNote = row.record_type === "340b-opps-remedy-payment"
+    ? "This amount describes the historical Medicare payment remedy. See HRSA registrations for current 340B participation."
+    : row.record_type === "340b-hospital-disclosure" ? "Hospital and county links identify where this disclosure is relevant. The amount and narrative apply to the reporting organization or scope named below."
+    : "";
   return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${backLink ? `<a href="${html(backLink.href)}">${html(backLink.label)}</a>` : `<a data-results-back href="${html(pageUrl(back))}#record-${encodeURIComponent(row.id)}">Back to records</a>`}</p>
     <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyLabel(row.county_fips)) + " County" : ""}</p>
     ${field(row, "measure_label", "industry_title") ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
     <div class="rr-result"><span>${html(h.label)}</span><strong>${html(h.value)}</strong></div>
     ${extractActions ? `<div class="hospital-actions">${extractActions}</div>
       <p>The standardized extract covers ${html(field(row, "file_scope_name") || "the hospital or campus named by Hospital Ledger")}. The hospital’s original file may cover additional locations.</p>` : ""}
+    ${scopeNote ? `<p class="rr-meta">${html(scopeNote)}</p>` : ""}
     ${destinations}
     <section aria-label="Publisher evidence" class="rr-evidence">${sourceCredit(source)}<p>${externalLink(row.source_url, "Original record")} · ${html(row.source_locator ?? "")}</p></section>
     ${hospital ? "" : relatedView(row.track, row.source_id)}
@@ -358,7 +398,8 @@ export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...
   const measure = row.record_type === "340b-contract-pharmacy" ? [field(row, "facility_name_as_reported") + (entityPlace ? ` (${entityPlace})` : ""), field(row, "pharmacy_city_as_reported")].filter(Boolean).join(" · ")
     : row.record_type === "340b-registration" ? [field(row, "id_340b"), field(row, "city_as_reported")].filter(Boolean).join(" · ")
     : field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
-  const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership", "subject_name", "street_address"),
+  const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership",
+    "provider_control_type", "subject_name", "street_address"),
     row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : ""].filter(Boolean);
   const contract = row.fields.contract_id;
   const identifier = row.record_type !== "340b-contract-pharmacy" ? ""

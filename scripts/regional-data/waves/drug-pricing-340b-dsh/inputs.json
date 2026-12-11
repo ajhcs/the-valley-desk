@@ -1,0 +1,37 @@
+[
+  {
+    "archive_fiscal_year": 2022,
+    "filename": "HOSP10FY2022.zip",
+    "url": "https://downloads.cms.gov/Files/hcris/HOSP10FY2022.zip",
+    "sha256": "02b0ba92cb36cf8fc996779e0b8406164d3a74fd15305c515697592f82974415",
+    "retrieved": "2026-12-11"
+  },
+  {
+    "archive_fiscal_year": 2023,
+    "filename": "HOSP10FY2023.zip",
+    "url": "https://downloads.cms.gov/Files/hcris/HOSP10FY2023.zip",
+    "sha256": "fff18bb36d8b448fc7ea5961415307255fe602e0344b8d44b1f7df75b9a6c321",
+    "retrieved": "2026-12-11"
+  },
+  {
+    "archive_fiscal_year": 2024,
+    "filename": "HOSP10FY2024.zip",
+    "url": "https://downloads.cms.gov/Files/hcris/HOSP10FY2024.zip",
+    "sha256": "291749abb7dca4d20aa93e7a5f6c560c4052206a626b8755963a7891b0dc8af2",
+    "retrieved": "2026-12-11"
+  },
+  {
+    "archive_fiscal_year": 2025,
+    "filename": "HOSP10FY2025.zip",
+    "url": "https://downloads.cms.gov/Files/hcris/HOSP10FY2025.zip",
+    "sha256": "6c6bfd9dfcd0ea76e7fa9628df2f22a2239e7930a109f887e297cf333b832bba",
+    "retrieved": "2026-12-11"
+  },
+  {
+    "archive_fiscal_year": 2026,
+    "filename": "HOSP10FY2026.zip",
+    "url": "https://downloads.cms.gov/Files/hcris/HOSP10FY2026.zip",
+    "sha256": "51f55f9ebd934dacd09390b3f06e6a0deb417c81b773828441cb3a7ccda400d5",
+    "retrieved": "2026-12-11"
+  }
+]

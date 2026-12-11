@@ -1,0 +1,42 @@
+[
+  {
+    "source_id": "federal-340b-contract-pharmacy",
+    "publisher": "HRSA and the federal courts",
+    "title": "Federal 340B contract-pharmacy guidance and decisions",
+    "url": "https://www.hrsa.gov/opa/implementation-contract",
+    "reuse_evidence_url": "https://www.hrsa.gov/opa/implementation-contract",
+    "attribution": "Original summaries of selected public guidance, enforcement notices and decisions."
+  },
+  {
+    "source_id": "manufacturer-340b-contract-pharmacy-policies",
+    "publisher": "Drug manufacturers and public records",
+    "title": "Selected 340B manufacturer policy changes",
+    "url": "https://api.340besp.com/resources",
+    "reuse_evidence_url": "https://api.340besp.com/resources",
+    "attribution": "Original summaries of selected manufacturer notices and public records. Review the cited source for product, entity and location exceptions."
+  },
+  {
+    "source_id": "340b-esp-manufacturer-notice-index",
+    "publisher": "Second Sight Solutions",
+    "title": "340B ESP manufacturer notice directory",
+    "url": "https://api.340besp.com/resources",
+    "reuse_evidence_url": "https://api.340besp.com/resources",
+    "attribution": "Document titles, displayed dates and publisher links. The directory date does not establish an effective date."
+  },
+  {
+    "source_id": "pa-340b-contract-pharmacy-policy",
+    "publisher": "Pennsylvania General Assembly",
+    "title": "Pennsylvania 340B laws and bills",
+    "url": "https://www.palegis.us/legislation/bills/2025/sb1486",
+    "reuse_evidence_url": "https://www.palegis.us/legislation/bills/2025/sb1486",
+    "attribution": "Original summaries of official bills and laws. The bill history and statutory text document each status."
+  },
+  {
+    "source_id": "nj-340b-contract-pharmacy-policy",
+    "publisher": "New Jersey Legislature and Division of Medical Assistance and Health Services",
+    "title": "New Jersey 340B bills and Medicaid guidance",
+    "url": "https://www.njleg.state.nj.us/bill-search/2026/A3872",
+    "reuse_evidence_url": "https://www.njleg.state.nj.us/bill-search/2026/A3872",
+    "attribution": "Original summaries of New Jersey bills and published Medicaid agency guidance."
+  }
+]

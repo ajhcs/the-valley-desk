@@ -1,0 +1,48 @@
+[
+  {
+    "source_id": "federal-340b-contract-pharmacy",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.hrsa.gov/opa/implementation-contract",
+      "https://www.hrsa.gov/opa/program-integrity",
+      "https://www.govinfo.gov/content/pkg/USCOURTS-ca3-21-03168/pdf/USCOURTS-ca3-21-03168-0.pdf"
+    ]
+  },
+  {
+    "source_id": "manufacturer-340b-contract-pharmacy-policies",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://api.340besp.com/resources",
+      "https://www.cencora.com/solutions/340b-services-and-solutions/340b-manufacturer-updates",
+      "https://www.novonordisk-us.com/partnering-and-innovation/340b-program-updates/340b-distribution-policy.html"
+    ]
+  },
+  {
+    "source_id": "340b-esp-manufacturer-notice-index",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://api.340besp.com/resources"
+    ]
+  },
+  {
+    "source_id": "pa-340b-contract-pharmacy-policy",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.palegis.us/legislation/bills/2023/hb1993",
+      "https://www.palegis.us/legislation/bills/2025/sb1486"
+    ]
+  },
+  {
+    "source_id": "nj-340b-contract-pharmacy-policy",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.njleg.state.nj.us/bill-search/2026/A3872",
+      "https://www.nj.gov/comptroller/library/Resources/Pharmacy_Training_Questions_and_Answers_7-2-2024_Final_%20Locked.pdf"
+    ]
+  }
+]
