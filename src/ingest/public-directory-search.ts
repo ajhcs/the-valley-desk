@@ -1,4 +1,5 @@
-import { commonsPath, findMeasures, type CommonsDb } from "../data/commons";
+import { adjustment, displayUnit, observationPeriod, observationValue, placesReleases } from "../data/commons-units";
+import { commonsPath, findMeasures, geoLabels, type CommonsDb } from "../data/commons";
 import { browsePath, directoryCatalog } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { interpretQuestion } from "./public-directory-query";
@@ -46,10 +47,94 @@ const redirect = (location: string) => new Response(null, {
   status: 302, headers: { location, "cache-control": "no-store", "x-robots-tag": "noindex" },
 });
 
-function hits(title: string, rows: Hit[], after = "") {
+type Measures = Awaited<ReturnType<typeof findMeasures>>["measures"];
+type Snapshot = {
+  measure_id: string; geo_id: string; period: string; sex: string; age: string; race: string; other: string;
+  value: number | null; suppressed: number;
+};
+
+// A county question gets a preview only when the exact filters lead to a
+// single unstratified county row. Two indexed rows suffice to rule out a
+// preview. Never pick a subgroup or combine estimates across periods.
+async function countySnapshots(db: CommonsDb, question: Question, measures: Measures) {
+  const snapshots = new Map<string, Snapshot>();
+  const county = question.counties[0];
+  const ids = measures.filter((m) => m.geo_types.length === 1 && m.geo_types[0] === "county").map((m) => m.id);
+  if (question.counties.length !== 1 || !county || !ids.length) return snapshots;
+  const statement = `SELECT * FROM (SELECT measure_id,geo_id,period,sex,age,race,other,value,suppressed
+    FROM observations WHERE measure_id=? AND county_fips=?${question.period ? " AND period=?" : ""} LIMIT 2)`;
+  const { results } = await db.prepare(ids.map(() => statement).join(" UNION ALL "))
+    .bind(...ids.flatMap((id) => [id, county.fips, ...(question.period ? [question.period] : [])])).all<Snapshot>();
+  for (const id of ids) {
+    const matches = results.filter((r) => r.measure_id === id);
+    const row = matches[0];
+    if (matches.length === 1 && row?.geo_id === "county:" + county.fips && !row.sex && !row.age && !row.race && !row.other) {
+      snapshots.set(id, row);
+    }
+  }
+  return snapshots;
+}
+
+function measureResults(measures: Measures, snapshots: Map<string, Snapshot>, question: Question, pager: string) {
+  if (!measures.length) return "";
+  const groups = new Map<number, Measures>();
+  for (const measure of measures) {
+    const group = groups.get(measure.position!) ?? [];
+    group.push(measure);
+    groups.set(measure.position!, group);
+  }
+  const notices = new Map<string, string>();
+  const sections = new Map<string, string[]>();
+  function entry(m: Measures[number]) {
+    const row = snapshots.get(m.id);
+    const unit = displayUnit(m.id, m.unit);
+    const survey = placesReleases[m.dataset_id];
+    const period = row?.period ?? question.period ?? (m.period_start && m.period_end && m.period_start !== m.period_end
+      ? m.period_start + "–" + m.period_end : m.period_start ?? "");
+    const time = observationPeriod(m.dataset_id, period);
+    const type = adjustment(m.id, m.label);
+    const title = type ? m.label.replace(/ \((Age-adjusted|Crude) prevalence\)$/i, "") : m.label;
+    const source = survey ? "CDC PLACES" : m.dataset_title;
+    const quantity = !row ? "" : row.suppressed ? "Suppressed" : row.value == null ? "Not reported"
+      : unit.unit ? observationValue(row.value, unit) : "";
+    if (quantity) notices.set(m.dataset_title, m.notice || m.citation || "");
+    const href = detailUrl("measure", m.id, question);
+    return `<div class="answer-line">
+      <a href="${html(href)}" aria-label="${html([m.label, m.dataset_title, time].join(" · "))}">${html(title)}</a>
+      ${quantity ? `<strong>${html(quantity)}</strong>` : ""}
+      <span class="answer-context">${html([type, time].filter(Boolean).join(" · "))}</span>
+      <span class="answer-publisher">${html(source)}</span>
+    </div>`;
+  }
+  for (const group of groups.values()) {
+    const [latest, ...earlier] = group.sort((a, b) => (placesReleases[b.dataset_id] ?? "").localeCompare(placesReleases[a.dataset_id] ?? ""));
+    if (!latest) continue;
+    const heading = latest.geo_types.map((g) => geoLabels[g] ?? g).join(" and ") + " measures";
+    const list = sections.get(heading) ?? [];
+    list.push(`<li>${entry(latest)}${earlier.length ? `<details><summary>Earlier ${earlier.length === 1 ? "release" : "releases"}</summary>${earlier.map(entry).join("")}</details>` : ""}</li>`);
+    sections.set(heading, list);
+  }
+  const sources = notices.size ? `<details class="answer-sources"><summary>Sources for these values</summary>${[...notices].map(([title, credit]) =>
+    `<p class="data-source"><strong>${html(title)}</strong> ${html(credit)}</p>`).join("")}</details>` : "";
+  return `<div id="measure-results">${[...sections].map(([heading, list]) =>
+    `<section class="record-section"><h2>${html(heading)}</h2><ul class="plain-list answer-list">${list.join("")}</ul></section>`).join("")}
+    ${pager}${sources}</div>`;
+}
+
+function noMatches(question: Question, research: string, original: string, nav: DirectoryNav) {
+  const profiles = !nav.publications ? "" : question.counties.map((county) =>
+    `<a href="/discover/county/${html(county.name.toLowerCase())}">View the ${html(county.name)} County profile</a>`).join(" · ");
+  const examples = ["Diabetes in Camden County", nav.studies ? "Clinical trials about asthma" : "Health centers in Philadelphia"];
+  return `<section class="record-section answer-empty"><h2>No matching measures or site maps</h2>
+    <p><a href="#directory-search">Edit search</a>${profiles ? " · " + profiles : ""}</p>
+    <p>Try ${examples.map((q) => `<a href="${path}?${new URLSearchParams({ q })}">${html(q)}</a>`).join(" or ")}.</p>
+    <p>${research} or ${original}.</p></section>`;
+}
+
+function hits(title: string, rows: Hit[]) {
   if (!rows.length) return "";
-  return `<section class="record-section"${title === "Measures" ? ' id="measure-results"' : ""}><h2>${title}</h2><ul class="plain-list data-measures">${rows.map((row) =>
-    `<li><a href="${html(row.href)}">${html(row.title)}</a>${row.source ? `<br><span class="muted">${html(row.source)}</span>` : ""}</li>`).join("")}</ul>${after}</section>`;
+  return `<section class="record-section"><h2>${title}</h2><ul class="plain-list data-measures">${rows.map((row) =>
+    `<li><a href="${html(row.href)}">${html(row.title)}</a>${row.source ? `<br><span class="muted">${html(row.source)}</span>` : ""}</li>`).join("")}</ul></section>`;
 }
 
 /** Interpret one bounded reader question and open the same public charts, maps and filtered research pages as browsing. */
@@ -62,7 +147,7 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
   const form = `<form class="entity-head question-search" role="search" action="${path}" method="get">${searchInput(invalid ? "" : query, "Search data and research")}</form>`;
   const page = (body: string, status = 200) => {
     const rendered = request.method === "HEAD" ? null : renderDirectoryPage({
-      kind: "research", path, robots: "noindex, follow", title: "Search data and research", summary: "Search regional data and the healthcare research directory.",
+      kind: "research", path, stylesheets: ["desk-answers.css"], robots: "noindex, follow", title: "Search data and research", summary: "Search regional data and the healthcare research directory.",
       content: `<article class="frame page data-page question-results"><h1 class="sr-only">Search data and research</h1>${form}${body}</article>`,
     }, directoryCatalog, origin, nonce, nav, assetVersion);
     return new Response(rendered, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
@@ -81,13 +166,14 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
   if (question.researchFirst || !nav.commons || !db || !question.terms.length || question.terms.length > 8) return redirect(question.researchPath);
   const measurePage = Math.max(1, Math.min(maxPage, Number.parseInt(params.get("page") ?? "", 10) || 1));
   const offset = (measurePage - 1) * pageSize;
-  let sites: Hit[], measures: Hit[], total: number;
+  let sites: Hit[], measures: Measures, snapshots: Map<string, Snapshot>, total: number;
   try {
     const [found, lists] = await Promise.all([
       findMeasures(db, { q: question.text, size: pageSize, from: offset, counties: question.counties.map((c) => c.fips), period: question.period, rankLabel: true }),
       question.period ? [] : matchingSites(db, question),
     ]);
-    measures = found.measures.map((m) => ({ title: m.label, source: m.dataset_title, href: detailUrl("measure", m.id, question) }));
+    measures = found.measures;
+    snapshots = await countySnapshots(db, question, measures);
     sites = lists;
     total = found.total;
   } catch {
@@ -108,12 +194,12 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
     ? `<p><a href="${commonsPath}?view=finances">Browse hospital finances for all counties and fiscal years</a></p>` : "";
   if (!sites.length && !measures.length && !browseFinances) {
     if (question.researchPath === literal) return redirect(literal);
-    return page(`<p>No matching measures or site maps. ${research} or ${original}.</p>`);
+    return page(noMatches(question, research, original, nav));
   }
   const place = question.counties.map((c) => c.name).join(" and ");
   const coverage = [place && (place + (question.counties.length === 1 ? " County" : " counties")), question.period].filter(Boolean).join(" · ");
   return page(`${coverage && (sites.length || measures.length) ? `<p class="muted">Showing data for ${html(coverage)}</p>` : ""}
-    ${hits("Service site maps", sites)}${hits("Measures", measures, pager)}${browseFinances}
+    ${hits("Service site maps", sites)}${measureResults(measures, snapshots, question, pager)}${browseFinances}
     <section class="record-section"><h2>Research listings</h2><p>${research}</p>
     ${query.toLowerCase() !== question.text && question.researchPath !== literal ? `<p>${original}</p>` : ""}</section>`);
 }

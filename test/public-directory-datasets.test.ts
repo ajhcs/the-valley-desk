@@ -173,11 +173,11 @@ test("dataset cards and pages show how to get the data and describe it as a sche
     const panel = /<section class="record-section get-data"[\s\S]*?<\/section>/.exec(html)![0];
     assert.match(panel, /<h2 id="get-title">How to get it<\/h2>/);
     assert.match(panel, /<dt>Access<\/dt><dd><span class="access-tag access-open"[\s\S]*?<span class="access-explain">Anyone can download the files/);
-    assert.match(panel, /<dt>ID<\/dt><dd><a href="https:\/\/www.ncbi.nlm.nih.gov\/geo\/query\/acc.cgi\?acc=GSE990001" rel="noreferrer">GSE990001<\/a><\/dd>/);
+    assert.match(panel, /<dt>ID<\/dt><dd><a href="https:\/\/www.ncbi.nlm.nih.gov\/geo\/query\/acc.cgi\?acc=GSE990001" rel="noreferrer">GSE990001<\/a> <button [^>]*data-copy-text="Fictional Estuary tissue expression atlas \[dataset\]\. Gene Expression Omnibus\. Mar 14, 2026\. GSE990001">Copy citation<\/button><\/dd>/);
     assert.match(panel, /<dt>Contents<\/dt><dd>24 samples · Counts matrix \(TSV\)<\/dd>/);
     assert.match(panel, /<dt>License<\/dt><dd><span class="muted">Not stated in the record<\/span>/);
     assert.match(panel, /<dt>How to cite<\/dt><dd><ol class="cite-list"><li><a href="\/discover\/publication\/doi%3A10.9999%2Ffixture%2F4">Imaging methods for tissue maps 4<\/a><\/li><li>Gene Expression Omnibus GSE990001<\/li><\/ol>/);
-    assert.match(html, /<h2 id="connection-title">Regional connection<\/h2>\s*<p class="record-evidence"><a class="evidence evidence-verified"[\s\S]*?Verified<\/a> The GEO series names[^<]*<a href="https:\/\/example.org\/datasets\/geo-990001" rel="noreferrer">Regional source<\/a>/);
+    assert.match(html, /<h2 id="connection-title">Regional connection<\/h2><a href="#correction">Report an issue<\/a><\/div>\s*<p class="record-evidence"><a class="evidence evidence-verified"[\s\S]*?Verified<\/a> The GEO series names[^<]*<a href="https:\/\/example.org\/datasets\/geo-990001" rel="noreferrer">Regional source<\/a>/);
     // Bookkeeping is one quiet line. Pages show source dates, not the date a listing was added.
     assert.match(html, /<p class="record-details"><span>Source checked <time datetime="[0-9-]+">[^<]+<\/time><\/span><\/p>/);
     assert.doesNotMatch(html, /Added to directory/);

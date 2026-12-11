@@ -184,3 +184,51 @@
 .data-door-split figcaption { margin-top: .4rem; color: var(--muted); font-size: .78rem; line-height: 1.35; }
 .data-page .commons-explore .data-door-split { display: block; }
 .data-page .commons-explore .data-door-split figure { max-width: 11rem; margin: 0 0 .6rem; }
+
+.commons-title .muted { font-size: .93rem; }
+.commons-feature-inner { position: relative; }
+.commons-change summary, .commons-reference summary { cursor: pointer; width: fit-content; padding: .55rem 0; font-size: .92rem; color: var(--accent); }
+.commons-change summary { font-weight: 600; }
+.commons-change .commons-subjects { margin-block: .6rem .95rem; }
+.commons-reference summary { color: var(--muted); }
+.commons-reference summary strong { color: var(--text); }
+.commons-reference summary span { color: var(--accent); text-decoration: underline; }
+.commons-reference form, .commons-tools { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.35rem; font-size: .92rem; }
+.commons-reference form { gap: .5rem; align-items: end; margin-bottom: .65rem; }
+.commons-reference :is(select,button) { padding: .4rem .6rem; border: 1px solid var(--field); color: var(--text); background: var(--card); border-radius: 2px; min-height: 2.65rem; }
+.commons-reference button { cursor: pointer; }
+.commons-tools { justify-content: center; margin-top: 1rem; font-weight: 600; }
+.commons-tools a { padding-block: .5rem; }
+.commons-example, .commons-catalog-link { margin-block: .75rem; font-size: .92rem; }
+.commons-ways { margin-bottom: 1rem; }
+@media (min-width: 46rem) {
+  .commons-feature-head { padding-right: 11rem; }
+  .commons-change > summary { position: absolute; inset: 1.1rem 0 auto auto; }
+  .commons-feature .commons-figure { margin-top: .3rem; }
+}
+@media (max-width: 46rem) {
+  .commons-title { margin-bottom: .6rem; gap: .6rem; }
+  .commons-feature-inner { padding-block: .7rem; }
+  .commons-change:not([open]) { float: right; }
+  .commons-reference { clear: both; }
+  .commons-feature .commons-layout-choice { margin: .3rem 0; }
+  .commons-reference summary { padding-block: .45rem; }
+  .commons-feature .commons-ranking li > a { min-height: 2.5rem; }
+  .commons-tools { justify-content: start; gap: .15rem 1rem; }
+}
+
+/* Pair the link in each county shape with the same county in the sorted bars. */
+.commons-figure:has([data-county="34005"]:is(:hover,:focus-visible)) [data-county="34005"],
+.commons-figure:has([data-county="34007"]:is(:hover,:focus-visible)) [data-county="34007"],
+.commons-figure:has([data-county="34015"]:is(:hover,:focus-visible)) [data-county="34015"],
+.commons-figure:has([data-county="34021"]:is(:hover,:focus-visible)) [data-county="34021"],
+.commons-figure:has([data-county="42017"]:is(:hover,:focus-visible)) [data-county="42017"],
+.commons-figure:has([data-county="42029"]:is(:hover,:focus-visible)) [data-county="42029"],
+.commons-figure:has([data-county="42045"]:is(:hover,:focus-visible)) [data-county="42045"],
+.commons-figure:has([data-county="42091"]:is(:hover,:focus-visible)) [data-county="42091"],
+.commons-figure:has([data-county="42101"]:is(:hover,:focus-visible)) [data-county="42101"] {
+  background-color: var(--surface);
+  color: var(--accent);
+  text-decoration: underline;
+  & path { stroke: var(--text); stroke-width: 3px; }
+}

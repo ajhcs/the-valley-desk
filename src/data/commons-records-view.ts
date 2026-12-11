@@ -1,5 +1,6 @@
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import { countyLabel, countyNames } from "./commons-query";
+import { hospitalNavigation } from "./commons-hospital-nav";
 import { recordDistribution, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
 import type { CommonsDb } from "./commons";
 
@@ -25,6 +26,21 @@ const trackNames: Record<string, string> = {
   "drug-pricing-340b-disclosures": "340B hospital disclosures",
   "drug-pricing-340b-dsh": "Medicare cost reports and DSH",
   "drug-pricing-340b-policy": "340B contract-pharmacy policy",
+  "hospital-prices": "Hospital price files",
+  "hospital-price-extracts": "Standardized hospital prices",
+  "hospital-quality": "Hospital quality and patient surveys",
+  "hospital-quality-linked": "Quality reports for linked providers",
+  "hospital-quality-va": "Veterans Affairs care comparisons",
+  "hospital-safety-grades": "Hospital safety grades and surveys",
+  "hospital-credit": "Hospital credit ratings and financing",
+  "hospital-credit-filings": "Hospital bond disclosures in public filings",
+  "hospital-capacity": "Hospital beds, occupancy and unit staffing",
+  "hospital-utilization": "Hospital staffing and inpatient use",
+  "hospital-workforce": "Hospital workplace injuries and illnesses",
+  "hospital-community": "Hospital community health reports",
+  "hospital-pennsylvania": "Pennsylvania hospital performance and finances",
+  "hospital-oversight": "Hospital ownership and oversight",
+  "hospital-energy": "Hospital building energy use",
 };
 const sourceLabels: Record<string, string> = {
   "bls-qcew-annual": "Employment and wages by industry",
@@ -294,7 +310,7 @@ function relatedView(track: string | undefined, sourceId: string | undefined) {
   if (track?.startsWith("hospital-") || track === "drug-pricing-340b-remedy" || track === "drug-pricing-340b-disclosures" || track === "drug-pricing-340b-dsh") {
     return `<a href="${base}?view=hospitals">Explore hospital reporting</a>`;
   }
-  if (track === "business-economy") return `<a href="${base}?view=comparisons">Compare counties</a>`;
+  if (track === "business-economy") return `<a href="${base}?view=comparisons">Compare two counties</a>`;
   if (track === "healthcare-finance") return `<a href="${base}?view=finances">Explore hospital finances</a>`;
   if (sourceId === "cms-hospital-hai-2026-11") return `<a href="${base}?view=infections">Compare hospital infections</a>`;
   return "";
@@ -303,17 +319,31 @@ const homeLink = `<a href="${base}">Regional data commons</a>`;
 export function recordDetail(row: Row, source: SourceRow, selection: Selection, backLink?: { href: string; label: string }) {
   const title = recordTitle(row), h = highlight(row);
   const back = { ...selection, id: undefined };
+  // The reporting view already supplies its own hospital navigation. For direct
+  // record links, decide from the published row, even if the URL has no track.
+  const hospital = row.track.startsWith("hospital-") || row.source_id.startsWith("cms-hospital-")
+    || row.source_id === "hrsa-340b-hospitals";
+  const destinations = hospital && !backLink ? hospitalNavigation("records", selection.county_fips) : "";
+  const inventory = row.track === "hospital-price-extracts" && row.record_type === "hospital-price-extract-inventory";
+  const extractActions = inventory && row.status === "reported" ? [
+    externalLink(field(row, "full_extract_url"), "Download full extract"),
+    externalLink(field(row, "hospital_source_url"), "View hospital source"),
+  ].join("") : "";
   const scopeNote = row.record_type === "340b-opps-remedy-payment"
     ? "This amount describes the historical Medicare payment remedy. See HRSA registrations for current 340B participation."
     : row.record_type === "340b-hospital-disclosure" ? "Hospital and county links identify where this disclosure is relevant. The amount and narrative apply to the reporting organization or scope named below."
     : "";
-  return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${backLink ? `<a href="${html(backLink.href)}">${html(backLink.label)}</a>` : nav(back, "Reviewed records")}</p>
+  return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${backLink ? `<a href="${html(backLink.href)}">${html(backLink.label)}</a>` : `<a data-results-back href="${html(pageUrl(back))}#record-${encodeURIComponent(row.id)}">Back to records</a>`}</p>
     <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyLabel(row.county_fips)) + " County" : ""}</p>
     ${field(row, "measure_label", "industry_title") ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
     <div class="rr-result"><span>${html(h.label)}</span><strong>${html(h.value)}</strong></div>
+    ${extractActions ? `<div class="hospital-actions">${extractActions}</div>
+      <p>The standardized extract covers ${html(field(row, "file_scope_name") || "the hospital or campus named by Hospital Ledger")}. The hospital’s original file may cover additional locations.</p>` : ""}
     ${scopeNote ? `<p class="rr-meta">${html(scopeNote)}</p>` : ""}
+    ${destinations}
     <section aria-label="Publisher evidence" class="rr-evidence">${sourceCredit(source)}<p>${externalLink(row.source_url, "Original record")} · ${html(row.source_locator ?? "")}</p></section>
-    ${relatedView(row.track, row.source_id)}<h2>Record fields</h2>${fieldList(row.fields)}
+    ${hospital ? "" : relatedView(row.track, row.source_id)}
+    ${inventory ? `<details class="rr-details"><summary>Technical fields</summary>${fieldList(row.fields)}</details>` : `<h2>Record fields</h2>${fieldList(row.fields)}`}
     <details class="rr-details"><summary>Record identifiers and coverage</summary>${fieldList({ source_record_id: row.source_record_id, subject_id: row.subject_id, subject_type: row.subject_type, county_fips: row.county_fips, period_start: row.period_start, period_end: row.period_end, record_status: row.status, source_loaded: source.loaded })}</details>
     <p class="rr-links">${row.subject_id ? nav({ subject_id: row.subject_id }, "All records for this subject") + " · " : ""}<a href="${html(dataUrl({ id: row.id }))}">Record JSON</a></p></div>` };
 }
@@ -335,11 +365,12 @@ async function herdComparison(db: CommonsDb) {
   if (!max) return "";
   const dollars = (value: number | null) => value === null ? "Not reported" : compactMoney.format(value);
   const source = result.sources[0]!;
-  return `<section class="rr-chart rr-research"><h2>University R&amp;D spending</h2><p class="rr-meta">Institution fiscal year ${year} · ${rows.length} reviewed institutions</p>
+  return `<section class="rr-chart rr-research"><p class="record-kind">From the records</p><h2>University R&amp;D spending</h2><p class="rr-meta">Institution fiscal year ${year} · ${rows.length} reviewed institutions</p>
     <div class="rr-key"><span>Total R&amp;D</span><span>Federally financed portion</span></div>
     <ul class="rr-rd">${rows.map((r) => `<li>${nav({ id: r.id }, r.name)}<div class="rr-rd-bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="${100 * (r.total ?? 0) / max}" height="10" class="rr-total"/><rect width="${100 * (r.federal ?? 0) / max}" height="10" class="rr-federal"/></svg></div>
     <div class="rr-amounts"><strong>${dollars(r.total)} total</strong><span>${dollars(r.federal)} federal</span></div></li>`).join("")}</ul>
-    <p class="rr-meta">${externalLink(source.url, source.attribution ?? `${source.publisher}, ${source.title}`)}</p></section>`;
+    <p class="rr-meta">${externalLink(source.url, source.attribution ?? `${source.publisher}, ${source.title}`)}</p>
+    <p>${nav({ track: "research-funding", source_id: herdSource, record_type: "research-expenditures" }, "View university R&D records")}</p></section>`;
 }
 
 const option = (value: string, label: string, current: string | undefined) => `<option value="${html(value)}"${value === current ? " selected" : ""}>${html(label)}</option>`;
@@ -370,8 +401,12 @@ export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...
   const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership",
     "provider_control_type", "subject_name", "street_address"),
     row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : ""].filter(Boolean);
-  return `<li><div><a class="rr-title" href="${html(href)}">${html(recordTitle(row))}</a><span class="rr-meta">${context.map(html).join(" · ")}</span></div>
-  <div class="rr-highlight"><b>${html(h.value)}</b><span>${html(h.label)}</span></div><span class="rr-period">${html(period(row))}${row.status !== "reported" ? `<strong>${html(labelFor(row.status ?? ""))}</strong>` : ""}</span></li>`;
+  const contract = row.fields.contract_id;
+  const identifier = row.record_type !== "340b-contract-pharmacy" ? ""
+    : typeof contract === "number" || (typeof contract === "string" && contract) ? "Contract ID " + contract
+    : field(row, "pharmacy_id") ? "Pharmacy ID " + field(row, "pharmacy_id") : "";
+  return `<li id="record-${html(row.id)}" tabindex="-1"><div><a class="rr-title" href="${html(href)}">${html(recordTitle(row))}</a><span class="rr-meta">${context.map(html).join(" · ")}</span></div>
+  <div class="rr-highlight"><b>${html(h.value)}</b><span>${html(h.label)}</span></div><span class="rr-period">${identifier ? `<strong class="rr-id">${html(identifier)}</strong>` : ""}${html(period(row))}${row.status !== "reported" ? `<strong>${html(labelFor(row.status ?? ""))}</strong>` : ""}</span></li>`;
 }
 
 export async function recordsView(db: CommonsDb, params: URLSearchParams) {
@@ -417,23 +452,28 @@ export async function recordsView(db: CommonsDb, params: URLSearchParams) {
   const buckets = distribution.buckets.map(({ bucket, n }) => {
     const source = dimension === "source_id" ? sources.find((s) => s.source_id === bucket && s.track === selectedTrack) : undefined;
     const label = !bucket ? "County not stated" : source ? sourceLabel(source) : dimension === "track" ? recordTrackLabel(bucket) : dimension === "county_fips" ? countyLabel(bucket) : labelFor(bucket);
-    return { label, value: n, href: bucket && selection[dimension] !== bucket ? pageUrl({ ...scoped, [dimension]: bucket }) : undefined };
+    return { bucket, label, value: n, href: bucket && selection[dimension] !== bucket ? pageUrl({ ...scoped, [dimension]: bucket }) : undefined };
   });
   const maxBucket = Math.max(1, ...buckets.map((b) => b.value));
+  const meters = (rows: typeof buckets) => `<ul class="viz-meters rr-meters">${rows.map((b) => `<li>${b.href ? `<a href="${html(b.href)}">${html(b.label)}</a>` : `<span>${html(b.label)}</span>`}
+      <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="rr-track" width="100" height="6"/><rect class="rr-federal" width="${100 * b.value / maxBucket}" height="6"/></svg><b>${count(b.value)}</b></li>`).join("")}</ul>`;
+  const hospital = (b: typeof buckets[number]) => dimension === "track" && b.bucket?.startsWith("hospital-");
+  const hospitalRows = buckets.filter(hospital);
+  const others = buckets.filter((b) => !hospital(b));
   const groupChart = buckets.length > 1 ? `<section class="rr-chart"><h2>Records by ${dims[dimension]}</h2>
-    <ul class="viz-meters rr-meters">${buckets.map((b) => `<li>${b.href ? `<a href="${html(b.href)}">${html(b.label)}</a>` : `<span>${html(b.label)}</span>`}
-      <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="rr-track" width="100" height="6"/><rect class="rr-federal" width="${100 * b.value / maxBucket}" height="6"/></svg><b>${count(b.value)}</b></li>`).join("")}</ul></section>` : "";
+    ${others.length ? meters(others) : ""}
+    ${hospitalRows.length ? `<h3>Hospital reporting</h3>${meters(hospitalRows)}` : ""}</section>` : "";
   const total = count(distribution.count) + (distribution.limited ? "+" : "");
   const tags = [selection.county_fips ? countyLabel(selection.county_fips) + " County" : "", selection.status ? labelFor(selection.status) : "", selection.record_type ? labelFor(selection.record_type) : "", selection.subject_id ?? ""].filter(Boolean);
   const listingSources = selectedSource ? [selectedSource] : page.sources;
   const top = `<p class="record-kind">${homeLink}${selectedTrack || tags.length ? " · " + nav({}, "Reviewed records") : ""}${selectedTrack && selectedSource ? " · " + nav({ track: selectedTrack }, recordTrackLabel(selectedTrack)) : ""}</p>`;
   const linkedSource = selectedSource?.source_id ?? (selectedTrack === "health-measures" && sources.some((s) => s.source_id === "cms-hospital-hai-2026-11") ? "cms-hospital-hai-2026-11" : undefined);
-  const topics = tracks.length > 1 && (!groupChart || dimension !== "track") ? `<nav aria-label="Record topics" class="rr-topics">${tracks.map((t) => `<a href="${html(pageUrl({ track: t }))}"${selectedTrack === t ? ' aria-current="page"' : ""}>${html(recordTrackLabel(t))}</a>`).join("")}</nav>` : "";
+  const topics = tracks.length > 1 && (!groupChart || dimension !== "track") ? `<details class="rr-change"><summary>Change topic</summary><nav aria-label="Record topics" class="rr-topics">${tracks.map((t) => `<a href="${html(pageUrl({ track: t }))}"${selectedTrack === t ? ' aria-current="page"' : ""}>${html(recordTrackLabel(t))}</a>`).join("")}</nav></details>` : "";
   return { status: 200, title, content: `<div class="rr-view">${top}<h1>${html(title)}</h1>
     <p class="rr-summary"><strong>${total}</strong> reviewed ${distribution.count === 1 ? "record" : "records"}${!selectedTrack && !tags.length ? ` · ${sources.length} sources · ${tracks.length} topics` : ""}${tags.length ? " · " + tags.map(html).join(" · ") : ""}</p>
     ${groupChart || herd ? `<div class="rr-charts">${selectedTrack === "research-funding" ? herd + groupChart : groupChart + herd}</div>` : ""}
     ${relatedView(selectedTrack, linkedSource)}${topics}${filterForm(selection, sources)}
-    <section class="rr-listing"><div class="rr-heading"><h2>${selection.after ? "More records" : "Records"}</h2>${page.records.length ? `<span><a href="${html(dataUrl(selection, true))}">Page CSV</a> · <a href="${html(dataUrl(selection))}">Page JSON</a></span>` : ""}</div>
+    <section class="rr-listing"><div class="rr-heading"><h2>${selection.after ? "More records" : "Records"}</h2>${page.records.length ? `<span><a href="${html(dataUrl(selection, true))}">Download this page as CSV</a> · <a href="${html(dataUrl(selection))}">Page JSON</a></span>` : ""}</div>
     ${listingSources.length ? `<details class="rr-details"><summary>Publisher sources and reuse terms (${listingSources.length})</summary>${listingSources.map(sourceCredit).join("")}</details>` : ""}
     ${page.records.length ? `<ul class="rr-list">${page.records.map((row) => listingItem(row, selection)).join("")}</ul>` : `<p>No records match these filters. ${nav({}, "Clear filters")}</p>`}
     ${page.next_after || selection.after ? `<nav class="rr-paging" aria-label="Record pages">${selection.after ? nav(scoped, "First page") : ""}${page.next_after ? nav({ ...scoped, after: page.next_after }, "Next records →") : ""}</nav>` : ""}</section>

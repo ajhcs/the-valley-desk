@@ -17,7 +17,7 @@ const meta = { "io.modelcontextprotocol/protocolVersion": modern, "io.modelconte
 const removedProject = "474026";
 const keptProject = "565526";
 const projectFixture = "src/content/public-directory-projects.json";
-const projectRecords: { added?: string | null }[] = JSON.parse(readFileSync(projectFixture, "utf8"));
+const projectRecords: { added?: string | null; language?: string | null; license?: string | null }[] = JSON.parse(readFileSync(projectFixture, "utf8"));
 const projectCount = projectRecords.length;
 
 function directory(study?: object) {
@@ -80,10 +80,19 @@ test("clinical studies honor staged visibility, show registry evidence and disap
     sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
     const html = await (await get(env, detail)).text();
     assert.match(html, /Example clinic.*Philadelphia County.*Active not recruiting/);
-    assert.match(html, /<p class="record-kind"><span class="kind">[\s\S]*?Observational study<\/span><span>Completed<\/span><\/p>/);
+    assert.match(html, /<p class="record-kind"><span class="kind">[\s\S]*?Observational study<\/span><\/p>/);
+    assert.match(html, /<h1>Example cardiac care study<\/h1>\s*<dl class="study-registry"><div><dt>Registry status<\/dt><dd>Completed<\/dd>.*Registry updated.*2026-11-18.*Registry ID.*NCT00000001.*<\/dl>\s*<h2 class="sites-heading">Delaware Valley sites<\/h2>/);
+    assert.match(html, /confirm current local availability/);
     assert.match(html, /clinicaltrials\.gov\/study\/NCT00000001/);
     assert.equal((await (await get(env, "/api/directory/studies/" + id)).json()).study.id, id);
     assert.equal((await (await get(env, "/api/directory/studies?q=cardiac")).json()).total, 1);
+    for (const path of ["/api/directory/studies?q=cardiac", "/api/directory/listings?kind=study&q=cardiac"]) {
+      const read = async (query: string) => (await get(env, path + query)).json();
+      assert.equal((await read("&status=completed&site=clinic&county=philadelphia")).total, 1);
+      assert.equal((await read("&status=ACTIVE_NOT_RECRUITING")).total, 0, "site status does not set the overall registry status");
+      assert.equal((await read("&site=Other")).total, 0);
+      assert.deepEqual(await read("&mode=updated&partner=upenn"), await read(""), "page-only controls do not filter JSON");
+    }
     assert.match(await (await get(env, "/discover/new?kind=study")).text(), /Example cardiac care study/);
     assert.match(await (await get(env, "/discover/updates.xml?kind=study")).text(), new RegExp(detail));
     assert.match(await (await get(env, "/sitemap.xml")).text(), /studies-1.xml/);
@@ -96,6 +105,29 @@ test("clinical studies honor staged visibility, show registry evidence and disap
     assert.equal((await get(env, "/api/directory/studies/" + id)).status, 410);
     assert.doesNotMatch(await (await get(env, "/sitemap.xml")).text(), /studies-1.xml/);
     assert.equal((await call(env, "search", { kind: "study" })).structuredContent.results.length, 0);
+  } finally {
+    close();
+  }
+});
+
+test("software filters apply only to project listings and preserve punctuation", async () => {
+  const { env, close } = directory();
+  try {
+    const read = async (query: string) => (await get(env, "/api/directory/listings?" + query)).json();
+    const expected = projectRecords.filter((record) => record.language === "Python" && record.license === "BSD-2-Clause");
+    assert.ok(expected.length);
+    const selected = await read("kind=project&language=python&license=BSD-2-Clause");
+    assert.equal(selected.total, expected.length);
+    assert.ok(selected.listings.every(({ record }: { record: { language: string; license: string } }) =>
+      record.language === "Python" && record.license === "BSD-2-Clause"));
+    assert.equal((await read("kind=project&language=C%2B%2B")).total, projectRecords.filter((record) => record.language === "C++").length);
+    assert.deepEqual(await read("language=Python&license=MIT"), await read(""), "no implicit project scope");
+    env.PUBLICATIONS_PUBLIC_ENABLED = "false";
+    const fallback = await read("");
+    assert.equal(fallback.total, projectCount);
+    assert.deepEqual(await read("language=never&license=absent"), fallback, "the software-only JSON fallback still requires kind=project");
+    assert.equal((await read("kind=project&language=Python&license=BSD-2-Clause")).total, expected.length);
+    assert.equal((await read("kind=project&language=never&license=absent")).total, 0);
   } finally {
     close();
   }
@@ -499,6 +531,10 @@ test("discovery: connect page, server card, llms.txt, sitemap, methodology and d
     assert.match(html, /claude mcp add --transport http valley-desk https:\/\/thevalleydesk\.org\/mcp/);
     for (const tool of toolDefinitions) assert.ok(html.includes(`<code>${tool.name}</code>`));
     assert.match(html, /id="privacy"/);
+    assert.match(html, /data-copy-text="https:\/\/thevalleydesk\.org\/mcp">Copy address<\/button>/);
+    assert.match(html, /href="#claude"[\s\S]+href="#chatgpt"[\s\S]+href="#other"/);
+    assert.match(html, /href="\/discover\/works\?q=diabetes&amp;county=camden"/);
+    assert.match(html, /<details class="desk-protocol"><summary>Protocol details<\/summary>/);
     assert.doesNotMatch(html.replace(/<script src="\/[a-z-]+\.js"( defer)?><\/script>/g, "").replace(/<script id="directory-schema"[^]*?<\/script>/, ""), /<script/);
     assert.equal((await get(env, "/discover/connect/")).status, 200);
     assert.equal(await (await get(env, "/discover/connect", "HEAD")).text(), "");
@@ -651,7 +687,8 @@ test("search date filters cover regional data by the publisher's last update", a
       }
       const record = {
         id, title: "Regional " + id.slice(9), summary, publisher: "Example agency", portal: "Example portal", url: "https://example.org/" + id.slice(9),
-        topic: "public-health", counties: ["Philadelphia"], granularity: null, time_span: null, update_cadence: null, access: "open", license: null,
+        topic: "public-health", counties: ["Philadelphia"], granularity: id === "regional:old" ? "County" : null,
+        time_span: id === "regional:old" ? "2010/2020" : null, update_cadence: null, access: "open", license: null,
         formats: null, api: null, how_to_use: { step: "Download the table", url: "https://example.org/help", caveats: [], citation: "Cite the agency" },
         added: "2026-11-01", checked: "2026-11-30",
       };
@@ -665,6 +702,13 @@ test("search date filters cover regional data by the publisher's last update", a
     add("regional:undated");
     sqlite.exec("UPDATE regional_data_visibility SET enabled=1");
     sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+    for (const path of ["/api/directory/regional-data?sort=name", "/api/directory/listings?kind=regional-data&sort=name"]) {
+      const read = async (query: string) => (await get(env, path + query)).json();
+      const selected = await read("&publisher=Example+agency&granularity=county&time_span=2010%2F2020");
+      assert.equal(selected.total, 1);
+      assert.equal(selected.regional_data?.[0]?.id ?? selected.listings?.[0]?.record.id, "regional:old");
+      for (const field of ["publisher", "granularity", "time_span"]) assert.equal((await read("&" + field + "=absent")).total, 0);
+    }
     const ids = async (args: Record<string, unknown>) => {
       const result = await call(env, "search", args);
       assert.equal(result.isError, false, result.content[0].text);
@@ -743,7 +787,8 @@ test("connect and terms pages load the versioned WebMCP script and document the 
     }
     const html = await (await get(env, "/discover/connect")).text();
     assert.match(html, /<section id="rest">/);
-    for (const name of ["q", "kind", "institution", "topic", "county", "label", "access", "datatype", "repository", "date_from", "date_to", "added_from", "added_to", "sort", "page"]) {
+    for (const name of ["q", "kind", "institution", "topic", "county", "label", "access", "datatype", "repository",
+      "language", "license", "status", "site", "publisher", "granularity", "time_span", "date_from", "date_to", "added_from", "added_to", "sort", "page"]) {
       assert.ok(html.includes(`<dt><code>${name}</code></dt>`), name);
     }
     for (const route of ["/api/directory/listings", "/api/directory/regional-data/{id}"]) assert.ok(html.includes(`<code>GET ${route}</code>`), route);

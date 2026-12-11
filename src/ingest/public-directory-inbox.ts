@@ -14,16 +14,28 @@ export const feedbackPath = "/discover/feedback";
 type Statement = { bind(...values: unknown[]): { run(): Promise<unknown>; first<T>(): Promise<T | null> } };
 type InboxDb = { prepare(sql: string): Statement };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
-export type InboxEnv = { VALLEY_DESK_DB?: InboxDb; READER_RATE_LIMITER?: Limiter; PUBLICATIONS_PUBLIC_ENABLED?: string };
+export type InboxEnv = {
+  VALLEY_DESK_DB?: InboxDb; READER_RATE_LIMITER?: Limiter; PUBLICATIONS_PUBLIC_ENABLED?: string;
+  VALLEY_DATA_DB?: unknown; CF_VERSION_METADATA?: { id?: string };
+};
 
 const itemTypes = {
   publication: "A publication",
   software: "Software or code",
+  study: "Clinical study",
   dataset: "A dataset",
   tool: "An open tool or resource",
   other: "Something else",
 } as const;
 type ItemType = keyof typeof itemTypes;
+const examples: Record<ItemType, string> = {
+  publication: "https://doi.org/10.1002/acr.80221",
+  software: "https://github.com/jiazhenz026/SciStudio",
+  study: "https://clinicaltrials.gov/study/NCT00507559",
+  dataset: "https://doi.org/10.5281/zenodo.24223976",
+  tool: "https://www.cbica.upenn.edu/captk/",
+  other: "https://www.research.chop.edu/",
+};
 
 /** A ceiling on stored rows per UTC day, so a flood cannot exhaust database writes. */
 const dailyCap = 2000;
@@ -68,40 +80,56 @@ function reply(request: Request, ok: boolean, back: string, status = ok ? 200 : 
   if (wantsJson(request)) {
     return new Response(JSON.stringify({ ok }), { status, headers: { ...noStore, "content-type": "application/json" } });
   }
-  return new Response(null, { status: 303, headers: { ...noStore, location: ok ? back : `${suggestPath}?sent=error#suggest` } });
+  const error = back.endsWith("#feedback") ? "feedback-error#feedback" : "error#suggest";
+  return new Response(null, { status: 303, headers: { ...noStore, location: ok ? back : `${suggestPath}?sent=${error}` } });
 }
 
-function suggestPage(origin: string, nonce: string | undefined, state: string, nav: DirectoryNav) {
-  const sent = state === "suggestion" || state === "feedback";
-  const options = (Object.entries(itemTypes) as [ItemType, string][])
+function suggestPage(origin: string, nonce: string | undefined, state: string, nav: DirectoryNav, assetVersion?: string) {
+  const types = (Object.entries(itemTypes) as [ItemType, string][]).filter(([type]) => type !== "study" || nav.studies);
+  const options = types
     .map(([value, label], i) => `<label class="choice"><input type="radio" name="item_type" value="${value}"${i === 0 ? " checked" : ""}> ${label}</label>`)
     .join("");
+  const hints = types.map(([type]) => `<span class="example-${type}">Example link · ${examples[type]}</span>`).join("");
   const honeypot = `<div class="inbox-trap" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>`;
   const content = `<div class="frame page inbox-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/discover/works">Directory</a></nav>
-    <h1>Suggest research</h1>
-    <p class="lede">Know of a paper, codebase, dataset or open tool from the Delaware Valley that belongs here? Send a link and we will take a look.</p>
-    ${sent ? `<p class="inbox-sent" role="status">${icon("verified")}Thank you. ${state === "suggestion" ? "We will review your suggestion." : "Your note reached us."}</p>` : ""}
+    <h1>Suggestions and feedback</h1>
+    <nav class="desk-jumps" aria-label="What would you like to do?">
+      <a href="#suggest">Suggest research</a><a href="#correction">Report a listing problem</a><a href="#feedback">Give site feedback</a>
+    </nav>
+    <section class="inbox-suggestion" id="suggest" aria-labelledby="suggest-title">
+    <h2 id="suggest-title">Suggest research</h2>
+    <p>Send a link to research from the Delaware Valley and we’ll take a look.</p>
+    ${state === "suggestion" ? `<p class="inbox-sent" role="status">${icon("verified")}Thank you. We will review your suggestion.</p>` : ""}
     ${state === "error" ? `<p class="inbox-sent inbox-error" role="alert">That did not go through. Please check the link and try again, or email <a href="mailto:leads@thevalleydesk.org">leads@thevalleydesk.org</a>.</p>` : ""}
-    <form class="inbox-form" method="post" action="${suggestPath}" id="suggest">
+    <form class="inbox-form" method="post" action="${suggestPath}" aria-labelledby="suggest-title">
       <fieldset><legend>What is it?</legend><div class="choices">${options}</div></fieldset>
-      <label><span>Link <span class="muted">(DOI, GitHub, dataset page or website)</span></span>
-        <input type="url" name="url" required maxlength="${limits.url}" placeholder="https://" inputmode="url"></label>
+      <div class="inbox-link">
+        <label>Link<input type="url" name="url" required maxlength="${limits.url}" placeholder="https://" inputmode="url" aria-describedby="link-example"></label>
+        <small id="link-example" class="muted" aria-live="polite">${hints}</small>
+      </div>
       <label><span>Connection to the region <span class="muted">(optional)</span></span>
         <input type="text" name="connection" maxlength="${limits.connection}" placeholder="Institution, lab or place"></label>
       <label><span>Anything else <span class="muted">(optional)</span></span>
         <textarea name="message" rows="3" maxlength="${limits.message}"></textarea></label>
-      <label><span>Your email <span class="muted">(optional, only if you would like a reply)</span></span>
+      <label><span>Your email <span class="muted">(optional, we’ll send any reply here)</span></span>
         <input type="email" name="email" maxlength="${limits.email}" autocomplete="email"></label>
       ${honeypot}
       <button class="button primary" type="submit">Send suggestion</button>
     </form>
+    </section>
+    <section class="inbox-feedback" aria-labelledby="correction-title" id="correction">
+      <h2 id="correction-title">Report a listing problem</h2>
+      <p><a href="/discover/works">Find the listing</a> and choose <strong>Suggest a correction</strong> at the bottom. That form tells us which record to check. Include your email there if you’d like a reply.</p>
+    </section>
     <section class="inbox-feedback" aria-labelledby="feedback-title" id="feedback">
-      <h2 id="feedback-title">Feedback on the site</h2>
-      <form class="inbox-form" method="post" action="${feedbackPath}">
+      <h2 id="feedback-title">Give site feedback</h2>
+      ${state === "feedback" ? `<p class="inbox-sent" role="status">${icon("verified")}Thank you. Your note reached us.</p>` : ""}
+      ${state === "feedback-error" ? `<p class="inbox-sent inbox-error" role="alert">That did not go through. Try again, or email <a href="mailto:leads@thevalleydesk.org">leads@thevalleydesk.org</a>.</p>` : ""}
+      <form class="inbox-form" method="post" action="${feedbackPath}" aria-labelledby="feedback-title">
         <input type="hidden" name="page" value="${suggestPath}">
         <label><span>What should we improve?</span><textarea name="message" rows="3" required maxlength="${limits.message}"></textarea></label>
-        <label><span>Your email <span class="muted">(optional)</span></span>
+        <label><span>Your email <span class="muted">(optional, we’ll send any reply here)</span></span>
           <input type="email" name="email" maxlength="${limits.email}" autocomplete="email"></label>
         ${honeypot}
         <button class="button secondary" type="submit">Send feedback</button>
@@ -122,6 +150,7 @@ function suggestPage(origin: string, nonce: string | undefined, state: string, n
     origin,
     nonce,
     nav,
+    assetVersion,
   );
 }
 
@@ -150,8 +179,8 @@ export async function handleReaderInbox(request: Request, env: InboxEnv, origin:
 
   if (method === "GET" || method === "HEAD") {
     if (path === feedbackPath) return new Response(null, { status: 308, headers: { ...noStore, location: `${suggestPath}#feedback` } });
-    const nav = method === "GET" ? await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true", Boolean((env as { VALLEY_DATA_DB?: unknown }).VALLEY_DATA_DB)) : {};
-    const body = suggestPage(origin, nonce, url.searchParams.get("sent") ?? "", nav);
+    const nav = method === "GET" ? await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true", Boolean(env.VALLEY_DATA_DB)) : {};
+    const body = suggestPage(origin, nonce, url.searchParams.get("sent") ?? "", nav, env.CF_VERSION_METADATA?.id);
     return new Response(method === "HEAD" ? null : body, {
       headers: { ...noStore, "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" },
     });
@@ -193,7 +222,10 @@ export async function handleReaderInbox(request: Request, env: InboxEnv, origin:
     Object.assign(row, {
       kind: "suggestion",
       url: link,
-      item_type: type in itemTypes ? type : "other",
+      // The deployed inbox accepts five categories. Preserve the reader's full note and
+      // make study suggestions identifiable to reviewers without a live schema change.
+      item_type: type !== "study" && Object.hasOwn(itemTypes, type) ? type : "other",
+      message: type === "study" ? ["[Clinical study]", message].filter(Boolean).join("\n") : row.message,
       connection: clean(form.get("connection"), limits.connection) || null,
     });
   } else {

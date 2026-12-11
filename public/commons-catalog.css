@@ -58,24 +58,12 @@
   font-size: .92rem;
   line-height: 1.4;
 }
-.catalog-measure-index small { flex: none; color: var(--muted); font-size: .78rem; }
-.catalog-source table {
-  width: 100%;
-  border-spacing: 0;
-  font-size: .9rem;
-  line-height: 1.4;
-  text-align: start;
+.catalog-measure-index small { color: var(--muted); font-size: .81rem; text-align: end; }
+.catalog-measure-index li { flex-wrap: wrap; row-gap: .14rem; }
+.catalog-measure-index a { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 46.01rem) {
+  .catalog-topics details li:nth-child(-n+6), .catalog-few-topics { display: none; }
 }
-.catalog-source :is(th, td) { padding: .5rem .55rem .5rem 0; vertical-align: baseline; border-bottom: 1px solid var(--line); }
-.catalog-source thead th {
-  color: var(--muted);
-  font-size: .78rem;
-  font-weight: 600;
-  text-align: start;
-}
-.catalog-source tbody th { width: 48%; font-weight: 500; text-align: start; }
-.catalog-source tbody tr:focus-within { outline: 1px solid var(--accent); outline-offset: -1px; }
-.catalog-source .catalog-row-count { text-align: end; white-space: nowrap; }
 .catalog-topics { padding-top: .8rem; border-top: 2px solid var(--rule); }
 .catalog-topics h2 { margin-bottom: .5rem; font-size: 1.2rem; }
 .catalog-topics ul, .catalog-directory ul { margin: 0; padding: 0; list-style: none; }
@@ -111,24 +99,16 @@
 }
 @media (max-width: 46rem) {
   .catalog-layout { grid-template-columns: minmax(0, 1fr); }
-  .catalog-topics { grid-row: 1; }
-  .catalog-topics > ul { display: flex; gap: 1rem; overflow-x: auto; }
-  .catalog-topics > ul > li { flex: 0 0 clamp(9rem, 39vw, 14rem); }
-  .catalog-topics > ul a { position: relative; align-content: start; height: 100%; padding-bottom: .6rem; }
-  .catalog-topics > ul svg { position: absolute; bottom: .15rem; }
-  .catalog-topics h2 { font-size: 1.05rem; margin-bottom: .15rem; }
-  .catalog-topics details summary { margin-top: .15rem; }
+  .catalog-layout { margin-block: .5rem 1.25rem; gap: .75rem; }
+  .catalog-topics { grid-row: 1; padding-top: 0; border: 0; }
+  .catalog-topics > ul, .catalog-topics h2, .catalog-topics svg { display: none; }
+  .catalog-topics details summary { padding: .5rem 0; font-size: .94rem; margin: 0; }
+  .catalog-topics li a { padding-block: .7rem; border-bottom: 1px solid var(--line); }
+  .catalog-source { margin-top: .9rem; }
 }
 @media (max-width: 34rem) {
   .measure-catalog .data-filters { padding: .75rem 0; gap: .5rem; margin: .75rem 0; }
   .measure-catalog .data-filters label:first-of-type { grid-column: 1 / -1; }
   .measure-catalog .data-filters button { justify-self: stretch; }
   .catalog-measure-index { grid-template-columns: minmax(0, 1fr); }
-  .catalog-source table, .catalog-source tbody { display: block; }
-  .catalog-source thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  .catalog-source tbody tr { display: flex; flex-wrap: wrap; gap: .18rem .7rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
-  .catalog-source tbody th { width: 100%; padding: 0; border: 0; }
-  .catalog-source tbody td { color: var(--muted); padding: 0; border: 0; font-size: .8rem; }
-  .catalog-source td[data-label="Rows"]::after { content: " rows"; }
-  .catalog-source td[data-label="BRFSS survey year"]::before { content: "BRFSS "; }
 }

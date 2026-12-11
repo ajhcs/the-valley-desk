@@ -49,10 +49,17 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
     <nav class="breadcrumb" aria-label="Directory breadcrumb"><a href="/discover/works">Research directory</a></nav>
     <h1>Connect an AI assistant</h1>
     <p class="prose-intro">Search the directory’s healthcare research and regional public data from the assistant you already use. The Valley Desk runs a public, read-only <a href="https://modelcontextprotocol.io/">Model Context Protocol</a> server. It needs no account or key, and the assistant runs on your own subscription and device. Developers can read the same records from the <a href="#rest">JSON API</a>.</p>
-    <section>
+    <section class="desk-address">
       <h2>Server address</h2>
-      ${code(endpoint)}
-      <p>Streamable HTTP, no sign-in. Protocol revisions ${[modernVersion, ...legacyVersions].join(", ")}.</p>
+      <div class="desk-endpoint">${code(endpoint)}<button type="button" data-copy-text="${html(endpoint)}">Copy address</button></div>
+      <nav class="desk-jumps" aria-label="Choose a client">
+        <a href="#claude">Claude</a><a href="#chatgpt">ChatGPT</a><a href="#other">Editors and other clients</a><a href="#rest">JSON API</a>
+      </nav>
+      <p>Try asking “Which research listings about diabetes name Camden County?” <a href="/discover/works?q=diabetes&amp;county=camden">See the same search on The Valley Desk</a>.</p>
+      <details class="desk-protocol"><summary>Protocol details</summary>
+        <p>Streamable HTTP, no sign-in. Protocol revisions ${[modernVersion, ...legacyVersions].join(", ")}.</p>
+        <p><a href="#tools">Tools</a> · <a href="#limits">Limits</a> · <a href="#in-browser">In-browser agents</a> · <a href="#privacy">Privacy</a></p>
+      </details>
     </section>
     <section id="claude">
       <h2>Claude</h2>
@@ -75,9 +82,10 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
     </section>
     <section id="tools">
       <h2>What an assistant can do</h2>
+      <details class="desk-protocol"><summary>Available tools (${tools.length})</summary>
       <dl class="definition-list definition-list-stacked">${tools
         .map((tool) => `<div><dt><code>${html(tool.name)}</code> · ${html(tool.title)}</dt><dd>${html(tool.description)}</dd></div>`)
-        .join("")}</dl>
+        .join("")}</dl></details>
       <p>Results carry their Valley Desk URL and relevant dates. Research listings include a <a href="/discover/methodology#regional-evidence">Verified or Listed</a> evidence label. Removed listings are never returned. If removal records cannot be read, the tools return an error and no records, as the pages do.</p>
     </section>
     <section id="limits">
@@ -111,6 +119,7 @@ function restSection(origin: string) {
   return `<section id="rest">
       <h2>JSON API</h2>
       <p>The directory’s records are also plain JSON over HTTPS. The API is read-only and needs no account or key. Every response carries <code>Access-Control-Allow-Origin: *</code>, so a web page on any site can call it, and <code>OPTIONS</code> answers CORS preflight requests. Responses are not cached, so a removal takes effect on the next request. The <a href="${openApiPath}">OpenAPI 3.1 description</a> lists every route, parameter and response field, and <a href="/llms.txt">llms.txt</a> summarizes the site for language models.</p>
+      <details class="desk-protocol"><summary>Routes, query parameters and responses</summary>
       <h3>Routes</h3>
       <dl class="definition-list definition-list-stacked">${routes}</dl>
       <p>Put a percent-encoded directory id in place of <code>{id}</code>. A removed record returns 410, and an unknown id 404. If removal records cannot be read, every route returns 503 and no records.</p>
@@ -121,6 +130,7 @@ function restSection(origin: string) {
       <p>A search route returns ${directoryPageSize} records a page. The page size is fixed; use <code>page</code> for more. Beside its records, each page has <code>page</code>, <code>page_size</code>, <code>total</code> (works, counting versions of one paper once), <code>record_total</code>, <code>total_pages</code> and, when a text search stops counting, <code>total_is_lower_bound</code>. <code>/api/directory/listings</code> returns <code>listings</code>, each a <code>kind</code> and its <code>record</code>; the other search routes return <code>publications</code>, <code>studies</code>, <code>datasets</code> or <code>regional_data</code>. A single-record route returns the record under <code>project</code>, <code>publication</code>, <code>study</code>, <code>dataset</code> or <code>regional_data</code>. Errors are <code>{"error": "code"}</code>.</p>
       <p>Records carry their source dates: <code>published</code>, <code>pushed</code>, <code>last_updated</code>, <code>released</code> and <code>publisher_updated</code>. <code>added</code> is the date a record was added to the directory, not a source date.</p>
       ${code(`curl '${origin}/api/directory/listings?q=sepsis&county=philadelphia&date_from=2025&sort=activity'`)}
+      </details>
     </section>`;
 }
 
@@ -190,7 +200,7 @@ export async function serveAssistantAccess(request: Request, env: Env, origin: s
     directoryCatalog,
     origin,
     nonce,
-    head ? {} : await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true"),
+    head ? {} : await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true", Boolean(env.VALLEY_DATA_DB)),
     env.CF_VERSION_METADATA?.id,
   );
   return send(page, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "cdn-cache-control": "no-store" });

@@ -21,6 +21,10 @@ test("a month chart starts where publications do and stops at the current month"
   assert.match(chart, /aria-label="Publications by month: 205 dated January 2025 to November 2026\. Busiest month: February 2025, 60\."/);
   assert.match(chart, /<a href="\/discover\/works\?kind=publication&amp;date_from=2025&amp;date_to=2025">2025<\/a>/);
   assert.equal(monthChart(new Map([["2026-11", 3]]), "2026-12-02", { name: "x" }), "", "too few months to chart");
+  assert.doesNotMatch(chart, /partial month/);
+  const partial = monthChart(months, "2026-11-19", { name: "Publications by month" });
+  assert.match(partial, /class="is-partial"><b>Nov 2026 · 50 so far/);
+  assert.match(partial, /November 2026 is a partial month/);
 });
 
 test("titles mark searched words at the start of a word and escape everything else", () => {
@@ -75,6 +79,8 @@ test("publication figures drive the home page, the publications landing page, fi
         record.institutions = i % 4 === 0 ? [first.id, second.id] : [first.id];
         record.venue = i % 5 === 0 ? "Delta Letters" : "Estuary Methods";
         record.terms = ["Humans", i % 2 ? "Tissue Engineering" : "Tomography"];
+        if (i === 0) record.terms.push("Artificial intelligence", "Artificial Intelligence");
+        if (i === 1) record.terms.push("Artificial intelligence");
         record.published_as = record.preprint_of = null;
         return record;
       });
@@ -98,6 +104,8 @@ test("publication figures drive the home page, the publications landing page, fi
     assert.equal(stored("county-pair", "bucks", "camden"), papers.filter((p) => p.counties.length > 1).length);
     assert.equal(stored("root-pair", "fixture-college", "fixture-institute"), papers.filter((p) => p.institutions.length > 1).length);
     assert.equal(stored("journals"), 2);
+    assert.equal(stored("term", "Artificial Intelligence"), 2, "one work can name more than one capitalization");
+    assert.equal(stored("term", "Artificial intelligence"), undefined);
     assert.equal(sqlite.prepare("SELECT count(*) n FROM sqlite_master WHERE name='research_summary_publication_base'").get()!.n, 0, "the working table is dropped");
 
     const home = await text("/");
@@ -105,22 +113,36 @@ test("publication figures drive the home page, the publications landing page, fi
     // The kinds of listing lead as figures, each a link to its listings.
     assert.match(home, /<nav class="home-kinds"[^>]*>\s*<ul><li class="tally-publication"><a href="[^"]*kind=publication"><strong>30<\/strong><span>Publications<\/span>/);
     assert.doesNotMatch(home, /class="figure-band"/);
-    assert.match(home, /class="month-chart"/);
+    assert.doesNotMatch(home, /class="month-chart/);
+    assert.match(home, /href="\/discover\/connections\?pair=county&amp;left=bucks&amp;right=camden">10 publications name both Bucks and Camden counties/);
+    assert.match(home, /href="\/discover\/new\?date_from=\d{4}-\d\d-\d\d&amp;date_to=\d{4}-\d\d-\d\d">1 new or updated/);
+    assert.ok(home.indexOf('id="directory-search"') > 0 && home.indexOf('id="directory-search"') < home.indexOf('class="county-map"'));
     assert.match(home, /Recently published/);
+    assert.ok(home.indexOf("home-spotlight") > 0 && home.indexOf("home-spotlight") < home.indexOf("Recently published"));
     assert.equal(home.match(/<li class="record record-publication/g)?.length, 6);
     assert.match(home, /Most studied since [A-Z][a-z]+ \d{4}/);
     assert.match(home, /q=Tissue%20Engineering&amp;date_from=\d{4}-\d\d-\d\d">Tissue Engineering<\/a>&nbsp;<span>\d+<\/span>/);
     assert.doesNotMatch(home.slice(home.indexOf("subject-list")), />Humans</, "general headings are left out");
+    sqlite.exec("INSERT INTO research_summary_publications VALUES('term','Artificial intelligence','',1)");
+    assert.doesNotMatch((await text("/")).slice(home.indexOf("subject-list")), />Artificial intelligence<\/a>/i, "old snapshots never add overlapping counts");
+    sqlite.exec("DELETE FROM research_summary_publications WHERE field='term' AND value='Artificial intelligence'");
     // The glyph's outlines are on the page once, and each row points at them.
     assert.equal(home.match(/class="county-glyph-shapes"/g)?.length, 1);
     assert.match(home, /<svg class="county-glyph" viewBox="[^"]+" role="img" aria-label="Camden, Philadelphia, Bucks counties">/);
 
     const landing = await text("/discover/works?kind=publication");
     assert.match(landing, /<h1>Publications<\/h1>/);
+    assert.ok(landing.indexOf('id="research-form"') < landing.indexOf('class="pub-overview"'));
+    assert.match(landing, /href="#overview">Overview<\/a><a href="#browse-papers">Browse papers/);
+    assert.equal(landing.match(/class="pub-secondary"/g)?.length, 2);
+    assert.match(landing, /class="more-institutions" hidden aria-expanded="false">\+1/);
+    assert.match(landing, /Verified affiliation/);
     assert.doesNotMatch(landing, /<meta name="robots" content="noindex/);
     assert.match(landing, /<link rel="canonical" href="https:\/\/thevalleydesk\.org\/discover\/works\?kind=publication">/);
     assert.match(landing, /<dt>Cross-county<\/dt><dd><strong>10<\/strong>/);
     assert.match(landing, /<h2>Publications by month<\/h2>/);
+    assert.match(landing, /class="month-chart is-compact"/);
+    assert.match(landing, /is a partial month/);
     for (const heading of ["Topics", "Institutions", "Journals"]) assert.match(landing, new RegExp(`<section class="bar-list"><h3>${heading}</h3>`));
     assert.match(landing, /<a href="\/discover\/institution\/fixture-institute">Fictional Estuary Research Institute<\/a><span class="bar-n">30<\/span>/);
     assert.match(landing, /<span class="bar-name">Delta Letters<\/span><span class="bar-n">6<\/span>/);
@@ -137,7 +159,8 @@ test("publication figures drive the home page, the publications landing page, fi
     const search = await text("/discover/works?q=tissue&county=camden");
     const matched = papers.filter((p) => /tissue/i.test(p.title + " " + p.terms.join(" ")) && p.counties.includes("Camden"));
     assert.match(search, /Who works on this:/);
-    assert.match(search, new RegExp(`href="/discover/institution/fixture-institute\\?q=tissue">Fictional Estuary Research Institute</a> <span class="n">${matched.length}</span>`));
+    assert.match(search, new RegExp(`href="/discover/institution/fixture-institute\\?q=tissue&amp;county=camden">Fictional Estuary Research Institute</a> <span class="n">${matched.length}</span>`));
+    assert.match(search, /Distinct works per institution among the \d+ matches/);
     assert.match(search, /class="mini-bars" role="img" aria-label="Publications by year: /);
     assert.match(search, new RegExp(`${Math.round((matched.filter((p) => p.open_access).length / matched.length) * 100)}% of publications open access`));
     assert.doesNotMatch(search, /Most active:/, "a search already names its institutions");

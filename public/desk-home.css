@@ -1,0 +1,93 @@
+/* A map with its caption, a search and one linked comparison above the publication feed. */
+.directory-site .home-examples a,
+.directory-site .home-kinds .tally-foot a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: .2em;
+}
+.home-search:has(.search-label) .search-go { width: auto; padding-inline: 1rem; border-radius: 999px; }
+.home-counties { display: flex; flex-direction: column; }
+.home-feature .home-counties h2 {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  margin-top: .8rem;
+  text-align: center;
+  font: 500 .91rem/1.4 var(--sans);
+  letter-spacing: 0;
+}
+.home-counties .county-map { order: -1; }
+.home-counties .county-map-scale { margin-top: .25rem; }
+.home-spotlight {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.8rem clamp(2rem, 6vw, 5.5rem);
+  margin-top: var(--gap);
+}
+.home-spotlight .home-section-head { border-bottom-color: var(--publication); }
+.home-spotlight .home-section-head:has([href^="/discover/data"]) { border-bottom-color: var(--regional); }
+.home-spotlight p {
+  margin-top: .85rem;
+  max-width: 35ch;
+  font: 500 clamp(1.2rem, 1rem + .8vw, 1.64rem)/1.34 var(--serif);
+  letter-spacing: -.013em;
+  text-wrap: pretty;
+}
+.directory-site .home-spotlight p a { color: var(--text); text-decoration: none; }
+.directory-site .home-spotlight p a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; }
+.home-spotlight p .glyph { display: inline-block; vertical-align: middle; color: var(--accent); }
+.home-commons ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 62rem) {
+  .home-commons ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-commons li:last-child { grid-column: 1 / -1; }
+  .home-kinds .tally-regional-data { grid-column: 1 / -1; }
+  .home-kinds ul:has(> :nth-child(5)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 44rem) {
+  .home-kinds ul:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 32rem) {
+  .home-commons ul { grid-template-columns: minmax(0, 1fr); }
+  .home-examples { padding-left: .35rem; }
+  .home-examples a { padding-block: .4rem; }
+  .home-spotlight .home-section-head { gap: .4rem; }
+}
+
+/* Distinguish a month still in progress even without colour or a pointer. */
+.mc-bars i.is-partial, .mc-partial::before {
+  background: repeating-linear-gradient(-45deg, var(--publication) 0 2px, var(--paper) 2px 4px);
+}
+.mc-partial { margin-top: .35rem; text-align: right; color: var(--muted); font-size: .84rem; }
+.mc-partial::before { content: ""; display: inline-block; vertical-align: -.05em; width: .75em; height: .9em; margin-right: .45em; }
+
+/* The same quiet jump links across About, Suggest and the connection guide. */
+.desk-signature { margin-top: .65rem; font: italic 1rem/1.5 var(--serif); }
+.desk-jumps { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: .8rem; }
+.desk-jumps a { display: inline-flex; align-items: center; min-height: 44px; font: 500 .92rem/1.4 var(--sans); }
+:is(.prose-page, .inbox-page) section[id] { scroll-margin-top: 1rem; }
+.desk-endpoint { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .5rem; }
+.desk-endpoint pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.desk-protocol { margin-top: .8rem; }
+.desk-protocol summary { padding-block: .7rem; color: var(--accent); font: 500 .95rem/1.4 var(--sans); cursor: pointer; }
+.desk-protocol summary:hover { text-decoration: underline; }
+.desk-protocol h3 { margin-top: 1.2rem; }
+.inbox-suggestion { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+.inbox-suggestion p { margin-top: .5rem; }
+.inbox-suggestion form { margin-top: 1rem; }
+.inbox-form, .inbox-form fieldset, .inbox-form label, .inbox-link { min-width: 0; }
+#link-example { display: block; margin-top: .25rem; overflow-wrap: anywhere; }
+:where(#link-example) span { display: none; }
+.inbox-form:has([value="publication"]:checked) .example-publication,
+.inbox-form:has([value="software"]:checked) .example-software,
+.inbox-form:has([value="study"]:checked) .example-study,
+.inbox-form:has([value="dataset"]:checked) .example-dataset,
+.inbox-form:has([value="tool"]:checked) .example-tool,
+.inbox-form:has([value="other"]:checked) .example-other { display: inline; }
+.support-page .offer-row { grid-template-columns: minmax(0, 1fr) auto; }
+.support-page .offer-who small { display: block; color: var(--muted); font-weight: 400; }
+.support-page .offer-row .button { min-width: 7.75rem; font-variant-numeric: tabular-nums; }
+.support-page .offers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }

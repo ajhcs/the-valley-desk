@@ -70,6 +70,10 @@ test("finance filters and display limits are shareable and preserve a no-results
   const regional = await (await get("")).text();
   assert.match(regional, /Show all 8 facilities/);
   const county = await (await get("&cms_county=34015")).text();
+  assert.match(county, /Gloucester facilities/);
+  assert.match(county, /from_finances=cms_metric%3Dnet-income-from-service-to-patients%26cms_county%3D34015/);
+  assert.match(county, /All filing organizations<\/strong> · The facility county filter applies only to CMS cost reports/);
+  assert.match(await (await get("&cms_rows=all")).text(), /from_finances=cms_metric%3Dnet-income-from-service-to-patients%26cms_rows%3Dall/);
   assert.match(county, /1 facility in Gloucester County/);
   assert.match(county, /<th scope="row">Hospital 8/);
   assert.doesNotMatch(county, /<th scope="row">Hospital 1/);

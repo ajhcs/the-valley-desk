@@ -263,7 +263,7 @@ function fileHeading(f: FileInfo) {
     <details class="rr-details"${indexed ? "" : " open"}><summary>Reporting locations (${count(f.locations.length)})</summary><ul>${scope}</ul></details>`;
 }
 
-type Extract = { id: string; source_id: string; subject_id: string; county_fips: string | null; scope: string; items: number; sample_items: number; download: string; same_file: number };
+type Extract = { id: string; source_id: string; subject_id: string; county_fips: string | null; scope: string; items: number; sample_items: number; download: string; retrieved: string | null; same_file: number };
 const extractTrack = "hospital-price-extracts";
 function extractLink(label: string, fields: Record<string,string> = {}) {
   return `<a href="${html(pagePath + "?" + new URLSearchParams({ view: "records", track: extractTrack, ...fields }))}">${html(label)}</a>`;
@@ -272,7 +272,7 @@ function extractLink(label: string, fields: Record<string,string> = {}) {
 async function standardizedExtracts(db: CommonsDb, county: string, file?: FileInfo) {
   const all = (await db.prepare(`SELECT r.id,r.source_id,r.subject_id,r.county_fips,
       json_extract(r.fields,'$.file_scope_name') AS scope, json_extract(r.fields,'$.standardized_item_count') AS items, json_extract(r.fields,'$.selected_item_count') AS sample_items,
-      json_extract(r.fields,'$.full_extract_url') AS download,
+      json_extract(r.fields,'$.full_extract_url') AS download, json_extract(r.fields,'$.retrieved_on') AS retrieved,
       json_extract(r.fields,'$.hospital_source_url')=(SELECT json_extract(fields,'$.mrf_url') FROM commons_records WHERE id=?) AS same_file
     FROM commons_records r JOIN commons_sources s USING (track,source_id)
     WHERE s.active=1 AND r.track=? AND r.record_type='hospital-price-extract-inventory' AND r.status='reported'
@@ -296,10 +296,12 @@ async function standardizedExtracts(db: CommonsDb, county: string, file?: FileIn
     }
     rows = all.filter((row) => row.same_file || subjects.some((s) => s.source === row.source_id && s.subject === row.subject_id));
   }
-  const records = rows.map((r) => `<tr><th scope="row">${extractLink(r.scope || r.subject_id, { id:r.id })}</th>
-    <td>${r.county_fips ? html(countyLabel(r.county_fips)) : "Not stated"}</td><td>${count(r.items)}</td>
-    <td>${externalLink(r.download, "Download JSONL.gz")}${r.sample_items ? " · " + extractLink("Sample records", { source_id:r.source_id,subject_id:r.subject_id,record_type:"hospital-price-extract-item" }) : ""}</td></tr>`).join("");
-  const table = records ? `<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Extract reporting scope</th><th scope="col">County</th><th scope="col">Standardized items</th><th scope="col">Data</th></tr></thead><tbody>${records}</tbody></table></div>` : "";
+  const records = rows.map((r) => `<li>
+    <strong>${extractLink(r.scope || r.subject_id, { id:r.id })}</strong>
+    <span>Hospital Ledger · Standardized JSONL.gz · ${r.retrieved ? "Retrieved " + html(r.retrieved) : "Retrieval date unavailable"}</span>
+    <span>${r.county_fips ? html(countyLabel(r.county_fips)) + " County" : "County not stated"} · ${count(r.items)} standardized items</span>
+    <div class="hospital-actions">${externalLink(r.download, "Download JSONL.gz")}${r.sample_items ? extractLink("Sample records", { source_id:r.source_id,subject_id:r.subject_id,record_type:"hospital-price-extract-item" }) : ""}</div></li>`).join("");
+  const table = records ? `<ul class="hospital-files">${records}</ul>` : "";
   return `<section><h2>Hospital Ledger standardized prices (CC0)</h2>
     <p>Hospital Ledger publishes its own standardized extracts of hospital disclosures. Each download covers the hospital or campus named in its extract. ${browse}.</p>
     ${file ? table : records ? `<details><summary>Standardized downloads (${count(rows.length)})</summary>${table}</details>` : ""}</section>`;
@@ -314,10 +316,17 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
     <form class="data-filters" action="${pagePath}"><input type="hidden" name="view" value="prices"><label>Hospital location
       <select name="county"><option value="">All counties</option>${options}</select></label><button class="button primary">Show files</button></form>
     ${extracts}${extracts ? "<h2>Hospital-published files</h2>" : ""}<p>${count(items.length)} publisher files${county ? " with a reviewed location in " + html(countyLabel(county)) + " County" : " for the nine-county region"}. A shared file can cover multiple locations.</p>
-    <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Hospital or reporting group</th><th scope="col">Publisher</th><th scope="col">Counties of listed locations</th><th scope="col">File update</th></tr></thead>
-    <tbody>${items.map((f) => {
+    <p class="rr-meta">${anchor("Download file directory (JSON)", { county }, true)}</p>
+    <ul class="hospital-files">${items.map((f) => {
       const sites = f.locations.map((site) => site.location).join(" / ");
-      return `<tr><th scope="row">${anchor(sites || f.name, { file: f.id, county })}${sites && sites !== f.name ? "<small>" + html(f.name) + "</small>" : ""}${f.full_price_status !== "indexed" ? "<small>" + (externalLink(f.full_price_lookup_url || f.locations.find((p) => p.source_page)?.source_page || f.index_url, "Publisher lookup") || "Publisher disclosure only") + "</small>" : ""}</th><td>${html(f.publisher)}</td><td>${f.location_counties.map((id) => html(countyLabel(id))).join(", ")}</td><td>${display(f.updated)}</td></tr>`; }).join("")}</tbody></table></div>`;
+      const indexed = f.full_price_status === "indexed";
+      const lookup = indexed ? "" : externalLink(f.full_price_lookup_url || f.locations.find((p) => p.source_page)?.source_page || f.index_url, "Open publisher lookup");
+      const type = indexed ? "Indexed standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure only";
+      return `<li><strong>${anchor(sites || f.name, { file: f.id, county })}</strong>
+        <span>${html(f.publisher)} · ${type} · ${f.updated ? "Updated " + html(f.updated) : "Update date unavailable"}</span>
+        <span>${sites && sites !== f.name ? html(f.name) + " · " : ""}Counties of listed locations · ${f.location_counties.map((id) => html(countyLabel(id))).join(", ")}</span>
+        <div class="hospital-actions">${lookup}${anchor(indexed ? "Explore indexed prices" : "View file details", { file: f.id, county })}</div></li>`;
+    }).join("")}</ul>`;
 }
 
 function codeForm(base: Record<string, string>, code: string) {

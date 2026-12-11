@@ -65,11 +65,40 @@ test("suggestions and page feedback are stored privately and answered without ec
   }, origin);
   assert.equal(limited.status, 429);
 
-  const page = await handleReaderInbox(new Request(origin + "/discover/suggest?sent=suggestion"), env, origin);
+  const id = "0123abcd-4567-89ab-cdef-0123456789ab";
+  const page = await handleReaderInbox(new Request(origin + "/discover/suggest?sent=suggestion"), { ...env, CF_VERSION_METADATA: { id } }, origin);
   const body = await page.text();
+  assert.ok(body.includes(`/_directory-assets/${id}/desk-home.css`));
+  assert.ok(body.includes(`/_directory-assets/${id}/directory-theme.js`));
   assert.match(body, /Thank you\. We will review your suggestion\./);
+  assert.match(body, /href="#suggest">Suggest research[\s\S]*href="#correction">Report a listing problem[\s\S]*href="#feedback">Give site feedback/);
+  assert.doesNotMatch(body, /name="item_type" value="study"/, "the study option waits for public studies");
+  assert.match(body, /aria-describedby="link-example"/);
+  assert.match(body, /class="example-publication">Example link · https:\/\/doi.org\//);
   assert.match(body, /<meta name="robots" content="noindex, follow">/);
   assert.equal(page.headers.get("cache-control"), "no-store");
+});
+
+test("study suggestions retain the registry link and the reader’s note in the current inbox schema", async () => {
+  const db = fakeDb();
+  const env = {
+    PUBLICATIONS_PUBLIC_ENABLED: "true",
+    VALLEY_DESK_DB: {
+      prepare(sql: string) {
+        return { ...db.prepare(sql), all: () => ({ results: [{ studies: 1, publications: 1 }] }) };
+      },
+    },
+  };
+  const page = await (await handleReaderInbox(new Request(origin + "/discover/suggest"), env, origin)).text();
+  assert.match(page, /name="item_type" value="study"> Clinical study/);
+  assert.match(page, /example-study">Example link · https:\/\/clinicaltrials.gov\/study\/NCT\d{8}/);
+  const url = "https://clinicaltrials.gov/study/NCT00507559";
+  await handleReaderInbox(post("/discover/suggest", { item_type: "study", url, message: "Check this study" }), env, origin);
+  assert.deepEqual(db.rows[0].slice(4, 9), ["other", url, null, "[Clinical study]\nCheck this study", null]);
+  const failed = await handleReaderInbox(post("/discover/feedback", { message: "" }), env, origin);
+  assert.equal(failed.headers.get("location"), "/discover/suggest?sent=feedback-error#feedback");
+  const feedback = await (await handleReaderInbox(new Request(origin + "/discover/suggest?sent=feedback"), env, origin)).text();
+  assert.match(feedback, /id="feedback">[\s\S]+role="status">[\s\S]+Your note reached us/);
 });
 
 test("directory notifications require the dedicated token and send only through the fixed ops binding", async () => {

@@ -26,13 +26,20 @@ test("regional data is public only while enabled, even after a summary refresh",
   db.prepare("INSERT INTO regional_data_publications VALUES(?,?,?,?)").run(record.id,pub.id,"private source","private evidence");
   // The data commons is linked from the menu, footer, home page and dataset listings, and only where its database is bound.
   const bound = async (route:string) => (await worker.fetch(new Request("https://thevalleydesk.org"+route),{...env,VALLEY_DATA_DB:{prepare(){return {all:async()=>({results:[]}),bind:()=>({all:async()=>({results:[]})})};}}},{})).text();
-  for (const route of ["/","/discover/datasets"]) {
+  for (const route of ["/","/discover/datasets","/discover/connect","/discover/suggest","/support"]) {
     const page = await bound(route);
     assert.match(page,/<a href="\/discover\/datasets"[^>]*>Datasets<\/a><a href="\/discover\/data">Commons<\/a><a href="[^"]*"[^>]*>About<\/a>/,route);
     assert.match(page,/<a href="\/discover\/data">Data commons<\/a><a href="[^"]*#data">API and feeds<\/a>/,route);
+    assert.match(page, /class="desk-compact"[\s\S]*?>Research<\/summary>[\s\S]*?>Data Commons<\/a>[\s\S]*?>More<\/summary>[\s\S]*?id="menu-theme"/, route);
+    assert.equal(page.match(/data-theme-choice="system"/g)?.length, 2, route);
     assert.doesNotMatch(await text(route),/Data commons|>Commons<|href="\/discover\/data["?]/,route);
   }
   const home = await bound("/");
+  assert.match(home, /Health data and research across nine counties/);
+  assert.match(home, /placeholder="Search the Desk"/);
+  assert.match(home, /Research listings by county/);
+  assert.match(home, /view=comparisons&amp;compare=health-care-jobs&amp;left=\d{5}&amp;right=\d{5}/);
+  assert.ok(home.indexOf("home-spotlight") > 0 && home.indexOf("home-spotlight") < home.indexOf("home-activity"));
   for (const way of ["comparisons","measures","sites","finances"]) assert.match(home,new RegExp(`<section class="home-commons"[\\s\\S]*?href="/discover/data\\?view=${way}">`));
   assert.match(await bound("/discover/datasets"),/<p class="entity-commons"><a href="\/discover\/data">Regional data commons /);
   assert.doesNotMatch(await bound("/discover/datasets?kind=dataset"),/entity-commons/,"a filtered listing keeps its own header");
@@ -52,11 +59,48 @@ test("regional data is public only while enabled, even after a summary refresh",
   const filtered = await text("/discover/datasets?kind=regional-data");
   assert.match(filtered,/Fixture regional health data/);
   assert.doesNotMatch(filtered,/Other research dataset/);
-  assert.match(filtered,/<option value="regional-data" selected>/);
+  assert.match(filtered,/kind=regional-data" aria-current="page">Regional data <span>1<\/span>/);
+  assert.match(filtered,/<input type="hidden" name="kind" value="regional-data">/);
+  assert.match(filtered,/name="publisher"[\s\S]*?<option value="Fixture agency">/);
+  assert.doesNotMatch(filtered, /name="repository"|name="access"/);
+  assert.match(await text("/discover/datasets"), /placeholder="Find a dataset"/);
+  assert.match(await text("/discover/datasets"), /Research deposits <span>1<\/span>/);
+  assert.doesNotMatch(await text("/discover/datasets"), /rel="alternate" type="application\/json"/);
+  assert.doesNotMatch(await text("/discover/datasets?kind=regional-data&publisher=Other"),/Fixture regional health data/);
   const clamped = await text("/discover/datasets?kind=publication");
   assert.doesNotMatch(clamped,/>Paper<\/a>/);
   assert.match(clamped,/Other research dataset/);
+  // A supported catalog entry can lead into Commons only with the binding.
+  const ids = ["regional:acs-2024-commute", "regional:pa-hospitals-2025"];
+  for (const id of ids) {
+    const sample = { ...record, id, title: id, time_span: "2024–2025", granularity: "County" };
+    insert.run(id, "regional-data", id, sample.added, "", sample.topic, id, sample.summary, JSON.stringify(sample), JSON.stringify({county:["camden"]}));
+  }
+  const regional = "/discover/datasets?kind=regional-data&granularity=County&time_span=2024%E2%80%932025";
+  const commons = new DatabaseSync(":memory:");
+  commons.exec("CREATE TABLE datasets(id TEXT PRIMARY KEY,kind TEXT,row_count INTEGER); CREATE TABLE measures(dataset_id TEXT)");
+  commons.prepare("INSERT INTO datasets VALUES(?,'observations',100),(?,'places',10)").run(...ids);
+  commons.prepare("INSERT INTO measures VALUES(?)").run(ids[0]);
+  const withValues = async () => (await worker.fetch(new Request("https://thevalleydesk.org" + regional), {
+    ...env, VALLEY_DATA_DB: { prepare(sql:string) {
+      const all=(...args:string[]) => ({results:commons.prepare(sql).all(...args)});
+      return { all:()=>all(), bind:(...args:string[]) => ({all:()=>all(...args)}) };
+    } },
+  }, {})).text();
+  const listing = await withValues();
+  assert.match(listing, /href="\/discover\/data\?dataset=regional%3Aacs-2024-commute">Explore values/);
+  assert.match(listing, /href="\/discover\/data\?places=regional%3Apa-hospitals-2025">View sites/);
+  assert.match(listing, /value="2024–2025" selected/);
+  assert.doesNotMatch(listing, /Fixture regional health data/);
+  assert.doesNotMatch(await text(regional), /Explore values|View sites/);
+  assert.doesNotMatch(await bound(regional), /Explore values|View sites/);
+  commons.exec("DELETE FROM measures; UPDATE datasets SET row_count=0");
+  assert.doesNotMatch(await withValues(), /Explore values|View sites/);
+  commons.close();
+  db.prepare("DELETE FROM research_listings WHERE id IN (?,?)").run(...ids);
   env.PUBLICATIONS_PUBLIC_ENABLED = "false";
+  assert.match(await text("/discover/datasets?publisher=Fixture+agency"),
+    /rel="alternate" type="application\/json" href="\/api\/directory\/regional-data\?publisher=Fixture\+agency"/);
   for (const route of ["/discover/works", "/api/directory/listings", "/discover/updates.xml", "/discover/datasets", "/discover/county/camden"]) {
     const result = await text(route);
     assert.match(result,/Fixture regional health data/,route);

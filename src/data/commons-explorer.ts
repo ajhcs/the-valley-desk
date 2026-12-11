@@ -3,6 +3,7 @@ import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countySeries } from "./commons-comparisons";
 import { countyNames } from "./commons-query";
+import { displayUnit } from "./commons-units";
 
 const commons = "/discover/data";
 
@@ -46,6 +47,8 @@ export function explorerSubject(label: string, topic = ""): Subject {
 type Row = { id: string; dataset_id: string; label: string; unit: string; topic: string };
 export type ExplorerMeasure = {
   id: string; label: string; unit: string; subject: Subject; source: string;
+  /** Keep the source values and unit intact, even for proportions displayed as percentages. */
+  displayUnit: string; factor: number;
   href: string;
   /** period -> county FIPS -> value */
   periods: Record<string, Record<string, number>>; money?: boolean;
@@ -78,11 +81,14 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     // A measure is drawn only when some period compares at least three counties.
     if ((source.keep && !source.keep.test(row.label)) || !periods || !Object.values(periods).some((by) => Object.keys(by).length >= 3)) return [];
     const label = source.trim ? row.label.replace(source.trim, "") : row.label;
-    return [{ id: row.id, label, unit: row.unit, subject: explorerSubject(label, row.topic), source: source.short,
+    const display = displayUnit(row.id, row.unit);
+    return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor,
+      subject: explorerSubject(label, row.topic), source: source.short,
       href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods }];
   });
   for (const item of series) {
-    measures.push({ id: "series:" + item.slug, label: item.label, unit: item.unit, subject: "money", source: item.publisher,
+    measures.push({ id: "series:" + item.slug, label: item.label, unit: item.unit, displayUnit: item.unit, factor: 1,
+      subject: "money", source: item.publisher,
       href: `${commons}?view=comparisons&compare=${encodeURIComponent(item.slug)}`, periods: item.periods, money: item.money });
   }
   return measures;
@@ -101,7 +107,7 @@ const icons: Record<string, string> = {
   profile: '<path d="M2 5h14M2 9h14M2 13h14"/><circle cx="6" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="9" r="1.8" fill="currentColor"/><circle cx="8" cy="13" r="1.8" fill="currentColor"/>',
   grid: '<path d="M2.5 2.5h13v13h-13zM2.5 7h13M2.5 11.5h13M7 2.5v13M11.5 2.5v13"/>',
 };
-const chartNames: [string, string][] = [["rank", "Rank"], ["relate", "Relate"], ["time", "Over time"], ["profile", "County profile"], ["grid", "All measures"]];
+const chartNames: [string, string][] = [["rank", "Rank"], ["relate", "Compare"], ["time", "Trend"], ["profile", "Profile"], ["grid", "All"]];
 
 /** The explorer's page: a shell that reads no data. Its script fetches the cached data set once. */
 export function explorerView(api: string, nonce?: string) {
@@ -118,13 +124,15 @@ export function explorerView(api: string, nonce?: string) {
           <div class="cx-maps"></div>
           <div class="cx-panel">
             <div class="cx-charts" role="group" aria-label="Chart">${chartNames.map(([id, name]) => `<button type="button" data-chart="${id}" aria-pressed="false" title="${html(name)}"><svg viewBox="0 0 18 18" aria-hidden="true">${icons[id]}</svg><span>${html(name)}</span></button>`).join("")}</div>
-            <div class="cx-chart"></div>
+            <div class="cx-chart" tabindex="-1"></div>
           </div>
         </div>
         <div class="cx-foot"></div>
+        <div class="cx-links"></div>
         <nav class="cx-subjects" aria-label="Subjects"></nav>
+        <p class="cx-guide">Choose a small map to replace the first measure. Use <b>+</b> to add a second measure.</p>
         <div class="cx-grid"></div>
-        <noscript><p>The explorer needs JavaScript. <a href="${commons}?view=measures">Browse the measures</a> or <a href="${commons}?view=comparisons">compare counties</a> without it.</p></noscript>
+        <noscript><p>The explorer needs JavaScript. <a href="${commons}?view=measures">Browse the measures</a> or <a href="${commons}?view=comparisons">compare two counties</a> without it.</p></noscript>
       </div>
       <script type="application/json" id="commons-explorer-data"${nonce ? ` nonce="${html(nonce)}"` : ""}>${payload}</script>`,
   };

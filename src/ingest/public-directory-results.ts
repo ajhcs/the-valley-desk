@@ -130,7 +130,7 @@ function filterChips(query: DirectoryQuery, base: string) {
     query.since && link(`Updated since ${query.since}`, withoutFilter(query, "since")),
   ].filter(Boolean).join("");
   return chips ? `<div class="active-filters"><ul aria-label="Active filters">${chips}</ul>
-    <a class="reset-link" href="${href({ sort: query.sort === "relevance" ? "updated" : query.sort, view: query.view }, base)}" data-directory-link>Clear all filters</a></div>` : "";
+    <a class="reset-link" href="${href({ tools: query.tools, sort: query.sort === "relevance" ? "updated" : query.sort, view: query.view }, base)}" data-directory-link>Clear all filters</a></div>` : "";
 }
 
 function sortControl(view: Results) {
@@ -176,7 +176,7 @@ function emptyResults(view: Results, base: string) {
   return `<div class="empty-result">
     <h3>No matching projects</h3>
     ${next ? `<p><a href="${href(next.query, base)}" data-directory-link>Remove ${html(next.label)}</a> to see ${projectCount(next.count)}.</p>`
-    : `<p>Try a shorter search term or <a href="${href({ view: view.query.view }, base)}" data-directory-link>clear all filters</a>.</p>`}
+    : `<p><a href="#directory-search">Edit search</a> or <a href="${href({ tools: view.query.tools, view: view.query.view }, base)}" data-directory-link>clear all filters</a>.</p>`}
   </div>`;
 }
 
@@ -189,6 +189,7 @@ export function renderResultsRegion(catalog: DirectoryCatalog, view: Results) {
   const head = resultsHead(view);
   return `<div id="directory-results" data-directory-title="${html(head.title)}" data-directory-description="${html(head.description)}" data-directory-canonical="${html(head.canonical)}">
     <form id="${formId}" class="results-search" role="search" action="${html(base)}" method="get">
+      ${view.query.tools ? '<input type="hidden" name="tools" value="project">' : ""}
       ${view.query.view ? `<input type="hidden" name="view" value="${view.query.view}">` : ""}
       ${searchInput(view.query.q)}
     </form>

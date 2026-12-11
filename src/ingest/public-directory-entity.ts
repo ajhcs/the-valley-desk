@@ -1,5 +1,8 @@
+import { regionalDataPath } from "./regional-data-contract";
+import { countyGlyph } from "./public-directory-glyph";
 import { counties } from "./public-directory-data";
 import {
+  dataCommonsPath,
   facetSlug,
   rows,
   topicPath,
@@ -8,15 +11,16 @@ import {
   type Options,
   type ResearchDb,
 } from "./public-directory-research";
-import { count, externalLink, healthTopic, html, ledgerKinds, otherTopic, otherTopicSlug, timestamp, type LedgerEntry } from "./public-directory-ui";
+import { count, externalLink, healthTopic, html, ledgerKinds, otherTopic, otherTopicSlug, partialDate, timestamp, type LedgerEntry } from "./public-directory-ui";
 
 export type ScopeField = "institution" | "topic" | "county";
 type Tally = { value: string; n: number };
 export type DirectorySummary = {
   kinds: Partial<Record<ListingKind, { works: number; first: string | null; last: string | null; added: string | null }>>;
   facets: Record<ScopeField, Tally[]>;
-  /** Listings added in the seven days before the last summary refresh, for the whole directory. */
+  /** Distinct works by source activity in the seven calendar days ending at refresh. */
   week?: Partial<Record<ListingKind, number>>;
+  weekRange?: { from: string; to: string };
 };
 
 /**
@@ -71,7 +75,10 @@ async function storedSummary(db: ResearchDb, scope?: { field: ScopeField; value:
  */
 export async function weeklyAdditions(db: ResearchDb, summary: DirectorySummary): Promise<DirectorySummary["week"]> {
   try {
-    const week = await rows<{ kind: ListingKind; works: number }>(db, "SELECT kind,works FROM research_summary_kinds WHERE scope_field='week' AND scope_value=''");
+    const week = await rows<KindRow>(db, "SELECT kind,works,first,last,added FROM research_summary_kinds WHERE scope_field='week' AND scope_value=''");
+    const range = week[0];
+    if (range?.first && range.last && timestamp(range.first) && timestamp(range.last))
+      summary.weekRange = { from: range.first, to: range.last };
     return Object.fromEntries(week.filter((row) => summary.kinds[row.kind]).map((row) => [row.kind, row.works]));
   } catch {
     return undefined;
@@ -106,7 +113,7 @@ export type Names = {
 export function namesFor(refs: Institution[], options: Options): Names {
   return {
     institution: (id) => refs.find((r) => r.id === id)?.name ?? options.institution.get(id) ?? id,
-    topic: (slug) => options.topic.get(slug) ?? (slug === otherTopicSlug ? otherTopic : slug),
+    topic: (slug) => options.topic.get(slug) ?? (slug === otherTopicSlug ? otherTopic : slug.replaceAll("-", " ").replace(/^./, c => c.toUpperCase())),
     county: (slug) => counties.find((c) => facetSlug(c.name) === slug)?.name ?? slug,
   };
 }
@@ -258,6 +265,69 @@ export function organizationSchema(ref: Institution | undefined, name: string, o
   };
 }
 
+export type Bar = { name: string; n: number; href?: string; shown?: string };
+/** A counted list whose rules double as bars: each row's rule is as long as its share of the largest. */
+export function barList(heading: string, bars: Bar[], note = "", level: "h2" | "h3" = "h3") {
+  if (!bars.length) return "";
+  const most = Math.max(1, ...bars.map((bar) => bar.n));
+  return `<section class="bar-list"><${level}>${heading}</${level}><ul>${bars
+    .map(
+      (bar) =>
+        `<li style="--share:${Math.round((bar.n / most) * 1000) / 10}%">${bar.href ? `<a href="${html(bar.href)}">${html(bar.name)}</a>` : `<span class="bar-name">${html(bar.name)}</span>`}<span class="bar-n">${bar.shown ?? count(bar.n)}</span></li>`,
+    )
+    .join("")}</ul>${note}</section>`;
+}
+
+/** Surface an actual local dataset from the topic, with the visibility switch applied. */
+export async function relatedRegionalData(db: ResearchDb, topic: string) {
+  const [dataset] = await rows<{ id: string; title: string }>(db,
+    `SELECT v.id,v.title FROM research_visible v
+     WHERE v.kind='regional-data' AND EXISTS (
+       SELECT 1 FROM research_facets f WHERE f.field='topic' AND f.value=? AND f.id=v.id)
+     ORDER BY v.activity DESC,v.title,v.id LIMIT 1`, topic);
+  return dataset;
+}
+
+/** The numbers above search use the same scope and distinct works as the listing ledger. */
+function profileHighlights(
+  field: ScopeField, slug: string, summary: DirectorySummary, names: Names,
+  partners: { partner: string; n: number }[], commons: boolean, dataset?: { id: string; title: string },
+) {
+  const scope = `&${field}=${encodeURIComponent(slug)}`;
+  const works = (kind: ListingKind, one: string, many: string) => {
+    const n = summary.kinds[kind]?.works;
+    return n ? `<a href="${html(kindParam(kind) + scope)}">${plural(n, one, many)}</a>` : "";
+  };
+  if (field === "institution") {
+    const publications = summary.kinds.publication;
+    const latest = partialDate(publications?.last);
+    const activity = publications?.works
+      ? `<section class="profile-activity"><h2>Publication activity</h2>
+          <p>${works("publication", "publication", "publications")}</p>
+          ${latest ? `<p>Latest publication date · ${latest}</p>` : ""}
+        </section>` : "";
+    const ranked = barList("Frequent partners · shared works", partners.slice(0, 3).map(({ partner, n }) =>
+      ({ name: names.institution(partner), n, href: entityHref("institution", partner) })),
+      '<p class="profile-note">Publications, studies and datasets naming this institution directly. Partners outside its system are grouped by university or health system.</p>', "h2");
+    return activity + ranked;
+  }
+  const ranked = barList(field === "county" ? "Leading institutions · works" : "Who works on this · distinct works",
+    summary.facets.institution.slice(0, 3).map(({ value, n }) =>
+      ({ name: names.institution(value), n, href: entityHref("institution", value) + `?${field}=${encodeURIComponent(slug)}` })), "", "h2");
+  if (field === "county") return ranked;
+  const data = [
+    works("regional-data", "regional data record", "regional data records"),
+    works("dataset", "research dataset", "research datasets"),
+  ].filter(Boolean);
+  const related = data.length || commons
+    ? `<section class="profile-data"><h2>Related local data</h2>
+        ${dataset ? `<p><a href="${html(regionalDataPath(dataset.id))}">${html(dataset.title)}</a></p>` : ""}
+        ${data.map(link => `<p>${link}</p>`).join("")}
+        ${commons ? `<p><a href="${dataCommonsPath}?view=measures&amp;q=${encodeURIComponent(names.topic(slug))}">Search the Data Commons</a></p>` : ""}
+      </section>` : "";
+  return ranked + related;
+}
+
 /** Header for an institution, topic or county landing page: plain answers, then the index. */
 export function entityHeader(opts: {
   field: ScopeField;
@@ -269,6 +339,9 @@ export function entityHeader(opts: {
   names: Names;
   now: Date;
   feed: string;
+  commons?: boolean;
+  partners?: { partner: string; n: number }[];
+  dataset?: { id: string; title: string };
 }) {
   const { field, slug, name, ref, refs, summary, names } = opts;
   const r = ref as FullInstitution | undefined;
@@ -282,6 +355,8 @@ export function entityHeader(opts: {
   // A county's state is its eyebrow, so the heading needs only the county.
   const heading = county ? `${county.name} County` : name;
   const sentences = entitySentences(field, name, summary, names);
+  const highlights = profileHighlights(field, slug, summary, names, opts.partners ?? [], !!opts.commons, opts.dataset);
+  const local = county && opts.commons ? `<p class="entity-links"><a href="${dataCommonsPath}?view=explore&amp;county=${county.fips}&amp;chart=profile">${html(heading)} in the Data Commons</a></p>` : "";
   const parent = r?.parent ? refs.find((x) => x.id === r.parent) : undefined;
   const children = r ? refs.filter((x) => (x as FullInstitution).parent === r.id) : [];
   const sites =
@@ -311,12 +386,17 @@ export function entityHeader(opts: {
   return {
     description: sentences.text,
     opening: sentences.opening,
-    header: `<header class="entity-head">
-      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/discover/works">Directory</a></nav>
+    header: `<header class="entity-head profile-head profile-${field}">
+      <div class="profile-name">
+      ${county ? countyGlyph([county.name]) : ""}
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/discover/works" data-results-back>Directory</a></nav>
       <p class="eyebrow">${html(eyebrow)}</p>
       <h1>${html(heading)}</h1>
       ${Object.keys(summary.kinds).length ? "" : `<p class="lede">${html(sentences.opening)}</p>`}
       ${r?.homepage ? `<p class="entity-links">${externalLink(r.homepage, "Institution website ↗")}</p>` : ""}
+      ${local}
+      </div>
+      ${highlights ? `<div class="profile-highlights">${highlights}</div>` : ""}
     </header>`,
     index: related.join(""),
   };

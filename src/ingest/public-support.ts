@@ -7,7 +7,7 @@
 import { directoryCatalog } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { html } from "./public-directory-ui";
-import { httpsUrl, supportData, supportPath, type SupportData } from "./public-support-data";
+import { httpsUrl, supportData, supportPath, type Billing, type SupportData } from "./public-support-data";
 
 export { supportOpen, supportPath } from "./public-support-data";
 
@@ -16,14 +16,21 @@ const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits
 type Card = { tier: "founder" | "year"; eyebrow: string; title: string; text: string; action: string };
 const cards: Card[] = [
   {
-    tier: "founder", eyebrow: "One gift, for good", title: "Founding supporter", action: "founding supporter",
+    tier: "founder", eyebrow: "Permanent recognition", title: "Founding supporter", action: "founding supporter",
     text: "Listed among the founders at the foot of the home page for as long as The Valley Desk runs.",
   },
   {
-    tier: "year", eyebrow: "Twelve months", title: "Supporter", action: "supporter for twelve months",
+    tier: "year", eyebrow: "Twelve months of recognition", title: "Supporter", action: "supporter for twelve months",
     text: "Listed with the year’s supporters at the foot of the home page for twelve months from your gift.",
   },
 ];
+
+function billingLabel(billing?: Billing | null) {
+  if (billing === "one-time") return "One-time payment";
+  if (!billing || !["day", "week", "month", "year"].includes(billing.interval)
+    || !Number.isSafeInteger(billing.count) || billing.count < 1) return "";
+  return `Billed every ${billing.count === 1 ? billing.interval : `${billing.count} ${billing.interval}s`}`;
+}
 
 function offer(data: SupportData, card: Card, who: "person" | "institution") {
   const key = `${who}${card.tier === "founder" ? "Founder" : "Year"}` as keyof SupportData["checkout"];
@@ -31,10 +38,10 @@ function offer(data: SupportData, card: Card, who: "person" | "institution") {
   if (!link) return "";
   const price = usd(data.prices[key]);
   const label = who === "person" ? "Individual" : "Institution";
+  const billing = billingLabel(data.billing?.[key]);
   return `<li class="offer-row">
-          <span class="offer-who">${label}</span>
-          <span class="offer-price">${html(price)}</span>
-          <a class="button ${card.tier === "founder" ? "primary" : "secondary"}" href="${html(link)}" rel="noopener" aria-label="Give ${html(price)} as ${who === "person" ? "an individual" : "an institution"} ${card.action}">Give</a>
+          <span class="offer-who">${label}${billing ? `<small id="billing-${key}">${html(billing)}</small>` : ""}</span>
+          <a class="button ${card.tier === "founder" ? "primary" : "secondary"}" href="${html(link)}" rel="noopener" aria-label="Give ${html(price)} as ${who === "person" ? "an individual" : "an institution"} ${card.action}" aria-describedby="billing-${billing ? key : "checkout"}">Give ${html(price)}</a>
         </li>`;
 }
 
@@ -63,14 +70,16 @@ export function supportContent(data: SupportData = supportData) {
 
     <section class="support-letter" aria-label="A note from the founder">
       <p>I started The Valley Desk because good healthcare research in this region was hard to find in one place: the papers, the code, the datasets, the trials. Keeping it accurate takes steady work, and the servers and data sources cost money each month.</p>
-      <p>If the directory has saved you time, I’d be grateful for your support. Every gift is thanked by name at the foot of the home page.</p>
+      <p>If the directory has saved you time, I’d be grateful for your support. If you’d like, I’ll thank you by name at the foot of the home page.</p>
       <p class="support-signature">Cole Lyons</p>
     </section>
 
     <section class="support-give" aria-labelledby="support-give-title">
       <h2 id="support-give-title">Ways to give</h2>
+      <p><strong>Prefer to give privately?</strong> Leave the display name blank at checkout.</p>
+      <p class="muted support-fine" id="billing-checkout">The periods below describe how long your name appears. Check the amount and whether the payment repeats on Stripe’s checkout page before you confirm.</p>
       <div class="offers">${ways(data)}</div>
-      <p class="muted support-fine">At checkout, enter the name to show: yours, your institution’s, or someone you’d like to honor. You can add a website for the name to link to, and, for a gift in someone else’s name, who it’s from. Leave the name blank to give without being named. Payment is handled by Stripe, and your card details never reach this site.</p>
+      <p class="muted support-fine">You can list your name, your institution’s name or someone you’d like to honor. You can add a website and, for a gift in someone else’s name, who it’s from. Stripe handles payment. Your card details never reach this site.</p>
     </section>
 
     ${email ? `<section class="support-in-kind" aria-labelledby="support-in-kind-title">
@@ -83,7 +92,7 @@ export function supportContent(data: SupportData = supportData) {
   </article>`;
 }
 
-export function supportPage(origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}) {
+export function supportPage(origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}, assetVersion?: string) {
   return renderDirectoryPage(
     {
       kind: "research",
@@ -97,13 +106,14 @@ export function supportPage(origin: string, nonce?: string, data: SupportData = 
     origin,
     nonce,
     nav,
+    assetVersion,
   );
 }
 
-export function handleSupport(request: Request, origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}) {
+export function handleSupport(request: Request, origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}, assetVersion?: string) {
   const method = request.method.toUpperCase();
   if (method !== "GET" && method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-  const body = supportPage(origin, nonce, data, nav);
+  const body = supportPage(origin, nonce, data, nav, assetVersion);
   return new Response(method === "HEAD" ? null : body, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
   });

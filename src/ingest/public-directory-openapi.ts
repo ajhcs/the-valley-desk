@@ -17,7 +17,13 @@ export const directoryApiCors = {
 export const directoryPreflight = () =>
   new Response(null, { status: 204, headers: { ...directoryApiCors, "cache-control": "no-store", allow: "GET, HEAD, OPTIONS" } });
 
-type Parameter = { name: string; description: string; schema: Record<string, unknown>; repeatable?: boolean };
+type Parameter = {
+  name: string;
+  description: string;
+  schema: Record<string, unknown>;
+  repeatable?: boolean;
+  kind?: "project" | "study" | "regional-data";
+};
 const dateSchema = { type: "string", pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$", examples: ["2026", "2026-11", "2026-11-18"] };
 const sourceDates =
   "a paper's publication date, a project's last code push, a study's last registry update, a research dataset's release date or a regional data publisher's last update";
@@ -28,6 +34,14 @@ const facet = (name: string, description: string, extra: Record<string, unknown>
   schema: { type: "string", maxLength: 180, ...extra },
   repeatable: true,
 });
+
+function exactField(kind: NonNullable<Parameter["kind"]>, name: string, description: string, example: string): Parameter {
+  return {
+    name, kind,
+    description: `${description} Matches one complete value, ignoring ASCII case. On /listings this applies only with kind=${kind}.`,
+    schema: { type: "string", examples: [example] },
+  };
+}
 
 /** Query parameters of the list routes, in the order the connect page lists them. */
 export const directoryQueryParameters: Parameter[] = [
@@ -40,6 +54,17 @@ export const directoryQueryParameters: Parameter[] = [
   facet("access", "Access level of a research dataset or regional data resource.", { enum: ["open", "registration", "controlled"] }),
   facet("datatype", "Data type of a research dataset, for example sequencing or imaging."),
   facet("repository", "Repository holding a research dataset, for example GEO or Zenodo."),
+  exactField("project", "language", "Primary programming language. Encode plus signs in C++ as %2B.", "Python"),
+  exactField("project", "license", "Software license as recorded by the project.", "MIT"),
+  exactField("study", "status", "Overall registry status. Local site availability can differ.", "RECRUITING"),
+  {
+    name: "site", kind: "study",
+    description: "Substring of a local study facility name, city or ZIP code, ignoring ASCII case. When county is supplied, the same site must be in one of the selected counties. A match does not confirm availability. On /listings this applies only with kind=study.",
+    schema: { type: "string", maxLength: 120, examples: ["Camden", "19104"] },
+  },
+  exactField("regional-data", "publisher", "Name of the organization publishing the regional dataset.", "Example agency"),
+  exactField("regional-data", "granularity", "Geographic detail as recorded by the dataset.", "County"),
+  exactField("regional-data", "time_span", "Dataset coverage period as recorded. Use date_from and date_to for publisher update dates.", "2020/2025"),
   { name: "date_from", description: `Earliest source date, inclusive: ${sourceDates}. Records without a source date are left out. YYYY, YYYY-MM or YYYY-MM-DD.`, schema: dateSchema },
   { name: "date_to", description: `Latest source date, inclusive: ${sourceDates}. Records without a source date are left out. YYYY, YYYY-MM or YYYY-MM-DD.`, schema: dateSchema },
   { name: "added_from", description: `Earliest date added to the directory, inclusive. ${addedNote} Prefer date_from and sort=activity to find recent work. YYYY, YYYY-MM or YYYY-MM-DD.`, schema: dateSchema },
@@ -106,6 +131,8 @@ const schemas = {
       code: { type: "string", description: "Repository URL." },
       purpose: { type: "string" },
       topic: { type: "string" },
+      language: nullable("string"),
+      license: nullable("string"),
       institution: { type: "string" },
       county: { type: "string" },
       ...evidence,
@@ -137,11 +164,14 @@ const schemas = {
       id: { type: "string", description: "NCT number." },
       title: { type: "string" },
       type: { type: "string" },
-      status: { type: "string" },
+      status: { type: "string", description: "Overall registry status for the study." },
       first_posted: sourceDate("first registry posting."),
       last_updated: sourceDate("latest registry update."),
       conditions: strings,
-      sites: { type: "array", items: { type: "object" } },
+      sites: { type: "array", items: { type: "object", properties: {
+        facility: { type: "string" }, city: { type: "string" }, state: { type: "string" },
+        zip: { type: "string" }, county: { type: "string" }, status: nullable("string"),
+      } } },
       ...evidence,
       url: { type: "string", description: "ClinicalTrials.gov URL." },
       added,
@@ -232,7 +262,7 @@ function operation(route: Route) {
       : []),
     ...(route.parameters
       ? directoryQueryParameters
-          .filter((parameter) => !(route.kind && parameter.name === "kind"))
+          .filter((parameter) => !route.kind || (parameter.name !== "kind" && (!parameter.kind || parameter.kind === route.kind)))
           .map(({ name, description, schema, repeatable }) => ({
             name,
             in: "query",

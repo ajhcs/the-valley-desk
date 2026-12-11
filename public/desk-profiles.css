@@ -1,0 +1,137 @@
+/* Keep the directory search beside the local context on a phone. */
+.profile-head, .activity-head { max-width: 58rem; }
+.profile-head { padding-bottom: 1.4rem; }
+.profile-name { display: flow-root; }
+.profile-county .county-glyph {
+  float: right;
+  width: clamp(5.25rem, 11vw, 8.25rem);
+  height: auto;
+  margin: .25rem 0 .25rem .6rem;
+  stroke-width: 4;
+  fill: var(--map-1);
+}
+.profile-county .county-glyph .on { fill: var(--map-4); }
+.profile-head .entity-links { font-size: .94rem; margin-top: .5rem; }
+.profile-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem 2.5rem;
+  margin-top: 1.15rem;
+}
+.profile-county .profile-highlights { grid-template-columns: 1fr; }
+.profile-highlights h2, .partner-rank label {
+  color: var(--muted);
+  font: 600 .8rem/1.4 var(--sans);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.profile-highlights .bar-list h2 { padding-bottom: .35rem; border-bottom: 1px solid var(--rule); }
+.profile-highlights .bar-list li { padding-block: .38rem .46rem; }
+.profile-highlights .bar-list .bar-n { color: var(--text); }
+.profile-activity p, .profile-data p { margin-top: .4rem; }
+.profile-activity p:first-of-type a {
+  font: 600 clamp(1.4rem, 3vw, 1.8rem)/1.28 var(--serif);
+  text-decoration-thickness: 1px;
+}
+.profile-activity p + p, .profile-note, .activity-explanation {
+  color: var(--muted);
+  font-size: .92rem;
+}
+.profile-note, .activity-explanation { margin-top: .5rem; }
+.profile-note { font-size: .86rem; }
+@media (min-width: 45rem) {
+  .profile-county { display: grid; grid-template-columns: 5fr 6fr; gap: 2rem; align-items: center; }
+  .profile-county .profile-highlights { margin: 0; }
+}
+
+/* Activity dates and additions feeds remain available with the filters closed. */
+.activity-tools, .activity-tools nav, .activity-tools a, .pair-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1.2rem;
+}
+.activity-tools { margin-top: .9rem; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.activity-tools a { gap: .35rem; min-height: 2.75rem; font-size: .94rem; }
+.activity-tools nav a { color: var(--text); text-decoration: none; border-block: 2px solid transparent; }
+.activity-tools nav a:is(:hover, :focus-visible) { text-decoration: underline; }
+.activity-tools [aria-current="page"] { font-weight: 600; border-bottom-color: var(--accent); }
+.activity-feed .glyph { width: 1em; height: 1em; }
+.activity-range { margin-top: .6rem; font-weight: 600; }
+.activity-range a { margin-left: .6rem; font-weight: 400; font-size: .92rem; }
+@media (max-width: 34rem) {
+  .activity-tools nav { gap: 0 .75rem; }
+  .activity-tools a { font-size: .87rem; }
+}
+
+/* Pair rankings are also a narrow-screen alternative to the complete matrix. */
+.partner-rank {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1.2rem 2.5rem;
+  margin-block: 1.25rem 1.6rem;
+}
+.partner-rank form { min-width: 0; }
+.partner-rank label { display: block; }
+.partner-rank select {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-block: .4rem .65rem;
+  padding: .4rem;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: .25rem;
+}
+.partner-rank .bar-list li { min-height: 2.7rem; }
+.partner-rank .bar-list a::after { content: ""; position: absolute; inset: 0; }
+.partner-rank .bar-list .bar-n { color: var(--text); font-size: .95rem; font-weight: 600; }
+.pair-note {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: .7rem;
+  border-block: 1px solid var(--line);
+  margin-top: .9rem;
+  background: var(--paper);
+  font-weight: 600;
+  font-size: .94rem;
+}
+.matrix-panel .matrix-scroll { margin-top: .25rem; }
+.matrix-panel .matrix td { padding: 0; }
+.matrix-panel .matrix [data-shared] {
+  display: grid;
+  place-items: center;
+  min-height: 2.8rem;
+  min-width: 4rem;
+  color: inherit;
+  text-decoration: none;
+}
+.matrix-panel .matrix [data-shared]:is(:focus-visible,:hover) {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+  text-decoration: underline;
+}
+.matrix-panel .matrix td.is-high { color: var(--paper); }
+.matrix-panel .matrix tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: clamp(7.75rem, 30vw, 15rem);
+  background: var(--paper);
+  white-space: normal;
+}
+/* Let multiword names wrap at spaces. A longer word can widen its own column
+   within the scroll region without splitting a county or institution name. */
+.matrix-panel .matrix th, .matrix-panel .matrix th a { overflow-wrap: normal; word-break: normal; }
+.matrix-panel .matrix thead th { max-width: none; width: 7rem; min-width: 5rem; }
+.matrix-panel.is-county .matrix thead th { white-space: nowrap; }
+.pair-total { font: 600 1.25rem/1.4 var(--serif); margin-top: .7rem; }
+.pair-actions { margin-top: .75rem; gap: .4rem 1rem; }
+@media (max-width: 42rem) {
+  .partner-rank { grid-template-columns: minmax(0, 1fr); }
+  .matrix-panel .matrix tbody th { font-size: .82rem; }
+  .pair-note { min-height: 4.5rem; }
+}

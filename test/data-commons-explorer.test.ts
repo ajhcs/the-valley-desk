@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import { commonsVersion, serveCommonsApi, type CommonsDb } from "../src/data/commons";
 import { explorerCatalog, explorerData, explorerSubject, explorerView } from "../src/data/commons-explorer";
 
@@ -58,6 +59,10 @@ test("the explorer catalog carries unstratified county values for measures at le
   assert.equal(sleep.href, "/discover/data?measure=cdc-fu4u-a9bh%2Fsleep-ageadjprv");
   assert.deepEqual(sleep.periods, { "2022": { "42017": 30, "42029": 31, "42045": 32, "42091": 33, "42101": 34 } });
   const diabetes = measures.find((m) => m.id === "county-health-rankings-2025/v060")!;
+  assert.equal(diabetes.factor, 100);
+  assert.equal(diabetes.displayUnit, "%");
+  assert.equal(diabetes.unit, "");
+  assert.equal(diabetes.periods[""]!["42017"], .08);
   assert.deepEqual(Object.keys(diabetes.periods[""]!).sort(), ["42017", "42029", "42045", "42091", "42101"]);
   assert.deepEqual((await explorerData(fixture().d1)).subjects.map((s) => s.id), ["outcomes", "behaviors"]);
 });
@@ -72,7 +77,10 @@ test("the explorer page is a shell that reads no data and names a fallback witho
   assert.equal(data.counties.length, 9);
   assert.match(view.content, /<link rel="preload" as="fetch" href="\/api\/data\/v1\/explorer" crossorigin="anonymous">/);
   assert.match(view.content, /<noscript>.*view=measures.*view=comparisons/s);
-  for (const chart of ["rank", "relate", "time", "profile", "grid"]) assert.match(view.content, new RegExp(`data-chart="${chart}"`));
+  assert.match(view.content, /Choose a small map to replace the first measure/);
+  for (const [chart, label] of Object.entries({ rank: "Rank", relate: "Compare", time: "Trend", profile: "Profile", grid: "All" })) {
+    assert.match(view.content, new RegExp(`data-chart="${chart}"[^]*?<span>${label}</span></button>`));
+  }
 });
 
 test("explorer data is served from the edge cache until a dataset or reviewed source changes", async () => {
@@ -104,4 +112,96 @@ test("explorer data is served from the edge cache until a dataset or reviewed so
   const withSource = await commonsVersion(d1, "build-1");
   db.exec("UPDATE commons_sources SET active=0");
   assert.notEqual(await commonsVersion(d1, "build-1"), withSource, "a withdrawn source changes the version");
+});
+
+// Exercise the shipped script with a real server shell and deterministic catalog.
+// Keep browser layout and visual interaction checks separate.
+async function openExplorer(query: string) {
+  const shell = explorerView("/api/data/v1").content;
+  const payload = shell.match(/id="commons-explorer-data">(.*?)<\/script>/s)![1]!;
+  const areas = new Map<string, { innerHTML: string; querySelector(): null }>();
+  const handlers = new Map<string, (event: { target: object }) => void>();
+  let address = "";
+  const root = {
+    querySelector(selector: string) {
+      if (!areas.has(selector)) areas.set(selector, { innerHTML: "", querySelector: () => null });
+      return areas.get(selector)!;
+    },
+    querySelectorAll: () => [], contains: () => true,
+    classList: { add() {}, contains: () => true },
+    addEventListener(type: string, handler: (event: { target: object }) => void) { handlers.set(type, handler); },
+  };
+  const catalog = await explorerData(fixture().d1);
+  const left = { "42101": 100, "42091": 0, "42029": 90 };
+  const right = { "42101": 112, "42091": 6, "42029": 2 };
+  catalog.measures.push(
+    { id: "life", label: "Life Expectancy", subject: "outcomes", source: "Rankings 2025", href: "/life",
+      unit: "", factor: 1, displayUnit: "years", periods: { "": { "42101": 76.2, "42091": 79.7, "42029": 82.2 } } },
+    { id: "series:health-care-jobs", label: "Health care jobs", subject: "money", source: "BLS", href: "/jobs",
+      unit: "jobs", factor: 1, displayUnit: "jobs", periods: { "2024": left, "2025": right } },
+  );
+  runInNewContext(readFileSync("public/commons-explorer.js", "utf8"), {
+    document: { getElementById: (id: string) => id === "commons-explorer" ? root : { textContent: payload } },
+    URLSearchParams, location: { search: query, pathname: "/discover/data" },
+    history: { replaceState(_state: unknown, _title: string, url: string) { address = url; } },
+    fetch: async () => ({ ok: true, json: async () => catalog }),
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  return {
+    html: (area = "chart") => root.querySelector(".cx-" + area).innerHTML,
+    click: (dataset: Record<string, string>) => handlers.get("click")!({ target: { closest: () => ({ dataset }) } }),
+    search: (value: string) => handlers.get("input")!({ target: { matches: (s: string) => s === ".cx-picker input", value } }),
+    slide: (index: number) => handlers.get("input")!({ target: { matches: (s: string) => s === ".cx-period input", value: String(index) } }),
+    params: () => new URL(address, "https://example.org").searchParams,
+  };
+}
+
+test("Compare suggests compatible measures and shows county values, dates and plotted population", async () => {
+  const page = await openExplorer("?chart=relate&county=42091");
+  assert.match(page.html(), /Add another measure/);
+  assert.match(page.html("maps"), /79.7 years/);
+  assert.match(page.html("links"), /no two-county view/);
+  page.search("sleep");
+  assert.match(page.html("choices"), /Short sleep duration/);
+  assert.doesNotMatch(page.html("choices"), /Health care jobs/);
+  page.click({ b: "cdc-fu4u-a9bh/sleep-ageadjprv" });
+  assert.match(page.html(), /Montgomery County.*Rankings 2025 · Period not stated.*79.7 years.*CDC PLACES 2024 · 2022.*33%/s);
+  assert.match(page.html(), /pattern across these 3 counties/);
+  assert.equal(page.params().get("b"), "cdc-fu4u-a9bh/sleep-ageadjprv");
+});
+
+test("Trend keeps the paired year and counties and omits relative change with a zero baseline", async () => {
+  const page = await openExplorer("?a=series%3Ahealth-care-jobs&county=42101&right=42091&period=2024&chart=time");
+  assert.match(page.html(), /2024.*100 jobs.*2025.*112 jobs.*\+12 jobs \(\+12%\)/s);
+  assert.match(page.html("links"), /view=comparisons&amp;left=42101&amp;right=42091&amp;compare=health-care-jobs&amp;year=2024/);
+  page.click({ county: "42091" });
+  assert.match(page.html(), /Change<\/dt><dd>\+6 jobs<\/dd>/);
+  assert.equal(page.params().get("right"), "42101");
+  assert.equal(page.params().get("period"), "2024");
+  page.click({ county: "34007" });
+  assert.match(page.html(), /Change<\/dt><dd>Unavailable<\/dd>/);
+});
+
+test("All and the miniature maps follow the paired year and slider, and label other reporting periods", async () => {
+  const page = await openExplorer("?a=series%3Ahealth-care-jobs&county=42029&period=2024&chart=grid");
+  assert.match(page.html(), /Health care jobs, 2024, Chester County, 90 jobs/);
+  assert.match(page.html("grid"), /href="#cx-shape-42029" data-tone="4"/);
+  assert.match(page.html("grid"), /<small>2024<\/small>/);
+  page.slide(1);
+  assert.match(page.html(), /Health care jobs, 2025, Chester County, 2 jobs/);
+  assert.match(page.html("grid"), /href="#cx-shape-42029" data-tone="1"/);
+  assert.match(page.html("grid"), /<small>2025<\/small>/);
+  page.click({ subject: "behaviors" });
+  assert.match(page.html(), /Short sleep duration among adults, 2022, Chester County, 31%/);
+  assert.match(page.html("grid"), /<small>2022<\/small>/);
+});
+
+test("Profile links to local records and keeps a shareable full list when selected measures have no value", async () => {
+  const page = await openExplorer("?chart=profile&county=34007");
+  assert.match(page.html(), /How Camden compares.*data-copy-url.*Other counties.*All 4 measures/s);
+  assert.match(page.html(), /href="\/discover\/county\/camden"/);
+  page.click({ profileAll: "" });
+  assert.match(page.html(), /Diabetes Prevalence/);
+  assert.equal(page.params().get("full"), "1");
+  assert.equal(page.params().get("county"), "34007");
 });

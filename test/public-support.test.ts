@@ -30,10 +30,13 @@ test("support stays unpublished until a checkout link is set", async () => {
 test("the shipped checkout links are live Stripe Payment Links and publish the page", async () => {
   for (const link of Object.values(supportData.checkout)) assert.match(link ?? "", /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/);
   assert.equal(supportOpen(supportData), true);
-  const env = { DIRECTORY_PUBLIC_ENABLED: "true", ASSETS: { fetch: async () => new Response("", { status: 404 }) } };
+  const id = "0123abcd-4567-89ab-cdef-0123456789ab";
+  const env = { DIRECTORY_PUBLIC_ENABLED: "true", ASSETS: { fetch: async () => new Response("", { status: 404 }) }, CF_VERSION_METADATA: { id } };
   const response = await worker.fetch(new Request(origin + "/support"), env, { waitUntil() {} });
   assert.equal(response.status, 200);
   const page = await response.text();
+  assert.ok(page.includes(`/_directory-assets/${id}/desk-home.css`));
+  assert.ok(page.includes(`/_directory-assets/${id}/directory-theme.js`));
   for (const link of Object.values(supportData.checkout)) assert.ok(page.includes(`href="${link}"`));
 });
 
@@ -83,7 +86,10 @@ test("the footer band escapes names, links only HTTPS, credits gifts and shows n
   assert.match(band, />In-kind partners</);
   assert.match(band, /…and 4 others who asked not to be named/);
   assert.doesNotMatch(band, /\$\d/);
-  assert.match(supportersBand(base, now), /The first names will appear here/);
+  const invitation = supportersBand(base, now);
+  assert.match(invitation, /If the directory has saved you time,[^<]+<br>— Cole Lyons/);
+  assert.doesNotMatch(invitation, /The first names will appear here/);
+  assert.equal(invitation.match(/Become a supporter/g)?.length, 1);
 });
 
 test("the support page offers each priced option with a link, and gifts in kind", () => {
@@ -93,8 +99,27 @@ test("the support page offers each priced option with a link, and gifts in kind"
   assert.match(page, /\$50</);
   assert.doesNotMatch(page, /\$500</, "an option without a checkout link is not offered");
   assert.match(page, /aria-label="Give \$2,500 as an institution founding supporter"/);
+  for (const price of ["$2,500", "$250", "$50"]) assert.ok(page.includes(`>Give ${price}</a>`));
+  assert.match(page, /give privately[\s\S]*?whether the payment repeats[\s\S]*?class="offers"/);
   assert.match(page, /href="mailto:clyons@ajhcs.org\?subject=Gift%20in%20kind%20for%20The%20Valley%20Desk"/);
   assert.doesNotMatch(page, /Where it goes/);
+});
+
+test("billing follows the confirmed Stripe offer independently of its recognition period", () => {
+  const unset = supportContent(base);
+  assert.equal(unset.match(/aria-describedby="billing-checkout"/g)?.length, 4);
+  assert.doesNotMatch(unset, /One-time payment|Billed every/);
+  const mixed = supportContent({ ...base, billing: {
+    personYear: "one-time",
+    personFounder: { interval: "month", count: 3 },
+    institutionYear: { interval: "year", count: 1 },
+    institutionFounder: null,
+  } });
+  assert.match(mixed, /id="billing-personYear">One-time payment<\/small>[\s\S]+aria-describedby="billing-personYear">Give \$50/);
+  assert.match(mixed, /id="billing-personFounder">Billed every 3 months<\/small>[\s\S]+aria-describedby="billing-personFounder">Give \$250/);
+  assert.match(mixed, /id="billing-institutionYear">Billed every year<\/small>[\s\S]+aria-describedby="billing-institutionYear">Give \$500/);
+  assert.match(mixed, /aria-describedby="billing-checkout">Give \$2,500/);
+  assert.doesNotMatch(supportContent({ ...base, billing: { personYear: { interval: "week", count: 0 } } }), /Billed every/);
 });
 
 test("support answers GET and HEAD only", async () => {

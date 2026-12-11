@@ -71,6 +71,65 @@ function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: st
 }
 
 type Facility = { id: string; name: string; county: string | null };
+
+async function hospitalSources(db: CommonsDb) {
+  try {
+    return (await reviewSources(db)).sources.filter(scope).sort((a, b) => category(a).localeCompare(category(b)) || sourceLabel(a).localeCompare(sourceLabel(b)));
+  } catch (error) {
+    if (!missingReviewedSchema(error)) throw error;
+    return [];
+  }
+}
+
+type RosterSite = { id: string; name: string; city: string | null; county_fips: string; in_hospital_denominator: number };
+async function roster(db: CommonsDb, county: string) {
+  try {
+    const statement = db.prepare(`SELECT id,name,city,county_fips,in_hospital_denominator FROM hospital_coverage_sites
+      ${county ? "WHERE county_fips=?" : ""} ORDER BY name COLLATE NOCASE,id`);
+    return (await (county ? statement.bind(county) : statement).all<RosterSite>()).results;
+  } catch (error) {
+    if (error instanceof Error && /no such table: (?:main\.)?hospital_coverage_sites\b/.test(error.message)) return [];
+    throw error;
+  }
+}
+
+export async function hospitalIndexView(db: CommonsDb, params: URLSearchParams, datasets: DatasetRow[]) {
+  const county = params.get("county") || "", search = (params.get("q") || "").trim();
+  if (county && !Object.hasOwn(countyNames, county)) throw new QueryError("Select one of the nine regional counties.");
+  if (search.length > 160) throw new QueryError("Use up to 160 characters to search for a facility.");
+  const [sites, sources] = await Promise.all([roster(db, county), hospitalSources(db)]);
+  const terms = search.toLowerCase().split(/\s+/);
+  const matching = sites.filter((s) => {
+    const text = [s.name, s.city, countyNames[s.county_fips], s.id].join(" ").toLowerCase();
+    return terms.every((part) => text.includes(part));
+  });
+  const options = Object.entries(countyNames).sort((a,b) => a[1].localeCompare(b[1])).map(([id, name]) =>
+    `<option value="${id}"${id === county ? " selected" : ""}>${html(name)}</option>`).join("");
+  const result = params.has("q") ? `<section id="facility-results">
+    <h2>${count(matching.length)} ${matching.length === 1 ? "matching site" : "matching sites"}</h2>
+    ${matching.length ? `<ul class="hospital-hits">${matching.map((s) => {
+      const target = new URLSearchParams({ view: "hospital-coverage", county: s.county_fips, site: s.id });
+      return `<li><a href="${base}?${html(target.toString())}#site-checklist">${html(s.name)}</a>
+        <small>${html([s.city, countyNames[s.county_fips] + " County"].filter(Boolean).join(" · "))} · ${s.in_hospital_denominator ? "Inpatient site" : "Outside the inpatient hospital count"}</small></li>`;
+    }).join("")}</ul>` : "<p>Try a shorter name or search across all counties.</p>"}
+    <a href="${base}?view=hospital-index">Clear search</a></section>` : "";
+  const related = companionLinks(datasets, sources, county, await hasPublishedRateSchedules(db, sources));
+  const inpatient = sites.filter((s) => s.in_hospital_denominator).length;
+  return { status: 200, title: "Hospitals", content: `<div class="rr-view hospital-index">
+    <p class="record-kind"><a href="${base}">Regional data commons</a></p><h1>Hospitals</h1>
+    <p><strong>${count(inpatient)} inpatient hospital ${inpatient === 1 ? "site" : "sites"}</strong> among ${count(sites.length)} roster ${sites.length === 1 ? "entry" : "entries"} ${county ? "in " + html(countyNames[county]!) + " County" : "across nine counties"}. Choose a site to see its sources and coverage.</p>
+    <form class="hospital-picker" action="${base}" method="get">
+      <input type="hidden" name="view" value="hospital-index">
+      <label>Facility name or city<input type="search" name="q" maxlength="160" value="${html(search)}" list="hospital-names"></label>
+      <datalist id="hospital-names">${sites.map((s) => `<option value="${html(s.name)}"></option>`).join("")}</datalist>
+      <label>County<select name="county"><option value="">All counties</option>${options}</select></label>
+      <button class="button primary">Find facilities</button>
+    </form>${result}
+    <h2>Compare hospitals</h2>${related}
+    <p><a href="${base}?view=hospitals">Browse hospital reporting</a> for records on staffing, licensing, ownership and other topics.</p>
+  </div>` };
+}
+
 async function facilities(db: CommonsDb, sources: SourceRow[]): Promise<Facility[]> {
   if (!sources.length) return [];
   // One row per CMS facility, including those with an unavailable overall rating.
@@ -143,12 +202,7 @@ export async function hospitalReportingView(db: CommonsDb, params: URLSearchPara
   const county = params.get("county") || "", selected = params.get("source") || "", facility = params.get("facility") || "";
   const id = params.get("id") || "", after = params.get("after") || "", measure = params.get("measure_id") || "";
   if (county && !Object.hasOwn(countyNames, county)) throw new QueryError("Select one of the nine regional counties.");
-  let sources: SourceRow[] = [];
-  try {
-    sources = (await reviewSources(db)).sources.filter(scope).sort((a, b) => category(a).localeCompare(category(b)) || sourceLabel(a).localeCompare(sourceLabel(b)));
-  } catch (error) {
-    if (!missingReviewedSchema(error)) throw error;
-  }
+  const sources = await hospitalSources(db);
   const source = sources.find((s) => sourceKey(s) === selected);
   const missing = { status: 404, title: "Hospital record unavailable", content: `<h1>Hospital record unavailable</h1><p><a href="${url()}">Browse hospital reporting</a></p>` };
   if ((selected && !source) || (id && !source)) return missing;
