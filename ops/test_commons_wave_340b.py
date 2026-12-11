@@ -99,6 +99,22 @@ class Program340B(unittest.TestCase):
             again = collector.carry_forward([], [], [path], '2026-12-12')
             self.assertEqual({row['fields']['opais_absent_since_export'] for row in again}, {'2026-12-11'})
 
+    def test_medicaid_listings_flag_registrations_ended_by_quarter_start(self):
+        with (WAVES / 'drug-pricing-340b-integrity' / 'records.jsonl').open(encoding='utf-8') as stream:
+            listings = [row for row in map(json.loads, stream) if row['record_type'] == '340b-medicaid-carve-in']
+        ended = []
+        for row in listings:
+            fields = row['fields']
+            start, terminated = fields['participating_start_date_as_reported'], fields['termination_date_as_reported']
+            expected = bool(terminated and terminated <= row['period_start'] and (not start or start <= terminated))
+            self.assertIs(fields['registration_ended_by_quarter_start'], expected, row['id'])
+            if expected:
+                ended.append(fields['ccn'])
+        # Q1 2025 lists Kennedy's 64 IDs and 10 Einstein Montgomery IDs with a January 1 termination.
+        self.assertEqual(len(ended), 115)
+        self.assertEqual(ended.count('310086'), 64)
+        self.assertEqual(ended.count('390329'), 10)
+
     def test_sources_stage_and_load_with_refresh_policies(self):
         policies, errors = load_policies(WAVES)
         self.assertFalse(errors)

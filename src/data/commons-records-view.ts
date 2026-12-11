@@ -153,7 +153,7 @@ function highlight(row: Row): Highlight {
     return { label: "Contract pharmacy", value: status === "active" ? "Active" : status === "future" ? "Not yet started" : "Ended" };
   }
   if (row.record_type === "340b-medicaid-carve-in") {
-    return { label: "Medicaid fee-for-service", value: "Carve-in" };
+    return { label: "Medicaid fee-for-service", value: f.registration_ended_by_quarter_start === true ? "Ended by quarter start" : "Carve-in" };
   }
   if (row.record_type === "340b-covered-entity-audit") {
     return { label: "Corrective action status", value: field(row, "corrective_action_status") || "See audit findings" };

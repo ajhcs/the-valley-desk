@@ -210,6 +210,12 @@ def mef_projection(path, spec, regional, location_overrides):
                 for number, medicaid, state, npi, *_ in values
             ],
         }
+        # A workbook prepared before the quarter can list a registration whose termination takes
+        # effect on or before the quarter's first day. Keep the row, but mark it so counts of
+        # active listings can leave it out. A later start date means the site re-registered.
+        registered, terminated = fields['participating_start_date_as_reported'], fields['termination_date_as_reported']
+        fields['registration_ended_by_quarter_start'] = bool(
+            terminated and terminated <= start and (not registered or registered <= terminated))
         if identifier in geography_reviewed:
             fields['reviewed_geographic_link'] = geography_reviewed[identifier]
         result.append({
