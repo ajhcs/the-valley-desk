@@ -1,0 +1,2186 @@
+{
+  "reviewed_on": "2026-12-11",
+  "inpatient_sites": 104,
+  "counties": {
+    "34005": 9,
+    "34007": 7,
+    "34015": 3,
+    "34021": 7,
+    "42017": 10,
+    "42029": 9,
+    "42045": 5,
+    "42091": 18,
+    "42101": 36
+  },
+  "sites_with_verified_eins": 75,
+  "distinct_verified_eins": 57,
+  "verified_eins_with_electronic_returns": [
+    "208283421",
+    "210634462",
+    "210634484",
+    "210634532",
+    "210634562",
+    "210635001",
+    "210635009",
+    "221773439",
+    "223548695",
+    "223612265",
+    "230469150",
+    "230596940",
+    "231352152",
+    "231352156",
+    "231352160",
+    "231352166",
+    "231352174",
+    "231352181",
+    "231352191",
+    "231352203",
+    "231352685",
+    "231476328",
+    "231529076",
+    "231534300",
+    "231550955",
+    "231913910",
+    "232794121",
+    "232810852",
+    "232825878",
+    "232829095",
+    "236000204",
+    "263359979",
+    "311538725",
+    "883577015"
+  ],
+  "verified_eins_without_electronic_returns_in_corpus": [
+    "200085660",
+    "202523648",
+    "204193243",
+    "208179692",
+    "210634572",
+    "223486125",
+    "231396794",
+    "232842434",
+    "232985430",
+    "233044432",
+    "261239962",
+    "270260289",
+    "273938747",
+    "300827397",
+    "371707104",
+    "822062413",
+    "822132538",
+    "843224793",
+    "861139477",
+    "881405126",
+    "882935009",
+    "932117695",
+    "934487584"
+  ],
+  "sites_with_electronic_return_evidence": 54,
+  "sites_with_existing_credit_source_evidence": 63,
+  "sites_with_340b_disclosure_evidence": 10,
+  "electronic_returns_reviewed": 411,
+  "electronic_returns_with_schedule_h": 407,
+  "electronic_return_period_end_min": "2010-06-30",
+  "electronic_return_period_end_max": "2025-06-30",
+  "supplemental_indexed_returns": 53,
+  "supplemental_unavailable_returns": [],
+  "paper_return_ids_without_verified_340b_narrative": [
+    "pdf-2019072516523339",
+    "pdf-2021120619266694",
+    "pdf-2022030819703689"
+  ],
+  "sites": [
+    {
+      "site_id": "nj:NJ10301",
+      "name": "VIRTUA MOUNT HOLLY HOSPITAL",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "310057"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "210634562"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:NJ10302",
+      "name": "VIRTUA WEST JERSEY HOSPITAL MARLTON",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "310022"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "210634532"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:NJ20301",
+      "name": "DEBORAH HEART AND LUNG CENTER",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "310031"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231550955"
+      ],
+      "direct_ein_matched_electronic_returns": 3,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 3,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:NJ22345C",
+      "name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "313302"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:NJ23471A",
+      "name": "SELECT SPECIALTY HOSPITAL-WILLINGBORO",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "312022"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "861139477"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:NJ310061",
+      "name": "VIRTUA WILLINGBORO HOSPITAL",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "310061"
+      ],
+      "active_340b_registration_ccns": [
+        "310061"
+      ],
+      "verified_eins": [
+        "223612265"
+      ],
+      "direct_ein_matched_electronic_returns": 14,
+      "schedule_h_linked_electronic_returns": 3,
+      "reviewed_electronic_returns": 14,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:NJ313032",
+      "name": "KESSLER INSTITUTE FOR REHABILITATION,INC",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "313032"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "223486125"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:NJ50310",
+      "name": "HAMPTON HOSPITAL",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "314021"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "232985430"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "sec-hospital-consolidated-debt"
+      ]
+    },
+    {
+      "site_id": "nj:NJ50311",
+      "name": "ASPEN HILLS HEALTHCARE CENTER",
+      "county_fips": "34005",
+      "verified_ccns": [
+        "314023"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:NJ10401",
+      "name": "JEFFERSON CHERRY HILL HOSPITAL",
+      "county_fips": "34007",
+      "verified_ccns": [
+        "310086"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "221773439"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 5,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "nj:NJ10402",
+      "name": "COOPER UNIVERSITY HOSPITAL",
+      "county_fips": "34007",
+      "verified_ccns": [
+        "310014"
+      ],
+      "active_340b_registration_ccns": [
+        "310014"
+      ],
+      "verified_eins": [
+        "210634462"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 15,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [
+        "cooper-fy2023-recognized-remedy"
+      ],
+      "existing_credit_sources": [
+        "cooper-health-credit-disclosures",
+        "nj-hospital-financial-transparency-2024"
+      ]
+    },
+    {
+      "site_id": "nj:NJ10403",
+      "name": "JEFFERSON STRATFORD HOSPITAL",
+      "county_fips": "34007",
+      "verified_ccns": [
+        "310086"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "221773439"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 5,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "nj:NJ10404",
+      "name": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+      "county_fips": "34007",
+      "verified_ccns": [
+        "310029"
+      ],
+      "active_340b_registration_ccns": [
+        "310029"
+      ],
+      "verified_eins": [
+        "210635001"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 3,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:NJ22265",
+      "name": "NORTHBROOK BEHAVIORAL HEALTH HOSPITAL",
+      "county_fips": "34007",
+      "verified_ccns": [
+        "314018"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:NJ310022",
+      "name": "WEST JERSEY HOSPITAL",
+      "county_fips": "34007",
+      "verified_ccns": [
+        "310022"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "210634532"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:state-ancora",
+      "name": "Ancora Psychiatric Hospital",
+      "county_fips": "34007",
+      "verified_ccns": [
+        "314005"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:NJ10802-1",
+      "name": "JEFFERSON WASHINGTON TOWNSHIP HOSPITAL",
+      "county_fips": "34015",
+      "verified_ccns": [
+        "310086"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "221773439"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 5,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "nj:NJ310069",
+      "name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+      "county_fips": "34015",
+      "verified_ccns": [
+        "310069"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "210634484"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 7,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-recent-financings"
+      ]
+    },
+    {
+      "site_id": "nj:campus-inspira-woodbury",
+      "name": "Inspira Inpatient Behavioral Health Woodbury",
+      "county_fips": "34015",
+      "verified_ccns": [
+        "31S032A"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "210634484"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-recent-financings"
+      ]
+    },
+    {
+      "site_id": "nj:NJ11102",
+      "name": "CAPITAL HEALTH REGIONAL MEDICAL CENTER",
+      "county_fips": "34021",
+      "verified_ccns": [
+        "310092"
+      ],
+      "active_340b_registration_ccns": [
+        "310092"
+      ],
+      "verified_eins": [
+        "223548695"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "capital-health-audited-debt",
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:NJ11104",
+      "name": "CAPITAL HEALTH MEDICAL CENTER - HOPEWELL",
+      "county_fips": "34021",
+      "verified_ccns": [
+        "310044"
+      ],
+      "active_340b_registration_ccns": [
+        "310044"
+      ],
+      "verified_eins": [
+        "223548695"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "capital-health-audited-debt",
+        "nj-hospital-financial-transparency-2024"
+      ]
+    },
+    {
+      "site_id": "nj:NJ21126",
+      "name": "LAWRENCE REHABILITATION HOSPITAL",
+      "county_fips": "34021",
+      "verified_ccns": [
+        "313027"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "882935009"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:NJ310110",
+      "name": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL HAMILTON",
+      "county_fips": "34021",
+      "verified_ccns": [
+        "310110"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "210634572"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "nj-hospital-financial-transparency-2024",
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:campus-princeton-house",
+      "name": "Princeton House Behavioral Health – Inpatient Princeton",
+      "county_fips": "34021",
+      "verified_ccns": [
+        "31S010"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "210635009"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "nj:state-ann-klein",
+      "name": "Ann Klein Forensic Center",
+      "county_fips": "34021",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "nj:state-trenton",
+      "name": "Trenton Psychiatric Hospital",
+      "county_fips": "34021",
+      "verified_ccns": [
+        "314013"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:04830100",
+      "name": "FOUNDATIONS BEHAVIORAL HEALTH",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "394038"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "208179692"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "sec-hospital-consolidated-debt"
+      ]
+    },
+    {
+      "site_id": "pa:071001",
+      "name": "ST. LUKE'S HOSPITAL - GRAND VIEW CAMPUS",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390057"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231352181"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 15,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:123101",
+      "name": "LOWER BUCKS HOSPITAL",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390070"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:170301",
+      "name": "ST. LUKE'S HOSPITAL - UPPER BUCKS CAMPUS",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390035"
+      ],
+      "active_340b_registration_ccns": [
+        "390035"
+      ],
+      "verified_eins": [
+        "231352203"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:22620101",
+      "name": "ROTHMAN ORTHOPAEDIC SPECIALTY HOSPITAL, LLC",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390322"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "270260289"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:23760101",
+      "name": "ST. MARY REHABILITATION HOSPITAL LLP",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "393055"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "273938747"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:300401",
+      "name": "DOYLESTOWN HOSPITAL",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390203"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231352174"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 16,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:710201",
+      "name": "ST. MARY MEDICAL CENTER",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390258"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231913910"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 3,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "trinity-health-public-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:campus-jefferson-bucks",
+      "name": "Jefferson Bucks Hospital",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390115",
+        "390115A"
+      ],
+      "active_340b_registration_ccns": [
+        "390115"
+      ],
+      "verified_eins": [
+        "230596940"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:campus-quakertown",
+      "name": "St. Luke’s Hospital – Quakertown Campus",
+      "county_fips": "42017",
+      "verified_ccns": [
+        "390035"
+      ],
+      "active_340b_registration_ccns": [
+        "390035"
+      ],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:14650101",
+      "name": "ST JOHN VIANNEY HOSPITAL",
+      "county_fips": "42029",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:161801",
+      "name": "PAOLI HOSPITAL",
+      "county_fips": "42029",
+      "verified_ccns": [
+        "390153"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231352160"
+      ],
+      "direct_ein_matched_electronic_returns": 17,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 17,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "chester-county-hospital-financing",
+        "delaware-county-hospital-financing",
+        "sec-hospital-bond-portfolio-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:26120101",
+      "name": "HAVEN BEHAVIORAL HOSPITAL OF WEST CHESTER",
+      "county_fips": "42029",
+      "verified_ccns": [
+        "394062"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "881405126"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:290801",
+      "name": "CHESTER COUNTY HOSPITAL, THE",
+      "county_fips": "42029",
+      "verified_ccns": [
+        "390179"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "230469150"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:39520100",
+      "name": "DEVEREUX CHILDREN'S BEHAVIORAL HEALTH CENTER",
+      "county_fips": "42029",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:420901",
+      "name": "PHOENIXVILLE HOSPITAL",
+      "county_fips": "42029",
+      "verified_ccns": [
+        "390127"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "822062413"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "tower-health-bond-exchange-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:51440101",
+      "name": "CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS",
+      "county_fips": "42029",
+      "verified_ccns": [
+        "390431"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "934487584"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:540201",
+      "name": "BRYN MAWR REHABILITATION HOSPITAL",
+      "county_fips": "42029",
+      "verified_ccns": [
+        "393025"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231352160"
+      ],
+      "direct_ein_matched_electronic_returns": 17,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 17,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "chester-county-hospital-financing",
+        "delaware-county-hospital-financing",
+        "sec-hospital-bond-portfolio-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:7404VA",
+      "name": "Coatesville VA Medical Center",
+      "county_fips": "42029",
+      "verified_ccns": [
+        "39004F"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:391901",
+      "name": "MERCY FITZGERALD HOSPITAL",
+      "county_fips": "42045",
+      "verified_ccns": [
+        "390156"
+      ],
+      "active_340b_registration_ccns": [
+        "390156"
+      ],
+      "verified_eins": [
+        "231352191"
+      ],
+      "direct_ein_matched_electronic_returns": 15,
+      "schedule_h_linked_electronic_returns": 3,
+      "reviewed_electronic_returns": 15,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "trinity-health-public-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:440501",
+      "name": "RIDDLE MEMORIAL HOSPITAL",
+      "county_fips": "42045",
+      "verified_ccns": [
+        "390222"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231529076"
+      ],
+      "direct_ein_matched_electronic_returns": 5,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 5,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "chester-county-hospital-financing",
+        "delaware-county-hospital-financing",
+        "sec-hospital-bond-portfolio-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:51350101",
+      "name": "ENCOMPASS HEALTH REHABILITATION HOSPITAL OF CONCORDVILLE",
+      "county_fips": "42045",
+      "verified_ccns": [
+        "393057"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "932117695"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:campus-christianacare-aston",
+      "name": "ChristianaCare Hospital, Aston",
+      "county_fips": "42045",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "934487584"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:campus-kindred-havertown",
+      "name": "Kindred Hospital Philadelphia – Havertown",
+      "county_fips": "42045",
+      "verified_ccns": [
+        "392027",
+        "39TA27"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:051001",
+      "name": "EAGLEVILLE HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390278"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:083901",
+      "name": "HOLY REDEEMER HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390097"
+      ],
+      "active_340b_registration_ccns": [
+        "390097"
+      ],
+      "verified_eins": [
+        "231534300"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 16,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:08460100",
+      "name": "HORSHAM CLINIC",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "394034"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "232842434"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "sec-hospital-consolidated-debt"
+      ]
+    },
+    {
+      "site_id": "pa:120401",
+      "name": "LANKENAU MEDICAL CENTER",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390195"
+      ],
+      "active_340b_registration_ccns": [
+        "390195"
+      ],
+      "verified_eins": [
+        "231352160"
+      ],
+      "direct_ein_matched_electronic_returns": 17,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 17,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [
+        "mainline-lankenau-infusion"
+      ],
+      "existing_credit_sources": [
+        "chester-county-hospital-financing",
+        "delaware-county-hospital-financing",
+        "sec-hospital-bond-portfolio-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:14160101",
+      "name": "BROOKE GLEN BEHAVIORAL HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "394049"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "200085660"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "sec-hospital-consolidated-debt"
+      ]
+    },
+    {
+      "site_id": "pa:163201",
+      "name": "POTTSTOWN HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390123"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "822132538"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "tower-health-bond-exchange-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:21890101",
+      "name": "MONTGOMERY COUNTY MH MR EMERGENCY SERVICES, INC.",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "394033"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:220201",
+      "name": "VALLEY FORGE MEDICAL CENTER",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390272"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:22630101",
+      "name": "PHYSICIANS CARE SURGICAL HOSPITAL, LP",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390324"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "261239962"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:22710101",
+      "name": "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390329"
+      ],
+      "active_340b_registration_ccns": [
+        "390329"
+      ],
+      "verified_eins": [
+        "204193243"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 8,
+      "reviewed_electronic_returns": 8,
+      "reviewed_return_mentions": [
+        "201941359349302329"
+      ],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:270501",
+      "name": "JEFFERSON ABINGTON HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390231"
+      ],
+      "active_340b_registration_ccns": [
+        "390231"
+      ],
+      "verified_eins": [
+        "231352152"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 6,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:280701",
+      "name": "BRYN MAWR HOSPITAL, THE",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390139"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231352160"
+      ],
+      "direct_ein_matched_electronic_returns": 17,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 17,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "chester-county-hospital-financing",
+        "delaware-county-hospital-financing",
+        "sec-hospital-bond-portfolio-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:40050100",
+      "name": "NORRISTOWN STATE HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "394001"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:51290101",
+      "name": "ENCOMPASS HEALTH REHABILITATION HOSPITAL OF LOWER PROVIDENCE",
+      "county_fips": "42091",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:660101",
+      "name": "JEFFERSON LANSDALE HOSPITAL",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390012"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "263359979"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:campus-chop-king-of-prussia",
+      "name": "Middleman Family Pavilion at Children’s Hospital of Philadelphia, King of Prussia",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "393303"
+      ],
+      "active_340b_registration_ccns": [
+        "393303"
+      ],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "philadelphia-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:campus-moss-magee-elkins-park",
+      "name": "Jefferson Moss-Magee Rehabilitation Hospital – Elkins Park",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "39T142A"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231396794"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:campus-suburban-behavioral",
+      "name": "Suburban Behavioral Health Campus of Roxborough Memorial Hospital",
+      "county_fips": "42091",
+      "verified_ccns": [
+        "390304"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:012901",
+      "name": "HOSPITAL OF THE FOX CHASE CANCER CENTER",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390196"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231352156"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "temple-hospital-bond-statements"
+      ]
+    },
+    {
+      "site_id": "pa:036101",
+      "name": "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390026"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "883577015"
+      ],
+      "direct_ein_matched_electronic_returns": 3,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 3,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:061801",
+      "name": "JEFFERSON HEALTH - NORTHEAST",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390115"
+      ],
+      "active_340b_registration_ccns": [
+        "390115"
+      ],
+      "verified_eins": [
+        "230596940"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:06270100",
+      "name": "FAIRMOUNT BEHAVIORAL HEALTH SYSTEM",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "394027"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "233044432"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "sec-hospital-consolidated-debt"
+      ]
+    },
+    {
+      "site_id": "pa:07470100",
+      "name": "SHRINERS HOSPITALS FOR CHILDREN, PHILADELPHIA",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "393309"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:111101",
+      "name": "KENSINGTON HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390025"
+      ],
+      "active_340b_registration_ccns": [
+        "390025"
+      ],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 6,
+      "reviewed_electronic_returns": 6,
+      "reviewed_return_mentions": [
+        "201901349349302110",
+        "202241259349301339",
+        "202302919349301100",
+        "202330139349300608",
+        "202540229349301219",
+        "202610479349300911"
+      ],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:120101",
+      "name": "KINDRED HOSPITAL - PHILADELPHIA",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "392027"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:135301",
+      "name": "MAGEE REHABILITATION HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "393038"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "231476328"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:162701",
+      "name": "PENNSYLVANIA HOSP OF THE UNIV OF PA HEALTH SYS",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390226"
+      ],
+      "active_340b_registration_ccns": [
+        "390226"
+      ],
+      "verified_eins": [
+        "311538725"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 12,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:16340100",
+      "name": "BELMONT BEHAVIORAL HOSPITAL, LLC",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "394023"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "300827397"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "sec-hospital-consolidated-debt"
+      ]
+    },
+    {
+      "site_id": "pa:195601",
+      "name": "ST. CHRISTOPHER'S HOSPITAL FOR CHILDREN",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "393307"
+      ],
+      "active_340b_registration_ccns": [
+        "393307"
+      ],
+      "verified_eins": [
+        "843224793"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:200701",
+      "name": "TEMPLE UNIVERSITY HOSPITAL, INC.",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390027"
+      ],
+      "active_340b_registration_ccns": [
+        "390027"
+      ],
+      "verified_eins": [
+        "232825878"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [
+        "temple-2022-bond-risk",
+        "temple-fy2023-savings"
+      ],
+      "existing_credit_sources": [
+        "temple-hospital-bond-statements"
+      ]
+    },
+    {
+      "site_id": "pa:200801",
+      "name": "THOMAS JEFFERSON UNIVERSITY HOSPITALS, INC.",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390174"
+      ],
+      "active_340b_registration_ccns": [
+        "390174"
+      ],
+      "verified_eins": [
+        "232829095"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 4,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:22460101",
+      "name": "PENN MEDICINE GOOD SHEPHERD REHABILITATION",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "392050"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "208283421"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:23700101",
+      "name": "WILLS EYE HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390331"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "236000204"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:23830101",
+      "name": "HAVEN BEHAVIORAL HOSPITAL OF PHILADELPHIA",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "394053"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "371707104"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:24500101",
+      "name": "BEHAVIORAL WELLNESS CENTER AT GIRARD, THE",
+      "county_fips": "42101",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:24810101",
+      "name": "MALVERN BEHAVIORAL HEALTH",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "394057"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:270601",
+      "name": "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390142"
+      ],
+      "active_340b_registration_ccns": [
+        "390142"
+      ],
+      "verified_eins": [
+        "231396794"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 8,
+      "reviewed_electronic_returns": 8,
+      "reviewed_return_mentions": [
+        "201941359349302329"
+      ],
+      "reviewed_issuer_disclosure_references": [
+        "einstein-philadelphia-2018-implementation",
+        "einstein-philadelphia-2022-assessment"
+      ],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:341101",
+      "name": "HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA, THE",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390111"
+      ],
+      "active_340b_registration_ccns": [
+        "390111"
+      ],
+      "verified_eins": [
+        "231352685"
+      ],
+      "direct_ein_matched_electronic_returns": 20,
+      "schedule_h_linked_electronic_returns": 20,
+      "reviewed_electronic_returns": 20,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [
+        "penn-bucks-yardley-plan-2024",
+        "penn-fy2024-received-remedy"
+      ],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:400301",
+      "name": "NAZARETH HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390204"
+      ],
+      "active_340b_registration_ccns": [
+        "390204"
+      ],
+      "verified_eins": [
+        "232794121"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [
+        "nazareth-340b-community-services"
+      ],
+      "existing_credit_sources": [
+        "trinity-health-public-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:421101",
+      "name": "PENN PRESBYTERIAN MEDICAL CENTER",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390223"
+      ],
+      "active_340b_registration_ccns": [
+        "390223"
+      ],
+      "verified_eins": [
+        "232810852"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [
+        "penn-cherry-hill-infusion-plan-2026",
+        "penn-fy2024-received-remedy"
+      ],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:550401",
+      "name": "CHILDREN'S HOSPITAL OF PHILADELPHIA, THE",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "393303"
+      ],
+      "active_340b_registration_ccns": [
+        "393303"
+      ],
+      "verified_eins": [
+        "231352166"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 16,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [
+        "chop-pharmaceutical-access"
+      ],
+      "existing_credit_sources": [
+        "philadelphia-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:58030100",
+      "name": "FRIENDS HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "394008"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [
+        "202523648"
+      ],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "sec-hospital-consolidated-debt"
+      ]
+    },
+    {
+      "site_id": "pa:7401VA",
+      "name": "Corporal Michael J. Crescenz Department of Veterans Affairs Medical Center",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "39009F"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:910401",
+      "name": "ROXBOROUGH MEMORIAL HOSPITAL",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390304"
+      ],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:campus-chop-behavioral-crisis",
+      "name": "Children’s Hospital of Philadelphia Behavioral Health and Crisis Center",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "393303"
+      ],
+      "active_340b_registration_ccns": [
+        "393303"
+      ],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "philadelphia-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:campus-hup-cedar",
+      "name": "Hospital of the University of Pennsylvania – Cedar Avenue",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390111"
+      ],
+      "active_340b_registration_ccns": [
+        "390111"
+      ],
+      "verified_eins": [
+        "231352685"
+      ],
+      "direct_ein_matched_electronic_returns": 20,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 20,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures"
+      ]
+    },
+    {
+      "site_id": "pa:campus-jefferson-frankford",
+      "name": "Jefferson Frankford Hospital",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390115",
+        "390115B"
+      ],
+      "active_340b_registration_ccns": [
+        "390115"
+      ],
+      "verified_eins": [
+        "230596940"
+      ],
+      "direct_ein_matched_electronic_returns": 4,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 4,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:campus-jefferson-methodist",
+      "name": "Jefferson Methodist Hospital",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390174"
+      ],
+      "active_340b_registration_ccns": [
+        "390174"
+      ],
+      "verified_eins": [
+        "232829095"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 2,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:campus-jefferson-neuroscience",
+      "name": "Jefferson Hospital for Neuroscience",
+      "county_fips": "42101",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 1,
+      "reviewed_electronic_returns": 1,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "njhcffa-hospital-credit-disclosures",
+        "phefa-hospital-credit-disclosures",
+        "tju-audited-debt-2026"
+      ]
+    },
+    {
+      "site_id": "pa:campus-malvern-ford-road",
+      "name": "Malvern Behavioral Health – Ford Road",
+      "county_fips": "42101",
+      "verified_ccns": [],
+      "active_340b_registration_ccns": [],
+      "verified_eins": [],
+      "direct_ein_matched_electronic_returns": 0,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 0,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:campus-penn-rittenhouse",
+      "name": "Penn Medicine Rehabilitation at Rittenhouse",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390111",
+        "39T111"
+      ],
+      "active_340b_registration_ccns": [
+        "390111"
+      ],
+      "verified_eins": [
+        "231352685"
+      ],
+      "direct_ein_matched_electronic_returns": 20,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 20,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    },
+    {
+      "site_id": "pa:campus-temple-episcopal",
+      "name": "Temple University Hospital – Episcopal Campus",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390027"
+      ],
+      "active_340b_registration_ccns": [
+        "390027"
+      ],
+      "verified_eins": [
+        "232825878"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 3,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "temple-hospital-bond-statements"
+      ]
+    },
+    {
+      "site_id": "pa:campus-temple-jeanes",
+      "name": "Temple University Hospital – Jeanes Campus",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390027"
+      ],
+      "active_340b_registration_ccns": [
+        "390027"
+      ],
+      "verified_eins": [
+        "232825878"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 3,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": [
+        "temple-hospital-bond-statements"
+      ]
+    },
+    {
+      "site_id": "pa:campus-temple-women-families",
+      "name": "Temple Women & Families Hospital",
+      "county_fips": "42101",
+      "verified_ccns": [
+        "390027"
+      ],
+      "active_340b_registration_ccns": [
+        "390027"
+      ],
+      "verified_eins": [
+        "232825878"
+      ],
+      "direct_ein_matched_electronic_returns": 16,
+      "schedule_h_linked_electronic_returns": 0,
+      "reviewed_electronic_returns": 16,
+      "reviewed_return_mentions": [],
+      "reviewed_issuer_disclosure_references": [],
+      "existing_credit_sources": []
+    }
+  ]
+}

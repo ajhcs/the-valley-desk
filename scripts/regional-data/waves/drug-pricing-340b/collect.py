@@ -276,6 +276,13 @@ def day(value):
     return value
 
 
+def billing_numbers(row, list_key, number_key):
+    return [
+        {'number': entry[number_key], 'state': entry.get('state') or None}
+        for entry in row.get(list_key) or []
+    ]
+
+
 def contract_status(begin, end, snapshot):
     if begin and begin > snapshot:
         return 'future'
@@ -355,6 +362,8 @@ def project(cache):
             'termination_reason': clean(row.get('terminationReason')) or None,
             'grant_number': clean(row.get('grantNumber')) or None,
             'site_id': clean(row.get('siteId')) or None,
+            'npi_numbers': billing_numbers(row, 'npiNumbers', 'npiNumber'),
+            'medicaid_numbers': billing_numbers(row, 'medicaidNumbers', 'medicaidNumber'),
             **street_fields('', row.get('streetAddress'), evidence),
             'shipping_addresses': len(row.get('shippingAddresses') or []),
             'contract_pharmacies_active': statuses['active'],

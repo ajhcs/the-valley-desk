@@ -111,5 +111,7 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
     "outside contracts name where the entity is registered");
   const detail = (await read("id=" + encodeURIComponent(registration.id))).content;
   assert.match(detail, /ID 340B/);
+  assert.match(detail, /NPI numbers/);
+  assert.match(detail, /Medicaid numbers/);
   assert.doesNotMatch(detail, /Authorizing|Primary contact|Phone/i);
 });

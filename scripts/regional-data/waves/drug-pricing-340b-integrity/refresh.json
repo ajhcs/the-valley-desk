@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "hrsa-340b-medicaid-exclusion",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://340bregistration.hrsa.gov/help/CoveredEntity/Reports/MedicaidExclusionFile.htm"
+    ]
+  },
+  {
+    "source_id": "hrsa-340b-covered-entity-audits",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.hrsa.gov/opa/program-integrity"
+    ]
+  }
+]

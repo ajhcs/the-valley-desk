@@ -11,12 +11,18 @@ const quality = "hospital-quality";
 const stars = "cms-hospital-overall-stars-2026-11";
 const experiences = "cms-hospital-patient-experience-2026-11";
 const lookup = "leapfrog-hospital-safety-grade-lookup";
+const remedy = "cms-340b-opps-remedy-2018-2022";
 function fixture() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
   const sourceInsert = db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,?,'2026-12-02','review',?,1)");
   const rowInsert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-  for (const [track, ids] of [[quality, [stars, experiences]], ["hospital-quality-linked", [stars + "-linked"]], ["hospital-safety-grades", [lookup]]] as const) {
+  for (const [track, ids] of [
+    [quality, [stars, experiences]],
+    ["hospital-quality-linked", [stars + "-linked"]],
+    ["hospital-safety-grades", [lookup]],
+    ["drug-pricing-340b-remedy", [remedy]],
+  ] as const) {
     const folder = "scripts/regional-data/waves/" + track;
     const records = readFileSync(folder + "/records.jsonl", "utf8").trim().split("\n").map((line) => JSON.parse(line));
     for (const s of JSON.parse(readFileSync(folder + "/sources.json", "utf8"))) {
@@ -73,4 +79,19 @@ test("hospital source and facility views preserve missing ratings, publication s
   db.prepare("UPDATE commons_sources SET active=0 WHERE source_id IN (?,?,?)").run(stars, stars + "-linked", lookup);
   assert.equal((await read(selected)).status, 404);
   assert.doesNotMatch((await read()).content, /CMS overall hospital star ratings|Look up a grade at Leapfrog/);
+});
+
+test("the 340B remedy browse uses CMS remedy providers and retains published zeros", async (t) => {
+  const { read, db } = fixture();
+  t.after(() => db.close());
+  const source = "drug-pricing-340b-remedy:" + remedy;
+  assert.match((await read()).content, /optgroup label="340B drug pricing program"/);
+  const result = await read({ source, county: "34007", facility: "facility:310086" });
+  assert.equal(result.status, 200);
+  assert.match(result.content, /One-time Medicare remedy/);
+  assert.match(result.content, /\$1,334,721\.65/);
+  const zero = db.prepare("SELECT subject_id FROM commons_records WHERE source_id=? AND json_extract(fields,'$.lump_sum_remedy_usd')=0 LIMIT 1").get(remedy);
+  assert.ok(zero);
+  const zeroResult = await read({ source, facility: String(zero.subject_id) });
+  assert.match(zeroResult.content, /<b>\$0<\/b><span>One-time Medicare remedy/);
 });

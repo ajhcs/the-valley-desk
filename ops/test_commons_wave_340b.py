@@ -14,6 +14,13 @@ from regional_commons import COUNTIES
 TRACK = 'drug-pricing-340b'
 FOLDER = WAVES / TRACK
 HOSPITAL_TYPES = {'CAH', 'CAN', 'DSH', 'PED', 'RRC', 'SCH'}
+SUPPLEMENTAL_SOURCES = {
+    'drug-pricing-340b-remedy:cms-340b-opps-remedy-2018-2022',
+    'drug-pricing-340b-integrity:hrsa-340b-medicaid-exclusion',
+    'drug-pricing-340b-integrity:hrsa-340b-covered-entity-audits',
+    'drug-pricing-340b-disclosures:irs-340b-hospital-disclosures',
+    'drug-pricing-340b-disclosures:hospital-publisher-340b-disclosures',
+}
 CONTACT_KEYS = {'authorizing_official', 'primary_contact', 'phone', 'phone_number', 'comments', 'authorizingOfficial',
                 'primaryContact', 'phoneNumber', 'phoneNumberExtension'}
 
@@ -30,19 +37,21 @@ class Program340B(unittest.TestCase):
         keys = {f"{TRACK}:{s['source_id']}" for s in json.loads((FOLDER / 'sources.json').read_text())}
         self.assertEqual(keys, {f'{TRACK}:hrsa-340b-hospitals', f'{TRACK}:hrsa-340b-other-entities',
                                 f'{TRACK}:hrsa-340b-outside-entities'})
+        keys.update(SUPPLEMENTAL_SOURCES)
         with tempfile.TemporaryDirectory() as directory, sqlite3.connect(':memory:') as db:
             out = Path(directory)
             db.executescript((ROOT / 'migrations-data/0003_reviewed_records.sql').read_text())
             staged = stage(out, '2026-12-11', sorted(keys))
             self.assertEqual(set(staged), keys)
             for key, receipt in staged.items():
-                source = key.split(':', 1)[1]
-                self.assertEqual(policies[source][1].name, TRACK)
+                track, source = key.split(':', 1)
+                self.assertEqual(policies[source][1].name, track)
                 db.executescript((out / receipt['sql']).read_text())
                 loaded = db.execute('SELECT count(*) FROM commons_records WHERE track=? AND source_id=?',
-                                    (TRACK, source)).fetchone()[0]
+                                    (track, source)).fetchone()[0]
                 self.assertEqual(loaded, receipt['records'])
-                self.assertGreater(loaded, 100)
+                self.assertGreater(loaded, 0)
+            self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
 
     def test_records_stay_regional_and_omit_contact_details(self):
         rows = records()
@@ -93,6 +102,32 @@ class Program340B(unittest.TestCase):
             pharmacy = (f['pharmacy_street_as_reported'], f['pharmacy_city_as_reported'], f['pharmacy_state'],
                         f['pharmacy_zip'] or '')
             self.assertEqual(bool(f['pharmacy_county_fips']), pharmacy in located, row['id'])
+
+    def test_opais_billing_identifiers_are_registration_scoped(self):
+        counties = set()
+        has_leading_zero = False
+        has_unspecified_state = False
+        for row in records():
+            fields = row['fields']
+            if row['record_type'] != '340b-registration':
+                self.assertNotIn('npi_numbers', fields)
+                self.assertNotIn('medicaid_numbers', fields)
+                continue
+            for key in ('npi_numbers', 'medicaid_numbers'):
+                values = fields[key]
+                self.assertIsInstance(values, list)
+                for value in values:
+                    self.assertEqual(set(value), {'number', 'state'})
+                    self.assertIsInstance(value['number'], str)
+                    self.assertTrue(value['number'])
+                    self.assertIn(type(value['state']), (str, type(None)))
+                    has_unspecified_state |= key == 'npi_numbers' and value['state'] is None
+                    has_leading_zero |= key == 'medicaid_numbers' and value['number'].startswith('0')
+                if values:
+                    counties.add(row['county_fips'])
+        self.assertEqual(counties, set(COUNTIES))
+        self.assertTrue(has_leading_zero)
+        self.assertTrue(has_unspecified_state)
 
 
 if __name__ == '__main__':

@@ -880,7 +880,7 @@ street,city,state,zip,county_fips,method,source_locator,source_url
 445 HURFVILLE CROSS KEYS ROAD,SEWELL,NJ,08080,34015,ZIP code inside one county (2020 ZCTA land area),ZCTA 08080,https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt
 445 WEST STREET RD.,WARMINSTER,PA,18974,42017,Census street address (Current_Current),"445 E STREET RD, WARMINSTER, PA, 18974, TIGER line 134786590 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 45 CHELTENHAM AVE,CHELTENHAM,PA,19012,42091,Census street address (Current_Current),"45 CHELTENHAM AVE, CHELTENHAM, PA, 19012, TIGER line 131414466 side R",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
-450 CRESSON BOULEVARD,PHOENIXVILLE,PA,19460,,Unresolved,,
+450 CRESSON BOULEVARD,PHOENIXVILLE,PA,19460,42091,Reviewed: county stated by reporting institution,"Temple Health Oaks, 450 Cresson Boulevard, Suite 200, Montgomery County",https://www.templehealth.org/locations/temple-health-oaks/patients-visitors/directions-parking
 4500 FRANKFORD AVE,PHILADELPHIA,PA,19124,42101,Census street address (Current_Current),"4500 FRANKFORD AVE, PHILADELPHIA, PA, 19124, TIGER line 131427098 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 451 CEDAR ROAD,MULLICA HILL,NJ,08062,34015,Census street address (Current_Current),"451 CEDAR RD, MULLICA HILL, NJ, 08062, TIGER line 134582811 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 4510 FRANKFORD AVE,PHILADELPHIA,PA,19124,42101,Census street address (Current_Current),"4510 FRANKFORD AVE, PHILADELPHIA, PA, 19124, TIGER line 131427098 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
@@ -915,7 +915,7 @@ street,city,state,zip,county_fips,method,source_locator,source_url
 50 E STATE ST STE 112,TRENTON,NJ,08608,34021,Census street address (Current_Current),"50 E STATE ST, TRENTON, NJ, 08608, TIGER line 60190086 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 50 EAST TOWNSHIP LINE ROAD,ELKINS PARK,PA,19027,42091,Census street address (Current_Current),"50 TOWNSHIP LINE RD, ELKINS PARK, PA, 19027, TIGER line 135096077 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 50 NORTH MACDADE BLVD.,GLENOLDEN,PA,19036,42045,ZIP code inside one county (2020 ZCTA land area),ZCTA 19036,https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt
-500 CHEYNEY ROAD,THORNTON,PA,19373,,Unresolved,,
+500 CHEYNEY ROAD,THORNTON,PA,19373,42045,Reviewed: county stated on Pennsylvania DEP facility permit,"George W. Hill Correctional Facility, permit 23-00096, page 1, 500 Cheyney Road and Delaware County",https://files.dep.state.pa.us/air/AirQuality/AQPortalFiles/Permits/PermitDocuments/1318667%5B23-00096%5D_Issued_v1.pdf
 500 E. 4TH STREET,CHESTER,PA,19013,42045,Census street address (Current_Current),"500 E 4TH ST, CHESTER, PA, 19013, TIGER line 636399474 side R",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 500 EGG HARBOR RD.,SEWELL,NJ,08080,34015,Census street address (Current_Current),"500 EGG HARBOR RD, SEWELL, NJ, 08080, TIGER line 643144784 side R",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 500 NASSAU PARK BLVD,PRINCETON,NJ,08540,34021,"OpenStreetMap address point, county from Census coordinates lookup","Target, 500 Nassau Park Boulevard, Nassau Park Pavilion (40.3065130,-74.6774658)",https://nominatim.openstreetmap.org/search
@@ -1208,7 +1208,7 @@ street,city,state,zip,county_fips,method,source_locator,source_url
 817 FEDERAL STREET,CAMDEN,NJ,08103,34007,Census street address (Current_Current),"817 FEDERAL ST, CAMDEN, NJ, 08103, TIGER line 647270981 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 "817 FEDERAL STREET, 1ST FLOOR",CAMDEN,NJ,08103,34007,Census street address (Current_Current),"817 FEDERAL ST, CAMDEN, NJ, 08103, TIGER line 647270981 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 819 ALEXANDER RD,PRINCETON,NJ,08540,34021,Census street address (Current_Current),"819 ALEXANDER RD, PRINCETON, NJ, 08540, TIGER line 60198253 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
-819 BALTIMORE PIKE,GLEN MILLS,PA,19342,,Unresolved,,
+819 BALTIMORE PIKE,GLEN MILLS,PA,19342,42045,Reviewed: county stated by reporting institution,"CHOP Brandywine Valley Specialty Care and Ambulatory Surgery Center, 819 Baltimore Pike, southwestern Delaware County",https://www.chop.edu/news/childrens-hospital-philadelphia-opens-new-specialty-care-and-ambulatory-surgery-center-glen
 820 COOPER ST,DEPTFORD,NJ,08096,34015,Census street address (Current_Current),"820 COOPER ST, DEPTFORD, NJ, 08096, TIGER line 646997955 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 820 MAIN STREET,ROYERSFORD,PA,19468,42091,Census street address (Current_Current),"820 MAIN ST, ROYERSFORD, PA, 19468, TIGER line 135065753 side R",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch
 820 W. THOMPSON STREET,PHILADELPHIA,PA,19122,42101,Census street address (Current_Current),"820 W THOMPSON ST, PHILADELPHIA, PA, 19122, TIGER line 658080963 side L",https://geocoding.geo.census.gov/geocoder/geographies/addressbatch

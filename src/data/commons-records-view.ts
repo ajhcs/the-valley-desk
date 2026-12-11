@@ -14,9 +14,16 @@ const herdSource = "nsf-ncses-herd";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const compactMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn|340b)\b/gi,
-  (word) => word.toLowerCase() === "rd" ? "R&D" : word.toUpperCase()).replace(/^./, (letter) => letter.toUpperCase());
-const trackNames: Record<string, string> = { "business-economy": "Business and economy", "healthcare-finance": "Healthcare finance", "drug-pricing-340b": "340B drug pricing program" };
+const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|npi|npis|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn|340b)\b/gi,
+  (word) => word.toLowerCase() === "npis" ? "NPIs" : word.toLowerCase() === "rd" ? "R&D" : word.toUpperCase()).replace(/^./, (letter) => letter.toUpperCase());
+const trackNames: Record<string, string> = {
+  "business-economy": "Business and economy",
+  "healthcare-finance": "Healthcare finance",
+  "drug-pricing-340b": "340B drug pricing program",
+  "drug-pricing-340b-remedy": "340B Medicare payment remedy",
+  "drug-pricing-340b-integrity": "340B Medicaid billing and audits",
+  "drug-pricing-340b-disclosures": "340B hospital disclosures",
+};
 const sourceLabels: Record<string, string> = {
   "bls-qcew-annual": "Employment and wages by industry",
   "census-bfs-county-applications": "County business applications",
@@ -138,6 +145,16 @@ function highlight(row: Row): Highlight {
     const status = field(row, "contract_status");
     return { label: "Contract pharmacy", value: status === "active" ? "Active" : status === "future" ? "Not yet started" : "Ended" };
   }
+  if (row.record_type === "340b-medicaid-carve-in") {
+    return { label: "Medicaid fee-for-service", value: "Carve-in" };
+  }
+  if (row.record_type === "340b-covered-entity-audit") {
+    return { label: "Corrective action status", value: field(row, "corrective_action_status") || "See audit findings" };
+  }
+  if (row.record_type === "340b-hospital-disclosure") {
+    const label = labelFor(field(row, "disclosure_kind") || "Hospital disclosure");
+    return { label, value: typeof f.amount_usd === "number" ? money.format(f.amount_usd) : "Narrative disclosure" };
+  }
   if (row.record_type === "hospital-payer-rates" && Array.isArray(f.payer_rates)) {
     return { label: "Published payer and plan entries in this record", value: count(f.payer_rates.length) };
   }
@@ -180,6 +197,7 @@ function highlight(row: Row): Highlight {
     "research-award": ["award_amount_usd", "Award amount"],
     "research-expenditures": ["total_rd_expenditures_usd", "Total R&D"],
     "hospital-provider-cost-report": ["net_patient_revenue", "Net patient revenue"],
+    "340b-opps-remedy-payment": ["lump_sum_remedy_usd", "One-time Medicare remedy"],
     "form-990-part-vii-compensation": ["reportable_filer_usd", "Reportable from filer"],
     "form-990-schedule-j-compensation": ["total_filer_usd", "Schedule J total from filer"],
     "healthcare-bond-financing": ["financing_amount", "Financing amount"],
@@ -256,7 +274,9 @@ export function sourceCredit(source: SourceRow) {
   return `<div><strong>${credit}</strong> · ${publication} · ${externalLink(source.reuse_evidence_url, "Reuse terms")}</div>`;
 }
 function relatedView(track: string | undefined, sourceId: string | undefined) {
-  if (track?.startsWith("hospital-")) return `<a href="${base}?view=hospitals">Explore hospital reporting</a>`;
+  if (track?.startsWith("hospital-") || track === "drug-pricing-340b-remedy" || track === "drug-pricing-340b-disclosures") {
+    return `<a href="${base}?view=hospitals">Explore hospital reporting</a>`;
+  }
   if (track === "business-economy") return `<a href="${base}?view=comparisons">Compare counties</a>`;
   if (track === "healthcare-finance") return `<a href="${base}?view=finances">Explore hospital finances</a>`;
   if (sourceId === "cms-hospital-hai-2026-11") return `<a href="${base}?view=infections">Compare hospital infections</a>`;

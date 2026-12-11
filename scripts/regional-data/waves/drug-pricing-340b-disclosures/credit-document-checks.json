@@ -1,0 +1,241 @@
+[
+  {
+    "file": "nj.xlsx",
+    "url": "https://www.nj.gov/health/hcf/documents/CY22-24_Annual_Report_Hospital_Financial_Transparency.xlsx",
+    "sha256": "01fc827ab7e3710e93646dc1a5102b240608dee586ddbcdb723ae3d1043b7257",
+    "pages_or_worksheets": 8,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "phefa-apr.pdf",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/pennsylvania-higher-educational-facilities-authority/board-meeting-minutes/phefa%20minutes-%20april%2023%2C%202026.pdf",
+    "sha256": "931d90ebdc386e2a571f2fe21f2b646b150df69bff064eef74729343ceeb215c",
+    "pages_or_worksheets": 19,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "phefa-sep.pdf",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/pennsylvania-higher-educational-facilities-authority/board-meeting-minutes/phefa-september19-2024-board-meeting.pdf",
+    "sha256": "108a44b0a1479f15433f362cf509d1c2bda141fee0144725ed7fea859634622a",
+    "pages_or_worksheets": 18,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "tju.pdf",
+    "url": "https://www.jeffersonhealth.org/content/dam/health2021/documents/financial/tjuh-financial-statements/tju-fy26-audited-financial-statements.pdf",
+    "sha256": "3d87d7cf593e6a11f03527993f4db37d712f59d9b5713e690bd8d07a45caa109",
+    "pages_or_worksheets": 51,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "njminutes2.pdf",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/AugMINUTES2026njhcffa.pdf",
+    "sha256": "1253f2ac81db9d54b00f9da23360271cf061c22c039441f7c1aea4ab7dc140a0",
+    "pages_or_worksheets": 7,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "njminutes3.pdf",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/NJHCFFAjuly232026MTGminutes.pdf",
+    "sha256": "bb052e8477b865dbbbc33492b84448114f335a440c05c5a76ee21d80e1b13b70",
+    "pages_or_worksheets": 6,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "njminutes4.pdf",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/JUNEnjhcffaFINALminutes625.pdf",
+    "sha256": "026dab98f2155da794f0e688cefbac01cf3653b9bda6bf2b18bd3babf34834fd",
+    "pages_or_worksheets": 12,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "njminutes8.pdf",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/February%2026%202026%20Minutes.pdf",
+    "sha256": "673dff13eb09296bf50c4657ac83ae42045c6022e484854b7304db5e11b446da",
+    "pages_or_worksheets": 10,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "temple2022.pdf",
+    "url": "https://tuhsfinance.templehealth.org/OFFICIAL%20STATEMENTS/2022%20Official_Statement.pdf",
+    "sha256": "a76ae8dc45f6fb81566a8a2c573242d81ed0c9e31045445f7f370a6b0b1ea7f9",
+    "pages_or_worksheets": 386,
+    "locations_with_340b_term": [
+      74,
+      135,
+      137
+    ],
+    "disposition": "Reviewed issuer financial exposure disclosure projected from page 74. Other matches concern pharmacy operations and legal accruals without a separate 340B amount."
+  },
+  {
+    "file": "deborah2014.pdf",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2014_March27.pdf",
+    "sha256": "8e2a4f8b91782e69b0fb1437cf7a7e71d810af518700022e6260fa89f5f243ec",
+    "pages_or_worksheets": 13,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "capital2003.pdf",
+    "url": "https://www.nj.gov/njhcffa/pdf/12030104newsletter.pdf",
+    "sha256": "cc27ae1b39d2c3716d5379658d376891b13edaa8c2e75d2e0cac3944ed6ab6dd",
+    "pages_or_worksheets": 6,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "cooper-fitch2024.html",
+    "url": "https://blogs.cooperhealth.org/news/2024/02/cooper-university-health-care-earns-an-a-credit-rating-from-fitch-ratings-coopers-highest-credit-rating-in-137-year-history/",
+    "sha256": "0e085cb814da11dd9f3381cfb1bc4298c7baf979b0cd7e88dcef5803ec0db2c6",
+    "pages_or_worksheets": null,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "cooper2024.html",
+    "url": "https://blogs.cooperhealth.org/news/2024/02/sp-global-improves-coopers-credit-rating-to-a-with-positive-outlook/",
+    "sha256": "e93d8c7c5c946a5962cdea9817b59fbf6c847d20bed640d2e6e018fe223b4282",
+    "pages_or_worksheets": null,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "cooper2025.html",
+    "url": "https://blogs.cooperhealth.org/news/2025/06/sp-global-ratings-raised-cooper-university-health-care-credit-rating-to-a/",
+    "sha256": "be7adf088ad857fe00f6d6b6920150b26901273d49f5827e348576c6b180cf84",
+    "pages_or_worksheets": null,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "rwj2024.pdf",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2024/March%2028%202024%20Minutes.pdf",
+    "sha256": "7e76344bde007c877e5262eccd6028dff6a90389a926ef6232f2f5424b3ec8ef",
+    "pages_or_worksheets": 19,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "rwj2026.pdf",
+    "url": "https://www.nj.gov/njhcffa/meeting/minutes/pdf/2026/March_26_2026_Minutes.pdf",
+    "sha256": "76c28c3e523cc548dd89a9a30abfb32126f2db7c477b15cd47d93a1933f4f369",
+    "pages_or_worksheets": 13,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "trinity2026.pdf",
+    "url": "https://hfsrb.illinois.gov/content/dam/soi/en/web/hfsrb/projects/projectdocuments/2026/26-049-loyola-medicine-support-service-building/2026-10-26%2026-049%20Loyola%20Medicine%20Support%20Service%20Building%20APP.pdf",
+    "sha256": "50bf130147de023b13c698f4b50cba6297ee0ecdfe19be6478b8853fa4c5dbf0",
+    "pages_or_worksheets": 156,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "capital2025.pdf",
+    "url": "https://www.capitalhealth.org/sites/default/files/2026-06/Capital%20Health%20Yearly%20Financial%20Statements%20%282024%20and%202025%29.pdf",
+    "sha256": "e4752402079a88bea73853cee25e698a2227ab96155e52e717226cf7cf35e7bb",
+    "pages_or_worksheets": 44,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "uhs10k.htm",
+    "url": "https://www.sec.gov/Archives/edgar/data/352915/000119312526071676/uhs-20251231.htm",
+    "sha256": "d0922652bad22f9d3f833389cde195d4dcbd46acee7b8f5ea74996d74baa595a",
+    "pages_or_worksheets": null,
+    "locations_with_340b_term": [
+      "HTML"
+    ],
+    "disposition": "Issuer discussed the general Medicare outpatient payment offset. The text did not identify 340B program spending, savings, or revenue for a regional hospital."
+  },
+  {
+    "file": "acadia10k.htm",
+    "url": "https://www.sec.gov/Archives/edgar/data/1520697/000119312526078266/achc-20251231.htm",
+    "sha256": "e2044fa668dcafdae0872575540c7dbddedd4b9012b8552f03427d5cdb202dde",
+    "pages_or_worksheets": null,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "mainline2019.pdf",
+    "url": "https://delcopa.gov/sites/default/files/2024-08/050119minutes.pdf",
+    "sha256": "2d17c94f2a3eb7c1862189cd0268aedc771a675c40a39a46a2f5e088dec188e6",
+    "pages_or_worksheets": 9,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "mainline2020.pdf",
+    "url": "https://www.chesco.org/AgendaCenter/ViewFile/Agenda/_10082020-417",
+    "sha256": "5d863aadf3bcd6ae13caf20f73126cf7c0225c42c08dbe61e23181bea66eecde",
+    "pages_or_worksheets": 53,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "phila2024.pdf",
+    "url": "https://www.phila.gov/media/20241121162806/bond-ratings-general-bonds-moodys-2024-11-19.pdf",
+    "sha256": "2326a7f9ac23eb24d2ab50f130b5b914eff60408903ab925cdc693573e0c7afd",
+    "pages_or_worksheets": 17,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "mainline-holder.htm",
+    "url": "https://www.sec.gov/Archives/edgar/data/1018972/000119312521030472/d23378dncsrs.htm",
+    "sha256": "3d5187af990a8e7623b603f24e23b007ae17dd56882a5abfc605ec3e2ed62b8f",
+    "pages_or_worksheets": null,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "tower-offer.pdf",
+    "url": "https://s24.q4cdn.com/538403808/files/doc_news/Tower-Health-Announces-Results-of-Offer-to-Exchange-and-Consent-Solicitation-2024.pdf",
+    "sha256": "b61e9e918eac89e6527ed5eb67f3a5f08163976347e4f61a5042bd83d73814db",
+    "pages_or_worksheets": 6,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "penn-fy2026-audited.pdf",
+    "url": "https://finance.upenn.edu/wp-content/uploads/Penn-FY2026-Annual-Financial-Report.pdf",
+    "sha256": "faa9ea6a8f82c257ba1670dbab0f3b41bfd5c6b88629078729dd263baa8c5a37",
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "virtua-fy2025-audited.pdf",
+    "url": "https://www.virtua.org/-/media/Project/Virtua-Tenant/Virtua/PDFs/Financial-Statements-and-IRS-Forms/Annual-Statements/2025-Virtua-Health-LF-FS---FINAL.pdf",
+    "sha256": "988462e4f1a52f4b82b5a21a1dd6474e913bd10c7746b329ec7ea02e8e5fcbbe",
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "temple-audit-2025.pdf",
+    "url": "https://tuhsfinance.templehealth.org/AUDITED%20FINANCIALS/FY%202025%20TUHS%20Audited%20Financial%20Statements.pdf",
+    "sha256": "892a00ef1d697f2ac9574de12290a82ab6beec075cfa9628760989ea956632ac",
+    "pages_or_worksheets": 60,
+    "locations_with_340b_term": [],
+    "disposition": "No 340B term in checked extractable text."
+  },
+  {
+    "file": "cooper-fac-2024.pdf",
+    "url": "https://app.fac.gov/dissemination/report/pdf/2024-12-GSAFAC-0000381228#page=26",
+    "sha256": "b86f02813abeeda6bbe29e1c50c985f9459c11eb2a402c5984179b1502d134e3",
+    "pages_or_worksheets": 123,
+    "locations_with_340b_term": [
+      26
+    ],
+    "disposition": "Public federal audit filing corroborates Cooper’s Medicare settlement amount and its accounting timing.",
+    "reuse_evidence_url": "https://www.fac.gov/data/"
+  }
+]
