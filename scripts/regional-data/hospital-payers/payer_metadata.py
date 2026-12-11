@@ -209,7 +209,7 @@ class JSONStream:
 
 
 class MetadataScan:
-    def __init__(self, tokens, admitted_eins, admitted_pairs, mode):
+    def __init__(self, tokens, admitted_eins, admitted_pairs, mode, retain_reference_networks):
         self.tokens = tokens
         self.targets = defaultdict(set)
         for ein, npi in admitted_pairs:
@@ -217,6 +217,7 @@ class MetadataScan:
         self.eins = set(admitted_eins) | self.targets.keys()
         self.npis = set().union(*self.targets.values())
         self.mode = mode
+        self.retain_reference_networks = retain_reference_networks
         self.inputs = Counter()
         self.dispositions = {stage: Counter() for stage in STAGES}
         self.complete_providers = False
@@ -232,6 +233,7 @@ class MetadataScan:
         self.early_references = set()
         self.early_references_limited = False
         self.inline_rates = False
+        self.unreadable_tins = 0
         self.unresolved_rate_provider_references = 0
         self.target_ids = set()
 
@@ -257,6 +259,9 @@ class MetadataScan:
                 parser.skip()
         raw_ein = tin.get("value") or ""
         ein = raw_ein.replace("-", "") if re.fullmatch(r"[0-9]{2}-?[0-9]{7}", raw_ein) else None
+        if tin.get("type") not in {"ein", "npi"} or tin.get("type") == "ein" and ein is None:
+            # A tax ID that cannot be read could name an admitted EIN.
+            self.unreadable_tins += 1
         if tin.get("type") != "ein" or ein not in self.eins:
             return None, ()
         return ein, sorted(npis & self.targets.get(ein, set()))
@@ -305,8 +310,11 @@ class MetadataScan:
                 self.external += 1
             self.observe("provider_references", "emitted" if inline else "unresolved_provider_reference")
             for ein, npi, group_index in pairs:
-                self.matches.append({"ein": ein, "npi": npi, "group_id": group_id,
-                                     "provider_pointer": f"{reference_pointer}/provider_groups/{group_index}"})
+                match = {"ein": ein, "npi": npi, "group_id": group_id,
+                         "provider_pointer": f"{reference_pointer}/provider_groups/{group_index}"}
+                if self.retain_reference_networks:
+                    match["networks"] = labels
+                self.matches.append(match)
         self.complete_providers = True
         self.target_ids = {row["group_id"] for row in self.matches if row["group_id"] is not None}
 
@@ -491,14 +499,20 @@ class MetadataScan:
         }
         if self.unresolved_rate_provider_references:
             result["unresolved_rate_provider_references"] = self.unresolved_rate_provider_references
+        if self.retain_reference_networks:
+            # Absence evidence for Schedule World: groups that were present but not read.
+            result["inline_provider_groups"] = self.inline_rates
+            result["unreadable_provider_tins"] = self.unreadable_tins
         return result
 
 
-def scan(readable, admitted_eins, admitted_pairs, *, institution_mode="witness", byte_limit=None):
+def scan(readable, admitted_eins, admitted_pairs, *, institution_mode="witness", byte_limit=None,
+         retain_reference_networks=False):
     """Project metadata from a decompressed binary stream, with optional early stopping."""
     if institution_mode not in {"providers", "witness", "full"} or (byte_limit is not None and byte_limit < 0):
         raise ValueError("Invalid metadata scanner mode or byte limit")
-    reader = MetadataScan(JSONStream(readable, byte_limit), admitted_eins, admitted_pairs, institution_mode)
+    reader = MetadataScan(JSONStream(readable, byte_limit), admitted_eins, admitted_pairs,
+                          institution_mode, retain_reference_networks)
     try:
         reader.read_root()
         stop_reason = "eof"
