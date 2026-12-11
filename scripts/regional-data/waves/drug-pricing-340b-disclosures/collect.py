@@ -113,19 +113,23 @@ def reviewed_mention(root, object_id, claims):
     return claim
 
 
-def verified_schedule_h_site(root, entry, sites):
+def verified_schedule_h_site(root, entry, sites, object_id):
     site_id = entry.get('site_id')
     if site_id is None:
         return None
     site = sites[site_id]
     facility = filing_node(root, entry['filer_site_locator'])
     if facility is None:
-        raise ValueError(f"No Schedule H site in {entry['index']['OBJECT_ID']}")
+        raise ValueError(f'No Schedule H site in {object_id}')
     name = facility.findtext(f'.//{NAMESPACE}BusinessNameLine1Txt')
     address = facility.findtext(f'.//{NAMESPACE}AddressLine1Txt')
     zip_code = facility.findtext(f'.//{NAMESPACE}ZIPCd')
-    canonical_street = lambda value: re.sub(r'\bW\b', 'WEST', re.sub(r'\bST\b', 'STREET', value.upper())).strip()
-    if (not name or name.upper() != site['name'].upper() or not address or not zip_code
+    def canonical_street(value):
+        words = value.upper().replace('.', '').split()
+        abbreviations = {'W': 'WEST', 'ST': 'STREET'}
+        return ' '.join(abbreviations.get(word, word) for word in words)
+
+    if (not name or name.upper() != entry.get('name_as_filed', site['name']).upper() or not address or not zip_code
             or canonical_street(address) != canonical_street(site['address']) or zip_code[:5] != site['zip']):
         raise ValueError(f'Schedule H does not corroborate roster site {site_id}')
     return site_id
@@ -152,6 +156,10 @@ def checked_returns(cache, supplemental, review):
         coverage[object_id] = {
             'ein': filing['ein'], 'period_end': end, 'has_schedule_h': filing['schedule_h_present'],
             '340b_mention': claim is not None,
+            'schedule_h_sites': [
+                verified_schedule_h_site(root, link, sites, object_id)
+                for link in (claim or {}).get('schedule_h_sites', [])
+            ],
         }
         if claim:
             records.append(irs_claim(root, filing, claim))
@@ -174,7 +182,7 @@ def checked_returns(cache, supplemental, review):
             'ein': row['EIN'], 'period_end': end,
             'has_schedule_h': next(root.iter(NAMESPACE + 'IRS990ScheduleH'), None) is not None,
             '340b_mention': claim is not None,
-            'schedule_h_site_id': verified_schedule_h_site(root, entry, sites),
+            'schedule_h_sites': [verified_schedule_h_site(root, entry, sites, object_id)] if entry.get('site_id') else [],
         }
         if claim:
             filing.update({
@@ -235,7 +243,7 @@ def cohort_coverage(review, tax, paper, extra):
             if object_id in tax:
                 filed_credit[link['site_id']].add(object_id)
     for object_id, filing in tax.items():
-        if site_id := filing.get('schedule_h_site_id'):
+        for site_id in filing['schedule_h_sites']:
             filed_credit[site_id].add(object_id)
     credit_sources = defaultdict(set)
     for link in read_lines(roster.parent / 'links/credit-disclosures.jsonl'):
@@ -295,6 +303,25 @@ def cohort_coverage(review, tax, paper, extra):
     }
 
 
+def add_hospital_links(records, coverage):
+    links = defaultdict(list)
+    for site in coverage['sites']:
+        references = (
+            [f'irs:{oid}' for oid in site['reviewed_return_mentions']]
+            + [f'issuer:{key}' for key in site['reviewed_issuer_disclosure_references']]
+        )
+        for reference in references:
+            for ccn in site['verified_ccns'] or [None]:
+                links[reference].append({
+                    'site_id': site['site_id'],
+                    'name': site['name'],
+                    'county_fips': site['county_fips'],
+                    'facility_id': f'facility:{ccn}' if ccn else None,
+                })
+    for row in records:
+        row['fields']['hospital_links'] = links[row['source_record_id']]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('irs_cache', type=Path)
@@ -308,6 +335,7 @@ def main():
     if len({row['id'] for row in records}) != len(records):
         raise ValueError('Duplicate 340B disclosure record ID')
     coverage = cohort_coverage(review, tax, paper, extra)
+    add_hospital_links(records, coverage)
     with (args.output_dir / 'records.jsonl').open('w', encoding='utf-8') as output:
         for row in sorted(records, key=lambda row: row['id']):
             output.write(json.dumps(row, ensure_ascii=False, sort_keys=True, allow_nan=False) + '\n')

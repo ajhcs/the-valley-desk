@@ -10,6 +10,7 @@ export const reviewedRecordColumns = recordColumns;
 const filters = ["id", "track", "source_id", "subject_id", "record_type", "county_fips", "status"] as const;
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const fieldLimits = { size: 200, id: 300 };
+export const hospitalDisclosureTrack = "drug-pricing-340b-disclosures";
 
 export type SourceRow = {
   track: string;
@@ -32,7 +33,9 @@ type ListedRecord = Record<(typeof recordColumns)[number], string | null> & {
 type JoinedRecord = ListedRecord & Omit<SourceRow, "track" | "source_id">;
 
 export function reviewedRecordsMapping() {
-  return { filters: [...filters, "measure_id"], measure_id: "Exact publisher measure ID within source_id.", size: fieldLimits.size, pagination: "Pass next_after as after.", fields: recordColumns };
+  return { filters: [...filters, "measure_id", "hospital_links"], measure_id: "Exact publisher measure ID within source_id.",
+    hospital_links: "Set to 1 to include disclosures linked to the requested county_fips and facility subject_id.",
+    size: fieldLimits.size, pagination: "Pass next_after as after.", fields: recordColumns };
 }
 
 export function missingReviewedSchema(error: unknown) {
@@ -54,17 +57,40 @@ function requestedText(params: URLSearchParams, name: string) {
   return value;
 }
 
+export function hospitalRecordFilter(county: string | null, facility: string | null) {
+  const values = [["county_fips", county, "county_fips"], ["subject_id", facility, "facility_id"]] as const;
+  const selected = values.filter(([, value]) => value);
+  const args = selected.map(([, value]) => value);
+  const direct = selected.map(([column]) => `r.${column}=?`).join(" AND ");
+  const linked = selected.map(([, , key]) => `json_extract(link.value,'$.${key}')=?`).join(" AND ");
+  return {
+    where: `((${direct}) OR r.id IN (
+      SELECT d.id FROM commons_records d, json_each(d.fields,'$.hospital_links') link
+      WHERE d.track=? AND ${linked}
+    ))`,
+    args: [...args, hospitalDisclosureTrack, ...args],
+  };
+}
+
 function recordSelection(params: URLSearchParams) {
   const where = ["s.active=1"];
   const args: unknown[] = [];
+  const hospitalLinks = requestedText(params, "hospital_links");
+  if (hospitalLinks !== null && hospitalLinks !== "1") throw new QueryError("Invalid hospital_links.");
   for (const field of filters) {
     const value = requestedText(params, field);
     if (value === null) continue;
     if ((field === "track" || field === "source_id") && !slug.test(value)) throw new QueryError(`Invalid ${field}.`);
     if (field === "county_fips" && !/^\d{5}$/.test(value)) throw new QueryError("Invalid county_fips.");
     if (field === "status" && !["reported", "suppressed", "unavailable"].includes(value)) throw new QueryError("Invalid status.");
+    if (hospitalLinks && (field === "county_fips" || field === "subject_id")) continue;
     where.push(`r.${field}=?`);
     args.push(value);
+  }
+  if (hospitalLinks && (params.has("county_fips") || params.has("subject_id"))) {
+    const filter = hospitalRecordFilter(params.get("county_fips"), params.get("subject_id"));
+    where.push(filter.where);
+    args.push(...filter.args);
   }
   const measureId = requestedText(params, "measure_id");
   if (measureId !== null) {

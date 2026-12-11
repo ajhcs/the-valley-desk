@@ -40,6 +40,8 @@ To place one, add its exact reported address to `reviewed-addresses.csv` with th
 
 ## Refreshing
 
+`records.jsonl` holds registrations. The source-specific `records-<source-id>.jsonl` files hold pharmacy contracts and are read with it by the Commons stager. The source IDs, record IDs and exports are stable across the split. The loader applies its byte limit to each file and validates record IDs and the record-count limit across the full wave.
+
 OPAIS has no stable download URL. The Reports page streams the file when the button is pressed, so `fetch-opais.mjs` presses it in headless Chromium.
 
 ```sh

@@ -2,7 +2,7 @@ import { count, externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb, DatasetRow } from "./commons";
 import { QueryError, countyNames } from "./commons-query";
 import { hasPublishedRateSchedules } from "./commons-rate-schedules";
-import { missingReviewedSchema, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
+import { hospitalDisclosureTrack, hospitalRecordFilter, missingReviewedSchema, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
 import { listingItem, recordDetail, recordTitle, sourceCredit, sourceLabel } from "./commons-records-view";
 
 const base = "/discover/data";
@@ -16,7 +16,7 @@ const sourceKey = (source: SourceRow) => source.track + ":" + source.source_id;
 const scope = (source: SourceRow) => source.track.startsWith("hospital-") || source.track === "healthcare-finance"
   || (source.track === "health-measures" && source.source_id === "cms-hospital-hai-2026-11")
   || (source.track === "drug-pricing-340b" && source.source_id === "hrsa-340b-hospitals")
-  || source.track === "drug-pricing-340b-remedy" || source.track === "drug-pricing-340b-disclosures";
+  || source.track === "drug-pricing-340b-remedy" || source.track === hospitalDisclosureTrack || source.track === "drug-pricing-340b-dsh";
 const categories = [
   ["hospital-quality", "Quality and patient experience"],
   ["hospital-capacity", "Beds, activity and staffing"],
@@ -75,10 +75,20 @@ async function facilities(db: CommonsDb, sources: SourceRow[]): Promise<Facility
   if (!sources.length) return [];
   // One row per CMS facility, including those with an unavailable overall rating.
   const { results } = await db.prepare(`SELECT r.subject_id AS id, r.county_fips AS county,
-      COALESCE(NULLIF(json_extract(r.fields,'$.facility_name_as_reported'),''),r.subject_id) AS name
+      COALESCE(NULLIF(json_extract(r.fields,'$.facility_name_as_reported'),''),json_extract(r.fields,'$.roster_facility_name'),r.subject_id) AS name
     FROM commons_records r JOIN commons_sources s USING (track,source_id)
     WHERE s.active=1 AND r.source_id IN (${sources.map(() => "?").join(",")}) GROUP BY r.subject_id ORDER BY name COLLATE NOCASE,id`)
     .bind(...sources.map((s) => s.source_id)).all<Facility>();
+  return results;
+}
+
+async function disclosureFacilities(db: CommonsDb): Promise<Facility[]> {
+  const { results } = await db.prepare(`SELECT DISTINCT
+      json_extract(link.value,'$.facility_id') AS id, json_extract(link.value,'$.name') AS name,
+      json_extract(link.value,'$.county_fips') AS county
+    FROM commons_records r JOIN commons_sources s USING (track,source_id), json_each(r.fields,'$.hospital_links') link
+    WHERE s.active=1 AND r.track=? AND json_type(link.value,'$.facility_id')='text'
+    ORDER BY name COLLATE NOCASE,id`).bind(hospitalDisclosureTrack).all<Facility>();
   return results;
 }
 function byCategory(sources: SourceRow[]) {
@@ -106,10 +116,12 @@ const option = (value: string, label: string, current: string) => `<option value
 function filters(sources: SourceRow[], selected: string, county: string, facilities: Facility[], facility: string, measures: Measure[], measure: string) {
   const groups = byCategory(sources);
   const counties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
+  const displayed = [...new Map(facilities.filter((f) => !county || f.county === county || f.id === facility)
+    .map((f) => [f.id, f])).values()].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   return `<form class="rr-form hr-form" action="${base}" method="get"><input type="hidden" name="view" value="hospitals">
     <label><span id="hr-county">County</span><select aria-labelledby="hr-county" name="county">${option("", "All counties", county)}${counties.map(([code, name]) => option(code, name, county)).join("")}</select></label>
     <label><span id="hr-source">Reporting source</span><select aria-labelledby="hr-source" name="source">${option("", "All hospital sources", selected)}${[...groups].map(([name, group]) => `<optgroup label="${html(name)}">${group.map((s) => option(sourceKey(s), sourceLabel(s), selected)).join("")}</optgroup>`).join("")}</select></label>
-    ${facilities.length ? `<label><span id="hr-facility">Medicare facility</span><select aria-labelledby="hr-facility" name="facility">${option("", "All reporting entities", facility)}${facilities.filter((f) => !county || f.county === county || f.id === facility).map((f) => option(f.id, f.name + " · " + f.id.replace(/^facility:/, ""), facility)).join("")}</select></label>` : ""}
+    ${facilities.length ? `<label><span id="hr-facility">Medicare facility</span><select aria-labelledby="hr-facility" name="facility">${option("", "All reporting entities", facility)}${displayed.map((f) => option(f.id, f.name + " · " + f.id.replace(/^facility:/, ""), facility)).join("")}</select></label>` : ""}
     <button class="button primary" type="submit">Apply filters</button></form>
     ${measures.length > 1 ? `<form class="rr-form hr-measure" action="${base}" method="get"><input type="hidden" name="view" value="hospitals"><input type="hidden" name="source" value="${html(selected)}">
       ${county ? `<input type="hidden" name="county" value="${html(county)}">` : ""}${facility ? `<input type="hidden" name="facility" value="${html(facility)}">` : ""}
@@ -119,11 +131,9 @@ function filters(sources: SourceRow[], selected: string, county: string, facilit
 
 async function sourceCounts(db: CommonsDb, sources: SourceRow[], county: string, facility: string) {
   if (!county && !facility) return new Map(sources.map((s) => [sourceKey(s), s.row_count]));
-  const conditions: string[] = [], args: string[] = [];
-  if (facility) { conditions.push("r.subject_id=?"); args.push(facility); }
-  if (county) { conditions.push("r.county_fips=?"); args.push(county); }
+  const { where, args } = hospitalRecordFilter(county, facility);
   const { results } = await db.prepare(`SELECT r.track,r.source_id,COUNT(*) AS n FROM commons_records r
-    JOIN commons_sources s USING (track,source_id) WHERE s.active=1 AND ${conditions.join(" AND ")}
+    JOIN commons_sources s USING (track,source_id) WHERE s.active=1 AND ${where}
     GROUP BY r.track,r.source_id`).bind(...args).all<{ track: string; source_id: string; n: number }>();
   return new Map(results.map((row) => [row.track + ":" + row.source_id, row.n]));
 }
@@ -142,17 +152,21 @@ export async function hospitalReportingView(db: CommonsDb, params: URLSearchPara
   const missing = { status: 404, title: "Hospital record unavailable", content: `<h1>Hospital record unavailable</h1><p><a href="${url()}">Browse hospital reporting</a></p>` };
   if ((selected && !source) || (id && !source)) return missing;
   const stars = latestStarSources(sources);
-  const facilitySources = source?.track === "drug-pricing-340b-remedy" ? [source] : stars;
-  const [hospitals, measures] = await Promise.all([
+  const facilitySources = source?.track === "drug-pricing-340b-remedy" || source?.track === "drug-pricing-340b-dsh" ? [source] : stars;
+  const [directFacilities, linkedFacilities, measures] = await Promise.all([
     facilities(db, facilitySources),
+    (!source || source.track === hospitalDisclosureTrack) && sources.some((s) => s.track === hospitalDisclosureTrack)
+      ? disclosureFacilities(db) : [],
     source?.track.startsWith("hospital-quality") && !isStarSource(source) ? qualityMeasures(db, source) : [],
   ]);
+  const hospitals = [...linkedFacilities, ...directFacilities];
   if (measure && !measures.some((m) => m.id === measure)) return missing;
   if (facility && !hospitals.some((f) => f.id === facility)) return missing;
   const query = new URLSearchParams();
   if (source) { query.set("source_id", source.source_id); query.set("track", source.track); }
   if (county) query.set("county_fips", county);
   if (facility) query.set("subject_id", facility);
+  if ((county || facility) && source?.track === hospitalDisclosureTrack) query.set("hospital_links", "1");
   if (measure) query.set("measure_id", measure);
   if (id && source) {
     query.set("id", id);

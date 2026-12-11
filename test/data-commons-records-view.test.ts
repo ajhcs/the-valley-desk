@@ -90,7 +90,9 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
   db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,NULL,'2026-12-11','r',?,1)").run("drug-pricing-340b", "hrsa-340b-outside-entities",
     "Health Resources and Services Administration, Office of Pharmacy Affairs", "340B outside entities", "https://340bopais.hrsa.gov/Reports",
     "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm", 1);
-  const all = readFileSync("scripts/regional-data/waves/drug-pricing-340b/records.jsonl", "utf8").trim().split("\n").map((row) => JSON.parse(row));
+  const recordFiles = ["records.jsonl", "records-hrsa-340b-hospitals.jsonl", "records-hrsa-340b-outside-entities.jsonl"];
+  const all = recordFiles.flatMap((file) =>
+    readFileSync(`scripts/regional-data/waves/drug-pricing-340b/${file}`, "utf8").trim().split("\n").map((row) => JSON.parse(row)));
   const registration = all.find((r) => r.source_id === "hrsa-340b-hospitals" && r.record_type === "340b-registration" && r.fields.participating && r.fields.subdivision_as_reported);
   const contract = all.find((r) => r.source_id === "hrsa-340b-hospitals" && r.record_type === "340b-contract-pharmacy" && r.fields.contract_status === "active");
   const outside = all.find((r) => r.source_id === "hrsa-340b-outside-entities" && r.fields.entity_city_as_reported);

@@ -11,7 +11,19 @@
       "object_id": "202521349349309452",
       "locator": "ReturnData[1]/IRS990ScheduleO[1]/SupplementalInformationDetail[4]/ExplanationTxt[1]",
       "section": "Schedule O",
-      "summary": "The filing organization describes using 340B to provide prescriptions to older adults and people with low incomes."
+      "summary": "The filing organization describes using 340B to provide prescriptions to older adults and people with low incomes.",
+      "schedule_h_sites": [
+        {
+          "site_id": "pa:270601",
+          "filer_site_locator": "ReturnData[1]/IRS990ScheduleH[1]/HospitalFacilitiesGrp[1]",
+          "name_as_filed": "ALBERT EINSTEIN MEDICAL CENTER"
+        },
+        {
+          "site_id": "pa:22710101",
+          "filer_site_locator": "ReturnData[1]/IRS990ScheduleH[1]/HospitalFacilitiesGrp[2]",
+          "name_as_filed": "EINSTEIN MEDICAL CENTER MONTGOMERY"
+        }
+      ]
     },
     {
       "object_id": "201901349349302110",

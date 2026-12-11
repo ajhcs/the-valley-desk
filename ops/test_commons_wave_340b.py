@@ -15,6 +15,7 @@ TRACK = 'drug-pricing-340b'
 FOLDER = WAVES / TRACK
 HOSPITAL_TYPES = {'CAH', 'CAN', 'DSH', 'PED', 'RRC', 'SCH'}
 SUPPLEMENTAL_SOURCES = {
+    'drug-pricing-340b-dsh:cms-hcris-hospital-dsh',
     'drug-pricing-340b-remedy:cms-340b-opps-remedy-2018-2022',
     'drug-pricing-340b-integrity:hrsa-340b-medicaid-exclusion',
     'drug-pricing-340b-integrity:hrsa-340b-covered-entity-audits',
@@ -26,8 +27,11 @@ CONTACT_KEYS = {'authorizing_official', 'primary_contact', 'phone', 'phone_numbe
 
 
 def records():
-    with (FOLDER / 'records.jsonl').open(encoding='utf-8') as stream:
-        return [json.loads(line) for line in stream]
+    rows = []
+    for path in [FOLDER / 'records.jsonl', *sorted(FOLDER.glob('records-*.jsonl'))]:
+        with path.open(encoding='utf-8') as stream:
+            rows.extend(json.loads(line) for line in stream)
+    return rows
 
 
 class Program340B(unittest.TestCase):

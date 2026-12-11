@@ -119,7 +119,7 @@ The `drug-pricing-340b` track projects HRSA's 340B OPAIS Covered Entity Daily Ex
 
 The registration records retain the state attached to each OPAIS NPI or Medicaid billing number. Shared numbers describe billing relationships and can appear on registrations at several addresses.
 
-The CMS final-rule payment remedy projects the published amount once per reviewed Medicare provider, including explicit zeros. Medicaid Exclusion File records identify fee-for-service carve-in in the published quarter. HRSA audit records retain the audit year, findings and corrective action reported by the agency. Hospital disclosures preserve the scope and meaning of each filing's narrative or amount. Consolidated filings retain organization-level subjects.
+The CMS final-rule payment remedy projects the published amount once per reviewed Medicare provider, including explicit zeros. Medicaid Exclusion File records identify fee-for-service carve-in in the published quarter. HRSA audit records retain the audit year, findings and corrective action reported by the agency. Hospital disclosures preserve each filing's scope and can be found by linked county and Medicare facility. The hospital view sends `hospital_links=1` with the same filters to its JSON and CSV exports. The HCRIS source exposes Medicare DSH adjustment and patient percentages and the Medicaid and Medicare SSI day shares with the report periods.
 
 Stage the 340B sources locally:
 
@@ -129,6 +129,7 @@ python3 -B ops/commons_wave_data.py RUN_DIR/records \
   drug-pricing-340b:hrsa-340b-other-entities \
   drug-pricing-340b:hrsa-340b-outside-entities \
   drug-pricing-340b-remedy:cms-340b-opps-remedy-2018-2022 \
+  drug-pricing-340b-dsh:cms-hcris-hospital-dsh \
   drug-pricing-340b-integrity:hrsa-340b-medicaid-exclusion \
   drug-pricing-340b-integrity:hrsa-340b-covered-entity-audits \
   drug-pricing-340b-disclosures:irs-340b-hospital-disclosures \

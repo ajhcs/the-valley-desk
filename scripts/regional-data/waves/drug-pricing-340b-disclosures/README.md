@@ -1,6 +1,6 @@
 # Regional hospital disclosures about 340B
 
-This wave adds 19 source-supported disclosures about 340B in the nine-county hospital roster. Eight come from public IRS returns and 11 from hospital or health-system publications. Financial figures retain their reported scope and basis. Organization, system and obligated-group records have no assigned county, and they are stored once. The coverage receipt links documented facilities for source discovery without allocating figures to them.
+This wave adds 19 source-supported disclosures about 340B in the nine-county hospital roster. Eight come from public IRS returns and 11 from hospital or health-system publications. Organization, system and obligated-group records are stored once at their original reporting scope. The hospital reporting view and its JSON and CSV exports can find them through verified hospital and county links. The same linked site must satisfy both filters when both are selected. Temple's hospital-specific savings disclosure and Cooper's system-level remedy disclosure are visible under their linked hospital CCNs.
 
 ## Coverage
 

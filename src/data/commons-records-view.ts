@@ -14,7 +14,7 @@ const herdSource = "nsf-ncses-herd";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const compactMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|npi|npis|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn|340b)\b/gi,
+const labelFor = (key: string) => key.replaceAll(/[-_]/g, " ").replace(/\b(rd|ror|ccn|npi|npis|dsh|ssi|ein|pmid|usd|nih|nct|fda|irs|cms|gdp|fips|api|sec|mrsa|hcahps|ghg|eui|naics|sic|osha|url|nj|epa|id|rn|340b)\b/gi,
   (word) => word.toLowerCase() === "npis" ? "NPIs" : word.toLowerCase() === "rd" ? "R&D" : word.toUpperCase()).replace(/^./, (letter) => letter.toUpperCase());
 const trackNames: Record<string, string> = {
   "business-economy": "Business and economy",
@@ -23,6 +23,7 @@ const trackNames: Record<string, string> = {
   "drug-pricing-340b-remedy": "340B Medicare payment remedy",
   "drug-pricing-340b-integrity": "340B Medicaid billing and audits",
   "drug-pricing-340b-disclosures": "340B hospital disclosures",
+  "drug-pricing-340b-dsh": "Medicare cost reports and DSH",
 };
 const sourceLabels: Record<string, string> = {
   "bls-qcew-annual": "Employment and wages by industry",
@@ -85,7 +86,7 @@ export function recordTitle(row: Row) {
     const code = [field(row, "code_type_as_published"), field(row, "code_as_published")].filter(Boolean).join(" ");
     return [field(row, "file_scope_name"), code].filter(Boolean).join(" · ");
   }
-  const name = field(row, "person_name_as_filed", "facility_name_as_reported", "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
+  const name = field(row, "person_name_as_filed", "facility_name_as_reported", "roster_facility_name", "hospital_name_as_reported", "name_as_reported", "device_name_as_filed",
     "facility_name", "hospital_name", "property_name", "establishment_name", "hospital", "document_title", "title",
     "subject_name", "location", "lookup_title",
     "institution_as_reported", "issuer_name", "recipient_name", "recipient_name_as_reported", "borrower", "name");
@@ -154,6 +155,13 @@ function highlight(row: Row): Highlight {
   if (row.record_type === "340b-hospital-disclosure") {
     const label = labelFor(field(row, "disclosure_kind") || "Hospital disclosure");
     return { label, value: typeof f.amount_usd === "number" ? money.format(f.amount_usd) : "Narrative disclosure" };
+  }
+  if (row.record_type === "340b-cost-report-dsh") {
+    return { label: "Medicare DSH adjustment", value: typeof f.dsh_adjustment_percentage === "number"
+      ? number.format(f.dsh_adjustment_percentage) + "%" : "Not reported" };
+  }
+  if (row.record_type === "340b-opps-remedy-payment" && f.lump_sum_remedy_usd === 0) {
+    return { label: "CMS published zero remedy", value: money.format(0) };
   }
   if (row.record_type === "hospital-payer-rates" && Array.isArray(f.payer_rates)) {
     return { label: "Published payer and plan entries in this record", value: count(f.payer_rates.length) };
@@ -274,7 +282,7 @@ export function sourceCredit(source: SourceRow) {
   return `<div><strong>${credit}</strong> · ${publication} · ${externalLink(source.reuse_evidence_url, "Reuse terms")}</div>`;
 }
 function relatedView(track: string | undefined, sourceId: string | undefined) {
-  if (track?.startsWith("hospital-") || track === "drug-pricing-340b-remedy" || track === "drug-pricing-340b-disclosures") {
+  if (track?.startsWith("hospital-") || track === "drug-pricing-340b-remedy" || track === "drug-pricing-340b-disclosures" || track === "drug-pricing-340b-dsh") {
     return `<a href="${base}?view=hospitals">Explore hospital reporting</a>`;
   }
   if (track === "business-economy") return `<a href="${base}?view=comparisons">Compare counties</a>`;
@@ -286,10 +294,15 @@ const homeLink = `<a href="${base}">Regional data commons</a>`;
 export function recordDetail(row: Row, source: SourceRow, selection: Selection, backLink?: { href: string; label: string }) {
   const title = recordTitle(row), h = highlight(row);
   const back = { ...selection, id: undefined };
+  const scopeNote = row.record_type === "340b-opps-remedy-payment"
+    ? "This amount describes the historical Medicare payment remedy. See HRSA registrations for current 340B participation."
+    : row.record_type === "340b-hospital-disclosure" ? "Hospital and county links identify where this disclosure is relevant. The amount and narrative apply to the reporting organization or scope named below."
+    : "";
   return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${backLink ? `<a href="${html(backLink.href)}">${html(backLink.label)}</a>` : nav(back, "Reviewed records")}</p>
     <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyLabel(row.county_fips)) + " County" : ""}</p>
     ${field(row, "measure_label", "industry_title") ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
     <div class="rr-result"><span>${html(h.label)}</span><strong>${html(h.value)}</strong></div>
+    ${scopeNote ? `<p class="rr-meta">${html(scopeNote)}</p>` : ""}
     <section aria-label="Publisher evidence" class="rr-evidence">${sourceCredit(source)}<p>${externalLink(row.source_url, "Original record")} · ${html(row.source_locator ?? "")}</p></section>
     ${relatedView(row.track, row.source_id)}<h2>Record fields</h2>${fieldList(row.fields)}
     <details class="rr-details"><summary>Record identifiers and coverage</summary>${fieldList({ source_record_id: row.source_record_id, subject_id: row.subject_id, subject_type: row.subject_type, county_fips: row.county_fips, period_start: row.period_start, period_end: row.period_end, record_status: row.status, source_loaded: source.loaded })}</details>

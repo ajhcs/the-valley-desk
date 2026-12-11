@@ -419,9 +419,16 @@ def project(cache):
     records.sort(key=lambda r: r['id'])
     if len({r['id'] for r in records}) != len(records):
         raise ValueError('Duplicate 340B record identifiers')
-    with (HERE / 'records.jsonl').open('w', encoding='utf-8') as stream:
-        for record in records:
-            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
+    paths = {
+        source: HERE / f'records-{source}.jsonl'
+        for source in (HOSPITAL_SOURCE, OTHER_SOURCE, OUTSIDE_SOURCE)
+    }
+    partitions = {HERE / 'records.jsonl': [], **{path: [] for path in paths.values()}}
+    for record in records:
+        path = HERE / 'records.jsonl' if record['record_type'] == '340b-registration' else paths[record['source_id']]
+        partitions[path].append(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
+    for path, lines in partitions.items():
+        path.write_text(''.join(lines), encoding='utf-8')
     print(Counter((r['source_id'], r['record_type']) for r in records), dict(unplaced))
 
 
