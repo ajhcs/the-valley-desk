@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
-"""Replay cleared healthcare finance rows from the verified local pilot."""
+"""Replay cleared healthcare finance rows from the verified local pilot.
+
+The CMS cost-report slice is rebuilt from the retained public use files with the Commons
+cost-report mapping, so this track places and selects reports exactly as the Commons does.
+"""
 
 import argparse
 from collections import Counter
+from datetime import datetime
 import json
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parent
+REPO = ROOT.parents[3]
 CMS_SOURCES = {
     "cms-hospital-cost-report-2022": "2022",
     "cms-hospital-cost-report-2023": "2023",
 }
-CMS_FIELDS = (
-    "hospital_name_as_reported",
-    "cms_certification_number",
-    "ccn_facility_type",
-    "release_year",
-    "reporting_scope",
-    "net_patient_revenue",
-    "less_total_operating_expense",
-    "net_income_from_service_to_patients",
-    "cost_of_charity_care",
-    "cost_of_uncompensated_care",
-    "total_assets",
+CMS_AMOUNTS = (
+    ("net_patient_revenue", "Net Patient Revenue", "over_reporting_period"),
+    ("less_total_operating_expense", "Less Total Operating Expense", "over_reporting_period"),
+    ("net_income_from_service_to_patients", "Net Income from Service to Patients", "over_reporting_period"),
+    ("cost_of_charity_care", "Cost of Charity Care", "over_reporting_period"),
+    ("cost_of_uncompensated_care", "Cost of Uncompensated Care", "over_reporting_period"),
+    ("total_assets", "Total Assets", "balance_at_period_end"),
 )
 IRS_FIELDS = (
     "ein",
@@ -78,6 +80,67 @@ BOND_FIELDS = (
 )
 
 
+def commons_cost_report(year):
+    """The Commons mapping and source configuration for one cost-report release."""
+    mapping = json.loads((REPO / f"scripts/regional-data/commons/cms-hospital-cost-report-{year}.json").read_text())
+    config = json.loads((REPO / "scripts/regional-data/profiles.json").read_text())[mapping["id"]]
+    return mapping, config
+
+
+def amount(value):
+    value = value.strip()
+    if not value:
+        return None
+    number = float(value)
+    return int(number) if number.is_integer() else number
+
+
+def iso(value):
+    return datetime.strptime(value, "%m/%d/%Y").date().isoformat()
+
+
+def cms_records(year, csv_path):
+    """Cost reports the Commons places in the region, in this track's record shape."""
+    sys.path.insert(0, str(REPO / "ops"))
+    import regional_commons
+
+    mapping, config = commons_cost_report(year)
+    body = csv_path.read_bytes()
+    rows, _ = regional_commons.csv_rows(config, lambda url, raw=True, limit=None: body, mapping)
+    county_spec = mapping["geography"]["county"]
+    records = []
+    for row in rows:
+        county = regional_commons.county_fips(county_spec, row)
+        if county is None:
+            continue
+        report, ccn = row["rpt_rec_num"].strip(), row["Provider CCN"].strip()
+        records.append({
+            "id": f"healthcare-finance:cms-{year}:{report}",
+            "source_id": f"cms-hospital-cost-report-{year}",
+            "subject_id": f"facility:{ccn}",
+            "subject_type": "facility",
+            "record_type": "hospital-provider-cost-report",
+            "period_start": iso(row["Fiscal Year Begin Date"]),
+            "period_end": iso(row["Fiscal Year End Date"]),
+            "county_fips": county,
+            "status": "reported",
+            "source_record_id": report,
+            "source_url": config["url"],
+            "source_locator": f"rpt_rec_num {report}, Provider CCN {ccn}",
+            "fields": {
+                "hospital_name_as_reported": row["Hospital Name"].strip(),
+                "cms_certification_number": ccn,
+                "ccn_facility_type": row["CCN Facility Type"].strip(),
+                "release_year": int(year),
+                "reporting_scope": "medicare_certified_provider_cost_report",
+                **{key: {"value": amount(row[label]), "unit": "USD", "scale": 1, "price_basis": "nominal",
+                         "timing": timing, "denominator": None, "source_label": label}
+                   for key, label, timing in CMS_AMOUNTS},
+            },
+        })
+    return sorted(records, key=lambda r: int(r["source_record_id"]))
+
+
 def inspira_closing_fields(fields):
     if (fields["series"] != "2024A" or fields["borrower"] != "Inspira Medical Centers, Inc."
             or fields["financing_amount"]["value"] != 251570000):
@@ -99,10 +162,7 @@ def project(row, provenance):
     source_id = row["source_id"]
     fields = row["fields"]
     if source_id in CMS_SOURCES:
-        year = CMS_SOURCES[source_id]
-        if fields["release_year"] != int(year) or not row["id"].startswith(f"healthcare-finance:cms-{year}:"):
-            raise ValueError(f"Release vintage disagrees with {row['id']}")
-        return {**row, "fields": {field: fields[field] for field in CMS_FIELDS}}
+        return None  # rebuilt from the public use files by cms_records()
     if source_id == "njhcffa-recent-financings":
         return {**row, "fields": inspira_closing_fields(fields)}
     if source_id == "irs-form-990-compensation" and fields["source_object_id"] in provenance:
@@ -126,13 +186,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pilot", type=Path, help="The healthcare finance pilot records.jsonl")
     parser.add_argument("--irs-provenance", type=Path, help="Verified official IRS ZIP member receipts")
+    parser.add_argument("--cost-reports", type=Path, required=True,
+                        help="Folder holding the retained CostReport_YYYY_Final.csv files")
     args = parser.parse_args()
     provenance = json.loads(args.irs_provenance.read_text()) if args.irs_provenance else {}
+    rows = [record for source, year in CMS_SOURCES.items()
+            for record in cms_records(year, args.cost_reports / f"CostReport_{year}_Final.csv")]
     with args.pilot.open(encoding="utf-8") as stream:
-        rows = [item for line in stream if (item := project(json.loads(line), provenance)) is not None]
+        rows += [item for line in stream if (item := project(json.loads(line), provenance)) is not None]
     counts = Counter(row["source_id"] for row in rows)
-    if any(counts[key] != 70 for key in CMS_SOURCES):
-        raise ValueError("The historical CMS slice differs from the verified pilot")
     if provenance and (
         len(provenance) != 23 or counts["irs-form-990-compensation"] != 1151
     ):
