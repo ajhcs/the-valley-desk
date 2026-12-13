@@ -175,13 +175,14 @@ The price reader also links to independent Hospital Ledger standardized extracts
 **Hospital finance and coverage refresh.**
 1. Rebuild the CMS finance slice with `python3 -B scripts/regional-data/waves/healthcare-finance/project.py --cost-reports-only --cost-reports RAW_DIR` (the retained `CostReport_YYYY_Final.csv` files; their sha256 must match `waves/hospital-utilization/releases.json`). Status is `reported` only when at least one amount is present; a filing with every amount blank stays listed as `unavailable`. Zero and negative amounts are values. `TVD_CMS_COST_REPORTS=RAW_DIR python3 -B -m unittest discover -s scripts/regional-data/waves/healthcare-finance` rebuilds every record from the pinned rows and compares them.
 2. Rebuild the 2024 coverage input with `python3 -B scripts/regional-data/hospital-coverage/project_inputs.py baseline COST_2024.csv` (the readmissions file is optional; omitted, the checked-in readmissions rows are kept), then `python3 -B scripts/regional-data/hospital-coverage/build.py` and `build.py --check`. Every cost-report row is placed by the Commons county rule (`waves/hospital-utilization/cost_report_county.py`). The 2024 location supplement is counted once, under the primary edition, by report number; its records stay loaded.
-3. Identity entities are `site`, `medicare_provider`, `financial_reporter` and `price_file_host`. `price_file_hosted_by` records hosting of a price-file index only, not ownership, control, a system or a reporting relationship (`institution-identity/price-file-hosts.json`).
+3. The CMS rows the steps above select are also kept, line for line, in `scripts/regional-data/waves/hospital-utilization/cost-report-rows.json`. After any change to `releases.json`, the reviewed locations or the county rule, regenerate it with `python3 -B scripts/regional-data/waves/hospital-utilization/cost_report_rows.py RAW_DIR`, then repeat steps 1 and 2 and rebuild the matrix. Run `npm run test:regional-data` both without and with `TVD_CMS_COST_REPORTS=RAW_DIR`: CI rebuilds every CMS-derived record from the kept lines, and only the run with the files proves the kept lines are the files' own.
+4. Identity entities are `site`, `medicare_provider`, `financial_reporter` and `price_file_host`. `price_file_hosted_by` records hosting of a price-file index only, not ownership, control, a system or a reporting relationship (`institution-identity/price-file-hosts.json`).
 
 ## Institution identity and county decisions
 
 A hospital site (roster ID), a Medicare provider (CCN), a financial reporter (cost-report provider or IRS filer EIN) and a price-file host (the website that serves a hospital's price-transparency index, a hosting relationship only, never ownership or a system) are separate entities with their own identifiers in `migrations-data/0006_institution_identity.sql`. Links between them carry a relationship, the dates the evidence covers (report or return periods) or the month a dated snapshot was published, the source and an evidence URL and locator. Each cost report and IRS return is one row in `institution_reports`, so it counts once however many sites lead to it.
 
-Counties are kept by geographic use: `as_filed` (the cost report's county cell), `provider_file` (CMS Provider of Services for the quarter the report ends), `located` (the address that places the report or site) and `mailing` (the IRS return). Each has a decision, evidence and a status. No agency field is preferred: Reading Hospital (390044) is located in Berks by its address, against its filed county, and leaves the regional comparison; Ancora (314005) and Bryn Mawr (390139) keep their filed counties against the provider file. The adjudications are in `scripts/regional-data/institution-identity/county-decisions.json`; the provider-file counties come from the 2026-12-13 cross-check in `provider-file-counties.csv`. A located county that no second record or review confirms, and a mailing county the return does not verify, stay `unresolved`. The finance comparison, its export, the IRS filer tables and the hospital profile flag them.
+Counties are kept by geographic use: `as_filed` (the cost report's county cell), `provider_file` (CMS Provider of Services for the quarter the report ends), `located` (the address that places the report or site) and `mailing` (the IRS return). Each has a decision, evidence and a status. A blank as-filed cell is `missing`; a cell that names no county, such as "USA" or "U.S.A.", is `placeholder`. No agency field is preferred: Reading Hospital (390044) is located in Berks by its address, against its filed county, and leaves the regional comparison; Ancora (314005) and Bryn Mawr (390139) keep their filed counties against the provider file. The adjudications are in `scripts/regional-data/institution-identity/county-decisions.json`; the provider-file counties come from the 2026-12-13 cross-check in `provider-file-counties.csv`. A located county that no second record or review confirms, and a mailing county the return does not verify, stay `unresolved`. The finance comparison, its export, the IRS filer tables and the hospital profile flag them.
 
 `GET /api/data/v1/institutions` lists entities (`kind`, `county_status`) and answers one entity by `id`, `ccn`, `ein` or `site` with its identifiers, links, reports and county decisions; `format=csv` gives one row per decision with an `UNRESOLVED` flag. `GET /api/data/v1/hospital-finances?cms_metric=…&cms_county=…&format=csv` exports the cost-report comparison with each report's county decision. Without the identity rows the views fall back to the reported county and the export marks `county_status` as `not_loaded`.
 
@@ -220,6 +221,8 @@ The event also names its original, receiving and related roster sites, organizat
 
 A source published before a stage could have happened can only announce a plan. The loader and the validator reject it as evidence, so it must be cited under `planned`.
 
+A point stage whose evidence was published before the last day of its dates must state, in `evidence_reports_occurrence`, what that evidence reports as already done. Without that statement the record fails validation.
+
 ### Where readers and programs find it
 
 - **Readers** start from `/discover/data?view=history` or a hospital profile (`?view=hospital-coverage&site=<roster ID>`). They filter by county, service, change and an as-of date, and open an event at `?view=history&event=<event_id>`.
@@ -245,20 +248,20 @@ A source published before a stage could have happened can only announce a plan. 
 
 ### What stays private
 
-The review writes `scripts/regional-data/history/reviewed-events.jsonl`, one record per line.
+The review writes `scripts/regional-data/history/reviewed-events.jsonl`, one record per line. The file is public: it holds only event content, sources, the decision and the review date. Private review notes are kept outside the repository, keyed by `event_id`:
+- the register identifier;
+- the reasoning behind each decision;
+- the reviewer and method;
+- quotes.
+
+To check that none of them reaches any output, run the history tests with `HISTORY_REVIEW_NOTES=<private notes path>`.
 
 `ops/commons_history.py` does the following:
 - checks each record against the format and refuses unknown fields;
 - checks roster matches against the coverage matrix;
 - stages only records whose decision is `publish`. Held and rejected records are counted and never written.
 
-These fields stay in the review files and never reach the database:
-- `register_event_id`
-- `decision`
-- `decision_reason`
-- the reviewer and method
-
-Only the reviewed date is published. The loader also rejects public text that names a register identifier or describes the private review. A missing input file stages nothing.
+The loader refuses records that still carry private review fields. It does not publish the decision, only the review date. It also rejects text in any record, held ones included, that names a register identifier or describes the private review. A missing input file stages nothing.
 
 ```sh
 python3 -B -m unittest discover -s scripts/regional-data/history     # record format, sources, dates, holds, private text
@@ -268,7 +271,7 @@ python3 -B ops/commons_history.py RUN_DIR/history.sql --input test/fixtures/hist
 
 ### Release
 
-`decision: publish` is the reviewer's recommendation, not a release. Do not import history on production until Cole approves the candidate events. Migration 0008 may be applied with the other migrations (release order, step 3): its tables stay empty and the history views answer with no events until the import.
+`decision: publish` is the reviewer's recommendation, not a release. Do not apply 0008 or import history on production until Cole approves the candidate events.
 
 Holds stay `hold` until Cole releases them:
 - RWJ Hamilton maternity
@@ -286,7 +289,7 @@ After approval:
    - check that each held event returns 404 on the API, the page and in `query_history`;
    - on `?view=history&event=closure:jennersville-2021&as_of=2025-08-01`, the West Grove opening shows as planned, not public; on `2025-08-13` it is public;
    - `?view=history&as_of=2011-01-01` does not list `maternity:brandywine-2008`, and Lourdes Willingboro shows 1 of 2.
-3. On production, with `CLOUDFLARE_ACCOUNT_ID` pinned, confirm migration 0008 is applied (release order, step 3; applied alone, with no other pending migration). Then import the staged file. The SQL replaces every history table in one import.
+3. On production, with `CLOUDFLARE_ACCOUNT_ID` pinned, apply migration 0008 alone (no other pending migration). Then import the staged file. The SQL replaces every history table in one import.
 4. Each page and API row reads one `history_events` row per event, and filters use the site, county, stage and research indexes. Measure rows read on production before and after the first load, then check the same pages on the live site after the 1–2 minute edge lag.
 
 To withdraw an event, set its decision to `hold`, restage and reimport. Pages, API and MCP drop it at once.
