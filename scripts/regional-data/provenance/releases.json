@@ -1,0 +1,354 @@
+{
+ "about": "Reviewed release register: each dataset's series and edition, and the checked combinations of releases. The loader copies series and edition into commons_releases; the Worker reads the combinations to decide what may be compared across releases. Reconciliation scripts and full results: work/cih-provenance-20261213/ (outside the repository).",
+ "checked": "2026-12-13",
+ "datasets": {
+  "regional:acs-2024-commute": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-2024-disability": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-2024-health-insurance": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-2024-poverty": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-2024-rent-burden": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-2024-vehicle-access": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:cdc-4day-mt2f": {
+   "series": "cdc-4day-mt2f",
+   "edition": ""
+  },
+  "regional:cdc-ai6z-tcin": {
+   "series": "cdc-places-tract",
+   "edition": "PLACES 2024 release"
+  },
+  "regional:cdc-cwsq-ngmh": {
+   "series": "cdc-places-tract",
+   "edition": "PLACES 2025 release"
+  },
+  "regional:cdc-eav7-hnsx": {
+   "series": "cdc-places-place",
+   "edition": "PLACES 2025 release"
+  },
+  "regional:cdc-fu4u-a9bh": {
+   "series": "cdc-places-county",
+   "edition": "PLACES 2024 release"
+  },
+  "regional:cdc-kn79-hsxy": {
+   "series": "cdc-kn79-hsxy",
+   "edition": ""
+  },
+  "regional:cdc-p56q-jrxg": {
+   "series": "cdc-p56q-jrxg",
+   "edition": ""
+  },
+  "regional:cdc-psx4-wq38": {
+   "series": "cdc-psx4-wq38",
+   "edition": ""
+  },
+  "regional:cdc-swc5-untb": {
+   "series": "cdc-places-county",
+   "edition": "PLACES 2025 release"
+  },
+  "regional:cms-hospital-cost-report-2022": {
+   "series": "cms-hospital-cost-report",
+   "edition": "2022 file (October 2026 posting)",
+   "file_sha256": "4633eaa53eed156bb6480ba76c4fad426236a3b4f7a345a77f12bd511c427a4f"
+  },
+  "regional:cms-hospital-cost-report-2023": {
+   "series": "cms-hospital-cost-report",
+   "edition": "2023 file (October 2026 posting)",
+   "file_sha256": "0412fb0050b58260b1c94d4d7cbe43e249d30f37deed9e6727df705fd648b878"
+  },
+  "regional:cms-hospital-cost-report-2024": {
+   "series": "cms-hospital-cost-report",
+   "edition": "2024 file (October 2026 posting)",
+   "file_sha256": "bde32414133a7b4ae0bb092654f805ad9d20335764cb4f91feeb4ca129c4e782"
+  },
+  "regional:cms-hospital-hai-2026-11": {
+   "series": "cms-hospital-hai-2026-11",
+   "edition": ""
+  },
+  "regional:cms-hospital-overall-stars-2026-11": {
+   "series": "cms-hospital-overall-stars-2026-11",
+   "edition": ""
+  },
+  "regional:cms-hospital-patient-experience-2026-11": {
+   "series": "cms-hospital-patient-experience-2026-11",
+   "edition": ""
+  },
+  "regional:cms-hospital-readmissions-2026-11": {
+   "series": "cms-hospital-readmissions-2026-11",
+   "edition": ""
+  },
+  "regional:cms-opioid-treatment-program-providers-2026-12-01": {
+   "series": "cms-opioid-treatment-program-providers-2026-12-01",
+   "edition": ""
+  },
+  "regional:county-health-rankings-2025": {
+   "series": "county-health-rankings",
+   "edition": "2025 release"
+  },
+  "regional:dvrpc-2050-population-employment-forecasts": {
+   "series": "dvrpc-2050-population-employment-forecasts",
+   "edition": ""
+  },
+  "regional:dvrpc-chstp-priority-score": {
+   "series": "dvrpc-chstp-priority-score",
+   "edition": ""
+  },
+  "regional:dvrpc-regional-health-indicators": {
+   "series": "dvrpc-regional-health-indicators",
+   "edition": ""
+  },
+  "regional:hrsa-health-center-sites": {
+   "series": "hrsa-health-center-sites",
+   "edition": ""
+  },
+  "regional:irs-990-hospital-filings": {
+   "series": "irs-990-hospital-filings",
+   "edition": ""
+  },
+  "regional:nj-acute-care-facilities": {
+   "series": "nj-acute-care-facilities",
+   "edition": ""
+  },
+  "regional:nj-naloxone365": {
+   "series": "nj-naloxone365",
+   "edition": ""
+  },
+  "regional:pa-estimated-drug-overdose-deaths": {
+   "series": "pa-estimated-drug-overdose-deaths",
+   "edition": ""
+  },
+  "regional:pa-hospitals-2025": {
+   "series": "pa-hospitals",
+   "edition": "2025 list"
+  },
+  "regional:pa-influenza-rsv-cases-2026-2027": {
+   "series": "pa-influenza-rsv",
+   "edition": "2026-2027 season"
+  },
+  "regional:pa-integrated-report-lakes-2026": {
+   "series": "pa-integrated-report-lakes-2026",
+   "edition": ""
+  },
+  "regional:pa-integrated-report-streams-2026": {
+   "series": "pa-integrated-report-streams-2026",
+   "edition": ""
+  },
+  "regional:pa-nursing-homes": {
+   "series": "pa-nursing-homes",
+   "edition": ""
+  },
+  "regional:pa-water-quality-samples": {
+   "series": "pa-water-quality-samples",
+   "edition": ""
+  },
+  "regional:philadelphia-child-blood-lead": {
+   "series": "philadelphia-child-blood-lead",
+   "edition": ""
+  },
+  "regional:philadelphia-covid-vaccinations": {
+   "series": "philadelphia-covid-vaccinations",
+   "edition": ""
+  },
+  "regional:philadelphia-free-food-meal-sites": {
+   "series": "philadelphia-free-food-meal-sites",
+   "edition": ""
+  },
+  "regional:philadelphia-health-of-the-city": {
+   "series": "philadelphia-health-of-the-city",
+   "edition": ""
+  },
+  "regional:philadelphia-heat-vulnerability": {
+   "series": "philadelphia-heat-vulnerability",
+   "edition": ""
+  },
+  "regional:philadelphia-neighborhood-food-retail": {
+   "series": "philadelphia-neighborhood-food-retail",
+   "edition": ""
+  },
+  "regional:philadelphia-overdose-deaths-outreach": {
+   "series": "philadelphia-overdose-deaths-outreach",
+   "edition": ""
+  },
+  "regional:philadelphia-vacant-property-indicators": {
+   "series": "philadelphia-vacant-property-indicators",
+   "edition": ""
+  },
+  "regional:philadelphia-vital-mortality": {
+   "series": "philadelphia-vital-mortality",
+   "edition": ""
+  },
+  "regional:philadelphia-vital-natality": {
+   "series": "philadelphia-vital-natality",
+   "edition": ""
+  },
+  "regional:philadelphia-vital-population": {
+   "series": "philadelphia-vital-population",
+   "edition": ""
+  },
+  "regional:philadelphia-vital-social-determinants": {
+   "series": "philadelphia-vital-social-determinants",
+   "edition": ""
+  }
+ },
+ "series": {
+  "cms-hospital-cost-report": {
+   "releases": [
+    "regional:cms-hospital-cost-report-2022",
+    "regional:cms-hospital-cost-report-2023",
+    "regional:cms-hospital-cost-report-2024"
+   ],
+   "fields_equal": true,
+   "columns": 117,
+   "mapped_fields_missing": 0,
+   "reports_in_more_than_one_file": 0,
+   "fiscal_windows_in_more_than_one_file": 0,
+   "loaded_reports": {
+    "2022": 75,
+    "2023": 74,
+    "2024": 75
+   },
+   "fiscal_window_months": {
+    "6": 1,
+    "9": 1,
+    "10": 1,
+    "11": 2,
+    "12": 217,
+    "13": 1,
+    "15": 1
+   },
+   "combinations": {
+    "list_together": "valid: the files share all 117 columns and no report or fiscal window appears in two files, so the three files can be read as one list of reports without double counting.",
+    "sum_across_files": "withheld: a provider's fiscal windows differ in length (6 to 15 months), so totals across files are not annual totals.",
+    "change_between_reports": "withheld: 0 of 176 reviewed decisions admit a provider's report-to-report change (campus allocation unverified)."
+   },
+   "definition_changes": "None found in the mapped fields. The 2022 mapping keeps facility names from the first assigned name (preserve_geography_names)."
+  },
+  "cdc-places-county": {
+   "releases": [
+    "regional:cdc-fu4u-a9bh",
+    "regional:cdc-swc5-untb"
+   ],
+   "shared_measures": 78,
+   "label_or_unit_changed": 0,
+   "replaced_measures": {
+    "2024 only": [
+     "isolation-ageadjprv",
+     "isolation-crdprv"
+    ],
+    "2025 only": [
+     "loneliness-ageadjprv",
+     "loneliness-crdprv"
+    ]
+   },
+   "carried_values": {
+    "rows": 90,
+    "identical_value_and_interval": 90,
+    "measures": 10
+   },
+   "combinations": {
+    "compare_places_within_release": "valid within one release, one measure and one survey year.",
+    "change_between_releases": "withheld: CDC states the PLACES model does not support tracking change over time.",
+    "mix_releases": "withheld: each release re-models every estimate; the 2025 release republishes some 2024-release Pennsylvania values unchanged (same survey year), which are the same estimate, not new evidence.",
+    "isolation_vs_loneliness": "not the same measure: 2024 asks about social isolation, 2025 about loneliness."
+   },
+   "survey_years": {
+    "cdc-fu4u-a9bh": {
+     "NJ 2021": 32,
+     "NJ 2022": 288,
+     "PA 2021": 40,
+     "PA 2022": 290
+    },
+    "cdc-swc5-untb": {
+     "NJ 2022": 40,
+     "NJ 2023": 280,
+     "PA 2022": 50
+    }
+   }
+  },
+  "cdc-places-tract": {
+   "releases": [
+    "regional:cdc-ai6z-tcin",
+    "regional:cdc-cwsq-ngmh"
+   ],
+   "shared_measures": 39,
+   "label_or_unit_changed": 0,
+   "replaced_measures": {
+    "2024 only": [
+     "isolation-crdprv"
+    ],
+    "2025 only": [
+     "loneliness-crdprv"
+    ]
+   },
+   "carried_values": {
+    "rows": 7119,
+    "identical_value_and_interval": 7119,
+    "measures": 5
+   },
+   "combinations": {
+    "change_between_releases": "withheld: CDC states the PLACES model does not support tracking change over time.",
+    "mix_releases": "withheld: see cdc-places-county."
+   },
+   "survey_years": {
+    "cdc-ai6z-tcin": {
+     "NJ 2021": 1596,
+     "NJ 2022": 14364,
+     "PA 2021": 4100,
+     "PA 2022": 29724
+    },
+    "cdc-cwsq-ngmh": {
+     "NJ 2022": 1995,
+     "NJ 2023": 13965,
+     "PA 2022": 5124
+    }
+   }
+  },
+  "census-acs-5-year": {
+   "releases": [
+    "regional:acs-2024-commute",
+    "regional:acs-2024-disability",
+    "regional:acs-2024-health-insurance",
+    "regional:acs-2024-poverty",
+    "regional:acs-2024-rent-burden",
+    "regional:acs-2024-vehicle-access"
+   ],
+   "vintages": [
+    "2020-2024"
+   ],
+   "combinations": {
+    "within_vintage": "valid: all six tables are the 2020-2024 5-year estimates on 2020 tracts.",
+    "overlapping_5_year": "withheld: the Census Bureau advises against comparing overlapping 5-year periods; the Commons holds one vintage, so no such pair exists today."
+   }
+  }
+ },
+ "places_count_check": {
+  "about": "The public site datasets total 75,000 places. Checked against publisher counts on 2026-12-13: the round total is a coincidence, not a cap.",
+  "loaded": {
+   "pa-integrated-report-streams-2026": 42932,
+   "pa-water-quality-samples": 21343,
+   "philadelphia-vacant-property-indicators": 9453
+  },
+  "publisher_now": {
+   "pa-integrated-report-streams-2026": 42932,
+   "pa-water-quality-samples": 21358,
+   "philadelphia-vacant-property-indicators": 9433
+  },
+  "note": "Streams match exactly by OBJECTID. Water-quality samples gained 15 since the 2026-12-08 load and the publisher regenerates OBJECTID, so SAMPLE_SID, not OBJECTID, is the durable sample key."
+ }
+}

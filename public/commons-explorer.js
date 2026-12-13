@@ -185,6 +185,7 @@
   function relate() {
     if (!state.b) return picker();
     const a = measures.get(state.a), b = measures.get(state.b);
+    if (a.rules?.areal === false || b.rules?.areal === false) return `<p class="cx-note cx-withheld">These measures are not compared. Facility and organization figures are not values for the counties they sit in.</p>${picker()}`;
     const left = slice(a.id, state.period), right = slice(b.id, state.period);
     const ya = left.by, xb = right.by;
     const points = counties.filter((c) => ya[c.fips] != null && xb[c.fips] != null).map((c) => ({ c, x: xb[c.fips], y: ya[c.fips] }));
@@ -225,7 +226,7 @@
       <text class="cx-axis-a" x="${L - 6}" y="14">↑ ${esc(clip(a.label))}</text><text class="cx-axis-b" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(clip(b.label))} →</text>
       <text class="cx-tick" x="${L - 6}" y="${py(ry[1]) + 4}" text-anchor="end">${esc(format(ry[1], a))}</text><text class="cx-tick" x="${L - 6}" y="${py(ry[0]) + 4}" text-anchor="end">${esc(format(ry[0], a))}</text>
       <text class="cx-tick" x="${px(rx[0])}" y="${H - B + 16}" text-anchor="start">${esc(format(rx[0], b))}</text><text class="cx-tick" x="${px(rx[1])}" y="${H - B + 16}" text-anchor="end">${rx[0] === rx[1] ? "" : esc(format(rx[1], b))}</text>
-      ${line}${dots}</svg><p class="cx-note">Each dot represents a county with both measures. ${fit ? `The line summarizes the pattern across these ${n} counties. It does not establish cause and effect.` : `All ${n} counties have the same horizontal value.`}</p>`;
+      ${line}${dots}</svg><p class="cx-note">Each dot represents a county with both measures. ${fit ? `The line summarizes the pattern across these ${n} counties. It does not establish cause and effect.` : `All ${n} counties have the same horizontal value.`}${left.period !== right.period ? esc(` Periods differ: ${left.period || "not stated"} and ${right.period || "not stated"}.`) : ""}${a.rules?.counts !== b.rules?.counts ? " Counts grow with population; a rate may show a different pattern." : ""}</p>`;
   }
 
   function trendSummary(m, periods, all) {
@@ -244,14 +245,19 @@
       }
     }
     return `<div class="cx-summary" aria-live="polite"><h2>${esc(countyName(state.county))} County</h2>
-      <dl>${endpoint(first, start)}${endpoint(last, end)}<div><dt>Change</dt><dd>${esc(change)}</dd></div></dl></div>`;
+      <dl>${endpoint(first, start)}${endpoint(last, end)}<div><dt>Change</dt><dd>${esc(change)}</dd></div></dl>${m.rules?.trendNote ? `<p class="cx-note">${esc(m.rules.trendNote)}</p>` : ""}</div>`;
   }
 
   function time() {
     const a = measures.get(state.a);
     const periods = periodsOf(a.id);
+    const trends = () => representative(data.measures.filter((m) => periodsOf(m.id).length > 1 && !m.rules?.trend)).slice(0, 3);
+    if (a.rules?.trend && periods.length > 1) {
+      const series = trends();
+      return `<p class="cx-note cx-withheld">Change over time is not shown. ${esc(a.rules.trend)}</p>${series.length ? `<div class="cx-picker"><h2>Explore a trend</h2><div class="cx-choices">${series.map((m) => `<button type="button" data-a="${esc(m.id)}">${esc(m.label)}</button>`).join("")}</div></div>` : ""}`;
+    }
     if (periods.length < 2) {
-      const series = representative(data.measures.filter((m) => periodsOf(m.id).length > 1)).slice(0, 3);
+      const series = trends();
       return `<p class="cx-note">Only one period is available for this measure.</p>${series.length ? `<div class="cx-picker"><h2>Explore a trend</h2><div class="cx-choices">${series.map((m) => `<button type="button" data-a="${esc(m.id)}">${esc(m.label)}</button>`).join("")}</div></div>` : ""}`;
     }
     const all = values.get(a.id);
@@ -282,6 +288,22 @@
       <line class="cx-axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
       <text class="cx-tick" x="${L - 6}" y="${py(high) + 4}" text-anchor="end">${esc(format(high, a))}</text><text class="cx-tick" x="${L - 6}" y="${py(low) + 4}" text-anchor="end">${esc(format(low, a))}</text>${ticks}
       ${now >= 0 ? `<line class="cx-now" x1="${px(now)}" y1="${T}" x2="${px(now)}" y2="${H - B}"/>` : ""}${lines}</svg>`;
+  }
+
+  // What the current chart computes, and where each value came from.
+  const calculations = {
+    rank: "Counties ordered by the publisher's value for one period. Nothing is computed.",
+    relate: "One dot per county with both measures. The line is a least-squares fit across those counties; it describes a pattern, not a cause.",
+    time: "Change is the last period's value minus the first's (percentage points for percentages). Percent change divides that by the first value.",
+    profile: "Each row places the county among the nine on that measure's own range. Nothing is computed.",
+    grid: "Each row is shaded on its own range, lightest for the lowest county. Nothing is computed.",
+  };
+  function figureSource(a, b, open) {
+    const trace = (m) => `<a href="${esc(m.provenance)}">${esc(m.label)}</a>`;
+    const withheld = [a, b].filter((m) => m && m.rules?.trend && periodsOf(m.id).length > 1).map((m) => `${esc(m.label)}: ${esc(m.rules.trend)}`);
+    return `<details class="figure-source"${open ? " open" : ""}><summary>Source and calculation</summary><dl><dt>Calculation</dt><dd>${esc(calculations[state.chart])}</dd>`
+      + (withheld.length ? `<dt>No trend</dt><dd>${withheld.join(" ")}</dd>` : "")
+      + `<dt>Trace</dt><dd>${trace(a)}${b ? " · " + trace(b) : ""}</dd></dl></details>`;
   }
 
   const countyChips = () => `<div class="cx-counties" role="group" aria-label="County">${counties.map((c) => `<button type="button" data-county="${c.fips}" aria-pressed="${c.fips === state.county}">${esc(c.name)}</button>`).join("")}</div>`;
@@ -356,10 +378,13 @@
       drawnFoot = footKey;
       const slider = periods.length > 1
         ? `<label class="cx-period"><span>${esc(periods[0].slice(0, 10))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period" aria-valuetext="${esc(current ?? "")}"><span>${esc(periods.at(-1).slice(0, 10))}</span><output>${esc(current ?? "")}</output></label>` : "";
-      part("foot").innerHTML = `${slider}<p class="cx-sources"></p>`;
+      part("foot").innerHTML = `${slider}<p class="cx-sources"></p><div class="cx-figure"></div>`;
     }
     const cite = (m) => `<a href="${esc(m.id.startsWith("series:") ? comparisonUrl(m) : m.href)}">${esc(m.source)} · values and source</a>`;
     part("sources").innerHTML = cite(a) + (b ? " · " + cite(b) : "");
+    // A redraw keeps the note open if the reader opened it.
+    const open = part("figure").querySelector("details")?.open;
+    part("figure").innerHTML = figureSource(a, b, open);
     const paired = a.id.startsWith("series:") ? a : b?.id.startsWith("series:") ? b : null;
     part("links").innerHTML = `<a href="${esc(comparisonUrl(paired || a))}">Compare two counties</a>${paired
       ? ` on ${esc(paired.label)} · ${esc(slice(paired.id, state.period).period)}`

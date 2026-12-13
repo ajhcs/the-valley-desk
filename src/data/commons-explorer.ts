@@ -4,6 +4,7 @@ import type { CommonsDb } from "./commons";
 import { countySeries } from "./commons-comparisons";
 import { countyNames } from "./commons-query";
 import { displayUnit } from "./commons-units";
+import { check, measureProfile } from "./commons-validity";
 
 const commons = "/discover/data";
 
@@ -52,7 +53,17 @@ export type ExplorerMeasure = {
   href: string;
   /** period -> county FIPS -> value */
   periods: Record<string, Record<string, number>>; money?: boolean;
+  /** From the validity registry: why a trend is withheld (or null), its caveat, and whether the measure describes the counties themselves. */
+  rules: { trend: string | null; trendNote: string | null; areal: boolean; counts: boolean; scope: string };
+  provenance: string;
 };
+
+function validity(id: string, dataset: string, unit: string): ExplorerMeasure["rules"] {
+  const profile = { ...measureProfile(id, dataset, unit), geo_type: "county" };
+  const trend = check("trend", profile);
+  const areal = check("association", profile, profile).ok;
+  return { trend: trend.ok ? null : trend.reason, trendNote: trend.ok ? trend.note ?? null : null, areal, counts: profile.unit_class === "count", scope: profile.scope };
+}
 
 /**
  * Every explorer measure with its county values: one unstratified, reported value per county and
@@ -84,12 +95,14 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     const display = displayUnit(row.id, row.unit);
     return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor,
       subject: explorerSubject(label, row.topic), source: source.short,
-      href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods }];
+      href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods,
+      rules: validity(row.id, row.dataset_id, row.unit), provenance: `/api/data/v1/provenance?measure_id=${encodeURIComponent(row.id)}` }];
   });
   for (const item of series) {
     measures.push({ id: "series:" + item.slug, label: item.label, unit: item.unit, displayUnit: item.unit, factor: 1,
       subject: "money", source: item.publisher,
-      href: `${commons}?view=comparisons&compare=${encodeURIComponent(item.slug)}`, periods: item.periods, money: item.money });
+      href: `${commons}?view=comparisons&compare=${encodeURIComponent(item.slug)}`, periods: item.periods, money: item.money,
+      rules: validity("series:" + item.slug, "", item.unit), provenance: `/api/data/v1/records?source_id=${encodeURIComponent(item.source)}` });
   }
   return measures;
 }

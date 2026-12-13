@@ -1,0 +1,207 @@
+import json
+import sqlite3
+import unittest
+from pathlib import Path
+
+import commons_provenance as p
+import regional_commons as c
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY = ROOT / 'scripts/regional-data/provenance'
+
+
+def database(*, backfill=None):
+    db = sqlite3.connect(':memory:')
+    for name in sorted((ROOT / 'migrations-data').glob('000[1-5]_*.sql')):
+        db.executescript(name.read_text())
+    if backfill:
+        db.executescript(backfill)
+    db.executescript((ROOT / 'migrations-data/0007_value_provenance.sql').read_text())
+    return db
+
+
+DATASET = {'id': 'regional:x', 'title': 'X', 'publisher': 'P', 'source_url': 'https://example.org/x', 'license': None,
+           'citation': 'Cite X', 'notice': 'Source: P.', 'kind': 'observations', 'source_updated': '2026-11-01'}
+MAPPING = {'id': 'regional:x', 'kind': 'observations', 'geography': {'type': 'county', 'code': 'fips'}, 'period': {'field': 'year'},
+           'measure': {'columns': [{'field': 'rate', 'label': 'Rate', 'unit': '%', 'moe': 'rate_moe'}]}}
+SOURCE = {'platform': 'socrata', 'domain': 'data.example.org', 'view': 'abcd-1234'}
+
+
+def load(db, rows, revision, today):
+    measures, records = c.observations(MAPPING, rows, 'regional:x')
+    dataset = {**DATASET, 'revision': revision}
+    described = p.describe('regional:x', MAPPING, SOURCE, dataset, measures, records, [], today)
+    db.executescript(c.dataset_sql(dataset, measures, records, [], today, provenance=described))
+    return described
+
+
+def row(fips, year, rate, moe='1'):
+    return {'fips': fips, 'year': year, 'rate': rate, 'rate_moe': moe}
+
+
+class Releases(unittest.TestCase):
+    def test_first_load_records_release_and_measure_provenance(self):
+        db = database()
+        described = load(db, [row('42101', '2023', '10'), row('34007', '2023', '12')], 'r1', '2026-12-01')
+        release = db.execute('SELECT id,seq,status,series,coverage_start,coverage_end,row_count,source_files FROM commons_releases').fetchone()
+        self.assertEqual(release[:7], ('regional:x@r1', 1, 'current', '', '2023', '2023', 2))
+        self.assertEqual(json.loads(release[7])[0], {'url': 'https://data.example.org/resource/abcd-1234.json', 'platform': 'socrata'})
+        prov = db.execute('SELECT measure_id,release_seq,source_field,unit,locator,transformation FROM commons_measure_provenance').fetchone()
+        self.assertEqual(prov[:4], ('x/rate', 1, 'rate', '%'))
+        locator = json.loads(prov[4])
+        self.assertEqual(locator['match'], [{'field': 'fips', 'from': 'geo_code'}, {'field': 'year', 'from': 'period'}])
+        self.assertEqual((locator['value_field'], locator['moe_field']), ('rate', 'rate_moe'))
+        self.assertIn('margin of error (rate_moe)', prov[5])
+        self.assertEqual(described['measures'][0]['measure_id'], 'x/rate')
+        self.assertEqual(db.execute('SELECT count(*) FROM observations').fetchone()[0], 2)
+        self.assertEqual(db.execute('SELECT count(*) FROM observations_incoming').fetchone()[0], 0)
+        self.assertEqual(db.execute('SELECT count(*) FROM commons_value_versions').fetchone()[0], 0)
+
+    def test_a_new_release_supersedes_and_keeps_changed_removed_and_added_values(self):
+        db = database()
+        load(db, [row('42101', '2023', '10'), row('34007', '2023', '12'), row('42017', '2023', '9')], 'r1', '2026-12-01')
+        # r2: Philadelphia corrected, Camden unchanged, Bucks withdrawn, Mercer added.
+        load(db, [row('42101', '2023', '11'), row('34007', '2023', '12'), row('34021', '2023', '7')], 'r2', '2026-12-05')
+        self.assertEqual(db.execute('SELECT id,status,superseded_by,superseded_on FROM commons_releases ORDER BY seq').fetchall(),
+                         [('regional:x@r1', 'superseded', 'regional:x@r2', '2026-12-05'), ('regional:x@r2', 'current', None, None)])
+        versions = db.execute('SELECT geo_id,release_seq,value,absent FROM commons_value_versions ORDER BY geo_id').fetchall()
+        self.assertEqual(versions, [('county:34021', 1, None, 1), ('county:42017', 1, 9.0, 0), ('county:42101', 1, 10.0, 0)])
+        # Unchanged description: no second measure provenance row.
+        self.assertEqual(db.execute('SELECT count(*) FROM commons_measure_provenance').fetchone()[0], 1)
+        self.assertEqual(dict(db.execute('SELECT geo_id,value FROM observations')), {'county:42101': 11.0, 'county:34007': 12.0, 'county:34021': 7.0})
+
+    def test_reloading_the_same_revision_changes_nothing(self):
+        db = database()
+        rows = [row('42101', '2023', '10')]
+        load(db, rows, 'r1', '2026-12-01')
+        load(db, rows, 'r1', '2026-12-02')
+        self.assertEqual(db.execute('SELECT count(*),max(status) FROM commons_releases').fetchone(), (1, 'current'))
+        self.assertEqual(db.execute('SELECT count(*) FROM commons_value_versions').fetchone()[0], 0)
+        self.assertEqual(db.execute('SELECT count(*) FROM commons_measure_provenance').fetchone()[0], 1)
+
+    def test_a_changed_description_adds_a_measure_provenance_row(self):
+        db = database()
+        load(db, [row('42101', '2023', '10')], 'r1', '2026-12-01')
+        MAPPING['measure']['columns'][0].pop('moe')
+        try:
+            load(db, [row('42101', '2023', '10')], 'r2', '2026-12-02')
+        finally:
+            MAPPING['measure']['columns'][0]['moe'] = 'rate_moe'
+        self.assertEqual([r[0] for r in db.execute('SELECT release_seq FROM commons_measure_provenance ORDER BY 1')], [1, 2])
+
+    def test_backfilled_release_takes_the_values_it_published(self):
+        # A database loaded before 0007: its datasets become backfilled releases.
+        db = sqlite3.connect(':memory:')
+        for name in sorted((ROOT / 'migrations-data').glob('000[1-5]_*.sql')):
+            db.executescript(name.read_text())
+        measures, records = c.observations(MAPPING, [row('42101', '2023', '10')], 'regional:x')
+        db.executescript(c.dataset_sql({**DATASET, 'revision': 'r0'}, measures, records, [], '2026-11-20'))
+        db.executescript((ROOT / 'migrations-data/0007_value_provenance.sql').read_text())
+        self.assertEqual(db.execute('SELECT id,seq,recorded_by,status FROM commons_releases').fetchone(), ('regional:x@r0', 1, 'backfill', 'current'))
+        # Reloading the same revision describes the backfilled release without adding one.
+        load(db, [row('42101', '2023', '10')], 'r0', '2026-11-25')
+        self.assertEqual(db.execute('SELECT count(*),max(source_files),max(note) FROM commons_releases').fetchone(),
+                         (1, '[{"url":"https://data.example.org/resource/abcd-1234.json","platform":"socrata"}]',
+                          'Loaded before provenance was recorded; described by the loader on 2026-11-25.'))
+        self.assertEqual(db.execute('SELECT release_id FROM commons_measure_provenance').fetchone()[0], 'regional:x@r0')
+        load(db, [row('42101', '2023', '12')], 'r1', '2026-12-01')
+        self.assertEqual(db.execute('SELECT release_id,value FROM commons_value_versions').fetchall(), [('regional:x@r0', 10.0)])
+
+    def test_site_datasets_record_releases_without_value_versions(self):
+        db = database()
+        site = {'dataset_id': 'regional:p', 'id': 's1', 'name': 'Site', 'category': '', 'address': '', 'city': '', 'zip': '', 'county': '42101',
+                'lat': None, 'lon': None, 'date': '', 'attributes': {}}
+        dataset = {**DATASET, 'id': 'regional:p', 'kind': 'places', 'revision': 'p1'}
+        described = p.describe('regional:p', {'kind': 'places'}, {'platform': 'arcgis', 'layer': 'https://x/0'}, dataset, [], [], [site], '2026-12-01')
+        db.executescript(c.dataset_sql(dataset, [], [], [site], '2026-12-01', provenance=described))
+        self.assertEqual(db.execute('SELECT id,row_count,source_files FROM commons_releases').fetchone(),
+                         ('regional:p@p1', 1, '[{"url":"https://x/0/query","platform":"arcgis"}]'))
+        self.assertEqual(db.execute('SELECT count(*) FROM places').fetchone()[0], 1)
+
+    def test_loads_without_0007_keep_the_earlier_statements(self):
+        self.assertNotIn('commons_releases', c.dataset_sql({**DATASET, 'revision': 'r'}, [], [], [], '2026-12-01'))
+
+
+    def test_withdrawal_keeps_what_the_dataset_published(self):
+        db = database()
+        load(db, [row('42101', '2023', '10')], 'r1', '2026-12-01')
+        db.executescript(p.withdraw_sql('regional:x', '2026-12-09', 'Publisher retracted the file.'))
+        self.assertEqual(db.execute('SELECT status,note,superseded_on FROM commons_releases').fetchone(), ('withdrawn', 'Publisher retracted the file.', '2026-12-09'))
+        self.assertEqual(db.execute('SELECT value,release_id FROM commons_value_versions').fetchone(), (10.0, 'regional:x@r1'))
+        for table in ('observations', 'measures', 'datasets'):
+            self.assertEqual(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
+        with self.assertRaises(ValueError):
+            p.withdraw_sql('regional:x', '2026-12-09', ' ')
+
+
+class Locators(unittest.TestCase):
+    def test_long_rows_name_their_key_fields_and_strata(self):
+        mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'field': 'y'}, 'value': 'v', 'low': 'lo', 'high': 'hi',
+                   'measure': {'field': 'm', 'key_extra': ['t'], 'label_field': 'label', 'unit': '%'}, 'strata': {'sex': 'sex'}}
+        measures, _ = c.observations(mapping, [{'f': '42101', 'y': '2023', 'm': 'OBESITY', 't': 'AgeAdj', 'label': 'Obesity', 'v': '31.5', 'sex': 'F'}], 'regional:x')
+        locator = p.locator(mapping, 'socrata', 'https://d/resource/v.json', measures[0])
+        self.assertEqual(locator['match'], [{'field': 'f', 'from': 'geo_code'}, {'field': 'm', 'value': 'OBESITY'}, {'field': 't', 'value': 'AgeAdj'},
+                                            {'field': 'y', 'from': 'period'}, {'field': 'sex', 'from': 'sex'}])
+        self.assertEqual((locator['value_field'], locator['low_field'], locator['high_field']), ('v', 'lo', 'hi'))
+
+    def test_census_geoids_and_fixed_periods(self):
+        mapping = {'geography': {'geoid_field': 'GEO_ID'}, 'period': {'value': '2020-2024'},
+                   'measure': {'patterns': [{'pattern': 'B17001_E(\\d{3})', 'key': 'B17001_{1}', 'label': 'B17001_{1}E', 'moe': 'B17001_M{1}'}]}}
+        measures, _ = c.observations(mapping, [{'GEO_ID': '0500000US42101', 'B17001_E002': '5', 'B17001_M002': '1'}], 'regional:acs')
+        locator = p.locator(mapping, 'census', 'https://www2.census.gov/x.dat', measures[0])
+        self.assertEqual(locator['match'][0]['prefix_by_type']['tract'], '1400000US')
+        self.assertEqual((locator['value_field'], locator['moe_field']), ('B17001_E002', 'B17001_M002'))
+        self.assertIn('fixed by the reviewed mapping: 2020-2024', p.transformation(mapping, measures[0]))
+
+
+class MissingCodes(unittest.TestCase):
+    def test_philadelphia_missing_codes_are_suppressed_not_published(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/philadelphia-health-of-the-city.json').read_text())
+        row = {'geography': 'County', 'geography_name': 'Philadelphia', 'year': '2017', 'sex': 'All sexes', 'race_ethnicity': 'All races/ethnicities',
+               'age_category': 'All ages', 'metric_name': 'percent_below_poverty', 'category': 'Social', 'metric_value': '-99999',
+               'lower_bound': '-99999', 'upper_bound': '-99999', 'quality_flag': 'Suppressed'}
+        _, records = c.observations(mapping, [row], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(None, None, None, 1)])
+        # An unflagged code is not a value either.
+        _, records = c.observations(mapping, [{**row, 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual(records, [])
+        _, records = c.observations(mapping, [{**row, 'metric_value': '22.8', 'lower_bound': '21', 'upper_bound': '24', 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(22.8, 21.0, 24.0, 0)])
+        for name in ('philadelphia-vital-mortality', 'philadelphia-vital-natality'):
+            other = json.loads((ROOT / f'scripts/regional-data/commons/{name}.json').read_text())
+            self.assertEqual((other['suppressed']['field'], other['missing_codes']), ('quality_flag', [-99999]))
+
+
+class Registry(unittest.TestCase):
+    def test_every_included_dataset_has_a_release_entry_and_a_scope(self):
+        included = set(c.mappings())
+        releases = json.loads((REGISTRY / 'releases.json').read_text())['datasets']
+        rules = json.loads((REGISTRY / 'comparability.json').read_text())
+        self.assertEqual(set(releases), included)
+        self.assertEqual(set(rules['datasets']), included)
+        self.assertTrue(all(v['scope'] in rules['scopes'] for v in rules['datasets'].values()))
+
+    def test_cost_report_decisions_admit_nothing(self):
+        rules = json.loads((REGISTRY / 'comparability.json').read_text())['cost_report_comparisons']
+        self.assertEqual((rules['total'], rules['admitted'], len(rules['decisions'])), (176, 0, 176))
+        self.assertFalse(any(d['admitted'] for d in rules['decisions']))
+        self.assertEqual(sum(d['tested'] for d in rules['decisions']), 75)
+
+    def test_geography_registry_keeps_2010_ids_apart_and_subdivisions_reference_only(self):
+        geo = json.loads((REGISTRY / 'geography.json').read_text())
+        frame = json.loads((ROOT / geo['frame']['path']).read_text())
+        self.assertEqual((len(frame['tracts']), len(frame['municipalities'])), (1449, 351))
+        extra = geo['evidence']['tract_2010_ids_outside_frame']
+        self.assertEqual(len(extra), 18)
+        self.assertFalse(set(extra) & set(frame['tracts']))
+        self.assertEqual(geo['types']['county-subdivision']['status'], 'reference only')
+        for name, kind in (('philadelphia-heat-vulnerability', 'tract-2010'), ('philadelphia-neighborhood-food-retail', 'block-group-2010')):
+            mapping = json.loads((ROOT / f'scripts/regional-data/commons/{name}.json').read_text())
+            self.assertEqual((mapping['geography']['type'], mapping['geography']['code']), (kind, 'geoid10'))
+        self.assertEqual(c.geography({'type': 'tract-2010', 'code': 'g'}, {'g': '42101000100'}),
+                         ('tract-2010:42101000100', 'tract-2010', '42101000100', 'Census tract 1 (2010)', '42101'))
+        self.assertEqual(c.geography({'type': 'block-group-2010', 'code': 'g'}, {'g': '421010001001'})[3], 'Block group 1, tract 000100 (2010)')
+
+
+if __name__ == '__main__':
+    unittest.main()

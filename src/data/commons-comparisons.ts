@@ -2,6 +2,8 @@ import { externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { missingReviewedSchema } from "./commons-records";
 import { countyNames } from "./commons-query";
+import { disclosure } from "./commons-provenance";
+import { check, measureProfile, scopeLabels } from "./commons-validity";
 
 const path = "/discover/data";
 const jobsSource = "bls-qcew-annual";
@@ -185,10 +187,13 @@ export async function countySeries(db: CommonsDb) {
       if (values.length >= 3) periods[year] = Object.fromEntries(values.map((county) => [county.fips, county.value!]));
     }
     if (!Object.keys(periods).length) return [];
-    return [{ slug: preset.slug, label: preset.title, unit: preset.unit, money: Boolean(preset.money), publisher: byYear.values().next().value![0]!.publisher, periods }];
+    return [{ slug: preset.slug, label: preset.title, unit: preset.unit, money: Boolean(preset.money), publisher: byYear.values().next().value![0]!.publisher, source: preset.source, periods }];
   });
 }
 
+const missingReason: Record<Status, string> = {
+  reported: "", suppressed: "the publisher suppressed this value.", unavailable: "no single reported value for this period.", missing: "no record for this period.",
+};
 const statusLabels: Record<Status, string> = { reported: "Reported", suppressed: "Suppressed", unavailable: "Unavailable", missing: "No record" };
 
 function valueLink(row: ComparisonCounty, format: CountyComparisons["formatValue"]) {
@@ -226,8 +231,21 @@ export async function comparisonView(db: CommonsDb, url: URL) {
   }
   const peak = Math.max(1, ...counties.map((c) => c.value ?? 0));
   const focusTile = (c: ComparisonCounty) => `<div><dt>${html(c.name)}</dt><dd>${valueLink(c, formatValue)}</dd></div>`;
-  const gap = left.value !== null && right.value !== null && first !== second ? left.value - right.value : null;
+  // The registry decides whether a difference is meaningful; a missing or suppressed value says why it is absent.
+  const profile = measureProfile("series:" + selected.slug, "", selected.unit);
+  const pair = check("difference", { ...profile, geo_type: "county", period: comparison.year, value: left.value, suppressed: left.status === "suppressed" },
+    { ...profile, geo_type: "county", period: comparison.year, value: right.value, suppressed: right.status === "suppressed" });
+  const gapReason = first === second ? "Choose a different second county to see the difference."
+    : left.value === null ? `${left.name}: ${missingReason[left.status]}` : right.value === null ? `${right.name}: ${missingReason[right.status]}`
+    : pair.ok ? null : pair.reason;
+  const gap = gapReason === null ? left.value! - right.value! : null;
   const gapLabel = gap === null ? "—" : (gap > 0 ? "+" : "") + formatValue(gap);
+  const figureSource = disclosure({
+    source: { title: source.title, href: source.url, publisher: source.publisher, release: comparison.periodLabel },
+    calculation: `Each value is the publisher's, from one reviewed record per county. The difference is ${left.name} minus ${right.name} for the same ${selected.slug === "business-applications" ? "reporting weeks" : "year"}.`,
+    limits: [scopeLabels[profile.scope] ?? "", profile.note ?? ""].filter(Boolean),
+    trace: "/api/data/v1/records?source_id=" + encodeURIComponent(selected.slug === "income-per-person" ? incomeSource : selected.slug === "business-applications" ? applicationsSource : jobsSource),
+  });
   const subheading = selected.slug === "business-applications" ? ` · ${html(comparison.periodLabel)}` : "";
   // Each number opens the underlying reviewed record, with publisher evidence and a source locator.
   return { status: 200, title: heading, content: `<div class="comparison-page">${back}<h1>${heading}</h1>
@@ -237,7 +255,8 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     ${countySelect("left", "First county", first)}${countySelect("right", "Second county", second)}
     <label>Year<select name="year">${years.map((y) => `<option${y === comparison.year ? " selected" : ""}>${y}</option>`).join("")}</select></label><button type="submit">Compare</button></form>
     <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : html(left.name + " minus " + right.name)}</dt><dd>${gapLabel}</dd></div></dl>
-    ${first === second ? '<p class="comparison-meta">Choose a different second county to see the difference.</p>' : ""}
+    ${gapReason ? `<p class="comparison-meta" role="note">${first === second ? "" : "Difference not shown. "}${html(gapReason)}</p>` : ""}
+    ${figureSource}
     <p class="comparison-meta">${reported < 3 ? "This measure needs at least three counties reporting for a map. " : ""}<a href="${path}?${html(explore.toString())}">Explore all nine counties</a></p>
     <h2>County ranking</h2>
     <p class="data-source"><strong>${html(source.publisher)}</strong> · ${externalLink(source.url, source.title)}${source.attribution ? " · " + html(source.attribution) : ""}</p>

@@ -3,6 +3,7 @@
 // test/directory-openapi.test.ts fails when a route or query parameter the handler reads is missing.
 import { counties } from "./public-directory-data";
 import { serverVersion } from "../assistant/version";
+import { provenanceParameters } from "../data/commons-provenance";
 
 export const openApiPath = "/api/openapi.json";
 export const directoryPageSize = 24;
@@ -292,6 +293,21 @@ function operation(route: Route) {
   };
 }
 
+/** The Commons provenance route: where a value came from, how it was made and what it supports. */
+const provenanceOperation = {
+  get: {
+    operationId: "dataProvenance",
+    summary: "Trace a Data Commons value or measure: release, native source row, transformation, limits, earlier versions and valid comparisons",
+    parameters: provenanceParameters.map(({ name, description, example }) => ({ name, in: "query", description, schema: { type: "string" }, ...(example ? { example } : {}) })),
+    responses: {
+      200: { description: "Provenance for the measure, value or dataset.", headers: corsHeader, content: json({ type: "object" }) },
+      400: failure("A parameter is unknown or malformed."),
+      404: failure("No measure or dataset with that ID."),
+      503: failure("The data commons could not answer."),
+    },
+  },
+};
+
 export function openApiDocument(origin: string) {
   return {
     openapi: "3.1.0",
@@ -305,7 +321,7 @@ export function openApiDocument(origin: string) {
     },
     externalDocs: { description: "Setup for assistants and the REST API", url: origin + "/discover/connect#rest" },
     servers: [{ url: origin }],
-    paths: Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])),
+    paths: { ...Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])), "/api/data/v1/provenance": provenanceOperation },
     components: { schemas },
   };
 }

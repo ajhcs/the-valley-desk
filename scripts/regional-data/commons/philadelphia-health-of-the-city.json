@@ -38,6 +38,16 @@
     "metric_value",
     "geography",
     "geography_name",
-    "year"
+    "year",
+    "quality_flag"
+  ],
+  "suppressed": {
+    "field": "quality_flag",
+    "values": [
+      "Suppressed"
+    ]
+  },
+  "missing_codes": [
+    -99999
   ]
 }

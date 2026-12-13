@@ -1,6 +1,7 @@
 import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
 import { reviewedRecords, reviewSources } from "../data/commons-records";
 import { categoryLabels, historyEvent, historyEvents, historyFilters, serviceLabels, stageLabels } from "../data/commons-history";
+import { provenance } from "../data/commons-provenance";
 import { countyNames as commonsCounties, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
@@ -361,7 +362,7 @@ export const hasTool = (name: unknown) => tools.some((tool) => tool.name === nam
 
 // The Valley Data Commons: values inside the regional datasets, through the same query layer as
 // /api/data/v1. Listed only where the data database is bound.
-const geoTypes = ["county", "tract", "tract-group", "block-group", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
+const geoTypes = ["county", "tract", "tract-2010", "tract-group", "block-group", "block-group-2010", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
 function countyList(value: unknown) {
   if (value === undefined) return undefined;
   const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, "")).filter(Boolean);
@@ -505,6 +506,34 @@ const dataTools: Tool[] = [
     }),
     invoking: "Querying regional data",
     invoked: "Queried regional data",
+  },
+  {
+    name: "trace_value",
+    title: "Trace a value in the regional data commons",
+    description:
+      "Trace one regional data commons value, or a whole measure: the release it came from, the publisher's native row (with a query URL where the publisher's platform allows one), how the loader read and transformed it, its limits, earlier published versions, and which calculations it supports (difference, ratio, sum, per-capita, rank, trend), with the reason when one is not valid. Use measure_id, geo_id, period and strata exactly as query_data returns them. Do not compute a comparison this tool marks invalid.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        measure_id: text("Measure id from find_measures or query_data."),
+        geo_id: text("Exact geography ID of one value, such as county:42101. Needs period."),
+        period: text("Exact period of the value."),
+        sex: text("Exact sex stratum, if any."), race: text("Exact race or ethnicity stratum, if any."), age: text("Exact age stratum, if any."), other: text("Exact other stratum, if any."),
+        as_of: text("Date, YYYY-MM-DD: answer with the release in force on that date.", 10),
+      },
+      required: ["measure_id"],
+      additionalProperties: false,
+    },
+    outputSchema: { type: "object", properties: { release: { type: ["object", "null"] }, releases: { type: "array", items: { type: "object" } }, comparability: { type: "object" }, value: { type: "object" } }, required: ["release", "releases", "comparability"] },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(args)) params.set(key, String(value));
+      const traced = await provenance(data(context), params, context.origin);
+      if (!traced) throw new ToolError("No measure with that ID. Find one with find_measures.");
+      return traced;
+    }),
+    invoking: "Tracing a value",
+    invoked: "Traced a value",
   },
   {
     name: "query_places",

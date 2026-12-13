@@ -49,7 +49,7 @@ test("the OpenAPI document lists every /api/directory route the code defines", a
   // The operator notification endpoint is private and served by its own handler.
   literals.delete(directoryNotificationPath);
   assert.ok(literals.size >= 6, "found the route constants");
-  const documented = Object.keys(doc.paths).sort();
+  const documented = Object.keys(doc.paths).filter((path) => path.startsWith("/api/directory/")).sort();
   const expected = [...literals].flatMap((path) => (path.endsWith("/listings") ? [path] : [path, path + "/{id}"])).sort();
   assert.deepEqual(documented, expected);
   // Each documented route is a JSON route of the directory handler.
@@ -132,4 +132,18 @@ test("the Worker serves the OpenAPI document with CORS", async () => {
   assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
   const assets = { fetch: async () => new Response("Not found", { status: 404 }) };
   assert.equal((await worker.fetch(new Request(origin + openApiPath), { ASSETS: assets }, {})).status, 404, "hidden while the directory is off");
+});
+
+test("the OpenAPI document lists every Data Commons provenance parameter the handler reads", async () => {
+  const documented = doc.paths["/api/data/v1/provenance"].get.parameters.map((p: { name: string }) => p.name).sort();
+  const source = readFileSync("src/data/commons-provenance.ts", "utf8");
+  const read = new Set<string>();
+  for (const match of source.matchAll(/\bparams\.get\("([a-z_]+)"\)/g)) read.add(match[1]);
+  for (const name of ["sex", "race", "age", "other"]) read.add(name);
+  for (const name of read) assert.ok(documented.includes(name), `${name} is read by the provenance handler but missing from the OpenAPI document`);
+  assert.deepEqual(documented, [...read].sort());
+  // The handler refuses a parameter the document does not list.
+  const response = await worker.fetch(new Request(origin + "/api/data/v1/provenance?measure_id=x&unlisted=1"), { ...env, VALLEY_DATA_DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }), all: async () => ({ results: [] }) }) } }, {});
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).message, /Unknown parameter unlisted/);
 });

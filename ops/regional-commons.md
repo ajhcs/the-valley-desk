@@ -68,6 +68,24 @@ Queries are bounded: observations need a measure or dataset at the top level of 
 
 Rows read in production on 2026-12-01, after tuning: one measure for two counties under 10; a tract measure across all counties about 2,000 for a 1,000-row page and 1,460 for its count; a whole ACS table about 3,000 for a page and 10,000 for its count, with facets skipped; a page of stream sites by name about 200–500.
 
+## Provenance and valid comparisons
+
+Every value has a trace at `/api/data/v1/provenance?measure_id=…&geo_id=…&period=…` (strata as published; `as_of=YYYY-MM-DD` reads an earlier release; `dataset_id` alone gives the release history). The MCP tool `trace_value` returns the same. Migration `migrations-data/0007_value_provenance.sql` adds the tables; the loader fills them in the same import that replaces a dataset, and keeps its earlier statements until a database has 0007.
+
+- **Release**: one load of one dataset (`commons_releases`). The next load marks it superseded and keeps it. Values that a release changes or removes move to `commons_value_versions` under the release that published them; keys it adds are recorded as absent from the earlier one.
+- **Measure provenance**: the publisher's native row fields (locator), the loader's transformation and its limits, written when they change (`commons_measure_provenance`).
+- **Reviewed rules**: `scripts/regional-data/provenance/` holds the release register (`releases.json`: series, editions, checked release combinations), boundary definitions (`geography.json`) and comparison rules (`comparability.json`: scope, unit class, period kind per dataset, the 176 cost-report decisions, none admitted). `src/data/commons-validity.ts` applies them; every view withholds a difference, ratio, sum, per-capita figure, rank, trend or association the data cannot support, with a one-line reason. A new dataset needs an entry in both files (`ops/test_regional_provenance.py` checks).
+- **Boundaries**: `tract` and `block-group` are 2020 Census boundaries; every tract ID is in the 2024 frame (`scripts/regional-data/coverage/geography.json`, 1,449 tracts). Publisher 2010 IDs (`geoid10`) load as `tract-2010` and `block-group-2010` and are never compared with 2020 areas. The frame's 351 municipal subdivisions are reference only.
+- **Withdrawal**: `python3 -B ops/commons_provenance.py withdraw regional:ID "reason" > withdraw.sql`, review, then apply like a staged load. The dataset leaves every surface; its release is marked withdrawn and its values stay readable with `as_of`.
+
+Release, in order: apply 0007 alone (`wrangler d1 execute valley-desk-data --remote --file migrations-data/0007_value_provenance.sql`, then confirm `commons_releases` holds one backfilled row per dataset); deploy; reload every dataset with `--force` so each gets measure provenance; delete the geographies the 2010 types replaced:
+
+```
+DELETE FROM geographies WHERE type IN ('tract','block-group') AND id NOT IN (SELECT DISTINCT geo_id FROM observations);
+```
+
+then fast-forward the daily job checkout. Measure rows read for a value trace and a dataset history.
+
 ## Explorer views
 
 `/discover/data` opens with three entry points and each dataset's coverage. `?view=measures` is the measure search, `?view=sites` lists the site datasets, and `?view=finances` is the hospital finance hub, with `&filer=<EIN>` for one filing organization's profile.
