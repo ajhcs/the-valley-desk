@@ -1,5 +1,5 @@
 {
- "about": "Reviewed release register: each dataset's series and edition, and the checked combinations of releases. The loader copies series and edition into commons_releases; the Worker reads the combinations to decide what may be compared across releases. Reconciliation scripts and full results: work/cih-provenance-20261213/ (outside the repository).",
+ "about": "Reviewed release register: each dataset's series and edition, and the checked combinations of releases. The loader copies series and edition into commons_releases; the Worker reads the combinations to decide what may be compared across releases. Reconciliation scripts and full results are kept privately outside the repository.",
  "checked": "2026-12-13",
  "datasets": {
   "regional:acs-2024-commute": {
