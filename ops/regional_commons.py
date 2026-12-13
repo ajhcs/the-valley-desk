@@ -383,9 +383,11 @@ def period(spec, row, column=None):
 
 
 def strata(spec, row):
+    # `blank` lists publisher placeholders, such as "NA", that mean a row has no such other group.
+    blank = set((spec or {}).get('blank', []))
     values = {key: text(row.get(field)) for key, field in (spec or {}).items() if key in ('sex', 'race', 'age')}
     other = [text(row.get(field)) for field in (spec or {}).get('other', [])]
-    return values.get('sex', ''), values.get('race', ''), values.get('age', ''), ' · '.join(v for v in other if v)
+    return values.get('sex', ''), values.get('race', ''), values.get('age', ''), ' · '.join(v for v in other if v and v not in blank)
 
 
 def expand(template, match):
@@ -428,6 +430,9 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
     names.update(source_labels or {})
     columns = [] if long else measure_columns(mapping, list(rows[0]) if rows else [], {k: v for k, v in names.items() if v})
     labels = mapping.get('labels', {})
+    # With "conflicting_rows": "withhold", a combination the publisher repeats with different numbers
+    # is not loaded: no row can stand for it. The measure's provenance counts them.
+    withhold_conflicts, conflicts, repeats = mapping.get('conflicting_rows') == 'withhold', set(), {}
     for row in rows:
         if any(text(row.get(f)) not in allowed for f, allowed in mapping.get('keep', {}).items()):
             continue
@@ -500,11 +505,26 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
             if record_key in records:
                 # The source repeats a combination; keep the first and count none twice.
                 measure['_duplicates'] += 1
+                repeats[record_key] = repeats.get(record_key, 0) + 1
+                first = records[record_key]
+                if withhold_conflicts and (first['value'], first['low'], first['high'], first['suppressed']) != (value, low, high, suppressed):
+                    conflicts.add(record_key)
                 continue
             measure['n'] += 1
             records[record_key] = {'measure_id': measure_id, 'geo': geo, 'period': the_period, 'sex': sex, 'race': race,
                                    'age': age, 'other': other, 'value': value, 'low': low, 'high': high,
                                    'suppressed': suppressed}
+    if conflicts:
+        for key in conflicts:
+            del records[key]
+            measures[key[0]]['_conflicts'] = measures[key[0]].get('_conflicts', 0) + 1
+            measures[key[0]]['_duplicates'] -= repeats[key]
+            measures[key[0]]['n'] -= 1
+        for measure in measures.values():
+            if measure.get('_conflicts'):
+                measure['periods'] = {r['period'] for r in records.values() if r['measure_id'] == measure['id'] and r['period']}
+                measure['geo_types'] = {r['geo'][1] for r in records.values() if r['measure_id'] == measure['id']}
+        measures = {k: m for k, m in measures.items() if m['n'] > 0}
     return list(measures.values()), list(records.values())
 
 

@@ -135,6 +135,9 @@ def locator(mapping, platform, source, measure):
     match += [{'field': strata[key], 'from': key} for key in ('sex', 'race', 'age') if strata.get(key)]
     match += [{'field': field, 'from': 'other', 'index': i} for i, field in enumerate(strata.get('other', []))]
     out = {'platform': platform, 'source': source, 'match': match, 'value_field': value_field}
+    if mapping.get('missing_codes'):
+        # Earlier releases may have published these codes as numbers; the Worker reads them as no value.
+        out['missing_codes'] = list(mapping['missing_codes'])
     for part in ('low', 'high', 'moe'):
         name = column.get(part) or (mapping.get(part) if part != 'moe' and 'field' in spec else None)
         if name:
@@ -181,13 +184,15 @@ def transformation(mapping, measure):
 
 
 def loader_limitations(mapping, measure, records):
-    out = []
+    out = list(mapping.get('limitations', []))
     if (measure['_source'].get('column') or {}).get('range'):
         out.append('Range only: no point value to compute with.')
     if mapping.get('preserve_geography_names'):
         out.append('Facility names keep the first assigned name shared across releases.')
     if measure.get('_duplicates'):
         out.append(f"The publisher repeated {measure['_duplicates']} keys; the first row of each was kept.")
+    if conflicts := measure.get('_conflicts'):
+        out.append(f"{conflicts} combinations appear in several publisher rows with different numbers; none of them is published.")
     return out
 
 
