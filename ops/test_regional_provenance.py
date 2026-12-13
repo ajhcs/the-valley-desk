@@ -250,6 +250,22 @@ class LocalD1:
         self.db.execute('RELEASE import_file')
 
 
+class SourceFiles(unittest.TestCase):
+    def test_a_downloaded_file_is_listed_once_with_its_pinned_digest(self):
+        url = 'https://data.cms.gov/x/OTP.csv'
+        platform, source, files = p.source_location({'platform': 'csv', 'url': url, 'sha256': 'ab' * 32}, {'id': 'regional:x'})
+        self.assertEqual(p.source_files(platform, source, files), [{'url': url, 'platform': 'csv', 'sha256': 'ab' * 32}])
+        platform, source, files = p.source_location({'platform': 'csv', 'url': url}, {'id': 'regional:x'})
+        self.assertEqual(p.source_files(platform, source, files), [{'url': url, 'platform': 'csv'}])
+        # Other files (snapshots, reviewed locations) stay listed after the endpoint.
+        platform, source, files = p.source_location({'platform': 'socrata', 'domain': 'data.cdc.gov', 'view': 'abcd-1234'}, {'id': 'regional:x'})
+        self.assertEqual(p.source_files(platform, source, files), [{'url': 'https://data.cdc.gov/resource/abcd-1234.json', 'platform': 'socrata'}])
+        sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
+        for identifier, mapping in c.mappings().items():
+            urls = [f.get('url') for f in p.source_files(*p.source_location(sources[identifier], mapping)) if f.get('url')]
+            self.assertEqual(len(urls), len(set(urls)), identifier)
+
+
 class RepeatedRevisions(unittest.TestCase):
     ROWS = [{'county_fips_code': '42101', 'covid_death': '10', 'total_death': '100', 'start_week': '2020-01-01T00:00:00.000', 'end_week': '2023-06-24T00:00:00.000'}]
 
