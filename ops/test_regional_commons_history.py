@@ -87,6 +87,28 @@ class HistoryLoader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(loader.InvalidRecord, 'private review'):
             loader.read(write(records, folder), self.roster)
 
+    def test_evidence_published_inside_a_point_stage_window_needs_a_stated_occurrence(self):
+        """A month-dated stage whose evidence appeared mid-month may rest on a plan: a person must state what it reports."""
+        def mid_month(statement):
+            def change(r):
+                # Stage 0 (announcement, April 21, public April 21) widened to April: its evidence is now mid-window.
+                r['stages'][0].update(date_start='2025-04-01', date_end='2025-04-30', precision='month',
+                                      evidence_reports_occurrence=statement)
+            return change
+        self.invalid(mid_month(None), 'evidence_reports_occurrence')
+        self.invalid(mid_month('  '), 'evidence_reports_occurrence')
+        records = fixture_records()
+        mid_month('The April 21 declaration reports the closure plan as already announced.')(records[0])
+        connection, *_ = self.load(records)
+        record = json.loads(connection.execute('SELECT record FROM history_events WHERE id=?', (records[0]['event_id'],)).fetchone()[0])
+        self.assertTrue(record['stages'][0]['evidence_reports_occurrence'].startswith('The April 21 declaration'))
+        # Not allowed where evidence came out on or after the last possible day.
+        self.invalid(lambda r: r['stages'][0].update(evidence_reports_occurrence='Reported as done.'), 'only for a point stage')
+        # An interval was under way from its first day, so it needs no statement.
+        records = fixture_records()
+        records[0]['stages'][2].update(date_kind='interval', date_end='2025-05-03')
+        self.load(records)
+
     def test_stages_keep_distinct_dates_bounds_and_knowable_from(self):
         connection, *_ = self.load(fixture_records())
         rows = connection.execute("""SELECT stage, service, date_low, date_high, knowable_from, status FROM history_stages
@@ -142,7 +164,8 @@ class HistoryLoader(unittest.TestCase):
 
     def test_a_point_had_certainly_happened_only_by_the_end_of_its_dates_and_an_interval_by_its_first_day(self):
         records = fixture_records()
-        records[0]['stages'][0].update(date_start='2025-04', precision='month')
+        # Widened to April, the stage's April 21 evidence is mid-window, so it needs a stated occurrence.
+        records[0]['stages'][0].update(date_start='2025-04', precision='month', evidence_reports_occurrence='Announced April 21.')
         records[0]['stages'][2].update(date_kind='interval', date_end='2025-05-03')
         connection, *_ = self.load(records)
         rows = connection.execute("SELECT date_kind, date_low, date_high, began_by FROM history_stages WHERE event_id=? AND position IN (0, 2) ORDER BY position",
@@ -151,7 +174,8 @@ class HistoryLoader(unittest.TestCase):
 
     def test_month_precision_widens_bounds(self):
         records = fixture_records()
-        records[0]['stages'][0].update(date_start='2025-04', precision='month')
+        # Widened to April, the stage's April 21 evidence is mid-window, so it needs a stated occurrence.
+        records[0]['stages'][0].update(date_start='2025-04', precision='month', evidence_reports_occurrence='Announced April 21.')
         connection, *_ = self.load(records)
         self.assertEqual(connection.execute("SELECT date_low, date_high FROM history_stages WHERE event_id=? AND position=0",
                                             (records[0]['event_id'],)).fetchone(), ('2025-04-01', '2025-04-30'))

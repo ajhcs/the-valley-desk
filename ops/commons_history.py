@@ -55,7 +55,7 @@ KEYS = {'event_id', 'category', 'change', 'summary', 'county_fips', 'decision',
 SITE_KEYS = {'site_id', 'name', 'role', 'roster_match'}
 ORG_KEYS = {'name', 'role', 'ein', 'ccn'}
 STAGE_KEYS = {'stage', 'service', 'site_id', 'date_kind', 'date_start', 'date_end', 'precision', 'knowable_from',
-              'status', 'source_ids', 'note', 'planned'}
+              'status', 'source_ids', 'note', 'evidence_reports_occurrence', 'planned'}
 PLAN_KEYS = {'date_start', 'date_end', 'precision', 'knowable_from', 'source_ids', 'note'}
 EVIDENCE_KEYS = {'claim', 'source_ids', 'resolution'}
 SOURCE_KEYS = {'source_id', 'title', 'publisher', 'url', 'published', 'locator', 'access', 'retrieved'}
@@ -289,6 +289,16 @@ def validate(record, line, roster):
             if low and published[sid] and published[sid][1] < low:
                 fail(at, f'{sid} was published before the stage could have happened, so it can only support a plan: cite it under planned')
         earliest_public(stage['source_ids'], stage['knowable_from'], at, 'knowable_from')
+        # Evidence first published while a point stage could still have been ahead (before its last possible
+        # day) may describe a plan. It counts only with a human assertion of what the evidence reports.
+        asserted = stage['evidence_reports_occurrence']
+        mid_window = stage['date_kind'] == 'point' and stage['knowable_from'] and high and stage['knowable_from'] < high
+        if mid_window and asserted is None:
+            fail(at, f'knowable_from {stage["knowable_from"]} falls before the end of the stage\'s dates ({high}): '
+                     'state in evidence_reports_occurrence what the evidence reports as already done, or cite it under planned')
+        if not mid_window and asserted is not None:
+            fail(at, 'evidence_reports_occurrence is only for a point stage whose evidence was published before its last possible day')
+        text(asserted, at, 'evidence_reports_occurrence', 1000, optional=True)
         plan = stage['planned']
         planned = None
         if plan is not None:

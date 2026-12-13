@@ -58,6 +58,7 @@ export type HistoryStage = {
   // When evidence that the stage happened became public. A plan's date never counts.
   knowable_from: string | null; planned: HistoryPlan | null;
   status: "confirmed" | "reported" | "disputed"; source_ids: string[]; note: string | null;
+  evidence_reports_occurrence: string | null;
   as_of_state?: AsOfState; as_of_public?: boolean; as_of_plan_public?: boolean;
 };
 export type HistorySource = {
@@ -111,6 +112,7 @@ export function historyMapping() {
     date_kind: "point: the stage happened once, on a day known only to lie within date_low..date_high, so a date inside that range cannot show it had happened. interval: the stage was ongoing from date_low to date_high. began_by is the first day by which it had certainly happened or begun.",
     planned: "An intended effective date announced in advance (date_start, date_end, precision, date_low, date_high), the sources announcing it and knowable_from, when the plan became public. A plan never shows that a stage happened.",
     knowable_from: "The date evidence that the stage happened became public: the earliest publication date of its cited sources, none of which predates the stage. Null when no such source is dated.",
+    evidence_reports_occurrence: "For a point stage whose evidence was published before the last day of its dates: what that evidence reports as already done. Otherwise null.",
     research: "related_research.kind site_relationship only names the hospital (for example a study site); finding is research about the change. They are never merged.",
   };
 }

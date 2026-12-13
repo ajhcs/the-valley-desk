@@ -12,6 +12,7 @@
   - `status`: `confirmed` (a primary or contemporaneous source states it), `reported` (a secondary source or one indirect source), `disputed` (sources disagree).
   - `source_ids` cite evidence that the stage happened. A source published before the stage's first possible day can only announce a plan, so it is cited under `planned`, never here.
   - `knowable_from` is the earliest publication date among the stage's own sources, or null when none is dated. For CMS Provider of Services files it is the date data.cms.gov lists for the first file showing the termination. CMS re-posted files from before 2021 later, so for older terminations this date is later than when the information first became public.
+  - `evidence_reports_occurrence` is required for a `point` stage whose `knowable_from` falls before the last day of its dates, and allowed nowhere else. Evidence published while a stage could still be ahead may describe a plan, so a person states here what the cited evidence reports as already done. Without that statement the record fails validation.
   - `planned` is null or the intended or expected date given in advance (`date_start`, `date_end`, `precision`, `knowable_from`, `source_ids`, `note`). A plan never shows that a stage happened, began or was completed.
 - **Competing evidence** keeps disagreements and superseded plans, with how each was resolved or why it remains open.
 - **Sources** are summarized in our own words. `access: open` means we can link and state the facts. `link-only` marks paywalled or reuse-limited sources that we link but do not reproduce.
@@ -45,6 +46,7 @@ The test validates every line against the schema with the standard library only.
 - `knowable_from` equals the earliest cited publication date, for a stage and for its plan;
 - no stage cites as evidence a source published before the stage could have happened, and no plan cites a source published after;
 - intervals have exact first and last days;
+- a point stage whose evidence was published before the last day of its dates states what that evidence reports (`evidence_reports_occurrence`), and no other stage does;
 - the file carries no private review fields, and no record's text names a private identifier or describes the private review;
 - the editorial holds stay held;
 - published records are in the nine counties, have an affected site and have a confirmed stage.

@@ -105,6 +105,21 @@ def bounds(stage):
     return parse_date(stage["date_start"]), parse_date(stage["date_end"] or stage["date_start"])
 
 
+def occurrence_problems(events):
+    problems = []
+    for n, event in events:
+        for i, stage in enumerate(event["stages"]):
+            _, high = bounds(stage)
+            known = stage["knowable_from"]
+            mid = stage["date_kind"] == "point" and known is not None and parse_date(known) < high
+            stated = stage["evidence_reports_occurrence"]
+            if mid and not (stated and stated.strip()):
+                problems.append(f"line {n} stage {i}: evidence public {known}, before {high}, without evidence_reports_occurrence")
+            if not mid and stated is not None:
+                problems.append(f"line {n} stage {i}: evidence_reports_occurrence where it is not needed")
+    return problems
+
+
 def load_events():
     lines = EVENTS.read_text(encoding="utf-8").splitlines()
     return [(n, json.loads(line)) for n, line in enumerate(lines, 1) if line.strip()]
@@ -260,6 +275,26 @@ class ReviewedEventsTest(unittest.TestCase):
             if PRIVATE_WORDING.search(public):
                 problems.append(f"line {n}: public text describes the private review: {PRIVATE_WORDING.search(public).group(0)!r}")
         self.assertEqual(problems, [])
+
+    def test_mid_window_evidence_carries_a_stated_occurrence(self):
+        """Evidence published before a point stage's last possible day may describe a plan; it counts only when
+        evidence_reports_occurrence states what it reports as already done. The statement is allowed nowhere else."""
+        self.assertEqual(occurrence_problems(self.events), [])
+
+    def test_a_mid_window_plan_without_a_stated_occurrence_fails(self):
+        """Negative control: a month-dated stage whose only source is a mid-month plan, with no assertion."""
+        import copy
+        event = copy.deepcopy(next(e for _, e in self.events if e["event_id"] == "closure:jennersville-2021"))
+        stage = event["stages"][6]
+        stage["source_ids"], stage["knowable_from"], stage["evidence_reports_occurrence"] = ["src-12"], "2025-07-28", None
+        stage["date_start"] = "2025-07-01"  # the plan of July 28 now sits inside a July-August window
+        self.assertEqual(len(occurrence_problems([(0, event)])), 1)
+        stage["evidence_reports_occurrence"] = "   "
+        self.assertEqual(len(occurrence_problems([(0, event)])), 1)
+        stage["evidence_reports_occurrence"] = "The July 28 release reports the opening as done."
+        self.assertEqual(occurrence_problems([(0, event)]), [])
+        stage["knowable_from"] = "2025-08-31"
+        self.assertEqual(len(occurrence_problems([(0, event)])), 1, "a statement where none is needed also fails")
 
     def test_editorial_holds_stay_held(self):
         decisions = {e["event_id"]: e["decision"] for _, e in self.events}
