@@ -1,5 +1,6 @@
 import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
 import { reviewedRecords, reviewSources } from "../data/commons-records";
+import { categoryLabels, historyEvent, historyEvents, historyFilters, serviceLabels, stageLabels } from "../data/commons-history";
 import { countyNames as commonsCounties, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
@@ -533,6 +534,39 @@ const dataTools: Tool[] = [
     }),
     invoking: "Listing sites",
     invoked: "Listed sites",
+  },
+  {
+    name: "query_history",
+    title: "Read reviewed hospital history from the Data Commons",
+    description: "Read reviewed changes at Delaware Valley hospital sites: closures, emergency, maternity and inpatient service changes, ownership, network and name changes. Each event separates announcements, service changes, last patients, provider terminations, property sales and contract successions as dated stages with their precision, lists original and receiving sites, competing evidence, the date each stage became public (knowable_from) and cited sources. Use as_of to see what had happened and was public on a date. Cite the event's citation and sources.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        event_id: text("Exact event ID from a previous result. Other filters are ignored.", 160),
+        site: text("Roster site ID, such as pa:037201 (from the hospital coverage matrix).", 124),
+        county: { type: "string", enum: Object.keys(commonsCounties), description: "Limit to one regional county FIPS code." },
+        service: { type: "string", enum: Object.keys(serviceLabels), description: "Only events with a stage for this service." },
+        category: { type: "string", enum: Object.keys(categoryLabels), description: "Event category." },
+        stage: { type: "string", enum: Object.keys(stageLabels), description: "Only events with a stage of this kind." },
+        as_of: { type: "string", pattern: dayPattern, description: "YYYY-MM-DD. Only stages begun and public by this date count; each stage gets as_of_state." },
+        date_from: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages reaching this date or later." },
+        date_to: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages starting by this date." },
+        page: { type: "integer", description: "Page number, 10 events per page.", minimum: 1, maximum: 100 },
+      },
+    },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, events: { type: "array", items: { type: "object" } }, next_page: { type: ["integer", "null"] } }, required: ["total", "events"] },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams({ size: "10" });
+      for (const [key, value] of Object.entries(args)) if (key !== "event_id" && value !== undefined) params.set(key, String(value));
+      if (args.event_id !== undefined) {
+        const event = await historyEvent(data(context), String(args.event_id), context.origin, historyFilters(new URLSearchParams(args.as_of ? { as_of: String(args.as_of) } : {})).as_of);
+        if (!event) throw new ToolError("No published history event has this ID.");
+        return { total: 1, events: [event], next_page: null };
+      }
+      return capped(await historyEvents(data(context), historyFilters(params), context.origin), "events");
+    }),
+    invoking: "Reading hospital history",
+    invoked: "Read hospital history",
   },
 ];
 const dataDefinitions = definitions(dataTools);
