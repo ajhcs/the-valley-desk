@@ -24,7 +24,7 @@ import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "..
 import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureViews } from "./commons-measure-comparison";
 import { missingReviewedSchema, reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
 import { regionalDataPath } from "../ingest/regional-data-contract";
-import { asPublished, disclosure, measureDescription, provenance, provenanceUrl, withheldFor } from "./commons-provenance";
+import { asPublished, disclosure, measureDescription, provenance, provenanceParameters, provenanceUrl, withheldFor } from "./commons-provenance";
 import { check, geographyStatus, measureProfile, seriesPeriods } from "./commons-validity";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
@@ -261,6 +261,10 @@ function mapping() {
       parameters: { cms_metric: "Cost-report measure slug: " + [...cmsMetrics.keys()].join(", ") + ".", cms_county: "Optional facility county FIPS code.", format: "json (default) or csv." },
     },
     history: historyMapping(),
+    provenance: {
+      description: "Where one value came from and how it was made: its release, the publisher's native row, the loader's transformation and limits, earlier published versions and the calculations it supports. dataset_id alone returns the release history.",
+      parameters: Object.fromEntries(provenanceParameters.map((p) => [p.name, p.description])),
+    },
     example: observationsExample,
   };
 }

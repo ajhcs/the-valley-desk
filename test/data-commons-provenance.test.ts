@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { provenanceCommons } from "./data-commons-fixture-provenance";
 import worker from "../worker.js";
 import { check, costReportChange, costReportDecisionCount, measureProfile, seriesPeriods, unitClass, type Side } from "../src/data/commons-validity";
-import { disclosure, nativeRow } from "../src/data/commons-provenance";
+import { disclosure, nativeRow, provenanceParams } from "../src/data/commons-provenance";
 
 const origin = "https://thevalleydesk.org";
 const get = (env: Record<string, unknown>, suffix: string) => worker.fetch(new Request(origin + "/api/data/v1" + suffix), env, {});
@@ -220,4 +220,20 @@ test("a trend keeps periods of one length and never draws overlapping windows", 
   assert.match(seriesPeriods(["2024", "2024-07-01/2025-06-30"]).reason!, /overlap/);
   assert.deepEqual(seriesPeriods(["Q1", "Q2"]), { keep: ["Q1", "Q2"], dropped: [], reason: null });
   assert.deepEqual(seriesPeriods([]), { keep: [], dropped: [], reason: null });
+});
+
+test("_mapping documents every parameter the Commons routes added in this release read", async () => {
+  const body = await (await get({ DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: provenanceCommons().env.VALLEY_DATA_DB }, "/_mapping")).json();
+  const read = (file: string) => new Set([...readFileSync(file, "utf8").matchAll(/\bparams\.get\("([a-z_]+)"\)/g)].map((m) => m[1]!));
+  // The finance page's own controls (filer, cms_rows) are page parameters, not API parameters.
+  const routes: [string, string, Record<string, unknown>, string[]][] = [
+    ["/provenance", "src/data/commons-provenance.ts", body.provenance.parameters, ["sex", "race", "age", "other"]],
+    ["/institutions", "src/data/commons-hospital-identity.ts", body.institutions.parameters, []],
+    ["/hospital-finances", "src/data/commons-finance.ts", { ...body.hospital_finances.parameters, filer: "page", cms_rows: "page" }, []],
+    ["/history", "src/data/commons-history.ts", body.history.parameters, ["service", "category", "stage", "page", "size"]],
+  ];
+  for (const [route, file, documented, alsoRead] of routes) {
+    for (const name of [...read(file), ...alsoRead]) assert.ok(Object.hasOwn(documented, name), `${route}: ${name} is read but missing from _mapping`);
+  }
+  assert.deepEqual(Object.keys(body.provenance.parameters).sort(), [...provenanceParams].sort());
 });
