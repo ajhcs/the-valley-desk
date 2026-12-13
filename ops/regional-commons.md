@@ -172,9 +172,14 @@ For a spreadsheet with one row per current inpatient site, use `/api/data/v1/hos
 
 The price reader also links to independent Hospital Ledger standardized extracts. Each reviewed Medicare provider has a complete compressed JSON Lines download, a source reference, and a SHA-256 digest. The original-file index and the independent extracts retain their respective reporting periods and fields. See `scripts/regional-data/waves/hospital-price-extracts/README.md` for the extraction, verification and release commands.
 
+**Hospital finance and coverage refresh.**
+1. Rebuild the CMS finance slice with `python3 -B scripts/regional-data/waves/healthcare-finance/project.py --cost-reports-only --cost-reports RAW_DIR` (the retained `CostReport_YYYY_Final.csv` files; their sha256 must match `waves/hospital-utilization/releases.json`). Status is `reported` only when at least one amount is present; a filing with every amount blank stays listed as `unavailable`. Zero and negative amounts are values. `TVD_CMS_COST_REPORTS=RAW_DIR python3 -B -m unittest discover -s scripts/regional-data/waves/healthcare-finance` rebuilds every record from the pinned rows and compares them.
+2. Rebuild the 2024 coverage input with `python3 -B scripts/regional-data/hospital-coverage/project_inputs.py baseline COST_2024.csv` (the readmissions file is optional; omitted, the checked-in readmissions rows are kept), then `python3 -B scripts/regional-data/hospital-coverage/build.py` and `build.py --check`. Every cost-report row is placed by the Commons county rule (`waves/hospital-utilization/cost_report_county.py`). The 2024 location supplement is counted once, under the primary edition, by report number; its records stay loaded.
+3. Identity entities are `site`, `medicare_provider`, `financial_reporter` and `price_file_host`. `price_file_hosted_by` records hosting of a price-file index only, not ownership, control, a system or a reporting relationship (`institution-identity/price-file-hosts.json`).
+
 ## Institution identity and county decisions
 
-A hospital site (roster ID), a Medicare provider (CCN), a financial reporter (cost-report provider or IRS filer EIN) and an organization are separate entities with their own identifiers in `migrations-data/0006_institution_identity.sql`. Links between them carry a relationship, the dates the evidence covers (report or return periods) or the month a dated snapshot was published, the source and an evidence URL and locator. Each cost report and IRS return is one row in `institution_reports`, so it counts once however many sites lead to it.
+A hospital site (roster ID), a Medicare provider (CCN), a financial reporter (cost-report provider or IRS filer EIN) and a price-file host (the website that serves a hospital's price-transparency index, a hosting relationship only, never ownership or a system) are separate entities with their own identifiers in `migrations-data/0006_institution_identity.sql`. Links between them carry a relationship, the dates the evidence covers (report or return periods) or the month a dated snapshot was published, the source and an evidence URL and locator. Each cost report and IRS return is one row in `institution_reports`, so it counts once however many sites lead to it.
 
 Counties are kept by geographic use: `as_filed` (the cost report's county cell), `provider_file` (CMS Provider of Services for the quarter the report ends), `located` (the address that places the report or site) and `mailing` (the IRS return). Each has a decision, evidence and a status. No agency field is preferred: Reading Hospital (390044) is located in Berks by its address, against its filed county, and leaves the regional comparison; Ancora (314005) and Bryn Mawr (390139) keep their filed counties against the provider file. The adjudications are in `scripts/regional-data/institution-identity/county-decisions.json`; the provider-file counties come from the 2026-12-13 cross-check in `provider-file-counties.csv`. A located county that no second record or review confirms, and a mailing county the return does not verify, stay `unresolved`. The finance comparison, its export, the IRS filer tables and the hospital profile flag them.
 
@@ -191,18 +196,100 @@ The identity import goes in after 0006 and before the deploy: the running Worker
 
 ## Institutional history
 
-Reviewed changes at hospital sites are kept in `migrations-data/0008_institutional_history.sql`. Each event separates its stages (announcement, service change, last patient, provider termination, property sale, contract succession, reinstatement, name change) with the reviewed date, its precision, its status, the date it was knowable from public evidence and its sources. It also names the original, receiving and related roster sites, organizations, competing evidence and related research. A `site_relationship` only names the hospital, for example as a study site; a `finding` is research about the change. The two are kept apart on every surface.
+Reviewed changes at hospital sites are kept in `migrations-data/0008_institutional_history.sql`. Each event separates its stages:
+- announcement
+- service change
+- last patient
+- provider termination
+- property sale
+- contract succession
+- reinstatement
+- name change
+- other milestones
 
-Readers start from `/discover/data?view=history` or a hospital profile (`?view=hospital-coverage&site=<roster ID>`), filter by county, service, change and an as-of date, and open an event at `?view=history&event=<event_id>`. Programs use `/api/data/v1/history` (filters `site`, `county`, `service`, `category`, `stage`, `research`, `as_of`, `date_from`, `date_to`, `page`, `size`) and `/api/data/v1/history/{event_id}`, as JSON or with `format=csv` (one row per stage, with citations and knowable-from dates). `_mapping` describes every parameter. MCP clients use `query_history`. Responses are not cached, so a withdrawn event leaves at once. With `as_of`, only events with a stage that had begun and was public by that date are listed, and each stage reports `as_of_state`.
+The event also names its original, receiving and related roster sites, organizations, competing evidence and related research. A `site_relationship` only names the hospital, for example as a study site. A `finding` is research about the change. The two are kept apart on every surface.
 
-The review writes `scripts/regional-data/history/reviewed-events.jsonl`, one record per line. `ops/commons_history.py` checks each record against the reviewed-event format, refuses unknown fields, checks roster matches against the coverage matrix and stages only records whose decision is `publish`. Held and rejected records are counted and never written. The private register identifier and the reviewer's name stay out of the public tables. A missing input file stages nothing.
+### Four dates, kept apart
+
+- **Announced:** the date of the event's own `announcement` stage.
+- **Planned:** `planned`, the intended or expected date given in advance, with its own sources and public date. A plan never shows that a stage happened, began or was completed.
+- **Happened:** the stage's `date_start`..`date_end` at its precision.
+  - A `point` happened on one day inside that range, so a date inside the range does not show it had happened yet.
+  - An `interval` (exact days) was under way throughout.
+- **Public:** `knowable_from`, the earliest publication date among the stage's own sources. Null means no source is dated. Such a stage is never counted as public, at any date.
+
+A source published before a stage could have happened can only announce a plan. The loader and the validator reject it as evidence, so it must be cited under `planned`.
+
+### Where readers and programs find it
+
+- **Readers** start from `/discover/data?view=history` or a hospital profile (`?view=hospital-coverage&site=<roster ID>`). They filter by county, service, change and an as-of date, and open an event at `?view=history&event=<event_id>`.
+- **Programs** use `/api/data/v1/history` and `/api/data/v1/history/{event_id}`, as JSON or with `format=csv` (one row per stage).
+  - Filters: `site`, `county`, `service`, `category`, `stage`, `research`, `as_of`, `date_from`, `date_to`, `page`, `size`.
+  - `_mapping` describes every parameter.
+- **MCP clients** use `query_history`.
+- Responses are not cached, so a withdrawn event leaves at once.
+
+### How as_of works
+
+- A stage counts as public on a date (`as_of_public`, state `occurred` or `underway`) only when both hold on that date:
+  - its own evidence had been published;
+  - its first possible day had passed.
+- Other states never count:
+  - `planned`: only the plan was public.
+  - `within_bounds`: inside its dates, with no evidence yet.
+  - `not_yet_knowable`: had happened, but the evidence was published later.
+  - `public_date_unknown`: had happened, but no source is dated.
+- A list filter with `as_of` needs the filtered stage itself to be public.
+- A site filter with `as_of` needs one of that site's own stages, or an event-wide stage, to be public. A successor site's later stage therefore cannot pull an earlier event onto its timeline.
+- Summaries, notes and sources are always the full record as reviewed. On an as_of view, stages and sources not yet public are marked as later information, and the CSV lists them in `as_of_later_sources`.
+
+### What stays private
+
+The review writes `scripts/regional-data/history/reviewed-events.jsonl`, one record per line.
+
+`ops/commons_history.py` does the following:
+- checks each record against the format and refuses unknown fields;
+- checks roster matches against the coverage matrix;
+- stages only records whose decision is `publish`. Held and rejected records are counted and never written.
+
+These fields stay in the review files and never reach the database:
+- `register_event_id`
+- `decision`
+- `decision_reason`
+- the reviewer and method
+
+Only the reviewed date is published. The loader also rejects public text that names a register identifier or describes the private review. A missing input file stages nothing.
 
 ```sh
-python3 -B ops/commons_history.py RUN_DIR/history.sql            # default input: scripts/regional-data/history/reviewed-events.jsonl
+python3 -B -m unittest discover -s scripts/regional-data/history     # record format, sources, dates, holds, private text
+python3 -B ops/commons_history.py RUN_DIR/history.sql                 # default input: scripts/regional-data/history/reviewed-events.jsonl
 python3 -B ops/commons_history.py RUN_DIR/history.sql --input test/fixtures/history/reviewed-events.fixture.jsonl   # test fixture only
 ```
 
-The SQL replaces every history table in one import. For the first release follow [Release order for identity, provenance and history](#release-order-for-identity-provenance-and-history). Each page and API row reads one `history_events` row per event; filters use the site, county, stage and research indexes. Measure rows read on production before and after the first load.
+### Release
+
+`decision: publish` is the reviewer's recommendation, not a release. Do not import history on production until Cole approves the candidate events. Migration 0008 may be applied with the other migrations (release order, step 3): its tables stay empty and the history views answer with no events until the import.
+
+Holds stay `hold` until Cole releases them:
+- RWJ Hamilton maternity
+- West Jersey Camden
+- Philadelphia General
+
+The validator fails if any of them changes.
+
+After approval:
+
+1. Stage `RUN_DIR/history.sql` from the approved commit. Record the printed `published`, `held` and `revision`. `published` must equal the number of `publish` lines.
+2. Load locally first:
+   - apply `migrations-data/0008_institutional_history.sql`, then the staged file, to a local D1 (`--local --persist-to <run dir>`);
+   - check `/api/data/v1/history?size=200`: the event count and stage count equal those of the `publish` records;
+   - check that each held event returns 404 on the API, the page and in `query_history`;
+   - on `?view=history&event=closure:jennersville-2021&as_of=2025-08-01`, the West Grove opening shows as planned, not public; on `2025-08-13` it is public;
+   - `?view=history&as_of=2011-01-01` does not list `maternity:brandywine-2008`, and Lourdes Willingboro shows 1 of 2.
+3. On production, with `CLOUDFLARE_ACCOUNT_ID` pinned, confirm migration 0008 is applied (release order, step 3; applied alone, with no other pending migration). Then import the staged file. The SQL replaces every history table in one import.
+4. Each page and API row reads one `history_events` row per event, and filters use the site, county, stage and research indexes. Measure rows read on production before and after the first load, then check the same pages on the live site after the 1–2 minute edge lag.
+
+To withdraw an event, set its decision to `hold`, restage and reimport. Pages, API and MCP drop it at once.
 
 ## Release order for identity, provenance and history
 
@@ -227,6 +314,7 @@ Rehearse first on a local copy, from a production-shaped database and from an em
     - `SELECT count(*) FROM commons_releases WHERE recorded_by='backfill' AND status='current'` lists only datasets whose refresh failed.
     - No orphans: `commons_value_versions` and `commons_measure_provenance` rows name an existing release, archived and current `geo_id`s exist in `geographies`, `observations_incoming` is empty.
     - `/api/data/v1/provenance` for a Philadelphia value, a heat-vulnerability tract with `as_of` before the refresh, and a release history; `/api/data/v1/institutions?county_status=unresolved`; `/api/data/v1/hospital-finances?cms_metric=net-patient-revenue&format=csv`; `/api/data/v1/history`; a hospital profile, desktop and mobile.
+    - Coverage: 2022 and 2023 show 85 and 86 inpatient sites with CMS financial values, 95 of 104 sites have financial evidence, the four all-blank cost-report filings read `unavailable`, and Reading 390044 is absent from current evidence but present in the identity audit history.
     - Measure rows read for a value trace, a release history, the finance CSV and the history list.
 
 **Rollback.** Before step 5, restore the bookmark from step 2 (`wrangler d1 time-travel restore valley-desk-data --bookmark …`); the running Worker never read the new tables. After step 5, redeploy the previous Worker version first, then restore the bookmark if data must go back too: the main Worker ignores the new tables but would show the refreshed rows (2010 types, Health of the City subgroups, sample IDs) as plain rows. Keep the nightly job held until the checkout and the database agree.
