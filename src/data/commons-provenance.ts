@@ -14,7 +14,7 @@ export const provenanceParameters: { name: (typeof provenanceParams)[number]; de
   { name: "measure_id", description: "Measure ID, as /measures returns it. Without geo_id, describes the measure: source, native row fields, transformation, limits and the calculations it supports.", example: "cdc-swc5-untb/sleep-ageadjprv" },
   { name: "dataset_id", description: "Dataset ID. Alone, returns the dataset's release history." },
   { name: "geo_id", description: "Geography ID of one value, such as county:42101. Needs period.", example: "county:42101" },
-  { name: "period", description: "Period of the value, exactly as published in observations.", example: "2023" },
+  { name: "period", description: "Period of the value, exactly as published in observations.", example: "2022" },
   { name: "sex", description: "Sex group of the value, when it has one." },
   { name: "race", description: "Race or ethnicity group of the value, when it has one." },
   { name: "age", description: "Age group of the value, when it has one." },

@@ -275,7 +275,7 @@ function index(origin: string) {
       hospital_site_coverage_csv: origin + commonsApi + "/hospital-coverage?format=csv&layout=sites",
       record_sources: origin + commonsApi + "/record-sources",
       irs_filings: origin + commonsApi + irsFilingsRoute,
-      provenance: origin + commonsApi + "/provenance?measure_id=cdc-swc5-untb/sleep-ageadjprv&geo_id=county:42101&period=2023",
+      provenance: origin + commonsApi + "/provenance?measure_id=cdc-swc5-untb/sleep-ageadjprv&geo_id=county:42101&period=2022",
     },
     filters: "GDC-style JSON: {\"op\":\"and\",\"content\":[{\"op\":\"=\",\"content\":{\"field\":\"measure_id\",\"value\":\"...\"}}]}. GET with ?filters=<JSON> or POST a JSON body with filters, fields, sort (field:asc|desc), from, size (at most 1000), facets and format.",
   };
