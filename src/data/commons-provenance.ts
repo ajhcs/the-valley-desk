@@ -117,6 +117,9 @@ function comparabilityOf(profile: MeasureProfile, geoType?: string) {
   };
 }
 
+const notYetRecorded = "No release of this dataset was recorded in the Commons by that date, so there is no value to show for it. "
+  + "Release dates are the days the Commons loaded each release (releases loaded before release tracking began carry that load date), not the days the publisher released the data.";
+
 /** GET /api/data/v1/provenance */
 export async function provenance(db: CommonsDb, params: URLSearchParams, origin: string) {
   for (const name of params.keys()) if (!(provenanceParams as readonly string[]).includes(name)) throw new QueryError(`Unknown parameter ${name}. Use ${provenanceParams.join(", ")}.`);
@@ -152,7 +155,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     as_of: asOf, ...(releaseId !== null ? { requested_release: releaseId } : {}), release: selected ? release(selected) : null,
     ...(sameDay.length > 1 ? { same_day_releases: sameDay, note: `${sameDay.length} releases loaded on ${selected!.loaded}; as_of answers with the last of them. Pass release to read an earlier one.` } : {}),
     releases: history.map(release),
-    ...(asOf && !selected ? { note: "No release of this dataset had been loaded by that date." } : {}),
+    ...(asOf && !selected ? { note: notYetRecorded } : {}),
   };
   if (!measureId) return base;
   // A measure a later release dropped is still described by its provenance rows.
@@ -193,15 +196,18 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   const kept = selected ? versions.find((v) => v.release_seq >= selected.seq && (!fence || v.release_seq <= fence.seq)) : undefined;
   // A withdrawn dataset publishes nothing today; as_of before the withdrawal still reads what it showed.
   const withdrawn = selected?.status === "withdrawn" && (releaseId === null && (!asOf || (selected.superseded_on !== null && asOf >= selected.superseded_on)));
-  const at = withdrawn ? null : kept ? (kept.absent ? null : kept) : fence ? null : now ?? null;
+  // as_of before the first recorded release: the Commons has no release to read, so no value (never today's).
+  const unrecorded = asOf !== null && !selected;
+  const at = withdrawn || unrecorded ? null : kept ? (kept.absent ? null : kept) : fence ? null : now ?? null;
   const codes = (locator ?? (descriptions.length ? JSON.parse(descriptions.at(-1)!.locator) as Locator : null))?.missing_codes;
   const shown = at ? { ...uncoded({ value: at.value, low: at.low, high: at.high }, codes), suppressed: Boolean(at.suppressed) } : null;
   out.value = {
     key: { measure_id: measureId, geo_id: fullKey.geo_id, geo_name: fullKey.geo_name || null, period: fullKey.period, sex: fullKey.sex, race: fullKey.race, age: fullKey.age, other: fullKey.other },
     ...(shown ? shown : { value: null, low: null, high: null, suppressed: false }),
-    status: withdrawn ? "withdrawn" : !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? (fence ? "withdrawn_later" : "superseded") : "current",
+    status: withdrawn ? "withdrawn" : unrecorded ? "not_yet_recorded" : !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? (fence ? "withdrawn_later" : "superseded") : "current",
+    ...(unrecorded ? { message: notYetRecorded } : {}),
     ...(shown && "published_codes" in shown ? { note: "That release published the publisher's missing-data code as a number; it is not a value." } : {}),
-    release: kept ? kept.release_id : selected?.id ?? current?.id ?? null,
+    release: unrecorded ? null : kept ? kept.release_id : selected?.id ?? current?.id ?? null,
     native_row: locator ? nativeRow(locator, fullKey) : null,
     versions: versions.map((v) => ({ release: v.release_id, superseded_by: history.find((r) => r.seq === v.release_seq)?.superseded_by ?? null,
       ...(v.absent ? { absent: true } : { ...uncoded({ value: v.value, low: v.low, high: v.high }, codes), suppressed: Boolean(v.suppressed) }) })),
