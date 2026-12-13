@@ -7,6 +7,11 @@
     "county_fips": "42101",
     "evidence_url": "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/QAsurvey.asp?FACID=111101&PAGE=1&SurveyType=H"
   },
+  "390044|PA|READING|420 SOUTH FIFTH AVENUE|19612": {
+    "county_fips": "42011",
+    "filed_county": "MONTGOMERY",
+    "evidence_url": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+  },
   "390081|PA|DREXEL HILL|501 N. LANSDOWNE AVE.|19026": {
     "county_fips": "42045",
     "evidence_url": "https://www.delcopa.gov/health/prospect-medical-bankruptcy-update"

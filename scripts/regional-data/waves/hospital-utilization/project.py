@@ -62,16 +62,20 @@ def collect(cache):
             raise ValueError(f'{year}: missing projected fields')
         source_id = f'cms-hospital-utilization-{year}'
         for item in table:
-            county = COUNTIES.get((item['State Code'], item['County'].upper().strip()))
+            filed = item['County'].strip()
+            county = COUNTIES.get((item['State Code'], filed.upper()))
             evidence = {}
-            if county is None:
-                location = '|'.join([item['Provider CCN'], item['State Code'], item['City'],
-                                     item['Street Address'], item['Zip Code'][:5]])
-                match = locations.get(location)
-                if not match or item['County'].strip() not in ('', 'U.S.A.', 'USA'):
-                    continue
+            location = '|'.join([item['Provider CCN'], item['State Code'], item['City'],
+                                 item['Street Address'], item['Zip Code'][:5]])
+            match = locations.get(location)
+            # A reviewed location fills a county cell CMS left without a county, or replaces the
+            # exact county it names in `filed_county` (Reading Hospital is filed under Montgomery
+            # but is in Berks). A reviewed county outside the region drops the report.
+            if match and (filed in ('', 'U.S.A.', 'USA') or filed.upper() == match.get('filed_county')):
                 county = match['county_fips']
                 evidence['county_evidence_url'] = match['evidence_url']
+            if county not in COUNTIES.values():
+                continue
             report_id, ccn = item['rpt_rec_num'], item['Provider CCN']
             stats = {k: number(item[k]) for k in STATISTICS}
             dates = [datetime.strptime(item[k], '%m/%d/%Y').date().isoformat()
