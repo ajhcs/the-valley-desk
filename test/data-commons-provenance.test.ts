@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { provenanceCommons } from "./data-commons-fixture-provenance";
 import worker from "../worker.js";
 import { check, costReportChange, costReportDecisionCount, measureProfile, seriesPeriods, unitClass, type Side } from "../src/data/commons-validity";
-import { disclosure, nativeRow } from "../src/data/commons-provenance";
+import { disclosure, nativeRow, provenanceParams } from "../src/data/commons-provenance";
 
 const origin = "https://thevalleydesk.org";
 const get = (env: Record<string, unknown>, suffix: string) => worker.fetch(new Request(origin + "/api/data/v1" + suffix), env, {});
@@ -77,6 +77,80 @@ test("provenance refuses malformed requests and answers before migration 0007", 
   assert.match(index.endpoints.provenance, /\/provenance\?measure_id=/);
 });
 
+test("two releases loaded the same day stay distinguishable through release and same_day_releases", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  // A second load on 2026-12-05 corrected Philadelphia again (13.4 -> 13.6).
+  db.exec(`
+    UPDATE commons_releases SET status='superseded', superseded_by='regional:cdc-swc5-untb@r3', superseded_on='2026-12-05' WHERE id='regional:cdc-swc5-untb@r2';
+    INSERT INTO commons_releases VALUES('regional:cdc-swc5-untb@r3',3,'regional:cdc-swc5-untb','r3','cdc-places-county','PLACES 2025 release','https://data.cdc.gov/d/swc5-untb',
+      '[]','2025-12-04','2026-12-05','2022','2023',3,'abc','current',NULL,NULL,'','loader');
+    INSERT INTO commons_value_versions VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42101','2022','','','','',2,'regional:cdc-swc5-untb@r2',13.4,12.2,14.6,0,0);
+    UPDATE observations SET value=13.6 WHERE geo_id='county:42101';
+  `);
+  const key = `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42101&period=2022`;
+  const day = await (await get(env, key + "&as_of=2026-12-05")).json();
+  assert.equal(day.release.id, "regional:cdc-swc5-untb@r3");
+  assert.equal(day.value.value, 13.6);
+  assert.deepEqual(day.same_day_releases, ["regional:cdc-swc5-untb@r2", "regional:cdc-swc5-untb@r3"]);
+  assert.match(day.note, /Pass release to read an earlier one/);
+  const earlier = await (await get(env, key + "&release=" + encodeURIComponent("regional:cdc-swc5-untb@r2"))).json();
+  assert.equal(earlier.release.id, "regional:cdc-swc5-untb@r2");
+  assert.equal(earlier.value.value, 13.4);
+  assert.equal(earlier.value.status, "superseded");
+  assert.equal(earlier.same_day_releases, undefined);
+  const first = await (await get(env, key + "&release=" + encodeURIComponent("regional:cdc-swc5-untb@r1"))).json();
+  assert.equal(first.value.value, 13.1);
+  assert.equal((await get(env, key + "&release=" + encodeURIComponent("regional:cdc-swc5-untb@nope"))).status, 400);
+  assert.equal((await get(env, key + "&release=not-a-release")).status, 400);
+  // One release a day: no same-day note.
+  assert.equal((await (await get(env, key + "&as_of=2026-12-02")).json()).same_day_releases, undefined);
+});
+
+test("a withdrawn release reads only what it published, even after a reload", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  // r2 withdrawn on 2026-12-09 (its values archived), then r4 reloaded on 2026-12-12 with a new county.
+  db.exec(`
+    INSERT INTO commons_value_versions SELECT measure_id,geo_id,period,sex,race,age,other,2,'regional:cdc-swc5-untb@r2',value,low,high,suppressed,0 FROM observations;
+    UPDATE commons_releases SET status='withdrawn', superseded_on='2026-12-09', note='Retracted.' WHERE id='regional:cdc-swc5-untb@r2';
+    INSERT INTO commons_releases VALUES('regional:cdc-swc5-untb@r4',4,'regional:cdc-swc5-untb','r4','cdc-places-county','PLACES 2025 release','https://data.cdc.gov/d/swc5-untb',
+      '[]','2025-12-04','2026-12-12','2022','2023',4,'abc','current',NULL,NULL,'','loader');
+    INSERT INTO geographies VALUES('county:42045','county','42045','Delaware','42045');
+    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42045','2022','','','','',11.0,10,12,0,'42045');
+  `);
+  const added = `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42045&period=2022`;
+  assert.equal((await (await get(env, added)).json()).value.status, "current");
+  for (const asOf of ["2026-12-02", "2026-12-06", "2026-12-10"]) {
+    const body = await (await get(env, added + "&as_of=" + asOf)).json();
+    assert.equal(body.value.value, null, asOf);
+    assert.notEqual(body.value.status, "current", asOf);
+  }
+  const before = await (await get(env, `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42101&period=2022&as_of=2026-12-06`)).json();
+  assert.equal(before.value.value, 13.4);
+  assert.equal(before.value.status, "withdrawn_later");
+  const during = await (await get(env, `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42101&period=2022&as_of=2026-12-10`)).json();
+  assert.equal(during.value.status, "withdrawn");
+  assert.equal(during.value.value, null);
+});
+
+test("an archived publisher missing-data code is shown as the code it was, never as a value", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  db.exec(`
+    UPDATE commons_measure_provenance SET locator=json_set(locator,'$.missing_codes',json('[-99999]'));
+    UPDATE commons_value_versions SET value=-99999, low=-99999, high=12.5 WHERE geo_id='county:42101';
+  `);
+  const body = await (await get(env, `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42101&period=2022&as_of=2026-12-02`)).json();
+  assert.equal(body.value.value, null);
+  assert.equal(body.value.low, null);
+  assert.equal(body.value.high, 12.5);
+  assert.deepEqual(body.value.published_codes, { value: -99999, low: -99999 });
+  assert.match(body.value.note, /missing-data code/);
+  assert.deepEqual(body.value.versions[0], { release: "regional:cdc-swc5-untb@r1", superseded_by: "regional:cdc-swc5-untb@r2", value: null, low: null, high: 12.5, published_codes: { value: -99999, low: -99999 }, suppressed: false });
+  assert.ok(!JSON.stringify(body).replace(/"published_codes":\{[^}]*\}/g, "").includes("-99999"), "the code appears only as a published code");
+});
+
 test("native rows compose publisher queries without inventing converted fields", () => {
   const arcgis = nativeRow({ platform: "arcgis", source: "https://x/FeatureServer/0/query", match: [{ field: "GEOID10", from: "geo_code" }, { field: "START", from: "period_start" }], value_field: "HVI" },
     { geo_id: "tract-2010:42101000100", geo_type: "tract-2010", geo_name: "", period: "2023-01-01/2023-12-31", sex: "", race: "", age: "", other: "" });
@@ -146,4 +220,20 @@ test("a trend keeps periods of one length and never draws overlapping windows", 
   assert.match(seriesPeriods(["2024", "2024-07-01/2025-06-30"]).reason!, /overlap/);
   assert.deepEqual(seriesPeriods(["Q1", "Q2"]), { keep: ["Q1", "Q2"], dropped: [], reason: null });
   assert.deepEqual(seriesPeriods([]), { keep: [], dropped: [], reason: null });
+});
+
+test("_mapping documents every parameter the Commons routes added in this release read", async () => {
+  const body = await (await get({ DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: provenanceCommons().env.VALLEY_DATA_DB }, "/_mapping")).json();
+  const read = (file: string) => new Set([...readFileSync(file, "utf8").matchAll(/\bparams\.get\("([a-z_]+)"\)/g)].map((m) => m[1]!));
+  // The finance page's own controls (filer, cms_rows) are page parameters, not API parameters.
+  const routes: [string, string, Record<string, unknown>, string[]][] = [
+    ["/provenance", "src/data/commons-provenance.ts", body.provenance.parameters, ["sex", "race", "age", "other"]],
+    ["/institutions", "src/data/commons-hospital-identity.ts", body.institutions.parameters, []],
+    ["/hospital-finances", "src/data/commons-finance.ts", { ...body.hospital_finances.parameters, filer: "page", cms_rows: "page" }, []],
+    ["/history", "src/data/commons-history.ts", body.history.parameters, ["service", "category", "stage", "page", "size"]],
+  ];
+  for (const [route, file, documented, alsoRead] of routes) {
+    for (const name of [...read(file), ...alsoRead]) assert.ok(Object.hasOwn(documented, name), `${route}: ${name} is read but missing from _mapping`);
+  }
+  assert.deepEqual(Object.keys(body.provenance.parameters).sort(), [...provenanceParams].sort());
 });

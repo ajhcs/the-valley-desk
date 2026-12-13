@@ -41,5 +41,9 @@
   },
   "missing_codes": [
     -99999
-  ]
+  ],
+  "limitations": [
+    "The City's quality_flag also marks values as unreliable; the Commons keeps only its suppression, so read the flag in the source row before relying on a value."
+  ],
+  "conflicting_rows": "withhold"
 }

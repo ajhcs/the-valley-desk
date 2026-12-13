@@ -31,7 +31,20 @@
   "strata": {
     "sex": "sex",
     "race": "race_ethnicity",
-    "age": "age_category"
+    "age": "age_category",
+    "other": [
+      "leading_cause_death",
+      "drug_category",
+      "fatal_nonfatal_shootings",
+      "blood_lead_level",
+      "aqi_category",
+      "smoke_type",
+      "candida_auris_case_type",
+      "syphilis_transmission_category"
+    ],
+    "blank": [
+      "NA"
+    ]
   },
   "required_fields": [
     "metric_name",
@@ -44,10 +57,16 @@
   "suppressed": {
     "field": "quality_flag",
     "values": [
-      "Suppressed"
+      "Suppressed",
+      "Suppressed; Preliminary estimate"
     ]
   },
   "missing_codes": [
     -99999
-  ]
+  ],
+  "limitations": [
+    "The City's quality_flag also marks values as unreliable, preliminary or non-residential; the Commons keeps only its suppression, so read the flag in the source row before relying on a value.",
+    "Rows the City codes -99999 without a suppression flag have no number and are not loaded."
+  ],
+  "conflicting_rows": "withhold"
 }

@@ -171,6 +171,199 @@ class MissingCodes(unittest.TestCase):
             other = json.loads((ROOT / f'scripts/regional-data/commons/{name}.json').read_text())
             self.assertEqual((other['suppressed']['field'], other['missing_codes']), ('quality_flag', [-99999]))
 
+    def test_philadelphia_codes_keep_estimates_zeros_and_explicit_suppression_apart(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/philadelphia-health-of-the-city.json').read_text())
+        base = {'geography': 'County', 'geography_name': 'Philadelphia', 'year': '2017', 'sex': 'All sexes', 'race_ethnicity': 'All races/ethnicities',
+                'age_category': 'All ages', 'metric_name': 'percent_below_poverty', 'category': 'Social', 'quality_flag': 'NA'}
+        def one(**fields):
+            _, records = c.observations(mapping, [{**base, **fields}], 'regional:philadelphia-health-of-the-city')
+            return [(r['value'], r['low'], r['high'], r['suppressed']) for r in records]
+        # The City combines flags; suppression is explicit whatever else the flag says.
+        self.assertEqual(one(metric_value='-99999', lower_bound='-99999', upper_bound='-99999', quality_flag='Suppressed; Preliminary estimate'), [(None, None, None, 1)])
+        # A valid estimate keeps its value when only its interval is coded, and a genuine zero stays zero.
+        self.assertEqual(one(metric_value='28.078467', lower_bound='-99999', upper_bound='-99999'), [(28.078467, None, None, 0)])
+        self.assertEqual(one(metric_value='0', lower_bound='-99999', upper_bound='-99999'), [(0.0, None, None, 0)])
+        # A genuine negative bound is a bound, not a code.
+        self.assertEqual(one(metric_value='0.4', lower_bound='-0.86462', upper_bound='1.7'), [(0.4, -0.86462, 1.7, 0)])
+        # Unreliable and preliminary values are published, and the measure says the flag is not carried.
+        self.assertEqual(one(metric_value='12.5', lower_bound='10', upper_bound='15', quality_flag='Unreliable; Preliminary estimate'), [(12.5, 10.0, 15.0, 0)])
+        measures, records = c.observations(mapping, [{**base, 'metric_value': '1', 'lower_bound': '-99999', 'upper_bound': '-99999'}], 'regional:philadelphia-health-of-the-city')
+        self.assertTrue(any('unreliable' in limit for limit in p.loader_limitations(mapping, measures[0], records)))
+        self.assertEqual(p.locator(mapping, 'arcgis', 'https://x/query', measures[0])['missing_codes'], [-99999])
+        for name in ('philadelphia-vital-mortality', 'philadelphia-vital-natality'):
+            other = json.loads((ROOT / f'scripts/regional-data/commons/{name}.json').read_text())
+            _, records = c.observations(other, [{'geography_name': 'Central', 'year': '2012', 'metric_name': 'count_births', 'metric_value': -99999,
+                                                 'quality_flag': 'suppressed', 'sex': 'All sexes', 'race_ethnicity': 'All', 'age_category': 'All ages',
+                                                 'leading_cause_death': 'All causes', 'estimate_type': 'Final'}], other['id'])
+            self.assertEqual([(r['value'], r['suppressed']) for r in records], [(None, 1)], name)
+
+    def test_health_of_the_city_keeps_each_subgroup_and_withholds_conflicting_rows(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/philadelphia-health-of-the-city.json').read_text())
+        base = {'geography': 'County', 'geography_name': 'Philadelphia', 'year': '2022', 'sex': 'All sexes', 'race_ethnicity': 'All races/ethnicities',
+                'age_category': 'All ages', 'metric_name': 'count_candida_auris_cases', 'category': 'Infectious Health Conditions', 'quality_flag': 'NA',
+                'lower_bound': -99999, 'upper_bound': -99999, **{f: 'NA' for f in mapping['strata']['other']}}
+        rows = [{**base, 'candida_auris_case_type': kind, 'metric_value': v} for kind, v in (('Infections', 12), ('Colonization', 37), ('Total', 49))]
+        _, records = c.observations(mapping, rows, mapping['id'])
+        self.assertEqual(sorted((r['other'], r['value']) for r in records), [('Colonization', 37.0), ('Infections', 12.0), ('Total', 49.0)])
+        # "NA" is no group: an all-causes row keeps an empty other.
+        _, records = c.observations(mapping, [{**base, 'metric_name': 'count_deaths', 'metric_value': 13000}], mapping['id'])
+        self.assertEqual([(r['other'], r['value']) for r in records], [('', 13000.0)])
+        # The same combination with two different numbers: neither is published, and the trace says so.
+        measures, records = c.observations(mapping, [{**base, 'metric_value': 12}, {**base, 'metric_value': 49}, {**base, 'metric_name': 'count_deaths', 'metric_value': 5}], mapping['id'])
+        self.assertEqual([(r['measure_id'], r['value']) for r in records], [('philadelphia-health-of-the-city/count-deaths', 5.0)])
+        self.assertEqual([m['id'] for m in measures], ['philadelphia-health-of-the-city/count-deaths'])
+        # An exact repeat is one row, as before.
+        measures, records = c.observations(mapping, [{**base, 'metric_value': 12}, {**base, 'metric_value': 12}], mapping['id'])
+        self.assertEqual([r['value'] for r in records], [12.0])
+        self.assertIn('The publisher repeated 1 keys; the first row of each was kept.', p.loader_limitations(mapping, measures[0], records))
+        mortality = json.loads((ROOT / 'scripts/regional-data/commons/philadelphia-vital-mortality.json').read_text())
+        row = {'geography_name': 'Central', 'year': None, 'metric_name': 'count_of_perinatal_deaths', 'quality_flag': '', 'sex': 'All sexes',
+               'race_ethnicity': 'All races/ethnicities', 'age_category': '<1', 'leading_cause_death': 'All causes', 'estimate_type': 'Final'}
+        # Rows without a year repeat one combination with different counts; a dated row stays.
+        measures, records = c.observations(mortality, [{**row, 'metric_value': 22}, {**row, 'metric_value': 28}, {**row, 'year': 2020, 'metric_value': 3}], mortality['id'])
+        self.assertEqual([(r['period'], r['value']) for r in records], [('2020', 3.0)])
+        self.assertEqual(measures[0]['periods'], {'2020'})
+        self.assertIn('1 combinations appear in several publisher rows with different numbers; none of them is published.',
+                      p.loader_limitations(mortality, measures[0], records))
+
+
+class LocalD1:
+    """valley-desk-data as a local SQLite file, with D1's all-or-nothing file import."""
+    def __init__(self, db):
+        self.db, self.files = db, []
+    def rows(self, sql, label):
+        cursor = self.db.execute(sql)
+        names = [d[0] for d in cursor.description]
+        return [dict(zip(names, r)) for r in cursor.fetchall()]
+    def execute(self, flag, value, label):
+        self.files.append(Path(value).name)
+        script = Path(value).read_text()
+        self.db.execute('SAVEPOINT import_file')
+        try:
+            for statement in script.split(';\n'):
+                if statement.strip():
+                    self.db.execute(statement)
+        except Exception:
+            self.db.execute('ROLLBACK TO import_file')
+            self.db.execute('RELEASE import_file')
+            raise
+        self.db.execute('RELEASE import_file')
+
+
+class RepeatedRevisions(unittest.TestCase):
+    ROWS = [{'county_fips_code': '42101', 'covid_death': '10', 'total_death': '100', 'start_week': '2020-01-01T00:00:00.000', 'end_week': '2023-06-24T00:00:00.000'}]
+
+    def fetch(self, url, *, raw=False, limit=None, head=False):
+        if '/api/views/' in url:
+            return {'createdAt': 1587427200, 'rowsUpdatedAt': 1687910400, 'columns': [{'fieldName': 'covid_death', 'dataTypeName': 'number'}]}
+        if 'count%28' in url:
+            return [{'n': '1'}]
+        return self.ROWS
+
+    def test_a_revision_reloaded_after_withdrawal_is_a_new_current_release(self):
+        import tempfile
+        d1 = LocalD1(database())
+        ident = 'regional:cdc-kn79-hsxy'
+        with tempfile.TemporaryDirectory() as out:
+            self.assertEqual(c.refresh(d1, Path(out), '2026-12-14', [ident], fetch=self.fetch)[ident]['status'], 'loaded')
+            first = Path(out, 'cdc-kn79-hsxy.sql').read_text()
+            (rid,) = d1.db.execute('SELECT id FROM commons_releases').fetchone()
+            d1.db.executescript(p.withdraw_sql(ident, '2026-12-14', 'Withdrawn in error.'))
+            # The staged file for the withdrawn revision now fails as a whole and changes nothing.
+            Path(out, 'old.sql').write_text(first)
+            before = sorted(d1.db.execute('SELECT id,status FROM commons_releases'))
+            with self.assertRaises(sqlite3.IntegrityError):
+                d1.execute('--file', Path(out, 'old.sql'), 'old')
+            self.assertEqual(sorted(d1.db.execute('SELECT id,status FROM commons_releases')), before)
+            self.assertEqual(d1.db.execute('SELECT count(*) FROM datasets').fetchone()[0], 0)
+            # refresh() gives the same content a new release ID, so the history keeps its order.
+            self.assertEqual(c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)[ident]['status'], 'loaded')
+            self.assertEqual(d1.db.execute('SELECT id,status FROM commons_releases ORDER BY seq').fetchall(), [(rid, 'withdrawn'), (rid + '.2', 'current')])
+            self.assertEqual(d1.db.execute('SELECT revision FROM datasets').fetchone()[0], rid.split('@')[1] + '.2')
+            # Rerunning the same load is idempotent.
+            c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)
+            self.assertEqual(d1.db.execute('SELECT count(*),sum(status=\'current\') FROM commons_releases').fetchone(), (2, 1))
+
+
+class WaterSamples(unittest.TestCase):
+    def test_samples_are_keyed_by_sample_sid_and_repeated_rows_load_once(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/pa-water-quality-samples.json').read_text())
+        self.assertEqual(mapping['key'], 'SAMPLE_SID')
+        self.assertIn('SAMPLE_SID', mapping['required_fields'])
+        sample = {'SAMPLE_SID': '19990119-0940-CKUBA-00000000000000-LCHEM-UNKNOWN-255980', 'COUNTY_NAME': 'Bucks', 'COLLECTION_DATE': '19990119',
+                  'SAMPLE_TYPE': 'Lab Chem', 'LOCATION_DESCRIPTION': 'QUARRY SUMP', 'WATERBODY_NAME': 'QUARRY SUMP'}
+        # The publisher repeats a sample under a new OBJECTID; it is one sample.
+        sites = c.places(mapping, [{**sample, 'OBJECTID': 129011599}, {**sample, 'OBJECTID': 129011600}], mapping['id'])
+        self.assertEqual([s['id'] for s in sites], [sample['SAMPLE_SID']])
+        self.assertEqual(sites[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011599')
+        # A later release regenerates OBJECTID; the sample keeps its ID.
+        again = c.places(mapping, [{**sample, 'OBJECTID': 140000001}], mapping['id'])
+        self.assertEqual(again[0]['id'], sites[0]['id'])
+
+
+def cleanup_sql():
+    return (REGISTRY / 'geography-cleanup.sql').read_text()
+
+
+class GeographyCleanup(unittest.TestCase):
+    HEAT = {'id': 'regional:philadelphia-heat-vulnerability', 'kind': 'observations', 'geography': {'type': 'tract', 'code': 'geoid10', 'county': 'from_code'},
+            'period': {'value': '2019'}, 'measure': {'columns': [{'field': 'hvi', 'label': 'Heat vulnerability index', 'unit': 'index'}]}}
+
+    def load_heat(self, db, kind, revision, today, value='1.5'):
+        mapping = {**self.HEAT, 'geography': {**self.HEAT['geography'], 'type': kind}}
+        measures, records = c.observations(mapping, [{'geoid10': '42101000100', 'hvi': value}, {'geoid10': '42101000200', 'hvi': '2'}], mapping['id'])
+        dataset = {**DATASET, 'id': mapping['id'], 'revision': revision}
+        described = p.describe(mapping['id'], mapping, SOURCE, dataset, measures, records, [], today)
+        db.executescript(c.dataset_sql(dataset, measures, records, [], today, provenance=described))
+
+    def test_cleanup_moves_archived_2010_keys_and_keeps_2020_tracts(self):
+        # Before 0007 the 2010 IDs loaded as tract; a 2020 tract from another dataset shares one code.
+        db = sqlite3.connect(':memory:')
+        for name in sorted((ROOT / 'migrations-data').glob('000[1-5]_*.sql')):
+            db.executescript(name.read_text())
+        mapping = {**self.HEAT, 'geography': {**self.HEAT['geography']}}
+        measures, records = c.observations(mapping, [{'geoid10': '42101000100', 'hvi': '1.5'}, {'geoid10': '42101000200', 'hvi': '2'}], mapping['id'])
+        db.executescript(c.dataset_sql({**DATASET, 'id': mapping['id'], 'revision': 'r0'}, measures, records, [], '2026-12-01'))
+        acs = {'id': 'regional:acs', 'kind': 'observations', 'geography': {'type': 'tract', 'code': 'g', 'county': 'from_code'}, 'period': {'value': '2020-2024'},
+               'measure': {'columns': [{'field': 'v', 'label': 'V', 'unit': 'people'}]}}
+        measures, records = c.observations(acs, [{'g': '42101000200', 'v': '5'}], 'regional:acs')
+        db.executescript(c.dataset_sql({**DATASET, 'id': 'regional:acs', 'revision': 'a0'}, measures, records, [], '2026-12-01'))
+        db.executescript((ROOT / 'migrations-data/0007_value_provenance.sql').read_text())
+        self.load_heat(db, 'tract-2010', 'r1', '2026-12-14', value='1.6')
+        db.executescript(cleanup_sql())
+        first = sorted(db.execute('SELECT * FROM commons_value_versions'))
+        geos = sorted(db.execute('SELECT id,type FROM geographies'))
+        db.executescript(cleanup_sql())
+        self.assertEqual(sorted(db.execute('SELECT * FROM commons_value_versions')), first, 'rerun changes nothing')
+        self.assertEqual(sorted(db.execute('SELECT id,type FROM geographies')), geos)
+        # The 2020 tract another dataset uses stays; the 2010 IDs only the heat data used are gone.
+        self.assertEqual([g for g in geos if g[1] == 'tract'], [('tract:42101000200', 'tract')])
+        self.assertEqual({g[0] for g in geos if g[1] == 'tract-2010'}, {'tract-2010:42101000100', 'tract-2010:42101000200'})
+        # The backfilled release's values now carry the 2010 key, with no stale absent markers.
+        self.assertEqual([(r[1], r[8], r[9], r[13]) for r in first],
+                         [('tract-2010:42101000100', 'regional:philadelphia-heat-vulnerability@r0', 1.5, 0),
+                          ('tract-2010:42101000200', 'regional:philadelphia-heat-vulnerability@r0', 2.0, 0)])
+        orphans = db.execute('SELECT count(*) FROM commons_value_versions WHERE geo_id NOT IN (SELECT id FROM geographies)').fetchone()[0]
+        self.assertEqual(orphans, 0)
+
+
+class SameDay(unittest.TestCase):
+    def test_two_releases_on_one_day_stay_distinct_and_ordered(self):
+        db = database()
+        load(db, [row('42101', '2023', '10')], '2026-12-14-aaaa', '2026-12-14')
+        load(db, [row('42101', '2023', '11')], '2026-12-14-bbbb', '2026-12-14')
+        self.assertEqual(db.execute('SELECT id,seq,loaded,status FROM commons_releases ORDER BY seq').fetchall(),
+                         [('regional:x@2026-12-14-aaaa', 1, '2026-12-14', 'superseded'), ('regional:x@2026-12-14-bbbb', 2, '2026-12-14', 'current')])
+        self.assertEqual(db.execute('SELECT release_id,value FROM commons_value_versions').fetchall(), [('regional:x@2026-12-14-aaaa', 10.0)])
+
+    def test_a_reload_after_withdrawal_starts_a_new_release_without_rewriting_the_withdrawn_one(self):
+        db = database()
+        load(db, [row('42101', '2023', '10')], 'r1', '2026-12-01')
+        db.executescript(p.withdraw_sql('regional:x', '2026-12-09', 'Publisher retracted the file.'))
+        load(db, [row('42101', '2023', '10'), row('34007', '2023', '3')], 'r2', '2026-12-12')
+        self.assertEqual(db.execute('SELECT id,status FROM commons_releases ORDER BY seq').fetchall(), [('regional:x@r1', 'withdrawn'), ('regional:x@r2', 'current')])
+        self.assertEqual(db.execute('SELECT geo_id,release_id,value,absent FROM commons_value_versions').fetchall(), [('county:42101', 'regional:x@r1', 10.0, 0)])
+
 
 class Registry(unittest.TestCase):
     def test_every_included_dataset_has_a_release_entry_and_a_scope(self):
