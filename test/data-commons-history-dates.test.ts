@@ -1,4 +1,4 @@
-// Historical cutoffs on the reviewed register itself (scripts/regional-data/history/reviewed-events.jsonl),
+// Historical cutoffs on the reviewed records themselves (scripts/regional-data/history/reviewed-events.jsonl),
 // staged with the real loader. Expectations come from the cited sources, not from the output under test:
 // - ChristianaCare's July 28, 2025 release only planned a mid-August opening of its new West Grove hospital
 //   (https://news.christianacare.org/2025/07/christianacare-hospital-west-grove-to-open-mid-august-2025/);
@@ -23,7 +23,7 @@ const closure = "closure:jennersville-2021", emergency = "emergency:jennersville
 const westGrove = "pa:51440101", jennersville = "pa:historical-jennersville";
 const held = ["maternity:rwj-hamilton-2015", "closure:west-jersey-camden-2000", "closure:philadelphia-general-1977"];
 
-type Reviewed = { event_id: string; decision: string; decision_reason: string; reviewed: { method: string }; stages: { knowable_from: string | null }[] };
+type Reviewed = { event_id: string; decision: string; reviewed: Record<string, string>; stages: { knowable_from: string | null }[] } & Record<string, unknown>;
 const reviewed: Reviewed[] = readFileSync("scripts/regional-data/history/reviewed-events.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
 const dir = mkdtempSync(join(tmpdir(), "history-dates-"));
@@ -92,7 +92,7 @@ test("West Grove: the July 28 plan does not show the new hospital open on July 2
     }
     // No first day of service is invented: the opening stays dated to the month.
     assert.deepEqual([first.precision, first.date_low, first.date_high], ["month", "2025-08-01", "2025-08-31"]);
-    assert.match(first.note ?? "", /No source read gives the first day|no source read gives the first day/);
+    assert.match(first.note ?? "", /[Tt]he sources do not give the first day/);
     assert.match(first.note ?? "", /not a reopening of Jennersville Hospital/);
   }
   // Everything else in both histories (2021-2022) was public long before; only the reopening is not yet shown.
@@ -214,12 +214,22 @@ test("held records stay out of direct links, lists, exports, site timelines and 
     assert.equal((await rpc({ event_id: id })).isError, true, id);
     assert.ok(!everything.includes(id) && !json.includes(id), id);
   }
+  // The repository file carries no private review fields; they are kept outside the repository.
   for (const r of reviewed) {
-    if (r.decision !== "publish") continue;
-    const page = (await historyView(d1, new URLSearchParams({ event: r.event_id, as_of: "2026-12-13" }))).content;
-    for (const text of [r.decision_reason, r.reviewed.method]) {
-      assert.ok(!json.includes(text) && !everything.includes(text) && !page.includes(text), `${r.event_id} private review text`);
-    }
+    assert.ok(!("register_event_id" in r) && !("decision_reason" in r), r.event_id);
+    assert.deepEqual(Object.keys(r.reviewed), ["date"], r.event_id);
   }
   for (const word of ['"decision"', "decision_reason", '"method"', "register_event_id", "history-ed-event:"]) assert.ok(!json.includes(word), word);
+  // With the private review notes at hand (HISTORY_REVIEW_NOTES=path), none of their text may reach any output.
+  const notes = process.env.HISTORY_REVIEW_NOTES;
+  if (!notes) return;
+  for (const line of readFileSync(notes, "utf8").split("\n").filter(Boolean)) {
+    const n = JSON.parse(line) as { event_id: string; register_event_id: string | null; decision_reason: string; reviewed: { by: string; method: string } };
+    const page = held.includes(n.event_id) ? "" : (await historyView(d1, new URLSearchParams({ event: n.event_id, as_of: "2026-12-13" }))).content;
+    const repo = readFileSync("scripts/regional-data/history/reviewed-events.jsonl", "utf8");
+    for (const text of [n.decision_reason, n.reviewed.method, ...(n.register_event_id && n.register_event_id !== n.event_id ? [n.register_event_id] : [])]) {
+      for (const [where, body] of [["json", json], ["csv", everything], ["page", page], ["repository file", repo]] as const)
+        assert.ok(!body.includes(text), `${n.event_id}: private text in ${where}`);
+    }
+  }
 });

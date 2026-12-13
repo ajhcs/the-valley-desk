@@ -5,16 +5,14 @@
   "description": "One reviewed event per line of reviewed-events.jsonl. Every key is present; unknown values are null or []. The decision is a recommendation; release is a separate editorial call. A stage's dates say when it happened, planned holds an intended date announced in advance, and knowable_from says when evidence that it happened became public.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["event_id", "register_event_id", "category", "change", "summary", "county_fips", "decision", "decision_reason", "sites", "organizations", "stages", "competing_evidence", "sources", "related_research", "reviewed"],
+  "required": ["event_id", "category", "change", "summary", "county_fips", "decision", "sites", "organizations", "stages", "competing_evidence", "sources", "related_research", "reviewed"],
   "properties": {
     "event_id": {"type": "string", "pattern": "^(closure|emergency|maternity|inpatient|ownership|network|capacity|name|finance-components|other):[a-z0-9][a-z0-9-]*[a-z0-9]$"},
-    "register_event_id": {"type": ["string", "null"], "minLength": 1},
     "category": {"enum": ["closure", "emergency", "maternity", "inpatient", "ownership", "network", "capacity", "name", "finance-components", "other"]},
     "change": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
     "summary": {"type": "string", "minLength": 10},
     "county_fips": {"type": "array", "items": {"type": "string", "pattern": "^[0-9]{5}$"}},
-    "decision": {"enum": ["publish", "hold", "reject"]},
-    "decision_reason": {"type": "string", "minLength": 10},
+    "decision": {"enum": ["publish", "hold", "reject"], "description": "The release state: publish is a recommendation for release; hold and reject are never staged. The reasoning is kept privately outside the repository."},
     "sites": {
       "type": "array",
       "items": {
@@ -127,11 +125,9 @@
     "reviewed": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["by", "date", "method"],
+      "required": ["date"],
       "properties": {
-        "by": {"type": "string", "minLength": 1},
-        "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
-        "method": {"type": "string", "minLength": 1}
+        "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
       }
     }
   }

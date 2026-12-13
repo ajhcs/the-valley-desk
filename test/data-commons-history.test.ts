@@ -113,7 +113,8 @@ test("one event carries sites, stages, competing evidence, sources and a citatio
   assert.equal(event.page, origin + "/discover/data?view=history&event=fixture%3Ainspira-woodbury-to-mullica-hill-2019");
   assert.match(event.citation, /^The Valley Desk\. “Acute inpatient relocation: Inspira Medical Center Woodbury\.” Institutional history, event fixture:inspira-woodbury-to-mullica-hill-2019, reviewed 2026-12-13\. https:/);
   const raw = JSON.stringify(event);
-  for (const hidden of ["register_event_id", "closures:inspira-woodbury-2019", '"decision"', '"by"']) assert.ok(!raw.includes(hidden), hidden);
+  // Private review fields cannot reach the record: the loader refuses them, and the fixture carries none.
+  for (const hidden of ["register_event_id", "decision_reason", '"decision"', '"by"', '"method"']) assert.ok(!raw.includes(hidden), hidden);
   assert.equal((await api(d1, "/history/fixture:missing")).status, 404);
   assert.equal((await api(d1, "/history/%E0%A4%A")).status, 404);
   assert.equal((await api(d1, "/history/" + crozer + "?as_of=bad")).status, 400);

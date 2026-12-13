@@ -53,27 +53,39 @@ class HistoryLoader(unittest.TestCase):
         self.assertEqual(connection.execute('SELECT COUNT(*) FROM history_stages').fetchone()[0], 11)
         self.assertEqual(connection.execute('SELECT event_count FROM history_meta').fetchone()[0], 2)
 
-    def test_private_register_identifiers_and_reviewer_names_stay_out(self):
+    def test_private_review_fields_are_refused_and_never_staged(self):
+        # The register identifier, the decision's reasoning and the reviewer's name and method are kept privately
+        # outside the repository; a record that still carries any of them is refused.
+        self.invalid(lambda r: r.update(register_event_id='history-ed-event:example-closure-2025'), 'unexpected field')
+        self.invalid(lambda r: r.update(decision_reason='Sources agree.'), 'unexpected field')
+        self.invalid(lambda r: r['reviewed'].update(by='claude'), 'unexpected field')
+        self.invalid(lambda r: r['reviewed'].update(method='Read the sources.'), 'unexpected field')
+        for record in fixture_records():
+            self.assertEqual(set(record['reviewed']), {'date'})
+            self.assertFalse({'register_event_id', 'decision_reason'} & set(record))
         _, sql, _, _ = self.load(fixture_records())
-        for record in fixture_records():
-            self.assertNotIn(record['register_event_id'], sql)
-        self.assertNotIn('"by"', sql)
-        self.assertNotIn('"decision"', sql)
-        # The decision's reasoning and the review method are unapproved, private review text.
-        for record in fixture_records():
-            self.assertNotIn(record['decision_reason'], sql)
-            self.assertNotIn(record['reviewed']['method'], sql)
-        self.assertNotIn('decision_reason', sql)
-        self.assertNotIn('"method"', sql)
+        for word in ('"by"', '"decision"', 'decision_reason', '"method"', 'register_event_id'):
+            self.assertNotIn(word, sql)
 
     def test_public_text_cannot_name_the_register_or_the_review(self):
         def note(text):
             return lambda r: r['stages'][0].update(note=text)
-        self.invalid(note('The register tracks it as history-ed-event:west-grove-open-2025.'), 'register identifier')
-        self.invalid(note('Also filed as history-ed-event:crozer-chester-loss-2025.'), 'register identifier')
+        self.invalid(note('The register tracks it as history-ed-event:example-opening-2025.'), 'register identifier')
+        self.invalid(note('Also filed as history-ed-event:example-closure-2025.'), 'register identifier')
         self.invalid(lambda r: r['competing_evidence'][0].update(claim="The register's date is May 1."), 'private review')
         self.invalid(note('Dates from pos.py.'), 'private review')
         self.invalid(note('No source I read gives the day.'), 'private review')
+        self.invalid(note('No source read gives the day.'), 'private review')
+        self.invalid(lambda r: r['sources'][0].update(locator='Page 2 (archived copy; live site returns 403)'), 'private review')
+
+    def test_held_records_are_public_text_too(self):
+        records = fixture_records()
+        records[2]['summary'] = 'Held until history-ed-event:example-held-2024 is resolved.'
+        with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(loader.InvalidRecord, 'register identifier'):
+            loader.read(write(records, folder), self.roster)
+        records[2]['summary'] = 'The reviewer could not read the notice.'
+        with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(loader.InvalidRecord, 'private review'):
+            loader.read(write(records, folder), self.roster)
 
     def test_stages_keep_distinct_dates_bounds_and_knowable_from(self):
         connection, *_ = self.load(fixture_records())
