@@ -1,0 +1,44 @@
+{
+  "decided": "2026-12-13",
+  "located": {
+    "390044": {
+      "name": "Reading Hospital",
+      "county_fips": "42011",
+      "county_name": "Berks",
+      "subdivision": "West Reading borough",
+      "address": "420 S 5th Ave, West Reading, PA 19611",
+      "method": "Census geocoder match of the filed street address",
+      "evidence_url": "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?address=420+S+5th+Ave%2C+West+Reading%2C+PA+19611&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,County+Subdivisions&format=json",
+      "evidence_locator": "U.S. Census geocoder, Public_AR_Current / Current_Current: 420 S 5TH AVE, WEST READING, PA, 19611 in Berks County (42011), West Reading borough (4201183928)",
+      "finding": "The cost reports file Reading Hospital under Montgomery. The street address, the CMS Provider of Services file and the Census geocoder place it in West Reading, Berks County, outside the nine counties."
+    },
+    "314005": {
+      "name": "Ancora Psychiatric Hospital",
+      "county_fips": "34007",
+      "county_name": "Camden",
+      "subdivision": "Winslow township",
+      "address": "301 Spring Garden Rd, Hammonton, NJ 08037",
+      "method": "Census geocoder match of the filed street address",
+      "evidence_url": "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?address=301+Spring+Garden+Rd%2C+Hammonton%2C+NJ+08037&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,County+Subdivisions&format=json",
+      "evidence_locator": "U.S. Census geocoder, Public_AR_Current / Current_Current: 301 SPRING GARDEN RD, HAMMONTON, NJ, 08037 in Camden County (34007), Winslow township (3400781740). The cost report gives no street number; CMS enrollment O20101221001029 (November 2026) lists 301 Spring Garden Rd.",
+      "finding": "The cost reports file Ancora under Camden, which the address confirms. The CMS Provider of Services file lists Atlantic, following the Hammonton postal city."
+    },
+    "390139": {
+      "name": "Bryn Mawr Hospital",
+      "county_fips": "42091",
+      "county_name": "Montgomery",
+      "subdivision": "Lower Merion township",
+      "address": "130 S Bryn Mawr Ave, Bryn Mawr, PA 19010",
+      "method": "Census geocoder match of the filed street address",
+      "evidence_url": "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?address=130+S+Bryn+Mawr+Ave%2C+Bryn+Mawr%2C+PA+19010&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,County+Subdivisions&format=json",
+      "evidence_locator": "U.S. Census geocoder, Public_AR_Current / Current_Current: 130 S BRYN MAWR AVE, BRYN MAWR, PA, 19010 in Montgomery County (42091), Lower Merion township (4209144976)",
+      "finding": "The cost reports file Bryn Mawr Hospital under Montgomery, which the address confirms. The CMS Provider of Services file lists Delaware; ZIP 19010 lies in both counties."
+    }
+  },
+  "mailing": {
+    "210634484": {
+      "name": "Inspira Medical Centers, Inc.",
+      "finding": "The returns mail from Bridgeton, Cumberland County, outside the nine counties. Their Schedule H Part V lists Inspira Medical Center Mullica Hill and Inspira Health Center Woodbury in Gloucester County, which is how the filer enters the commons. Amounts stay at filing-organization scope and are not placed in Gloucester."
+    }
+  }
+}
