@@ -567,7 +567,7 @@ const dataTools: Tool[] = [
   {
     name: "query_history",
     title: "Read reviewed hospital history from the Data Commons",
-    description: "Read reviewed changes at Delaware Valley hospital sites: closures, emergency, maternity and inpatient service changes, ownership, network and name changes. Each event separates announcements, service changes, last patients, provider terminations, property sales and contract successions as dated stages with their precision, lists original and receiving sites, competing evidence, the date each stage became public (knowable_from) and cited sources. Use as_of to see what had happened and was public on a date. Cite the event's citation and sources.",
+    description: "Read reviewed changes at Delaware Valley hospital sites: closures, emergency, maternity and inpatient service changes, ownership, network and name changes. Each event separates announcements, service changes, last patients, provider terminations, property sales and contract successions as dated stages with their precision, lists original and receiving sites, competing evidence, the date evidence that each stage happened became public (knowable_from), any planned date announced in advance (planned, never evidence that it happened) and cited sources. Use as_of to see what had happened and was public on a date; summaries, notes and sources stay the full later record. Cite the event's citation and sources.",
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
@@ -577,7 +577,7 @@ const dataTools: Tool[] = [
         service: { type: "string", enum: Object.keys(serviceLabels), description: "Only events with a stage for this service." },
         category: { type: "string", enum: Object.keys(categoryLabels), description: "Event category." },
         stage: { type: "string", enum: Object.keys(stageLabels), description: "Only events with a stage of this kind." },
-        as_of: { type: "string", pattern: dayPattern, description: "YYYY-MM-DD. Only stages begun and public by this date count; each stage gets as_of_state." },
+        as_of: { type: "string", pattern: dayPattern, description: "YYYY-MM-DD. Only stages that had happened or begun, with public evidence, by this date count (as_of_public); a plan or a date range alone never does. Each stage gets as_of_state." },
         date_from: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages reaching this date or later." },
         date_to: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages starting by this date." },
         page: { type: "integer", description: "Page number, 10 events per page.", minimum: 1, maximum: 100 },
