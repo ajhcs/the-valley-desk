@@ -109,11 +109,16 @@ def cms_records(year, csv_path):
     rows, _ = regional_commons.csv_rows(config, lambda url, raw=True, limit=None: body, mapping)
     county_spec = mapping["geography"]["county"]
     records = []
+    seen = set()
     for row in rows:
         county = regional_commons.county_fips(county_spec, row)
         if county is None:
             continue
         report, ccn = row["rpt_rec_num"].strip(), row["Provider CCN"].strip()
+        if report in seen:
+            raise ValueError(f"CMS {year} report {report} appears twice")
+        seen.add(report)
+        amounts = {key: amount(row[label]) for key, label, _ in CMS_AMOUNTS}
         records.append({
             "id": f"healthcare-finance:cms-{year}:{report}",
             "source_id": f"cms-hospital-cost-report-{year}",
@@ -123,7 +128,8 @@ def cms_records(year, csv_path):
             "period_start": iso(row["Fiscal Year Begin Date"]),
             "period_end": iso(row["Fiscal Year End Date"]),
             "county_fips": county,
-            "status": "reported",
+            # A filing whose six amounts are all blank stays a record with no reportable value. Zero counts.
+            "status": "reported" if any(v is not None for v in amounts.values()) else "unavailable",
             "source_record_id": report,
             "source_url": config["url"],
             "source_locator": f"rpt_rec_num {report}, Provider CCN {ccn}",
@@ -133,7 +139,7 @@ def cms_records(year, csv_path):
                 "ccn_facility_type": row["CCN Facility Type"].strip(),
                 "release_year": int(year),
                 "reporting_scope": "medicare_certified_provider_cost_report",
-                **{key: {"value": amount(row[label]), "unit": "USD", "scale": 1, "price_basis": "nominal",
+                **{key: {"value": amounts[key], "unit": "USD", "scale": 1, "price_basis": "nominal",
                          "timing": timing, "denominator": None, "source_label": label}
                    for key, label, timing in CMS_AMOUNTS},
             },
@@ -182,13 +188,36 @@ def project(row, provenance):
     return None
 
 
+def refresh_cost_reports(cost_reports):
+    """Rebuild only the CMS slice of records.jsonl and keep every other line byte for byte."""
+    kept = []
+    with (ROOT / "records.jsonl").open(encoding="utf-8") as stream:
+        for line in stream:
+            if json.loads(line)["source_id"] not in CMS_SOURCES:
+                kept.append(line)
+    rows = [record for source, year in CMS_SOURCES.items()
+            for record in cms_records(year, cost_reports / f"CostReport_{year}_Final.csv")]
+    if len({row["id"] for row in rows}) != len(rows):
+        raise ValueError("Duplicate healthcare finance IDs")
+    with (ROOT / "records.jsonl").open("w", encoding="utf-8") as stream:
+        for row in rows:
+            stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+        stream.writelines(kept)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pilot", type=Path, help="The healthcare finance pilot records.jsonl")
+    parser.add_argument("pilot", type=Path, nargs="?", help="The healthcare finance pilot records.jsonl")
     parser.add_argument("--irs-provenance", type=Path, help="Verified official IRS ZIP member receipts")
     parser.add_argument("--cost-reports", type=Path, required=True,
                         help="Folder holding the retained CostReport_YYYY_Final.csv files")
+    parser.add_argument("--cost-reports-only", action="store_true",
+                        help="Rebuild only the CMS cost-report records and keep the other records unchanged")
     args = parser.parse_args()
+    if args.cost_reports_only:
+        return refresh_cost_reports(args.cost_reports)
+    if not args.pilot:
+        parser.error("the pilot records.jsonl is required unless --cost-reports-only is given")
     provenance = json.loads(args.irs_provenance.read_text()) if args.irs_provenance else {}
     rows = [record for source, year in CMS_SOURCES.items()
             for record in cms_records(year, args.cost_reports / f"CostReport_{year}_Final.csv")]
