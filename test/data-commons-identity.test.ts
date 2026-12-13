@@ -45,7 +45,7 @@ function fixture(identity = true) {
         ('reporter:cms-cost-report:314005','financial_reporter','ANCORA PSYCHIATRIC HOSPITAL','NJ','cms-cost-report','${cms}','Provider CCN 314005'),
         ('reporter:cms-cost-report:399999','financial_reporter','UNCONFIRMED HOSPITAL','PA','cms-cost-report','${cms}','Provider CCN 399999'),
         ('reporter:irs-990:210634462','financial_reporter','The Cooper Health System','NJ','irs-990','https://example.org/990.xml','EIN 210634462'),
-        ('organization:cooper','organization','Cooper','NJ','price-index','https://example.org/cms-hpt.txt','index');
+        ('price-file-host:www.cooperhealth.org','price_file_host','www.cooperhealth.org',NULL,'price-index','https://example.org/cms-hpt.txt','index');
       INSERT INTO institution_identifiers VALUES
         ('site:nj:NJ10402','roster-site','nj:NJ10402','','https://example.org/roster','Roster'),
         ('site:nj:NJ10402','npi','1234567890','organizational-npi','https://example.org/npi','NPI record'),
@@ -59,7 +59,7 @@ function fixture(identity = true) {
         ('reporter:cms-cost-report:314005','provider:314005','files_cost_report_for','2024-07-01','2025-06-30',NULL,'cms-cost-report','${cms}','one report'),
         ('reporter:cms-cost-report:399999','provider:399999','files_cost_report_for','2024-01-01','2024-12-31',NULL,'cms-cost-report','${cms}','one report'),
         ('site:nj:NJ10402','reporter:irs-990:210634462','billing-organization',NULL,NULL,NULL,'hospital-roster','https://example.org/mrf.csv','Price-file EIN'),
-        ('site:nj:NJ10402','organization:cooper','price_index_publisher',NULL,NULL,NULL,'price-index','https://example.org/cms-hpt.txt','cms-hpt.txt lists Cooper');
+        ('site:nj:NJ10402','price-file-host:www.cooperhealth.org','price_file_hosted_by',NULL,NULL,NULL,'price-index','https://example.org/cms-hpt.txt','cms-hpt.txt lists Cooper. Hosting only, not ownership or control.');
       INSERT INTO institution_reports VALUES
         ('cms-cost-report:827623','reporter:cms-cost-report:310014','regional:cms-hospital-cost-report-2023','827623','2023-01-01','2023-12-31',1,'${cms}','rpt 827623'),
         ('cms-cost-report:825412','reporter:cms-cost-report:310014','regional:cms-hospital-cost-report-2024','825412','2024-01-01','2024-12-31',1,'${cms}','rpt 825412'),
@@ -97,7 +97,7 @@ test("an entity answers with its identifiers, dated links, reports counted once 
   assert.equal(site.entity.kind, "site");
   assert.deepEqual(site.identifiers.map((i: { namespace: string }) => i.namespace), ["npi", "roster-site"]);
   assert.deepEqual(site.links.map((l: { relationship: string; other_id: string }) => [l.relationship, l.other_id]).sort(),
-    [["billing-organization", "reporter:irs-990:210634462"], ["price_index_publisher", "organization:cooper"], ["reporting-facility", "provider:310014"]]);
+    [["billing-organization", "reporter:irs-990:210634462"], ["price_file_hosted_by", "price-file-host:www.cooperhealth.org"], ["reporting-facility", "provider:310014"]]);
   // Two Cooper cost reports and one IRS return, each once although two sites share provider 310014.
   assert.equal(site.report_counts.total, 3);
   assert.deepEqual(site.reporters.map((r: { id: string; reports: number; sites: number | null }) => [r.id, r.reports, r.sites]),
@@ -121,6 +121,12 @@ test("an entity answers with its identifiers, dated links, reports counted once 
   assert.equal((await api("/institutions?ccn=310014&ein=210634462")).status, 400);
   assert.equal((await api("/institutions?kind=hospital")).status, 400);
   assert.equal((await api("/institutions?id=nope")).status, 400);
+  // A shared price-file host is a hosting link, never an owner or system entity.
+  const host = await (await api("/institutions?id=price-file-host:www.cooperhealth.org")).json();
+  assert.equal(host.entity.kind, "price_file_host");
+  assert.deepEqual(host.links.map((l: { relationship: string; direction: string }) => [l.relationship, l.direction]), [["price_file_hosted_by", "in"]]);
+  assert.equal((await api("/institutions?kind=organization")).status, 400);
+  assert.equal((await api("/institutions?id=organization:cooper")).status, 400);
 });
 
 test("lists and CSV downloads flag every unresolved county", async (t) => {

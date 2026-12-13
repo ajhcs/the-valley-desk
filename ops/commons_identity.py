@@ -1,7 +1,8 @@
 """Stage institution identities, dated links and county decisions for the Data Commons.
 
-A hospital site, a Medicare provider, a financial reporter and an organization are different
-things with different identifiers. This builds them, and the dated links between them, from the
+A hospital site (campus), a Medicare provider, a financial reporter and a price-file host are
+different things with different identifiers. No owner or health-system entity is built: no input here
+is evidence of ownership or control, and a shared price-file host supports only a hosting link. This builds them, and the dated links between them, from the
 checked-in inputs only:
 
 - the reviewed hospital roster (`scripts/regional-data/hospital-coverage/roster/`) and the price
@@ -10,7 +11,7 @@ checked-in inputs only:
   (the same 224 reports the three cost-report datasets load), with their reviewed locations;
 - the reviewed IRS Form 990 filers and returns (`scripts/regional-data/irs-990/`);
 - `scripts/regional-data/institution-identity/`: the CMS Provider of Services county for the quarter
-  each report ends, the adjudicated addresses and the price-index organizations.
+  each report ends, the adjudicated addresses and the price-file hosts.
 
 Each financial report is one row whatever the number of sites linked to it, so it counts once.
 Each county is stored by its geographic use (as filed, provider file, located, mailing) with a
@@ -37,7 +38,7 @@ IRS = ROOT / 'scripts/regional-data/irs-990'
 IDENTITY = ROOT / 'scripts/regional-data/institution-identity'
 COST_REPORT_DATASET = 'regional:cms-hospital-cost-report-{}'
 IRS_DATASET = 'regional:irs-990-hospital-filings'
-KINDS = {'site', 'medicare_provider', 'financial_reporter', 'organization'}
+KINDS = {'site', 'medicare_provider', 'financial_reporter', 'price_file_host'}
 USES = {'as_filed', 'provider_file', 'located', 'mailing'}
 DECISIONS = {'placed', 'outside_region', 'confirmed', 'conflicts', 'missing', 'retained', 'unverified'}
 STATUSES = {'resolved', 'unresolved'}
@@ -201,6 +202,9 @@ def located_county(build, reporter, report, row, record, decided, review):
     decision = 'placed' if fips in COUNTIES else 'outside_region'
     if decision == 'outside_region' and report['in_commons']:
         raise IdentityError(f'{rid}: located outside the region but loaded in the commons')
+    # One county rule: a loaded report is placed where the Commons rule (cost_report_county.py) put it.
+    if record is not None and status == 'resolved' and fips != record['county_fips']:
+        raise IdentityError(f'{rid}: located in {fips} but the Commons rule places it in {record["county_fips"]}')
     if decision == 'placed' and not report['in_commons'] and status == 'resolved':
         raise IdentityError(f'{rid}: located in the region but missing from the commons')
     build.county(reporter, 'located', fips, decision, status, method, url, locator, decided, rid, note=note)
@@ -280,8 +284,9 @@ def irs_filers(build, sites, decided, mailing_reviews):
                        valid_from=min(f['period_start'] for f in dated), valid_to=max(f['period_end'] for f in dated))
 
 
-def organizations(build, sites):
-    reviewed = json.loads((IDENTITY / 'organizations.json').read_text())['organizations']
+def price_file_hosts(build, sites):
+    """Hosts whose cms-hpt.txt index lists the price files of two or more roster sites: hosting only."""
+    reviewed = json.loads((IDENTITY / 'price-file-hosts.json').read_text())['hosts']
     corpus = {f['id']: f for f in json.loads((COVERAGE / 'price-corpus.json').read_text())['files']}
     matrix = json.loads((COVERAGE / 'matrix.json').read_text())
     by_host = defaultdict(list)
@@ -290,17 +295,18 @@ def organizations(build, sites):
             file = corpus.get(match.get('record_locator')) if match.get('source_id') == 'hospital-price-corpus' else None
             if file:
                 by_host[urlsplit(file['index']).hostname].append((site['id'], file))
-    for org in reviewed:
-        members = sorted(by_host.get(org['price_index_host'], []), key=lambda item: (item[0], item[1]['id']))
+    for item in reviewed:
+        host = item['host']
+        members = sorted(by_host.get(host, []), key=lambda pair: (pair[0], pair[1]['id']))
         if len({site for site, _ in members}) < 2:
-            raise IdentityError(f'{org["id"]}: an organization needs two or more roster sites in its price index')
+            raise IdentityError(f'{host}: a shared price-file host needs two or more roster sites in its index')
         index = members[0][1]['index']
-        entity = build.entity('organization:' + org['id'], 'organization', org['name'], None, 'price-index', index,
-                              f'cms-hpt.txt index at {org["price_index_host"]}')
-        build.identifier(entity, 'price-index-host', org['price_index_host'], index, f'cms-hpt.txt index at {org["price_index_host"]}')
+        locator = f'cms-hpt.txt index at {host}; the website calls itself {item["site_name"]}'
+        entity = build.entity('price-file-host:' + host, 'price_file_host', host, None, 'price-index', index, locator)
+        build.identifier(entity, 'price-index-host', host, index, locator)
         for site_id, file in members:
-            build.link('site:' + site_id, entity, 'price_index_publisher', 'price-index', file['index'],
-                       f'cms-hpt.txt lists {file["name"]}: {file["mrf_url"]}')
+            build.link('site:' + site_id, entity, 'price_file_hosted_by', 'price-index', file['index'],
+                       f'cms-hpt.txt at {host} lists {file["name"]}: {file["mrf_url"]}. Hosting only, not ownership or control.')
 
 
 def site_counties(build, sites, decided):
@@ -334,7 +340,7 @@ def build_identity():
     cost_reports(build, decided, reviewed['located'])
     site_providers(build, sites)
     irs_filers(build, sites, decided, reviewed['mailing'])
-    organizations(build, sites)
+    price_file_hosts(build, sites)
     site_counties(build, sites, decided)
     validate(build)
     return build

@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import unittest
 
@@ -39,7 +40,9 @@ class InstitutionIdentity(unittest.TestCase):
     def test_identifier_kinds_stay_separate(self):
         kinds = dict(self.db.execute('SELECT kind,COUNT(*) FROM institution_entities GROUP BY kind'))
         self.assertEqual(kinds['site'], 134)
-        self.assertEqual(kinds['organization'], 14)
+        # Shared price-file hosts: a hosting relationship, never an owner or health system.
+        self.assertEqual(kinds['price_file_host'], 14)
+        self.assertNotIn('organization', kinds)
         # 78 cost-report providers (three Reading reports included) and 23 IRS filers.
         self.assertEqual(kinds['financial_reporter'], 101)
         namespaces = dict(self.db.execute('SELECT namespace,group_concat(DISTINCT e.kind) FROM institution_identifiers i '
@@ -47,7 +50,7 @@ class InstitutionIdentity(unittest.TestCase):
         self.assertEqual(namespaces['roster-site'], 'site')
         self.assertEqual(namespaces['cms-ccn'], 'medicare_provider')
         self.assertEqual(namespaces['cms-cost-report-provider'], 'financial_reporter')
-        self.assertEqual(namespaces['price-index-host'], 'organization')
+        self.assertEqual(namespaces['price-index-host'], 'price_file_host')
         self.assertIn(namespaces['irs-ein'], {'financial_reporter,site', 'site,financial_reporter'})
 
     def test_reports_match_the_loaded_datasets_and_count_once(self):
@@ -126,14 +129,44 @@ class InstitutionIdentity(unittest.TestCase):
         identity.located_county(build, 'reporter:x', report, row, None, '2026-12-13', None)
         self.assertEqual(build.counties[('reporter:x', 'cms-cost-report:1', 'located')]['status'], 'resolved')
 
+    def test_shared_price_file_hosting_supports_only_a_hosting_link(self):
+        hosts = {row[0] for row in self.db.execute("SELECT id FROM institution_entities WHERE kind='price_file_host'")}
+        self.assertTrue(hosts)
+        relationships = {row[0] for row in self.db.execute(
+            'SELECT DISTINCT relationship FROM institution_links WHERE to_id IN (%s) OR from_id IN (%s)'
+            % (','.join('?' * len(hosts)), ','.join('?' * len(hosts))), [*hosts, *hosts])}
+        self.assertEqual(relationships, {'price_file_hosted_by'})
+        # Hosts link only to sites: never to providers, reporters or reports, so no amount follows them.
+        self.assertEqual({row[0] for row in self.db.execute(
+            "SELECT DISTINCT e.kind FROM institution_links l JOIN institution_entities e ON e.id=l.from_id WHERE l.relationship='price_file_hosted_by'")}, {'site'})
+        self.assertFalse(self.one("SELECT COUNT(*) FROM institution_reports WHERE reporter_id LIKE 'price-file-host:%'")[0])
+        for (locator,) in self.db.execute("SELECT evidence_locator FROM institution_links WHERE relationship='price_file_hosted_by'"):
+            self.assertIn('Hosting only', locator)
+
+    def test_unresolved_irs_mailing_counties_stay_visible(self):
+        filings = json.loads((identity.IRS / 'filings.json').read_text())
+        expected = {('reporter:irs-990:' + f['ein'], 'irs-990:' + f['return_id']) for f in filings if not f.get('county_fips')}
+        found = set(self.db.execute("SELECT entity_id,report_id FROM institution_counties WHERE status='unresolved' AND report_id<>''"))
+        self.assertEqual(found, expected)
+        self.assertTrue(all(self.county(entity, 'mailing', report)[1] == 'unverified' for entity, report in expected))
+
+    def test_loaded_reports_use_the_commons_county_rule(self):
+        records = {r['source_record_id']: r for r in identity.lines(identity.UTILIZATION)
+                   if r['source_id'].startswith('cms-hospital-utilization-')}
+        for report_id, county, status in self.db.execute(
+                "SELECT r.source_record_id,c.county_fips,c.status FROM institution_reports r JOIN institution_counties c "
+                "ON c.report_id=r.id AND c.use='located' WHERE r.source LIKE 'regional:cms-%' AND r.in_commons=1"):
+            if status == 'resolved':
+                self.assertEqual(county, records[report_id]['county_fips'], report_id)
+
     def test_links_are_dated_where_the_evidence_has_dates(self):
         link = self.one("SELECT valid_from,valid_to FROM institution_links WHERE from_id='reporter:cms-cost-report:310014' "
                         "AND relationship='files_cost_report_for'")
         self.assertEqual(link, ('2022-01-01', '2024-12-31'))
         observed = self.one("SELECT observed FROM institution_links WHERE from_id='site:nj:NJ10301' AND to_id='provider:310057'")[0]
         self.assertRegex(observed, r'^\d{4}-\d{2}$')
-        self.assertEqual(self.one("SELECT COUNT(*) FROM institution_links WHERE relationship='price_index_publisher' "
-                                  "AND to_id='organization:virtua-health'")[0], 5)
+        self.assertEqual(self.one("SELECT COUNT(*) FROM institution_links WHERE relationship='price_file_hosted_by' "
+                                  "AND to_id='price-file-host:www.virtua.org'")[0], 5)
         self.assertEqual(self.one('SELECT COUNT(*) FROM institution_links WHERE evidence_url NOT LIKE ?', 'https://%')[0], 0)
 
 

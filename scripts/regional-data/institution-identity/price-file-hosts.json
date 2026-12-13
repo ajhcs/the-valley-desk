@@ -1,0 +1,61 @@
+{
+ "basis": "A hospital names the website that publishes its machine-readable price file in the cms-hpt.txt index at the root of that website (45 CFR 180.50(d)(6)). Each host below serves the index for two or more roster sites in the reviewed price corpus, and its sites link to it by that index. This is a hosting relationship only. A shared price-file host does not establish common ownership, control, a health system, licensure or a financial reporting relationship; those need their own evidence. site_name is the name the website gives itself, quoted as published.",
+ "hosts": [
+  {
+   "host": "christianacareneighborhoodhospitals.org",
+   "site_name": "ChristianaCare Neighborhood Hospitals"
+  },
+  {
+   "host": "oceanshealthcare.com",
+   "site_name": "Oceans Healthcare"
+  },
+  {
+   "host": "www.capitalhealth.org",
+   "site_name": "Capital Health"
+  },
+  {
+   "host": "www.inspirahealthnetwork.org",
+   "site_name": "Inspira Health"
+  },
+  {
+   "host": "www.jeffersonhealth.org",
+   "site_name": "Jefferson Health"
+  },
+  {
+   "host": "www.kindredhospitals.com",
+   "site_name": "Kindred Hospitals"
+  },
+  {
+   "host": "www.mainlinehealth.org",
+   "site_name": "Main Line Health"
+  },
+  {
+   "host": "www.pennmedicine.org",
+   "site_name": "Penn Medicine"
+  },
+  {
+   "host": "www.roxboroughmemorial.com",
+   "site_name": "Roxborough Memorial Hospital"
+  },
+  {
+   "host": "www.slhn.org",
+   "site_name": "St. Luke's University Health Network"
+  },
+  {
+   "host": "www.templehealth.org",
+   "site_name": "Temple Health"
+  },
+  {
+   "host": "www.towerhealth.org",
+   "site_name": "Tower Health"
+  },
+  {
+   "host": "www.trinityhealthma.org",
+   "site_name": "Trinity Health Mid-Atlantic"
+  },
+  {
+   "host": "www.virtua.org",
+   "site_name": "Virtua Health"
+  }
+ ]
+}

@@ -1,12 +1,13 @@
 -- Institution identity. A hospital site (roster ID), a Medicare provider (CCN), a financial reporter
--- (cost-report provider or IRS filer EIN) and an organization each have their own entity and
--- identifiers, joined by dated links. Each financial report is one row, so it counts once however
+-- (cost-report provider or IRS filer EIN) and a price-file host each have their own entity and
+-- identifiers, joined by dated links. A shared price-file host is a hosting relationship only; no
+-- owner or health-system entity exists until evidence of ownership or control supports one. Each financial report is one row, so it counts once however
 -- many sites link to it. Each county is kept by its geographic use with a decision, evidence and a
 -- status; a county no reviewed evidence confirms stays 'unresolved' and is flagged wherever shown.
 -- `ops/commons_identity.py` replaces every row in one import; the Worker only reads.
 CREATE TABLE institution_entities (
   id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('site','medicare_provider','financial_reporter','organization')),
+  kind TEXT NOT NULL CHECK (kind IN ('site','medicare_provider','financial_reporter','price_file_host')),
   name TEXT NOT NULL,
   state TEXT,
   source TEXT NOT NULL,

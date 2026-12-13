@@ -18,10 +18,10 @@
       "county_name": "Camden",
       "subdivision": "Winslow township",
       "address": "301 Spring Garden Rd, Hammonton, NJ 08037",
-      "method": "Census geocoder match of the filed street address",
+      "method": "Census geocoder match of the street address in CMS enrollment; the cost report files the street without a number",
       "evidence_url": "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?address=301+Spring+Garden+Rd%2C+Hammonton%2C+NJ+08037&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,County+Subdivisions&format=json",
-      "evidence_locator": "U.S. Census geocoder, Public_AR_Current / Current_Current: 301 SPRING GARDEN RD, HAMMONTON, NJ, 08037 in Camden County (34007), Winslow township (3400781740). The cost report gives no street number; CMS enrollment O20101221001029 (November 2026) lists 301 Spring Garden Rd.",
-      "finding": "The cost reports file Ancora under Camden, which the address confirms. The CMS Provider of Services file lists Atlantic, following the Hammonton postal city."
+      "evidence_locator": "U.S. Census geocoder, Public_AR_Current / Current_Current: 301 SPRING GARDEN RD, HAMMONTON, NJ, 08037 in Camden County (34007), Winslow township (3400781740). The 2022–2024 cost reports file “SPRING GARDEN ROAD, ANCORA, NJ 08037” with no street number. The number 301 comes from CMS enrollment O20101221001029 (Hospital_Enrollments_2026.11.12.csv, sha256 d7ce302f…a194e: 301 SPRING GARDEN RD, ANCORA, 080379699), which the NJ DOH location list and NPPES NPI 1629155502 also give.",
+      "finding": "The cost reports file Ancora under Camden. The geocoded address confirms it, but its street number is from CMS enrollment, not the cost report. The CMS Provider of Services file lists Atlantic, following the Hammonton postal city."
     },
     "390139": {
       "name": "Bryn Mawr Hospital",

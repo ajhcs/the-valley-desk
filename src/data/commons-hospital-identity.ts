@@ -1,6 +1,6 @@
 // Institution identity in the data commons: a hospital site, a Medicare provider, a financial
-// reporter and an organization are separate entities with their own identifiers, joined by dated
-// links. Counties are kept by geographic use with a decision, evidence and status; an unresolved
+// reporter and a price-file host are separate entities with their own identifiers, joined by dated
+// links. A shared price-file host is hosting only, never evidence of common ownership. Counties are kept by geographic use with a decision, evidence and status; an unresolved
 // county is flagged in every view and download that shows it. Rows come from ops/commons_identity.py.
 import { externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
@@ -19,7 +19,7 @@ type Link = { direction: "out" | "in"; from_id: string; to_id: string; relations
 type Report = { id: string; reporter_id: string; source: string; source_record_id: string; period_start: string | null; period_end: string;
   in_commons: number; source_url: string; source_locator: string };
 
-export const kinds = { site: "Hospital site", medicare_provider: "Medicare provider", financial_reporter: "Financial reporter", organization: "Organization" } as const;
+export const kinds = { site: "Hospital site", medicare_provider: "Medicare provider", financial_reporter: "Financial reporter", price_file_host: "Price-file host" } as const;
 export const uses = { as_filed: "As filed", provider_file: "CMS provider file", located: "Located", mailing: "Mailing" } as const;
 export const decisions = {
   placed: "Places it in this county", outside_region: "Outside the nine counties", confirmed: "Agrees with the located county",
@@ -29,7 +29,7 @@ const relationships: Record<string, string> = {
   "reporting-facility": "Medicare provider of the site", "shared-reporting-unit": "Medicare provider shared with other sites",
   "historical-provider": "Former Medicare provider", "reported-program": "Program reported under the provider",
   files_cost_report_for: "Files cost reports for", "billing-organization": "Bills under the IRS filer",
-  lists_facility_schedule_h: "Lists the site on Schedule H Part V", price_index_publisher: "Price index published by",
+  lists_facility_schedule_h: "Lists the site on Schedule H Part V", price_file_hosted_by: "Price file listed by the index hosted at",
 };
 const namespaces: Record<string, string> = {
   "roster-site": "Roster site", "state-facility": "State facility", "cms-ccn": "CMS Certification Number", "cms-cost-report-provider": "Cost report provider",
@@ -40,9 +40,9 @@ const label = (table: Record<string, string>, key: string) => table[key] ?? key.
 
 /** Query parameters the institutions route reads, as documented in /api/data/v1/_mapping. */
 export const institutionsMapping = {
-  description: "Institution identities: hospital sites (roster IDs), Medicare providers (CCN), financial reporters (cost-report providers and IRS filers) and organizations, their identifiers, dated links, financial reports and county decisions by geographic use. Without id, ccn, ein or site, lists entities; format=csv returns one row per county decision.",
+  description: "Institution identities: hospital sites (roster IDs), Medicare providers (CCN), financial reporters (cost-report providers and IRS filers) and price-file hosts (hosting only, not ownership), their identifiers, dated links, financial reports and county decisions by geographic use. Without id, ccn, ein or site, lists entities; format=csv returns one row per county decision.",
   parameters: {
-    id: "Entity ID, such as site:nj:NJ10402, provider:310014, reporter:cms-cost-report:310014, reporter:irs-990:210634484 or organization:virtua-health.",
+    id: "Entity ID, such as site:nj:NJ10402, provider:310014, reporter:cms-cost-report:310014, reporter:irs-990:210634484 or price-file-host:www.virtua.org.",
     ccn: "Six-character CMS Certification Number; selects provider:<CCN>.",
     ein: "Nine-digit EIN of a reviewed IRS filer; selects reporter:irs-990:<EIN>.",
     site: "Hospital roster site ID, such as nj:NJ10402; selects site:<ID>.",
@@ -66,7 +66,7 @@ function selected(params: URLSearchParams) {
   const id = params.get("id"), ccn = params.get("ccn"), ein = params.get("ein"), site = params.get("site");
   const given = [id, ccn, ein, site].filter((v) => v !== null);
   if (given.length > 1) throw new QueryError("Use one of id, ccn, ein or site.");
-  if (id !== null && (id.length > 200 || !/^(site|provider|reporter|organization):[\w:.-]+$/.test(id))) throw new QueryError("Invalid entity ID.");
+  if (id !== null && (id.length > 200 || !/^(site|provider|reporter|price-file-host):[\w:.-]+$/.test(id))) throw new QueryError("Invalid entity ID.");
   if (ccn !== null && !/^[0-9A-Z]{6}$/.test(ccn)) throw new QueryError("A CCN has six characters.");
   if (ein !== null && !/^\d{9}$/.test(ein)) throw new QueryError("An EIN has nine digits.");
   if (site !== null && (site.length > 160 || !/^[\w:.-]+$/.test(site))) throw new QueryError("Invalid roster site ID.");
@@ -220,7 +220,7 @@ export async function siteIdentity(db: CommonsDb, siteId: string) {
   ].join("");
   const ids = detail.identifiers.map((i) => `<li><span>${html(label(namespaces, i.namespace))}</span> ${externalLink(i.source_url, i.identifier)}${i.role ? ` <small>${html(label(relationships, i.role))}</small>` : ""}</li>`).join("");
   const linkRows = detail.links.map((l) => `<tr><th scope="row">${html(label(relationships, l.relationship))}<small>${l.direction === "out" ? "This site →" : "→ This site"}</small></th>
-    <td>${html(l.other_name)}<small>${html(label(kinds, l.other_kind))} · ${html(l.other_id.replace(/^[a-z_]+:/, "").replace(/^(cms-cost-report|irs-990):/, ""))}</small></td>
+    <td>${html(l.other_name)}<small>${html(label(kinds, l.other_kind))} · ${html(l.other_id.replace(/^[a-z_-]+:/, "").replace(/^(cms-cost-report|irs-990):/, ""))}</small></td>
     <td>${html(span(l.valid_from, l.valid_to, l.observed))}</td><td>${externalLink(l.evidence_url, "Evidence")}<small>${html(l.evidence_locator)}</small></td></tr>`).join("");
   const reporters = detail.reporters.map((r) => `<li>${html(r.name)} <small>${html(r.id.startsWith("reporter:irs-990:") ? "IRS filer, whole organization" : "Medicare cost report")} · ${r.reports} ${r.reports === 1 ? "report" : "reports"}${r.sites && r.sites > 1 ? ` · shared by ${r.sites} sites` : ""}</small></li>`).join("");
   return `<section class="hospital-identity" aria-labelledby="identity-title"><h3 id="identity-title" class="sr-only">Identity and county</h3>
