@@ -99,13 +99,24 @@ def iso(value):
     return datetime.strptime(value, "%m/%d/%Y").date().isoformat()
 
 
-def cms_records(year, csv_path):
-    """Cost reports the Commons places in the region, in this track's record shape."""
+def kept_cost_report_rows(year):
+    """The pinned release's kept source lines (hospital-utilization/cost-report-rows.json) as a CSV body."""
+    sys.path.insert(0, str(REPO / "scripts/regional-data/waves/hospital-utilization"))
+    import cost_report_rows
+
+    return cost_report_rows.body(year)
+
+
+def cms_records(year, source):
+    """Cost reports the Commons places in the region, in this track's record shape.
+
+    `source` is a public use file path, or the bytes of a CSV body such as kept_cost_report_rows(year).
+    """
     sys.path.insert(0, str(REPO / "ops"))
     import regional_commons
 
     mapping, config = commons_cost_report(year)
-    body = csv_path.read_bytes()
+    body = source if isinstance(source, bytes) else source.read_bytes()
     rows, _ = regional_commons.csv_rows(config, lambda url, raw=True, limit=None: body, mapping)
     county_spec = mapping["geography"]["county"]
     records = []
@@ -188,15 +199,18 @@ def project(row, provenance):
     return None
 
 
-def refresh_cost_reports(cost_reports):
-    """Rebuild only the CMS slice of records.jsonl and keep every other line byte for byte."""
+def refresh_cost_reports(cost_reports=None):
+    """Rebuild only the CMS slice of records.jsonl and keep every other line byte for byte.
+
+    Without a folder of CMS files the slice is rebuilt from the kept source lines."""
     kept = []
     with (ROOT / "records.jsonl").open(encoding="utf-8") as stream:
         for line in stream:
             if json.loads(line)["source_id"] not in CMS_SOURCES:
                 kept.append(line)
     rows = [record for source, year in CMS_SOURCES.items()
-            for record in cms_records(year, cost_reports / f"CostReport_{year}_Final.csv")]
+            for record in cms_records(year, cost_reports / f"CostReport_{year}_Final.csv" if cost_reports
+                                      else kept_cost_report_rows(year))]
     if len({row["id"] for row in rows}) != len(rows):
         raise ValueError("Duplicate healthcare finance IDs")
     with (ROOT / "records.jsonl").open("w", encoding="utf-8") as stream:
@@ -209,15 +223,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pilot", type=Path, nargs="?", help="The healthcare finance pilot records.jsonl")
     parser.add_argument("--irs-provenance", type=Path, help="Verified official IRS ZIP member receipts")
-    parser.add_argument("--cost-reports", type=Path, required=True,
-                        help="Folder holding the retained CostReport_YYYY_Final.csv files")
+    parser.add_argument("--cost-reports", type=Path,
+                        help="Folder holding the retained CostReport_YYYY_Final.csv files; "
+                             "with --cost-reports-only it may be omitted to use the kept source lines")
     parser.add_argument("--cost-reports-only", action="store_true",
                         help="Rebuild only the CMS cost-report records and keep the other records unchanged")
     args = parser.parse_args()
     if args.cost_reports_only:
         return refresh_cost_reports(args.cost_reports)
-    if not args.pilot:
-        parser.error("the pilot records.jsonl is required unless --cost-reports-only is given")
+    if not args.pilot or not args.cost_reports:
+        parser.error("the pilot records.jsonl and --cost-reports are required unless --cost-reports-only is given")
     provenance = json.loads(args.irs_provenance.read_text()) if args.irs_provenance else {}
     rows = [record for source, year in CMS_SOURCES.items()
             for record in cms_records(year, args.cost_reports / f"CostReport_{year}_Final.csv")]

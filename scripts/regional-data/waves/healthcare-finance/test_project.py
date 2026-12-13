@@ -2,8 +2,11 @@
 
 The CMS editions this track must carry come from its cleared source catalog (`sources.json`), not from
 the records under test, so a missing edition fails. Each (release year, CMS report number) is checked
-for uniqueness before any dictionary is built. With TVD_CMS_COST_REPORTS set to a folder holding the
-retained CostReport_YYYY_Final.csv files, every record is also rebuilt from the hash-checked source rows.
+for uniqueness before any dictionary is built. Every record is rebuilt from the kept CMS source lines
+(hospital-utilization/cost-report-rows.json), so a changed amount, blank or county fails without the CMS
+files. With TVD_CMS_COST_REPORTS set to a folder holding the retained CostReport_YYYY_Final.csv files,
+every record is also rebuilt from the hash-checked files themselves (and test_cost_report_rows.py there
+proves the kept lines are the files' own).
 """
 
 from collections import Counter
@@ -80,6 +83,14 @@ class CostReportAgreement(unittest.TestCase):
             self.assertEqual(len(values), 6, key)
             self.assertTrue(all(v is None or (isinstance(v, (int, float)) and not isinstance(v, bool)) for v in values), key)
             self.assertEqual(r["status"], "reported" if any(v is not None for v in values) else "unavailable", key)
+
+    def test_every_record_rebuilds_from_the_kept_source_lines(self):
+        import project
+        for year in sorted(self.editions):
+            rebuilt = unique(project.cms_records(str(year), project.kept_cost_report_rows(str(year))),
+                             lambda r: r["source_record_id"], f"{year} rebuilt report")
+            ours = {report: r for (y, report), r in self.finance.items() if y == year}
+            self.assertEqual(ours, rebuilt)
 
     @unittest.skipUnless(os.environ.get("TVD_CMS_COST_REPORTS"), "set TVD_CMS_COST_REPORTS to the retained CMS files")
     def test_every_amount_matches_the_pinned_source_rows(self):

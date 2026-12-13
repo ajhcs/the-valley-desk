@@ -1,6 +1,8 @@
 """Regression checks for the public hospital coverage snapshot."""
 from collections import Counter, defaultdict
 import json
+import os
+from pathlib import Path
 import re
 import unittest
 
@@ -232,6 +234,31 @@ class CostReportEditions(unittest.TestCase):
             self.assertEqual({(r['subject_id'], r['county_fips']) for r in rows},
                              {(r['subject_id'], r['county_fips']) for r in reviewed.values()})
             self.assertNotIn('facility:390044', {r['subject_id'] for r in rows})
+
+    def test_primary_inputs_rebuild_from_the_kept_source_lines(self):
+        # has_value, reports, counties and names come from the kept CMS lines, not from the file under test.
+        import project_inputs
+        built = 0
+        for year in self.editions:
+            source = f'regional:cms-hospital-cost-report-{year}'
+            rows = [r for r in self.numeric if r['source_id'] == source]
+            if rows:
+                self.assertEqual(rows, project_inputs.kept_cost_report_rows(year), year)
+                built += 1
+        self.assertTrue(built)
+
+    @unittest.skipUnless(os.environ.get('TVD_CMS_COST_REPORTS'), 'set TVD_CMS_COST_REPORTS to the retained CMS files')
+    def test_primary_inputs_rebuild_from_the_pinned_files(self):
+        import project_inputs
+        folder = Path(os.environ['TVD_CMS_COST_REPORTS'])
+        for year in self.editions:
+            source = f'regional:cms-hospital-cost-report-{year}'
+            rows = [r for r in self.numeric if r['source_id'] == source]
+            if rows:
+                mapping = json.loads((build.HERE.parent / 'commons' / f'cms-hospital-cost-report-{year}.json').read_text())
+                spec = project_inputs.cost_report_rows.releases()[year]
+                # dataset_summary refuses a file whose sha256 differs from releases.json.
+                self.assertEqual(rows, project_inputs.dataset_summary(project_inputs.cost_report_rows.raw_file(folder, year), spec, mapping))
 
     def test_supplement_reports_count_once_with_their_provenance(self):
         supplement = [r for r in self.utilization if r['source_id'] in build.SUPPLEMENTS]
