@@ -69,7 +69,7 @@ CREATE TABLE institution_counties (
   county_fips TEXT,
   county_name TEXT NOT NULL DEFAULT '',
   published_value TEXT NOT NULL DEFAULT '',
-  decision TEXT NOT NULL CHECK (decision IN ('placed','outside_region','confirmed','conflicts','missing','retained','unverified')),
+  decision TEXT NOT NULL CHECK (decision IN ('placed','outside_region','confirmed','conflicts','missing','placeholder','retained','unverified')),
   status TEXT NOT NULL CHECK (status IN ('resolved','unresolved')),
   method TEXT NOT NULL,
   evidence_url TEXT NOT NULL,

@@ -40,9 +40,16 @@ COST_REPORT_DATASET = 'regional:cms-hospital-cost-report-{}'
 IRS_DATASET = 'regional:irs-990-hospital-filings'
 KINDS = {'site', 'medicare_provider', 'financial_reporter', 'price_file_host'}
 USES = {'as_filed', 'provider_file', 'located', 'mailing'}
-DECISIONS = {'placed', 'outside_region', 'confirmed', 'conflicts', 'missing', 'retained', 'unverified'}
+DECISIONS = {'placed', 'outside_region', 'confirmed', 'conflicts', 'missing', 'placeholder', 'retained', 'unverified'}
 STATUSES = {'resolved', 'unresolved'}
-MISSING_COUNTY = {'', 'USA', 'U.S.A.'}
+# A filed county cell that names no county: blank ('missing'), or a placeholder such as "U.S.A." ('placeholder').
+PLACEHOLDER_COUNTY = {'USA', 'U.S.A.'}
+
+
+def filed_cell(raw):
+    """'missing' for a blank county cell, 'placeholder' for a non-county placeholder, else None."""
+    text = raw.strip().upper()
+    return 'missing' if not text else 'placeholder' if text in PLACEHOLDER_COUNTY else None
 # Counties outside the nine that the inputs name: Provider of Services, adjudicated addresses and
 # IRS mailing addresses. Unknown FIPS codes keep an empty name rather than a guess.
 OTHER_COUNTIES = {
@@ -187,8 +194,10 @@ def located_county(build, reporter, report, row, record, decided, review):
         method = 'Reviewed location record matching the CCN, state, city, street and five-digit ZIP'
         url = fields['county_evidence_url']
         locator = '|'.join([ccn, state, fields.get('city', ''), fields.get('street_address', ''), (fields.get('zip_code') or '')[:5]])
-        note = ('The county cell is blank, "USA" or "U.S.A."; the reviewed location record places the report.'
-                if raw.upper() in MISSING_COUNTY else 'The reviewed location record places the report.')
+        note = {'missing': 'The county cell is blank; the reviewed location record places the report.',
+                'placeholder': f'The county cell reads "{raw.strip()}", a placeholder that names no county; '
+                               'the reviewed location record places the report.'}.get(
+            filed_cell(raw), 'The reviewed location record places the report.')
     elif filed and filed == pos_fips:
         fips, status = filed, 'resolved'
         method = 'Filed county agrees with the CMS Provider of Services file for the quarter the report ends'
@@ -208,7 +217,7 @@ def located_county(build, reporter, report, row, record, decided, review):
     if decision == 'placed' and not report['in_commons'] and status == 'resolved':
         raise IdentityError(f'{rid}: located in the region but missing from the commons')
     build.county(reporter, 'located', fips, decision, status, method, url, locator, decided, rid, note=note)
-    as_filed = 'missing' if raw.upper() in MISSING_COUNTY else 'confirmed' if filed == fips else 'conflicts'
+    as_filed = filed_cell(raw) or ('confirmed' if filed == fips else 'conflicts')
     build.county(reporter, 'as_filed', filed, as_filed, status, 'County cell in the CMS cost report', cms_url, cms_locator,
                  decided, rid, published=raw)
     build.county(reporter, 'provider_file', pos_fips, 'confirmed' if pos_fips == fips else 'conflicts', status,

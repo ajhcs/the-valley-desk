@@ -23,7 +23,8 @@ export const kinds = { site: "Hospital site", medicare_provider: "Medicare provi
 export const uses = { as_filed: "As filed", provider_file: "CMS provider file", located: "Located", mailing: "Mailing" } as const;
 export const decisions = {
   placed: "Places it in this county", outside_region: "Outside the nine counties", confirmed: "Agrees with the located county",
-  conflicts: "Differs from the located county", missing: "Blank in the source", retained: "Kept as filed", unverified: "Not verified",
+  conflicts: "Differs from the located county", missing: "Blank in the source",
+  placeholder: "Placeholder in the source, not a county", retained: "Kept as filed", unverified: "Not verified",
 } as const;
 const relationships: Record<string, string> = {
   "reporting-facility": "Medicare provider of the site", "shared-reporting-unit": "Medicare provider shared with other sites",

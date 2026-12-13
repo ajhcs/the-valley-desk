@@ -94,9 +94,29 @@ class InstitutionIdentity(unittest.TestCase):
             located = self.county(cooper, 'located', rid)
             self.assertEqual(located[:3], ('34007', 'placed', 'resolved'))
             self.assertIn('Reviewed location record', located[4])
-            self.assertEqual(self.county(cooper, 'as_filed', rid)[1:4], ('missing', 'resolved', 'U.S.A.'))
+            # "U.S.A." is a placeholder that names no county, not a blank cell.
+            self.assertEqual(self.county(cooper, 'as_filed', rid)[1:4], ('placeholder', 'resolved', 'U.S.A.'))
         reviewed = self.one("SELECT COUNT(*) FROM institution_counties WHERE use='located' AND method LIKE 'Reviewed location record%'")[0]
         self.assertEqual(reviewed, 17)
+
+    def test_blank_and_placeholder_county_cells_stay_distinct(self):
+        # Expectations from the identity input's own filed cells, not from the staged rows.
+        import csv
+        with (identity.IDENTITY / 'provider-file-counties.csv').open(newline='') as stream:
+            filed = {'cms-cost-report:' + r['report']: r['filed_county'] for r in csv.DictReader(stream)}
+        staged = dict(self.db.execute("SELECT report_id,decision FROM institution_counties WHERE use='as_filed'"))
+        blank = {rid for rid, cell in filed.items() if not cell.strip()}
+        placeholder = {rid for rid, cell in filed.items() if cell.strip().upper() in ('USA', 'U.S.A.')}
+        self.assertTrue(blank and placeholder)
+        self.assertEqual({rid for rid, d in staged.items() if d == 'missing'}, blank & staged.keys())
+        self.assertEqual({rid for rid, d in staged.items() if d == 'placeholder'}, placeholder & staged.keys())
+        notes = dict(self.db.execute("SELECT report_id,note FROM institution_counties WHERE use='located'"))
+        for rid in placeholder & staged.keys():
+            self.assertIn('a placeholder that names no county', notes[rid])
+            self.assertNotIn('blank', notes[rid])
+        for rid in blank & staged.keys():
+            if 'reviewed location record places' in notes[rid]:
+                self.assertIn('The county cell is blank', notes[rid])
 
     def test_inspira_keeps_mailing_and_facility_relationships(self):
         filer = 'reporter:irs-990:210634484'

@@ -72,8 +72,8 @@ function fixture(identity = true) {
         ('site:nj:state-ancora','','located','34007','Camden','','placed','resolved','Roster address and county','https://example.org/ancora','Ancora','2026-12-13',''),
         ('provider:310014','','provider_file','34007','Camden','CAMDEN','confirmed','resolved','CMS Provider of Services county code','${pos}','POS 2025-Q1','2026-12-13',''),
         ('provider:314005','','provider_file','34001','Atlantic','HAMMONTON','conflicts','resolved','CMS Provider of Services county code','${pos}','POS 2025-Q2','2026-12-13',''),
-        ('reporter:cms-cost-report:310014','cms-cost-report:825412','located','34007','Camden','','placed','resolved','Reviewed location record matching the CCN, state, city, street and five-digit ZIP','https://data.nj.gov/resource/mrzk-zrvp.json?facid=NJ10402','310014|NJ|CAMDEN|ONE COOPER PLAZA|08103','2026-12-13','The county cell is blank, "USA" or "U.S.A."'),
-        ('reporter:cms-cost-report:310014','cms-cost-report:825412','as_filed',NULL,'','U.S.A.','missing','resolved','County cell in the CMS cost report','${cms}','rpt 825412 County','2026-12-13',''),
+        ('reporter:cms-cost-report:310014','cms-cost-report:825412','located','34007','Camden','','placed','resolved','Reviewed location record matching the CCN, state, city, street and five-digit ZIP','https://data.nj.gov/resource/mrzk-zrvp.json?facid=NJ10402','310014|NJ|CAMDEN|ONE COOPER PLAZA|08103','2026-12-13','The county cell reads "U.S.A.", a placeholder that names no county; the reviewed location record places the report.'),
+        ('reporter:cms-cost-report:310014','cms-cost-report:825412','as_filed',NULL,'','U.S.A.','placeholder','resolved','County cell in the CMS cost report','${cms}','rpt 825412 County','2026-12-13',''),
         ('reporter:cms-cost-report:310014','cms-cost-report:825412','provider_file','34007','Camden','CAMDEN','confirmed','resolved','POS','${pos}','POS 2025-Q1','2026-12-13',''),
         ('reporter:cms-cost-report:314005','cms-cost-report:825601','located','34007','Camden','','placed','resolved','Census geocoder match of the filed street address','https://geocoding.geo.census.gov/geocoder','Winslow township','2026-12-13','POS follows the Hammonton postal city.'),
         ('reporter:cms-cost-report:314005','cms-cost-report:825601','as_filed','34007','Camden','CAMDEN','confirmed','resolved','County cell in the CMS cost report','${cms}','rpt 825601 County','2026-12-13',''),
@@ -141,7 +141,7 @@ test("lists and CSV downloads flag every unresolved county", async (t) => {
   const lines = (await csv.text()).trim().split(/\r?\n/);
   assert.equal(lines[0], "entity_id,entity_kind,entity_name,report_id,use,county_fips,county_name,published_value,decision,status,flag,method,evidence_url,evidence_locator,decided,note");
   assert.equal(lines.filter((l) => l.includes(",unresolved,UNRESOLVED,")).length, 4);
-  assert.ok(lines.some((l) => l.startsWith("reporter:cms-cost-report:310014,financial_reporter,COOPER UNIVERSITY HOSPITAL,cms-cost-report:825412,as_filed,,,U.S.A.,missing,resolved,,")));
+  assert.ok(lines.some((l) => l.startsWith("reporter:cms-cost-report:310014,financial_reporter,COOPER UNIVERSITY HOSPITAL,cms-cost-report:825412,as_filed,,,U.S.A.,placeholder,resolved,,")));
   const located = (await (await api("/institutions?format=csv&use=located&county_status=unresolved")).text()).trim().split(/\r?\n/);
   assert.equal(located.length, 2);
 });
@@ -200,6 +200,9 @@ test("the hospital profile shows identifiers, links and county decisions by use"
   assert.match(section, /Located<small>Site address<\/small><\/th>\s*<td>Camden/);
   assert.match(section, /CMS provider file<small>Medicare provider 310014<\/small>/);
   assert.match(section, /As filed<small>Cost report 825412<\/small><\/th>\s*<td>None<small>Published: U\.S\.A\.<\/small>/);
+  // "U.S.A." is a placeholder that names no county, not a blank cell.
+  assert.match(section, /Published: U\.S\.A\.<\/small><\/td>\s*<td>Placeholder in the source, not a county<\/td>/);
+  assert.doesNotMatch(section, /Blank in the source/);
   assert.match(section, /3 financial reports linked, each counted once/);
   assert.match(section, /shared by 2 sites/);
   assert.match(section, /Medicare provider of the site<small>This site →<\/small>/);
