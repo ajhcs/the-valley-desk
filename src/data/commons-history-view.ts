@@ -219,7 +219,12 @@ export async function historyView(db: CommonsDb, params: URLSearchParams, origin
 
 /** The history section of a hospital site profile. Empty when no published event names the site. */
 export async function siteHistory(db: CommonsDb, site: string) {
-  const filters = { ...historyFilters(new URLSearchParams({ site })), size: 20 };
+  let filters: HistoryFilters;
+  try {
+    filters = { ...historyFilters(new URLSearchParams({ site })), size: 20 };
+  } catch {
+    return ""; // Not a roster site ID, so no event can name it.
+  }
   const result = await historyEvents(db, filters);
   if (!result.total) return "";
   return `<section id="history" class="history-site"><h3>Institutional history</h3>
