@@ -155,6 +155,8 @@ def transformation(mapping, measure):
         steps.append('Interval as published.')
     if column.get('range'):
         steps.append('Published as a range: the bounds are kept as low and high and there is no point value.')
+    if codes := mapping.get('missing_codes'):
+        steps.append(f"The publisher codes {', '.join(map(str, codes))} mean no number; they are not published as values, intervals or bounds.")
     if rule := mapping.get('suppressed'):
         steps.append(f"Marked suppressed where {rule['field']} is {', '.join(map(str, rule['values']))}; any value is withheld.")
     if column.get('suppress_values'):

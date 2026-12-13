@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { provenanceCommons } from "./data-commons-fixture-provenance";
 import worker from "../worker.js";
-import { check, costReportChange, costReportDecisionCount, measureProfile, unitClass, type Side } from "../src/data/commons-validity";
+import { check, costReportChange, costReportDecisionCount, measureProfile, seriesPeriods, unitClass, type Side } from "../src/data/commons-validity";
 import { disclosure, nativeRow } from "../src/data/commons-provenance";
 
 const origin = "https://thevalleydesk.org";
@@ -136,4 +136,14 @@ test("no cost-report change between reports is admitted: 176 decisions, none adm
   const first = decisions[0];
   assert.match((costReportChange(first.ccn, first.prior_report, first.later_report) as { reason: string }).reason, /campus allocation is unverified/);
   assert.match((costReportChange("999999") as { reason: string }).reason, /Not reviewed/);
+});
+
+test("a trend keeps periods of one length and never draws overlapping windows", () => {
+  // Philadelphia's poverty series mixes single years with one 5-year estimate.
+  assert.deepEqual(seriesPeriods(["2016", "2017-2021", "2018", "2017"]), { keep: ["2016", "2017", "2018"], dropped: ["2017-2021"], reason: null });
+  // CDC injury surveillance: calendar years, then a later 12-month window that does not overlap them.
+  assert.deepEqual(seriesPeriods(["2023", "2024", "2025-06-01/2026-05-31"]).dropped, []);
+  assert.match(seriesPeriods(["2024", "2024-07-01/2025-06-30"]).reason!, /overlap/);
+  assert.deepEqual(seriesPeriods(["Q1", "Q2"]), { keep: ["Q1", "Q2"], dropped: [], reason: null });
+  assert.deepEqual(seriesPeriods([]), { keep: [], dropped: [], reason: null });
 });

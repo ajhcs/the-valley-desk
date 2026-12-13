@@ -458,6 +458,9 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
             measure_id = f"{dataset_id.removeprefix('regional:')}/{slug(key)}"
             value = number(raw, allow_large_negative=mapping.get('allow_large_negative_values', False))
             low, high = number(low), number(high)
+            # Publisher codes for a missing number, such as Philadelphia's -99999, are not values.
+            if codes := mapping.get('missing_codes'):
+                value, low, high = (None if v in codes else v for v in (value, low, high))
             if column.get('range'):
                 # A published range such as "6-7.9" or "30+": its bounds, and no point value.
                 bounds = re.findall(r'\d+(?:\.\d+)?', text(raw))

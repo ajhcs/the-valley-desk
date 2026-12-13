@@ -22,7 +22,7 @@ import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measu
 import { missingReviewedSchema, reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
 import { regionalDataPath } from "../ingest/regional-data-contract";
 import { asPublished, disclosure, measureDescription, provenance, provenanceUrl, withheldFor } from "./commons-provenance";
-import { check, geographyStatus, measureProfile } from "./commons-validity";
+import { check, geographyStatus, measureProfile, seriesPeriods } from "./commons-validity";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
 
@@ -561,14 +561,21 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
   const type = params.get("geo_type") || (context.geoTypes.length === 1 ? context.geoTypes[0]! : context.geoTypes.includes("county") ? "county" : "");
   if (type && context.periods.length > 1 && !params.get("period")) {
     const geo = params.get("geo_id");
-    const series = await all<{ name: string; period: string; value: number | null }>(db,
+    let series = await all<{ name: string; period: string; value: number | null }>(db,
       `SELECT g.name,o.period,CASE WHEN o.suppressed=0 THEN o.value END AS value FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? AND o.geo_id>=? AND o.geo_id<? AND o.sex=? AND o.race=? AND o.age=? AND o.other=?${geo ? " AND o.geo_id=?" : ""}${inCounties} ORDER BY o.period LIMIT 400`,
       measure.id, type + ":", type + ";", ...strata, ...(geo ? [geo] : []), ...counties);
     const places = [...new Set(series.map((r) => r.name))];
     const spans = new Set(series.map((r) => r.period)).size;
     const trend = check("trend", { ...measureProfile(measure.id, measure.dataset_id, unit), geo_type: type });
-    if (!trend.ok && series.length < 400 && spans > 1) out.push(`<p class="measure-withheld" role="note">Change over time is not shown. ${html(trend.reason)} Choose one period to compare places.</p>`);
-    else if (series.length < 400 && spans > 1 && places.length >= 1 && places.length <= 12) {
+    // One series needs periods of one length that do not overlap; others are named, not drawn.
+    const aligned = seriesPeriods([...new Set(series.map((r) => r.period))]);
+    const withheld = !trend.ok ? trend.reason : aligned.reason;
+    if (withheld && series.length < 400 && spans > 1) out.push(`<p class="measure-withheld" role="note">Change over time is not shown. ${html(withheld)} Choose one period to compare places.</p>`);
+    else if (aligned.dropped.length && aligned.keep.length > 1) {
+      series = series.filter((r) => aligned.keep.includes(r.period));
+      out.push(`<p class="measure-withheld" role="note">Left out of the trend: ${html(aligned.dropped.join(", "))}, which ${aligned.dropped.length === 1 ? "covers" : "cover"} a different length of time from the other periods.</p>`);
+    }
+    if (!withheld && series.length < 400 && new Set(series.map((r) => r.period)).size > 1 && places.length >= 1 && places.length <= 12) {
       const lines = places.map((name) => ({ name, points: series.filter((r) => r.name === name).map((r) => ({ key: r.period, label: r.period, value: r.value })) }));
       const scope = strata.filter(Boolean).join(" · ");
       if (places.length <= 3) out.push(trendChart(lines, { unit, name: `${measure.label} over time`, caption: `${html([geoLabels[type] ?? type, scope].filter(Boolean).join(" · "))}. A break in a line means the publisher gave no value for that period.` }));

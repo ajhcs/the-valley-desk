@@ -198,3 +198,35 @@ export function costReportChange(ccn: string, prior?: string, later?: string): V
     : "Not reviewed; no report-to-report change is admitted while campus allocations are unverified.");
 }
 export const costReportDecisionCount = { total: decisions.length, admitted: decisions.filter((d) => d.admitted).length };
+
+/** A period's span in months, or null for a point in time or an unparsed label. */
+export function periodSpan(period: string): { start: number; months: number } | null {
+  const month = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+  let match = /^(\d{4})$/.exec(period);
+  if (match) return { start: Number(match[1]) * 12, months: 12 };
+  match = /^(\d{4})-(\d{4})$/.exec(period);
+  if (match) return { start: Number(match[1]) * 12, months: (Number(match[2]) - Number(match[1]) + 1) * 12 };
+  match = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(period);
+  if (match) return { start: month(match[1]!), months: month(match[2]!) - month(match[1]!) + 1 };
+  return null;
+}
+
+/**
+ * The periods that form one series: the most common span, without overlaps. Periods of another
+ * span (a 5-year estimate among single years) are left out and named.
+ */
+export function seriesPeriods(periods: string[]): { keep: string[]; dropped: string[]; reason: string | null } {
+  const spans = periods.map((p) => ({ p, span: periodSpan(p) }));
+  if (!spans.length || spans.some((s) => !s.span)) return { keep: periods, dropped: [], reason: null };
+  const counts = new Map<number, number>();
+  for (const s of spans) counts.set(s.span!.months, (counts.get(s.span!.months) ?? 0) + 1);
+  const common = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
+  const keep = spans.filter((s) => Math.abs(s.span!.months - common) <= 1).sort((a, b) => a.span!.start - b.span!.start);
+  const dropped = spans.filter((s) => Math.abs(s.span!.months - common) > 1).map((s) => s.p);
+  for (let i = 1; i < keep.length; i++) {
+    if (keep[i]!.span!.start < keep[i - 1]!.span!.start + keep[i - 1]!.span!.months) {
+      return { keep: [], dropped: periods, reason: "The periods overlap, so they are not a series over time." };
+    }
+  }
+  return { keep: keep.map((s) => s.p), dropped, reason: null };
+}

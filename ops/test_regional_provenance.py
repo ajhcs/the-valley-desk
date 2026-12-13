@@ -154,6 +154,24 @@ class Locators(unittest.TestCase):
         self.assertIn('fixed by the reviewed mapping: 2020-2024', p.transformation(mapping, measures[0]))
 
 
+class MissingCodes(unittest.TestCase):
+    def test_philadelphia_missing_codes_are_suppressed_not_published(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/philadelphia-health-of-the-city.json').read_text())
+        row = {'geography': 'County', 'geography_name': 'Philadelphia', 'year': '2017', 'sex': 'All sexes', 'race_ethnicity': 'All races/ethnicities',
+               'age_category': 'All ages', 'metric_name': 'percent_below_poverty', 'category': 'Social', 'metric_value': '-99999',
+               'lower_bound': '-99999', 'upper_bound': '-99999', 'quality_flag': 'Suppressed'}
+        _, records = c.observations(mapping, [row], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(None, None, None, 1)])
+        # An unflagged code is not a value either.
+        _, records = c.observations(mapping, [{**row, 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual(records, [])
+        _, records = c.observations(mapping, [{**row, 'metric_value': '22.8', 'lower_bound': '21', 'upper_bound': '24', 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(22.8, 21.0, 24.0, 0)])
+        for name in ('philadelphia-vital-mortality', 'philadelphia-vital-natality'):
+            other = json.loads((ROOT / f'scripts/regional-data/commons/{name}.json').read_text())
+            self.assertEqual((other['suppressed']['field'], other['missing_codes']), ('quality_flag', [-99999]))
+
+
 class Registry(unittest.TestCase):
     def test_every_included_dataset_has_a_release_entry_and_a_scope(self):
         included = set(c.mappings())
