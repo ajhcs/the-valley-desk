@@ -312,6 +312,19 @@ class WaterSamples(unittest.TestCase):
         sites = c.places(mapping, [{**sample, 'OBJECTID': 129011599}, {**sample, 'OBJECTID': 129011600}], mapping['id'])
         self.assertEqual([s['id'] for s in sites], [sample['SAMPLE_SID']])
         self.assertEqual(sites[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011599')
+        # The publisher's two rows differ in MONITORING_POINT_VALUE, which is not loaded; the lower OBJECTID is kept
+        # whatever order they arrive in, and a different monitoring point never shows.
+        first = {**sample, 'OBJECTID': 129011599, 'MONITORING_POINT_VALUE': '16891 - 257296 HAINES & KIBBLEHOUSE BLOOMING GLEN QUARRY'}
+        second = {**sample, 'OBJECTID': 129011600, 'MONITORING_POINT_VALUE': '16891 - 702155 H & K GROUP BLOOMING GLEN QUARRY'}
+        for order in ([first, second], [second, first]):
+            kept = c.places(mapping, order, mapping['id'])
+            self.assertEqual(len(kept), 1)
+            self.assertEqual(kept[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011599')
+            self.assertNotIn('MONITORING_POINT_VALUE', json.dumps(kept))
+        self.assertIn('MONITORING_POINT_VALUE', mapping['repeated_key']['reason'])
+        # Without the rule, the first row read is kept (the loader's default for other datasets).
+        plain = {k: v for k, v in mapping.items() if k != 'repeated_key'}
+        self.assertEqual(c.places(plain, [second, first], mapping['id'])[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011600')
         # A later release regenerates OBJECTID; the sample keeps its ID.
         again = c.places(mapping, [{**sample, 'OBJECTID': 140000001}], mapping['id'])
         self.assertEqual(again[0]['id'], sites[0]['id'])

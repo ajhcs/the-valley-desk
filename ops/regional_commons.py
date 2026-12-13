@@ -529,7 +529,10 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
 
 
 def places(mapping, rows, dataset_id):
-    result = {}
+    result, rank = {}, {}
+    # A key the publisher repeats keeps one row: by default the first read; with repeated_key.keep_lowest,
+    # the row with the lowest value of that field, whatever order the rows arrive in.
+    lowest = (mapping.get('repeated_key') or {}).get('keep_lowest')
     for row in rows:
         if any(text(row.get(field)) not in allowed for field, allowed in mapping.get('keep', {}).items()):
             continue
@@ -539,8 +542,13 @@ def places(mapping, rows, dataset_id):
         if not county:
             continue
         key = text(row.get(mapping['key'])) if mapping.get('key') else hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
-        if not key or key in result:
+        if not key:
             continue
+        if key in result:
+            if not lowest or not (number(row.get(lowest)) is not None and (rank[key] is None or number(row.get(lowest)) < rank[key])):
+                continue
+        if lowest:
+            rank[key] = number(row.get(lowest))
         lat = number(row.get(mapping.get('lat', '__lat')))
         lon = number(row.get(mapping.get('lon', '__lon')))
         if lat is not None and lon is not None and not (38.5 <= lat <= 41 and -76.5 <= lon <= -74):
