@@ -98,6 +98,12 @@ class Releases(unittest.TestCase):
         db.executescript(c.dataset_sql({**DATASET, 'revision': 'r0'}, measures, records, [], '2026-11-20'))
         db.executescript((ROOT / 'migrations-data/0007_value_provenance.sql').read_text())
         self.assertEqual(db.execute('SELECT id,seq,recorded_by,status FROM commons_releases').fetchone(), ('regional:x@r0', 1, 'backfill', 'current'))
+        # Reloading the same revision describes the backfilled release without adding one.
+        load(db, [row('42101', '2023', '10')], 'r0', '2026-11-25')
+        self.assertEqual(db.execute('SELECT count(*),max(source_files),max(note) FROM commons_releases').fetchone(),
+                         (1, '[{"url":"https://data.example.org/resource/abcd-1234.json","platform":"socrata"}]',
+                          'Loaded before provenance was recorded; described by the loader on 2026-11-25.'))
+        self.assertEqual(db.execute('SELECT release_id FROM commons_measure_provenance').fetchone()[0], 'regional:x@r0')
         load(db, [row('42101', '2023', '12')], 'r1', '2026-12-01')
         self.assertEqual(db.execute('SELECT release_id,value FROM commons_value_versions').fetchall(), [('regional:x@r0', 10.0)])
 

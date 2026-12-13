@@ -255,7 +255,11 @@ def release_sql(provenance, today):
                     json_literal(release['source_files']), literal(release['source_updated']), literal(today),
                     literal(release['coverage_start']), literal(release['coverage_end']), str(release['row_count']),
                     literal(release['mapping_sha256']), "'current'"])
-        + ') ON CONFLICT(id) DO NOTHING;',
+        # A release backfilled by 0007 with this revision gains what the loader knows about it.
+        + ') ON CONFLICT(id) DO UPDATE SET series=excluded.series,edition=excluded.edition,source_files=excluded.source_files,'
+        'coverage_start=excluded.coverage_start,coverage_end=excluded.coverage_end,mapping_sha256=excluded.mapping_sha256,'
+        f"note='Loaded before provenance was recorded; described by the loader on {today}.' "
+        "WHERE commons_releases.recorded_by='backfill' AND commons_releases.mapping_sha256 IS NULL;",
     ]
     if provenance['kind'] == 'observations':
         before += [
