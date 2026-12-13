@@ -1,0 +1,230 @@
+"""Validate reviewed-events.jsonl against event.schema.json and the review rules.
+
+Plain unittest and the standard library only. Run with:
+    python3 -B -m unittest discover -s scripts/regional-data/history
+"""
+
+import calendar
+import datetime
+import json
+import re
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+EVENTS = HERE / "reviewed-events.jsonl"
+SCHEMA = HERE / "event.schema.json"
+ROSTER = HERE.parent / "hospital-coverage" / "roster" / "sites.jsonl"
+
+REGION = {"42017", "42029", "42045", "42091", "42101", "34005", "34007", "34015", "34021"}
+CATEGORY_PREFIX = {
+    "closure", "emergency", "maternity", "inpatient", "ownership", "network",
+    "capacity", "name", "finance-components", "other",
+}
+
+
+def check(value, schema, path="$"):
+    """Validate the JSON Schema subset used by event.schema.json; return error strings."""
+    errors = []
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{path}: {value!r} not in {schema['enum']}")
+    if "type" in schema:
+        types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        kinds = {
+            "string": lambda v: isinstance(v, str),
+            "null": lambda v: v is None,
+            "array": lambda v: isinstance(v, list),
+            "object": lambda v: isinstance(v, dict),
+            "boolean": lambda v: isinstance(v, bool),
+        }
+        if not any(kinds[t](value) for t in types):
+            return errors + [f"{path}: expected {types}, got {type(value).__name__}"]
+    if isinstance(value, str):
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            errors.append(f"{path}: {value!r} does not match {schema['pattern']}")
+        if len(value) < schema.get("minLength", 0):
+            errors.append(f"{path}: shorter than {schema['minLength']}")
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            errors.append(f"{path}: fewer than {schema['minItems']} items")
+        for i, item in enumerate(value):
+            errors += check(item, schema.get("items", {}), f"{path}[{i}]")
+    if isinstance(value, dict):
+        props = schema.get("properties", {})
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append(f"{path}: missing {key}")
+        if schema.get("additionalProperties") is False:
+            for key in value:
+                if key not in props:
+                    errors.append(f"{path}: unexpected key {key}")
+        for key, sub in props.items():
+            if key in value:
+                errors += check(value[key], sub, f"{path}.{key}")
+    return errors
+
+
+def parse_date(text):
+    return datetime.date.fromisoformat(text)
+
+
+def precision_errors(stage):
+    start, end, precision = stage["date_start"], stage["date_end"], stage["precision"]
+    try:
+        a, b = parse_date(start), parse_date(end)
+    except ValueError as exc:
+        return [f"invalid date: {exc}"]
+    errors = []
+    if a > b:
+        errors.append(f"date_start {start} after date_end {end}")
+    if precision == "month":
+        if a.day != 1:
+            errors.append(f"month precision must start on day 1, got {start}")
+        if b.day != calendar.monthrange(b.year, b.month)[1]:
+            errors.append(f"month precision must end on a month's last day, got {end}")
+    if precision == "year":
+        if (a.month, a.day) != (1, 1) or (b.month, b.day) != (12, 31):
+            errors.append(f"year precision must span Jan 1 to Dec 31, got {start}..{end}")
+    return errors
+
+
+def load_events():
+    lines = EVENTS.read_text(encoding="utf-8").splitlines()
+    return [(n, json.loads(line)) for n, line in enumerate(lines, 1) if line.strip()]
+
+
+class ReviewedEventsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        cls.events = load_events()
+        cls.roster = {
+            json.loads(line)["site_id"]
+            for line in ROSTER.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        }
+
+    def test_file_is_not_empty(self):
+        self.assertGreater(len(self.events), 0)
+
+    def test_every_line_matches_schema(self):
+        problems = []
+        for n, event in self.events:
+            problems += [f"line {n}: {e}" for e in check(event, self.schema)]
+        self.assertEqual(problems, [])
+
+    def test_event_ids_are_unique_and_prefixed_by_category(self):
+        seen, problems = set(), []
+        for n, event in self.events:
+            eid = event["event_id"]
+            if eid in seen:
+                problems.append(f"line {n}: duplicate {eid}")
+            seen.add(eid)
+            if eid.split(":", 1)[0] != event["category"]:
+                problems.append(f"line {n}: {eid} prefix differs from category {event['category']}")
+        self.assertEqual(problems, [])
+
+    def test_register_ids_are_unique(self):
+        ids = [e["register_event_id"] for _, e in self.events if e["register_event_id"]]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_sources_are_unique_and_every_citation_resolves(self):
+        problems = []
+        for n, event in self.events:
+            listed = [s["source_id"] for s in event["sources"]]
+            if len(listed) != len(set(listed)):
+                problems.append(f"line {n}: duplicate source_id")
+            urls = [s["url"] for s in event["sources"]]
+            if len(urls) != len(set(urls)):
+                problems.append(f"line {n}: the same URL is listed twice")
+            cited = set()
+            for i, stage in enumerate(event["stages"]):
+                for sid in stage["source_ids"]:
+                    cited.add(sid)
+                    if sid not in listed:
+                        problems.append(f"line {n} stage {i}: cites unlisted {sid}")
+            for i, item in enumerate(event["competing_evidence"]):
+                for sid in item["source_ids"]:
+                    cited.add(sid)
+                    if sid not in listed:
+                        problems.append(f"line {n} competing {i}: cites unlisted {sid}")
+            for sid in sorted(set(listed) - cited):
+                problems.append(f"line {n}: {sid} is listed but never cited")
+        self.assertEqual(problems, [])
+
+    def test_roster_matches_exist(self):
+        problems = []
+        for n, event in self.events:
+            for site in event["sites"]:
+                if site["roster_match"] and site["site_id"] not in self.roster:
+                    problems.append(f"line {n}: {site['site_id']} marked roster_match but absent from roster")
+                if not site["roster_match"] and site["site_id"] in self.roster:
+                    problems.append(f"line {n}: {site['site_id']} is in the roster but roster_match is false")
+                if site["roster_match"] and site["site_id"] is None:
+                    problems.append(f"line {n}: roster_match without site_id")
+        self.assertEqual(problems, [])
+
+    def test_stage_sites_belong_to_the_event(self):
+        problems = []
+        for n, event in self.events:
+            ids = {s["site_id"] for s in event["sites"] if s["site_id"]}
+            for i, stage in enumerate(event["stages"]):
+                if stage["site_id"] is not None and stage["site_id"] not in ids:
+                    problems.append(f"line {n} stage {i}: site {stage['site_id']} not in sites")
+        self.assertEqual(problems, [])
+
+    def test_dates_are_iso_with_consistent_precision(self):
+        problems = []
+        for n, event in self.events:
+            for i, stage in enumerate(event["stages"]):
+                problems += [f"line {n} stage {i}: {e}" for e in precision_errors(stage)]
+            for s in event["sources"]:
+                for key in ("published", "retrieved"):
+                    if s[key] is not None:
+                        try:
+                            parse_date(s[key])
+                        except ValueError:
+                            problems.append(f"line {n} {s['source_id']}: bad {key} {s[key]}")
+            try:
+                parse_date(event["reviewed"]["date"])
+            except ValueError:
+                problems.append(f"line {n}: bad reviewed.date")
+        self.assertEqual(problems, [])
+
+    def test_knowable_from_is_earliest_cited_publication(self):
+        problems = []
+        for n, event in self.events:
+            published = {s["source_id"]: s["published"] for s in event["sources"]}
+            for i, stage in enumerate(event["stages"]):
+                dates = sorted(published[s] for s in stage["source_ids"] if published.get(s))
+                expected = dates[0] if dates else None
+                if stage["knowable_from"] != expected:
+                    problems.append(
+                        f"line {n} stage {i}: knowable_from {stage['knowable_from']} != earliest cited publication {expected}"
+                    )
+        self.assertEqual(problems, [])
+
+    def test_published_events_meet_the_bar(self):
+        problems = []
+        for n, event in self.events:
+            if event["decision"] != "publish":
+                continue
+            if not event["county_fips"] or not set(event["county_fips"]) <= REGION:
+                problems.append(f"line {n}: published event outside the nine counties")
+            if not any(s["status"] == "confirmed" for s in event["stages"]):
+                problems.append(f"line {n}: published event has no confirmed stage")
+            if not any(s["role"] == "affected" for s in event["sites"]):
+                problems.append(f"line {n}: published event has no affected site")
+        self.assertEqual(problems, [])
+
+    def test_reviewed_by_and_date(self):
+        problems = [
+            f"line {n}: reviewed date in the future"
+            for n, e in self.events
+            if parse_date(e["reviewed"]["date"]) > datetime.date.today()
+        ]
+        self.assertEqual(problems, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
