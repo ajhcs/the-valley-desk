@@ -99,7 +99,8 @@ test("as_of never counts a stage without a documented public date as public", as
     "an event whose begun stages have no public date is not listed as public on that date");
   assert.deepEqual(ids(await (await api(d1, "/history?site=pa:037201")).json()), [crozer], "without as_of the event is still listed");
   const page = (await historyView(d1, new URLSearchParams({ event: crozer, as_of: "2025-08-01" }))).content;
-  assert.match(page, /<strong>3 of 5<\/strong> stages had happened and were public on August 1, 2025\. 1 more had happened but has no documented public date\./);
+  // States on August 1: occurred ×3, public_date_unknown, after (asserted above).
+  assert.match(page, /<strong>3 of 5<\/strong> stages were public on August 1, 2025\. 1 had happened but has no dated public source\. 1 had not yet happened\.<\/p>/);
   assert.match(page, /<li id="stage-4" data-state="public_date_unknown">/);
 });
 
@@ -113,7 +114,8 @@ test("one event carries sites, stages, competing evidence, sources and a citatio
   assert.equal(event.page, origin + "/discover/data?view=history&event=fixture%3Ainspira-woodbury-to-mullica-hill-2019");
   assert.match(event.citation, /^The Valley Desk\. “Acute inpatient relocation: Inspira Medical Center Woodbury\.” Institutional history, event fixture:inspira-woodbury-to-mullica-hill-2019, reviewed 2026-12-13\. https:/);
   const raw = JSON.stringify(event);
-  for (const hidden of ["register_event_id", "closures:inspira-woodbury-2019", '"decision"', '"by"']) assert.ok(!raw.includes(hidden), hidden);
+  // Private review fields cannot reach the record: the loader refuses them, and the fixture carries none.
+  for (const hidden of ["register_event_id", "decision_reason", '"decision"', '"by"', '"method"']) assert.ok(!raw.includes(hidden), hidden);
   assert.equal((await api(d1, "/history/fixture:missing")).status, 404);
   assert.equal((await api(d1, "/history/%E0%A4%A")).status, 404);
   assert.equal((await api(d1, "/history/" + crozer + "?as_of=bad")).status, 400);
@@ -187,7 +189,8 @@ test("the event page separates original and receiving sites, stages, evidence, r
   // Editorial rules: no italic display type, no boxed stat tiles and no date added.
   assert.doesNotMatch(html, /<(?:em|i)\b|stat-tile|class="card|[Dd]ate added|[Aa]dded on|Retrieved/);
   const asOf = (await historyView(d1, new URLSearchParams({ event: crozer, as_of: "2025-05-15" }))).content;
-  assert.match(asOf, /<strong>1 of 5<\/strong> stages had happened and were public on May 15, 2025\./);
+  // States on May 15: occurred, not_yet_knowable ×2, after ×2.
+  assert.match(asOf, /<strong>1 of 5<\/strong> stages were public on May 15, 2025\. 2 had happened but were not public until later\. 2 had not yet happened\.<\/p>/);
   assert.match(asOf, /<li id="stage-2" data-state="not_yet_knowable">/);
   assert.match(asOf, /class="history-asof-line"/);
   assert.match(asOf, />All stages<\/a>/);

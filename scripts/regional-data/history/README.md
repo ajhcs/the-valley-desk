@@ -1,6 +1,6 @@
 # Reviewed hospital service-change events
 
-`reviewed-events.jsonl` holds one reviewed record per regional hospital service change: an emergency department, maternity unit or inpatient hospital closing, moving or converting, plus a few test cases of other kinds of institutional history (an acquisition, a name change, an insurer network dispute and a change in what a financial filing covers). Each line follows [`event.schema.json`](event.schema.json). The private history register supplied the leads. Nothing here relies on the register; every stage cites sources a reviewer read.
+`reviewed-events.jsonl` holds one reviewed record per regional hospital service change: an emergency department, maternity unit or inpatient hospital closing, moving or converting, plus a few test cases of other kinds of institutional history (an acquisition, a name change, an insurer network dispute and a change in what a financial filing covers). Each line follows [`event.schema.json`](event.schema.json). This file is public: it holds only publishable content, the release decision and the review date. Every stage cites its sources.
 
 ## What a record says
 
@@ -12,24 +12,25 @@
   - `status`: `confirmed` (a primary or contemporaneous source states it), `reported` (a secondary source or one indirect source), `disputed` (sources disagree).
   - `source_ids` cite evidence that the stage happened. A source published before the stage's first possible day can only announce a plan, so it is cited under `planned`, never here.
   - `knowable_from` is the earliest publication date among the stage's own sources, or null when none is dated. For CMS Provider of Services files it is the date data.cms.gov lists for the first file showing the termination. CMS re-posted files from before 2021 later, so for older terminations this date is later than when the information first became public.
+  - `evidence_reports_occurrence` is required for a `point` stage whose `knowable_from` falls before the last day of its dates, and allowed nowhere else. Evidence published while a stage could still be ahead may describe a plan, so a person states here what the cited evidence reports as already done. Without that statement the record fails validation.
   - `planned` is null or the intended or expected date given in advance (`date_start`, `date_end`, `precision`, `knowable_from`, `source_ids`, `note`). A plan never shows that a stage happened, began or was completed.
 - **Competing evidence** keeps disagreements and superseded plans, with how each was resolved or why it remains open.
 - **Sources** are summarized in our own words. `access: open` means we can link and state the facts. `link-only` marks paywalled or reuse-limited sources that we link but do not reproduce.
 - **Related research** only lists studies that name a hospital as a study site (`site_relationship`). Such a study is not evidence that the event happened and says nothing about current access.
 
-## Review method
+## Sources and dating
 
-For each record the reviewer fetched the cited sources at their live URLs, or used an archived copy when the live page failed. The reviewer then dated each stage from those sources. Preferred sources, in order: state agencies, CMS, the hospital or system, court filings, then local news. Dead links and sources that could not be read are noted in the receipt and are not cited. Quotes appear only in the private review receipts, at no more than two sentences per source. The receipts record what was read, page locators and the reasoning. They live outside the repository, in `work/history-review-20261213/`.
+Each stage is dated from its cited sources, preferring state agencies, CMS, the hospital or system, court filings, then local news. An archived copy is cited when the original page is no longer available. Review notes are kept privately outside the repository: the private identifiers, the reasoning behind each decision, the reviewer and method, and short quotes (at most two sentences per source). Nothing in this directory depends on them.
 
 ## Decisions
 
-`decision` is the reviewer's recommendation. The release call is made separately.
+`decision` is a recommendation; the release call is made separately.
 
-- `publish`: sources read and verified; site, role, service and dates supported; at least one confirmed stage; only facts and links.
-- `hold`: an unresolved conflict about the core fact, a source that could not be read, or a doubt about permission. `decision_reason` says what would resolve it.
-
-`register_event_id`, `decision`, `decision_reason` and the reviewer and method in `reviewed` stay in this file and the private receipts. The loader (`ops/commons_history.py`) publishes only the reviewed date, and it rejects public text that names a register identifier or describes the private review.
+- `publish`: site, role, service and dates supported by the cited sources; at least one confirmed stage; only facts and links.
+- `hold`: not ready for release, for example an unresolved conflict about the core fact or a doubt about permission.
 - `reject`: unsupported, outside the nine counties, a duplicate, or not a change of the stated kind.
+
+The loader (`ops/commons_history.py`) stages only `publish` records and does not publish the decision; held and rejected records are counted and never staged. Every record in this file is public text, held ones included. The loader refuses private review fields as unknown fields, and it rejects text that names a private identifier or describes the private review.
 
 ## Checks
 
@@ -45,7 +46,8 @@ The test validates every line against the schema with the standard library only.
 - `knowable_from` equals the earliest cited publication date, for a stage and for its plan;
 - no stage cites as evidence a source published before the stage could have happened, and no plan cites a source published after;
 - intervals have exact first and last days;
-- public text names no register identifier and does not describe the private review;
+- a point stage whose evidence was published before the last day of its dates states what that evidence reports (`evidence_reports_occurrence`), and no other stage does;
+- the file carries no private review fields, and no record's text names a private identifier or describes the private review;
 - the editorial holds stay held;
 - published records are in the nine counties, have an affected site and have a confirmed stage.
 

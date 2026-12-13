@@ -3,9 +3,11 @@
 Reads one JSON record per line (the reviewed-event format written by the history review), checks
 every record against that format, and writes one SQL file that replaces the history tables of
 migrations-data/0008_institutional_history.sql in a single D1 import. Only records whose decision
-is "publish" are written; held and rejected records are counted and never staged. The private
-register identifier, the review decision and its reasoning, and the reviewer's name and method are not
-copied into the public tables, and public text may not name a private register identifier.
+is "publish" are written; held and rejected records are counted and never staged. The repository file
+carries only publishable content, the decision and the review date: the register identifier, the reasoning
+behind each decision and the reviewer's name and method are kept privately outside the repository, and
+the loader refuses them as unknown fields. No record's text may name a private register identifier or
+describe the private review.
 
 Dates are kept apart: each stage's own dates are when it happened (a point known within its bounds, or
 an interval it was ongoing for); `planned` holds an intended effective date announced in advance; and
@@ -48,17 +50,17 @@ DATE_KINDS = {'point', 'interval'}
 ACCESS = {'open', 'link-only'}
 RESEARCH = {'site_relationship', 'finding'}
 
-KEYS = {'event_id', 'register_event_id', 'category', 'change', 'summary', 'county_fips', 'decision', 'decision_reason',
+KEYS = {'event_id', 'category', 'change', 'summary', 'county_fips', 'decision',
         'sites', 'organizations', 'stages', 'competing_evidence', 'sources', 'related_research', 'reviewed'}
 SITE_KEYS = {'site_id', 'name', 'role', 'roster_match'}
 ORG_KEYS = {'name', 'role', 'ein', 'ccn'}
 STAGE_KEYS = {'stage', 'service', 'site_id', 'date_kind', 'date_start', 'date_end', 'precision', 'knowable_from',
-              'status', 'source_ids', 'note', 'planned'}
+              'status', 'source_ids', 'note', 'evidence_reports_occurrence', 'planned'}
 PLAN_KEYS = {'date_start', 'date_end', 'precision', 'knowable_from', 'source_ids', 'note'}
 EVIDENCE_KEYS = {'claim', 'source_ids', 'resolution'}
 SOURCE_KEYS = {'source_id', 'title', 'publisher', 'url', 'published', 'locator', 'access', 'retrieved'}
 RESEARCH_KEYS = {'kind', 'ref', 'note'}
-REVIEW_KEYS = {'by', 'date', 'method'}
+REVIEW_KEYS = {'date'}
 
 EVENT_ID = re.compile(r'[a-z0-9][a-z0-9:._-]{0,159}')
 SITE_ID = re.compile(r'[a-z]{2}:[A-Za-z0-9._-]{1,120}')
@@ -66,11 +68,13 @@ SOURCE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9:._-]{0,119}')
 PARTIAL_DATE = re.compile(r'(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?')
 EIN = re.compile(r'\d{2}-?\d{7}')
 CCN = re.compile(r'[0-9A-Z]{6}')
-# Private register identifiers look like "history-ed-event:jennersville-loss-2021"; none may reach public text.
+# Private register identifiers look like "history-ed-event:example-closure-2020"; none may reach public text.
 REGISTER_ID = re.compile(r'\b[a-z]+(?:-[a-z]+)*-event:[a-z0-9][a-z0-9-]*')
 # Public text describes sources, never the private register, the review tools or the reviewer's own reading.
 PRIVATE_WORDING = re.compile(r"\b[Tt]he register\b|\b[Rr]egister(?:'s)? (?:date|flag|lists|files|shows|adds|cites)\b"
-                             r"|\b[a-z_]+\.py\b|\bI (?:read|could|found|checked|fetched)\b")
+                             r"|\b[a-z_]+\.py\b|\bI (?:read|could|found|checked|fetched|did|have|was)\b"
+                             r"|\b[Ss]ources? read\b|\bread visually\b|\breview tool\b|\b[Rr]eviewer\b"
+                             r"|\b[Tt]he review (?:is|was)\b|\breturns (?:HTTP )?40[34]\b")
 TABLES = ('history_events', 'history_event_counties', 'history_event_sites', 'history_stages', 'history_organizations',
           'history_sources', 'history_competing_evidence', 'history_research_links', 'history_meta')
 
@@ -160,8 +164,8 @@ def validate(record, line, roster):
     where = f'line {line} ({event_id})'
     if record['decision'] not in DECISIONS:
         fail(where, f'decision must be one of {sorted(DECISIONS)}')
-    text(record['decision_reason'], where, 'decision_reason')
-    text(record['register_event_id'], where, 'register_event_id', 300, optional=True)
+    # Every record in the repository is public text, held ones included.
+    private_text(json.dumps(record, ensure_ascii=False), where)
     if record['decision'] != 'publish':
         return None
     if record['category'] not in CATEGORIES:
@@ -285,6 +289,16 @@ def validate(record, line, roster):
             if low and published[sid] and published[sid][1] < low:
                 fail(at, f'{sid} was published before the stage could have happened, so it can only support a plan: cite it under planned')
         earliest_public(stage['source_ids'], stage['knowable_from'], at, 'knowable_from')
+        # Evidence first published while a point stage could still have been ahead (before its last possible
+        # day) may describe a plan. It counts only with a human assertion of what the evidence reports.
+        asserted = stage['evidence_reports_occurrence']
+        mid_window = stage['date_kind'] == 'point' and stage['knowable_from'] and high and stage['knowable_from'] < high
+        if mid_window and asserted is None:
+            fail(at, f'knowable_from {stage["knowable_from"]} falls before the end of the stage\'s dates ({high}): '
+                     'state in evidence_reports_occurrence what the evidence reports as already done, or cite it under planned')
+        if not mid_window and asserted is not None:
+            fail(at, 'evidence_reports_occurrence is only for a point stage whose evidence was published before its last possible day')
+        text(asserted, at, 'evidence_reports_occurrence', 1000, optional=True)
         plan = stage['planned']
         planned = None
         if plan is not None:
@@ -319,26 +333,22 @@ def validate(record, line, roster):
             fail(at, 'ref URLs must be public https URLs')
     review = record['reviewed']
     keys(review, REVIEW_KEYS, f'{where} reviewed')
-    text(review['by'], where, 'reviewed.by', 200)
-    text(review['method'], where, 'reviewed.method', 1000)
     if not isinstance(review['date'], str) or parse_date(review['date'], where, 'reviewed.date', False)[2] != 3:
         fail(where, 'reviewed.date must be YYYY-MM-DD')
-    public = json.dumps(public_record(record, derived), ensure_ascii=False)
-    register = record['register_event_id']
-    # A register identifier that equals the public event_id reveals nothing; any other must stay private.
-    private = REGISTER_ID.search(public) or (register and register != record['event_id'] and register in public)
-    if private:
+    return derived
+
+
+def private_text(public, where):
+    if REGISTER_ID.search(public):
         fail(where, 'public text names a private register identifier')
     wording = PRIVATE_WORDING.search(public)
     if wording:
         fail(where, f'public text describes the private review ("{wording.group(0)}")')
-    return derived
 
 
 def public_record(record, derived):
-    """The published form, with derived stage bounds. The register identifier, the decision and its reasoning
-    (an unapproved recommendation), and the reviewer's name and method stay private; the review date stays
-    because citations use it."""
+    """The published form, with derived stage bounds. The decision (a recommendation) is not published; the
+    review date stays because citations use it."""
     stages = []
     for stage, extra in zip(record['stages'], derived):
         plan = stage['planned'] and {**stage['planned'], **extra['planned']}

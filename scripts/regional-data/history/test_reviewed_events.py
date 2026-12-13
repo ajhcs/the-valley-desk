@@ -19,9 +19,12 @@ ROSTER = HERE.parent / "hospital-coverage" / "roster" / "sites.jsonl"
 # Private register identifiers ("history-ed-event:...") and wording about the private review never reach public text.
 REGISTER_ID = re.compile(r"\b[a-z]+(?:-[a-z]+)*-event:[a-z0-9][a-z0-9-]*")
 PRIVATE_WORDING = re.compile(r"\b[Tt]he register\b|\b[Rr]egister(?:'s)? (?:date|flag|lists|files|shows|adds|cites)\b"
-                             r"|\b[a-z_]+\.py\b|\bI (?:read|could|found|checked|fetched)\b")
-# Fields that never leave the review files; everything else in a published record is public.
-PRIVATE_FIELDS = {"register_event_id", "decision", "decision_reason", "reviewed"}
+                             r"|\b[a-z_]+\.py\b|\bI (?:read|could|found|checked|fetched|did|have|was)\b"
+                             r"|\b[Ss]ources? read\b|\bread visually\b|\breview tool\b|\b[Rr]eviewer\b"
+                             r"|\b[Tt]he review (?:is|was)\b|\breturns (?:HTTP )?40[34]\b")
+# This file is public. The register identifier, the reasoning behind each decision and the reviewer's name and
+# method are kept privately outside the repository.
+PRIVATE_KEYS = {"register_event_id", "decision_reason"}
 # Editorial holds Cole has not released; they must stay held until he does.
 HELD = {"maternity:rwj-hamilton-2015", "closure:west-jersey-camden-2000", "closure:philadelphia-general-1977"}
 
@@ -102,6 +105,21 @@ def bounds(stage):
     return parse_date(stage["date_start"]), parse_date(stage["date_end"] or stage["date_start"])
 
 
+def occurrence_problems(events):
+    problems = []
+    for n, event in events:
+        for i, stage in enumerate(event["stages"]):
+            _, high = bounds(stage)
+            known = stage["knowable_from"]
+            mid = stage["date_kind"] == "point" and known is not None and parse_date(known) < high
+            stated = stage["evidence_reports_occurrence"]
+            if mid and not (stated and stated.strip()):
+                problems.append(f"line {n} stage {i}: evidence public {known}, before {high}, without evidence_reports_occurrence")
+            if not mid and stated is not None:
+                problems.append(f"line {n} stage {i}: evidence_reports_occurrence where it is not needed")
+    return problems
+
+
 def load_events():
     lines = EVENTS.read_text(encoding="utf-8").splitlines()
     return [(n, json.loads(line)) for n, line in enumerate(lines, 1) if line.strip()]
@@ -138,9 +156,10 @@ class ReviewedEventsTest(unittest.TestCase):
                 problems.append(f"line {n}: {eid} prefix differs from category {event['category']}")
         self.assertEqual(problems, [])
 
-    def test_register_ids_are_unique(self):
-        ids = [e["register_event_id"] for _, e in self.events if e["register_event_id"]]
-        self.assertEqual(len(ids), len(set(ids)))
+    def test_private_review_fields_are_not_in_the_repository(self):
+        problems = [f"line {n}: {sorted(PRIVATE_KEYS & set(e))}" for n, e in self.events if PRIVATE_KEYS & set(e)]
+        problems += [f"line {n}: reviewed carries {sorted(e['reviewed'])}" for n, e in self.events if set(e["reviewed"]) != {"date"}]
+        self.assertEqual(problems, [])
 
     def test_sources_are_unique_and_every_citation_resolves(self):
         problems = []
@@ -247,17 +266,35 @@ class ReviewedEventsTest(unittest.TestCase):
         self.assertEqual(problems, [])
 
     def test_public_text_keeps_private_review_details_out(self):
+        """Every line is public, held records included."""
         problems = []
         for n, event in self.events:
-            if event["decision"] != "publish":
-                continue
-            public = json.dumps({k: v for k, v in event.items() if k not in PRIVATE_FIELDS}, ensure_ascii=False)
-            register = event["register_event_id"]
-            if REGISTER_ID.search(public) or (register and register != event["event_id"] and register in public):
+            public = json.dumps(event, ensure_ascii=False)
+            if REGISTER_ID.search(public):
                 problems.append(f"line {n}: public text names a private register identifier")
             if PRIVATE_WORDING.search(public):
                 problems.append(f"line {n}: public text describes the private review: {PRIVATE_WORDING.search(public).group(0)!r}")
         self.assertEqual(problems, [])
+
+    def test_mid_window_evidence_carries_a_stated_occurrence(self):
+        """Evidence published before a point stage's last possible day may describe a plan; it counts only when
+        evidence_reports_occurrence states what it reports as already done. The statement is allowed nowhere else."""
+        self.assertEqual(occurrence_problems(self.events), [])
+
+    def test_a_mid_window_plan_without_a_stated_occurrence_fails(self):
+        """Negative control: a month-dated stage whose only source is a mid-month plan, with no assertion."""
+        import copy
+        event = copy.deepcopy(next(e for _, e in self.events if e["event_id"] == "closure:jennersville-2021"))
+        stage = event["stages"][6]
+        stage["source_ids"], stage["knowable_from"], stage["evidence_reports_occurrence"] = ["src-12"], "2025-07-28", None
+        stage["date_start"] = "2025-07-01"  # the plan of July 28 now sits inside a July-August window
+        self.assertEqual(len(occurrence_problems([(0, event)])), 1)
+        stage["evidence_reports_occurrence"] = "   "
+        self.assertEqual(len(occurrence_problems([(0, event)])), 1)
+        stage["evidence_reports_occurrence"] = "The July 28 release reports the opening as done."
+        self.assertEqual(occurrence_problems([(0, event)]), [])
+        stage["knowable_from"] = "2025-08-31"
+        self.assertEqual(len(occurrence_problems([(0, event)])), 1, "a statement where none is needed also fails")
 
     def test_editorial_holds_stay_held(self):
         decisions = {e["event_id"]: e["decision"] for _, e in self.events}
@@ -276,7 +313,7 @@ class ReviewedEventsTest(unittest.TestCase):
                 problems.append(f"line {n}: published event has no affected site")
         self.assertEqual(problems, [])
 
-    def test_reviewed_by_and_date(self):
+    def test_reviewed_date_is_not_in_the_future(self):
         problems = [
             f"line {n}: reviewed date in the future"
             for n, e in self.events

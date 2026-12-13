@@ -183,7 +183,23 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
         <p class="history-meta">${statusLabels[s.status]} · ${s.knowable_from ? "Public from " + html(when(s.knowable_from)) : "Public date not established"} · Sources ${refs(s.source_ids)}${state ? " · " + state : ""}</p>${plan}</div></li>`;
   }).join("");
   const count = (state: string) => e.stages.filter((s) => s.as_of_state === state).length;
-  const happened = count("occurred"), underway = count("underway"), planned = count("planned"), undocumented = count("public_date_unknown");
+  // Every stage falls in exactly one sentence, so the sentences always add up to the stage count.
+  const verb = (n: number, one: string, many: string) => (n === 1 ? one : many);
+  const asOfParts: [number, string][] = [
+    [count("underway"), "of them " + "{was} still under way."],
+    [count("not_yet_knowable"), "had happened but {was} not public until later."],
+    [count("public_date_unknown"), "had happened but {has} no dated public source."],
+    [count("planned"), "{was} announced as planned but not yet shown to have happened."],
+    [count("within_bounds"), "{was} dated only to a period that includes this day and not yet shown to have happened."],
+    [count("after"), "had not yet happened."],
+    [count("undated"), "{has} no date."],
+  ];
+  const asOfSummary = (asOf: string) => {
+    const shown = count("occurred") + count("underway");
+    const rest = asOfParts.filter(([n]) => n > 0).map(([n, text]) =>
+      ` ${n} ${text.replace("{was}", verb(n, "was", "were")).replace("{has}", verb(n, "has", "have"))}`).join("");
+    return `<strong>${shown} of ${e.stages.length}</strong> ${verb(e.stages.length, "stage was", "stages were")} public on ${html(when(asOf))}.${rest}`;
+  };
   const evidence = e.competing_evidence.length ? `<h2>Competing evidence</h2><ul class="history-evidence">${e.competing_evidence.map((c) =>
     `<li><p>${html(c.claim)}</p><p class="history-meta">${html(c.resolution)} · Sources ${refs(c.source_ids)}</p></li>`).join("")}</ul>` : "";
   const orgs = e.organizations.length ? `<h2>Organizations</h2><ul class="history-orgs">${e.organizations.map((o) =>
@@ -200,7 +216,7 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
     `<li id="source-${html(s.source_id)}">${externalLink(s.url, s.title)} <span>${html(s.publisher)}${s.published ? " · " + html(when(s.published, s.published.length === 4 ? "year" : s.published.length === 7 ? "month" : "day")) : ""}${s.locator ? " · " + html(s.locator) : ""}${s.access === "link-only" ? " · Link only" : ""}${sourceAsOf(s)}</span></li>`).join("")}</ol>`;
   const asOfForm = `<form class="history-asof" action="${base}" method="get"><input type="hidden" name="view" value="history"><input type="hidden" name="event" value="${html(e.event_id)}">
     <label>As of <input type="date" name="as_of" value="${html(e.as_of ?? "")}"></label><button class="button" type="submit">Show</button>${e.as_of ? link(eventPage(e.event_id), "All stages") : ""}</form>
-    ${e.as_of ? `<p class="history-asof-result"><strong>${happened} of ${e.stages.length}</strong> stages had happened and were public on ${html(when(e.as_of))}.${underway ? ` ${underway} more ${underway === 1 ? "was" : "were"} under way.` : ""}${planned ? ` ${planned} more ${planned === 1 ? "was" : "were"} announced as planned but not yet shown to have happened.` : ""}${undocumented ? ` ${undocumented} more had happened but ${undocumented === 1 ? "has" : "have"} no documented public date.` : ""}</p>
+    ${e.as_of ? `<p class="history-asof-result">${asOfSummary(e.as_of)}</p>
     <p class="history-meta history-asof-note">The summary, notes and sources are the full record as reviewed on ${html(when(e.reviewed.date))}, including information made public later; stages not public on ${html(when(e.as_of))} are marked.</p>` : ""}`;
   const endpoint = api + "/" + encodeURIComponent(e.event_id);
   const exportQuery = e.as_of ? { as_of: e.as_of } : {};

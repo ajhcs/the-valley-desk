@@ -1,4 +1,4 @@
-// Historical cutoffs on the reviewed register itself (scripts/regional-data/history/reviewed-events.jsonl),
+// Historical cutoffs on the reviewed records themselves (scripts/regional-data/history/reviewed-events.jsonl),
 // staged with the real loader. Expectations come from the cited sources, not from the output under test:
 // - ChristianaCare's July 28, 2025 release only planned a mid-August opening of its new West Grove hospital
 //   (https://news.christianacare.org/2025/07/christianacare-hospital-west-grove-to-open-mid-august-2025/);
@@ -23,7 +23,7 @@ const closure = "closure:jennersville-2021", emergency = "emergency:jennersville
 const westGrove = "pa:51440101", jennersville = "pa:historical-jennersville";
 const held = ["maternity:rwj-hamilton-2015", "closure:west-jersey-camden-2000", "closure:philadelphia-general-1977"];
 
-type Reviewed = { event_id: string; decision: string; decision_reason: string; reviewed: { method: string }; stages: { knowable_from: string | null }[] };
+type Reviewed = { event_id: string; decision: string; reviewed: Record<string, string>; stages: { knowable_from: string | null }[] } & Record<string, unknown>;
 const reviewed: Reviewed[] = readFileSync("scripts/regional-data/history/reviewed-events.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
 const dir = mkdtempSync(join(tmpdir(), "history-dates-"));
@@ -92,12 +92,12 @@ test("West Grove: the July 28 plan does not show the new hospital open on July 2
     }
     // No first day of service is invented: the opening stays dated to the month.
     assert.deepEqual([first.precision, first.date_low, first.date_high], ["month", "2025-08-01", "2025-08-31"]);
-    assert.match(first.note ?? "", /No source read gives the first day|no source read gives the first day/);
+    assert.match(first.note ?? "", /[Tt]he sources do not give the first day/);
     assert.match(first.note ?? "", /not a reopening of Jennersville Hospital/);
   }
   // Everything else in both histories (2021-2022) was public long before; only the reopening is not yet shown.
-  assert.match(await summary(closure, "2025-08-01"), /^6 of 7 stages had happened and were public on August 1, 2025\. 1 more was announced as planned but not yet shown to have happened\./);
-  assert.match(await summary(emergency, "2025-08-01"), /^4 of 5 stages had happened and were public on August 1, 2025\. 1 more was announced as planned/);
+  assert.match(await summary(closure, "2025-08-01"), /^6 of 7 stages were public on August 1, 2025\. 1 was announced as planned but not yet shown to have happened\.$/);
+  assert.match(await summary(emergency, "2025-08-01"), /^4 of 5 stages were public on August 1, 2025\. 1 was announced as planned but not yet shown to have happened\.$/);
   assert.match(await summary(closure, "2025-07-28"), /^6 of 7 /);
   assert.match(await summary(closure, "2025-08-13"), /^7 of 7 /);
   assert.match(await summary(emergency, "2025-08-13"), /^5 of 5 /);
@@ -143,7 +143,10 @@ test("January 1, 2011 and May 15, 2025 controls hold", async () => {
   assert.ok(!on2011.includes("maternity:brandywine-2008"), "Brandywine's maternity closure had no dated public source");
   assert.ok(on2011.includes("maternity:lourdes-willingboro-2010"));
   assert.match(await summary("maternity:lourdes-willingboro-2010", "2011-01-01"),
-    /^1 of 2 stages had happened and were public on January 1, 2011\. 1 more had happened but has no documented public date\.$/);
+    /^1 of 2 stages were public on January 1, 2011\. 1 had happened but has no dated public source\.$/);
+  assert.equal(await summary("maternity:brandywine-2008", "2011-01-01"), "0 of 1 stage was public on January 1, 2011. 1 had happened but has no dated public source.");
+  assert.match(await summary("closure:crozer-chester-2025", "2025-05-15"), /\d had happened but (?:was|were) not public until later\./,
+    "stages that had happened but were not yet public are named");
   const crozer = await event("closure:crozer-chester-2025", "2025-05-15");
   const last = crozer.stages.find((s) => s.stage === "last_patient")!;
   assert.deepEqual([last.date_low, last.knowable_from, last.as_of_state], ["2025-05-02", "2025-05-30", "not_yet_knowable"]);
@@ -157,6 +160,33 @@ test("a stage without a dated public source is never public, and is reported as 
     const s = (await event(id, "2026-12-13")).stages[i]!;
     assert.equal(s.as_of_state, "public_date_unknown", `${id} stage ${i + 1}`);
     assert.equal(s.as_of_public, false);
+  }
+});
+
+test("each as_of summary names every stage exactly once, in a category its state belongs to", async () => {
+  const all = (await (await api("/history?size=200")).json()).events as HistoryEvent[];
+  const sentence: Record<string, RegExp> = {
+    underway: /(\d+) of them (?:was|were) still under way\./,
+    not_yet_knowable: /(\d+) had happened but (?:was|were) not public until later\./,
+    public_date_unknown: /(\d+) had happened but (?:has|have) no dated public source\./,
+    planned: /(\d+) (?:was|were) announced as planned but not yet shown to have happened\./,
+    within_bounds: /(\d+) (?:was|were) dated only to a period that includes this day and not yet shown to have happened\./,
+    after: /(\d+) had not yet happened\./,
+    undated: /(\d+) (?:has|have) no date\./,
+  };
+  for (const day of ["2003-07-10", "2008-11-05", "2011-01-01", "2019-07-10", "2025-05-15", "2025-08-01", "2026-12-13"]) {
+    for (const e of all) {
+      const text = await summary(e.event_id, day);
+      const states = e.stages.map((s) => stateAt(s, day));
+      const n = (state: string) => states.filter((x) => x === state).length;
+      const [, shown, total] = text.match(/^(\d+) of (\d+) stages? (?:was|were) public on /)!;
+      assert.equal(Number(total), e.stages.length);
+      assert.equal(Number(shown), n("occurred") + n("underway"), `${e.event_id} ${day}`);
+      for (const [state, pattern] of Object.entries(sentence)) {
+        const found = text.match(pattern);
+        assert.equal(found ? Number(found[1]) : 0, n(state), `${e.event_id} ${day} ${state}: ${text}`);
+      }
+    }
   }
 });
 
@@ -214,12 +244,22 @@ test("held records stay out of direct links, lists, exports, site timelines and 
     assert.equal((await rpc({ event_id: id })).isError, true, id);
     assert.ok(!everything.includes(id) && !json.includes(id), id);
   }
+  // The repository file carries no private review fields; they are kept outside the repository.
   for (const r of reviewed) {
-    if (r.decision !== "publish") continue;
-    const page = (await historyView(d1, new URLSearchParams({ event: r.event_id, as_of: "2026-12-13" }))).content;
-    for (const text of [r.decision_reason, r.reviewed.method]) {
-      assert.ok(!json.includes(text) && !everything.includes(text) && !page.includes(text), `${r.event_id} private review text`);
-    }
+    assert.ok(!("register_event_id" in r) && !("decision_reason" in r), r.event_id);
+    assert.deepEqual(Object.keys(r.reviewed), ["date"], r.event_id);
   }
   for (const word of ['"decision"', "decision_reason", '"method"', "register_event_id", "history-ed-event:"]) assert.ok(!json.includes(word), word);
+  // With the private review notes at hand (HISTORY_REVIEW_NOTES=path), none of their text may reach any output.
+  const notes = process.env.HISTORY_REVIEW_NOTES;
+  if (!notes) return;
+  for (const line of readFileSync(notes, "utf8").split("\n").filter(Boolean)) {
+    const n = JSON.parse(line) as { event_id: string; register_event_id: string | null; decision_reason: string; reviewed: { by: string; method: string } };
+    const page = held.includes(n.event_id) ? "" : (await historyView(d1, new URLSearchParams({ event: n.event_id, as_of: "2026-12-13" }))).content;
+    const repo = readFileSync("scripts/regional-data/history/reviewed-events.jsonl", "utf8");
+    for (const text of [n.decision_reason, n.reviewed.method, ...(n.register_event_id && n.register_event_id !== n.event_id ? [n.register_event_id] : [])]) {
+      for (const [where, body] of [["json", json], ["csv", everything], ["page", page], ["repository file", repo]] as const)
+        assert.ok(!body.includes(text), `${n.event_id}: private text in ${where}`);
+    }
+  }
 });

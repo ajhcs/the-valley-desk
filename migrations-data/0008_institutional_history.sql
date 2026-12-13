@@ -11,8 +11,8 @@
 -- announced in advance; a plan never shows that a stage happened. `knowable_from` is when evidence that
 -- the stage happened became public (NULL when no such source is dated).
 --
--- Only published records are stored. The review decision, its reasoning and the reviewer's method stay
--- in the private review files.
+-- Only published records are stored. The review decision is not stored; private review notes (identifiers,
+-- reasoning, reviewer and method) are kept outside the repository and never loaded.
 CREATE TABLE history_meta (
   id INTEGER PRIMARY KEY CHECK (id=1),
   revision TEXT NOT NULL,
