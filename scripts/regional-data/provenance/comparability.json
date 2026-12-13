@@ -7,7 +7,10 @@
   "program-activity": "Program activity reported for a geography, such as outreach contacts.",
   "medicare-provider": "A Medicare provider (CMS Certification Number). One provider can cover several campuses; a campus is not a provider.",
   "filing-organization": "An IRS filing organization. Amounts cover the whole organization, not a facility or a county.",
-  "site": "One listed site or record."
+  "site": "One listed site or record.",
+  "county-workplace": "Jobs and pay counted where the work is (BLS QCEW), not where workers live.",
+  "county-residents": "Income of the people who live in a county (BEA).",
+  "business-filings": "Applications filed with a county business address (Census Business Formation Statistics)."
  },
  "unit_classes": {
   "rules": [
@@ -1697,5 +1700,38 @@
     "admitted": false
    }
   ]
+ },
+ "record_series": {
+  "health-care-jobs": {
+   "scope": "county-workplace",
+   "unit_class": "count",
+   "period_kind": "calendar-year"
+  },
+  "health-care-pay": {
+   "scope": "county-workplace",
+   "unit_class": "currency",
+   "period_kind": "calendar-year",
+   "note": "Current dollars, not adjusted for inflation."
+  },
+  "income-per-person": {
+   "scope": "county-residents",
+   "unit_class": "currency",
+   "period_kind": "calendar-year",
+   "note": "Current dollars, not adjusted for inflation."
+  },
+  "business-applications": {
+   "scope": "business-filings",
+   "unit_class": "count",
+   "period_kind": "reporting-window"
+  }
+ },
+ "operations": {
+  "difference": "Same unit class, scope, boundary and period (or the same measure). Not for ranks or ratings.",
+  "ratio": "Positive amounts in the same unit class and scope. Not for ranks, ratings, index scores or unstated units.",
+  "sum": "Counts or dollars only, for non-overlapping units in the same period.",
+  "per-capita": "A count or dollar amount for a geography's residents, divided by its population for the same period and boundary.",
+  "rank": "One measure, one period, one boundary; suppressed and range-only values are left unranked.",
+  "trend": "One measure on one boundary across periods of the same kind, where the publisher supports change over time.",
+  "association": "Two measures on the same areas and boundary. Shows a pattern, not a cause; periods may differ and are named."
  }
 }

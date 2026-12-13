@@ -21,6 +21,7 @@ import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "..
 import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureViews } from "./commons-measure-comparison";
 import { missingReviewedSchema, reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
 import { regionalDataPath } from "../ingest/regional-data-contract";
+import { provenance } from "./commons-provenance";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
 
@@ -194,7 +195,7 @@ export type QueryResult = {
   total: number; total_is_lower_bound?: true; from: number; size: number; facets_skipped?: string;
   observations?: Record<string, unknown>[]; places?: Record<string, unknown>[];
   facets?: Record<string, { key: string; n: number }[]>;
-  sources: (DatasetRow & { page: string })[];
+  sources: (DatasetRow & { page: string; provenance: string; release?: { id: string; edition: string | null; loaded: string } })[];
 };
 
 /** Run a bounded observations or places query. */
@@ -218,14 +219,28 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
     : named.datasets.length || named.measures.length
       ? await all<DatasetRow>(db, sourceColumns + [named.datasets.length ? `id IN (${marks(named.datasets)})` : "", named.measures.length ? `id IN (SELECT dataset_id FROM measures WHERE id IN (${marks(named.measures)}))` : ""].filter(Boolean).join(" OR ") + " ORDER BY id", ...named.datasets, ...named.measures)
       : [];
+  const released = await currentReleases(db, sources.map((s) => s.id));
   return {
     total: Math.min(total, limits.count), total_is_lower_bound: total > limits.count || undefined,
     from: planned.from, size: planned.size,
     [entity]: rows.map(present),
     ...(faceted ? { facets: Object.fromEntries(planned.facets.map((f, i) => [f.field, facets[i]!.map((b) => ({ key: f.field === "county" ? countyLabel(b.key) : b.key, n: b.n }))])) } : {}),
     ...(planned.facets.length && !faceted ? { facets_skipped: `Facets are computed when ${limits.count.toLocaleString("en-US")} or fewer values match. Narrow the filters to see them.` } : {}),
-    sources: sources.map((s) => ({ ...s, page: regionalDataPath(s.id) })),
+    sources: sources.map((s) => ({ ...s, page: regionalDataPath(s.id), ...(released.has(s.id) ? { release: released.get(s.id) } : {}), provenance: commonsApi + "/provenance?dataset_id=" + encodeURIComponent(s.id) })),
   };
+}
+
+/** Each dataset's release in force, once migration 0007 is applied. */
+export async function currentReleases(db: CommonsDb, ids: string[]) {
+  if (!ids.length) return new Map<string, { id: string; edition: string | null; loaded: string }>();
+  try {
+    const found = await all<{ dataset_id: string; id: string; edition: string; loaded: string }>(db,
+      `SELECT dataset_id,id,edition,loaded FROM commons_releases WHERE status='current' AND dataset_id IN (${ids.map(() => "?").join(",")})`, ...ids);
+    return new Map(found.map((r) => [r.dataset_id, { id: r.id, edition: r.edition || null, loaded: r.loaded }]));
+  } catch (error) {
+    if (/no such table: commons_releases/.test(String((error as Error)?.message ?? error))) return new Map();
+    throw error;
+  }
 }
 
 function mapping() {
@@ -259,6 +274,7 @@ function index(origin: string) {
       hospital_site_coverage_csv: origin + commonsApi + "/hospital-coverage?format=csv&layout=sites",
       record_sources: origin + commonsApi + "/record-sources",
       irs_filings: origin + commonsApi + irsFilingsRoute,
+      provenance: origin + commonsApi + "/provenance?measure_id=cdc-swc5-untb/sleep-ageadjprv&geo_id=county:42101&period=2023",
     },
     filters: "GDC-style JSON: {\"op\":\"and\",\"content\":[{\"op\":\"=\",\"content\":{\"field\":\"measure_id\",\"value\":\"...\"}}]}. GET with ?filters=<JSON> or POST a JSON body with filters, fields, sort (field:asc|desc), from, size (at most 1000), facets and format.",
   };
@@ -274,7 +290,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
-  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/hospital-prices" || route === "/hospital-coverage" || route === rateSchedulesRoute)) {
+  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute)) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
@@ -296,6 +312,10 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
         return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
       }
       case "/record-sources": return json(await reviewSources(db), 200, { "cache-control": "no-store" });
+      case "/provenance": {
+        const answer = await provenance(db, url.searchParams, origin);
+        return answer ? json(answer) : problem(404, "not_found", "No measure or dataset with that ID.");
+      }
       case "/records": {
         const result = await reviewedRecords(db, url.searchParams);
         if (url.searchParams.get("format") === "csv") {
