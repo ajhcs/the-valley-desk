@@ -162,9 +162,18 @@ class MissingCodes(unittest.TestCase):
                'lower_bound': '-99999', 'upper_bound': '-99999', 'quality_flag': 'Suppressed'}
         _, records = c.observations(mapping, [row], 'regional:philadelphia-health-of-the-city')
         self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(None, None, None, 1)])
-        # An unflagged code is not a value either.
-        _, records = c.observations(mapping, [{**row, 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
+        # An unflagged code is not a value either: the row is published as missing (no number, not suppressed),
+        # so missingness and explicit suppression stay apart, and the measure counts it.
+        measures, records = c.observations(mapping, [{**row, 'quality_flag': 'NA'}], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(None, None, None, 0)])
+        self.assertIn('1 values the publisher coded -99999 without suppressing them are published as missing: no number, not suppressed.',
+                      p.loader_limitations(mapping, measures[0], records))
+        # A ZIP code area the City flags Non-residential is outside scope and is not loaded.
+        _, records = c.observations(mapping, [{**row, 'geography': 'ZCTA', 'geography_name': '19112', 'quality_flag': 'Non-residential'}], 'regional:philadelphia-health-of-the-city')
         self.assertEqual(records, [])
+        # A suppressed code is never counted as missing.
+        measures, records = c.observations(mapping, [row], 'regional:philadelphia-health-of-the-city')
+        self.assertFalse(any('values the publisher coded' in limit for limit in p.loader_limitations(mapping, measures[0], records)))
         _, records = c.observations(mapping, [{**row, 'metric_value': '22.8', 'lower_bound': '21', 'upper_bound': '24', 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
         self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(22.8, 21.0, 24.0, 0)])
         for name in ('philadelphia-vital-mortality', 'philadelphia-vital-natality'):
@@ -250,6 +259,22 @@ class LocalD1:
         self.db.execute('RELEASE import_file')
 
 
+class SourceFiles(unittest.TestCase):
+    def test_a_downloaded_file_is_listed_once_with_its_pinned_digest(self):
+        url = 'https://data.cms.gov/x/OTP.csv'
+        platform, source, files = p.source_location({'platform': 'csv', 'url': url, 'sha256': 'ab' * 32}, {'id': 'regional:x'})
+        self.assertEqual(p.source_files(platform, source, files), [{'url': url, 'platform': 'csv', 'sha256': 'ab' * 32}])
+        platform, source, files = p.source_location({'platform': 'csv', 'url': url}, {'id': 'regional:x'})
+        self.assertEqual(p.source_files(platform, source, files), [{'url': url, 'platform': 'csv'}])
+        # Other files (snapshots, reviewed locations) stay listed after the endpoint.
+        platform, source, files = p.source_location({'platform': 'socrata', 'domain': 'data.cdc.gov', 'view': 'abcd-1234'}, {'id': 'regional:x'})
+        self.assertEqual(p.source_files(platform, source, files), [{'url': 'https://data.cdc.gov/resource/abcd-1234.json', 'platform': 'socrata'}])
+        sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
+        for identifier, mapping in c.mappings().items():
+            urls = [f.get('url') for f in p.source_files(*p.source_location(sources[identifier], mapping)) if f.get('url')]
+            self.assertEqual(len(urls), len(set(urls)), identifier)
+
+
 class RepeatedRevisions(unittest.TestCase):
     ROWS = [{'county_fips_code': '42101', 'covid_death': '10', 'total_death': '100', 'start_week': '2020-01-01T00:00:00.000', 'end_week': '2023-06-24T00:00:00.000'}]
 
@@ -296,6 +321,19 @@ class WaterSamples(unittest.TestCase):
         sites = c.places(mapping, [{**sample, 'OBJECTID': 129011599}, {**sample, 'OBJECTID': 129011600}], mapping['id'])
         self.assertEqual([s['id'] for s in sites], [sample['SAMPLE_SID']])
         self.assertEqual(sites[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011599')
+        # The publisher's two rows differ in MONITORING_POINT_VALUE, which is not loaded; the lower OBJECTID is kept
+        # whatever order they arrive in, and a different monitoring point never shows.
+        first = {**sample, 'OBJECTID': 129011599, 'MONITORING_POINT_VALUE': '16891 - 257296 HAINES & KIBBLEHOUSE BLOOMING GLEN QUARRY'}
+        second = {**sample, 'OBJECTID': 129011600, 'MONITORING_POINT_VALUE': '16891 - 702155 H & K GROUP BLOOMING GLEN QUARRY'}
+        for order in ([first, second], [second, first]):
+            kept = c.places(mapping, order, mapping['id'])
+            self.assertEqual(len(kept), 1)
+            self.assertEqual(kept[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011599')
+            self.assertNotIn('MONITORING_POINT_VALUE', json.dumps(kept))
+        self.assertIn('MONITORING_POINT_VALUE', mapping['repeated_key']['reason'])
+        # Without the rule, the first row read is kept (the loader's default for other datasets).
+        plain = {k: v for k, v in mapping.items() if k != 'repeated_key'}
+        self.assertEqual(c.places(plain, [second, first], mapping['id'])[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011600')
         # A later release regenerates OBJECTID; the sample keeps its ID.
         again = c.places(mapping, [{**sample, 'OBJECTID': 140000001}], mapping['id'])
         self.assertEqual(again[0]['id'], sites[0]['id'])

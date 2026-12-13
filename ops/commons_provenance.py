@@ -191,9 +191,25 @@ def loader_limitations(mapping, measure, records):
         out.append('Facility names keep the first assigned name shared across releases.')
     if measure.get('_duplicates'):
         out.append(f"The publisher repeated {measure['_duplicates']} keys; the first row of each was kept.")
+    if coded := measure.get('_coded_missing'):
+        codes = ', '.join(str(int(c)) if float(c).is_integer() else str(c) for c in mapping.get('missing_codes', []))
+        out.append(f"{coded} values the publisher coded {codes} without suppressing them are published as missing: no number, not suppressed.")
     if conflicts := measure.get('_conflicts'):
         out.append(f"{conflicts} combinations appear in several publisher rows with different numbers; none of them is published.")
     return out
+
+
+def source_files(platform, source, files):
+    """The endpoint read, then each other file. A downloaded file is the endpoint itself: listed once, with its pinned digest."""
+    endpoint = {'url': source, 'platform': platform}
+    rest = []
+    for entry in files:
+        if entry.get('url') == source and set(entry) <= {'url', 'sha256'}:
+            if entry.get('sha256'):
+                endpoint['sha256'] = entry['sha256']
+            continue
+        rest.append(entry)
+    return [endpoint, *rest]
 
 
 def describe(identifier, mapping, source_config, dataset, measures, records, sites, today):
@@ -207,7 +223,7 @@ def describe(identifier, mapping, source_config, dataset, measures, records, sit
     release = {
         'id': f"{identifier}@{dataset['revision']}", 'dataset_id': identifier, 'revision': dataset['revision'],
         'series': register.get('series', ''), 'edition': register.get('edition', ''),
-        'source_url': dataset['source_url'], 'source_files': [{'url': source, 'platform': platform}, *files],
+        'source_url': dataset['source_url'], 'source_files': source_files(platform, source, files),
         'source_updated': dataset.get('source_updated'), 'loaded': today,
         'coverage_start': min(starts) if starts else None, 'coverage_end': max(ends) if ends else None,
         'row_count': len(records) + len(sites),

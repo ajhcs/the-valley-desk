@@ -64,9 +64,17 @@
   "missing_codes": [
     -99999
   ],
+  "load_missing_codes": {
+    "except": {
+      "field": "quality_flag",
+      "values": [
+        "Non-residential"
+      ]
+    }
+  },
   "limitations": [
     "The City's quality_flag also marks values as unreliable, preliminary or non-residential; the Commons keeps only its suppression, so read the flag in the source row before relying on a value.",
-    "Rows the City codes -99999 without a suppression flag have no number and are not loaded."
+    "Values the City codes -99999 without a suppression flag are published as missing: no number, not suppressed. Rows the City flags Non-residential (ZIP code areas without a resident population) are not loaded."
   ],
   "conflicting_rows": "withhold"
 }

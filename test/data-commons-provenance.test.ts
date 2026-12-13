@@ -53,6 +53,36 @@ test("as_of reads the value a superseded release published, and keys it had not 
   assert.equal(suppressed.value.value, null);
 });
 
+test("as_of before the first recorded release shows no value, through the API and trace_value", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  const key = { measure_id: measure, geo_id: "county:42101", period: "2022", as_of: "2026-11-30" };
+  const body = await (await get(env, "/provenance?" + new URLSearchParams(key))).json();
+  assert.equal(body.release, null);
+  assert.equal(body.value.status, "not_yet_recorded");
+  assert.deepEqual([body.value.value, body.value.low, body.value.high, body.value.suppressed, body.value.release], [null, null, null, false, null]);
+  assert.match(body.value.message, /recorded in the Commons/);
+  assert.match(body.value.message, /not the days the publisher released the data/);
+  // The first release's own day reads it.
+  const first = await (await get(env, "/provenance?" + new URLSearchParams({ ...key, as_of: "2026-12-01" }))).json();
+  assert.deepEqual([first.release.id, first.value.value, first.value.status], ["regional:cdc-swc5-untb@r1", 13.1, "superseded"]);
+  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "trace_value" };
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
+  const call = await worker.fetch(new Request(origin + "/mcp", { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "trace_value", arguments: key, _meta: meta } }) }), env, {});
+  const traced = (await call.json()).result.structuredContent;
+  assert.deepEqual(traced.value, body.value);
+  assert.equal(traced.release, null);
+});
+
+test("a value page links its trace on the site it is served from", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  const page = await (await worker.fetch(new Request(origin + `/discover/data?measure=${encodeURIComponent(measure)}&geo_id=county:42101`), env, {})).text();
+  const link = /<dt>Trace<\/dt><dd><a href="([^"]+)">Provenance \(JSON\)<\/a>/.exec(page)?.[1];
+  assert.ok(link, "the disclosure has a trace link");
+  assert.match(link!, /^\/api\/data\/v1\/provenance\?measure_id=/);
+});
+
 test("provenance refuses malformed requests and answers before migration 0007", async (t) => {
   const { db, env } = provenanceCommons();
   t.after(() => db.close());
