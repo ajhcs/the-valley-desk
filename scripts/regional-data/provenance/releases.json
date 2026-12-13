@@ -349,6 +349,6 @@
    "pa-water-quality-samples": 21358,
    "philadelphia-vacant-property-indicators": 9433
   },
-  "note": "Streams match exactly by OBJECTID. Water-quality samples gained 15 since the 2026-12-08 load and the publisher regenerates OBJECTID, so SAMPLE_SID, not OBJECTID, is the durable sample key."
+  "note": "Streams match exactly by OBJECTID. Water-quality samples gained 15 since the 2026-12-08 load and the publisher regenerates OBJECTID, so samples are keyed by SAMPLE_SID. Checked 2026-12-13 against the 2026-12-01, 2026-12-08 and 2026-12-13 releases: every row has one; no SAMPLE_SID changed its sample between releases; the 47 repeated in each release are the same 47, each an exact duplicate row, and load once (21,358 rows are 21,311 samples). OBJECTID stays as an attribute of the release it came from and is never a link."
  }
 }

@@ -4,7 +4,7 @@
   "license_basis": "Owner decision 2026-12-01 to load for this free, non-commercial public directory under PA DEP open data terms: 'Not for commercial use or resale', as is, with a hold-harmless clause (https://newdata-padep-1.opendata.arcgis.com).",
   "notice": "Source: Pennsylvania Department of Environmental Protection. Not for commercial use or resale. Provided as is; the Commonwealth is held harmless for any use.",
   "kind": "places",
-  "key": "OBJECTID",
+  "key": "SAMPLE_SID",
   "name": "WATERBODY_NAME",
   "category": "SAMPLE_TYPE",
   "county": {
@@ -57,10 +57,14 @@
     {
       "field": "VALUE4",
       "label": "Value 4"
+    },
+    {
+      "field": "OBJECTID",
+      "label": "Publisher object ID (reassigned between releases)"
     }
   ],
   "required_fields": [
-    "OBJECTID",
+    "SAMPLE_SID",
     "COUNTY_NAME",
     "COLLECTION_DATE"
   ]
