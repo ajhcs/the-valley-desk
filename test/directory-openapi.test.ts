@@ -49,6 +49,9 @@ test("the OpenAPI document lists every /api/directory route the code defines", a
   // The operator notification endpoint is private and served by its own handler.
   literals.delete(directoryNotificationPath);
   assert.ok(literals.size >= 6, "found the route constants");
+  // Outside /api/directory/, the document may describe only the routes allowed here.
+  const allowedElsewhere = ["/api/data/v1/provenance"];
+  assert.deepEqual(Object.keys(doc.paths).filter((path) => !path.startsWith("/api/directory/")).sort(), allowedElsewhere);
   const documented = Object.keys(doc.paths).filter((path) => path.startsWith("/api/directory/")).sort();
   const expected = [...literals].flatMap((path) => (path.endsWith("/listings") ? [path] : [path, path + "/{id}"])).sort();
   assert.deepEqual(documented, expected);
