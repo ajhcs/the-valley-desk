@@ -115,7 +115,6 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   if (!datasetId) throw new QueryError("Give measure_id, or dataset_id for a release history.");
   if (measure && params.get("dataset_id") && params.get("dataset_id") !== measure.dataset_id) throw new QueryError("The measure is not in that dataset.");
   const dataset = (await rows<Record<string, unknown>>(db, "SELECT id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count FROM datasets WHERE id=?", datasetId))[0];
-  if (!dataset && !measureId) return null;
   let history: Release[] = [], recorded = true;
   try {
     history = await rows<Release>(db, "SELECT * FROM commons_releases WHERE dataset_id=? ORDER BY seq", datasetId);
@@ -123,6 +122,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     if (!missingTable(error)) throw error;
     recorded = false;
   }
+  if (!dataset && !measureId && !history.length) return null;
   const current = inForce(history, null);
   const selected = inForce(history, asOf);
   const base = {
@@ -166,12 +166,14 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     `SELECT release_seq,release_id,value,low,high,suppressed,absent FROM commons_value_versions WHERE ${keySql} ORDER BY release_seq`, ...keyArgs) : [];
   // The value in force for a release is the first kept version at or after it, else the current value.
   const kept = selected ? versions.find((v) => v.release_seq >= selected.seq) : undefined;
-  const at = kept ? (kept.absent ? null : kept) : now ?? null;
+  // A withdrawn dataset publishes nothing today; as_of before the withdrawal still reads what it showed.
+  const withdrawn = selected?.status === "withdrawn" && (!asOf || (selected.superseded_on !== null && asOf >= selected.superseded_on));
+  const at = withdrawn ? null : kept ? (kept.absent ? null : kept) : now ?? null;
   const shown = at ? { value: at.value, low: at.low, high: at.high, suppressed: Boolean(at.suppressed) } : null;
   out.value = {
     key: { measure_id: measureId, geo_id: fullKey.geo_id, geo_name: fullKey.geo_name || null, period: fullKey.period, sex: fullKey.sex, race: fullKey.race, age: fullKey.age, other: fullKey.other },
     ...(shown ? shown : { value: null, low: null, high: null, suppressed: false }),
-    status: !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? "superseded" : "current",
+    status: withdrawn ? "withdrawn" : !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? (selected?.status === "withdrawn" ? "withdrawn_later" : "superseded") : "current",
     release: kept ? kept.release_id : selected?.id ?? current?.id ?? null,
     native_row: locator ? nativeRow(locator, fullKey) : null,
     versions: versions.map((v) => ({ release: v.release_id, superseded_by: history.find((r) => r.seq === v.release_seq)?.superseded_by ?? null,
@@ -217,3 +219,17 @@ export function withheldFor(profile: MeasureProfile, geoType?: string, only: str
   const names: Record<string, string> = { trend: "Change over time", difference: "Differences", sum: "Totals", ratio: "Ratios", rank: "Ranking" };
   return only.flatMap((op) => { const v = verdicts[op]; return v && !v.ok ? [{ what: names[op] ?? op, reason: v.reason }] : []; });
 }
+
+/** The latest description of how the loader read a measure, or null before migration 0007. */
+export async function measureDescription(db: CommonsDb, measureId: string) {
+  try {
+    const [row] = await rows<{ release_id: string; transformation: string; limitations: string }>(db,
+      "SELECT release_id,transformation,limitations FROM commons_measure_provenance WHERE measure_id=? ORDER BY release_seq DESC LIMIT 1", measureId);
+    return row ? { release_id: row.release_id, transformation: row.transformation, limitations: JSON.parse(row.limitations) as string[] } : null;
+  } catch (error) {
+    if (missingTable(error)) return null;
+    throw error;
+  }
+}
+
+export const asPublished = "Values as the publisher gives them; the Commons reformats them and computes nothing.";

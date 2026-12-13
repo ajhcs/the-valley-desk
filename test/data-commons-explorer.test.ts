@@ -116,7 +116,7 @@ test("explorer data is served from the edge cache until a dataset or reviewed so
 
 // Exercise the shipped script with a real server shell and deterministic catalog.
 // Keep browser layout and visual interaction checks separate.
-async function openExplorer(query: string) {
+async function openExplorer(query: string, extra: Record<string, unknown>[] = []) {
   const shell = explorerView("/api/data/v1").content;
   const payload = shell.match(/id="commons-explorer-data">(.*?)<\/script>/s)![1]!;
   const areas = new Map<string, { innerHTML: string; querySelector(): null }>();
@@ -139,6 +139,7 @@ async function openExplorer(query: string) {
       unit: "", factor: 1, displayUnit: "years", periods: { "": { "42101": 76.2, "42091": 79.7, "42029": 82.2 } } },
     { id: "series:health-care-jobs", label: "Health care jobs", subject: "money", source: "BLS", href: "/jobs",
       unit: "jobs", factor: 1, displayUnit: "jobs", periods: { "2024": left, "2025": right } },
+    ...(extra as never[]),
   );
   runInNewContext(readFileSync("public/commons-explorer.js", "utf8"), {
     document: { getElementById: (id: string) => id === "commons-explorer" ? root : { textContent: payload } },
@@ -204,4 +205,38 @@ test("Profile links to local records and keeps a shareable full list when select
   assert.match(page.html(), /Diabetes Prevalence/);
   assert.equal(page.params().get("full"), "1");
   assert.equal(page.params().get("county"), "34007");
+});
+
+test("the explorer payload carries each measure's trend rule from the validity registry", async () => {
+  const catalog = await explorerData(fixture().d1);
+  const places = catalog.measures.find((m) => m.id.startsWith("cdc-fu4u-a9bh/"))!;
+  assert.match(places.rules.trend!, /PLACES model does not support tracking change over time/);
+  assert.equal(places.rules.areal, true);
+  assert.equal(places.provenance, "/api/data/v1/provenance?measure_id=" + encodeURIComponent(places.id));
+  const rankings = catalog.measures.find((m) => m.id.startsWith("county-health-rankings-2025/"))!;
+  assert.match(rankings.rules.trend!, /one snapshot/);
+});
+
+test("Trend withholds change the publisher does not support, says why, and offers a valid trend", async () => {
+  const reason = "CDC says the PLACES model does not support tracking change over time, within or across releases.";
+  const page = await openExplorer("?a=places-two&chart=time", [
+    { id: "places-two", label: "Model estimate", subject: "outcomes", source: "CDC PLACES 2024", href: "/p", unit: "%", factor: 1, displayUnit: "%",
+      periods: { "2021": { "42101": 10, "42091": 9, "42029": 8 }, "2022": { "42101": 12, "42091": 9, "42029": 7 } },
+      rules: { trend: reason, trendNote: null, areal: true, counts: false, scope: "population" }, provenance: "/api/data/v1/provenance?measure_id=places-two" },
+  ]);
+  assert.match(page.html(), /Change over time is not shown\. CDC says the PLACES model/);
+  assert.doesNotMatch(page.html(), /<dt>Change<\/dt>/);
+  assert.match(page.html(), /Explore a trend.*data-a="series:health-care-jobs"/s);
+  assert.match(page.html("figure"), /<details class="figure-source"><summary>Source and calculation<\/summary>/);
+  assert.match(page.html("figure"), /No trend<\/dt><dd>Model estimate: CDC says/);
+  assert.match(page.html("figure"), /href="\/api\/data\/v1\/provenance\?measure_id=places-two"/);
+});
+
+test("Compare withholds an association for figures that are not values for the counties", async () => {
+  const page = await openExplorer("?a=provider&b=series%3Ahealth-care-jobs&chart=relate", [
+    { id: "provider", label: "Provider revenue", subject: "money", source: "CMS", href: "/c", unit: "USD", factor: 1, displayUnit: "USD",
+      periods: { "2024": { "42101": 1, "42091": 2, "42029": 3 } }, rules: { trend: "x", trendNote: null, areal: false, counts: false, scope: "medicare-provider" }, provenance: "/c" },
+  ]);
+  assert.match(page.html(), /These measures are not compared\. Facility and organization figures are not values for the counties they sit in\./);
+  assert.doesNotMatch(page.html(), /cx-scatter/);
 });

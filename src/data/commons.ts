@@ -21,7 +21,8 @@ import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "..
 import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureViews } from "./commons-measure-comparison";
 import { missingReviewedSchema, reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
 import { regionalDataPath } from "../ingest/regional-data-contract";
-import { provenance } from "./commons-provenance";
+import { asPublished, disclosure, measureDescription, provenance, provenanceUrl, withheldFor } from "./commons-provenance";
+import { check, geographyStatus, measureProfile } from "./commons-validity";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
 
@@ -398,7 +399,7 @@ const columnLabels: Record<string, typeof defaultColumnLabels> = {
   [cmsCostReportId]: { place: "Hospital", county: "County", group: "CMS report record number", value: "Facility value (CMS cost report)" },
   "regional:cms-hospital-readmissions-2026-11": { place: "Hospital", county: "County", group: "CMS footnote", value: "Readmission rate (%)" },
 };
-export const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "tract-group": "CDC tract reporting area", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
+export const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "tract-2010": "Census tract (2010 boundaries)", "tract-group": "CDC tract reporting area", "block-group": "Block group", "block-group-2010": "Block group (2010 boundaries)", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
 const numberFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
 const fmt = (v: unknown) => typeof v === "number" ? numberFormat.format(v) : v == null ? "" : String(v);
 const fmtMeasure = (v: unknown, unit: string) => unit === "ratio" && typeof v === "number" ? String(v) : fmt(v);
@@ -565,7 +566,9 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
       measure.id, type + ":", type + ";", ...strata, ...(geo ? [geo] : []), ...counties);
     const places = [...new Set(series.map((r) => r.name))];
     const spans = new Set(series.map((r) => r.period)).size;
-    if (series.length < 400 && spans > 1 && places.length >= 1 && places.length <= 12) {
+    const trend = check("trend", { ...measureProfile(measure.id, measure.dataset_id, unit), geo_type: type });
+    if (!trend.ok && series.length < 400 && spans > 1) out.push(`<p class="measure-withheld" role="note">Change over time is not shown. ${html(trend.reason)} Choose one period to compare places.</p>`);
+    else if (series.length < 400 && spans > 1 && places.length >= 1 && places.length <= 12) {
       const lines = places.map((name) => ({ name, points: series.filter((r) => r.name === name).map((r) => ({ key: r.period, label: r.period, value: r.value })) }));
       const scope = strata.filter(Boolean).join(" · ");
       if (places.length <= 3) out.push(trendChart(lines, { unit, name: `${measure.label} over time`, caption: `${html([geoLabels[type] ?? type, scope].filter(Boolean).join(" · "))}. A break in a line means the publisher gave no value for that period.` }));
@@ -579,7 +582,7 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
       }
     }
   }
-  if (["tract", "block-group", "zcta"].includes(type) && context.total > 60 && !params.get("geo_id")) {
+  if (["tract", "tract-2010", "block-group", "block-group-2010", "zcta"].includes(type) && context.total > 60 && !params.get("geo_id")) {
     const period = params.get("period") || context.periods.at(-1) || measure.period_end || "";
     const values = await all<{ county_fips: string; value: number }>(db,
       `SELECT o.county_fips,o.value FROM observations o WHERE o.measure_id=? AND o.geo_id>=? AND o.geo_id<? AND o.period=? AND o.sex=? AND o.race=? AND o.age=? AND o.other=? AND o.value IS NOT NULL AND o.suppressed=0${inCounties} LIMIT 6000`,
@@ -776,7 +779,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
     const filters = filterTree(params, measure.id, countyChoices, facilityCounty, benchmark);
     const page = benchmark && comparable ? 1 : Math.max(1, Math.min(500, Number.parseInt(params.get("page") ?? "", 10) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
-    const result = await query(db, "observations", { filters, fields: ["geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
+    const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
     const rows = result.observations ?? [];
     const release = placesReleases[measure.dataset_id];
     const periodLabel = release ? "Survey year" : "Period";
@@ -828,9 +831,26 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
       for (const field of ["value", "low", "high"]) if (typeof row[field] === "number") copy[field] = row[field] * scale.factor;
       return copy;
     });
+    const profile = measureProfile(measure.id, measure.dataset_id, measure.unit);
+    const shownType = params.get("geo_type") || (geoTypes.length === 1 ? geoTypes[0]! : undefined);
+    const described = await measureDescription(db, measure.id);
+    const differs = benchmark ? check("difference", { ...profile, geo_type: "county" }, { ...profile, geo_type: "county" }) : null;
+    const single = answer ? rows[0]! : null;
+    const sourceRelease = result.sources.find((s) => s.id === measure.dataset_id)?.release;
+    const geoNote = shownType ? geographyStatus(shownType)?.note : undefined;
+    const figureSource = disclosure({
+      source: { title: measure.dataset_title, href: regionalDataPath(measure.dataset_id), publisher: measure.publisher,
+        release: sourceRelease?.edition ?? sourceRelease?.id ?? null, loaded: measure.loaded, updated: measure.source_updated },
+      calculation: [described?.transformation ?? asPublished,
+        differs?.ok ? "Each difference is the county's value minus the reference county's, for the same period and group." + (differs.note ? " " + differs.note : "") : ""].filter(Boolean).join(" "),
+      limits: [...(described?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
+        ...(profile.scope === "filing-organization" ? ["Amounts cover the whole filing organization."] : [])],
+      withheld: withheldFor({ ...profile }, shownType),
+      trace: provenanceUrl(origin, measure.id, single ? { geo_id: String(single.geo_id), period: String(single.period ?? ""), sex: String(single.sex ?? ""), race: String(single.race ?? ""), age: String(single.age ?? ""), other: String(single.other ?? "") } : undefined),
+    });
     let chartBody = "";
     if (benchmark) {
-      chartBody = countyComparison(commonsPath, params, plot, scale.unit, comparable?.period ?? null);
+      chartBody = countyComparison(commonsPath, params, plot, scale.unit, comparable?.period ?? null, differs && !differs.ok ? differs.reason : undefined);
     } else if (!answer) {
       const insights = await measureInsights(db, { ...measure, unit: scale.unit }, { params, rows: plot, total: result.total, periods, geoTypes, isIrs, filingNames });
       const bars = insights.replaces && !insights.map ? "" : chart(plot, scale.unit);
@@ -874,6 +894,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
       ${result.total === 0 && places2025Datasets.has(measure.dataset_id) ? placesCoverageNote : ""}
       ${!answer && !benchmark && activeFilters.length ? `<p class="measure-scope">${activeFilters.map(html).join(" · ")}</p>` : ""}
       ${chartBody}
+      ${figureSource}
       <div class="measure-results"><h2>Observations</h2><span>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} ${result.total === 1 ? "value" : "values"}</span><span class="measure-exports"><a href="${html(apiQuery)}&amp;format=csv">Download CSV</a> · <a href="${html(apiQuery)}">JSON</a>${result.total > 1000 ? " · first 1,000" : ""}</span></div>
       ${isIrs ? `<p class="muted">Amounts cover the whole filing organization. <a href="${commonsPath}?view=finances">Hospital finances</a> has a profile for each one.</p>` : ""}
       ${sourceNote(result.sources)}
@@ -984,7 +1005,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
         <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
   -H 'content-type: application/json' \\
   -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
-        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>query_places</code>, <code>find_record_sources</code> and <code>query_records</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
+        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>trace_value</code>, <code>query_places</code>, <code>find_record_sources</code> and <code>query_records</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
       </section>`;
   const datasetLink = (d: DatasetRow) => d.kind === "places" ? `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a>` : `<a href="${commonsPath}?dataset=${encodeURIComponent(d.id)}">${html(d.title)}</a>`;
   if (listing && found) {

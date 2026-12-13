@@ -116,6 +116,18 @@ class Releases(unittest.TestCase):
         self.assertNotIn('commons_releases', c.dataset_sql({**DATASET, 'revision': 'r'}, [], [], [], '2026-12-01'))
 
 
+    def test_withdrawal_keeps_what_the_dataset_published(self):
+        db = database()
+        load(db, [row('42101', '2023', '10')], 'r1', '2026-12-01')
+        db.executescript(p.withdraw_sql('regional:x', '2026-12-09', 'Publisher retracted the file.'))
+        self.assertEqual(db.execute('SELECT status,note,superseded_on FROM commons_releases').fetchone(), ('withdrawn', 'Publisher retracted the file.', '2026-12-09'))
+        self.assertEqual(db.execute('SELECT value,release_id FROM commons_value_versions').fetchone(), (10.0, 'regional:x@r1'))
+        for table in ('observations', 'measures', 'datasets'):
+            self.assertEqual(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
+        with self.assertRaises(ValueError):
+            p.withdraw_sql('regional:x', '2026-12-09', ' ')
+
+
 class Locators(unittest.TestCase):
     def test_long_rows_name_their_key_fields_and_strata(self):
         mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'field': 'y'}, 'value': 'v', 'low': 'lo', 'high': 'hi',

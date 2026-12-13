@@ -111,7 +111,9 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
       if (reason) return no(reason);
     }
   }
-  if (a.scope === "unreviewed" || (b && b.scope === "unreviewed")) return no("This measure's scope has not been reviewed for calculations.");
+  // A dataset not yet in the registry supports only comparisons within its own measure.
+  const unreviewed = a.scope === "unreviewed" || (b !== undefined && b.scope === "unreviewed");
+  if (unreviewed && (op === "association" || op === "per-capita" || (b && b.measure_id !== a.measure_id))) return no("This measure's scope has not been reviewed for comparison with other measures.");
   switch (op) {
     case "rank": {
       if (b && (b.measure_id !== a.measure_id || b.period !== a.period)) return no("A ranking needs one measure and one period.");

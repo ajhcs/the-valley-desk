@@ -144,3 +144,20 @@ test("the reviewed business index and record link to the named two-county compar
     assert.match(content, /href="\/discover\/data\?view=comparisons">Compare two counties<\/a>/);
   }
 });
+
+test("a pair with a suppressed or missing county says why there is no difference and discloses the calculation", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  db.exec(`UPDATE commons_records SET fields=json_set(fields,'$.employment_annual_average.status','suppressed') WHERE id='business-economy:qcew:42017:2025:5:62';
+    DELETE FROM commons_records WHERE id='business-economy:qcew:42045:2025:5:62';`);
+  const at = (left: string, right: string, compare = "health-care-jobs") =>
+    comparisonView(d1, new URL(`https://example.org/discover/data?view=comparisons&compare=${compare}&year=2025&left=${left}&right=${right}`));
+  const suppressed = (await at("42017", "42029")).content;
+  assert.match(suppressed, /Bucks minus Chester<\/dt><dd>—<\/dd>/);
+  assert.match(suppressed, /<p class="comparison-meta" role="note">Difference not shown\. Bucks: the publisher suppressed this value\.<\/p>/);
+  assert.match((await at("42029", "42045")).content, /Difference not shown\. Delaware: no record for this period\./);
+  const shown = (await at("42029", "42091")).content;
+  assert.doesNotMatch(shown, /Difference not shown/);
+  assert.match(shown, /<details class="figure-source"><summary>Source and calculation<\/summary>[\s\S]*?Chester minus Montgomery for the same year\.[\s\S]*?Jobs and pay counted where the work is/);
+  assert.match((await at("42029", "42091", "income-per-person")).content, /Current dollars, not adjusted for inflation\./);
+});

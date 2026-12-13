@@ -285,3 +285,36 @@ def release_sql(provenance, today):
         after = ['INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) SELECT measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations_incoming;',
                  'DELETE FROM observations_incoming;']
     return before, after
+
+
+def withdraw_sql(dataset_id, today, note):
+    """Statements that withdraw a dataset from the Commons and keep what it published.
+
+    Its current values move to commons_value_versions under its release, the release is marked
+    withdrawn with the reason, and the dataset's rows leave every public surface. Run with
+    `python3 -B ops/commons_provenance.py withdraw ID "reason" > withdraw.sql`, review, then apply
+    to the data database like any staged load.
+    """
+    if not note.strip():
+        raise ValueError('A withdrawal needs its reason.')
+    dataset = quote(dataset_id)
+    measures = f'(SELECT id FROM measures WHERE dataset_id={dataset})'
+    release = f"(SELECT id FROM commons_releases WHERE dataset_id={dataset} AND status='current')"
+    return '\n'.join([
+        'INSERT OR IGNORE INTO commons_value_versions(measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent) '
+        'SELECT o.measure_id,o.geo_id,o.period,o.sex,o.race,o.age,o.other,r.seq,r.id,o.value,o.low,o.high,o.suppressed,0 '
+        f"FROM observations o JOIN commons_releases r ON r.dataset_id={dataset} AND r.status='current' WHERE o.measure_id IN {measures};",
+        f"UPDATE commons_releases SET status='withdrawn',superseded_on={quote(today)},note={quote(note.strip())} WHERE id={release};",
+        f'DELETE FROM observations WHERE measure_id IN {measures};',
+        f'DELETE FROM measures WHERE dataset_id={dataset};',
+        f'DELETE FROM places WHERE dataset_id={dataset};',
+        f'DELETE FROM datasets WHERE id={dataset};',
+    ]) + '\n'
+
+
+if __name__ == '__main__':
+    import sys
+    from datetime import date
+    if len(sys.argv) != 4 or sys.argv[1] != 'withdraw':
+        sys.exit('usage: commons_provenance.py withdraw DATASET_ID "reason"')
+    sys.stdout.write(withdraw_sql(sys.argv[2], date.today().isoformat(), sys.argv[3]))
