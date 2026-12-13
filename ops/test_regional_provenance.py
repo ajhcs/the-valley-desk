@@ -162,9 +162,18 @@ class MissingCodes(unittest.TestCase):
                'lower_bound': '-99999', 'upper_bound': '-99999', 'quality_flag': 'Suppressed'}
         _, records = c.observations(mapping, [row], 'regional:philadelphia-health-of-the-city')
         self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(None, None, None, 1)])
-        # An unflagged code is not a value either.
-        _, records = c.observations(mapping, [{**row, 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
+        # An unflagged code is not a value either: the row is published as missing (no number, not suppressed),
+        # so missingness and explicit suppression stay apart, and the measure counts it.
+        measures, records = c.observations(mapping, [{**row, 'quality_flag': 'NA'}], 'regional:philadelphia-health-of-the-city')
+        self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(None, None, None, 0)])
+        self.assertIn('1 values the publisher coded -99999 without suppressing them are published as missing: no number, not suppressed.',
+                      p.loader_limitations(mapping, measures[0], records))
+        # A ZIP code area the City flags Non-residential is outside scope and is not loaded.
+        _, records = c.observations(mapping, [{**row, 'geography': 'ZCTA', 'geography_name': '19112', 'quality_flag': 'Non-residential'}], 'regional:philadelphia-health-of-the-city')
         self.assertEqual(records, [])
+        # A suppressed code is never counted as missing.
+        measures, records = c.observations(mapping, [row], 'regional:philadelphia-health-of-the-city')
+        self.assertFalse(any('values the publisher coded' in limit for limit in p.loader_limitations(mapping, measures[0], records)))
         _, records = c.observations(mapping, [{**row, 'metric_value': '22.8', 'lower_bound': '21', 'upper_bound': '24', 'quality_flag': ''}], 'regional:philadelphia-health-of-the-city')
         self.assertEqual([(r['value'], r['low'], r['high'], r['suppressed']) for r in records], [(22.8, 21.0, 24.0, 0)])
         for name in ('philadelphia-vital-mortality', 'philadelphia-vital-natality'):

@@ -432,7 +432,7 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
     labels = mapping.get('labels', {})
     # With "conflicting_rows": "withhold", a combination the publisher repeats with different numbers
     # is not loaded: no row can stand for it. The measure's provenance counts them.
-    withhold_conflicts, conflicts, repeats = mapping.get('conflicting_rows') == 'withhold', set(), {}
+    withhold_conflicts, conflicts, repeats, coded_keys = mapping.get('conflicting_rows') == 'withhold', set(), {}, set()
     for row in rows:
         if any(text(row.get(f)) not in allowed for f, allowed in mapping.get('keep', {}).items()):
             continue
@@ -464,7 +464,9 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
             value = number(raw, allow_large_negative=mapping.get('allow_large_negative_values', False))
             low, high = number(low), number(high)
             # Publisher codes for a missing number, such as Philadelphia's -99999, are not values.
+            coded = False
             if codes := mapping.get('missing_codes'):
+                coded = value in codes
                 value, low, high = (None if v in codes else v for v in (value, low, high))
             if column.get('range'):
                 # A published range such as "6-7.9" or "30+": its bounds, and no point value.
@@ -484,7 +486,13 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
                 suppressed, value = 1, None
             if column.get('suppress_values') and value is not None and value in column['suppress_values']:
                 suppressed, value = 1, None
-            if value is None and low is None and not suppressed and not mapping.get('keep_missing'):
+            # A value the publisher codes as missing, without suppressing it, is published as missing (no number,
+            # not suppressed) when the mapping says so, except for rows its rule names as outside scope.
+            keep_coded = False
+            if coded and not suppressed and (rule := mapping.get('load_missing_codes')) is not None:
+                outside = rule.get('except')
+                keep_coded = not (outside and text(row.get(outside['field'])) in outside['values'])
+            if value is None and low is None and not suppressed and not mapping.get('keep_missing') and not keep_coded:
                 continue
             if column.get('period'):
                 the_period = column['period']
@@ -511,6 +519,9 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
                     conflicts.add(record_key)
                 continue
             measure['n'] += 1
+            if keep_coded and value is None:
+                measure['_coded_missing'] = measure.get('_coded_missing', 0) + 1
+                coded_keys.add(record_key)
             records[record_key] = {'measure_id': measure_id, 'geo': geo, 'period': the_period, 'sex': sex, 'race': race,
                                    'age': age, 'other': other, 'value': value, 'low': low, 'high': high,
                                    'suppressed': suppressed}
@@ -518,6 +529,8 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
         for key in conflicts:
             del records[key]
             measures[key[0]]['_conflicts'] = measures[key[0]].get('_conflicts', 0) + 1
+            if key in coded_keys:
+                measures[key[0]]['_coded_missing'] -= 1
             measures[key[0]]['_duplicates'] -= repeats[key]
             measures[key[0]]['n'] -= 1
         for measure in measures.values():

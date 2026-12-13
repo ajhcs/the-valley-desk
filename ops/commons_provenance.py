@@ -191,6 +191,9 @@ def loader_limitations(mapping, measure, records):
         out.append('Facility names keep the first assigned name shared across releases.')
     if measure.get('_duplicates'):
         out.append(f"The publisher repeated {measure['_duplicates']} keys; the first row of each was kept.")
+    if coded := measure.get('_coded_missing'):
+        codes = ', '.join(str(int(c)) if float(c).is_integer() else str(c) for c in mapping.get('missing_codes', []))
+        out.append(f"{coded} values the publisher coded {codes} without suppressing them are published as missing: no number, not suppressed.")
     if conflicts := measure.get('_conflicts'):
         out.append(f"{conflicts} combinations appear in several publisher rows with different numbers; none of them is published.")
     return out
