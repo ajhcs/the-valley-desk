@@ -174,7 +174,7 @@ def csv_rows(config, fetch, mapping=None):
     rows = []
     for row in data:
         record = dict(zip(names, row))
-        if id(row) in regional or (reviewed and reviewed_location(reviewed, record, text(record.get(county['field'])))):
+        if id(row) in regional or (reviewed and reviewed_location(reviewed, record, text(record.get(county['field']))) in COUNTIES):
             rows.append(record)
     return rows, dict(zip(names, labels))
 
@@ -267,25 +267,35 @@ def county_fips(spec, row, code=''):
     state = spec.get('state') or text(row.get(spec.get('state_field', ''))).upper()[:2]
     state = {'PENNSYLVANIA': 'PA', 'NEW JERSEY': 'NJ'}.get(state.upper(), state.upper())
     if state:
-        return BY_NAME.get((name, state)) or reviewed_location(spec.get('reviewed_locations'), row, value)
+        reviewed = reviewed_location(spec.get('reviewed_locations'), row, value)
+        if reviewed:
+            return reviewed if reviewed in COUNTIES else None
+        return BY_NAME.get((name, state))
     found = [fips for (n, s), fips in BY_NAME.items() if n == name]
     return found[0] if len(found) == 1 else None
 
 
 def reviewed_location(spec, row, value):
-    """A county from a reviewed location when the publisher left the county cell without a county.
+    """The reviewed county FIPS for a row whose county cell is missing or contradicted, else None.
 
-    Only cells listed in `when` (such as blank or "U.S.A.") fall back, and only on an exact match of
-    the reviewed key fields. Each reviewed entry carries the evidence URL for its county.
+    Only an exact match of the reviewed key fields applies. It applies when the cell is listed in
+    `when` (such as blank or "U.S.A."), or when the entry's `filed_county` names the county the
+    publisher filed against the location record. The county may lie outside the region, which
+    removes the row. Each reviewed entry carries the evidence URL for its county.
     """
-    if not spec or value not in spec['when']:
+    if not spec:
         return None
     if spec['file'] not in REVIEWED_LOCATIONS:
         REVIEWED_LOCATIONS[spec['file']] = json.loads((ROOT / spec['file']).read_text())
     widths = spec.get('widths', {})
     key = '|'.join(text(row.get(f))[:widths[f]] if f in widths else text(row.get(f)) for f in spec['key'])
     match = REVIEWED_LOCATIONS[spec['file']].get(key)
-    return match['county_fips'] if match and match['county_fips'] in COUNTIES else None
+    if not match:
+        return None
+    filed = match.get('filed_county')
+    if value in spec['when'] or (filed and value.casefold() == filed.casefold()):
+        return match['county_fips']
+    return None
 
 
 REVIEWED_LOCATIONS = {}

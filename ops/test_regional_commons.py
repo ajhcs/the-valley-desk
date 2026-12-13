@@ -128,6 +128,20 @@ class Mapping(unittest.TestCase):
             for other in ({'County': 'SALEM'}, {'Street Address': '1 OTHER ST'}, {'County': 'UNKNOWN'}):
                 self.assertEqual(c.observations(mapping, [{**row, **other}], mapping['id'])[1], [], (year, other))
 
+    def test_cms_reports_filed_under_a_contradicted_county_use_the_reviewed_location(self):
+        # CMS files Reading Hospital under Montgomery; its provider record places it in Berks, outside the region.
+        for year in ('2022', '2023', '2024'):
+            mapping = json.loads((ROOT / f'scripts/regional-data/commons/cms-hospital-cost-report-{year}.json').read_text())
+            row = {'Provider CCN': '390044', 'Hospital Name': 'READING HOSPITAL AND MEDICAL CENTER', 'County': 'MONTGOMERY',
+                   'State Code': 'PA', 'City': 'READING', 'Street Address': '420 SOUTH FIFTH AVENUE', 'Zip Code': '19612',
+                   'Fiscal Year Begin Date': '07/01/2024', 'Fiscal Year End Date': '06/30/2025', 'rpt_rec_num': '827726',
+                   'Net Patient Revenue': '1500000000'}
+            self.assertEqual(c.observations(mapping, [row], mapping['id'])[1], [], year)
+            # Only the reviewed filed county at the exact reviewed address is replaced.
+            for other in ({'Street Address': '1 OTHER ST'}, {'County': 'BUCKS'}, {'Provider CCN': '390001'}):
+                _, records = c.observations(mapping, [{**row, **other}], mapping['id'])
+                self.assertEqual({r['geo'][4] for r in records}, {'42017' if other.get('County') else '42091'}, (year, other))
+
     def test_cms_csv_keeps_reviewed_location_rows_outside_the_county_filter(self):
         mapping = json.loads((ROOT / 'scripts/regional-data/commons/cms-hospital-cost-report-2024.json').read_text())
         sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
