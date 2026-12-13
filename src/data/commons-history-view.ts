@@ -142,7 +142,7 @@ function chart(e: HistoryEvent) {
       const n = e.stages.indexOf(s) + 1, a = x(t(s.date_low!)), b = x(t(s.date_high!) + dayMs);
       const state = s.as_of_state ? ` data-state="${s.as_of_state}"` : "";
       const title = `<title>${html(`${n}. ${stageLabels[s.stage]} · ${serviceLabels[s.service]} · ${stageDate(s)}`)}</title>`;
-      return b - a < 7 ? `<circle cx="${a.toFixed(1)}" cy="${y}" r="5"${state}>${title}</circle>`
+      return s.date_low === s.date_high || b - a < 7 ? `<circle cx="${a.toFixed(1)}" cy="${y}" r="5"${state}>${title}</circle>`
         : `<rect x="${a.toFixed(1)}" y="${y - 5}" width="${(b - a).toFixed(1)}" height="10"${state}>${title}</rect>`;
     }).join("");
     return `<line x1="${left}" x2="${width - right}" y1="${y}" y2="${y}" class="history-lane"/><text x="0" y="${y + 4}">${html(serviceLabels[service])}</text>${marks}`;
