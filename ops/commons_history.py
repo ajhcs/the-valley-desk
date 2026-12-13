@@ -4,7 +4,14 @@ Reads one JSON record per line (the reviewed-event format written by the history
 every record against that format, and writes one SQL file that replaces the history tables of
 migrations-data/0008_institutional_history.sql in a single D1 import. Only records whose decision
 is "publish" are written; held and rejected records are counted and never staged. The private
-register identifier and the reviewer's name are not copied into the public tables.
+register identifier, the review decision and its reasoning, and the reviewer's name and method are not
+copied into the public tables, and public text may not name a private register identifier.
+
+Dates are kept apart: each stage's own dates are when it happened (a point known within its bounds, or
+an interval it was ongoing for); `planned` holds an intended effective date announced in advance; and
+`knowable_from` is when evidence that the stage happened became public. A source published before a
+stage could have happened can only support a plan, so it is cited under `planned`, never as evidence
+that the stage happened.
 
     python3 -B ops/commons_history.py RUN_DIR/history.sql [--input PATH]
 
@@ -37,6 +44,7 @@ STAGES = {'announcement', 'service_change', 'last_patient', 'provider_terminatio
 SERVICES = {'emergency', 'inpatient', 'maternity', 'outpatient', 'all', 'other'}
 PRECISIONS = {'day': 3, 'month': 2, 'year': 1}
 STATUSES = {'confirmed', 'reported', 'disputed'}
+DATE_KINDS = {'point', 'interval'}
 ACCESS = {'open', 'link-only'}
 RESEARCH = {'site_relationship', 'finding'}
 
@@ -44,8 +52,9 @@ KEYS = {'event_id', 'register_event_id', 'category', 'change', 'summary', 'count
         'sites', 'organizations', 'stages', 'competing_evidence', 'sources', 'related_research', 'reviewed'}
 SITE_KEYS = {'site_id', 'name', 'role', 'roster_match'}
 ORG_KEYS = {'name', 'role', 'ein', 'ccn'}
-STAGE_KEYS = {'stage', 'service', 'site_id', 'date_start', 'date_end', 'precision', 'knowable_from', 'status',
-              'source_ids', 'note'}
+STAGE_KEYS = {'stage', 'service', 'site_id', 'date_kind', 'date_start', 'date_end', 'precision', 'knowable_from',
+              'status', 'source_ids', 'note', 'planned'}
+PLAN_KEYS = {'date_start', 'date_end', 'precision', 'knowable_from', 'source_ids', 'note'}
 EVIDENCE_KEYS = {'claim', 'source_ids', 'resolution'}
 SOURCE_KEYS = {'source_id', 'title', 'publisher', 'url', 'published', 'locator', 'access', 'retrieved'}
 RESEARCH_KEYS = {'kind', 'ref', 'note'}
@@ -57,6 +66,11 @@ SOURCE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9:._-]{0,119}')
 PARTIAL_DATE = re.compile(r'(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?')
 EIN = re.compile(r'\d{2}-?\d{7}')
 CCN = re.compile(r'[0-9A-Z]{6}')
+# Private register identifiers look like "history-ed-event:jennersville-loss-2021"; none may reach public text.
+REGISTER_ID = re.compile(r'\b[a-z]+(?:-[a-z]+)*-event:[a-z0-9][a-z0-9-]*')
+# Public text describes sources, never the private register, the review tools or the reviewer's own reading.
+PRIVATE_WORDING = re.compile(r"\b[Tt]he register\b|\b[Rr]egister(?:'s)? (?:date|flag|lists|files|shows|adds|cites)\b"
+                             r"|\b[a-z_]+\.py\b|\bI (?:read|could|found|checked|fetched)\b")
 TABLES = ('history_events', 'history_event_counties', 'history_event_sites', 'history_stages', 'history_organizations',
           'history_sources', 'history_competing_evidence', 'history_research_links', 'history_meta')
 
@@ -210,6 +224,39 @@ def validate(record, line, roster):
         if org['ccn'] is not None and (not isinstance(org['ccn'], str) or not CCN.fullmatch(org['ccn'])):
             fail(at, 'ccn must be a six-character CMS Certification Number or null')
 
+    # When each source became public: (first possible day, day by which it was certainly public).
+    published = {s['source_id']: parse_date(s['published'], where, 'published')[:2] if s['published'] else None for s in sources}
+
+    def dates(item, at):
+        """Bounds of item's date_start..date_end at its precision, plus the end of the start's own period."""
+        if item['precision'] not in PRECISIONS:
+            fail(at, f'precision must be one of {sorted(PRECISIONS)}')
+        start = parse_date(item['date_start'], at, 'date_start')
+        end = parse_date(item['date_end'], at, 'date_end')
+        if end and not start:
+            fail(at, 'date_end needs a date_start')
+        if not start:
+            return None, None, None
+        first = widen(start, item['precision'])
+        if first is None:
+            fail(at, 'date_start is coarser than its precision')
+        low, high = first
+        if end:
+            last = widen(end, item['precision'])
+            if last is None or last[1] < low:
+                fail(at, 'date_end must not precede date_start and must match its precision')
+            high = last[1]
+        return low, high, first[1]
+
+    def earliest_public(ids, value, at, name):
+        """value must be the day by which the earliest of these sources was certainly public, or null if none is dated."""
+        knowable = parse_date(value, at, name)
+        if knowable and knowable[2] != 3:
+            fail(at, f'{name} must be a full date (YYYY-MM-DD) or null')
+        expected = min((published[s][1] for s in ids if published[s]), default=None)
+        if value != expected:
+            fail(at, f'{name} must be the earliest publication date of its cited sources ({expected})')
+
     derived = []
     for i, stage in enumerate(items(record['stages'], where, 'stages', 1)):
         at = f'{where} stages[{i}]'
@@ -220,31 +267,38 @@ def validate(record, line, roster):
             fail(at, f'service must be one of {sorted(SERVICES)}')
         if stage['site_id'] is not None and stage['site_id'] not in site_ids:
             fail(at, 'site_id must be one of the record\'s sites, or null')
-        if stage['precision'] not in PRECISIONS:
-            fail(at, f'precision must be one of {sorted(PRECISIONS)}')
+        if stage['date_kind'] not in DATE_KINDS:
+            fail(at, f'date_kind must be one of {sorted(DATE_KINDS)}')
         if stage['status'] not in STATUSES:
             fail(at, f'status must be one of {sorted(STATUSES)}')
         cited(stage['source_ids'], at)
         text(stage['note'], at, 'note', 1000, optional=True)
-        start = parse_date(stage['date_start'], at, 'date_start')
-        end = parse_date(stage['date_end'], at, 'date_end')
-        if end and not start:
-            fail(at, 'date_end needs a date_start')
-        low = high = None
-        if start:
-            bounds = widen(start, stage['precision'])
-            if bounds is None:
-                fail(at, 'date_start is coarser than its precision')
-            low, high = bounds
-            if end:
-                end_bounds = widen(end, stage['precision'])
-                if end_bounds is None or end_bounds[1] < low:
-                    fail(at, 'date_end must not precede date_start and must match its precision')
-                high = end_bounds[1]
-        knowable = parse_date(stage['knowable_from'], at, 'knowable_from')
-        if knowable and knowable[2] != 3:
-            fail(at, 'knowable_from must be a full date (YYYY-MM-DD) or null')
-        derived.append({'date_low': low, 'date_high': high})
+        low, high, first = dates(stage, at)
+        if stage['date_kind'] == 'interval' and (stage['precision'] != 'day' or not stage['date_end'] or low == high):
+            fail(at, 'an interval needs exact first and last days (day precision, date_end after date_start)')
+        # A point is known only to lie within low..high, so it had certainly happened only by high. An
+        # interval had begun on its first day.
+        began_by = first if stage['date_kind'] == 'interval' else high
+        for sid in stage['source_ids']:
+            if low and published[sid] and published[sid][1] < low:
+                fail(at, f'{sid} was published before the stage could have happened, so it can only support a plan: cite it under planned')
+        earliest_public(stage['source_ids'], stage['knowable_from'], at, 'knowable_from')
+        plan = stage['planned']
+        planned = None
+        if plan is not None:
+            pat = f'{at} planned'
+            keys(plan, PLAN_KEYS, pat)
+            cited(plan['source_ids'], pat)
+            text(plan['note'], pat, 'note', 1000, optional=True)
+            plan_low, plan_high, _ = dates(plan, pat)
+            if not plan_low:
+                fail(pat, 'a plan needs the intended date_start')
+            for sid in plan['source_ids']:
+                if published[sid] and high and published[sid][0] > high:
+                    fail(pat, f'{sid} was published after the stage had happened, so it is not a plan')
+            earliest_public(plan['source_ids'], plan['knowable_from'], pat, 'knowable_from')
+            planned = {'date_low': plan_low, 'date_high': plan_high}
+        derived.append({'date_low': low, 'date_high': high, 'began_by': began_by, 'planned': planned})
 
     for i, item in enumerate(items(record['competing_evidence'], where, 'competing_evidence')):
         at = f'{where} competing_evidence[{i}]'
@@ -267,20 +321,34 @@ def validate(record, line, roster):
     text(review['method'], where, 'reviewed.method', 1000)
     if not isinstance(review['date'], str) or parse_date(review['date'], where, 'reviewed.date', False)[2] != 3:
         fail(where, 'reviewed.date must be YYYY-MM-DD')
+    public = json.dumps(public_record(record, derived), ensure_ascii=False)
+    register = record['register_event_id']
+    # A register identifier that equals the public event_id reveals nothing; any other must stay private.
+    private = REGISTER_ID.search(public) or (register and register != record['event_id'] and register in public)
+    if private:
+        fail(where, 'public text names a private register identifier')
+    wording = PRIVATE_WORDING.search(public)
+    if wording:
+        fail(where, f'public text describes the private review ("{wording.group(0)}")')
     return derived
 
 
 def public_record(record, derived):
-    """The published form: no register identifier, decision or reviewer name; derived stage bounds added."""
-    stages = [{**stage, **extra} for stage, extra in zip(record['stages'], derived)]
+    """The published form, with derived stage bounds. The register identifier, the decision and its reasoning
+    (an unapproved recommendation), and the reviewer's name and method stay private; the review date stays
+    because citations use it."""
+    stages = []
+    for stage, extra in zip(record['stages'], derived):
+        plan = stage['planned'] and {**stage['planned'], **extra['planned']}
+        stages.append({**stage, 'date_low': extra['date_low'], 'date_high': extra['date_high'],
+                       'began_by': extra['began_by'], 'planned': plan})
     return {
         'event_id': record['event_id'], 'category': record['category'], 'change': record['change'],
         'summary': record['summary'], 'county_fips': record['county_fips'], 'sites': record['sites'],
         'organizations': record['organizations'], 'stages': stages,
         'competing_evidence': record['competing_evidence'], 'sources': record['sources'],
         'related_research': record['related_research'],
-        'reviewed': {'date': record['reviewed']['date'], 'method': record['reviewed']['method']},
-        'decision_reason': record['decision_reason'],
+        'reviewed': {'date': record['reviewed']['date']},
     }
 
 
@@ -339,15 +407,16 @@ def stage(records, loaded=None):
         lines.append(insert('history_events', {
             'id': eid, 'category': r['category'], 'change': r['change'], 'summary': r['summary'],
             'date_low': min(lows, default=None), 'date_high': max(highs, default=None),
-            'knowable_from': min(knowable, default=None), 'decision_reason': r['decision_reason'],
-            'reviewed_date': r['reviewed']['date'], 'review_method': r['reviewed']['method'], 'record': packed(r)}))
+            'knowable_from': min(knowable, default=None), 'reviewed_date': r['reviewed']['date'], 'record': packed(r)}))
         lines.extend(insert('history_event_counties', {'county_fips': c, 'event_id': eid}) for c in r['county_fips'])
         lines.extend(insert('history_event_sites', {'event_id': eid, 'position': i, 'site_id': s['site_id'], 'name': s['name'],
                                                     'role': s['role'], 'roster_match': s['roster_match']}) for i, s in enumerate(r['sites']))
         lines.extend(insert('history_stages', {
             'event_id': eid, 'position': i, 'stage': s['stage'], 'service': s['service'], 'site_id': s['site_id'],
-            'date_start': s['date_start'], 'date_end': s['date_end'], 'precision': s['precision'], 'date_low': s['date_low'],
-            'date_high': s['date_high'], 'knowable_from': s['knowable_from'], 'status': s['status'],
+            'date_kind': s['date_kind'], 'date_start': s['date_start'], 'date_end': s['date_end'], 'precision': s['precision'],
+            'date_low': s['date_low'], 'date_high': s['date_high'], 'began_by': s['began_by'], 'knowable_from': s['knowable_from'],
+            'planned_low': s['planned'] and s['planned']['date_low'], 'planned_high': s['planned'] and s['planned']['date_high'],
+            'planned_knowable_from': s['planned'] and s['planned']['knowable_from'], 'status': s['status'],
             'source_ids': packed(s['source_ids']), 'note': s['note']}) for i, s in enumerate(stages))
         lines.extend(insert('history_organizations', {'event_id': eid, 'position': i, **o}) for i, o in enumerate(r['organizations']))
         lines.extend(insert('history_sources', {'event_id': eid, 'position': i, **s}) for i, s in enumerate(r['sources']))

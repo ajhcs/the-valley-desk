@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://thevalleydesk.org/schemas/regional-data/history/event.schema.json",
   "title": "Reviewed regional hospital service-change event",
-  "description": "One reviewed event per line of reviewed-events.jsonl. Every key is present; unknown values are null or []. The decision is a recommendation; release is a separate editorial call.",
+  "description": "One reviewed event per line of reviewed-events.jsonl. Every key is present; unknown values are null or []. The decision is a recommendation; release is a separate editorial call. A stage's dates say when it happened, planned holds an intended date announced in advance, and knowable_from says when evidence that it happened became public.",
   "type": "object",
   "additionalProperties": false,
   "required": ["event_id", "register_event_id", "category", "change", "summary", "county_fips", "decision", "decision_reason", "sites", "organizations", "stages", "competing_evidence", "sources", "related_research", "reviewed"],
@@ -49,18 +49,33 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["stage", "service", "site_id", "date_start", "date_end", "precision", "knowable_from", "status", "source_ids", "note"],
+        "required": ["stage", "service", "site_id", "date_kind", "date_start", "date_end", "precision", "knowable_from", "status", "source_ids", "note", "planned"],
         "properties": {
           "stage": {"enum": ["announcement", "service_change", "last_patient", "provider_termination", "property_sale", "contract_succession", "reinstatement", "name_change", "other"]},
           "service": {"enum": ["emergency", "inpatient", "maternity", "outpatient", "all", "other"]},
           "site_id": {"type": ["string", "null"]},
+          "date_kind": {"enum": ["point", "interval"], "description": "point: happened once, on a day known only to lie within date_start..date_end at this precision, so a date inside that range does not show it had happened. interval: ongoing from date_start to date_end (exact days)."},
           "date_start": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
           "date_end": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
           "precision": {"enum": ["day", "month", "year"]},
-          "knowable_from": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+          "knowable_from": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "When evidence that the stage happened became public: the earliest published date among source_ids, or null. No source in source_ids may predate the stage's first possible day."},
           "status": {"enum": ["confirmed", "reported", "disputed"]},
-          "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^src-[0-9]+$"}},
-          "note": {"type": ["string", "null"]}
+          "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^src-[0-9]+$"}, "description": "Sources showing that the stage happened. A source announcing it in advance belongs under planned."},
+          "note": {"type": ["string", "null"]},
+          "planned": {
+            "description": "An intended or expected effective date stated before the stage was shown to have happened, or null. A plan never shows that the stage happened.",
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["date_start", "date_end", "precision", "knowable_from", "source_ids", "note"],
+            "properties": {
+              "date_start": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+              "date_end": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+              "precision": {"enum": ["day", "month", "year"]},
+              "knowable_from": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "The earliest published date among the plan's sources, or null."},
+              "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^src-[0-9]+$"}},
+              "note": {"type": ["string", "null"]}
+            }
+          }
         }
       }
     },
