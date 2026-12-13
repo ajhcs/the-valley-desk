@@ -114,6 +114,34 @@ class Mapping(unittest.TestCase):
         with self.assertRaises(c.CommonsError):
             c.observations(mapping, [{**row, 'Fiscal Year End Date': '06/30/2024'}], mapping['id'])
 
+    def test_cms_reports_without_a_county_use_the_reviewed_location(self):
+        # CMS lists Cooper's county as "U.S.A."; the reviewed location places CCN 310014 in Camden.
+        for year in ('2022', '2023', '2024'):
+            mapping = json.loads((ROOT / f'scripts/regional-data/commons/cms-hospital-cost-report-{year}.json').read_text())
+            row = {'Provider CCN': '310014', 'Hospital Name': 'COOPER UNIVERSITY HOSPITAL', 'County': 'U.S.A.',
+                   'State Code': 'NJ', 'City': 'CAMDEN', 'Street Address': 'ONE COOPER PLAZA', 'Zip Code': '08103-1489',
+                   'Fiscal Year Begin Date': '01/01/2024', 'Fiscal Year End Date': '12/31/2024', 'rpt_rec_num': '825412',
+                   'Net Patient Revenue': '1763985000'}
+            _, records = c.observations(mapping, [row], mapping['id'])
+            self.assertEqual({r['geo'][4] for r in records}, {'34007'}, year)
+            # A named county outside the region, a changed address or an unlisted cell does not fall back.
+            for other in ({'County': 'SALEM'}, {'Street Address': '1 OTHER ST'}, {'County': 'UNKNOWN'}):
+                self.assertEqual(c.observations(mapping, [{**row, **other}], mapping['id'])[1], [], (year, other))
+
+    def test_cms_csv_keeps_reviewed_location_rows_outside_the_county_filter(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/cms-hospital-cost-report-2024.json').read_text())
+        sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
+        config = {k: v for k, v in sources[mapping['id']].items() if k != 'sha256'}
+        header = 'Provider CCN,Hospital Name,City,Street Address,Zip Code,County,State Code\n'
+        body = (header + '310014,COOPER,CAMDEN,ONE COOPER PLAZA,08103,U.S.A.,NJ\n'
+                '310014,COOPER,CAMDEN,2 OTHER PLAZA,08103,U.S.A.,NJ\n'
+                '310022,VIRTUA,CAMDEN,1000 ATLANTIC AVE,08104,CAMDEN,NJ\n'
+                '310025,BAYONNE,BAYONNE,29TH ST,07002,,NJ\n')
+        rows, _ = c.csv_rows(config, lambda url, **_: body.encode(), mapping)
+        self.assertEqual([(r['Provider CCN'], r['Street Address']) for r in rows],
+                         [('310014', 'ONE COOPER PLAZA'), ('310022', '1000 ATLANTIC AVE')])
+        self.assertEqual(len(c.csv_rows(config, lambda url, **_: body.encode())[0]), 1)
+
     def test_accounting_negatives_parse_as_negative_numbers(self):
         self.assertEqual(c.number('(1,234)'), -1234)
         self.assertEqual(c.number('(12.5)'), -12.5)

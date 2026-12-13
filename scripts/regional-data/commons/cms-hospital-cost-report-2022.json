@@ -2,7 +2,7 @@
   "id": "regional:cms-hospital-cost-report-2022",
   "include": true,
   "license_basis": "CMS provides the Hospital Provider Cost Report as a free Public Use File. Its data site describes reuse of U.S. Government works with agency attribution at https://data.cms.gov/about. This mapping uses only the published provider totals.",
-  "notice": "Source: Centers for Medicare & Medicaid Services, 2022 Hospital Provider Cost Report. County is the reporting provider\u2019s location. Period is the reported fiscal year. Blank fields have no value in the public use file. Values are reformatted. This use does not imply endorsement by CMS.",
+  "notice": "Source: Centers for Medicare & Medicaid Services, 2022 Hospital Provider Cost Report. County is the reporting provider’s location. Where the file’s county cell is blank, “USA” or “U.S.A.”, the county comes from a reviewed match of the CCN, street address and ZIP to a cited public record of the hospital’s location. Period is the reported fiscal year. Blank fields have no value in the public use file. Values are reformatted. This use does not imply endorsement by CMS.",
   "kind": "observations",
   "geography": {
     "type": "facility",
@@ -10,7 +10,25 @@
     "name": "Hospital Name",
     "county": {
       "field": "County",
-      "state_field": "State Code"
+      "state_field": "State Code",
+      "reviewed_locations": {
+        "file": "scripts/regional-data/waves/hospital-utilization/reviewed-report-locations.json",
+        "when": [
+          "",
+          "USA",
+          "U.S.A."
+        ],
+        "key": [
+          "Provider CCN",
+          "State Code",
+          "City",
+          "Street Address",
+          "Zip Code"
+        ],
+        "widths": {
+          "Zip Code": 5
+        }
+      }
     }
   },
   "period": {
@@ -70,6 +88,9 @@
     "Hospital Name",
     "County",
     "State Code",
+    "City",
+    "Street Address",
+    "Zip Code",
     "Fiscal Year Begin Date",
     "Fiscal Year End Date",
     "rpt_rec_num",

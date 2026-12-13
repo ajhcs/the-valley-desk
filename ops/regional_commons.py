@@ -156,14 +156,26 @@ def census_rows(config, mapping):
     return rows
 
 
-def csv_rows(config, fetch):
-    """Rows in the region, and the first header row as labels for the second's codes."""
+def csv_rows(config, fetch, mapping=None):
+    """Rows in the region, and the first header row as labels for the second's codes.
+
+    A mapping whose county rule has reviewed locations also keeps the rows those locations place
+    in the region, such as a cost report whose county cell reads "U.S.A.".
+    """
     body = profiles.csv_body(config, fetch)
     reader = list(csv.reader(io.StringIO(body)))
     skip = config.get('header_rows', 1)
     names = reader[skip - 1] if skip > 1 else reader[0]
     labels = reader[0]
-    rows = [dict(zip(names, row)) for row in profiles.csv_regional_rows(config, labels, reader[skip:])]
+    data = reader[skip:]
+    regional = {id(row) for row in profiles.csv_regional_rows(config, labels, data)}
+    county = ((mapping or {}).get('geography') or {}).get('county')
+    reviewed = county.get('reviewed_locations') if isinstance(county, dict) else None
+    rows = []
+    for row in data:
+        record = dict(zip(names, row))
+        if id(row) in regional or (reviewed and reviewed_location(reviewed, record, text(record.get(county['field'])))):
+            rows.append(record)
     return rows, dict(zip(names, labels))
 
 
@@ -179,7 +191,7 @@ def fetch_rows(config, mapping, fetch):
         return list(cms_quality_rows(mapping['id'].removeprefix('regional:'))), {}
     platform = config['platform']
     if platform == 'csv':
-        return csv_rows(config, fetch)
+        return csv_rows(config, fetch, mapping)
     return fetch_platform_rows(config, mapping, fetch), {}
 
 
@@ -255,9 +267,28 @@ def county_fips(spec, row, code=''):
     state = spec.get('state') or text(row.get(spec.get('state_field', ''))).upper()[:2]
     state = {'PENNSYLVANIA': 'PA', 'NEW JERSEY': 'NJ'}.get(state.upper(), state.upper())
     if state:
-        return BY_NAME.get((name, state))
+        return BY_NAME.get((name, state)) or reviewed_location(spec.get('reviewed_locations'), row, value)
     found = [fips for (n, s), fips in BY_NAME.items() if n == name]
     return found[0] if len(found) == 1 else None
+
+
+def reviewed_location(spec, row, value):
+    """A county from a reviewed location when the publisher left the county cell without a county.
+
+    Only cells listed in `when` (such as blank or "U.S.A.") fall back, and only on an exact match of
+    the reviewed key fields. Each reviewed entry carries the evidence URL for its county.
+    """
+    if not spec or value not in spec['when']:
+        return None
+    if spec['file'] not in REVIEWED_LOCATIONS:
+        REVIEWED_LOCATIONS[spec['file']] = json.loads((ROOT / spec['file']).read_text())
+    widths = spec.get('widths', {})
+    key = '|'.join(text(row.get(f))[:widths[f]] if f in widths else text(row.get(f)) for f in spec['key'])
+    match = REVIEWED_LOCATIONS[spec['file']].get(key)
+    return match['county_fips'] if match and match['county_fips'] in COUNTIES else None
+
+
+REVIEWED_LOCATIONS = {}
 
 
 def geography(spec, row):
