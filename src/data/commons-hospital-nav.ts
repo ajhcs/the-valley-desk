@@ -12,6 +12,7 @@ export function hospitalNavigation(view: string, input = "") {
     ["infections", "Quality"],
     ["prices", "Prices"],
     ["hospitals", "Reporting"],
+    ["history", "History"],
   ] as const;
   return `<nav class="hospital-nav" aria-label="Hospital data">${links.map(([destination, label]) => {
     const params = new URLSearchParams({ view: destination });
