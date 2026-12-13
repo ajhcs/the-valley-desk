@@ -227,6 +227,64 @@ class MissingCodes(unittest.TestCase):
                       p.loader_limitations(mortality, measures[0], records))
 
 
+class LocalD1:
+    """valley-desk-data as a local SQLite file, with D1's all-or-nothing file import."""
+    def __init__(self, db):
+        self.db, self.files = db, []
+    def rows(self, sql, label):
+        cursor = self.db.execute(sql)
+        names = [d[0] for d in cursor.description]
+        return [dict(zip(names, r)) for r in cursor.fetchall()]
+    def execute(self, flag, value, label):
+        self.files.append(Path(value).name)
+        script = Path(value).read_text()
+        self.db.execute('SAVEPOINT import_file')
+        try:
+            for statement in script.split(';\n'):
+                if statement.strip():
+                    self.db.execute(statement)
+        except Exception:
+            self.db.execute('ROLLBACK TO import_file')
+            self.db.execute('RELEASE import_file')
+            raise
+        self.db.execute('RELEASE import_file')
+
+
+class RepeatedRevisions(unittest.TestCase):
+    ROWS = [{'county_fips_code': '42101', 'covid_death': '10', 'total_death': '100', 'start_week': '2020-01-01T00:00:00.000', 'end_week': '2023-06-24T00:00:00.000'}]
+
+    def fetch(self, url, *, raw=False, limit=None, head=False):
+        if '/api/views/' in url:
+            return {'createdAt': 1587427200, 'rowsUpdatedAt': 1687910400, 'columns': [{'fieldName': 'covid_death', 'dataTypeName': 'number'}]}
+        if 'count%28' in url:
+            return [{'n': '1'}]
+        return self.ROWS
+
+    def test_a_revision_reloaded_after_withdrawal_is_a_new_current_release(self):
+        import tempfile
+        d1 = LocalD1(database())
+        ident = 'regional:cdc-kn79-hsxy'
+        with tempfile.TemporaryDirectory() as out:
+            self.assertEqual(c.refresh(d1, Path(out), '2026-12-14', [ident], fetch=self.fetch)[ident]['status'], 'loaded')
+            first = Path(out, 'cdc-kn79-hsxy.sql').read_text()
+            (rid,) = d1.db.execute('SELECT id FROM commons_releases').fetchone()
+            d1.db.executescript(p.withdraw_sql(ident, '2026-12-14', 'Withdrawn in error.'))
+            # The staged file for the withdrawn revision now fails as a whole and changes nothing.
+            Path(out, 'old.sql').write_text(first)
+            before = sorted(d1.db.execute('SELECT id,status FROM commons_releases'))
+            with self.assertRaises(sqlite3.IntegrityError):
+                d1.execute('--file', Path(out, 'old.sql'), 'old')
+            self.assertEqual(sorted(d1.db.execute('SELECT id,status FROM commons_releases')), before)
+            self.assertEqual(d1.db.execute('SELECT count(*) FROM datasets').fetchone()[0], 0)
+            # refresh() gives the same content a new release ID, so the history keeps its order.
+            self.assertEqual(c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)[ident]['status'], 'loaded')
+            self.assertEqual(d1.db.execute('SELECT id,status FROM commons_releases ORDER BY seq').fetchall(), [(rid, 'withdrawn'), (rid + '.2', 'current')])
+            self.assertEqual(d1.db.execute('SELECT revision FROM datasets').fetchone()[0], rid.split('@')[1] + '.2')
+            # Rerunning the same load is idempotent.
+            c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)
+            self.assertEqual(d1.db.execute('SELECT count(*),sum(status=\'current\') FROM commons_releases').fetchone(), (2, 1))
+
+
 class WaterSamples(unittest.TestCase):
     def test_samples_are_keyed_by_sample_sid_and_repeated_rows_load_once(self):
         mapping = json.loads((ROOT / 'scripts/regional-data/commons/pa-water-quality-samples.json').read_text())

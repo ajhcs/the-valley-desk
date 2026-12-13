@@ -744,6 +744,14 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
             gate((prior or {}).get('row_count'), len(records) + len(sites), identifier)
             path = out / (identifier.removeprefix('regional:') + '.sql')
             described = None
+            if recorded and d1 is not None:
+                # The same content again on the same day after a later release or a withdrawal is a new release.
+                rid = identifier + '@' + dataset['revision']
+                taken = d1.rows(f"SELECT id,status FROM commons_releases WHERE id={quote(rid)} OR id LIKE {quote(rid + '.%')} ORDER BY seq", 'commons release ids')
+                if taken and taken[-1]['status'] != 'current':
+                    dataset['revision'] += f'.{len(taken) + 1}'
+                elif taken:
+                    dataset['revision'] = taken[-1]['id'].split('@', 1)[1]
             if recorded:
                 import commons_provenance
                 described = commons_provenance.describe(identifier, mapping, sources[identifier], dataset, measures, records, sites, today)

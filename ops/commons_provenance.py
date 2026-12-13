@@ -255,6 +255,11 @@ def release_sql(provenance, today):
     previous = f"r.dataset_id={dataset} AND r.status='current' AND r.id<>{rid}"
     columns = 'measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent'
     before = [
+        # A revision that was already loaded and has since been superseded or withdrawn cannot be
+        # reloaded under the same ID: the release history would lose its order. This statement then
+        # fails (NOT NULL), and the import changes nothing. refresh() gives such a load a new ID first.
+        f"INSERT INTO commons_releases(id,seq,dataset_id,revision,source_url,loaded,row_count,status) SELECT {rid},NULL,NULL,NULL,NULL,NULL,NULL,NULL "
+        f"WHERE EXISTS (SELECT 1 FROM commons_releases WHERE id={rid} AND status<>'current');",
         'INSERT INTO commons_releases(id,seq,dataset_id,revision,series,edition,source_url,source_files,source_updated,loaded,'
         'coverage_start,coverage_end,row_count,mapping_sha256,status) VALUES('
         + ','.join([rid, '(SELECT coalesce(max(seq),0)+1 FROM commons_releases)', dataset, literal(release['revision']),
