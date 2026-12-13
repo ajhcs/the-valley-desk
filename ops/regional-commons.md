@@ -156,3 +156,18 @@ Rebuild the price data as described in `scripts/regional-data/hospital-full-pric
 For a spreadsheet with one row per current inpatient site, use `/api/data/v1/hospital-coverage?format=csv&layout=sites`. The default evidence CSV also contains the source identities, reporting scopes, and unresolved source subjects.
 
 The price reader also links to independent Hospital Ledger standardized extracts. Each reviewed Medicare provider has a complete compressed JSON Lines download, a source reference, and a SHA-256 digest. The original-file index and the independent extracts retain their respective reporting periods and fields. See `scripts/regional-data/waves/hospital-price-extracts/README.md` for the extraction, verification and release commands.
+
+## Institutional history
+
+Reviewed changes at hospital sites are kept in `migrations-data/0008_institutional_history.sql`. Each event separates its stages (announcement, service change, last patient, provider termination, property sale, contract succession, reinstatement, name change) with the reviewed date, its precision, its status, the date it was knowable from public evidence and its sources. It also names the original, receiving and related roster sites, organizations, competing evidence and related research. A `site_relationship` only names the hospital, for example as a study site; a `finding` is research about the change. The two are kept apart on every surface.
+
+Readers start from `/discover/data?view=history` or a hospital profile (`?view=hospital-coverage&site=<roster ID>`), filter by county, service, change and an as-of date, and open an event at `?view=history&event=<event_id>`. Programs use `/api/data/v1/history` (filters `site`, `county`, `service`, `category`, `stage`, `research`, `as_of`, `date_from`, `date_to`, `page`, `size`) and `/api/data/v1/history/{event_id}`, as JSON or with `format=csv` (one row per stage, with citations and knowable-from dates). `_mapping` describes every parameter. MCP clients use `query_history`. Responses are not cached, so a withdrawn event leaves at once. With `as_of`, only events with a stage that had begun and was public by that date are listed, and each stage reports `as_of_state`.
+
+The review writes `scripts/regional-data/history/reviewed-events.jsonl`, one record per line. `ops/commons_history.py` checks each record against the reviewed-event format, refuses unknown fields, checks roster matches against the coverage matrix and stages only records whose decision is `publish`. Held and rejected records are counted and never written. The private register identifier and the reviewer's name stay out of the public tables. A missing input file stages nothing.
+
+```sh
+python3 -B ops/commons_history.py RUN_DIR/history.sql            # default input: scripts/regional-data/history/reviewed-events.jsonl
+python3 -B ops/commons_history.py RUN_DIR/history.sql --input test/fixtures/history/reviewed-events.fixture.jsonl   # test fixture only
+```
+
+The SQL replaces every history table in one import. For the first release apply migration 0008 to `valley-desk-data`, then import the staged file. Each page and API row reads one `history_events` row per event; filters use the site, county, stage and research indexes. Measure rows read on production before and after the first load.
