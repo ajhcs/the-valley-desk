@@ -155,6 +155,8 @@ class HistoryLoader(unittest.TestCase):
         self.invalid(lambda r: r['stages'][0].update(date_end='2025-04-01'), 'date_end')
         self.invalid(lambda r: r['stages'][0].update(knowable_from='2025-04'), 'knowable_from')
         self.invalid(lambda r: r['stages'][0].pop('planned'), 'missing')
+        # change is a code; pages build the readable title from it and the sites.
+        self.invalid(lambda r: r.update(change='Crozer-Chester closes'), 'lowercase code')
         self.invalid(lambda r: r['sources'][0].update(url='file:///private/register.sqlite'), 'https')
         self.invalid(lambda r: r['sites'][0].update(site_id='pa:000000'), 'roster')
         self.invalid(lambda r: r['sites'][0].update(role='original'), 'role')

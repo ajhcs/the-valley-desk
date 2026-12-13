@@ -76,7 +76,7 @@ function eventRow(e: HistoryEvent, site?: string) {
   const role = site ? e.sites.find((s) => s.site_id === site) : undefined;
   const sites = [from.length ? from.map(siteLink).join(", ") : "", to.length ? "→ " + to.map(siteLink).join(", ") : ""].filter(Boolean).join(" ");
   return `<li><span class="history-when">${html(span(e))}</span><div>
-    <a class="history-change" href="${html(eventPage(e.event_id, e.as_of))}">${html(e.change)}</a>
+    <a class="history-change" href="${html(eventPage(e.event_id, e.as_of))}">${html(e.title)}</a>
     <span class="history-meta">${html(categoryLabels[e.category])}${role ? " · " + html(roleLabels[role.role]) : ""} · ${sites} · ${e.county_fips.map((c) => link(url({ county: c }), countyNames[c] + " County")).join(", ")}</span>
     ${steps(e, site)}</div></li>`;
 }
@@ -204,9 +204,9 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
     <p class="history-meta history-asof-note">The summary, notes and sources are the full record as reviewed on ${html(when(e.reviewed.date))}, including information made public later; stages not public on ${html(when(e.as_of))} are marked.</p>` : ""}`;
   const endpoint = api + "/" + encodeURIComponent(e.event_id);
   const exportQuery = e.as_of ? { as_of: e.as_of } : {};
-  return { status: 200, title: e.change, content: `<div class="rr-view history-view history-event">
+  return { status: 200, title: e.title, content: `<div class="rr-view history-view history-event">
     <p class="record-kind">${link(url({}), "Institutional history")} · ${html(categoryLabels[e.category])}</p>
-    <h1>${html(e.change)}</h1>
+    <h1>${html(e.title)}</h1>
     <p class="history-summary">${html(e.summary)}</p>
     <dl class="history-sites">
       <div><dt>Original site</dt><dd>${sites(original(e), "Not recorded")}</dd></div>

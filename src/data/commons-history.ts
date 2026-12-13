@@ -72,6 +72,7 @@ export type HistoryRecord = {
   reviewed: { date: string };
 };
 export type HistoryEvent = HistoryRecord & {
+  title: string;
   date_low: string | null; date_high: string | null; knowable_from: string | null; page: string; api: string; citation: string;
   as_of?: string; as_of_note?: string;
 };
@@ -197,6 +198,14 @@ export const sitePage = (id: string) => `${commons}?${new URLSearchParams({ view
 export const asOfNote = (asOf: string, reviewed: string) =>
   `The summary, notes, stages and sources are the full record as reviewed on ${reviewed}, including information made public after ${asOf}. as_of_state and as_of_public say what was public on ${asOf}.`;
 
+// change is a data code (acute_care_hospital_closure); people read it with the sites it happened to.
+export function historyTitle(record: Pick<HistoryRecord, "change" | "sites">): string {
+  const label = record.change.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const original = record.sites.filter((s) => s.role === "affected" || s.role === "predecessor");
+  const names = [...new Set((original.length ? original : record.sites).map((s) => s.name))];
+  return names.length ? `${label}: ${names.join(" and ")}` : label;
+}
+
 function present(record: HistoryRecord, row: { date_low: string | null; date_high: string | null; knowable_from: string | null }, origin: string, asOf?: string): HistoryEvent {
   const page = origin + eventPage(record.event_id);
   const at = (s: HistoryStage) => {
@@ -209,7 +218,8 @@ function present(record: HistoryRecord, row: { date_low: string | null; date_hig
     stages: asOf ? record.stages.map(at) : record.stages,
     sources: asOf ? record.sources.map((s) => ({ ...s, as_of_public: s.published ? publishedBy(s.published) <= asOf : null })) : record.sources,
     page, api: origin + "/api/data/v1" + historyRoute + "/" + encodeURIComponent(record.event_id),
-    citation: `The Valley Desk. “${record.change}.” Institutional history, event ${record.event_id}, reviewed ${record.reviewed.date}. ${page}`,
+    title: historyTitle(record),
+    citation: `The Valley Desk. “${historyTitle(record)}.” Institutional history, event ${record.event_id}, reviewed ${record.reviewed.date}. ${page}`,
     ...(asOf ? { as_of: asOf, as_of_note: asOfNote(asOf, record.reviewed.date) } : {}),
   };
 }
@@ -277,7 +287,7 @@ export const historyCsvColumns = [
   "site_id", "site_name", "site_role", "date_start", "date_end", "precision", "date_low", "date_high", "knowable_from", "status",
   "as_of", "as_of_state", "note", "original_sites", "receiving_sites", "source_ids", "citations", "competing_evidence", "reviewed_date", "citation",
   "date_kind", "began_by", "planned_date_start", "planned_date_end", "planned_precision", "planned_knowable_from", "planned_citations",
-  "as_of_public", "as_of_plan_public", "as_of_later_sources",
+  "as_of_public", "as_of_plan_public", "as_of_later_sources", "title",
 ] as const;
 
 export function cite(source: HistorySource) {
@@ -297,7 +307,7 @@ export function historyCsv(events: HistoryEvent[]) {
     e.stages.forEach((s, i) => {
       const site = e.sites.find((x) => x.site_id && x.site_id === s.site_id);
       out.push({
-        event_id: e.event_id, event_page: e.page, category: e.category, change: e.change, county_fips: e.county_fips.join(";"),
+        event_id: e.event_id, event_page: e.page, category: e.category, change: e.change, title: e.title, county_fips: e.county_fips.join(";"),
         counties: e.county_fips.map((c) => countyNames[c]).join(";"), stage_position: i + 1, stage: s.stage, stage_label: stageLabels[s.stage],
         service: s.service, site_id: s.site_id, site_name: site?.name, site_role: site?.role, date_kind: s.date_kind, date_start: s.date_start, date_end: s.date_end,
         precision: s.precision, date_low: s.date_low, date_high: s.date_high, began_by: s.began_by, knowable_from: s.knowable_from, status: s.status,

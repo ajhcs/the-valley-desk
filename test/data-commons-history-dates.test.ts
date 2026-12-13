@@ -117,6 +117,8 @@ test("West Grove stays distinct from the closed Jennersville Hospital in site ti
   assert.match(page, /<li id="stage-7" data-state="planned">[\s\S]*?Later information[\s\S]*?Planned for August 2025 \(mid-August, with the exact date to follow a final state inspection\) · Plan public from July 28, 2025/);
   assert.match(page, /including information made public later; stages not public on August 1, 2025 are marked\./);
   assert.match(page, /West Grove Now Open<\/a> <span>ChristianaCare · August 13, 2025 · [^<]*· Published after August 1, 2025<\/span>/);
+  assert.match(page, /<h1>Acute care hospital closure: Jennersville Hospital, West Grove<\/h1>/, "the title reads as words, not the change code");
+  assert.ok(!/<h1>[a-z_]+<\/h1>/.test(page));
   const [header, ...rows] = parseCsv(await (await api(`/history/${encodeURIComponent(closure)}?format=csv&as_of=2025-08-01`)).text());
   const row = rows.find((r) => r[header!.indexOf("stage")] === "reinstatement")!;
   const cell = (name: string) => row[header!.indexOf(name)];

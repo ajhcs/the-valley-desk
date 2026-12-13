@@ -167,6 +167,8 @@ def validate(record, line, roster):
     if record['category'] not in CATEGORIES:
         fail(where, f'category must be one of {sorted(CATEGORIES)}')
     text(record['change'], where, 'change', 300)
+    if not re.fullmatch(r'[a-z][a-z0-9_]*', record['change']):
+        fail(where, 'change must be a lowercase code such as acute_care_hospital_closure; pages build the title from it and the sites')
     text(record['summary'], where, 'summary', 1200)
     counties = items(record['county_fips'], where, 'county_fips', 1)
     if any(c not in COUNTIES for c in counties) or len(set(counties)) != len(counties):
