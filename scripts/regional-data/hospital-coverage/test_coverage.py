@@ -1,6 +1,7 @@
 """Regression checks for the public hospital coverage snapshot."""
-from collections import Counter
+from collections import Counter, defaultdict
 import json
+import re
 import unittest
 
 import build
@@ -148,6 +149,129 @@ class CoverageTests(unittest.TestCase):
                        if m['source_id'] == source]
             self.assertTrue(entries)
             self.assertTrue(all(m['scope'] == 'provider' and m['subject_id'].startswith('facility:') for m in entries))
+
+
+def cost_report(values, *, status='reported', shape='finance', suppressed=()):
+    """A synthetic CMS cost report row with six USD amounts."""
+    labels = ['net_patient_revenue', 'less_total_operating_expense', 'net_income_from_service_to_patients',
+              'cost_of_charity_care', 'cost_of_uncompensated_care', 'total_assets']
+    if shape == 'supplement':
+        fields = {'amounts_usd': dict(zip(labels, values))}
+    else:
+        fields = {k: {'value': v, 'unit': 'USD', **({'status': 'suppressed'} if k in suppressed else {})} for k, v in zip(labels, values)}
+    return {'record_type': 'hospital-provider-cost-report', 'status': status, 'source_id': 'cms-test', 'subject_id': 'facility:999999',
+            'source_url': 'https://example.org/cms', 'source_locator': 'rpt_rec_num 1', 'county_fips': '42101', 'fields': fields}
+
+
+class FinancialAvailability(unittest.TestCase):
+    """A filing proves a report exists; only a reported amount is financial evidence."""
+
+    def test_amounts_decide_availability(self):
+        blank = [None] * 6
+        cases = {
+            'zero': ([0, None, None, None, None, None], 'values'),
+            'negative': ([None, None, -176762784, None, None, None], 'values'),
+            'partial': ([374060989, None, None, None, None, None], 'values'),
+            'all blank': (blank, 'unavailable'),
+            'float zero': ([0.0, None, None, None, None, None], 'values'),
+        }
+        for name, (values, expected) in cases.items():
+            for shape in ('finance', 'supplement'):
+                with self.subTest(name, shape=shape):
+                    self.assertEqual(build.availability(cost_report(values, shape=shape)), expected)
+        self.assertEqual(build.availability(cost_report([5, None, None, None, None, None], suppressed={'net_patient_revenue'})), 'unavailable')
+        self.assertEqual(build.availability(cost_report([5] * 6, status='unavailable')), 'unavailable')
+        for odd in (True, float('nan'), float('inf'), '0', 'Not Available'):
+            self.assertFalse(build.is_amount(odd), odd)
+
+    def test_several_reports_for_one_provider_aggregate_in_any_order(self):
+        for rows, expected in (([None] * 6, [None] * 6), 'unavailable'), (([None] * 6, [0] + [None] * 5), 'values'):
+            for order in (rows, rows[::-1]):
+                groups = {}
+                for values in order:
+                    build.add_wave_group(groups, 'finance', cost_report(values))
+                (group,) = groups.values()
+                self.assertEqual(group.availability, expected)
+
+
+class CostReportEditions(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.matrix = json.loads((build.HERE / 'matrix.json').read_text())
+        catalog = json.loads((build.HERE.parent / 'seed.json').read_text())
+        cls.editions = sorted(m[1] for s in catalog if (m := re.fullmatch(r'regional:cms-hospital-cost-report-(\d{4})', s['id'])))
+        cls.utilization = list(build.read_jsonl(build.WAVES / 'hospital-utilization' / 'records.jsonl'))
+        cls.finance = list(build.read_jsonl(build.WAVES / 'healthcare-finance' / 'records.jsonl'))
+        cls.numeric = list(build.read_jsonl(build.HERE / 'numeric-subjects.jsonl'))
+
+    def reports(self, year):
+        """Reviewed reports of one edition: the utilization series uses the Commons county rule."""
+        rows = [r for r in self.utilization if r['source_id'] == f'cms-hospital-utilization-{year}']
+        keys = Counter(r['source_record_id'] for r in rows)
+        self.assertEqual([k for k, n in keys.items() if n > 1], [])
+        return {r['source_record_id']: r for r in rows}
+
+    def test_every_catalog_edition_reaches_the_matrix_once(self):
+        self.assertTrue(self.editions)
+        finance_sources = {s['source_id'] for s in self.matrix['sources']}
+        for year in self.editions:
+            tracks = [sid for sid in (f'cms-hospital-cost-report-{year}', f'regional:cms-hospital-cost-report-{year}') if sid in finance_sources]
+            self.assertEqual(len(tracks), 1, (year, tracks))
+            self.assertTrue(self.reports(year), year)
+
+    def test_primary_2024_input_has_the_reviewed_reports_and_counties(self):
+        for year in self.editions:
+            source = f'regional:cms-hospital-cost-report-{year}'
+            rows = [r for r in self.numeric if r['source_id'] == source]
+            if not rows:
+                continue
+            ids = [report for r in rows for report in r['source_record_ids']]
+            self.assertEqual(len(ids), len(set(ids)))
+            reviewed = self.reports(year)
+            self.assertEqual(set(ids), set(reviewed))
+            self.assertEqual({(r['subject_id'], r['county_fips']) for r in rows},
+                             {(r['subject_id'], r['county_fips']) for r in reviewed.values()})
+            self.assertNotIn('facility:390044', {r['subject_id'] for r in rows})
+
+    def test_supplement_reports_count_once_with_their_provenance(self):
+        supplement = [r for r in self.utilization if r['source_id'] in build.SUPPLEMENTS]
+        self.assertTrue(supplement)
+        matches = [m for s in self.matrix['sites'] for m in s['domains']['finance']['matches']]
+        unmatched = [u for u in self.matrix['unmatched'] if u['domain'] == 'finance']
+        self.assertFalse([m for m in matches + unmatched if m['source_id'] in build.SUPPLEMENTS])
+        for r in supplement:
+            source = f"regional:cms-hospital-cost-report-{r['fields']['release_year']}"
+            carriers = {(m['source_id'], m['subject_id'], m['record_locator']) for m in matches + unmatched if r['id'] in m['record_locator']}
+            self.assertEqual(len(carriers), 1, r['id'])
+            (sid, subject, locator), = carriers
+            self.assertEqual((sid, subject), (source, r['subject_id']))
+            self.assertIn('rpt_rec_num ' + r['source_record_id'], locator)
+
+    def test_blank_filings_never_count_as_values_at_any_site(self):
+        # Availability per (source, provider) from the records themselves, aggregated over every report.
+        expected = defaultdict(lambda: 'unavailable')
+        for r in self.finance + [r for r in self.utilization if r['record_type'] == 'hospital-provider-cost-report']:
+            values = [v['value'] for v in r['fields'].values() if isinstance(v, dict) and 'value' in v] or list(r['fields'].get('amounts_usd', {}).values())
+            key = (r['source_id'], r['subject_id'])
+            expected[key] = 'values' if any(build.is_amount(v) for v in values) else expected[key]
+        for r in self.numeric:
+            if r['source_id'].startswith(build.COST_REPORT_PREFIX):
+                key = (r['source_id'], r['subject_id'])
+                expected[key] = 'values' if r['has_value'] else expected[key]
+        blank = {k for k in list(expected) if expected[k] == 'unavailable'}
+        self.assertTrue(blank)
+        seen = defaultdict(set)
+        for site in self.matrix['sites']:
+            for m in site['domains']['finance']['matches']:
+                key = (m['source_id'], m['subject_id'])
+                if m['source_id'].startswith(('cms-hospital-cost-report-', build.COST_REPORT_PREFIX)):
+                    self.assertEqual(m['availability'], expected[key], (site['id'], key))
+                    seen[key].add(site['id'])
+            cell = site['domains']['finance']
+            if cell['status'] == 'matched':
+                self.assertTrue(any(m['availability'] in build.GOOD and (m['source_id'], m['subject_id']) not in blank for m in cell['matches']))
+        # A provider shared by several sites gives each of them the same availability.
+        self.assertTrue(any(len(sites) > 1 for sites in seen.values()))
 
 
 if __name__ == '__main__':

@@ -4,9 +4,12 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 HERE = Path(__file__).resolve().parent
 REGIONAL = HERE.parent
+sys.path.insert(0, str(REGIONAL / 'waves/hospital-utilization'))
+import cost_report_county  # noqa: E402
 COUNTIES = {'NJ': {'BURLINGTON':'34005','CAMDEN':'34007','GLOUCESTER':'34015','MERCER':'34021'},
             'PA': {'BUCKS':'42017','CHESTER':'42029','DELAWARE':'42045','MONTGOMERY':'42091','PHILADELPHIA':'42101'}}
 
@@ -17,13 +20,31 @@ def check_sha(file, expected):
             raise ValueError(f'Publisher input mismatch: {file}')
 
 
+def cost_report_year(mapping):
+    """The release year of a CMS cost-report mapping, else None."""
+    prefix = 'regional:cms-hospital-cost-report-'
+    return mapping['id'].removeprefix(prefix) if mapping['id'].startswith(prefix) else None
+
+
+def has_amount(text):
+    """A publisher cell with a reportable value. Zero and negative amounts count; blanks and flags do not."""
+    return text.strip() not in ('','Not Available','Not Applicable')
+
+
 def dataset_summary(path, spec, mapping, source_id):
     check_sha(path,spec['sha256'])
     geo = mapping['geography']
+    year = cost_report_year(mapping)
     results = {}
+    reports = set()
     with path.open(encoding='utf-8-sig',newline='') as stream:
         for row in csv.DictReader(stream):
-            county = COUNTIES.get(row[geo['county']['state_field']].upper(),{}).get(row[geo['county']['field']].upper())
+            reviewed = None
+            if year:
+                # The same reviewed county rule as the Commons observations and the finance tracks.
+                county, reviewed = cost_report_county.place(year,row)
+            else:
+                county = COUNTIES.get(row[geo['county']['state_field']].upper(),{}).get(row[geo['county']['field']].upper())
             if not county or any(row[col] not in values for col,values in mapping.get('keep',{}).items()):
                 continue
             fid = row[geo['code']]
@@ -31,19 +52,35 @@ def dataset_summary(path, spec, mapping, source_id):
             hit = results.setdefault(identity,dict(source_id=source_id,subject_id='facility:'+fid,
                 county_fips=county,name=row[geo['name']],source_url=spec['url'],has_value=False))
             columns = [mapping['value']] if 'value' in mapping else [m['field'] for m in mapping['measure']['columns']]
-            hit['has_value'] |= any(row[c] not in ('','Not Available','Not Applicable') for c in columns)
+            hit['has_value'] |= any(has_amount(row[c]) for c in columns)
+            if year:
+                report = row['rpt_rec_num'].strip()
+                if (year, report) in reports:
+                    raise ValueError(f'{year}: CMS report {report} appears twice')
+                reports.add((year, report))
+                hit.setdefault('source_record_ids',[]).append(report)
+                hit['source_record_ids'].sort(key=int)
+                if reviewed:
+                    hit['county_evidence_url'] = reviewed['evidence_url']
     return sorted(results.values(),key=lambda r:(r['source_id'],r['subject_id'],r['county_fips']))
 
 
-def baseline(cost, readmissions):
+def baseline(cost, readmissions=None):
+    """Rows for the 2024 cost report and the readmissions file. Without a readmissions file its
+    checked-in rows are kept unchanged."""
     desc = json.loads((REGIONAL/'waves/hospital-quality-linked/inputs.json').read_text())
     cms_cost = json.loads((REGIONAL/'waves/hospital-utilization/releases.json').read_text())['2024']
-    inputs = [(cost,cms_cost,'cms-hospital-cost-report-2024'),
-              (readmissions,next(s for s in desc if s['key']=='readmissions'),'cms-hospital-readmissions-2026-11')]
+    readmission_spec = next(s for s in desc if s['key']=='readmissions')
+    inputs = [(cost,cms_cost,'cms-hospital-cost-report-2024')]
+    if readmissions:
+        inputs.append((readmissions,readmission_spec,'cms-hospital-readmissions-2026-11'))
     rows = []
     for path,spec,name in inputs:
         mapping = json.loads((REGIONAL/'commons'/(name+'.json')).read_text())
         rows.extend(dataset_summary(path,spec,mapping,mapping['id']))
+    if not readmissions:
+        kept = 'regional:' + readmission_spec['source_id']
+        rows.extend(r for r in map(json.loads,(HERE/'numeric-subjects.jsonl').read_text().splitlines()) if r['source_id']==kept)
     return rows
 
 
@@ -72,7 +109,7 @@ def main():
     sub = cli.add_subparsers(dest='action',required=True)
     legacy = sub.add_parser('baseline')
     legacy.add_argument('cost_report_2024',type=Path)
-    legacy.add_argument('cms_readmissions',type=Path)
+    legacy.add_argument('cms_readmissions',type=Path,nargs='?',help='Omit to keep the checked-in readmissions rows')
     price = sub.add_parser('prices')
     price.add_argument('public_catalog',type=Path)
     args = cli.parse_args()
