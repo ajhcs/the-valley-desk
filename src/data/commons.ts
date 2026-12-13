@@ -12,7 +12,8 @@ import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-co
 import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
 import { hospitalNavigation } from "./commons-hospital-nav";
 import { infectionView } from "./commons-infections";
-import { cmsMetrics, financeView } from "./commons-finance";
+import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance";
+import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
 import { adjustment, displayUnit, observationPeriod, observationValue, placesReleases } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
 import { explorerData, explorerSubjects, explorerView } from "./commons-explorer";
@@ -236,6 +237,11 @@ function mapping() {
     observations: { fields: describe("observations"), required: "An \"=\" or \"in\" condition on measure_id or dataset_id at the top level." },
     places: { fields: describe("places"), required: "An \"=\" or \"in\" condition on dataset_id at the top level." },
     records: reviewedRecordsMapping(),
+    institutions: institutionsMapping,
+    hospital_finances: {
+      description: "The hospital finance comparison: one row per CMS cost-report value, with the report's county decision. county_flag is UNRESOLVED where no reviewed record confirms the county.",
+      parameters: { cms_metric: "Cost-report measure slug: " + [...cmsMetrics.keys()].join(", ") + ".", cms_county: "Optional facility county FIPS code.", format: "json (default) or csv." },
+    },
     example: observationsExample,
   };
 }
@@ -259,6 +265,8 @@ function index(origin: string) {
       hospital_site_coverage_csv: origin + commonsApi + "/hospital-coverage?format=csv&layout=sites",
       record_sources: origin + commonsApi + "/record-sources",
       irs_filings: origin + commonsApi + irsFilingsRoute,
+      institutions: origin + commonsApi + institutionsRoute,
+      hospital_finances: origin + commonsApi + "/hospital-finances",
     },
     filters: "GDC-style JSON: {\"op\":\"and\",\"content\":[{\"op\":\"=\",\"content\":{\"field\":\"measure_id\",\"value\":\"...\"}}]}. GET with ?filters=<JSON> or POST a JSON body with filters, fields, sort (field:asc|desc), from, size (at most 1000), facets and format.",
   };
@@ -274,7 +282,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
-  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/hospital-prices" || route === "/hospital-coverage" || route === rateSchedulesRoute)) {
+  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/hospital-prices" || route === "/hospital-coverage" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances")) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
@@ -293,6 +301,11 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case "/hospital-prices":
       case "/hospital-coverage": {
         const answer = route === "/hospital-prices" ? await hospitalPricesApi(db, url.searchParams) : await hospitalCoverageApi(db, url.searchParams);
+        return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
+      }
+      case institutionsRoute:
+      case "/hospital-finances": {
+        const answer = route === institutionsRoute ? await institutionsApi(db, url.searchParams) : await hospitalFinancesApi(db, all as never, url.searchParams);
         return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
       }
       case "/record-sources": return json(await reviewSources(db), 200, { "cache-control": "no-store" });
