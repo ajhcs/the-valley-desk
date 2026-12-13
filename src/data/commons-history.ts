@@ -28,7 +28,9 @@ export const roleLabels = {
 export const researchLabels = { finding: "Finding", site_relationship: "Site relationship" } as const;
 export const asOfStates = {
   occurred: "Had happened", spans_as_of: "Underway or dated only to a period that includes this date",
-  not_yet_knowable: "Had happened but was not yet public", after: "Had not yet happened", undated: "Undated",
+  not_yet_knowable: "Had happened but was not yet public",
+  public_date_unknown: "Had happened; no documented public date, so not counted as public",
+  after: "Had not yet happened", undated: "Undated",
 } as const;
 
 type Category = keyof typeof categoryLabels;
@@ -64,7 +66,7 @@ export const historyParameters = {
   category: `Event category: ${Object.keys(categoryLabels).join(", ")}.`,
   stage: `Only events with a stage of this kind: ${Object.keys(stageLabels).join(", ")}.`,
   research: "Exact related-research reference, to find the events a study, paper or finding is linked to.",
-  as_of: "YYYY-MM-DD. Only events with a stage that had begun and was public (knowable_from) by this date; every stage carries as_of_state.",
+  as_of: "YYYY-MM-DD. Only events with a stage that had begun and had a documented public date (knowable_from) on or before this date; a stage without a documented public date never counts as public. Every stage carries as_of_state.",
   date_from: "YYYY, YYYY-MM or YYYY-MM-DD. Only events with a stage whose date range reaches this date or later.",
   date_to: "YYYY, YYYY-MM or YYYY-MM-DD. Only events with a stage whose date range starts by this date.",
   format: "json (default) or csv. CSV has one row per stage with its sources cited and knowable_from date.",
@@ -148,7 +150,9 @@ export type HistoryFilters = ReturnType<typeof historyFilters>;
 function stateAt(stage: HistoryStage, asOf: string): AsOfState {
   if (!stage.date_low || !stage.date_high) return "undated";
   if (stage.date_low > asOf) return "after";
-  if (stage.knowable_from && stage.knowable_from > asOf) return "not_yet_knowable";
+  // A stage with no documented public date is never assumed to have been public.
+  if (!stage.knowable_from) return "public_date_unknown";
+  if (stage.knowable_from > asOf) return "not_yet_knowable";
   return stage.date_high > asOf ? "spans_as_of" : "occurred";
 }
 
@@ -181,7 +185,7 @@ function selection(f: HistoryFilters) {
   if (f.stage) { stage.push("stage=?"); args.push(f.stage); }
   if (f.date_to) { stage.push("date_low<=?"); args.push(f.date_to); }
   if (f.date_from) { stage.push("date_high>=?"); args.push(f.date_from); }
-  if (f.as_of) { stage.push("date_low<=? AND (knowable_from IS NULL OR knowable_from<=?)"); args.push(f.as_of, f.as_of); }
+  if (f.as_of) { stage.push("date_low<=? AND knowable_from IS NOT NULL AND knowable_from<=?"); args.push(f.as_of, f.as_of); }
   if (stage.length) where.push(`e.id IN (SELECT event_id FROM history_stages WHERE ${stage.join(" AND ")})`);
   return { where: where.length ? "WHERE " + where.join(" AND ") : "", args };
 }

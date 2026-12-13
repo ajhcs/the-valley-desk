@@ -171,6 +171,7 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
         <p class="history-meta">${statusLabels[s.status]} · ${s.knowable_from ? "Public from " + html(when(s.knowable_from)) : "Public date not established"} · Sources ${refs(s.source_ids)}${state ? " · " + state : ""}</p></div></li>`;
   }).join("");
   const happened = e.stages.filter((s) => s.as_of_state === "occurred" || s.as_of_state === "spans_as_of").length;
+  const undocumented = e.stages.filter((s) => s.as_of_state === "public_date_unknown").length;
   const evidence = e.competing_evidence.length ? `<h2>Competing evidence</h2><ul class="history-evidence">${e.competing_evidence.map((c) =>
     `<li><p>${html(c.claim)}</p><p class="history-meta">${html(c.resolution)} · Sources ${refs(c.source_ids)}</p></li>`).join("")}</ul>` : "";
   const orgs = e.organizations.length ? `<h2>Organizations</h2><ul class="history-orgs">${e.organizations.map((o) =>
@@ -186,7 +187,7 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
     `<li id="source-${html(s.source_id)}">${externalLink(s.url, s.title)} <span>${html(s.publisher)}${s.published ? " · " + html(when(s.published, s.published.length === 4 ? "year" : s.published.length === 7 ? "month" : "day")) : ""}${s.locator ? " · " + html(s.locator) : ""}${s.access === "link-only" ? " · Link only" : ""}</span></li>`).join("")}</ol>`;
   const asOfForm = `<form class="history-asof" action="${base}" method="get"><input type="hidden" name="view" value="history"><input type="hidden" name="event" value="${html(e.event_id)}">
     <label>As of <input type="date" name="as_of" value="${html(e.as_of ?? "")}"></label><button class="button" type="submit">Show</button>${e.as_of ? link(eventPage(e.event_id), "All stages") : ""}</form>
-    ${e.as_of ? `<p class="history-asof-result"><strong>${happened} of ${e.stages.length}</strong> stages had happened and were public on ${html(when(e.as_of))}.</p>` : ""}`;
+    ${e.as_of ? `<p class="history-asof-result"><strong>${happened} of ${e.stages.length}</strong> stages had happened and were public on ${html(when(e.as_of))}.${undocumented ? ` ${undocumented} more had happened but ${undocumented === 1 ? "has" : "have"} no documented public date.` : ""}</p>` : ""}`;
   const endpoint = api + "/" + encodeURIComponent(e.event_id);
   const exportQuery = e.as_of ? { as_of: e.as_of } : {};
   return { status: 200, title: e.change, content: `<div class="rr-view history-view history-event">

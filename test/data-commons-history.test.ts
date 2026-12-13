@@ -87,7 +87,20 @@ test("as_of separates what had happened from what was public on that date", asyn
     ["provider_termination", "after"], ["property_sale", "after"],
   ]);
   const later = (await (await api(d1, "/history/" + crozer + "?as_of=2025-08-01")).json()).event;
-  assert.deepEqual(later.stages.map((s: { as_of_state: string }) => s.as_of_state), ["occurred", "occurred", "occurred", "occurred", "after"]);
+  assert.deepEqual(later.stages.map((s: { as_of_state: string }) => s.as_of_state), ["occurred", "occurred", "occurred", "public_date_unknown", "after"]);
+});
+
+test("as_of never counts a stage without a documented public date as public", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  assert.deepEqual(ids(await (await api(d1, "/history?site=pa:037201&as_of=2025-08-01")).json()), [crozer]);
+  db.exec(`UPDATE history_stages SET knowable_from=NULL WHERE event_id='${crozer}'`);
+  assert.deepEqual(ids(await (await api(d1, "/history?site=pa:037201&as_of=2025-08-01")).json()), [],
+    "an event whose begun stages have no public date is not listed as public on that date");
+  assert.deepEqual(ids(await (await api(d1, "/history?site=pa:037201")).json()), [crozer], "without as_of the event is still listed");
+  const page = (await historyView(d1, new URLSearchParams({ event: crozer, as_of: "2025-08-01" }))).content;
+  assert.match(page, /<strong>3 of 5<\/strong> stages had happened and were public on August 1, 2025\. 1 more had happened but has no documented public date\./);
+  assert.match(page, /<li id="stage-4" data-state="public_date_unknown">/);
 });
 
 test("one event carries sites, stages, competing evidence, sources and a citation, and leaves private fields out", async (t) => {
