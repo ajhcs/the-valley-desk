@@ -880,7 +880,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
       limits: [...(described?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
         ...(profile.scope === "filing-organization" ? ["Amounts cover the whole filing organization."] : [])],
       withheld: withheldFor({ ...profile }, shownType),
-      trace: provenanceUrl(origin, measure.id, single ? { geo_id: String(single.geo_id), period: String(single.period ?? ""), sex: String(single.sex ?? ""), race: String(single.race ?? ""), age: String(single.age ?? ""), other: String(single.other ?? "") } : undefined),
+      // Page links are site-relative, like the source link, so a preview links to its own API.
+      trace: provenanceUrl("", measure.id, single ? { geo_id: String(single.geo_id), period: String(single.period ?? ""), sex: String(single.sex ?? ""), race: String(single.race ?? ""), age: String(single.age ?? ""), other: String(single.other ?? "") } : undefined),
     });
     let chartBody = "";
     if (benchmark) {

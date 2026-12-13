@@ -74,6 +74,15 @@ test("as_of before the first recorded release shows no value, through the API an
   assert.equal(traced.release, null);
 });
 
+test("a value page links its trace on the site it is served from", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  const page = await (await worker.fetch(new Request(origin + `/discover/data?measure=${encodeURIComponent(measure)}&geo_id=county:42101`), env, {})).text();
+  const link = /<dt>Trace<\/dt><dd><a href="([^"]+)">Provenance \(JSON\)<\/a>/.exec(page)?.[1];
+  assert.ok(link, "the disclosure has a trace link");
+  assert.match(link!, /^\/api\/data\/v1\/provenance\?measure_id=/);
+});
+
 test("provenance refuses malformed requests and answers before migration 0007", async (t) => {
   const { db, env } = provenanceCommons();
   t.after(() => db.close());
