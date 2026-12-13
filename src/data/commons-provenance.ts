@@ -8,7 +8,7 @@ import { QueryError } from "./commons-query";
 import { boundaryOf, geographyStatus, measureProfile, measureRules, scopeLabels, unitLabels, type MeasureProfile, type Verdict } from "./commons-validity";
 
 const api = "/api/data/v1/provenance";
-export const provenanceParams = ["measure_id", "dataset_id", "geo_id", "period", "sex", "race", "age", "other", "as_of"] as const;
+export const provenanceParams = ["measure_id", "dataset_id", "geo_id", "period", "sex", "race", "age", "other", "as_of", "release"] as const;
 /** The query parameters, as the OpenAPI document lists them. */
 export const provenanceParameters: { name: (typeof provenanceParams)[number]; description: string; example?: string }[] = [
   { name: "measure_id", description: "Measure ID, as /measures returns it. Without geo_id, describes the measure: source, native row fields, transformation, limits and the calculations it supports.", example: "cdc-swc5-untb/sleep-ageadjprv" },
@@ -19,7 +19,8 @@ export const provenanceParameters: { name: (typeof provenanceParams)[number]; de
   { name: "race", description: "Race or ethnicity group of the value, when it has one." },
   { name: "age", description: "Age group of the value, when it has one." },
   { name: "other", description: "Other group of the value, when it has one." },
-  { name: "as_of", description: "Date, YYYY-MM-DD. Answers with the release in force on that date and the value it published." },
+  { name: "as_of", description: "Date, YYYY-MM-DD. Answers with the release in force at the end of that day (UTC) and the value it published. When two releases loaded the same day, the later one answers and same_day_releases names both; use release for the earlier." },
+  { name: "release", description: "Release ID, as releases[].id returns it, such as regional:cdc-swc5-untb@2026-12-05-0123abcd. Answers with that release and the value it published. Overrides as_of." },
 ];
 const strata = ["sex", "race", "age", "other"] as const;
 
@@ -31,7 +32,7 @@ type Release = {
 };
 type Description = { release_id: string; release_seq: number; source_field: string; unit: string; locator: string; transformation: string; limitations: string };
 type Match = { field: string; from?: string; value?: string; index?: number; when_type?: string; prefix_by_type?: Record<string, string> };
-type Locator = { platform: string; source: string; match: Match[]; value_field?: string; low_field?: string; high_field?: string; moe_field?: string };
+type Locator = { platform: string; source: string; match: Match[]; value_field?: string; low_field?: string; high_field?: string; moe_field?: string; missing_codes?: number[] };
 type Key = { geo_id: string; geo_type: string; geo_name: string; period: string; sex: string; race: string; age: string; other: string };
 
 async function rows<T>(db: CommonsDb, sql: string, ...args: unknown[]) {
@@ -90,7 +91,19 @@ export function nativeRow(locator: Locator, key?: Key) {
 
 function inForce(history: Release[], asOf: string | null) {
   if (!asOf) return history.find((r) => r.status === "current") ?? history.at(-1) ?? null;
+  // Releases record the day they loaded; the latest one loaded by the end of that day answers.
   return [...history].reverse().find((r) => r.loaded <= asOf) ?? null;
+}
+
+type Shown = { value: number | null; low: number | null; high: number | null };
+/** A publisher's missing-data code that an earlier release published as a number is not a value. */
+function uncoded<T extends Shown>(row: T, codes: number[] | undefined): T & { published_codes?: Partial<Shown> } {
+  if (!codes?.length) return row;
+  const coded = (["value", "low", "high"] as const).filter((k) => typeof row[k] === "number" && codes.includes(row[k] as number));
+  if (!coded.length) return row;
+  const out: T & { published_codes?: Partial<Shown> } = { ...row, published_codes: {} };
+  for (const k of coded) { out.published_codes![k] = row[k]; out[k] = null; }
+  return out;
 }
 
 function comparabilityOf(profile: MeasureProfile, geoType?: string) {
@@ -107,8 +120,9 @@ function comparabilityOf(profile: MeasureProfile, geoType?: string) {
 /** GET /api/data/v1/provenance */
 export async function provenance(db: CommonsDb, params: URLSearchParams, origin: string) {
   for (const name of params.keys()) if (!(provenanceParams as readonly string[]).includes(name)) throw new QueryError(`Unknown parameter ${name}. Use ${provenanceParams.join(", ")}.`);
-  const measureId = params.get("measure_id"), asOf = params.get("as_of");
-  if (asOf !== null && !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw new QueryError("as_of must be a date, YYYY-MM-DD.");
+  const measureId = params.get("measure_id"), asOfParam = params.get("as_of"), releaseId = params.get("release");
+  if (asOfParam !== null && !/^\d{4}-\d{2}-\d{2}$/.test(asOfParam)) throw new QueryError("as_of must be a date, YYYY-MM-DD.");
+  if (releaseId !== null && !/^regional:[a-z0-9-]+@[A-Za-z0-9._-]+$/.test(releaseId)) throw new QueryError("release must be a release ID, such as regional:cdc-swc5-untb@2026-12-05-0123abcd.");
   const measure = measureId ? (await rows<{ id: string; dataset_id: string; label: string; unit: string; source_field: string; geo_types: string }>(db,
     "SELECT id,dataset_id,label,unit,source_field,geo_types FROM measures WHERE id=?", measureId))[0] : undefined;
   const datasetId = measure?.dataset_id ?? params.get("dataset_id") ?? (measureId?.includes("/") ? "regional:" + measureId.split("/")[0] : null);
@@ -124,11 +138,19 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   }
   if (!dataset && !measureId && !history.length) return null;
   const current = inForce(history, null);
-  const selected = inForce(history, asOf);
+  let selected: Release | null, asOf = asOfParam;
+  if (releaseId !== null) {
+    selected = history.find((r) => r.id === releaseId) ?? null;
+    if (!selected) throw new QueryError(`No release ${releaseId} of ${datasetId}. Use one of releases[].id from ?dataset_id=${datasetId}.`);
+    asOf = null;
+  } else selected = inForce(history, asOf);
+  // as_of resolves to a day; name every release that loaded that day so none is hidden.
+  const sameDay = asOf && selected ? history.filter((r) => r.loaded === selected!.loaded).map((r) => r.id) : [];
   const base = {
     dataset: dataset ? { ...dataset, page: origin + regionalDataPath(String(dataset.id)) } : null,
     provenance_recorded: recorded,
-    as_of: asOf, release: selected ? release(selected) : null,
+    as_of: asOf, ...(releaseId !== null ? { requested_release: releaseId } : {}), release: selected ? release(selected) : null,
+    ...(sameDay.length > 1 ? { same_day_releases: sameDay, note: `${sameDay.length} releases loaded on ${selected!.loaded}; as_of answers with the last of them. Pass release to read an earlier one.` } : {}),
     releases: history.map(release),
     ...(asOf && !selected ? { note: "No release of this dataset had been loaded by that date." } : {}),
   };
@@ -165,19 +187,24 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   const versions = recorded ? await rows<{ release_seq: number; release_id: string; value: number | null; low: number | null; high: number | null; suppressed: number; absent: number }>(db,
     `SELECT release_seq,release_id,value,low,high,suppressed,absent FROM commons_value_versions WHERE ${keySql} ORDER BY release_seq`, ...keyArgs) : [];
   // The value in force for a release is the first kept version at or after it, else the current value.
-  const kept = selected ? versions.find((v) => v.release_seq >= selected.seq) : undefined;
+  // A withdrawal keeps every value of the withdrawn release, so a release at or before one reads no
+  // further than it: a key a later reload added did not exist then.
+  const fence = selected ? history.find((r) => r.status === "withdrawn" && r.seq >= selected.seq) : undefined;
+  const kept = selected ? versions.find((v) => v.release_seq >= selected.seq && (!fence || v.release_seq <= fence.seq)) : undefined;
   // A withdrawn dataset publishes nothing today; as_of before the withdrawal still reads what it showed.
-  const withdrawn = selected?.status === "withdrawn" && (!asOf || (selected.superseded_on !== null && asOf >= selected.superseded_on));
-  const at = withdrawn ? null : kept ? (kept.absent ? null : kept) : now ?? null;
-  const shown = at ? { value: at.value, low: at.low, high: at.high, suppressed: Boolean(at.suppressed) } : null;
+  const withdrawn = selected?.status === "withdrawn" && (releaseId === null && (!asOf || (selected.superseded_on !== null && asOf >= selected.superseded_on)));
+  const at = withdrawn ? null : kept ? (kept.absent ? null : kept) : fence ? null : now ?? null;
+  const codes = (locator ?? (descriptions.length ? JSON.parse(descriptions.at(-1)!.locator) as Locator : null))?.missing_codes;
+  const shown = at ? { ...uncoded({ value: at.value, low: at.low, high: at.high }, codes), suppressed: Boolean(at.suppressed) } : null;
   out.value = {
     key: { measure_id: measureId, geo_id: fullKey.geo_id, geo_name: fullKey.geo_name || null, period: fullKey.period, sex: fullKey.sex, race: fullKey.race, age: fullKey.age, other: fullKey.other },
     ...(shown ? shown : { value: null, low: null, high: null, suppressed: false }),
-    status: withdrawn ? "withdrawn" : !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? (selected?.status === "withdrawn" ? "withdrawn_later" : "superseded") : "current",
+    status: withdrawn ? "withdrawn" : !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? (fence ? "withdrawn_later" : "superseded") : "current",
+    ...(shown && "published_codes" in shown ? { note: "That release published the publisher's missing-data code as a number; it is not a value." } : {}),
     release: kept ? kept.release_id : selected?.id ?? current?.id ?? null,
     native_row: locator ? nativeRow(locator, fullKey) : null,
     versions: versions.map((v) => ({ release: v.release_id, superseded_by: history.find((r) => r.seq === v.release_seq)?.superseded_by ?? null,
-      ...(v.absent ? { absent: true } : { value: v.value, low: v.low, high: v.high, suppressed: Boolean(v.suppressed) }) })),
+      ...(v.absent ? { absent: true } : { ...uncoded({ value: v.value, low: v.low, high: v.high }, codes), suppressed: Boolean(v.suppressed) }) })),
   };
   if (out.value && (out.value as { status: string }).status === "not_found") return { ...out, value: { ...(out.value as object), message: "No value with that key in any recorded release." } };
   return out;
