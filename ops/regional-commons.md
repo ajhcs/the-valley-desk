@@ -156,3 +156,24 @@ Rebuild the price data as described in `scripts/regional-data/hospital-full-pric
 For a spreadsheet with one row per current inpatient site, use `/api/data/v1/hospital-coverage?format=csv&layout=sites`. The default evidence CSV also contains the source identities, reporting scopes, and unresolved source subjects.
 
 The price reader also links to independent Hospital Ledger standardized extracts. Each reviewed Medicare provider has a complete compressed JSON Lines download, a source reference, and a SHA-256 digest. The original-file index and the independent extracts retain their respective reporting periods and fields. See `scripts/regional-data/waves/hospital-price-extracts/README.md` for the extraction, verification and release commands.
+
+## Institution identity and county decisions
+
+A hospital site (roster ID), a Medicare provider (CCN), a financial reporter (cost-report provider or IRS filer EIN) and an organization are separate entities with their own identifiers in `migrations-data/0006_institution_identity.sql`. Links between them carry a relationship, the dates the evidence covers (report or return periods) or the month a dated snapshot was published, the source and an evidence URL and locator. Each cost report and IRS return is one row in `institution_reports`, so it counts once however many sites lead to it.
+
+Counties are kept by geographic use: `as_filed` (the cost report's county cell), `provider_file` (CMS Provider of Services for the quarter the report ends), `located` (the address that places the report or site) and `mailing` (the IRS return). Each has a decision, evidence and a status. No agency field is preferred: Reading Hospital (390044) is located in Berks by its address, against its filed county, and leaves the regional comparison; Ancora (314005) and Bryn Mawr (390139) keep their filed counties against the provider file. The adjudications are in `scripts/regional-data/institution-identity/county-decisions.json`; the provider-file counties come from the 2026-12-13 cross-check in `provider-file-counties.csv`. A located county that no second record or review confirms, and a mailing county the return does not verify, stay `unresolved`. The finance comparison, its export, the IRS filer tables and the hospital profile flag them.
+
+`GET /api/data/v1/institutions` lists entities (`kind`, `county_status`) and answers one entity by `id`, `ccn`, `ein` or `site` with its identifiers, links, reports and county decisions; `format=csv` gives one row per decision with an `UNRESOLVED` flag. `GET /api/data/v1/hospital-finances?cms_metric=…&cms_county=…&format=csv` exports the cost-report comparison with each report's county decision. Without the identity rows the views fall back to the reported county and the export marks `county_status` as `not_loaded`.
+
+Stage and check locally, then release under the release scope:
+
+```sh
+python3 -B ops/commons_identity.py RUN_DIR/identity.sql --receipt RUN_DIR/identity-receipt.json
+python3 -B -m unittest discover -s ops -p 'test_regional_commons_identity.py'
+```
+
+1. Apply `0006_institution_identity.sql` alone to `valley-desk-data` (it creates new tables only).
+2. Load the cost-report datasets from PR 143 if not already loaded, then `RUN_DIR/identity.sql` with `wrangler d1 execute valley-desk-data --remote --file`. The import replaces every identity row.
+3. Deploy, then check `/api/data/v1/institutions?county_status=unresolved`, a site profile and the finance CSV.
+
+Rerun the stage and load whenever the roster, the cost-report projection, the IRS snapshot or a reviewed input changes.
