@@ -3,7 +3,7 @@ import { pubPath, studyPath } from "../ingest/public-directory-research";
 import type { CommonsDb } from "./commons";
 import {
   asOfStates, categoryLabels, eventPage, historyEvent, historyEvents, historyFilters, historyRoute, researchLabels,
-  roleLabels, serviceLabels, sitePage, stageLabels, type HistoryEvent, type HistoryFilters, type HistorySite, type HistoryStage,
+  roleLabels, serviceLabels, sitePage, stageLabels, type HistoryEvent, type HistoryFilters, type HistoryPlan, type HistorySite, type HistoryStage,
 } from "./commons-history";
 import { countyNames } from "./commons-query";
 
@@ -14,6 +14,12 @@ const base = "/discover/data";
 const api = "/api/data/v1" + historyRoute;
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const precisionLabels = { day: "Exact day", month: "Month only", year: "Year only" } as const;
+/** How a stage is dated: an exact day, one day in a range, a month or year, or an ongoing interval. */
+function dateLabel(s: HistoryStage) {
+  if (s.date_kind === "interval") return "Ongoing over these days";
+  if (s.precision === "day" && s.date_low !== s.date_high) return "One day in this range";
+  return precisionLabels[s.precision];
+}
 const statusLabels = { confirmed: "Confirmed", reported: "Reported", disputed: "Disputed" } as const;
 
 function when(value: string | null, precision: HistoryStage["precision"] = "day", short = false) {
@@ -25,8 +31,11 @@ function when(value: string | null, precision: HistoryStage["precision"] = "day"
   if (precision === "month" || !d) return `${name} ${y}`;
   return `${name} ${Number(d)}, ${y}`;
 }
-const stageDate = (s: HistoryStage, short = false) => s.date_end && s.date_end !== s.date_start
-  ? `${when(s.date_start, s.precision, short)} – ${when(s.date_end, s.precision, short)}` : when(s.date_start, s.precision, short);
+// A month- or year-precision range inside one period reads as that period ("August 2025", not "August 2025 – August 2025").
+function stageDate(s: HistoryStage | HistoryPlan, short = false) {
+  const start = when(s.date_start, s.precision, short), end = s.date_end ? when(s.date_end, s.precision, short) : start;
+  return end === start ? start : `${start} – ${end}`;
+}
 function span(e: HistoryEvent) {
   if (!e.date_low) return "Undated";
   return e.date_high && e.date_high !== e.date_low ? `${when(e.date_low, "day", true)} – ${when(e.date_high, "day", true)}` : when(e.date_low, "day", true);
@@ -67,7 +76,7 @@ function eventRow(e: HistoryEvent, site?: string) {
   const role = site ? e.sites.find((s) => s.site_id === site) : undefined;
   const sites = [from.length ? from.map(siteLink).join(", ") : "", to.length ? "→ " + to.map(siteLink).join(", ") : ""].filter(Boolean).join(" ");
   return `<li><span class="history-when">${html(span(e))}</span><div>
-    <a class="history-change" href="${html(eventPage(e.event_id, e.as_of))}">${html(e.change)}</a>
+    <a class="history-change" href="${html(eventPage(e.event_id, e.as_of))}">${html(e.title)}</a>
     <span class="history-meta">${html(categoryLabels[e.category])}${role ? " · " + html(roleLabels[role.role]) : ""} · ${sites} · ${e.county_fips.map((c) => link(url({ county: c }), countyNames[c] + " County")).join(", ")}</span>
     ${steps(e, site)}</div></li>`;
 }
@@ -164,14 +173,17 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
   const stages = e.stages.map((s, i) => {
     const site = s.site_id ? siteName.get(s.site_id) : undefined;
     const state = s.as_of_state ? `<span class="history-state">${html(asOfStates[s.as_of_state])} on ${html(when(e.as_of!))}</span>` : "";
+    // On an as_of view the full record stays visible; anything not public by then is marked as later information.
+    const later = e.as_of && !s.as_of_public ? ` <small class="history-later">Later information</small>` : "";
+    const plan = s.planned ? `<p class="history-meta">Planned for ${html(stageDate(s.planned))}${s.planned.note ? " (" + html(s.planned.note) + ")" : ""} · ${s.planned.knowable_from ? "Plan public from " + html(when(s.planned.knowable_from)) : "Plan's public date not established"} · Sources ${refs(s.planned.source_ids)}</p>` : "";
     return `<li id="stage-${i + 1}"${s.as_of_state ? ` data-state="${s.as_of_state}"` : ""}>
-      <div class="history-when"><time datetime="${html(s.date_low ?? "")}">${html(stageDate(s))}</time><small>${precisionLabels[s.precision]}</small></div>
-      <div><strong>${html(stageLabels[s.stage])}</strong> · ${html(serviceLabels[s.service])}${site ? " · " + siteLink(site) : ""}
+      <div class="history-when"><time datetime="${html(s.date_low ?? "")}">${html(stageDate(s))}</time><small>${dateLabel(s)}</small></div>
+      <div><strong>${html(stageLabels[s.stage])}</strong> · ${html(serviceLabels[s.service])}${site ? " · " + siteLink(site) : ""}${later}
         ${s.note ? `<p>${html(s.note)}</p>` : ""}
-        <p class="history-meta">${statusLabels[s.status]} · ${s.knowable_from ? "Public from " + html(when(s.knowable_from)) : "Public date not established"} · Sources ${refs(s.source_ids)}${state ? " · " + state : ""}</p></div></li>`;
+        <p class="history-meta">${statusLabels[s.status]} · ${s.knowable_from ? "Public from " + html(when(s.knowable_from)) : "Public date not established"} · Sources ${refs(s.source_ids)}${state ? " · " + state : ""}</p>${plan}</div></li>`;
   }).join("");
-  const happened = e.stages.filter((s) => s.as_of_state === "occurred" || s.as_of_state === "spans_as_of").length;
-  const undocumented = e.stages.filter((s) => s.as_of_state === "public_date_unknown").length;
+  const count = (state: string) => e.stages.filter((s) => s.as_of_state === state).length;
+  const happened = count("occurred"), underway = count("underway"), planned = count("planned"), undocumented = count("public_date_unknown");
   const evidence = e.competing_evidence.length ? `<h2>Competing evidence</h2><ul class="history-evidence">${e.competing_evidence.map((c) =>
     `<li><p>${html(c.claim)}</p><p class="history-meta">${html(c.resolution)} · Sources ${refs(c.source_ids)}</p></li>`).join("")}</ul>` : "";
   const orgs = e.organizations.length ? `<h2>Organizations</h2><ul class="history-orgs">${e.organizations.map((o) =>
@@ -183,16 +195,18 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
     return `<h3>${kind === "finding" ? "Findings" : "Site relationships"}</h3>${caption}<ul class="history-research" data-kind="${kind}">${e.related_research.filter((r) => r.kind === kind).map((r) =>
       `<li>${researchLink(r.ref, r.note || r.ref)} <small>${html(researchLabels[kind])} · ${link(url({ research: r.ref }), "linked events")}</small></li>`).join("")}</ul>`;
   }).join("");
+  const sourceAsOf = (s: HistoryEvent["sources"][number]) => !e.as_of ? "" : s.as_of_public === false ? ` · Published after ${html(when(e.as_of))}` : s.as_of_public === null ? " · Publication date not established" : "";
   const sources = `<h2>Sources</h2><ol class="history-sources">${e.sources.map((s) =>
-    `<li id="source-${html(s.source_id)}">${externalLink(s.url, s.title)} <span>${html(s.publisher)}${s.published ? " · " + html(when(s.published, s.published.length === 4 ? "year" : s.published.length === 7 ? "month" : "day")) : ""}${s.locator ? " · " + html(s.locator) : ""}${s.access === "link-only" ? " · Link only" : ""}</span></li>`).join("")}</ol>`;
+    `<li id="source-${html(s.source_id)}">${externalLink(s.url, s.title)} <span>${html(s.publisher)}${s.published ? " · " + html(when(s.published, s.published.length === 4 ? "year" : s.published.length === 7 ? "month" : "day")) : ""}${s.locator ? " · " + html(s.locator) : ""}${s.access === "link-only" ? " · Link only" : ""}${sourceAsOf(s)}</span></li>`).join("")}</ol>`;
   const asOfForm = `<form class="history-asof" action="${base}" method="get"><input type="hidden" name="view" value="history"><input type="hidden" name="event" value="${html(e.event_id)}">
     <label>As of <input type="date" name="as_of" value="${html(e.as_of ?? "")}"></label><button class="button" type="submit">Show</button>${e.as_of ? link(eventPage(e.event_id), "All stages") : ""}</form>
-    ${e.as_of ? `<p class="history-asof-result"><strong>${happened} of ${e.stages.length}</strong> stages had happened and were public on ${html(when(e.as_of))}.${undocumented ? ` ${undocumented} more had happened but ${undocumented === 1 ? "has" : "have"} no documented public date.` : ""}</p>` : ""}`;
+    ${e.as_of ? `<p class="history-asof-result"><strong>${happened} of ${e.stages.length}</strong> stages had happened and were public on ${html(when(e.as_of))}.${underway ? ` ${underway} more ${underway === 1 ? "was" : "were"} under way.` : ""}${planned ? ` ${planned} more ${planned === 1 ? "was" : "were"} announced as planned but not yet shown to have happened.` : ""}${undocumented ? ` ${undocumented} more had happened but ${undocumented === 1 ? "has" : "have"} no documented public date.` : ""}</p>
+    <p class="history-meta history-asof-note">The summary, notes and sources are the full record as reviewed on ${html(when(e.reviewed.date))}, including information made public later; stages not public on ${html(when(e.as_of))} are marked.</p>` : ""}`;
   const endpoint = api + "/" + encodeURIComponent(e.event_id);
   const exportQuery = e.as_of ? { as_of: e.as_of } : {};
-  return { status: 200, title: e.change, content: `<div class="rr-view history-view history-event">
+  return { status: 200, title: e.title, content: `<div class="rr-view history-view history-event">
     <p class="record-kind">${link(url({}), "Institutional history")} · ${html(categoryLabels[e.category])}</p>
-    <h1>${html(e.change)}</h1>
+    <h1>${html(e.title)}</h1>
     <p class="history-summary">${html(e.summary)}</p>
     <dl class="history-sites">
       <div><dt>Original site</dt><dd>${sites(original(e), "Not recorded")}</dd></div>

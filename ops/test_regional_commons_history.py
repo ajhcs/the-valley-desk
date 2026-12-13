@@ -59,6 +59,21 @@ class HistoryLoader(unittest.TestCase):
             self.assertNotIn(record['register_event_id'], sql)
         self.assertNotIn('"by"', sql)
         self.assertNotIn('"decision"', sql)
+        # The decision's reasoning and the review method are unapproved, private review text.
+        for record in fixture_records():
+            self.assertNotIn(record['decision_reason'], sql)
+            self.assertNotIn(record['reviewed']['method'], sql)
+        self.assertNotIn('decision_reason', sql)
+        self.assertNotIn('"method"', sql)
+
+    def test_public_text_cannot_name_the_register_or_the_review(self):
+        def note(text):
+            return lambda r: r['stages'][0].update(note=text)
+        self.invalid(note('The register tracks it as history-ed-event:west-grove-open-2025.'), 'register identifier')
+        self.invalid(note('Also filed as history-ed-event:crozer-chester-loss-2025.'), 'register identifier')
+        self.invalid(lambda r: r['competing_evidence'][0].update(claim="The register's date is May 1."), 'private review')
+        self.invalid(note('Dates from pos.py.'), 'private review')
+        self.invalid(note('No source I read gives the day.'), 'private review')
 
     def test_stages_keep_distinct_dates_bounds_and_knowable_from(self):
         connection, *_ = self.load(fixture_records())
@@ -69,7 +84,7 @@ class HistoryLoader(unittest.TestCase):
             ('service_change', 'emergency', '2025-04-30', '2025-04-30', '2025-07-30', 'confirmed'),
             ('last_patient', 'inpatient', '2025-05-02', '2025-05-02', '2025-07-04', 'confirmed'),
             ('provider_termination', 'all', '2025-06-21', '2025-06-21', None, 'reported'),
-            ('property_sale', 'other', '2026-01-21', '2026-01-21', '2026-01-21', 'confirmed'),
+            ('property_sale', 'other', '2026-01-21', '2026-01-21', None, 'confirmed'),
         ])
         event = connection.execute("SELECT date_low, date_high, knowable_from, record FROM history_events WHERE id='fixture:crozer-chester-closure-2025'").fetchone()
         self.assertEqual(event[:3], ('2025-04-21', '2026-01-21', '2025-04-21'))
@@ -88,6 +103,40 @@ class HistoryLoader(unittest.TestCase):
         self.assertIn('history_event_sites_site', plan)
         self.assertEqual(connection.execute("SELECT kind FROM history_research_links").fetchall(), [('site_relationship',)])
 
+    def test_plans_stay_apart_from_evidence_that_a_stage_happened(self):
+        connection, sql, *_ = self.load(fixture_records())
+        row = connection.execute("""SELECT date_kind, date_low, began_by, knowable_from, planned_low, planned_high, planned_knowable_from
+            FROM history_stages WHERE event_id='fixture:inspira-woodbury-to-mullica-hill-2019' AND stage='service_change' AND service='inpatient'""").fetchone()
+        # A November projection of December 8; the move happened, and was reported, on December 15. The plan's
+        # source is dated only to November 2019, so it was certainly public by November 30.
+        self.assertEqual(row, ('point', '2019-12-15', '2019-12-15', '2019-12-15', '2019-12-08', '2019-12-08', '2019-11-30'))
+        record = json.loads(connection.execute("SELECT record FROM history_events WHERE id='fixture:inspira-woodbury-to-mullica-hill-2019'").fetchone()[0])
+        self.assertEqual(record['stages'][1]['planned']['source_ids'], ['inspira-plan'])
+        self.assertEqual(record['stages'][1]['source_ids'], ['inspira-opening'])
+        # A source published before the stage could have happened can only be a plan.
+        def plan_as_evidence(r):
+            r['sources'][0]['published'] = '2025-04-20'
+        self.invalid(plan_as_evidence, 'can only support a plan')
+        self.invalid(lambda r: r['stages'][1].update(knowable_from='2025-04-21'), 'earliest publication date')
+        self.invalid(lambda r: r['stages'][1].update(planned={'date_start': '2025-04-30', 'date_end': None, 'precision': 'day',
+            'knowable_from': '2025-04-25', 'source_ids': ['delco-april25'], 'note': None, 'extra': 1}), 'unexpected')
+        self.invalid(lambda r: r['stages'][1].update(planned={'date_start': '2025-04-30', 'date_end': None, 'precision': 'day',
+            'knowable_from': '2025-04-24', 'source_ids': ['delco-april25'], 'note': None}), 'earliest publication date')
+        self.invalid(lambda r: r['stages'][0].update(planned={'date_start': '2025-04-21', 'date_end': None, 'precision': 'day',
+            'knowable_from': '2025-07-30', 'source_ids': ['pema-20250730'], 'note': None}), 'not a plan')
+        self.invalid(lambda r: r['stages'][0].update(date_kind='range'), 'date_kind')
+        self.invalid(lambda r: r['stages'][0].update(date_kind='interval'), 'interval needs exact')
+        self.invalid(lambda r: r['stages'][0].update(date_kind='interval', date_start='2025-04', precision='month', date_end='2025-05'), 'interval needs exact')
+
+    def test_a_point_had_certainly_happened_only_by_the_end_of_its_dates_and_an_interval_by_its_first_day(self):
+        records = fixture_records()
+        records[0]['stages'][0].update(date_start='2025-04', precision='month')
+        records[0]['stages'][2].update(date_kind='interval', date_end='2025-05-03')
+        connection, *_ = self.load(records)
+        rows = connection.execute("SELECT date_kind, date_low, date_high, began_by FROM history_stages WHERE event_id=? AND position IN (0, 2) ORDER BY position",
+                                  (records[0]['event_id'],)).fetchall()
+        self.assertEqual(rows, [('point', '2025-04-01', '2025-04-30', '2025-04-30'), ('interval', '2025-05-02', '2025-05-03', '2025-05-02')])
+
     def test_month_precision_widens_bounds(self):
         records = fixture_records()
         records[0]['stages'][0].update(date_start='2025-04', precision='month')
@@ -105,6 +154,9 @@ class HistoryLoader(unittest.TestCase):
         self.invalid(lambda r: r['stages'][0].update(date_start='2025', precision='day'), 'coarser')
         self.invalid(lambda r: r['stages'][0].update(date_end='2025-04-01'), 'date_end')
         self.invalid(lambda r: r['stages'][0].update(knowable_from='2025-04'), 'knowable_from')
+        self.invalid(lambda r: r['stages'][0].pop('planned'), 'missing')
+        # change is a code; pages build the readable title from it and the sites.
+        self.invalid(lambda r: r.update(change='Crozer-Chester closes'), 'lowercase code')
         self.invalid(lambda r: r['sources'][0].update(url='file:///private/register.sqlite'), 'https')
         self.invalid(lambda r: r['sites'][0].update(site_id='pa:000000'), 'roster')
         self.invalid(lambda r: r['sites'][0].update(role='original'), 'role')

@@ -5,6 +5,14 @@
 -- Pages and the API read one `history_events` row per event (its `record` carries the published
 -- record), and use the narrow tables below only to choose events, so a page costs about one row
 -- read per listed event plus its index probes.
+--
+-- Dates are kept apart. A stage's own dates say when it happened: a point known only to lie within
+-- date_low..date_high, or an interval it was ongoing for. `planned_*` is an intended effective date
+-- announced in advance; a plan never shows that a stage happened. `knowable_from` is when evidence that
+-- the stage happened became public (NULL when no such source is dated).
+--
+-- Only published records are stored. The review decision, its reasoning and the reviewer's method stay
+-- in the private review files.
 CREATE TABLE history_meta (
   id INTEGER PRIMARY KEY CHECK (id=1),
   revision TEXT NOT NULL,
@@ -21,9 +29,7 @@ CREATE TABLE history_events (
   date_high TEXT,
   -- The earliest date any stage was knowable from public evidence, when the review established one.
   knowable_from TEXT,
-  decision_reason TEXT NOT NULL,
   reviewed_date TEXT NOT NULL,
-  review_method TEXT NOT NULL,
   record TEXT NOT NULL CHECK (json_valid(record))
 ) WITHOUT ROWID;
 CREATE INDEX history_events_date ON history_events(date_low, id);
@@ -52,18 +58,28 @@ CREATE TABLE history_stages (
   stage TEXT NOT NULL CHECK (stage IN ('announcement','service_change','last_patient','provider_termination','property_sale','contract_succession','reinstatement','name_change','other')),
   service TEXT NOT NULL CHECK (service IN ('emergency','inpatient','maternity','outpatient','all','other')),
   site_id TEXT,
+  -- point: happened once, on a day within date_low..date_high. interval: ongoing from date_low to date_high.
+  date_kind TEXT NOT NULL CHECK (date_kind IN ('point','interval')),
   -- As reviewed (YYYY, YYYY-MM or YYYY-MM-DD) with its precision, and widened search bounds.
   date_start TEXT,
   date_end TEXT,
   precision TEXT NOT NULL CHECK (precision IN ('day','month','year')),
   date_low TEXT,
   date_high TEXT,
-  knowable_from TEXT,
+  -- The first day by which the stage had certainly happened (a point: date_high) or begun (an interval).
+  began_by TEXT,
+  -- When evidence that the stage happened became public. Never a plan's date.
+  knowable_from TEXT CHECK (knowable_from IS NULL OR date_low IS NULL OR knowable_from>=date_low),
+  -- The intended effective date announced in advance, widened to its precision, and when that plan was public.
+  planned_low TEXT,
+  planned_high TEXT,
+  planned_knowable_from TEXT,
   status TEXT NOT NULL CHECK (status IN ('confirmed','reported','disputed')),
   source_ids TEXT NOT NULL CHECK (json_valid(source_ids)),
   note TEXT,
   PRIMARY KEY (event_id, position),
-  CHECK ((date_low IS NULL) = (date_high IS NULL))
+  CHECK ((date_low IS NULL) = (date_high IS NULL)),
+  CHECK ((planned_low IS NULL) = (planned_high IS NULL))
 ) WITHOUT ROWID;
 CREATE INDEX history_stages_service ON history_stages(service, date_low, date_high, event_id);
 CREATE INDEX history_stages_date ON history_stages(date_low, date_high, event_id);

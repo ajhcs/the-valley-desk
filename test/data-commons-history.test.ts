@@ -111,7 +111,7 @@ test("one event carries sites, stages, competing evidence, sources and a citatio
   assert.equal(event.stages.length, 6);
   assert.equal(event.knowable_from, "2019-11-08");
   assert.equal(event.page, origin + "/discover/data?view=history&event=fixture%3Ainspira-woodbury-to-mullica-hill-2019");
-  assert.match(event.citation, /^The Valley Desk\. “Inspira moves Woodbury inpatient and maternity care to Mullica Hill\.” Institutional history, event fixture:inspira-woodbury-to-mullica-hill-2019, reviewed 2026-12-13\. https:/);
+  assert.match(event.citation, /^The Valley Desk\. “Acute inpatient relocation: Inspira Medical Center Woodbury\.” Institutional history, event fixture:inspira-woodbury-to-mullica-hill-2019, reviewed 2026-12-13\. https:/);
   const raw = JSON.stringify(event);
   for (const hidden of ["register_event_id", "closures:inspira-woodbury-2019", '"decision"', '"by"']) assert.ok(!raw.includes(hidden), hidden);
   assert.equal((await api(d1, "/history/fixture:missing")).status, 404);
@@ -233,7 +233,7 @@ test("the hospital profile shows its history section and the county views link t
   assert.match(index, /href="\/discover\/data\?view=history&amp;county=42045">Institutional history<\/a>/);
   const coverage = await (await serveCommonsPage(new Request(origin + "/discover/data?view=hospital-coverage&site=pa%3A037201"), env as never, origin)).text();
   assert.match(coverage, /commons-history\.css/);
-  assert.match(coverage, /Crozer-Chester Medical Center closes its emergency department/);
+  assert.match(coverage, /Acute care hospital closure: Crozer-Chester Medical Center/);
   assert.ok(readFileSync("public/commons-history.css", "utf8").length > 0);
   assert.doesNotMatch(readFileSync("public/commons-history.css", "utf8"), /font-style:\s*italic/);
 });

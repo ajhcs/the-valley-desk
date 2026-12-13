@@ -16,6 +16,15 @@ EVENTS = HERE / "reviewed-events.jsonl"
 SCHEMA = HERE / "event.schema.json"
 ROSTER = HERE.parent / "hospital-coverage" / "roster" / "sites.jsonl"
 
+# Private register identifiers ("history-ed-event:...") and wording about the private review never reach public text.
+REGISTER_ID = re.compile(r"\b[a-z]+(?:-[a-z]+)*-event:[a-z0-9][a-z0-9-]*")
+PRIVATE_WORDING = re.compile(r"\b[Tt]he register\b|\b[Rr]egister(?:'s)? (?:date|flag|lists|files|shows|adds|cites)\b"
+                             r"|\b[a-z_]+\.py\b|\bI (?:read|could|found|checked|fetched)\b")
+# Fields that never leave the review files; everything else in a published record is public.
+PRIVATE_FIELDS = {"register_event_id", "decision", "decision_reason", "reviewed"}
+# Editorial holds Cole has not released; they must stay held until he does.
+HELD = {"maternity:rwj-hamilton-2015", "closure:west-jersey-camden-2000", "closure:philadelphia-general-1977"}
+
 REGION = {"42017", "42029", "42045", "42091", "42101", "34005", "34007", "34015", "34021"}
 CATEGORY_PREFIX = {
     "closure", "emergency", "maternity", "inpatient", "ownership", "network",
@@ -69,7 +78,7 @@ def parse_date(text):
 
 
 def precision_errors(stage):
-    start, end, precision = stage["date_start"], stage["date_end"], stage["precision"]
+    start, end, precision = stage["date_start"], stage["date_end"] or stage["date_start"], stage["precision"]
     try:
         a, b = parse_date(start), parse_date(end)
     except ValueError as exc:
@@ -86,6 +95,11 @@ def precision_errors(stage):
         if (a.month, a.day) != (1, 1) or (b.month, b.day) != (12, 31):
             errors.append(f"year precision must span Jan 1 to Dec 31, got {start}..{end}")
     return errors
+
+
+def bounds(stage):
+    """First and last possible day of a stage's (or plan's) dates; month and year precision already span their period."""
+    return parse_date(stage["date_start"]), parse_date(stage["date_end"] or stage["date_start"])
 
 
 def load_events():
@@ -139,7 +153,7 @@ class ReviewedEventsTest(unittest.TestCase):
                 problems.append(f"line {n}: the same URL is listed twice")
             cited = set()
             for i, stage in enumerate(event["stages"]):
-                for sid in stage["source_ids"]:
+                for sid in stage["source_ids"] + (stage["planned"]["source_ids"] if stage["planned"] else []):
                     cited.add(sid)
                     if sid not in listed:
                         problems.append(f"line {n} stage {i}: cites unlisted {sid}")
@@ -178,6 +192,8 @@ class ReviewedEventsTest(unittest.TestCase):
         for n, event in self.events:
             for i, stage in enumerate(event["stages"]):
                 problems += [f"line {n} stage {i}: {e}" for e in precision_errors(stage)]
+                if stage["planned"]:
+                    problems += [f"line {n} stage {i} planned: {e}" for e in precision_errors(stage["planned"])]
             for s in event["sources"]:
                 for key in ("published", "retrieved"):
                     if s[key] is not None:
@@ -196,13 +212,56 @@ class ReviewedEventsTest(unittest.TestCase):
         for n, event in self.events:
             published = {s["source_id"]: s["published"] for s in event["sources"]}
             for i, stage in enumerate(event["stages"]):
-                dates = sorted(published[s] for s in stage["source_ids"] if published.get(s))
-                expected = dates[0] if dates else None
-                if stage["knowable_from"] != expected:
-                    problems.append(
-                        f"line {n} stage {i}: knowable_from {stage['knowable_from']} != earliest cited publication {expected}"
-                    )
+                for at, item in (("", stage), (" planned", stage["planned"])):
+                    if not item:
+                        continue
+                    dates = sorted(published[s] for s in item["source_ids"] if published.get(s))
+                    expected = dates[0] if dates else None
+                    if item["knowable_from"] != expected:
+                        problems.append(
+                            f"line {n} stage {i}{at}: knowable_from {item['knowable_from']} != earliest cited publication {expected}"
+                        )
         self.assertEqual(problems, [])
+
+    def test_a_source_that_predates_a_stage_only_supports_its_plan(self):
+        """Evidence that a stage happened cannot be published before its first possible day; a plan cannot postdate its last."""
+        problems = []
+        for n, event in self.events:
+            published = {s["source_id"]: s["published"] for s in event["sources"]}
+            for i, stage in enumerate(event["stages"]):
+                low, high = bounds(stage)
+                for sid in stage["source_ids"]:
+                    if published[sid] and parse_date(published[sid]) < low:
+                        problems.append(f"line {n} stage {i}: {sid} ({published[sid]}) predates the stage ({low}); cite it under planned")
+                for sid in stage["planned"]["source_ids"] if stage["planned"] else []:
+                    if published[sid] and parse_date(published[sid]) > high:
+                        problems.append(f"line {n} stage {i}: planned {sid} ({published[sid]}) was published after the stage ({high})")
+        self.assertEqual(problems, [])
+
+    def test_an_interval_has_exact_first_and_last_days(self):
+        problems = [
+            f"line {n} stage {i}: interval needs day precision and a later date_end"
+            for n, event in self.events for i, stage in enumerate(event["stages"])
+            if stage["date_kind"] == "interval" and (stage["precision"] != "day" or stage["date_end"] <= stage["date_start"])
+        ]
+        self.assertEqual(problems, [])
+
+    def test_public_text_keeps_private_review_details_out(self):
+        problems = []
+        for n, event in self.events:
+            if event["decision"] != "publish":
+                continue
+            public = json.dumps({k: v for k, v in event.items() if k not in PRIVATE_FIELDS}, ensure_ascii=False)
+            register = event["register_event_id"]
+            if REGISTER_ID.search(public) or (register and register != event["event_id"] and register in public):
+                problems.append(f"line {n}: public text names a private register identifier")
+            if PRIVATE_WORDING.search(public):
+                problems.append(f"line {n}: public text describes the private review: {PRIVATE_WORDING.search(public).group(0)!r}")
+        self.assertEqual(problems, [])
+
+    def test_editorial_holds_stay_held(self):
+        decisions = {e["event_id"]: e["decision"] for _, e in self.events}
+        self.assertEqual({eid: decisions.get(eid) for eid in HELD}, {eid: "hold" for eid in HELD})
 
     def test_published_events_meet_the_bar(self):
         problems = []
