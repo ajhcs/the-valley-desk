@@ -13,3 +13,7 @@ vale-chat-archive-2026-08-24.md
 /test/sourceqa/__pycache__/
 __pycache__/
 *.pyc
+# Private history inputs and staged release data
+reviewed-events.jsonl
+review-notes.jsonl
+history.sql

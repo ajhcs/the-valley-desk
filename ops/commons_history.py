@@ -3,7 +3,7 @@
 Reads one JSON record per line (the reviewed-event format written by the history review), checks
 every record against that format, and writes one SQL file that replaces the history tables of
 migrations-data/0008_institutional_history.sql in a single D1 import. Only records whose decision
-is "publish" are written; held and rejected records are counted and never staged. The repository file
+is "publish" are written; held and rejected records are counted and never staged. The private input file
 carries only publishable content, the decision and the review date: the register identifier, the reasoning
 behind each decision and the reviewer's name and method are kept privately outside the repository, and
 the loader refuses them as unknown fields. No record's text may name a private register identifier or
@@ -15,9 +15,9 @@ an interval it was ongoing for); `planned` holds an intended effective date anno
 stage could have happened can only support a plan, so it is cited under `planned`, never as evidence
 that the stage happened.
 
-    python3 -B ops/commons_history.py RUN_DIR/history.sql [--input PATH]
+    python3 -B ops/commons_history.py RUN_DIR/history.sql --input PATH
 
-A missing input file is not an error: nothing is staged and the tables keep their current rows.
+Supply a private input explicitly. A missing or empty file cannot replace a release.
 """
 import argparse
 import calendar
@@ -33,7 +33,6 @@ from daily_d1 import quote
 from regional_commons import COUNTIES
 
 ROOT = Path(__file__).resolve().parents[1]
-INPUT = ROOT / 'scripts/regional-data/history/reviewed-events.jsonl'
 MATRIX = ROOT / 'scripts/regional-data/hospital-coverage/matrix.json'
 
 CATEGORIES = {'closure', 'emergency', 'maternity', 'inpatient', 'ownership', 'network', 'capacity', 'name',
@@ -164,7 +163,7 @@ def validate(record, line, roster):
     where = f'line {line} ({event_id})'
     if record['decision'] not in DECISIONS:
         fail(where, f'decision must be one of {sorted(DECISIONS)}')
-    # Every record in the repository is public text, held ones included.
+    # Validate even the records that will be withheld.
     private_text(json.dumps(record, ensure_ascii=False), where)
     if record['decision'] != 'publish':
         return None
@@ -443,14 +442,16 @@ def stage(records, loaded=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('output', type=Path, help='SQL file to write')
-    parser.add_argument('--input', type=Path, default=INPUT, help='reviewed events, one JSON record per line')
+    parser.add_argument('--input', type=Path, required=True, help='private reviewed events, one JSON record per line')
     parser.add_argument('--matrix', type=Path, default=MATRIX, help='hospital site roster used to check roster matches')
     args = parser.parse_args(argv)
-    if not args.input.exists():
-        print(f'No reviewed events at {args.input}; nothing staged.')
-        return 0
+    if not args.input.is_file():
+        print('Missing reviewed history input. No SQL staged.', file=sys.stderr)
+        return 1
     try:
         records, withheld = read(args.input, roster_sites(args.matrix))
+        if not records and not sum(withheld.values()):
+            raise InvalidRecord('Empty history input. No SQL staged.')
     except InvalidRecord as error:
         print(f'{args.input}: {error}', file=sys.stderr)
         return 1

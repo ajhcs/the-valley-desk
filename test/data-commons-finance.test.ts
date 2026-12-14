@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { serveCommonsPage } from "../src/data/commons";
+import { serveCommonsApi, serveCommonsPage } from "../src/data/commons";
 
 function fixture() {
   const sql = new DatabaseSync(":memory:");
@@ -35,15 +35,25 @@ function fixture() {
     return { all: <T>() => select<T>([]), bind: (...args: unknown[]) => ({ all: <T>() => select<T>(args) }) };
   } };
   const get = (params: string) => serveCommonsPage(new Request("https://example.org/discover/data?view=finances&cms_metric=" + slug + params), { VALLEY_DATA_DB: db }, "https://example.org");
-  return { sql, get };
+  const counts = async (params: string) => {
+    const response = await serveCommonsApi(new Request("https://example.org/api/data/v1/hospital-finances?cms_metric=" + slug + params), { VALLEY_DATA_DB: db }, "https://example.org");
+    assert.equal(response.status, 200);
+    const data = await response.json() as { facilities: number; providers_with_value: number };
+    return [data.facilities, data.providers_with_value];
+  };
+  return { sql, get, counts };
 }
 
 test("cost report comparisons keep release years, CCNs and separate reports, including missing and suppressed amounts", async (t) => {
-  const { sql, get } = fixture();
+  const { sql, get, counts } = fixture();
   t.after(() => sql.close());
   const response = await get("&cms_rows=all");
   assert.equal(response.status, 200);
   const page = await response.text();
+  assert.match(page, /8 reporting providers .*6 with a reported amount/);
+  assert.deepEqual(await counts(""), [8, 6]);
+  assert.deepEqual(await counts("&cms_county=42101"), [7, 5]);
+  assert.deepEqual(await counts("&cms_county=34015"), [1, 1]);
   const matrix = page.match(/<table class="finance-matrix"[\s\S]*?<\/table>/)![0];
   assert.match(matrix, /2022 file/);
   assert.doesNotMatch(matrix, /2023 file/);

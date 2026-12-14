@@ -191,12 +191,16 @@ async function comparisonData(db: Db, all: All, params: URLSearchParams) {
     return last?.length === 1 && !last[0]!.suppressed && last[0]!.value !== null ? last[0]!.value : -Infinity;
   };
   const sorted = [...facilities.values()].sort((a, b) => rankValue(b) - rankValue(a) || a.name.localeCompare(b.name) || a.geoId.localeCompare(b.geoId));
-  return { metric, county, sources, sorted, lo, hi, identity };
+  // A CCN can file multiple reports, including reports without a usable amount.
+  const providersWithValue = sorted.filter((facility) => [...facility.reports.values()].some(
+    (rows) => rows.some((row) => !row.suppressed && typeof row.value === "number")
+  )).length;
+  return { metric, county, sources, sorted, providersWithValue, lo, hi, identity };
 }
 
 async function facilityComparison(db: Db, all: All, paths: { commons: string; api: string }, params: URLSearchParams) {
   const commons = paths.commons;
-  const { metric, county, sources, sorted, lo, hi, identity } = await comparisonData(db, all, params);
+  const { metric, county, sources, sorted, providersWithValue, lo, hi, identity } = await comparisonData(db, all, params);
   const options = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
   const form = `<form class="finance-controls" method="get" action="${commons}#facilities">
     <input type="hidden" name="view" value="finances">
@@ -243,7 +247,7 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
   const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>CMS identifies each facility by its certification number (CCN). Each amount links to its report and exact fiscal period. Multiple reports for a facility in one file appear separately.${identity ? ` The county locates the reporting provider. Each report's filed county, CMS provider-file county and reviewed address are kept with a decision; “County unresolved” marks a county no reviewed record confirms. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
   return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 id="cms-title">Hospital cost reports</h2>${form}
     <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyLabel(county)) : "All"} facilities · ${label}</h3><span>Nominal USD · ${sorted.length} ${sorted.length === 1 ? "facility" : "facilities"}${county ? " in " + html(countyLabel(county)) + " County" : ""} · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
-    ${sorted.length ? `<p class="finance-scope">Ordered by amount in the ${fileYear(latest)} file. Bars share one dollar scale. Each report shows its fiscal period.</p>${table}` : '<p>No facility reports match this county and measure.</p>'}
+    ${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider" : "providers"} (CCNs) · ${providersWithValue} with a reported amount for this measure in at least one file. Ordered by amount in the ${fileYear(latest)} file. Bars share one dollar scale. Each report shows its fiscal period.</p>${table}` : '<p>No facility reports match this county and measure.</p>'}
     ${sorted.length > 6 ? `<a class="finance-toggle" href="${commons}?${html(toggle.toString())}#facilities">${showAll ? "Show first 6 facilities" : `Show all ${sorted.length} facilities`}</a>` : ""}${sourcesNote}</section>`;
 }
 
@@ -373,7 +377,7 @@ const exportColumns = ["file_year", "dataset_id", "measure_id", "ccn", "facility
 export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchParams) {
   const format = params.get("format") || "json";
   if (format !== "json" && format !== "csv") throw new QueryError("Choose JSON or CSV.");
-  const { metric, county, sources, sorted, identity } = await comparisonData(db, all, params);
+  const { metric, county, sources, sorted, providersWithValue, identity } = await comparisonData(db, all, params);
   const rows = sorted.flatMap((facility) => sources.flatMap((source) => (facility.reports.get(source.measure_id) ?? []).map((row) => {
     const decided = reportCounty(identity, row);
     const [start, end] = row.period.split("/");
@@ -398,7 +402,7 @@ export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchPar
     "content-disposition": `attachment; filename="hospital-cost-reports-${metric}${county ? "-" + county : ""}.csv"`, "access-control-expose-headers": "x-data-notice", "x-data-notice": notice } });
   return Response.json({
     measure: metric, label: cmsMetrics.get(metric), facility_county: county || null, identity_loaded: Boolean(identity),
-    facilities: sorted.length, reports: new Set(rows.map((r) => r.dataset_id + ":" + r.report_record)).size,
+    facilities: sorted.length, providers_with_value: providersWithValue, reports: new Set(rows.map((r) => r.dataset_id + ":" + r.report_record)).size,
     unresolved_reports: new Set(rows.filter((r) => r.county_status === "unresolved").map((r) => r.dataset_id + ":" + r.report_record)).size,
     sources: sources.map((s) => ({ dataset_id: s.id, measure_id: s.measure_id, source_url: s.source_url, citation: s.citation, notice: s.notice })),
     rows,

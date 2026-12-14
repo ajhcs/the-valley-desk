@@ -184,7 +184,7 @@ A hospital site (roster ID), a Medicare provider (CCN), a financial reporter (co
 
 Counties are kept by geographic use: `as_filed` (the cost report's county cell), `provider_file` (CMS Provider of Services for the quarter the report ends), `located` (the address that places the report or site) and `mailing` (the IRS return). Each has a decision, evidence and a status. A blank as-filed cell is `missing`; a cell that names no county, such as "USA" or "U.S.A.", is `placeholder`. No agency field is preferred: Reading Hospital (390044) is located in Berks by its address, against its filed county, and leaves the regional comparison; Ancora (314005) and Bryn Mawr (390139) keep their filed counties against the provider file. The adjudications are in `scripts/regional-data/institution-identity/county-decisions.json`; the provider-file counties come from the 2026-12-13 cross-check in `provider-file-counties.csv`. A located county that no second record or review confirms, and a mailing county the return does not verify, stay `unresolved`. The finance comparison, its export, the IRS filer tables and the hospital profile flag them.
 
-`GET /api/data/v1/institutions` lists entities (`kind`, `county_status`) and answers one entity by `id`, `ccn`, `ein` or `site` with its identifiers, links, reports and county decisions; `format=csv` gives one row per decision with an `UNRESOLVED` flag. `GET /api/data/v1/hospital-finances?cms_metric=…&cms_county=…&format=csv` exports the cost-report comparison with each report's county decision. Without the identity rows the views fall back to the reported county and the export marks `county_status` as `not_loaded`.
+`GET /api/data/v1/institutions` lists entities (`kind`, `county_status`) and answers one entity by `id`, `ccn`, `ein` or `site` with its identifiers, links, reports and county decisions; `format=csv` gives one row per decision with an `UNRESOLVED` flag. `GET /api/data/v1/hospital-finances?cms_metric=…&cms_county=…&format=csv` exports the cost-report comparison with each report's county decision. The JSON response counts distinct reporting CCNs in `facilities` and the subset with at least one unsuppressed numeric amount in `providers_with_value`, across files for the selected measure and county. A zero counts. Without the identity rows the views fall back to the reported county and the export marks `county_status` as `not_loaded`.
 
 Stage and check locally, then release under the release scope:
 
@@ -248,41 +248,24 @@ A point stage whose evidence was published before the last day of its dates must
 
 ### What stays private
 
-The review writes `scripts/regional-data/history/reviewed-events.jsonl`, one record per line. The file is public: it holds only event content, sources, the decision and the review date. Private review notes are kept outside the repository, keyed by `event_id`:
-- the register identifier;
-- the reasoning behind each decision;
-- the reviewer and method;
-- quotes.
+Keep the reviewed events and the separate decision log outside the checkout. This includes records awaiting approval and all holds. Public CI generates fictional examples. For private verification, set `TVD_HISTORY_INPUT` to the absolute path of the reviewed JSONL and `HISTORY_REVIEW_NOTES` to the separate decision log. Never pass the notes to the loader. Keep SQL, logs and checksums in the private release directory.
 
-To check that none of them reaches any output, run the history tests with `HISTORY_REVIEW_NOTES=<private notes path>`.
-
-`ops/commons_history.py` does the following:
-- checks each record against the format and refuses unknown fields;
-- checks roster matches against the coverage matrix;
-- stages only records whose decision is `publish`. Held and rejected records are counted and never written.
-
-The loader refuses records that still carry private review fields. It does not publish the decision, only the review date. It also rejects text in any record, held ones included, that names a register identifier or describes the private review. A missing input file stages nothing.
+The loader requires an explicit nonempty input, validates roster links and rejects unrecognized fields and private review text. It stages only records recommended for publication and omits the recommendation. A complete input with every event held withdraws all events. Use a fresh output path and stop on any failure.
 
 ```sh
-python3 -B -m unittest discover -s scripts/regional-data/history     # record format, sources, dates, holds, private text
-python3 -B ops/commons_history.py RUN_DIR/history.sql                 # default input: scripts/regional-data/history/reviewed-events.jsonl
-python3 -B ops/commons_history.py RUN_DIR/history.sql --input test/fixtures/history/reviewed-events.fixture.jsonl   # test fixture only
+set -eu
+: "${TVD_HISTORY_INPUT:?Specify private event input}" "${HISTORY_REVIEW_NOTES:?Specify private decision log}"
+export TVD_HISTORY_INPUT HISTORY_REVIEW_NOTES
+python3 -B -m unittest discover -s scripts/regional-data/history
+node --import tsx/esm --test test/data-commons-history-dates.test.ts
+sha256sum "$TVD_HISTORY_INPUT" "$HISTORY_REVIEW_NOTES"
 ```
 
 ### Release
 
-`decision: publish` is the reviewer's recommendation, not a release. Do not apply 0008 or import history on production until Cole approves the candidate events.
+`decision: publish` is a review recommendation. Keep all holds in place. The private test compares every decision and ID with the separate review log. Before production, obtain Cole's approval of the exact event list and input hash. If the input changes, repeat verification and approval. Hold both 0008 and the import until then.
 
-Holds stay `hold` until Cole releases them:
-- RWJ Hamilton maternity
-- West Jersey Camden
-- Philadelphia General
-
-The validator fails if any of them changes.
-
-After approval:
-
-1. Stage `RUN_DIR/history.sql` from the approved commit. Record the printed `published`, `held` and `revision`. `published` must equal the number of `publish` lines.
+1. From the approved commit run `python3 -B ops/commons_history.py RUN_DIR/history.sql --input "$TVD_HISTORY_INPUT"` and record the printed `published`, `held` and `revision`. Verify the published IDs against the approved list and count every hold.
 2. Load locally first:
    - apply `migrations-data/0008_institutional_history.sql`, then the staged file, to a local D1 (`--local --persist-to <run dir>`);
    - check `/api/data/v1/history?size=200`: the event count and stage count equal those of the `publish` records;
@@ -292,7 +275,7 @@ After approval:
 3. On production, with `CLOUDFLARE_ACCOUNT_ID` pinned, apply migration 0008 alone (no other pending migration). Then import the staged file. The SQL replaces every history table in one import.
 4. Each page and API row reads one `history_events` row per event, and filters use the site, county, stage and research indexes. Measure rows read on production before and after the first load, then check the same pages on the live site after the 1–2 minute edge lag.
 
-To withdraw an event, set its decision to `hold`, restage and reimport. Pages, API and MCP drop it at once.
+To withdraw an event, record the hold in both private files, verify and approve the revised list, restage and reimport. Pages, API and MCP drop it at once.
 
 ## Release order for identity, provenance and history
 
@@ -307,7 +290,7 @@ Rehearse first on a local copy, from a production-shaped database and from an em
 5. **PENDING — deploy** the merge commit as in `docs/OPERATIONS.md` (`PUBLIC_ORIGIN` build, `BUILD_SHA`, `CLOUDFLARE_ACCOUNT_ID` pinned). Wait 1–2 minutes for the edge, then check `/api/health`.
 6. **PENDING — healthcare-finance records** *(finance)*. `python3 -B ops/commons_wave_data.py RUN_DIR/records healthcare-finance:cms-hospital-cost-report-2022 healthcare-finance:cms-hospital-cost-report-2023 --load`.
 7. **PENDING — hospital coverage** *(finance)*. `python3 -B ops/hospital_coverage_sql.py RUN_DIR/coverage.sql`, then import it.
-8. **PENDING — history** *(history; only after Cole approves the published events, which may be after steps 9–12)*. Apply 0008 alone as in step 3, then `python3 -B ops/commons_history.py RUN_DIR/history.sql` and import it. Until then the history views and `query_history` answer with no events: the Worker serves without the 0008 tables (rehearsed).
+8. **PENDING — history** *(history; only after Cole approves the published events, which may be after steps 9–12)*. Apply 0008 alone as in step 3, then import the exact SQL verified locally from the approved private input as above. Until then the history views and `query_history` answer with no events: the Worker serves without the 0008 tables (rehearsed).
 9. **PENDING — full provenance refresh.** `python3 -B ops/regional_commons.py RUN_DIR/commons <every included regional:id> --load --force` (ids first). Each dataset is one import; a failed source keeps its last good release and is listed in the receipt. Rerun the failed ids; a rerun the same day reuses the same release. The refresh replaces Philadelphia's `-99999`, loads the Health of the City subgroups, keys water samples by `SAMPLE_SID` and loads the 2010 IDs as `tract-2010` and `block-group-2010`.
 10. **PENDING — geography cleanup**, after `philadelphia-heat-vulnerability` and `philadelphia-neighborhood-food-retail` have reloaded: `wrangler d1 execute valley-desk-data --remote --file scripts/regional-data/provenance/geography-cleanup.sql`. It moves the archived 2010 values to the 2010 types, then deletes only 2020-type geographies no current or archived value uses. It is safe to rerun.
 11. **PENDING — nightly checkout.** With `daily.lock` free and the checkout clean, `git checkout --detach <merge sha>` there, `browser-env npm ci` if `package-lock.json` changed, and `python3 -B -m unittest discover -s ops -p 'test_daily*.py'`.

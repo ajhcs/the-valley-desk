@@ -216,13 +216,14 @@ class HistoryLoader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(loader.InvalidRecord, 'duplicate'):
             loader.read(write([records[0], records[0]], folder), self.roster)
 
-    def test_command_tolerates_a_missing_file_and_writes_nothing(self):
+    def test_command_fails_closed_on_a_missing_or_empty_input(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / 'history.sql'
-            with redirect_stdout(io.StringIO()) as stdout:
-                self.assertEqual(loader.main([str(out), '--input', str(Path(folder) / 'absent.jsonl')]), 0)
-            self.assertFalse(out.exists())
-            self.assertIn('nothing staged', stdout.getvalue())
+            for path in (Path(folder) / 'absent.jsonl', write([], folder)):
+                with redirect_stderr(io.StringIO()) as stderr:
+                    self.assertEqual(loader.main([str(out), '--input', str(path)]), 1)
+                self.assertFalse(out.exists())
+                self.assertIn('No SQL staged', stderr.getvalue())
             with redirect_stdout(io.StringIO()) as stdout:
                 self.assertEqual(loader.main([str(out), '--input', str(FIXTURE)]), 0)
             receipt = json.loads(stdout.getvalue())
@@ -233,8 +234,19 @@ class HistoryLoader(unittest.TestCase):
                 self.assertEqual(loader.main([str(out), '--input', str(bad)]), 1)
             self.assertIn('category', stderr.getvalue())
 
-    def test_default_input_is_the_reviewed_history_file(self):
-        self.assertEqual(loader.INPUT.relative_to(loader.ROOT).as_posix(), 'scripts/regional-data/history/reviewed-events.jsonl')
+    def test_no_implicit_source_for_a_release(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / 'history.sql'
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                loader.main([str(out)])
+            self.assertEqual(error.exception.code, 2)
+            self.assertFalse(out.exists())
+
+    def test_all_held_is_a_valid_explicit_withdrawal(self):
+        db, _, withheld, _ = self.load([fixture_records()[2]])
+        self.assertEqual(withheld['hold'], 1)
+        self.assertEqual(db.execute('SELECT count(*) FROM history_events').fetchone()[0], 0)
+        db.close()
 
 
 if __name__ == '__main__':

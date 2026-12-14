@@ -1,6 +1,6 @@
 # Reviewed hospital service-change events
 
-`reviewed-events.jsonl` holds one reviewed record per regional hospital service change: an emergency department, maternity unit or inpatient hospital closing, moving or converting, plus a few test cases of other kinds of institutional history (an acquisition, a name change, an insurer network dispute and a change in what a financial filing covers). Each line follows [`event.schema.json`](event.schema.json). This file is public: it holds only publishable content, the release decision and the review date. Every stage cites its sources.
+`reviewed-events.jsonl` holds one reviewed record per regional hospital service change: an emergency department, maternity unit or inpatient hospital closing, moving or converting, plus a few test cases of other kinds of institutional history (an acquisition, a name change, an insurer network dispute and a change in what a financial filing covers). Each line follows [`event.schema.json`](event.schema.json). The file stays in private storage, including holds and records awaiting approval. Every stage cites its sources.
 
 ## What a record says
 
@@ -20,7 +20,7 @@
 
 ## Sources and dating
 
-Each stage is dated from its cited sources, preferring state agencies, CMS, the hospital or system, court filings, then local news. An archived copy is cited when the original page is no longer available. Review notes are kept privately outside the repository: the private identifiers, the reasoning behind each decision, the reviewer and method, and short quotes (at most two sentences per source). Nothing in this directory depends on them.
+Each stage is dated from its cited sources, preferring state agencies, CMS, the hospital or system, court filings, then local news. An archived copy is cited when the original page is no longer available. Review notes are kept privately outside the repository: the private identifiers, the reasoning behind each decision, the reviewer and method, and short quotes (at most two sentences per source). Private release checks compare decisions with the separate log.
 
 ## Decisions
 
@@ -30,7 +30,7 @@ Each stage is dated from its cited sources, preferring state agencies, CMS, the 
 - `hold`: not ready for release, for example an unresolved conflict about the core fact or a doubt about permission.
 - `reject`: unsupported, outside the nine counties, a duplicate, or not a change of the stated kind.
 
-The loader (`ops/commons_history.py`) stages only `publish` records and does not publish the decision; held and rejected records are counted and never staged. Every record in this file is public text, held ones included. The loader refuses private review fields as unknown fields, and it rejects text that names a private identifier or describes the private review.
+The loader (`ops/commons_history.py`) stages only `publish` records and does not publish the decision; held and rejected records are counted and never staged. The loader refuses private review fields as unknown fields, and it rejects text that names a private identifier or describes the private review.
 
 ## Checks
 
@@ -38,7 +38,7 @@ The loader (`ops/commons_history.py`) stages only `publish` records and does not
 python3 -B -m unittest discover -s scripts/regional-data/history
 ```
 
-The test validates every line against the schema with the standard library only. It also checks that:
+Public CI uses fictional examples. For the real records, follow the [private verification and release procedure](../../../ops/regional-commons.md#what-stays-private). The test validates every line against the schema with the standard library only. It also checks that:
 
 - every stage and competing claim cites a listed source, and every listed source is cited;
 - roster matches exist in the roster;

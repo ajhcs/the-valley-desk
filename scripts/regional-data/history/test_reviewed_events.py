@@ -7,12 +7,15 @@ Plain unittest and the standard library only. Run with:
 import calendar
 import datetime
 import json
+import os
 import re
+import runpy
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-EVENTS = HERE / "reviewed-events.jsonl"
+INPUT = os.environ.get("TVD_HISTORY_INPUT")
+FIXTURE = HERE.parents[2] / "test/fixtures/history/cutoffs.py"
 SCHEMA = HERE / "event.schema.json"
 ROSTER = HERE.parent / "hospital-coverage" / "roster" / "sites.jsonl"
 
@@ -22,11 +25,10 @@ PRIVATE_WORDING = re.compile(r"\b[Tt]he register\b|\b[Rr]egister(?:'s)? (?:date|
                              r"|\b[a-z_]+\.py\b|\bI (?:read|could|found|checked|fetched|did|have|was)\b"
                              r"|\b[Ss]ources? read\b|\bread visually\b|\breview tool\b|\b[Rr]eviewer\b"
                              r"|\b[Tt]he review (?:is|was)\b|\breturns (?:HTTP )?40[34]\b")
-# This file is public. The register identifier, the reasoning behind each decision and the reviewer's name and
-# method are kept privately outside the repository.
+# The staging input excludes private notes.
 PRIVATE_KEYS = {"register_event_id", "decision_reason"}
-# Editorial holds Cole has not released; they must stay held until he does.
-HELD = {"maternity:rwj-hamilton-2015", "closure:west-jersey-camden-2000", "closure:philadelphia-general-1977"}
+# Private decisions are checked against a separate review file. CI exercises fictional holds.
+HELD = {f"closure:withheld-{i}" for i in range(3)}
 
 REGION = {"42017", "42029", "42045", "42091", "42101", "34005", "34007", "34015", "34021"}
 CATEGORY_PREFIX = {
@@ -121,7 +123,9 @@ def occurrence_problems(events):
 
 
 def load_events():
-    lines = EVENTS.read_text(encoding="utf-8").splitlines()
+    if not INPUT:
+        return list(enumerate(runpy.run_path(str(FIXTURE))["examples"](), 1))
+    lines = Path(INPUT).read_text(encoding="utf-8").splitlines()
     return [(n, json.loads(line)) for n, line in enumerate(lines, 1) if line.strip()]
 
 
@@ -156,7 +160,11 @@ class ReviewedEventsTest(unittest.TestCase):
                 problems.append(f"line {n}: {eid} prefix differs from category {event['category']}")
         self.assertEqual(problems, [])
 
-    def test_private_review_fields_are_not_in_the_repository(self):
+    def test_history_inputs_stay_outside_the_repository(self):
+        self.assertFalse((HERE / "reviewed-events.jsonl").exists())
+        self.assertFalse((HERE / "review-notes.jsonl").exists())
+
+    def test_private_review_fields_are_not_in_the_input(self):
         problems = [f"line {n}: {sorted(PRIVATE_KEYS & set(e))}" for n, e in self.events if PRIVATE_KEYS & set(e)]
         problems += [f"line {n}: reviewed carries {sorted(e['reviewed'])}" for n, e in self.events if set(e["reviewed"]) != {"date"}]
         self.assertEqual(problems, [])
@@ -266,7 +274,7 @@ class ReviewedEventsTest(unittest.TestCase):
         self.assertEqual(problems, [])
 
     def test_public_text_keeps_private_review_details_out(self):
-        """Every line is public, held records included."""
+        """Validate every line, including records on hold."""
         problems = []
         for n, event in self.events:
             public = json.dumps(event, ensure_ascii=False)
@@ -284,7 +292,7 @@ class ReviewedEventsTest(unittest.TestCase):
     def test_a_mid_window_plan_without_a_stated_occurrence_fails(self):
         """Negative control: a month-dated stage whose only source is a mid-month plan, with no assertion."""
         import copy
-        event = copy.deepcopy(next(e for _, e in self.events if e["event_id"] == "closure:jennersville-2021"))
+        event = copy.deepcopy(next(e for _, e in self.events if e["event_id"] == ("closure:jennersville-2021" if INPUT else "closure:example-change")))
         stage = event["stages"][6]
         stage["source_ids"], stage["knowable_from"], stage["evidence_reports_occurrence"] = ["src-12"], "2025-07-28", None
         stage["date_start"] = "2025-07-01"  # the plan of July 28 now sits inside a July-August window
@@ -298,7 +306,14 @@ class ReviewedEventsTest(unittest.TestCase):
 
     def test_editorial_holds_stay_held(self):
         decisions = {e["event_id"]: e["decision"] for _, e in self.events}
-        self.assertEqual({eid: decisions.get(eid) for eid in HELD}, {eid: "hold" for eid in HELD})
+        if INPUT:
+            notes = Path(os.environ["HISTORY_REVIEW_NOTES"]).read_text(encoding="utf-8")
+            rows = [json.loads(line) for line in notes.splitlines() if line.strip()]
+            expected = {r["event_id"]: r["decision"] for r in rows}
+            self.assertEqual(len(expected), len(rows))
+            self.assertEqual(decisions, expected)
+        else:
+            self.assertEqual({eid for eid, d in decisions.items() if d == "hold"}, HELD)
 
     def test_published_events_meet_the_bar(self):
         problems = []

@@ -1,4 +1,4 @@
-// Historical cutoffs on the reviewed records themselves (scripts/regional-data/history/reviewed-events.jsonl),
+// CI uses fictional events. TVD_HISTORY_INPUT exercises the same assertions on the external review set,
 // staged with the real loader. Expectations come from the cited sources, not from the output under test:
 // - ChristianaCare's July 28, 2025 release only planned a mid-August opening of its new West Grove hospital
 //   (https://news.christianacare.org/2025/07/christianacare-hospital-west-grove-to-open-mid-august-2025/);
@@ -8,7 +8,7 @@
 // - Crozer-Chester's May 2, 2025 last patient was first reported on May 30, 2025.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -19,21 +19,31 @@ import { stateAt, type HistoryEvent, type HistoryStage } from "../src/data/commo
 import { historyView, siteHistory } from "../src/data/commons-history-view";
 
 const origin = "https://thevalleydesk.org";
-const closure = "closure:jennersville-2021", emergency = "emergency:jennersville-2021";
-const westGrove = "pa:51440101", jennersville = "pa:historical-jennersville";
-const held = ["maternity:rwj-hamilton-2015", "closure:west-jersey-camden-2000", "closure:philadelphia-general-1977"];
+const input = process.env.TVD_HISTORY_INPUT;
+const closure = input ? "closure:jennersville-2021" : "closure:example-change";
+const emergency = input ? "emergency:jennersville-2021" : "emergency:example-change";
+const westGrove = input ? "pa:51440101" : "pa:example-new";
+const jennersville = input ? "pa:historical-jennersville" : "pa:example-original";
+const unknown = input ? "maternity:brandywine-2008" : "maternity:unknown";
+const mixed = input ? "maternity:lourdes-willingboro-2010" : "maternity:mixed";
+const delayed = input ? "closure:crozer-chester-2025" : "closure:delayed";
 
 type Reviewed = { event_id: string; decision: string; reviewed: Record<string, string>; stages: { knowable_from: string | null }[] } & Record<string, unknown>;
-const reviewed: Reviewed[] = readFileSync("scripts/regional-data/history/reviewed-events.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-
 const dir = mkdtempSync(join(tmpdir(), "history-dates-"));
 let sql: string;
+let raw: string;
 try {
-  execFileSync("python3", ["-B", "ops/commons_history.py", join(dir, "history.sql")]);
+  const source = input || join(dir, "examples.jsonl");
+  if (!input) writeFileSync(source, execFileSync("python3", ["-B", "test/fixtures/history/cutoffs.py"]));
+  raw = readFileSync(source, "utf8");
+  execFileSync("python3", ["-B", "ops/commons_history.py", join(dir, "history.sql"), "--input", source]);
   sql = readFileSync(join(dir, "history.sql"), "utf8");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
+const reviewed: Reviewed[] = raw.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const held = reviewed.filter(r => r.decision === "hold").map(r => r.event_id);
+assert.equal(held.length, 3);
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync("migrations-data/0008_institutional_history.sql", "utf8"));
 db.exec(sql);
@@ -93,7 +103,7 @@ test("West Grove: the July 28 plan does not show the new hospital open on July 2
     // No first day of service is invented: the opening stays dated to the month.
     assert.deepEqual([first.precision, first.date_low, first.date_high], ["month", "2025-08-01", "2025-08-31"]);
     assert.match(first.note ?? "", /[Tt]he sources do not give the first day/);
-    assert.match(first.note ?? "", /not a reopening of Jennersville Hospital/);
+    assert.match(first.note ?? "", input ? /not a reopening of Jennersville Hospital/ : /not a reopening of Example Hospital/);
   }
   // Everything else in both histories (2021-2022) was public long before; only the reopening is not yet shown.
   assert.match(await summary(closure, "2025-08-01"), /^6 of 7 stages were public on August 1, 2025\. 1 was announced as planned but not yet shown to have happened\.$/);
@@ -116,8 +126,8 @@ test("West Grove stays distinct from the closed Jennersville Hospital in site ti
   const page = (await historyView(d1, new URLSearchParams({ event: closure, as_of: "2025-08-01" }))).content;
   assert.match(page, /<li id="stage-7" data-state="planned">[\s\S]*?Later information[\s\S]*?Planned for August 2025 \(mid-August, with the exact date to follow a final state inspection\) · Plan public from July 28, 2025/);
   assert.match(page, /including information made public later; stages not public on August 1, 2025 are marked\./);
-  assert.match(page, /West Grove Now Open<\/a> <span>ChristianaCare · August 13, 2025 · [^<]*· Published after August 1, 2025<\/span>/);
-  assert.match(page, /<h1>Acute care hospital closure: Jennersville Hospital, West Grove<\/h1>/, "the title reads as words, not the change code");
+  assert.match(page, input ? /West Grove Now Open<\/a> <span>ChristianaCare · August 13, 2025 · [^<]*· Published after August 1, 2025<\/span>/ : /New site open<\/a> <span>Example · August 13, 2025 · [^<]*· Published after August 1, 2025<\/span>/);
+  assert.match(page, input ? /<h1>Acute care hospital closure: Jennersville Hospital, West Grove<\/h1>/ : /<h1>Acute care hospital closure: Example Hospital<\/h1>/, "the title reads as words, not the change code");
   assert.ok(!/<h1>[a-z_]+<\/h1>/.test(page));
   const [header, ...rows] = parseCsv(await (await api(`/history/${encodeURIComponent(closure)}?format=csv&as_of=2025-08-01`)).text());
   const row = rows.find((r) => r[header!.indexOf("stage")] === "reinstatement")!;
@@ -128,7 +138,7 @@ test("West Grove stays distinct from the closed Jennersville Hospital in site ti
   assert.equal(cell("knowable_from"), "2025-08-13");
   assert.equal(cell("planned_knowable_from"), "2025-07-28");
   assert.deepEqual(cell("as_of_later_sources")!.split(";").sort(), ["src-11", "src-13"], "the opening's sources were not public on August 1");
-  assert.match(cell("planned_citations")!, /West Grove to Open Mid-August 2025\. ChristianaCare, 2025-07-28\./);
+  assert.match(cell("planned_citations")!, input ? /West Grove to Open Mid-August 2025\. ChristianaCare, 2025-07-28\./ : /New site planned\. Example, 2025-07-28\./);
   const mcp = await rpc({ event_id: closure, as_of: "2025-08-01" });
   assert.equal(mcp.isError, false);
   assert.equal(reinstatement(mcp.structuredContent.events[0]).as_of_state, "planned");
@@ -140,17 +150,17 @@ test("West Grove stays distinct from the closed Jennersville Hospital in site ti
 
 test("January 1, 2011 and May 15, 2025 controls hold", async () => {
   const on2011 = await list("as_of=2011-01-01");
-  assert.ok(!on2011.includes("maternity:brandywine-2008"), "Brandywine's maternity closure had no dated public source");
-  assert.ok(on2011.includes("maternity:lourdes-willingboro-2010"));
-  assert.match(await summary("maternity:lourdes-willingboro-2010", "2011-01-01"),
+  assert.ok(!on2011.includes(unknown), "Brandywine's maternity closure had no dated public source");
+  assert.ok(on2011.includes(mixed));
+  assert.match(await summary(mixed, "2011-01-01"),
     /^1 of 2 stages were public on January 1, 2011\. 1 had happened but has no dated public source\.$/);
-  assert.equal(await summary("maternity:brandywine-2008", "2011-01-01"), "0 of 1 stage was public on January 1, 2011. 1 had happened but has no dated public source.");
-  assert.match(await summary("closure:crozer-chester-2025", "2025-05-15"), /\d had happened but (?:was|were) not public until later\./,
+  assert.equal(await summary(unknown, "2011-01-01"), "0 of 1 stage was public on January 1, 2011. 1 had happened but has no dated public source.");
+  assert.match(await summary(delayed, "2025-05-15"), /\d had happened but (?:was|were) not public until later\./,
     "stages that had happened but were not yet public are named");
-  const crozer = await event("closure:crozer-chester-2025", "2025-05-15");
+  const crozer = await event(delayed, "2025-05-15");
   const last = crozer.stages.find((s) => s.stage === "last_patient")!;
   assert.deepEqual([last.date_low, last.knowable_from, last.as_of_state], ["2025-05-02", "2025-05-30", "not_yet_knowable"]);
-  assert.equal((await event("closure:crozer-chester-2025", "2025-05-30")).stages.find((s) => s.stage === "last_patient")!.as_of_state, "occurred");
+  assert.equal((await event(delayed, "2025-05-30")).stages.find((s) => s.stage === "last_patient")!.as_of_state, "occurred");
 });
 
 test("a stage without a dated public source is never public, and is reported as such once it had certainly happened", async () => {
@@ -244,7 +254,7 @@ test("held records stay out of direct links, lists, exports, site timelines and 
     assert.equal((await rpc({ event_id: id })).isError, true, id);
     assert.ok(!everything.includes(id) && !json.includes(id), id);
   }
-  // The repository file carries no private review fields; they are kept outside the repository.
+  // Staged inputs and API responses must exclude private notes.
   for (const r of reviewed) {
     assert.ok(!("register_event_id" in r) && !("decision_reason" in r), r.event_id);
     assert.deepEqual(Object.keys(r.reviewed), ["date"], r.event_id);
@@ -252,13 +262,13 @@ test("held records stay out of direct links, lists, exports, site timelines and 
   for (const word of ['"decision"', "decision_reason", '"method"', "register_event_id", "history-ed-event:"]) assert.ok(!json.includes(word), word);
   // With the private review notes at hand (HISTORY_REVIEW_NOTES=path), none of their text may reach any output.
   const notes = process.env.HISTORY_REVIEW_NOTES;
-  if (!notes) return;
+  if (!input) return;
+  assert.ok(notes, "Set HISTORY_REVIEW_NOTES for the private check");
   for (const line of readFileSync(notes, "utf8").split("\n").filter(Boolean)) {
     const n = JSON.parse(line) as { event_id: string; register_event_id: string | null; decision_reason: string; reviewed: { by: string; method: string } };
     const page = held.includes(n.event_id) ? "" : (await historyView(d1, new URLSearchParams({ event: n.event_id, as_of: "2026-12-13" }))).content;
-    const repo = readFileSync("scripts/regional-data/history/reviewed-events.jsonl", "utf8");
     for (const text of [n.decision_reason, n.reviewed.method, ...(n.register_event_id && n.register_event_id !== n.event_id ? [n.register_event_id] : [])]) {
-      for (const [where, body] of [["json", json], ["csv", everything], ["page", page], ["repository file", repo]] as const)
+      for (const [where, body] of [["json", json], ["csv", everything], ["page", page], ["staging input", raw]] as const)
         assert.ok(!body.includes(text), `${n.event_id}: private text in ${where}`);
     }
   }
