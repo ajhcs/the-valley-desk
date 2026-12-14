@@ -493,8 +493,9 @@ export async function servePublicDirectory(
       return cache.commonsDb!.prepare(sql);
     },
   };
-  const render = (projectRevision?: string) =>
-    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true, commonsDb);
+  const render = (projectRevision?: string, version?: string) =>
+    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true, commonsDb,
+      store && version && publicationsEnabled ? { store, build: version, waitUntil: cache.waitUntil } : undefined);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
   if (request.method !== "GET" || !store || liveRegional) return timings.finish(await render());
@@ -503,7 +504,7 @@ export async function servePublicDirectory(
   const key = cacheKey(request, version.response, request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
   const cached = await timings.measure("edge", () => store.match(key).catch(() => undefined));
   if (cached) return timings.finish(await fromCache(cached, nonce));
-  const response = await render(version.projectRevision);
+  const response = await render(version.projectRevision, version.response);
   if (consultedCommons) return timings.finish(response);
   if (response.status === 200 && response.headers.get("x-directory-project-source") !== "fallback") {
     const saving = forCache(response, nonce).then((copy) => store.put(key, copy)).catch(() => undefined);
@@ -527,6 +528,7 @@ async function renderPublicDirectory(
   timings: DirectoryTimings,
   commons = false,
   commonsDb?: CommonsDb,
+  projections?: ResearchDb["projections"],
 ): Promise<Response> {
   const head = request.method === "HEAD";
   const { pathname, search, searchParams } = new URL(request.url);
@@ -586,6 +588,7 @@ async function renderPublicDirectory(
   // This wrapper applies only to read queries issued below; cache versioning uses the real DB.
   let bypassSummaries = !publicationsEnabled;
   const researchDb: ResearchDb = {
+    projections,
     batch: db?.batch?.bind(db),
     prepare(sql) {
       if (!publicationsEnabled) sql = sql.replace(/\bresearch_visible\b/g, "(SELECT * FROM research_visible WHERE kind IN ('project','regional-data'))");

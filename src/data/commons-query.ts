@@ -6,7 +6,7 @@
  *   {"op":"in"|"exclude","content":{"field":F,"value":[V, ...]}}
  *   {"op":"is"|"not","content":{"field":F,"value":"missing"}}
  * compiled to parameterized SQL over an allowlist of fields. Every observation query names
- * its measures or datasets at the top level, so it reads only the rows it returns.
+ * its measures or datasets at the top level, so the planner can start with an indexed range.
  */
 
 export const countyNames: Record<string, string> = {
@@ -100,6 +100,13 @@ function scalar(entity: Entity, field: string, value: unknown, outside: Map<stri
 
 /** Compile a filter tree. Returns SQL with ? placeholders and its arguments. */
 export function compile(entity: Entity, filter: unknown) {
+  // Reserve the last two bindings for LIMIT and OFFSET. Only pay for JSON
+  // expansion when the complete predicate would exceed D1's 100 bindings.
+  const plain = compileFilter(entity, filter, false);
+  return plain.args.length > 98 ? compileFilter(entity, filter, true) : plain;
+}
+
+function compileFilter(entity: Entity, filter: unknown, packed: boolean) {
   let leaves = 0;
   const args: (string | number)[] = [];
   const outside = new Map<string, string>();
@@ -124,12 +131,13 @@ export function compile(entity: Entity, filter: unknown) {
     if (op === "in" || op === "exclude") {
       if (!Array.isArray(leaf.value) || !leaf.value.length || leaf.value.length > limits.values) throw new QueryError(`"${op}" takes a list of 1 to ${limits.values} values.`);
       const values = leaf.value.map((v) => scalar(entity, leaf.field, v, outside));
-      if (entity === "observations" && leaf.field === "dataset_id" && op === "in") {
-        args.push(...values);
-        return `o.measure_id IN (SELECT id FROM measures WHERE dataset_id IN (${values.map(() => "?").join(",")}))`;
-      }
-      args.push(...values);
-      return `${spec.sql} ${op === "in" ? "IN" : "NOT IN"} (${values.map(() => "?").join(",")})`;
+      // Each validated list now costs one binding, with at most 24 leaves.
+      const list = packed ? "SELECT value FROM json_each(?)" : values.map(() => "?").join(",");
+      if (packed) args.push(JSON.stringify(values));
+      else args.push(...values);
+      if (entity === "observations" && leaf.field === "dataset_id" && op === "in")
+        return `o.measure_id IN (SELECT id FROM measures WHERE dataset_id IN (${list}))`;
+      return `${spec.sql} ${op === "in" ? "IN" : "NOT IN"} (${list})`;
     }
     const value = scalar(entity, leaf.field, leaf.value, outside);
     if (entity === "observations" && leaf.field === "dataset_id" && op === "=") {
@@ -231,8 +239,22 @@ export function plan(entity: Entity, query: QueryRequest) {
     const from = lean && known[f]!.sql.startsWith("o.") ? "observations o" : tables[entity];
     return { field: f, sql: `SELECT ${known[f]!.sql} AS key,count(*) AS n FROM ${from} WHERE ${where.sql} GROUP BY 1 ORDER BY n DESC,1 LIMIT 50` };
   });
+  // A dataset anchor already restricts the page to existing measures. Check
+  // geography membership before slicing, even if a load left an orphaned row.
+  // Unary plus keeps SQLite from probing every measure/geography pair.
+  // The outer joins now have to fetch labels for at most one page.
+  const lateLabels = lean && query.sort?.length && order.startsWith("o.value ") &&
+    !/\b[mg]\./.test(order) && targets(query.filters).datasets.length > 0;
+  const page = lateLabels
+    ? `WITH page AS MATERIALIZED (
+        SELECT o.* FROM observations o WHERE ${where.sql}
+          AND +o.geo_id IN (SELECT id FROM geographies)
+        ORDER BY ${order} LIMIT ? OFFSET ?
+      ) SELECT ${select} FROM page o JOIN measures m ON m.id=o.measure_id
+        JOIN geographies g ON g.id=o.geo_id ORDER BY ${order}`
+    : `SELECT ${select} FROM ${tables[entity]} WHERE ${where.sql} ORDER BY ${order} LIMIT ? OFFSET ?`;
   return {
-    page: { sql: `SELECT ${select} FROM ${tables[entity]} WHERE ${where.sql} ORDER BY ${order} LIMIT ? OFFSET ?`, args: [...where.args, size, from] },
+    page: { sql: page, args: [...where.args, size, from] },
     count: { sql: `SELECT count(*) AS n FROM (SELECT 1 FROM ${countFrom} WHERE ${where.sql} LIMIT ${limits.count + 1})`, args: where.args },
     facets: facets.map((f) => ({ field: f.field, sql: f.sql, args: where.args })),
     size, from,

@@ -1,3 +1,5 @@
+import { cachedProjection } from "../ingest/public-projection-cache";
+import { commonsVersion } from "./commons-version";
 import type { CommonsDb } from "./commons";
 import { recordTrackLabel } from "./commons-records-view";
 import { countyNames, QueryError } from "./commons-query";
@@ -8,14 +10,14 @@ type Subject = { id: string; name: string; county: string; kind: string; reporte
 
 const subjectFilter = "r.subject_type NOT IN ('county','publisher','bond-issue','organization-return','research-project','hospital_price_file')";
 
-export async function organizationFrame(db: CommonsDb, s: Selection): Promise<Frame> {
+async function organizationData(db: CommonsDb, selected: string) {
   const types = await all<{track: string; kind: string}>(db, `SELECT DISTINCT r.track,r.subject_type AS kind
     FROM commons_records r JOIN commons_sources s USING(track,source_id)
     WHERE s.active=1 AND ${subjectFilter} ORDER BY r.track`);
   const tracks = [...new Set(types.map(t => t.track))];
   const questions = [{ id: "reported", label: "Any reported record or value" },
     ...tracks.map(track => ({ id: track, label: recordTrackLabel(track) }))];
-  const question = choose(questions, s.question);
+  const question = choose(questions, selected);
   const track = question.id === "reported" ? "" : question.id;
   const kinds = types.filter(t => t.track === track).map(t => t.kind);
   // Preserve the county on the evidence, including unknown. Never match on text names.
@@ -37,8 +39,7 @@ export async function organizationFrame(db: CommonsDb, s: Selection): Promise<Fr
       JOIN geographies g ON g.id=o.geo_id AND g.county_fips=o.county_fips
     WHERE (m.geo_types LIKE '%"facility"%' OR m.geo_types LIKE '%"filing-organization"%')
       AND g.type IN ('facility','filing-organization') AND (?1='' OR g.type IN (SELECT value FROM json_each(?2)))
-      AND NOT EXISTS
-        (SELECT 1 FROM commons_sources h WHERE h.source_id=substr(d.id,10) AND h.active=0)
+      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
     GROUP BY g.id,g.county_fips
   ), scoped AS (SELECT *, (?1='' OR track=?1) AS relevant FROM subjects)
   SELECT id,county,min(name) AS name,group_concat(DISTINCT kind) AS kind,
@@ -46,6 +47,16 @@ export async function organizationFrame(db: CommonsDb, s: Selection): Promise<Fr
     min(CASE WHEN relevant THEN nullif(period_start,'') END) AS first,
     max(CASE WHEN relevant THEN nullif(coalesce(period_end,period_start),'') END) AS last
     FROM scoped GROUP BY id,county ORDER BY coalesce(min(name),id) COLLATE NOCASE,id,county`, track, JSON.stringify(kinds));
+  return { subjects, questions, question, track };
+}
+
+export async function organizationFrame(db: CommonsDb, s: Selection): Promise<Frame> {
+  // Search, county, gaps, page, CSV scope and subject history all apply after
+  // these compact aggregates, preserving the complete county denominators.
+  const selected = s.question || "reported";
+  const { subjects, questions, question, track } = await cachedProjection(
+    db.projections, "organization", selected, () => commonsVersion(db, db.projections!.build),
+    () => organizationData(db, selected));
   const rows = subjects.map((r): Row => {
     const dates = [r.first, r.last !== r.first && r.last].filter(Boolean).join(" – ");
     const found = r.reported > 0;
@@ -70,7 +81,7 @@ export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> 
   const questions = [{ id: "coordinates", label: "Mapped coordinates" }, { id: "address", label: "Street address" },
     { id: "dated", label: "Dated site record" }];
   const question = choose(questions, s.question);
-  const sources = await all<Source>(db, "SELECT * FROM datasets WHERE kind='places' ORDER BY title,id");
+  const sources = await all<Source & { row_count: number }>(db, "SELECT * FROM datasets WHERE kind='places' ORDER BY title,id");
   if (s.list && !sources.some(d => d.id === s.list)) throw new QueryError("Unknown service list.");
   const lists = sources.map(d => ({ id: d.id, label: d.title }));
   const test = question.id === "coordinates" ? "p.lat IS NOT NULL AND p.lon IS NOT NULL"
@@ -86,9 +97,13 @@ export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> 
     filter.push(s.q.toLowerCase());
   }
   if (s.show) where += ` AND ${s.show === "found" ? "" : "NOT "}(${test})`;
+  // The county denominators ignore search and paging. Reuse them across
+  // those requests and derive the unfiltered total from the same groups.
   const [groups, count, records] = await Promise.all([
-    all<Group>(db, `SELECT p.county_fips AS county,count(*) AS total,sum(${test}) AS found ${scope} GROUP BY p.county_fips`, ...args),
-    all<{n: number}>(db, "SELECT count(*) AS n " + where, ...filter),
+    cachedProjection(db.projections, "service-counties", [s.list, question.id],
+      async () => sources.map(d => [d.id, d.revision, d.loaded, d.row_count]), () =>
+        all<Group>(db, `SELECT p.county_fips AS county,count(*) AS total,sum(${test}) AS found ${scope} GROUP BY p.county_fips`, ...args)),
+    s.q || s.id || s.show ? all<{n: number}>(db, "SELECT count(*) AS n " + where, ...filter) : undefined,
     all<Service>(db, `SELECT p.dataset_id,p.id,p.name,p.county_fips,p.address,p.city,p.zip,p.category,p.date,(${test}) AS found
       ${where} ORDER BY p.dataset_id,p.name,p.id LIMIT ? OFFSET ?`, ...filter, pageSize, (s.page - 1) * pageSize),
   ]);
@@ -104,7 +119,7 @@ export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> 
       next: found ? "Verify current operation and eligibility with the publisher." : "Request " + question.label.toLowerCase() + " for this publisher ID." };
   });
   return { questions, question, lists, rows, sources: sources.filter(d => !s.list || d.id === s.list),
-    paged: { groups, count: count[0]?.n ?? 0 },
+    paged: { groups, count: count?.[0]?.n ?? groups.reduce((n, g) => n + (!s.county || s.county === g.county ? g.total : 0), 0) },
     description: "Coverage of individual entries on published service lists. Search by provider name, address, city, ZIP or category.",
     limitation: "A location may appear on several lists. A mailing city does not identify a municipal boundary. Listings cannot establish service availability today." };
 }

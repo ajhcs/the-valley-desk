@@ -1,3 +1,4 @@
+import { cachedProjection, type ProjectionCache } from "./public-projection-cache";
 import type { PublicRegionalData } from "./regional-data-read";
 import { datasetUseGuidance } from "./directory-use-guidance";
 import { kindLedger, renderUseGuidance } from "./public-directory-ui";
@@ -75,6 +76,7 @@ type Prepared = {
   all(): Promise<QueryResult>;
 };
 export type ResearchDb = {
+  projections?: ProjectionCache;
   prepare(sql: string): Prepared;
   batch?(statements: Prepared[]): Promise<QueryResult[]>;
 };
@@ -344,7 +346,8 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
       else simple = false;
     }
   }
-  if (facetQueries.length) where.push("id IN (" + facetQueries.join(" INTERSECT ") + ")");
+  const intersection = "id IN (" + facetQueries.join(" INTERSECT ") + ")";
+  if (facetQueries.length) where.push(intersection);
   if (facetQueries.length > 1) simple = false;
   const kind = params.get("kind") ?? "";
   const kinds = kind === "__datasets" ? ["dataset", "regional-data"] : kind ? [kind] : [];
@@ -443,10 +446,10 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
             faceted.join(" AND "),
           args: [...kinds, ...facetedArgs],
           kinds,
-          scopes,
         }
       : undefined;
-  return { from, args, facetCount: facetQueries.length, stored, relevance, byKind };
+  const paired = !terms?.length && facetQueries.length === 2 && scopes.length === 2;
+  return { from, args, facetCount: facetQueries.length, intersection, scopes, paired, stored, relevance, byKind };
 }
 
 /** The sampled institution list must use the same scope as the ranked result set. */
@@ -459,25 +462,41 @@ export const rankedMatches = (params: URLSearchParams, refs: Institution[]) => s
  * forms return the same rows, so without stored totals the facet form stays.
  */
 async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSource>) {
-  const { from, args, byKind } = source;
-  if (!byKind) return { from, args };
+  const { from, args, byKind, paired, scopes } = source;
+  if (!byKind && !paired) return { from, args };
   try {
     const sizes = await rows<{ scope_field: string; scope_value: string; kind: string; n: number }>(
       db,
       "SELECT scope_field,scope_value,kind,n FROM research_summary_kinds WHERE (scope_field='' AND scope_value='')" +
-        byKind.scopes.map(() => " OR (scope_field=? AND scope_value=?)").join(""),
-      ...byKind.scopes.flatMap((s) => [s.field, s.value]),
+        scopes.map(() => " OR (scope_field=? AND scope_value=?)").join(""),
+      ...scopes.flatMap((s) => [s.field, s.value]),
     );
     const size = (field: string, value: string, only?: string[]) =>
       sizes
         .filter((row) => row.scope_field === field && row.scope_value === value && (!only || only.includes(row.kind)))
         .reduce((sum, row) => sum + row.n, 0);
     const everything = size("", "");
-    const ofKind = size("", "", byKind.kinds);
-    const smaller = byKind.scopes.length
-      ? ofKind < Math.min(...byKind.scopes.map((s) => size(s.field, s.value)))
+    const ofKind = size("", "", byKind?.kinds);
+    const smaller = scopes.length
+      ? ofKind < Math.min(...scopes.map((s) => size(s.field, s.value)))
       : ofKind * 20 <= everything;
-    return everything && smaller ? { from: byKind.from, args: byKind.args } : { from, args };
+    if (byKind && everything && smaller) return { from: byKind.from, args: byKind.args };
+    // For two single-valued facets, probe the larger one by its full
+    // (field,value,id) key for each smaller match.
+    // paired excludes text searches, so the two pairs lead the bindings.
+    if (paired) {
+      const [a, b] = scopes.map(s => size(s.field, s.value));
+      if (a && b) {
+        const [small, large] = a < b ? scopes : [...scopes].reverse();
+        return {
+          from: from.replace(source.intersection, `id IN (SELECT f.id FROM research_facets f
+            WHERE f.field=? AND f.value=? AND EXISTS (SELECT 1 FROM research_facets other
+              WHERE other.field=? AND other.value=? AND other.id=f.id))`),
+          args: [small.field, small.value, large.field, large.value, ...args.slice(4)],
+        };
+      }
+    }
+    return { from, args };
   } catch {
     return { from, args };
   }
@@ -762,28 +781,34 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
     // Reuse the facet intersection for exact counts and the sorted page.
     // Keep large bylines out of the temporary table and fetch only the final page's records.
     const requested = pageNumber(params);
-    const { from, args } = await filterSource(db, source);
-    const data = await rows<
-      | { kind: ListingKind; n: number; works: number; record: null }
-      | { kind: ListingKind; n: null; works: null; record: string }
-    >(
-      db,
-      `
-      WITH matches AS MATERIALIZED (SELECT id,kind,group_id,${sortColumn} ${from}),
-      totals AS (SELECT kind,count(*) n,count(DISTINCT group_id) works FROM matches GROUP BY kind),
-      page AS (SELECT id FROM matches ORDER BY ${order} LIMIT 24
-        OFFSET (SELECT 24 * max(0,min(? - 1,(coalesce(sum(n),0)-1)/24)) FROM totals))
-      SELECT kind,n,works,NULL AS record,NULL AS ${sortColumn},NULL AS id FROM totals
-      UNION ALL
-      SELECT l.kind,NULL,NULL,l.record,l.${sortColumn},l.id FROM page JOIN research_listings l USING(id)
-      ORDER BY n DESC,${order}`,
-      ...args,
-      requested,
-    );
-    const counts = data.flatMap((row) => row.n === null ? [] : [{ kind: row.kind, n: row.n, works: row.works }]);
-    const total = counts.reduce((sum, row) => sum + row.n, 0);
-    const items = data.flatMap((row) => row.n === null ? [readListing(row)] : []);
-    return { counts, total, page: Math.min(requested, Math.max(1, Math.ceil(total / 24))), items };
+    // Reuse identical public pages across directory routes and API clients.
+    // Key on resolved filters, including aliases, before choosing a query plan.
+    return cachedProjection(db.projections, "directory-facets", [source.from, source.args, order, requested],
+      async () => (await rows<{ generation: string }>(db, "SELECT generation FROM research_current_snapshot"))[0]?.generation,
+      async () => {
+        const { from, args } = await filterSource(db, source);
+        const data = await rows<
+          | { kind: ListingKind; n: number; works: number; record: null }
+          | { kind: ListingKind; n: null; works: null; record: string }
+        >(
+          db,
+          `
+          WITH matches AS MATERIALIZED (SELECT id,kind,group_id,${sortColumn} ${from}),
+          totals AS (SELECT kind,count(*) n,count(DISTINCT group_id) works FROM matches GROUP BY kind),
+          page AS (SELECT id FROM matches ORDER BY ${order} LIMIT 24
+            OFFSET (SELECT 24 * max(0,min(? - 1,(coalesce(sum(n),0)-1)/24)) FROM totals))
+          SELECT kind,n,works,NULL AS record,NULL AS ${sortColumn},NULL AS id FROM totals
+          UNION ALL
+          SELECT l.kind,NULL,NULL,l.record,l.${sortColumn},l.id FROM page JOIN research_listings l USING(id)
+          ORDER BY n DESC,${order}`,
+          ...args,
+          requested,
+        );
+        const counts = data.flatMap((row) => row.n === null ? [] : [{ kind: row.kind, n: row.n, works: row.works }]);
+        const total = counts.reduce((sum, row) => sum + row.n, 0);
+        const items = data.flatMap((row) => row.n === null ? [readListing(row)] : []);
+        return { counts, total, page: Math.min(requested, Math.max(1, Math.ceil(total / 24))), items };
+      });
   }
   const known = stored ? await storedCounts(db, stored.scope, stored.kind) : undefined;
   // With stored counts the choice waits until the listing order is known to need it.

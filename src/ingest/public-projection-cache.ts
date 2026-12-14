@@ -1,0 +1,37 @@
+import { cacheSeconds, type CacheStore } from "./public-directory-cache";
+
+export type ProjectionCache = {
+  store: CacheStore;
+  build: string;
+  waitUntil?: (work: Promise<unknown>) => void;
+};
+
+/** Only for public data. The caller supplies all selection inputs and reads
+ * a fresh database revision before any lookup. Never reuse a failed read. */
+export async function cachedProjection<T>(
+  cache: ProjectionCache | undefined, name: string, inputs: unknown,
+  revision: () => Promise<unknown>, read: () => Promise<T>,
+): Promise<T> {
+  if (!cache?.build) return read();
+  let key: Request;
+  try {
+    const version = await revision();
+    if (!version) return read();
+    const bytes = new TextEncoder().encode(JSON.stringify([cache.build, name, inputs, version]));
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const id = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+    key = new Request("https://directory-cache.invalid/projection/" + id);
+    const hit = await cache.store.match(key);
+    if (hit?.ok) return await hit.json() as T;
+  } catch {
+    return read();
+  }
+  const value = await read();
+  const save = async () => {
+    await cache.store.put(key, Response.json(value, { headers: { "cache-control": "public, max-age=" + cacheSeconds } }));
+  };
+  const saving = save().catch(() => undefined);
+  if (cache.waitUntil) cache.waitUntil(saving);
+  else await saving;
+  return value;
+}

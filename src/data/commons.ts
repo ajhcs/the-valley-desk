@@ -1,3 +1,5 @@
+import { commonsVersion } from "./commons-version";
+import type { ProjectionCache } from "../ingest/public-projection-cache";
 import { compile, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { directoryCatalog } from "../ingest/public-directory-data";
@@ -75,7 +77,7 @@ const facilityCountyNotReviewed = (fips: string) =>
   `Facility links have not been reviewed for ${countyLabel(fips)} County, so this filter cannot say which filing organizations have facilities there. Reviewed facility counties: ${reviewedFacilityCounties.map((c) => c.name).join(", ") || "none"}.`;
 
 type Statement = { bind(...args: unknown[]): { all<T>(): Promise<{ results: T[] }> }; all<T>(): Promise<{ results: T[] }> };
-export type CommonsDb = { prepare(sql: string): Statement };
+export type CommonsDb = { prepare(sql: string): Statement; projections?: ProjectionCache };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 export type CommonsEnv = DirectoryContext & { CF_VERSION_METADATA?: { id?: string }; VALLEY_DATA_DB?: CommonsDb; DATA_RATE_LIMITER?: Limiter };
 
@@ -87,27 +89,13 @@ async function all<T>(db: CommonsDb, sql: string, ...args: unknown[]): Promise<T
   return (await (args.length ? statement.bind(...args) : statement).all<T>()).results;
 }
 
+export { commonsVersion };
 export type CommonsCache = { store?: CacheStore; waitUntil?: (work: Promise<unknown>) => void };
 
-/**
- * What the cached commons responses were built from: the build, every dataset's revision and every
- * reviewed source's revision and state. A load, a removal or a deploy changes it, so a cached
- * response is never served past one. About two hundred rows; undefined when it cannot be read.
- */
-export async function commonsVersion(db: CommonsDb, build: string, extra = "") {
-  try {
-    const [sets, sources] = await Promise.all([
-      all<Record<string, unknown>>(db, "SELECT id,revision,loaded,row_count FROM datasets ORDER BY id"),
-      all<Record<string, unknown>>(db, "SELECT track,source_id,revision,active,row_count FROM commons_sources ORDER BY track,source_id").catch((error) => {
-        if (missingReviewedSchema(error)) return [];
-        throw error;
-      }),
-    ]);
-    const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([build, extra, sets, sources]))));
-    return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
-    return undefined;
-  }
+function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): CommonsDb {
+  const store = cache.store ?? defaultCache();
+  const build = env.CF_VERSION_METADATA?.id;
+  return store && build ? { prepare: sql => db.prepare(sql), projections: { store, build, waitUntil: cache.waitUntil } } : db;
 }
 
 /** Serves a response from the edge cache while the commons version is unchanged, and builds it otherwise. */
@@ -255,6 +243,7 @@ function mapping() {
   return {
     operators,
     limits,
+    geographies: { page_size: 5000, continuation: "Pass next_from as from with the same type and county filters." },
     observations: { fields: describe("observations"), required: "An \"=\" or \"in\" condition on measure_id or dataset_id at the top level." },
     places: { fields: describe("places"), required: "An \"=\" or \"in\" condition on dataset_id at the top level." },
     records: reviewedRecordsMapping(),
@@ -319,7 +308,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   const method = request.method.toUpperCase();
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "access-control-max-age": "86400" } });
   const route = url.pathname.slice(commonsApi.length).replace(/\/$/, "") || "/";
-  const db = env.VALLEY_DATA_DB;
+  const db = env.VALLEY_DATA_DB && withProjections(env.VALLEY_DATA_DB, env, cache);
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
@@ -407,8 +396,15 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
         const county = url.searchParams.get("county");
         const fips = county ? Object.entries(countyNames).find(([code, name]) => code === county || name.toLowerCase() === county.toLowerCase())?.[0] : undefined;
         if (county && !fips) throw new QueryError("Unknown county.");
-        const rows = await all<Record<string, unknown>>(db, `SELECT id,type,code,name,county_fips AS county FROM geographies WHERE (?1 IS NULL OR type=?1) AND (?2 IS NULL OR county_fips=?2) ORDER BY county_fips,type,code LIMIT 5000`, type, fips ?? null);
-        return json({ geographies: rows.map(present) });
+        const from = Number(url.searchParams.get("from") || 0);
+        if (!Number.isSafeInteger(from) || from < 0) throw new QueryError("from must be a nonnegative integer.");
+        const where: string[] = [], args: string[] = [];
+        if (type !== null) { where.push("type=?"); args.push(type); }
+        if (fips) { where.push("county_fips=?"); args.push(fips); }
+        const rows = await all<Record<string, unknown>>(db, `SELECT id,type,code,name,county_fips AS county FROM geographies
+          ${where.length ? "WHERE " + where.join(" AND ") : ""}
+          ORDER BY county_fips,type,code,id LIMIT 5001 OFFSET ?`, ...args, from);
+        return json({ geographies: rows.slice(0, 5000).map(present), ...(rows.length > 5000 && { next_from: from + 5000 }) });
       }
       case "/observations":
       case "/places": {
@@ -1177,12 +1173,12 @@ export async function serveCommonsPage(request: Request, env: CommonsEnv, origin
   const url = new URL(request.url);
   // The entry page reads the most and is asked for the most, so it is kept at the edge while the data is unchanged.
   if (method === "GET" && !url.search && env.VALLEY_DATA_DB) {
-    return cachedCommons(request, env.VALLEY_DATA_DB, env.CF_VERSION_METADATA?.id ?? "", "page", cache, nonce, () => buildCommonsPage(request, env, origin, nonce, nav), JSON.stringify(nav));
+    return cachedCommons(request, env.VALLEY_DATA_DB, env.CF_VERSION_METADATA?.id ?? "", "page", cache, nonce, () => buildCommonsPage(request, env, origin, nonce, nav, cache), JSON.stringify(nav));
   }
-  return buildCommonsPage(request, env, origin, nonce, nav);
+  return buildCommonsPage(request, env, origin, nonce, nav, cache);
 }
 
-async function buildCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce: string | undefined, nav: DirectoryNav): Promise<Response> {
+async function buildCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce: string | undefined, nav: DirectoryNav, cache: CommonsCache): Promise<Response> {
   const method = request.method.toUpperCase();
   const url = new URL(request.url);
   const view = url.searchParams.get("view") ?? "";
@@ -1192,7 +1188,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
     if (view === "start") return new Response(null, {
       status: 303, headers: { location: startDestination(url.searchParams), "cache-control": "no-store" },
     });
-    ({ status, title, content } = await explorer(env.VALLEY_DATA_DB, url, origin, nonce, env));
+    ({ status, title, content } = await explorer(withProjections(env.VALLEY_DATA_DB, env, cache), url, origin, nonce, env));
   } catch (error) {
     if ((view === "records" || view === "infections") && missingReviewedSchema(error)) {
       status = url.searchParams.has("id") ? 404 : 200;

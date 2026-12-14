@@ -1,3 +1,4 @@
+import { cachedProjection } from "../ingest/public-projection-cache";
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countyLabel, countyNames } from "./commons-query";
@@ -47,7 +48,16 @@ async function sha(s: string) {
   return Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
 }
 
-async function files(db: CommonsDb) {
+function files(db: CommonsDb) {
+  // Only the reviewed directory is shared. Object reads and pinned hashes
+  // still run for each requested file, code and record.
+  return cachedProjection(db.projections, "hospital-prices", null, async () =>
+    (await db.prepare(`SELECT source_id,revision,active,row_count,publisher,loaded
+      FROM commons_sources WHERE track='hospital-prices' ORDER BY source_id`).all()).results,
+    () => readFiles(db));
+}
+
+async function readFiles(db: CommonsDb) {
   const rows = (await db.prepare(`SELECT r.id,r.source_id,r.status,r.fields,s.publisher
     FROM commons_records r JOIN commons_sources s USING (track,source_id)
     WHERE s.active=1 AND r.record_type='hospital-price-file' AND r.track='hospital-prices' ORDER BY r.id`)
