@@ -517,7 +517,7 @@ const dataTools: Tool[] = [
       properties: {
         measure_id: text("Measure id from find_measures or query_data."),
         geo_id: text("Exact geography ID of one value, such as county:42101. Needs period."),
-        period: text("Exact period of the value."),
+        period: text("Exact period of the value. Leave it out for a value published without a period, as query_data then returns none."),
         sex: text("Exact sex stratum, if any."), race: text("Exact race or ethnicity stratum, if any."), age: text("Exact age stratum, if any."), other: text("Exact other stratum, if any."),
         as_of: text("Date, YYYY-MM-DD: answer with the release in force at the end of that day. same_day_releases names any releases loaded the same day.", 10),
         release: text("Release ID from releases[].id: answer with that release. Use it to read an earlier release loaded the same day."),
@@ -529,6 +529,8 @@ const dataTools: Tool[] = [
     run: (args, context) => guarded(async () => {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(args)) params.set(key, String(value));
+      // Empty arguments are dropped, so a value published without a period arrives with none, like its empty strata.
+      if (params.has("geo_id") && !params.has("period")) params.set("period", "");
       const traced = await provenance(data(context), params, context.origin);
       if (!traced) throw new ToolError("No measure with that ID. Find one with find_measures.");
       return traced;

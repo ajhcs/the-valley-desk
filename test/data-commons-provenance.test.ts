@@ -254,6 +254,22 @@ test("a backfilled release says its date is the last load before tracking began,
   assert.match(await page(measurePage), /loaded 2026-12-05 \(the last load before release tracking began; earlier loads were not recorded/);
 });
 
+test("trace_value traces a value published without a period, as query_data returns it", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  db.exec("INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','','','','','',7.5,NULL,NULL,0,'34007')");
+  const api = await (await get(env, "/provenance?" + new URLSearchParams({ measure_id: measure, geo_id: "county:34007", period: "" }))).json();
+  assert.deepEqual([api.value.value, api.value.status, api.value.key.period], [7.5, "current", ""]);
+  // An empty argument is dropped before the tool runs; the tool reads a missing period as none.
+  for (const args of [{ measure_id: measure, geo_id: "county:34007" }, { measure_id: measure, geo_id: "county:34007", period: "" }]) {
+    const result = await traceValue(env, args);
+    assert.notEqual(result.isError, true, JSON.stringify(result.content));
+    assert.deepEqual(result.structuredContent.value, api.value);
+  }
+  // The API still asks for period explicitly.
+  assert.equal((await get(env, "/provenance?" + new URLSearchParams({ measure_id: measure, geo_id: "county:34007" }))).status, 400);
+});
+
 test("native rows compose publisher queries without inventing converted fields", () => {
   const arcgis = nativeRow({ platform: "arcgis", source: "https://x/FeatureServer/0/query", match: [{ field: "GEOID10", from: "geo_code" }, { field: "START", from: "period_start" }], value_field: "HVI" },
     { geo_id: "tract-2010:42101000100", geo_type: "tract-2010", geo_name: "", period: "2023-01-01/2023-12-31", sex: "", race: "", age: "", other: "" });
