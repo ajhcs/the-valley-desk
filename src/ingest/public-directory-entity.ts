@@ -356,7 +356,9 @@ export function entityHeader(opts: {
   const heading = county ? `${county.name} County` : name;
   const sentences = entitySentences(field, name, summary, names);
   const highlights = profileHighlights(field, slug, summary, names, opts.partners ?? [], !!opts.commons, opts.dataset);
-  const local = county && opts.commons ? `<p class="entity-links"><a href="${dataCommonsPath}?view=explore&amp;county=${county.fips}&amp;chart=profile">${html(heading)} in the Data Commons</a></p>` : "";
+  const local = ref && opts.commons && field === "institution"
+    ? `<p class="entity-links"><a href="${dataCommonsPath}?view=coverage&amp;unit=institution&amp;q=${encodeURIComponent(ref.id)}">Research coverage in the Data Commons</a></p>`
+    : county && opts.commons ? `<p class="entity-links"><a href="${dataCommonsPath}?view=explore&amp;county=${county.fips}&amp;chart=profile">${html(heading)} in the Data Commons</a> · <a href="${dataCommonsPath}?view=coverage&amp;unit=county&amp;county=${county.fips}">Research coverage</a></p>` : "";
   const parent = r?.parent ? refs.find((x) => x.id === r.parent) : undefined;
   const children = r ? refs.filter((x) => (x as FullInstitution).parent === r.id) : [];
   const sites =

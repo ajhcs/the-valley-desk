@@ -1,0 +1,328 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { researchCoverage } from "../src/data/commons-coverage";
+import { serveCommonsApi, serveCommonsPage, type CommonsDb } from "../src/data/commons";
+import { history } from "../src/data/coverage-history";
+
+const origin = "https://thevalleydesk.org";
+function fixture(t: test.TestContext) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  for (const file of readdirSync("migrations-data").filter(f => f.endsWith(".sql")).sort()) {
+    db.exec(readFileSync("migrations-data/" + file, "utf8"));
+  }
+  const d1 = { prepare(sql: string) {
+    const all = async (...values: string[]) => ({ results: db.prepare(sql).all(...values) });
+    return { all, bind: (...values: string[]) => ({ all: () => all(...values) }) };
+  } } as CommonsDb;
+  const env = { VALLEY_DATA_DB: d1 };
+  const api = (q: string, method = "GET") => serveCommonsApi(new Request(origin + "/api/data/v1/coverage?" + q, { method }), env, origin);
+  const page = (q: string) => serveCommonsPage(new Request(origin + "/discover/data?view=coverage&" + q), env, origin);
+  const lookup = (q: string) => researchCoverage(d1, new URLSearchParams(q));
+  function measure(id: string, level = "tract") {
+    const dataset = "regional:" + id.split("/")[0];
+    db.prepare("INSERT OR IGNORE INTO datasets VALUES(?,?,'Publisher','https://example.org',NULL,'Citation','Notice','observations','2026-01-01',NULL,1,'revision')").run(dataset,dataset);
+    db.prepare("INSERT OR IGNORE INTO measures VALUES(?,?,?,'estimate','Health','value',?,NULL,NULL,1)").run(id,dataset,id,JSON.stringify([level]));
+  }
+  function point(id: string, geo: string, value: number | null, period = "2020-2024", suppressed = 0, other = "") {
+    const [type, code] = geo.split(":");
+    measure(id,type);
+    db.prepare("INSERT OR IGNORE INTO geographies VALUES(?,?,?,?,?)").run(geo,type,code,code,code.slice(0,5));
+    db.prepare("INSERT INTO observations(measure_id,geo_id,period,value,suppressed,other,county_fips) VALUES(?,?,?,?,?,?,?)")
+      .run(id,geo,period,value,suppressed,other,code.slice(0,5));
+  }
+  return { db, d1, api, page, lookup, measure, point };
+}
+
+const base = "acs-2024-poverty/b17001-001", below = "acs-2024-poverty/b17001-002";
+const tract = "tract:42101000101", other = "tract:42101000102";
+
+test("fixed denominators retain areas with no data and keep two Bordentowns distinct", async t => {
+  const { lookup, point } = fixture(t);
+  point(base,"municipality:3400506670",100);
+  point(below,"municipality:3400506670",0);
+  const data = await lookup("unit=municipality&q=Bordentown&question=poverty_positive_base");
+  assert.equal(data.summary.total,351);
+  assert.equal(data.total,2);
+  assert.equal(data.counties[0].total,40);
+  assert.equal(data.rows[0].name,"Bordentown city");
+  assert.equal(data.rows[0].evidence[1].result,"Reported zero");
+  assert.equal(data.rows[0].evidence[2].value,0);
+  assert.equal(data.rows[1].name,"Bordentown township");
+  assert.equal(data.rows[1].result,"Rate unavailable");
+  assert.equal((await lookup("unit=county")).summary.total,9);
+  assert.equal((await lookup("unit=tract")).summary.total,1449);
+});
+
+test("poverty rates require both same-period counts, a positive base and consistent values", async t => {
+  const { lookup, point, db } = fixture(t);
+  point(base,tract,0);
+  point(below,tract,0);
+  point(base,other,10);
+  point(below,other,11);
+  const q = "unit=tract&question=poverty_positive_base&county=Philadelphia";
+  const data = await lookup(q);
+  assert.deepEqual(data.summary,{ county:"42101", total:408, found:0 });
+  assert.match(data.rows[0].result,/zero base/);
+  assert.match(data.rows[1].result,/Inconsistent/);
+  db.prepare("UPDATE observations SET value=5,period='2019-2023' WHERE geo_id=? AND measure_id=?").run(other,below);
+  assert.equal((await lookup(q)).summary.found,0);
+  db.prepare("UPDATE observations SET period='2020-2024' WHERE geo_id=? AND measure_id=?").run(other,below);
+  const updated = await lookup(q + "&show=found");
+  assert.equal(updated.total,1);
+  assert.equal(updated.rows[0].result,"50% calculated");
+  assert.equal(updated.summary.total,408);
+});
+
+test("later survey gaps never borrow an older survey or a different tract vintage", async t => {
+  const { point, measure, lookup } = fixture(t);
+  point("cdc-ai6z-tcin/diabetes-crdprv",tract,0,"2022");
+  measure("cdc-cwsq-ngmh/diabetes-crdprv");
+  point("cdc-cwsq-ngmh/diabetes-crdprv","tract:42101000100",5,"2023");
+  const q = "unit=tract&question=diabetes_2023&county=42101";
+  const data = await lookup(q);
+  assert.equal(data.summary.found,0);
+  assert.equal(data.rows[0].evidence[0].result,"Reported zero");
+  assert.match(data.rows[0].result,/unavailable/);
+  const earlier = await lookup(q + "&q=42101000100");
+  assert.match(earlier.outside!, /outside the 2024/);
+  assert.equal(earlier.history![0].first,"2023");
+  assert.equal(earlier.total,0);
+});
+
+test("custom measures protect suppressed, missing, multiple and interval-only values", async t => {
+  const { lookup, point, db } = fixture(t);
+  point("survey/health",tract,999,"2021",1);
+  point("survey/health",other,null,"2021");
+  db.prepare("UPDATE observations SET low=2,high=5 WHERE geo_id=?").run(other);
+  point("survey/health",tract,7,"2022",0,"a");
+  point("survey/health",tract,9,"2022",0,"b");
+  point("survey/health",other,0,"2022");
+  db.prepare("UPDATE observations SET age='18-24' WHERE geo_id=? AND period='2022'").run(other);
+  const q = "unit=tract&question=measure:survey/health&county=42101";
+  const data = await lookup(q + "&period=2021");
+  assert.equal(data.rows[0].result,"Suppressed");
+  assert.equal(data.rows[0].evidence[0].value,undefined);
+  assert.equal(data.rows[1].result,"Bounds only");
+  assert.equal(data.rows[2].result,"No observation");
+  assert.match((await lookup(q)).rows[0].result,/Multiple/);
+  assert.match((await lookup(q)).rows[1].result,/Subgroup/);
+  assert.equal((await lookup(q)).summary.found,0);
+  assert.equal((await lookup("unit=tract&find=health")).suggestions![0].id,"survey/health");
+  assert.equal((await lookup("unit=tract&find=What+is+the+health+of+my+area")).suggestions![0].id,"survey/health");
+  assert.equal((await lookup("unit=municipality&find=health")).suggestions!.length,0);
+  db.exec("INSERT INTO commons_sources VALUES ('test','survey','P','Title','https://example.org','https://example.org',NULL,'2026','r1',4,0)");
+  await assert.rejects(lookup(q), /unavailable/);
+  assert.equal((await lookup("unit=tract&find=health")).suggestions!.length,0);
+});
+
+test("profiles prioritize sole gaps and immediately withdraw hidden links and history", async t => {
+  const { db, lookup, page } = fixture(t);
+  db.exec(`INSERT INTO commons_sources VALUES ('review','scores','A','A','https://example.org','https://example.org',NULL,'2026','r1',1,1);
+    INSERT INTO hospital_coverage_sources VALUES ('scores','review','Scores','https://example.org');
+    INSERT INTO commons_records VALUES('1','review','scores','facility:390174','hospital','score','2021','2022','42101','reported','score','https://example.org','page','{}');`);
+  const domains = ["finance","quality","prices","capacity"];
+  const match = { status: "matched", matches: [{ source_id: "scores", subject_id: "facility:390174", scope:"provider", availability:"values" }] };
+  const gap = { status: "lookup_only", matches: [] };
+  domains.forEach((d,i) => db.prepare("INSERT INTO hospital_coverage_domains VALUES(?,?,?)").run(d,d,i));
+  for (let n = 0; n < 4; n++) {
+    const cells = Object.fromEntries(domains.map((d,i) => [d, i < n ? gap : match]));
+    db.prepare("INSERT INTO hospital_coverage_sites VALUES(?,?,'PA','42101','https://example.org',NULL,'Town',NULL,NULL,'site','active',?,'page',?)")
+      .run("pa:"+n,"Site "+n,Number(n<3),JSON.stringify(cells));
+  }
+  const data = await lookup("unit=hospital&show=one");
+  assert.deepEqual(data.summary,{ county:"",total:3,found:1 });
+  assert.equal(data.total,1);
+  assert.deepEqual(data.priorities[0],{need:"finance",gaps:2,sole_gap:1});
+  const custom = await lookup("unit=hospital&require=quality&require=capacity");
+  assert.equal(custom.question.id,"domains:quality,capacity");
+  assert.equal(custom.summary.found,2);
+  assert.deepEqual(custom.priorities,[{need:"quality",gaps:1,sole_gap:1}]);
+  assert.equal((await lookup("question=domains:quality,capacity")).summary.found,2);
+  const byName = await lookup("apply=domains&question=four_domains&require=quality&require=capacity&q=site+1");
+  assert.deepEqual(byName.rows.map(r => r.id),["pa:1"]);
+  assert.equal(byName.summary.found,2);
+  assert.equal((await lookup("apply=question&question=four_domains&require=quality&require=capacity")).summary.found,1);
+  await assert.rejects(lookup("require=unreviewed"), /distinct domains/);
+  await assert.rejects(lookup("question=domains:finance,finance"), /distinct domains/);
+  assert.equal((await lookup("unit=other")).summary.total,1);
+  db.exec(`INSERT INTO commons_sources VALUES ('unrelated','scores','B','B','https://example.org','https://example.org',NULL,'2026','r2',1,1);
+    INSERT INTO commons_records VALUES('2','unrelated','scores','facility:390174','hospital','score','2019','2020','42101','reported','score','https://example.org','page','{}');`);
+  assert.equal((await lookup("id=pa:0")).history!.length,1);
+  db.exec("UPDATE commons_sources SET active=0");
+  const hidden = await lookup("id=pa:0");
+  assert.equal(hidden.summary.found,0);
+  assert.deepEqual(hidden.history,[]);
+  assert.equal((await lookup("q=390174")).total,0);
+  assert.doesNotMatch(await (await page("id=pa:0")).text(),/390174|Scores/);
+});
+
+test("measure links preserve geographic IDs, source-scale values and comparable displayed bounds", async t => {
+  const { lookup, point, db, d1 } = fixture(t);
+  const id = "county-health-rankings-2025/v060";
+  point(id,"county:34007",0.101,"2025");
+  db.exec("UPDATE measures SET unit=''; UPDATE observations SET low=0.088,high=0.115");
+  const request = new Request(origin + "/discover/data?measure=" + id + "&geo_id=county:34007&period=2025");
+  const body = await (await serveCommonsPage(request, { VALLEY_DATA_DB:d1 }, origin)).text();
+  const href = body.match(/href="([^"]*view=coverage[^"]+)"/)?.[1].replaceAll("&amp;","&");
+  assert.ok(href);
+  const data = await lookup(new URL(href,origin).search);
+  assert.equal(data.filters.id,"county:34007");
+  assert.equal(data.total,1);
+  assert.equal(data.rows[0].evidence[0].value,0.101);
+  assert.equal(data.rows[0].result,"10.1%");
+  assert.equal(data.rows[0].evidence[0].interval,"Source bounds 8.8% to 11.5%");
+});
+
+test("organization evidence follows its source, identity and county without name matches", async t => {
+  const { db, lookup } = fixture(t);
+  db.exec(`INSERT INTO commons_sources VALUES ('institutions','schools','A','Title','https://example.org','https://example.org',NULL,'2026','r1',3,1)`);
+  for (const [n,county,status] of [["1","42101","reported"],["2","34007","unavailable"],["3",null,"suppressed"]]) {
+    db.prepare(`INSERT INTO commons_records VALUES(?,'institutions','schools',?,'institution','registration','2020','2021',?,?,'ref','https://example.org','page','{"name":"Example University"}')`)
+      .run(n,"school:"+n,county,status);
+  }
+  assert.equal((await lookup("unit=organization&q=university")).total,3);
+  const area = await lookup("unit=organization&county=Camden");
+  assert.equal(area.total,1);
+  assert.equal(area.rows[0].found,false);
+  assert.equal(area.rows[0].id,"school:2");
+  db.exec(`INSERT INTO commons_sources VALUES ('county-only','counties','C','County','https://example.org','https://example.org',NULL,'2026','r1',1,1);
+    INSERT INTO commons_records VALUES('4','county-only','counties','county:34007','county','total','2021','2021','34007','reported','row','https://example.org','page','{}');
+    INSERT INTO commons_sources VALUES ('facilities','clinics','C','Facilities','https://example.org','https://example.org',NULL,'2026','r1',1,1);
+    INSERT INTO commons_records VALUES('5','facilities','clinics','clinic:1','facility','list','2021','2021','34007','reported','row','https://example.org','page','{}');`);
+  const eligible = await lookup("unit=organization&question=institutions");
+  assert.equal(eligible.total,3);
+  assert.equal(eligible.questions.some(q => q.id === "county-only"),false);
+  db.exec("UPDATE commons_records SET subject_id='school:1' WHERE id='3'");
+  const unassigned = await lookup("unit=organization&county=unassigned&id=school:1");
+  assert.equal(unassigned.total,1);
+  assert.equal(unassigned.history![0].total,1);
+  assert.equal(unassigned.history![0].suppressed,1);
+  assert.equal(unassigned.history![0].reported,0);
+  db.exec("UPDATE commons_sources SET active=0");
+  assert.equal((await lookup("unit=organization")).total,0);
+});
+
+test("service lists use their own keys and retain gaps independently of text filters", async t => {
+  const { db, lookup } = fixture(t);
+  db.exec(`INSERT INTO datasets VALUES('regional:sites','Sites','P','https://example.org',NULL,'Citation','Notice','places','2026',NULL,2,'r1');
+    INSERT INTO places VALUES('regional:sites','1','Clinic','Care','Main','York','1','42101',40,-75,'','{}'),
+      ('regional:sites','2','Clinic','Care','','York','2','42101',NULL,NULL,'','{}');`);
+  const data = await lookup("unit=service&show=gaps&q=clinic");
+  assert.equal(data.total,1);
+  assert.equal(data.summary.total,2);
+  assert.equal(data.rows[0].id,"regional:sites/2");
+  assert.match(data.rows[0].href!,/places/);
+});
+
+test("exact return history does not expand a campus relationship to every year under an EIN", async t => {
+  const { d1, point } = fixture(t);
+  const source = "regional:irs-990-hospital-filings";
+  const id = "irs-990-hospital-filings/revenue";
+  point(id,"filing-organization:210634462",20,"2010-01-01/2010-12-31",0,"201113149349300141");
+  point(id,"filing-organization:210634462",30,"2011-01-01/2011-12-31",0,"another");
+  const h = await history(d1,[{subject:"irs-return:201113149349300141",scope:"organization",source}]);
+  assert.equal(h[0].total,1);
+  assert.equal(h[0].last,"2010-12-31");
+  assert.match(h[0].href,/201113149349300141/);
+});
+
+test("coverage routes validate filters, escape input, export and respect the API rate limit", async t => {
+  const { api, page, d1 } = fixture(t);
+  const response = await page("unit=county&q=%3Cscript%3E");
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("cache-control"),"no-store");
+  assert.match(await response.text(),/&lt;script&gt;/);
+  for (const query of ["unit=bad","unit=county&county=Erie","unit=county&page=0","unit=tract&question=x","unit=service&format=tsv",
+    "scope=all","unit=service&scope=all&format=csv","unit=county&require=finance"])
+    assert.equal((await api(query)).status,400);
+  const csv = await api("unit=county&format=csv");
+  assert.match(csv.headers.get("content-type")!,/text\/csv/);
+  assert.match(await csv.text(),/county:42101/);
+  const exported = await api("unit=municipality&county=34005&format=csv&scope=all&page=2");
+  assert.equal((await exported.text()).trimEnd().split("\r\n").length,41);
+  assert.equal((await api("unit=county")).headers.get("cache-control"),"no-store");
+  assert.equal(await (await api("unit=county","HEAD")).text(),"");
+  assert.equal((await api("unit=county","POST")).status,405);
+  const limited = await serveCommonsApi(new Request(origin+"/api/data/v1/coverage"),
+    { VALLEY_DATA_DB:d1,DATA_RATE_LIMITER:{limit:async()=>({success:false})} },origin);
+  assert.equal(limited.status,429);
+});
+
+test("institutions count visible works once per kind and keep site counties separate from activity dates", async t => {
+  const { db, d1 } = fixture(t);
+  db.exec(`CREATE TABLE research_institutions(id TEXT PRIMARY KEY,record TEXT);
+    CREATE TABLE public_directory_removals(github_id TEXT);
+    CREATE TABLE research_facets(field TEXT,value TEXT,id TEXT);
+    CREATE TABLE research_visible(id TEXT,group_id TEXT,kind TEXT,activity TEXT);
+    INSERT INTO research_institutions VALUES('uni','{"id":"uni","name":"Example","aliases":["Example U"],
+      "sites":[{"name":"Main","county":"Camden","place":"Camden"},{"name":"Clinic","county":"Camden","place":"Berlin"},
+      {"name":"Center","county":"Bucks","place":"Bristol"}]}');
+    INSERT INTO research_facets VALUES('institution','uni','a'),('institution','uni','b'),('institution','uni','c');
+    INSERT INTO research_visible VALUES('a','same','publication','2024'),('b','same','publication','2025'),('c','code','project','2022');`);
+  const run = (enabled: boolean) => researchCoverage(d1,new URLSearchParams("unit=institution&q=Example+U"),{
+    VALLEY_DESK_DB:d1,PUBLICATIONS_PUBLIC_ENABLED:String(enabled) });
+  const on = await run(true);
+  assert.equal(on.summary.total,2);
+  assert.equal(on.rows[0].evidence[1].period,"2024 – 2025");
+  assert.equal(on.rows[0].evidence[1].result,"1 work");
+  const off = await run(false);
+  assert.doesNotMatch(JSON.stringify(off),/publication|2025/i);
+  db.exec("DELETE FROM research_visible");
+  assert.equal((await run(true)).summary.found,0);
+  db.exec("DROP TABLE public_directory_removals");
+  await assert.rejects(run(true));
+});
+
+test("CMS releases only count complete fields for the same report, dates and provider", async t => {
+  const { db, point, lookup } = fixture(t);
+  db.exec(`INSERT INTO hospital_coverage_domains VALUES ('finance','Finance',0);
+    INSERT INTO hospital_coverage_sources VALUES ('regional:cms-hospital-cost-report-2024',NULL,'CMS','https://example.org');`);
+  const match = { source_id:"regional:cms-hospital-cost-report-2024",subject_id:"facility:390174",scope:"provider",availability:"values" };
+  db.prepare("INSERT INTO hospital_coverage_sites VALUES('a','Site','PA','42101','https://example.org',NULL,'City',NULL,NULL,'site','active',1,'page',?)")
+    .run(JSON.stringify({finance:{status:"matched",matches:[match]}}));
+  const keys = ["net-patient-revenue","less-total-operating-expense","net-income-from-service-to-patients"];
+  for (const year of [2022,2023,2024]) for (const k of keys) {
+    point(`cms-hospital-cost-report-${year}/${k}`,match.subject_id,0,year+"-01-01/"+year+"-12-31",0,
+      year === 2022 && k === keys[2] ? "revision" : "report");
+  }
+  const q = "question=cms_three_series";
+  assert.equal((await lookup(q)).summary.found,0);
+  db.exec("UPDATE observations SET other='report'");
+  assert.equal((await lookup(q)).summary.found,1);
+  db.exec("UPDATE observations SET suppressed=1 WHERE measure_id LIKE '%2023/%'");
+  assert.equal((await lookup(q)).summary.found,0);
+});
+
+test("question picker binds county to the receiving tool and never accepts a free-form destination", async t => {
+  const env = { VALLEY_DATA_DB: fixture(t).d1 };
+  const start = (q: string) => serveCommonsPage(new Request(origin + "/discover/data?view=start&" + q), env, origin);
+  for (const [id, destination] of Object.entries({
+    hospital: "view=coverage&unit=hospital&county=34007", history: "view=history&county=34007",
+    finance: "view=finances&cms_county=34007#facilities", sites: "view=sites&county=34007",
+    county: "view=coverage&unit=county&county=34007", town: "view=coverage&unit=municipality&county=34007",
+    institution: "view=coverage&unit=institution&county=34007", organization: "view=coverage&unit=organization&county=34007",
+    poverty: "view=coverage&unit=tract&question=poverty_positive_base&county=34007",
+  })) {
+    const r = await start("task=" + id + "&county=34007");
+    assert.equal(r.status, 303);
+    assert.equal(r.headers.get("location"), "/discover/data?" + destination);
+  }
+  assert.equal((await start("task=finance&county=")).headers.get("location"), "/discover/data?view=finances#facilities");
+  for (const q of ["task=//example.org", "task=history&county=34011", "task=history&county=34007&county=34005", "task=sites&task=county"])
+    assert.equal((await start(q)).status, 400);
+});
+
+test("coverage exports retain the selected denominator after filtering", async t => {
+  const { api, point } = fixture(t);
+  point(base, tract, 5);
+  point(below, tract, 0);
+  const q = "unit=tract&county=42101&question=poverty_positive_base&show=found";
+  const result = await (await api(q)).json() as { summary: { found: number; total: number } };
+  const csv = await (await api(q + "&format=csv")).text();
+  assert.equal(result.summary.found, 1);
+  assert.ok(result.summary.total > 1);
+  assert.ok(csv.trimEnd().endsWith(",1," + result.summary.total + ",42101"));
+});

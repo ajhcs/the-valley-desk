@@ -312,3 +312,23 @@ Rehearse first on a local copy, from a production-shaped database and from an em
 - Health of the City: values that were one row per metric now carry their subgroup in `other` (for example `count_deaths` by cause); the earlier single row was the first subgroup's number and stays readable only through the release history.
 - Philadelphia vital statistics: suppressed rows read `value=null, suppressed=1` instead of `-99999`; Health of the City values coded `-99999` without suppression read `value=null, suppressed=0` (not reported); combinations the City repeats with different numbers (natality teen births 2024–2025, undated mortality rows) are not published.
 - Heat-vulnerability and food-retail values use `tract-2010:` and `block-group-2010:` IDs. Links with `tract:` or `block-group:` IDs for those datasets return nothing.
+
+## Using the question picker and coverage explorer
+
+Start at /discover/data with a question and an optional county. Links open the
+selected tool with its own county parameter. Medicare cost reports use the
+facility county. IRS filings cover whole returns and can have a different mailing
+county. The source directory searches dataset titles, identifiers and publishers.
+
+The coverage page at /discover/data?view=coverage and /api/data/v1/coverage use
+the same evidence checks. Choose the reporting unit before the question. The
+response lists available questions, the selected denominator, county totals,
+and evidence or gaps for each entry. Text search and the status filter narrow
+the results while keeping the full county denominator in JSON and CSV.
+See /api/data/v1/_mapping for filters and export limits.
+
+The Census list in scripts/regional-data/coverage/geography.json supplies the
+reference areas. Municipalities can be looked up before municipal estimates are
+loaded. The explorer requires no change to the regional mappings or geography
+cleanup. No simulation output is used. An empty selection gives no percentage.
+A hospital counts once by site even when one filing covers several sites.

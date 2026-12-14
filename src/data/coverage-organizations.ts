@@ -1,0 +1,110 @@
+import type { CommonsDb } from "./commons";
+import { recordTrackLabel } from "./commons-records-view";
+import { countyNames, QueryError } from "./commons-query";
+import { all, choose, commonsLink, pageSize, type Frame, type Group, type Row, type Selection, type Source } from "./coverage-model";
+
+type Subject = { id: string; name: string; county: string; kind: string; reported: number; suppressed: number;
+  first: string | null; last: string | null; total: number };
+
+const subjectFilter = "r.subject_type NOT IN ('county','publisher','bond-issue','organization-return','research-project','hospital_price_file')";
+
+export async function organizationFrame(db: CommonsDb, s: Selection): Promise<Frame> {
+  const types = await all<{track: string; kind: string}>(db, `SELECT DISTINCT r.track,r.subject_type AS kind
+    FROM commons_records r JOIN commons_sources s USING(track,source_id)
+    WHERE s.active=1 AND ${subjectFilter} ORDER BY r.track`);
+  const tracks = [...new Set(types.map(t => t.track))];
+  const questions = [{ id: "reported", label: "Any reported record or value" },
+    ...tracks.map(track => ({ id: track, label: recordTrackLabel(track) }))];
+  const question = choose(questions, s.question);
+  const track = question.id === "reported" ? "" : question.id;
+  const kinds = types.filter(t => t.track === track).map(t => t.kind);
+  // Preserve the county on the evidence, including unknown. Never match on text names.
+  const subjects = await all<Subject>(db, `WITH subjects AS (
+    SELECT r.subject_id AS id,coalesce(r.county_fips,'') AS county,r.subject_type AS kind,
+      coalesce(json_extract(fields,'$.facility_name_as_reported'),json_extract(fields,'$.hospital_name_as_reported'),
+        json_extract(fields,'$.subject_name'),json_extract(fields,'$.name_as_reported'),json_extract(fields,'$.name'),
+        json_extract(fields,'$.establishment_name'),json_extract(fields,'$.applicant_as_filed'),
+        json_extract(fields,'$.institution_as_reported'),json_extract(fields,'$.recipient_name_as_reported'),
+        json_extract(fields,'$.recipient_name'),json_extract(fields,'$.borrower'),json_extract(fields,'$.property_name')) AS name,
+      r.status='reported' AS reported,r.status='suppressed' AS suppressed,1 AS n,
+      r.period_start,r.period_end,r.track
+    FROM commons_records r JOIN commons_sources s USING(track,source_id)
+    WHERE s.active=1 AND ${subjectFilter} AND (?1='' OR r.subject_type IN (SELECT value FROM json_each(?2)))
+    UNION ALL
+    SELECT g.id,g.county_fips,g.type,g.name,sum(o.suppressed=0 AND o.value IS NOT NULL),
+      sum(o.suppressed<>0),count(*),min(substr(nullif(o.period,''),1,10)),max(substr(nullif(o.period,''),-10)),''
+    FROM measures m JOIN datasets d ON d.id=m.dataset_id CROSS JOIN observations o ON o.measure_id=m.id
+      JOIN geographies g ON g.id=o.geo_id AND g.county_fips=o.county_fips
+    WHERE (m.geo_types LIKE '%"facility"%' OR m.geo_types LIKE '%"filing-organization"%')
+      AND g.type IN ('facility','filing-organization') AND (?1='' OR g.type IN (SELECT value FROM json_each(?2)))
+      AND NOT EXISTS
+        (SELECT 1 FROM commons_sources h WHERE h.source_id=substr(d.id,10) AND h.active=0)
+    GROUP BY g.id,g.county_fips
+  ), scoped AS (SELECT *, (?1='' OR track=?1) AS relevant FROM subjects)
+  SELECT id,county,min(name) AS name,group_concat(DISTINCT kind) AS kind,
+    sum(relevant * reported) AS reported,sum(relevant * suppressed) AS suppressed,sum(relevant * n) AS total,
+    min(CASE WHEN relevant THEN nullif(period_start,'') END) AS first,
+    max(CASE WHEN relevant THEN nullif(coalesce(period_end,period_start),'') END) AS last
+    FROM scoped GROUP BY id,county ORDER BY coalesce(min(name),id) COLLATE NOCASE,id,county`, track, JSON.stringify(kinds));
+  const rows = subjects.map((r): Row => {
+    const dates = [r.first, r.last !== r.first && r.last].filter(Boolean).join(" – ");
+    const found = r.reported > 0;
+    const result = found ? r.reported.toLocaleString("en-US") + " reported" : r.suppressed ? "Suppressed" : r.total ? "Unavailable" : "No record linked";
+    return { id: r.id, county: r.county, context: r.kind.replaceAll(",", " · ").replaceAll("-", " ") + " · " + r.id,
+      name: r.name || r.id.replaceAll("-", " "), result, found, missing: found ? [] : [question.label],
+      evidence: [{ label: question.label, result, period: dates || "Period not stated", scope: r.kind }],
+      next: found ? "Review the source dates, identifiers and reporting boundaries before linking to a site." :
+        "Check applicability and seek a dated record for this exact subject. A missing link cannot establish inactivity." };
+  });
+  return { questions, question, rows,
+    description: "Reported rows for a source subject and county. " + (track ?
+      "This comparison includes subject types used by the selected sources. Verify individual eligibility." :
+      "A record may describe a facility, a research institution or a legal filer."),
+    limitation: "County follows the source, which may use a mailing address. Subjects in several counties count once in each. Unassigned and out-of-region addresses appear only in the full list. IDs can describe overlapping organizations." };
+}
+
+type Service = { id: string; dataset_id: string; name: string; county_fips: string; address: string; city: string; zip: string;
+  category: string; date: string; found: number };
+
+export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> {
+  const questions = [{ id: "coordinates", label: "Mapped coordinates" }, { id: "address", label: "Street address" },
+    { id: "dated", label: "Dated site record" }];
+  const question = choose(questions, s.question);
+  const sources = await all<Source>(db, "SELECT * FROM datasets WHERE kind='places' ORDER BY title,id");
+  if (s.list && !sources.some(d => d.id === s.list)) throw new QueryError("Unknown service list.");
+  const lists = sources.map(d => ({ id: d.id, label: d.title }));
+  const test = question.id === "coordinates" ? "p.lat IS NOT NULL AND p.lon IS NOT NULL"
+    : question.id === "address" ? "trim(p.address)<>''" : "trim(p.date)<>''";
+  const scope = `FROM places p JOIN datasets d ON d.id=p.dataset_id WHERE d.kind='places'${s.list ? " AND p.dataset_id=?" : ""}`;
+  const args = s.list ? [s.list] : [];
+  let where = scope;
+  const filter = [...args];
+  if (s.county) { where += " AND p.county_fips=?"; filter.push(s.county); }
+  if (s.id) { where += " AND p.dataset_id||'/'||p.id=?"; filter.push(s.id); }
+  if (s.q) {
+    where += " AND instr(lower(p.name||' '||p.city||' '||p.address||' '||p.zip||' '||p.id||' '||p.category),?)>0";
+    filter.push(s.q.toLowerCase());
+  }
+  if (s.show) where += ` AND ${s.show === "found" ? "" : "NOT "}(${test})`;
+  const [groups, count, records] = await Promise.all([
+    all<Group>(db, `SELECT p.county_fips AS county,count(*) AS total,sum(${test}) AS found ${scope} GROUP BY p.county_fips`, ...args),
+    all<{n: number}>(db, "SELECT count(*) AS n " + where, ...filter),
+    all<Service>(db, `SELECT p.dataset_id,p.id,p.name,p.county_fips,p.address,p.city,p.zip,p.category,p.date,(${test}) AS found
+      ${where} ORDER BY p.dataset_id,p.name,p.id LIMIT ? OFFSET ?`, ...filter, pageSize, (s.page - 1) * pageSize),
+  ]);
+  const rows = records.map((r): Row => {
+    const found = Boolean(r.found), result = found ? "Available" : "Missing";
+    const filters = { op: "and", content: ["dataset_id", "id"].map(field =>
+      ({ op: "=", content: { field, value: r[field as "dataset_id" | "id"] } })) };
+    return { id: r.dataset_id + "/" + r.id, name: r.name, county: r.county_fips, found, result, missing: found ? [] : [question.label],
+      context: [r.address, r.city, r.zip, r.category].filter(Boolean).join(" · "),
+      href: "/api/data/v1/places?" + new URLSearchParams({ filters: JSON.stringify(filters) }),
+      evidence: [{ label: lists.find(d => d.id === r.dataset_id)!.label, result, period: r.date || "Date not stated",
+        source: r.dataset_id, href: commonsLink({ places: r.dataset_id, county: countyNames[r.county_fips] ?? "" }) }],
+      next: found ? "Verify current operation and eligibility with the publisher." : "Request " + question.label.toLowerCase() + " for this publisher ID." };
+  });
+  return { questions, question, lists, rows, sources: sources.filter(d => !s.list || d.id === s.list),
+    paged: { groups, count: count[0]?.n ?? 0 },
+    description: "Coverage of individual entries on published service lists. Search by provider name, address, city, ZIP or category.",
+    limitation: "A location may appear on several lists. A mailing city does not identify a municipal boundary. Listings cannot establish service availability today." };
+}
