@@ -1,0 +1,90 @@
+/* Research coverage uses the same type, ink and scale as county comparisons. */
+.cv { overflow-wrap: anywhere; }
+.cv .commons-title { margin: .42rem 0 0; border-bottom: 2px solid var(--rule); }
+.cv .comparison-menu { gap: 0 1.2rem; }
+.cv-controls { display: flex; gap: .7rem; align-items: end; flex-wrap: wrap; margin: 1rem 0 .5rem; }
+.cv-controls label { display: grid; gap: .25rem; flex: 1 1 8rem; font-size: .82rem; font-weight: 600; min-width: 0; }
+.cv-controls label:first-of-type { flex: 2 1 17rem; }
+.cv-controls label:has(input) { flex: 1.5 1 13rem; }
+.cv-controls :is(input, select), .cv-find input {
+  width: 100%; min-width: 0; min-height: 43px; padding: .45rem .55rem;
+  color: var(--text); background: var(--card); border: 1px solid var(--field); border-radius: 3px;
+  font: 400 .9rem var(--sans); text-overflow: ellipsis;
+}
+.cv-controls button { min-height: 43px; padding: .45rem 1rem; border: 0; border-radius: 3px;
+  background: var(--button); color: var(--button-text); font: 600 .9rem var(--sans); cursor: pointer; }
+.cv-controls button:hover { text-decoration: underline; }
+.cv summary { cursor: pointer; }
+.cv summary::marker { color: var(--accent); }
+.cv-find { font-size: .94rem; }
+.cv-find summary { padding: .25rem 0; color: var(--accent); }
+.cv-find .commons-search { margin: .6rem 0; max-width: 32rem; }
+.cv-find li { padding: .35rem 0; }
+.cv-find fieldset { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr));
+  margin: .6rem 0; padding: .65rem 0; border: 0; min-width: 0; }
+.cv-find legend { font-weight: 600; }
+.cv-find fieldset label { cursor: pointer; padding: .4rem .5rem .4rem 0; }
+.cv-find input[type=checkbox] { width: 1rem; min-height: 0; height: 1rem; vertical-align: middle; accent-color: var(--accent); }
+.cv .commons-section-head > div { display: flex; flex-wrap: wrap; row-gap: .5rem; }
+.cv-figure { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(1.4rem, 5vw, 5rem); align-items: center;
+  border-top: 1px solid var(--line); margin: 1rem 0 0; padding: 1.2rem 0; }
+.cv-summary > strong { display: block; color: var(--accent); font: 500 clamp(3.6rem, 6.5vw, 5.6rem)/1.1 var(--serif); letter-spacing: -.04em; margin: .3rem 0; }
+.cv-count { font-weight: 650; font-size: 1.14rem; }
+.cv-summary p + p, .cv-summary > a { display: block; margin-top: .6rem; }
+.cv-counties h2 { margin: 0 0 .55rem; }
+.cv-counties a { display: grid; grid-template-columns: 6.6rem minmax(1rem,1fr) 6rem 4.1rem; align-items: center;
+  gap: .6rem; color: var(--text); text-decoration: none; text-align: right; min-height: 2rem; font-size: .92rem; }
+.cv-counties span:first-child { text-align: left; }
+.cv-counties a:is(:hover, :focus-visible, [aria-current]) span:first-child { text-decoration: underline; color: var(--accent); }
+.cv-counties svg { width: 100%; height: .72rem; fill: var(--line); }
+.cv-counties rect + rect { fill: var(--viz-1); }
+.cv-counties [aria-current] { font-weight: 700; }
+.cv-counties [aria-current] rect + rect { fill: var(--accent); }
+.cv-priority { border-top: 1px solid var(--line); font-size: .92rem; padding-block: .7rem; }
+.cv-priority summary { font-weight: 600; }
+.cv-priority b { color: var(--accent); margin-left: .4rem; }
+.cv-priority ol { margin-block: .5rem; }
+.cv-priority p, .cv-history p, .cv .commons-disclosure p, .cv #locations > p { margin: .55rem 0; }
+.cv-row, .cv-history details { border-top: 1px solid var(--line); }
+.cv-row > summary { display: flex; align-items: center; gap: .8rem; padding: .78rem .1rem; font-size: .96rem; }
+.cv-row > summary::before { content: "+"; color: var(--accent); font-weight: 600; }
+.cv-row[open] > summary::before { content: "−"; }
+.cv-row > summary:hover span { color: var(--accent); }
+.cv-row > summary b { margin-left: auto; text-align: end; font-size: .9rem; flex-shrink: 0; max-width: 40%; }
+.cv-found { color: light-dark(#146141, #91dcb4); }
+.cv-gap { color: light-dark(#8d430c, #f7bd81); }
+.cv small { display: block; color: var(--muted); font-size: .84rem; }
+.cv-details { padding: 0 0 1rem 1.5rem; }
+.cv-details p { margin-top: .65rem; font-size: .94rem; }
+.cv-details a + a { margin-left: .8rem; }
+.cv-evidence { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .65rem; }
+.cv-evidence > div { font-size: .9rem; padding: .5rem .7rem; background: var(--card); border-left: .2rem solid var(--map-2); }
+.cv-evidence strong { display: block; }
+.cv-pages { display: flex; gap: 1rem; margin-block: 1rem; }
+.cv-history { border-top: 2px solid var(--rule); padding-top: 1rem; }
+.cv-history summary { padding: .55rem 0; }
+@media (max-width: 800px) {
+  .cv-figure { grid-template-columns: minmax(0, 1fr); }
+  .cv-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cv-controls label:first-of-type { grid-column: 1 / -1; }
+  .cv-counties a { min-height: 2.4rem; }
+}
+@media (max-width: 560px) {
+  .cv .comparison-menu { gap: 0 1rem; }
+  .cv .comparison-menu a { min-height: 38px; font-size: .88rem; }
+  .cv-controls :is(select,input) { font-size: 1rem; }
+  .cv-controls label:has(input), .cv-controls label:has(select[name=list]) { grid-column: 1 / -1; }
+  .cv-controls label:has(select[name=county]) { grid-column: 1 / -1; }
+  .cv-counties a { font-size: .82rem; gap: .32rem; grid-template-columns: 5.4rem minmax(.65rem,1fr) 5rem 3.8rem; }
+  .cv-row > summary { gap: .45rem; }
+  .cv-details { padding-left: 0; }
+  .cv-details p a { display: block; margin: .4rem 0; }
+  .cv-priority b { display: block; margin-left: 1rem; }
+}
+.cv-summary > strong small { display: inline; font: 500 1.05rem var(--sans); letter-spacing: 0; }
+.cv-counties b, .cv-counties span:last-of-type { white-space: nowrap; }
+#cv-results, .cv #locations, .cv-controls, .cv-find, .cv-history { scroll-margin-top: 1rem; }
+.cv #locations { margin-top: 1.25rem; }
+.cv-question { display: none; margin: .8rem 0; font-weight: 600; }
+.cv-question a { font-size: .9rem; font-weight: 400; margin-left: .4rem; }
+#cv-results:target .cv-question { display: block; }

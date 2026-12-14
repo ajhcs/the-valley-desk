@@ -243,3 +243,51 @@
 .figure-source dd { margin: 0; max-width: 72ch; }
 .measure-withheld { margin: .5rem 0; padding: .4rem 0; border-block: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
 @media (max-width: 40rem) { .figure-source dl { grid-template-columns: 1fr; } .figure-source dd { margin-bottom: .4rem; } }
+
+/* The question form and the live county comparison share a single spread. */
+.commons-workbench { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); border-top: 2px solid var(--rule); padding: 1.45rem 0; }
+.commons-workbench .commons-feature { border: 0; border-left: 1px solid var(--line); padding-left: clamp(1.2rem, 3vw, 2.75rem); }
+.commons-workbench .commons-feature-inner { padding: 0; }
+.commons-workbench .commons-figure { grid-template-columns: minmax(0,1fr); }
+.commons-workbench .commons-change > summary { top: 0; padding-top: 0; }
+.commons-workbench .commons-feature-head { padding: 0; }
+.commons-workbench .commons-reference summary { padding-block: .5rem; font-size: .875rem; }
+.commons-workbench .commons-tools { margin: .35rem 0 0; justify-content: space-between; }
+.commons-workbench .commons-ranking li > a { min-height: 1.9rem; }
+.commons-start { padding-right: clamp(1.2rem, 3vw, 2.75rem); }
+.commons-start:only-child { grid-column: 1/-1; max-width: 36rem; }
+.data-page .commons-kicker { margin: 0 0 .7rem; color: var(--accent); font: 700 .79rem/1.4 var(--sans); text-transform: uppercase; letter-spacing: .085em; }
+.data-page .commons-start h2, .data-page .commons-sources h2 { font-size: clamp(1.75rem, 2.8vw, 2.45rem); line-height: 1.1; letter-spacing: -.025em; margin: 0; }
+.commons-start form { display: grid; gap: 1rem; margin: 1.35rem 0 1rem; grid-template-columns: minmax(0, 1fr); }
+.commons-start label { font: 600 .96rem/1.4 var(--sans); }
+.commons-start :is(select,button) { display: block; padding: .6rem .7rem; min-height: 2.9rem; width: 100%; font: 1rem/1.4 var(--sans); border-radius: 3px; cursor: pointer; }
+.commons-start select { color: var(--text); background: var(--card); border: 1px solid var(--field); margin-top: .3rem; }
+.commons-start button { background: var(--button); border: 1px solid var(--button); color: var(--button-text); font-weight: 700; margin-top: .35rem; }
+.commons-start button:hover { text-decoration: underline; }
+.commons-start nav { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; font: 600 .94rem/1.5 var(--sans); }
+.commons-start nav a { padding-block: .35rem; }
+.commons-start .muted, .commons-sources .muted { margin: .55rem 0 0; font: .92rem/1.5 var(--sans); }
+.commons-sources { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; align-items: center; margin: 1.8rem 0; }
+.commons-sources > :is(p,details) { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
+.commons-sources input { width: min(22rem,40vw); min-width: 0; }
+.commons-sources .commons-search :is(input,button) { min-height: 2.75rem; }
+@supports selector(:has(*)) {
+  .commons-workbench .commons-layout-choice { display: flex; padding: 0; margin: .5rem 0 .15rem; gap: .2rem; border: 1px solid var(--field); border-radius: 3px; width: fit-content; }
+  .commons-workbench .commons-layout-choice label { position: relative; cursor: pointer; padding: .35rem .9rem; font: 600 .875rem/1.4 var(--sans); }
+  .commons-workbench .commons-layout-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .commons-workbench .commons-layout-choice label:has(input:checked) { background: var(--button); color: var(--button-text); }
+  .commons-workbench .commons-layout-choice label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .commons-workbench .commons-feature:has([value="ranking"]:checked) .viz-map,
+  .commons-workbench .commons-feature:has([value="map"]:checked) .commons-ranking { display: none; }
+}
+@media (max-width: 52rem) {
+  .commons-workbench, .commons-sources { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+  .commons-start { padding: 0; }
+  .commons-workbench .commons-feature { border-left: 0; border-top: 1px solid var(--line); padding: 1rem 0 0; }
+  .commons-workbench .commons-change > summary { position: static; padding-block: .65rem; }
+  .commons-workbench .commons-ranking li > a { min-height: 2.5rem; }
+  .commons-workbench .commons-change:not([open]) { float: right; }
+  .commons-workbench .commons-reference { clear: both; }
+  .commons-sources .commons-search input { flex: 1; width: auto; }
+  .commons-sources .muted { margin: 0; }
+}

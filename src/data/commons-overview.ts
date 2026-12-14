@@ -47,7 +47,7 @@ export async function countyFeature(db: CommonsDb, params: URLSearchParams, sour
   });
   return `<section class="commons-feature" aria-labelledby="county-figure-title">
     <div class="commons-feature-inner">
-      <header class="commons-feature-head"><div><h2 id="county-figure-title">${html(selected.title)}</h2>
+      <p class="commons-kicker">County comparison</p><header class="commons-feature-head"><div><h2 id="county-figure-title">${html(selected.title)}</h2>
         <p>${html(result.periodLabel)} · ${externalLink(source.url, source.publisher) || html(source.publisher)}${reported < counties.length ? ` · ${reported} of ${counties.length} counties reporting` : ""}</p></div>
       </header>
       <details class="commons-change"><summary>Change measure</summary>

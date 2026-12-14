@@ -5,7 +5,7 @@ import { siteIdentity } from "./commons-hospital-identity";
 import { siteHistory } from "./commons-history-view";
 
 const base = "/discover/data", api = "/api/data/v1/hospital-coverage";
-const statuses = {
+export const statuses = {
   matched: "Matched", lookup_only: "Lookup only", no_match: "No verified match",
   not_applicable: "Outside source scope", held: "Evidence unavailable",
 };
@@ -18,7 +18,7 @@ type Site = { id: string; name: string; state: string; county_fips: string; addr
   city: string | null; zip: string | null; facility_type: string | null; roster_url: string; roster_locator: string;
   site_kind: string; status: string; in_hospital_denominator: boolean; domains: Record<string, Cell> };
 type Unmatched = Match & { domain: string; source_id: string; county_fips: string | null; display_name?: string; note: string };
-const priceLevels = {
+export const priceLevels = {
   full_indexed: "Full file indexed with numeric prices", standardized_extract: "Standardized price extract", selected_codes_only: "Selected billing codes only",
   lookup_only: "Publisher lookup only", no_match: "No verified match", held: "Evidence unavailable", not_applicable: "Outside source scope",
 };
@@ -52,7 +52,7 @@ function selection(p: URLSearchParams) {
   return { county: county || "", site, domain };
 }
 
-async function coverage(db: CommonsDb, p: URLSearchParams) {
+export async function coverage(db: CommonsDb, p: URLSearchParams, includeUnmatched = true) {
   const { county, site, domain } = selection(p);
   const conditions: string[] = [], values: string[] = [];
   if (county) { conditions.push("county_fips=?"); values.push(county); }
@@ -126,7 +126,7 @@ async function coverage(db: CommonsDb, p: URLSearchParams) {
   if (county) { unmatchedFilters.push("u.county_fips=?"); unmatchedValues.push(county); }
   if (domain) { unmatchedFilters.push("u.domain=?"); unmatchedValues.push(domain); }
   // Unlinked source entities have no verified site identity.
-  const unmatched = site ? [] : (await rows<{details: string}>(db,
+  const unmatched = site || !includeUnmatched ? [] : (await rows<{details: string}>(db,
     "SELECT u.details FROM hospital_coverage_unmatched u WHERE " + unmatchedFilters.join(" AND ") +
     " ORDER BY u.domain,u.source_id,u.subject_id", ...unmatchedValues)).map((r) => JSON.parse(r.details) as Unmatched).filter(isVisible).map(publicMatch);
   const unmatchedCounts = new Map<string, number>();
@@ -245,6 +245,7 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
     </label><button class="button primary">View checklist</button></form>` : "";
   const navigation = `<p class="record-kind">${link(base+"?view=hospitals","Hospital reporting")}</p><h1>${title}</h1>
     <p>${count(matrix.regional_hospitals)} inpatient hospital sites across nine counties. The full roster tracks ${count(matrix.regional_sites)} sites and identifies which sites enter the hospital count. A match can refer to a building, a Medicare provider, or an organization serving several sites.</p>
+    <p>${link(base+"?"+new URLSearchParams({view:"coverage",unit:site && !matrix.sites[0]?.in_hospital_denominator ? "other" : "hospital",county,id:site}),"Check research coverage")}</p>
     ${picker}
     ${site ? "" : `<nav class="commons-shortcuts" aria-label="Coverage by county">${link(url({domain}),"All counties")}${countyLinks.join("")}</nav>`}
     <details class="rr-details"><summary>Download coverage data</summary>
