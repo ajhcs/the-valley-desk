@@ -4,7 +4,11 @@
   "license_basis": "Owner decision 2026-12-01 to load for this free, non-commercial public directory under PA DEP open data terms: 'Not for commercial use or resale', as is, with a hold-harmless clause (https://newdata-padep-1.opendata.arcgis.com).",
   "notice": "Source: Pennsylvania Department of Environmental Protection. Not for commercial use or resale. Provided as is; the Commonwealth is held harmless for any use.",
   "kind": "places",
-  "key": "OBJECTID",
+  "key": "SAMPLE_SID",
+  "repeated_key": {
+    "keep_lowest": "OBJECTID",
+    "reason": "The publisher lists some samples twice. Checked 2026-12-13: 47 SAMPLE_SIDs, two rows each, differing only in MONITORING_POINT_VALUE (the monitoring point's name, which the Commons does not load) and OBJECTID; every loaded field is the same in both rows. One row per sample is kept, the one with the lower OBJECTID in that release, so the choice does not depend on the order rows are read."
+  },
   "name": "WATERBODY_NAME",
   "category": "SAMPLE_TYPE",
   "county": {
@@ -57,10 +61,14 @@
     {
       "field": "VALUE4",
       "label": "Value 4"
+    },
+    {
+      "field": "OBJECTID",
+      "label": "Publisher object ID (reassigned between releases)"
     }
   ],
   "required_fields": [
-    "OBJECTID",
+    "SAMPLE_SID",
     "COUNTY_NAME",
     "COLLECTION_DATE"
   ]

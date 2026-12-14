@@ -121,9 +121,10 @@ test("a measure states its coverage before its results and draws the chart its s
   assert.match(page, /<dt>Source<\/dt><dd>CDC · CDC release 2025<\/dd>/);
   assert.match(page, /<dt>BRFSS survey years<\/dt><dd>2021 to 2022<\/dd>/);
   assert.match(page, /<dt>Publisher&#39;s update<\/dt><dd>2025-12-04<\/dd>|<dt>Publisher's update<\/dt><dd>2025-12-04<\/dd>/);
-  // Two survey years for three counties: a trend on one axis, in place of bars that would mix the years.
-  assert.match(page, /<figure class="viz viz-trend">/);
-  assert.match(page, /data-tip="2022\nPhiladelphia: 42\.7\nCamden: 40\.8\nBucks: 38\.6"|data-tip="2022\n(?:[A-Z][a-z]+: [\d.]+\n?){3}"/);
+  // Two survey years for three counties. CDC says PLACES estimates do not track change over time, so
+  // no trend is drawn, and no bars mix the years: the page says why and asks for one period.
+  assert.doesNotMatch(page, /<figure class="viz viz-trend">/);
+  assert.match(page, /<p class="measure-withheld" role="note">Change over time is not shown\. CDC says the PLACES model does not support tracking change over time, within or across releases\. Choose one period to compare places\.<\/p>/);
   assert.doesNotMatch(page, /class="data-chart"/);
   // One survey year: one value per county, so the map sits beside the ranked bars.
   const year = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep&period=2022&sort=value")).text();

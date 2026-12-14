@@ -128,3 +128,22 @@ test("340B registrations and contract pharmacies show status, pharmacy names and
   assert.match(detail, /Medicaid numbers/);
   assert.doesNotMatch(detail, /Authorizing|Primary contact|Phone/i);
 });
+
+test("a cost report whose amounts are all blank stays listed as a filing with nothing reported", async (t) => {
+  const { read, db } = fixture();
+  t.after(() => db.close());
+  db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,NULL,'2026-12-13','r',?,1)").run("healthcare-finance", "cms-hospital-cost-report-2022", "CMS", "Cost report", "https://example.org/cms", "https://example.org/about", 2);
+  const amounts = (values: (number | null)[]) => Object.fromEntries(["net_patient_revenue", "total_assets"].map((k, i) => [k, { value: values[i], unit: "USD", source_label: k }]));
+  const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  insert.run("healthcare-finance:cms-2022:747816", "healthcare-finance", "cms-hospital-cost-report-2022", "facility:393309", "facility", "hospital-provider-cost-report",
+    "2022-01-01", "2022-12-31", "42101", "unavailable", "747816", "https://example.org/cms", "rpt_rec_num 747816", JSON.stringify({ hospital_name_as_reported: "SHRINERS", ...amounts([null, null]) }));
+  insert.run("healthcare-finance:cms-2022:1", "healthcare-finance", "cms-hospital-cost-report-2022", "facility:390000", "facility", "hospital-provider-cost-report",
+    "2022-01-01", "2022-12-31", "42017", "reported", "1", "https://example.org/cms", "rpt_rec_num 1", JSON.stringify({ hospital_name_as_reported: "ZERO", ...amounts([0, -5]) }));
+  const blank = (await read("id=" + encodeURIComponent("healthcare-finance:cms-2022:747816"))).content;
+  assert.match(blank, /<span>Net patient revenue<\/span><strong>Not reported<\/strong>/);
+  assert.doesNotMatch(blank, /\$0/);
+  const zero = (await read("id=" + encodeURIComponent("healthcare-finance:cms-2022:1"))).content;
+  assert.match(zero, /<span>Net patient revenue<\/span><strong>\$0<\/strong>/);
+  const listed = (await read("source_id=cms-hospital-cost-report-2022&status=unavailable")).content;
+  assert.match(listed, /1<\/strong> reviewed record/);
+});

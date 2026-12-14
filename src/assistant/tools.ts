@@ -1,5 +1,7 @@
 import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
 import { reviewedRecords, reviewSources } from "../data/commons-records";
+import { categoryLabels, historyEvent, historyEvents, historyFilters, serviceLabels, stageLabels } from "../data/commons-history";
+import { provenance } from "../data/commons-provenance";
 import { countyNames as commonsCounties, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
@@ -360,7 +362,7 @@ export const hasTool = (name: unknown) => tools.some((tool) => tool.name === nam
 
 // The Valley Data Commons: values inside the regional datasets, through the same query layer as
 // /api/data/v1. Listed only where the data database is bound.
-const geoTypes = ["county", "tract", "tract-group", "block-group", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
+const geoTypes = ["county", "tract", "tract-2010", "tract-group", "block-group", "block-group-2010", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
 function countyList(value: unknown) {
   if (value === undefined) return undefined;
   const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, "")).filter(Boolean);
@@ -506,6 +508,37 @@ const dataTools: Tool[] = [
     invoked: "Queried regional data",
   },
   {
+    name: "trace_value",
+    title: "Trace a value in the regional data commons",
+    description:
+      "Trace one regional data commons value, or a whole measure: the release it came from, the publisher's native row (with a query URL where the publisher's platform allows one), how the loader read and transformed it, its limits, earlier published versions, and which calculations it supports (difference, ratio, sum, per-capita, rank, trend), with the reason when one is not valid. Use measure_id, geo_id, period and strata exactly as query_data returns them. Do not compute a comparison this tool marks invalid.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        measure_id: text("Measure id from find_measures or query_data."),
+        geo_id: text("Exact geography ID of one value, such as county:42101. Needs period."),
+        period: text("Exact period of the value. Leave it out for a value published without a period, as query_data then returns none."),
+        sex: text("Exact sex stratum, if any."), race: text("Exact race or ethnicity stratum, if any."), age: text("Exact age stratum, if any."), other: text("Exact other stratum, if any."),
+        as_of: text("Date, YYYY-MM-DD: answer with the release in force at the end of that day. same_day_releases names any releases loaded the same day.", 10),
+        release: text("Release ID from releases[].id: answer with that release. Use it to read an earlier release loaded the same day."),
+      },
+      required: ["measure_id"],
+      additionalProperties: false,
+    },
+    outputSchema: { type: "object", properties: { release: { type: ["object", "null"] }, releases: { type: "array", items: { type: "object" } }, comparability: { type: "object" }, value: { type: "object" } }, required: ["release", "releases", "comparability"] },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(args)) params.set(key, String(value));
+      // Empty arguments are dropped, so a value published without a period arrives with none, like its empty strata.
+      if (params.has("geo_id") && !params.has("period")) params.set("period", "");
+      const traced = await provenance(data(context), params, context.origin);
+      if (!traced) throw new ToolError("No measure with that ID. Find one with find_measures.");
+      return traced;
+    }),
+    invoking: "Tracing a value",
+    invoked: "Traced a value",
+  },
+  {
     name: "query_places",
     title: "List sites from the regional data commons",
     description:
@@ -533,6 +566,39 @@ const dataTools: Tool[] = [
     }),
     invoking: "Listing sites",
     invoked: "Listed sites",
+  },
+  {
+    name: "query_history",
+    title: "Read reviewed hospital history from the Data Commons",
+    description: "Read reviewed changes at Delaware Valley hospital sites: closures, emergency, maternity and inpatient service changes, ownership, network and name changes. Each event separates announcements, service changes, last patients, provider terminations, property sales and contract successions as dated stages with their precision, lists original and receiving sites, competing evidence, the date evidence that each stage happened became public (knowable_from), any planned date announced in advance (planned, never evidence that it happened) and cited sources. Use as_of to see what had happened and was public on a date; summaries, notes and sources stay the full later record. Cite the event's citation and sources.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        event_id: text("Exact event ID from a previous result. Other filters are ignored.", 160),
+        site: text("Roster site ID, such as pa:037201 (from the hospital coverage matrix).", 124),
+        county: { type: "string", enum: Object.keys(commonsCounties), description: "Limit to one regional county FIPS code." },
+        service: { type: "string", enum: Object.keys(serviceLabels), description: "Only events with a stage for this service." },
+        category: { type: "string", enum: Object.keys(categoryLabels), description: "Event category." },
+        stage: { type: "string", enum: Object.keys(stageLabels), description: "Only events with a stage of this kind." },
+        as_of: { type: "string", pattern: dayPattern, description: "YYYY-MM-DD. Only stages that had happened or begun, with public evidence, by this date count (as_of_public); a plan or a date range alone never does. Each stage gets as_of_state." },
+        date_from: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages reaching this date or later." },
+        date_to: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages starting by this date." },
+        page: { type: "integer", description: "Page number, 10 events per page.", minimum: 1, maximum: 100 },
+      },
+    },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, events: { type: "array", items: { type: "object" } }, next_page: { type: ["integer", "null"] } }, required: ["total", "events"] },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams({ size: "10" });
+      for (const [key, value] of Object.entries(args)) if (key !== "event_id" && value !== undefined) params.set(key, String(value));
+      if (args.event_id !== undefined) {
+        const event = await historyEvent(data(context), String(args.event_id), context.origin, historyFilters(new URLSearchParams(args.as_of ? { as_of: String(args.as_of) } : {})).as_of);
+        if (!event) throw new ToolError("No published history event has this ID.");
+        return { total: 1, events: [event], next_page: null };
+      }
+      return capped(await historyEvents(data(context), historyFilters(params), context.origin), "events");
+    }),
+    invoking: "Reading hospital history",
+    invoked: "Read hospital history",
   },
 ];
 const dataDefinitions = definitions(dataTools);

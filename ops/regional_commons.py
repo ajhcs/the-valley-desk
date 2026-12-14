@@ -40,7 +40,11 @@ COUNTIES = {
     '34007': ('Camden', 'NJ'), '34015': ('Gloucester', 'NJ'), '34021': ('Mercer', 'NJ'),
 }
 BY_NAME = {(name.casefold(), state): fips for fips, (name, state) in COUNTIES.items()}
-GEO_TYPES = {'county', 'tract', 'tract-group', 'block-group', 'zcta', 'place', 'planning-district', 'city', 'facility', 'filing-organization'}
+# tract-2010 and block-group-2010 hold publisher IDs on 2010 Census boundaries (geoid10), kept apart from
+# the 2020 tracts and block groups that the 2024 Census frame lists.
+GEO_TYPES = {'county', 'tract', 'tract-2010', 'tract-group', 'block-group', 'block-group-2010', 'zcta', 'place',
+             'planning-district', 'city', 'facility', 'filing-organization'}
+SMALL_AREAS = {'tract': '', 'tract-2010': ' (2010)', 'block-group': '', 'block-group-2010': ' (2010)'}
 KINDS = {'observations', 'places'}
 DROP_LIMIT = 0.25
 STREAM_LIMIT = 400_000_000
@@ -339,16 +343,16 @@ def geography(spec, row):
         return None
     if kind in ('planning-district', 'city', 'place') and not code:
         code = slug(name)
-    if kind in ('tract', 'block-group') and not code.startswith(county):
+    if kind in SMALL_AREAS and not code.startswith(county):
         return None
     if not code:
         return None
     if kind in ('planning-district', 'city'):
         code = county + '-' + code
-    if kind == 'tract' and not name:
-        name = f'Census tract {code[5:9].lstrip("0") or "0"}{("." + code[9:]) if code[9:] != "00" else ""}'
-    if kind == 'block-group' and not name:
-        name = f'Block group {code[-1]}, tract {code[5:11]}'
+    if kind in ('tract', 'tract-2010') and not name:
+        name = f'Census tract {code[5:9].lstrip("0") or "0"}{("." + code[9:]) if code[9:] != "00" else ""}{SMALL_AREAS[kind]}'
+    if kind in ('block-group', 'block-group-2010') and not name:
+        name = f'Block group {code[-1]}, tract {code[5:11]}{SMALL_AREAS[kind]}'
     if kind == 'zcta' and not name:
         name = f'ZIP {code}'
     return (f'{kind}:{code}', kind, code, name or code, county)
@@ -379,9 +383,11 @@ def period(spec, row, column=None):
 
 
 def strata(spec, row):
+    # `blank` lists publisher placeholders, such as "NA", that mean a row has no such other group.
+    blank = set((spec or {}).get('blank', []))
     values = {key: text(row.get(field)) for key, field in (spec or {}).items() if key in ('sex', 'race', 'age')}
     other = [text(row.get(field)) for field in (spec or {}).get('other', [])]
-    return values.get('sex', ''), values.get('race', ''), values.get('age', ''), ' · '.join(v for v in other if v)
+    return values.get('sex', ''), values.get('race', ''), values.get('age', ''), ' · '.join(v for v in other if v and v not in blank)
 
 
 def expand(template, match):
@@ -424,6 +430,9 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
     names.update(source_labels or {})
     columns = [] if long else measure_columns(mapping, list(rows[0]) if rows else [], {k: v for k, v in names.items() if v})
     labels = mapping.get('labels', {})
+    # With "conflicting_rows": "withhold", a combination the publisher repeats with different numbers
+    # is not loaded: no row can stand for it. The measure's provenance counts them.
+    withhold_conflicts, conflicts, repeats, coded_keys = mapping.get('conflicting_rows') == 'withhold', set(), {}, set()
     for row in rows:
         if any(text(row.get(f)) not in allowed for f, allowed in mapping.get('keep', {}).items()):
             continue
@@ -454,6 +463,11 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
             measure_id = f"{dataset_id.removeprefix('regional:')}/{slug(key)}"
             value = number(raw, allow_large_negative=mapping.get('allow_large_negative_values', False))
             low, high = number(low), number(high)
+            # Publisher codes for a missing number, such as Philadelphia's -99999, are not values.
+            coded = False
+            if codes := mapping.get('missing_codes'):
+                coded = value in codes
+                value, low, high = (None if v in codes else v for v in (value, low, high))
             if column.get('range'):
                 # A published range such as "6-7.9" or "30+": its bounds, and no point value.
                 bounds = re.findall(r'\d+(?:\.\d+)?', text(raw))
@@ -472,7 +486,13 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
                 suppressed, value = 1, None
             if column.get('suppress_values') and value is not None and value in column['suppress_values']:
                 suppressed, value = 1, None
-            if value is None and low is None and not suppressed and not mapping.get('keep_missing'):
+            # A value the publisher codes as missing, without suppressing it, is published as missing (no number,
+            # not suppressed) when the mapping says so, except for rows its rule names as outside scope.
+            keep_coded = False
+            if coded and not suppressed and (rule := mapping.get('load_missing_codes')) is not None:
+                outside = rule.get('except')
+                keep_coded = not (outside and text(row.get(outside['field'])) in outside['values'])
+            if value is None and low is None and not suppressed and not mapping.get('keep_missing') and not keep_coded:
                 continue
             if column.get('period'):
                 the_period = column['period']
@@ -482,23 +502,50 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
                 the_period = period(mapping.get('period'), row, column.get('field'))
             measure = measures.setdefault(measure_id, {'id': measure_id, 'dataset_id': dataset_id, 'label': label,
                                                        'unit': unit, 'topic': topic, 'source_field': text(row[spec['source_field']]) if 'source_field' in spec else key,
-                                                       'geo_types': set(), 'periods': set(), 'n': 0})
+                                                       'geo_types': set(), 'periods': set(), 'n': 0,
+                                                       # For provenance only: the source key and column this measure reads.
+                                                       '_source': {'key': key, 'column': {k: v for k, v in column.items() if k not in ('label', 'topic', 'unit')}},
+                                                       '_duplicates': 0})
             measure['geo_types'].add(geo[1])
             if the_period:
                 measure['periods'].add(the_period)
             record_key = (measure_id, geo[0], the_period, sex, race, age, other)
             if record_key in records:
                 # The source repeats a combination; keep the first and count none twice.
+                measure['_duplicates'] += 1
+                repeats[record_key] = repeats.get(record_key, 0) + 1
+                first = records[record_key]
+                if withhold_conflicts and (first['value'], first['low'], first['high'], first['suppressed']) != (value, low, high, suppressed):
+                    conflicts.add(record_key)
                 continue
             measure['n'] += 1
+            if keep_coded and value is None:
+                measure['_coded_missing'] = measure.get('_coded_missing', 0) + 1
+                coded_keys.add(record_key)
             records[record_key] = {'measure_id': measure_id, 'geo': geo, 'period': the_period, 'sex': sex, 'race': race,
                                    'age': age, 'other': other, 'value': value, 'low': low, 'high': high,
                                    'suppressed': suppressed}
+    if conflicts:
+        for key in conflicts:
+            del records[key]
+            measures[key[0]]['_conflicts'] = measures[key[0]].get('_conflicts', 0) + 1
+            if key in coded_keys:
+                measures[key[0]]['_coded_missing'] -= 1
+            measures[key[0]]['_duplicates'] -= repeats[key]
+            measures[key[0]]['n'] -= 1
+        for measure in measures.values():
+            if measure.get('_conflicts'):
+                measure['periods'] = {r['period'] for r in records.values() if r['measure_id'] == measure['id'] and r['period']}
+                measure['geo_types'] = {r['geo'][1] for r in records.values() if r['measure_id'] == measure['id']}
+        measures = {k: m for k, m in measures.items() if m['n'] > 0}
     return list(measures.values()), list(records.values())
 
 
 def places(mapping, rows, dataset_id):
-    result = {}
+    result, rank = {}, {}
+    # A key the publisher repeats keeps one row: by default the first read; with repeated_key.keep_lowest,
+    # the row with the lowest value of that field, whatever order the rows arrive in.
+    lowest = (mapping.get('repeated_key') or {}).get('keep_lowest')
     for row in rows:
         if any(text(row.get(field)) not in allowed for field, allowed in mapping.get('keep', {}).items()):
             continue
@@ -508,8 +555,13 @@ def places(mapping, rows, dataset_id):
         if not county:
             continue
         key = text(row.get(mapping['key'])) if mapping.get('key') else hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
-        if not key or key in result:
+        if not key:
             continue
+        if key in result:
+            if not lowest or not (number(row.get(lowest)) is not None and (rank[key] is None or number(row.get(lowest)) < rank[key])):
+                continue
+        if lowest:
+            rank[key] = number(row.get(lowest))
         lat = number(row.get(mapping.get('lat', '__lat')))
         lon = number(row.get(mapping.get('lon', '__lon')))
         if lat is not None and lon is not None and not (38.5 <= lat <= 41 and -76.5 <= lon <= -74):
@@ -569,10 +621,24 @@ def period_span(periods):
     return min((s for s, _ in spans), default=None), max((e for _, e in spans), default=None)
 
 
-def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_names=False):
-    """Replace one dataset's rows in a single import."""
+def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_names=False, provenance=None):
+    """Replace one dataset's rows in a single import.
+
+    With `provenance` (from ops/commons_provenance.py, schema 0007), the import also records the
+    release, keeps the values it changes or removes under the release they came from, and
+    describes how each measure was read.
+    """
     identifier = dataset['id']
-    statements = [
+    observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records]
+    observation_columns = ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips']
+    exact = identifier == 'regional:irs-990-hospital-filings'
+    statements, after = [], []
+    if provenance:
+        import commons_provenance
+        before, after = commons_provenance.release_sql(provenance, today)
+        statements += ['DELETE FROM observations_incoming;',
+                       *insert('observations_incoming', observation_columns, observation_rows, exact_float=exact), *before]
+    statements += [
         f'DELETE FROM observations WHERE measure_id IN (SELECT id FROM measures WHERE dataset_id={quote(identifier)});',
         f'DELETE FROM measures WHERE dataset_id={quote(identifier)};',
         f'DELETE FROM places WHERE dataset_id={quote(identifier)};',
@@ -597,9 +663,7 @@ def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_
     measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])),
                      **dict(zip(('period_start', 'period_end'), period_span(m['periods'])))} for m in measures]
     statements += insert('measures', ['id', 'dataset_id', 'label', 'unit', 'topic', 'source_field', 'geo_types', 'period_start', 'period_end', 'n'], measure_rows)
-    observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records]
-    statements += insert('observations', ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips'],
-                         observation_rows, exact_float=identifier == 'regional:irs-990-hospital-filings')
+    statements += after if provenance else insert('observations', observation_columns, observation_rows, exact_float=exact)
     site_rows = [{**s, 'county_fips': s['county'], 'attributes': json.dumps(s['attributes'], ensure_ascii=False, separators=(',', ':'))} for s in sites]
     statements += insert('places', ['dataset_id', 'id', 'name', 'category', 'address', 'city', 'zip', 'county_fips', 'lat', 'lon', 'date', 'attributes'], site_rows)
     statements.append(f"UPDATE commons_meta SET version={quote(dataset['revision'])},updated={quote(today)} WHERE id=1;")
@@ -650,7 +714,9 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
         measures, records = observations(mapping, rows, identifier, (profile or {}).get('fields', []), source_labels)
     else:
         sites = places(mapping, rows, identifier)
-    digest = hashlib.sha256(json.dumps([measures, records, sites], sort_keys=True, default=lambda v: sorted(v) if isinstance(v, set) else str(v)).encode()).hexdigest()[:16]
+    # The revision digest covers the published rows, not the loader's provenance notes.
+    public = [{k: v for k, v in m.items() if not k.startswith('_')} for m in measures]
+    digest = hashlib.sha256(json.dumps([public, records, sites], sort_keys=True, default=lambda v: sorted(v) if isinstance(v, set) else str(v)).encode()).hexdigest()[:16]
     dataset = {'id': identifier, 'title': record['title'], 'publisher': record['publisher'], 'source_url': record['url'],
                'license': record.get('license'), 'citation': record['how_to_use']['citation'], 'notice': mapping.get('notice') or '',
                'kind': mapping['kind'],
@@ -678,6 +744,8 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
     seed = {r['id']: r for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
     sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
     live = {r['id']: r for r in d1.rows('SELECT id,row_count,loaded,source_updated FROM datasets', 'commons datasets')} if d1 else {}
+    # Provenance needs migration 0007. Until a database has it, loads keep the earlier statements.
+    recorded = d1 is None or bool(d1.rows("SELECT name FROM sqlite_master WHERE type='table' AND name='commons_releases'", 'commons provenance'))
     out.mkdir(parents=True, exist_ok=True)
     receipt = {}
     for identifier, mapping in mappings().items():
@@ -696,8 +764,20 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
                                                       fetch or profiles.default_fetch, today)
             gate((prior or {}).get('row_count'), len(records) + len(sites), identifier)
             path = out / (identifier.removeprefix('regional:') + '.sql')
+            described = None
+            if recorded and d1 is not None:
+                # The same content again on the same day after a later release or a withdrawal is a new release.
+                rid = identifier + '@' + dataset['revision']
+                taken = d1.rows(f"SELECT id,status FROM commons_releases WHERE id={quote(rid)} OR id LIKE {quote(rid + '.%')} ORDER BY seq", 'commons release ids')
+                if taken and taken[-1]['status'] != 'current':
+                    dataset['revision'] += f'.{len(taken) + 1}'
+                elif taken:
+                    dataset['revision'] = taken[-1]['id'].split('@', 1)[1]
+            if recorded:
+                import commons_provenance
+                described = commons_provenance.describe(identifier, mapping, sources[identifier], dataset, measures, records, sites, today)
             sql = dataset_sql(dataset, measures, records, sites, today,
-                              preserve_geography_names=mapping.get('preserve_geography_names', False))
+                              preserve_geography_names=mapping.get('preserve_geography_names', False), provenance=described)
             path.write_text(sql, encoding='utf-8')
             if not plan:
                 d1.execute('--file', path, f'commons load {identifier}')

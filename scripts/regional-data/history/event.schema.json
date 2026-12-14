@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thevalleydesk.org/schemas/regional-data/history/event.schema.json",
+  "title": "Reviewed regional hospital service-change event",
+  "description": "One reviewed event per line of reviewed-events.jsonl. Every key is present; unknown values are null or []. The decision is a recommendation; release is a separate editorial call. A stage's dates say when it happened, planned holds an intended date announced in advance, and knowable_from says when evidence that it happened became public.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "category", "change", "summary", "county_fips", "decision", "sites", "organizations", "stages", "competing_evidence", "sources", "related_research", "reviewed"],
+  "properties": {
+    "event_id": {"type": "string", "pattern": "^(closure|emergency|maternity|inpatient|ownership|network|capacity|name|finance-components|other):[a-z0-9][a-z0-9-]*[a-z0-9]$"},
+    "category": {"enum": ["closure", "emergency", "maternity", "inpatient", "ownership", "network", "capacity", "name", "finance-components", "other"]},
+    "change": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "summary": {"type": "string", "minLength": 10},
+    "county_fips": {"type": "array", "items": {"type": "string", "pattern": "^[0-9]{5}$"}},
+    "decision": {"enum": ["publish", "hold", "reject"], "description": "The release state: publish is a recommendation for release; hold and reject are never staged. The reasoning is kept privately outside the repository."},
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site_id", "name", "role", "roster_match"],
+        "properties": {
+          "site_id": {"type": ["string", "null"], "pattern": "^(pa|nj|de|md|ny):[A-Za-z0-9._-]+$"},
+          "name": {"type": "string", "minLength": 1},
+          "role": {"enum": ["affected", "receiving", "predecessor", "successor", "context"]},
+          "roster_match": {"type": "boolean"}
+        }
+      }
+    },
+    "organizations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "role", "ein", "ccn"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "role": {"enum": ["owner", "operator", "acquirer", "seller", "payer", "regulator"]},
+          "ein": {"type": ["string", "null"], "pattern": "^[0-9]{9}$"},
+          "ccn": {"type": ["string", "null"], "pattern": "^[0-9A-Z]{6,10}$"}
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stage", "service", "site_id", "date_kind", "date_start", "date_end", "precision", "knowable_from", "status", "source_ids", "note", "evidence_reports_occurrence", "planned"],
+        "properties": {
+          "stage": {"enum": ["announcement", "service_change", "last_patient", "provider_termination", "property_sale", "contract_succession", "reinstatement", "name_change", "other"]},
+          "service": {"enum": ["emergency", "inpatient", "maternity", "outpatient", "all", "other"]},
+          "site_id": {"type": ["string", "null"]},
+          "date_kind": {"enum": ["point", "interval"], "description": "point: happened once, on a day known only to lie within date_start..date_end at this precision, so a date inside that range does not show it had happened. interval: ongoing from date_start to date_end (exact days)."},
+          "date_start": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+          "date_end": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+          "precision": {"enum": ["day", "month", "year"]},
+          "knowable_from": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "When evidence that the stage happened became public: the earliest published date among source_ids, or null. No source in source_ids may predate the stage's first possible day."},
+          "status": {"enum": ["confirmed", "reported", "disputed"]},
+          "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^src-[0-9]+$"}, "description": "Sources showing that the stage happened. A source announcing it in advance belongs under planned."},
+          "note": {"type": ["string", "null"]},
+          "evidence_reports_occurrence": {"type": ["string", "null"], "minLength": 1, "description": "Required, and only allowed, for a point stage whose knowable_from falls before the last day of its dates: a plain statement of what the cited evidence reports as already done. Evidence published while a stage could still be ahead may describe a plan; a person must assert that it does not."},
+          "planned": {
+            "description": "An intended or expected effective date stated before the stage was shown to have happened, or null. A plan never shows that the stage happened.",
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["date_start", "date_end", "precision", "knowable_from", "source_ids", "note"],
+            "properties": {
+              "date_start": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+              "date_end": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+              "precision": {"enum": ["day", "month", "year"]},
+              "knowable_from": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "The earliest published date among the plan's sources, or null."},
+              "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^src-[0-9]+$"}},
+              "note": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "competing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source_ids", "resolution"],
+        "properties": {
+          "claim": {"type": "string", "minLength": 1},
+          "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^src-[0-9]+$"}},
+          "resolution": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "title", "publisher", "url", "published", "locator", "access", "retrieved"],
+        "properties": {
+          "source_id": {"type": "string", "pattern": "^src-[0-9]+$"},
+          "title": {"type": "string", "minLength": 1},
+          "publisher": {"type": "string", "minLength": 1},
+          "url": {"type": "string", "pattern": "^https?://"},
+          "published": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+          "locator": {"type": ["string", "null"]},
+          "access": {"enum": ["open", "link-only"]},
+          "retrieved": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+        }
+      }
+    },
+    "related_research": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "ref", "note"],
+        "properties": {
+          "kind": {"enum": ["site_relationship", "finding"]},
+          "ref": {"type": "string", "minLength": 1},
+          "note": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "reviewed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date"],
+      "properties": {
+        "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+      }
+    }
+  }
+}

@@ -11,8 +11,11 @@ import { hasPublishedRateSchedules, hospitalRateSchedulesView, publishedRateSche
 import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-coverage";
 import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
 import { hospitalNavigation } from "./commons-hospital-nav";
+import { historyApi, historyMapping, historyRoute } from "./commons-history";
+import { historyView } from "./commons-history-view";
 import { infectionView } from "./commons-infections";
-import { cmsMetrics, financeView } from "./commons-finance";
+import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance";
+import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
 import { adjustment, displayUnit, observationPeriod, observationValue, placesReleases } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
 import { explorerData, explorerSubjects, explorerView } from "./commons-explorer";
@@ -21,6 +24,8 @@ import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "..
 import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureViews } from "./commons-measure-comparison";
 import { missingReviewedSchema, reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
 import { regionalDataPath } from "../ingest/regional-data-contract";
+import { asPublished, disclosure, measureDescription, provenance, provenanceParameters, provenanceUrl, withheldFor } from "./commons-provenance";
+import { check, geographyStatus, measureProfile, seriesPeriods } from "./commons-validity";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
 
@@ -194,7 +199,7 @@ export type QueryResult = {
   total: number; total_is_lower_bound?: true; from: number; size: number; facets_skipped?: string;
   observations?: Record<string, unknown>[]; places?: Record<string, unknown>[];
   facets?: Record<string, { key: string; n: number }[]>;
-  sources: (DatasetRow & { page: string })[];
+  sources: (DatasetRow & { page: string; provenance: string; release?: { id: string; edition: string | null; loaded: string; recorded_by: string } })[];
 };
 
 /** Run a bounded observations or places query. */
@@ -218,14 +223,28 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
     : named.datasets.length || named.measures.length
       ? await all<DatasetRow>(db, sourceColumns + [named.datasets.length ? `id IN (${marks(named.datasets)})` : "", named.measures.length ? `id IN (SELECT dataset_id FROM measures WHERE id IN (${marks(named.measures)}))` : ""].filter(Boolean).join(" OR ") + " ORDER BY id", ...named.datasets, ...named.measures)
       : [];
+  const released = await currentReleases(db, sources.map((s) => s.id));
   return {
     total: Math.min(total, limits.count), total_is_lower_bound: total > limits.count || undefined,
     from: planned.from, size: planned.size,
     [entity]: rows.map(present),
     ...(faceted ? { facets: Object.fromEntries(planned.facets.map((f, i) => [f.field, facets[i]!.map((b) => ({ key: f.field === "county" ? countyLabel(b.key) : b.key, n: b.n }))])) } : {}),
     ...(planned.facets.length && !faceted ? { facets_skipped: `Facets are computed when ${limits.count.toLocaleString("en-US")} or fewer values match. Narrow the filters to see them.` } : {}),
-    sources: sources.map((s) => ({ ...s, page: regionalDataPath(s.id) })),
+    sources: sources.map((s) => ({ ...s, page: regionalDataPath(s.id), ...(released.has(s.id) ? { release: released.get(s.id) } : {}), provenance: commonsApi + "/provenance?dataset_id=" + encodeURIComponent(s.id) })),
   };
+}
+
+/** Each dataset's release in force, once migration 0007 is applied. */
+export async function currentReleases(db: CommonsDb, ids: string[]) {
+  if (!ids.length) return new Map<string, { id: string; edition: string | null; loaded: string; recorded_by: string }>();
+  try {
+    const found = await all<{ dataset_id: string; id: string; edition: string; loaded: string; recorded_by: string }>(db,
+      `SELECT dataset_id,id,edition,loaded,recorded_by FROM commons_releases WHERE status='current' AND dataset_id IN (${ids.map(() => "?").join(",")})`, ...ids);
+    return new Map(found.map((r) => [r.dataset_id, { id: r.id, edition: r.edition || null, loaded: r.loaded, recorded_by: r.recorded_by }]));
+  } catch (error) {
+    if (/no such table: commons_releases/.test(String((error as Error)?.message ?? error))) return new Map();
+    throw error;
+  }
 }
 
 function mapping() {
@@ -236,6 +255,16 @@ function mapping() {
     observations: { fields: describe("observations"), required: "An \"=\" or \"in\" condition on measure_id or dataset_id at the top level." },
     places: { fields: describe("places"), required: "An \"=\" or \"in\" condition on dataset_id at the top level." },
     records: reviewedRecordsMapping(),
+    institutions: institutionsMapping,
+    hospital_finances: {
+      description: "The hospital finance comparison: one row per CMS cost-report value, with the report's county decision. county_flag is UNRESOLVED where no reviewed record confirms the county.",
+      parameters: { cms_metric: "Cost-report measure slug: " + [...cmsMetrics.keys()].join(", ") + ".", cms_county: "Optional facility county FIPS code.", format: "json (default) or csv." },
+    },
+    history: historyMapping(),
+    provenance: {
+      description: "Where one value came from and how it was made: its release, the publisher's native row, the loader's transformation and limits, earlier published versions and the calculations it supports. dataset_id alone returns the release history.",
+      parameters: Object.fromEntries(provenanceParameters.map((p) => [p.name, p.description])),
+    },
     example: observationsExample,
   };
 }
@@ -259,6 +288,11 @@ function index(origin: string) {
       hospital_site_coverage_csv: origin + commonsApi + "/hospital-coverage?format=csv&layout=sites",
       record_sources: origin + commonsApi + "/record-sources",
       irs_filings: origin + commonsApi + irsFilingsRoute,
+      institutions: origin + commonsApi + institutionsRoute,
+      hospital_finances: origin + commonsApi + "/hospital-finances",
+      history: origin + commonsApi + historyRoute,
+      history_event: origin + commonsApi + historyRoute + "/{event_id}",
+      provenance: origin + commonsApi + "/provenance?measure_id=cdc-swc5-untb/sleep-ageadjprv&geo_id=county:42101&period=2022",
     },
     filters: "GDC-style JSON: {\"op\":\"and\",\"content\":[{\"op\":\"=\",\"content\":{\"field\":\"measure_id\",\"value\":\"...\"}}]}. GET with ?filters=<JSON> or POST a JSON body with filters, fields, sort (field:asc|desc), from, size (at most 1000), facets and format.",
   };
@@ -274,11 +308,15 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
-  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/hospital-prices" || route === "/hospital-coverage" || route === rateSchedulesRoute)) {
+  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/"))) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
   try {
+    if (route === historyRoute || route.startsWith(historyRoute + "/")) {
+      const answer = await historyApi(db, route, url.searchParams, origin);
+      return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
+    }
     switch (route) {
       case "/": return json(index(origin));
       case "/_mapping": return json(mapping());
@@ -295,7 +333,16 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
         const answer = route === "/hospital-prices" ? await hospitalPricesApi(db, url.searchParams) : await hospitalCoverageApi(db, url.searchParams);
         return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
       }
+      case institutionsRoute:
+      case "/hospital-finances": {
+        const answer = route === institutionsRoute ? await institutionsApi(db, url.searchParams) : await hospitalFinancesApi(db, all as never, url.searchParams);
+        return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
+      }
       case "/record-sources": return json(await reviewSources(db), 200, { "cache-control": "no-store" });
+      case "/provenance": {
+        const answer = await provenance(db, url.searchParams, origin);
+        return answer ? json(answer) : problem(404, "not_found", "No measure or dataset with that ID.");
+      }
       case "/records": {
         const result = await reviewedRecords(db, url.searchParams);
         if (url.searchParams.get("format") === "csv") {
@@ -378,7 +425,7 @@ const columnLabels: Record<string, typeof defaultColumnLabels> = {
   [cmsCostReportId]: { place: "Hospital", county: "County", group: "CMS report record number", value: "Facility value (CMS cost report)" },
   "regional:cms-hospital-readmissions-2026-11": { place: "Hospital", county: "County", group: "CMS footnote", value: "Readmission rate (%)" },
 };
-export const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "tract-group": "CDC tract reporting area", "block-group": "Block group", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
+export const geoLabels: Record<string, string> = { county: "County", tract: "Census tract", "tract-2010": "Census tract (2010 boundaries)", "tract-group": "CDC tract reporting area", "block-group": "Block group", "block-group-2010": "Block group (2010 boundaries)", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
 const numberFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
 const fmt = (v: unknown) => typeof v === "number" ? numberFormat.format(v) : v == null ? "" : String(v);
 const fmtMeasure = (v: unknown, unit: string) => unit === "ratio" && typeof v === "number" ? String(v) : fmt(v);
@@ -540,12 +587,21 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
   const type = params.get("geo_type") || (context.geoTypes.length === 1 ? context.geoTypes[0]! : context.geoTypes.includes("county") ? "county" : "");
   if (type && context.periods.length > 1 && !params.get("period")) {
     const geo = params.get("geo_id");
-    const series = await all<{ name: string; period: string; value: number | null }>(db,
+    let series = await all<{ name: string; period: string; value: number | null }>(db,
       `SELECT g.name,o.period,CASE WHEN o.suppressed=0 THEN o.value END AS value FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? AND o.geo_id>=? AND o.geo_id<? AND o.sex=? AND o.race=? AND o.age=? AND o.other=?${geo ? " AND o.geo_id=?" : ""}${inCounties} ORDER BY o.period LIMIT 400`,
       measure.id, type + ":", type + ";", ...strata, ...(geo ? [geo] : []), ...counties);
     const places = [...new Set(series.map((r) => r.name))];
     const spans = new Set(series.map((r) => r.period)).size;
-    if (series.length < 400 && spans > 1 && places.length >= 1 && places.length <= 12) {
+    const trend = check("trend", { ...measureProfile(measure.id, measure.dataset_id, unit), geo_type: type });
+    // One series needs periods of one length that do not overlap; others are named, not drawn.
+    const aligned = seriesPeriods([...new Set(series.map((r) => r.period))]);
+    const withheld = !trend.ok ? trend.reason : aligned.reason;
+    if (withheld && series.length < 400 && spans > 1) out.push(`<p class="measure-withheld" role="note">Change over time is not shown. ${html(withheld)} Choose one period to compare places.</p>`);
+    else if (aligned.dropped.length && aligned.keep.length > 1) {
+      series = series.filter((r) => aligned.keep.includes(r.period));
+      out.push(`<p class="measure-withheld" role="note">Left out of the trend: ${html(aligned.dropped.join(", "))}, which ${aligned.dropped.length === 1 ? "covers" : "cover"} a different length of time from the other periods.</p>`);
+    }
+    if (!withheld && series.length < 400 && new Set(series.map((r) => r.period)).size > 1 && places.length >= 1 && places.length <= 12) {
       const lines = places.map((name) => ({ name, points: series.filter((r) => r.name === name).map((r) => ({ key: r.period, label: r.period, value: r.value })) }));
       const scope = strata.filter(Boolean).join(" · ");
       if (places.length <= 3) out.push(trendChart(lines, { unit, name: `${measure.label} over time`, caption: `${html([geoLabels[type] ?? type, scope].filter(Boolean).join(" · "))}. A break in a line means the publisher gave no value for that period.` }));
@@ -559,7 +615,7 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
       }
     }
   }
-  if (["tract", "block-group", "zcta"].includes(type) && context.total > 60 && !params.get("geo_id")) {
+  if (["tract", "tract-2010", "block-group", "block-group-2010", "zcta"].includes(type) && context.total > 60 && !params.get("geo_id")) {
     const period = params.get("period") || context.periods.at(-1) || measure.period_end || "";
     const values = await all<{ county_fips: string; value: number }>(db,
       `SELECT o.county_fips,o.value FROM observations o WHERE o.measure_id=? AND o.geo_id>=? AND o.geo_id<? AND o.period=? AND o.sex=? AND o.race=? AND o.age=? AND o.other=? AND o.value IS NOT NULL AND o.suppressed=0${inCounties} LIMIT 6000`,
@@ -717,6 +773,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
     if (view === "hospitals") return hospitalReportingView(db, params, await datasets(db));
     if (view === "comparisons") return comparisonView(db, url);
     if (view === "infections") return infectionView(db, params);
+    if (view === "history") return historyView(db, params, origin);
   }
   if (!measureId && !datasetId && view === "explore") return explorerView(commonsApi, nonce);
   if (!measureId && !datasetId && view === "finances") return financeView(db, all as never, params, { commons: commonsPath, api: commonsApi }, reviewedFacilityCounties);
@@ -756,7 +813,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
     const filters = filterTree(params, measure.id, countyChoices, facilityCounty, benchmark);
     const page = benchmark && comparable ? 1 : Math.max(1, Math.min(500, Number.parseInt(params.get("page") ?? "", 10) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
-    const result = await query(db, "observations", { filters, fields: ["geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
+    const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
     const rows = result.observations ?? [];
     const release = placesReleases[measure.dataset_id];
     const periodLabel = release ? "Survey year" : "Period";
@@ -808,9 +865,27 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
       for (const field of ["value", "low", "high"]) if (typeof row[field] === "number") copy[field] = row[field] * scale.factor;
       return copy;
     });
+    const profile = measureProfile(measure.id, measure.dataset_id, measure.unit);
+    const shownType = params.get("geo_type") || (geoTypes.length === 1 ? geoTypes[0]! : undefined);
+    const described = await measureDescription(db, measure.id);
+    const differs = benchmark ? check("difference", { ...profile, geo_type: "county" }, { ...profile, geo_type: "county" }) : null;
+    const single = answer ? rows[0]! : null;
+    const sourceRelease = result.sources.find((s) => s.id === measure.dataset_id)?.release;
+    const geoNote = shownType ? geographyStatus(shownType)?.note : undefined;
+    const figureSource = disclosure({
+      source: { title: measure.dataset_title, href: regionalDataPath(measure.dataset_id), publisher: measure.publisher,
+        release: sourceRelease?.edition ?? sourceRelease?.id ?? null, loaded: measure.loaded, updated: measure.source_updated, backfilled: sourceRelease?.recorded_by === "backfill" },
+      calculation: [described?.transformation ?? asPublished,
+        differs?.ok ? "Each difference is the county's value minus the reference county's, for the same period and group." + (differs.note ? " " + differs.note : "") : ""].filter(Boolean).join(" "),
+      limits: [...(described?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
+        ...(profile.scope === "filing-organization" ? ["Amounts cover the whole filing organization."] : [])],
+      withheld: withheldFor({ ...profile }, shownType),
+      // Page links are site-relative, like the source link, so a preview links to its own API.
+      trace: provenanceUrl("", measure.id, single ? { geo_id: String(single.geo_id), period: String(single.period ?? ""), sex: String(single.sex ?? ""), race: String(single.race ?? ""), age: String(single.age ?? ""), other: String(single.other ?? "") } : undefined),
+    });
     let chartBody = "";
     if (benchmark) {
-      chartBody = countyComparison(commonsPath, params, plot, scale.unit, comparable?.period ?? null);
+      chartBody = countyComparison(commonsPath, params, plot, scale.unit, comparable?.period ?? null, differs && !differs.ok ? differs.reason : undefined);
     } else if (!answer) {
       const insights = await measureInsights(db, { ...measure, unit: scale.unit }, { params, rows: plot, total: result.total, periods, geoTypes, isIrs, filingNames });
       const bars = insights.replaces && !insights.map ? "" : chart(plot, scale.unit);
@@ -854,6 +929,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
       ${result.total === 0 && places2025Datasets.has(measure.dataset_id) ? placesCoverageNote : ""}
       ${!answer && !benchmark && activeFilters.length ? `<p class="measure-scope">${activeFilters.map(html).join(" · ")}</p>` : ""}
       ${chartBody}
+      ${figureSource}
       <div class="measure-results"><h2>Observations</h2><span>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} ${result.total === 1 ? "value" : "values"}</span><span class="measure-exports"><a href="${html(apiQuery)}&amp;format=csv">Download CSV</a> · <a href="${html(apiQuery)}">JSON</a>${result.total > 1000 ? " · first 1,000" : ""}</span></div>
       ${isIrs ? `<p class="muted">Amounts cover the whole filing organization. <a href="${commonsPath}?view=finances">Hospital finances</a> has a profile for each one.</p>` : ""}
       ${sourceNote(result.sources)}
@@ -964,7 +1040,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
         <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
   -H 'content-type: application/json' \\
   -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
-        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>query_places</code>, <code>find_record_sources</code> and <code>query_records</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
+        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>trace_value</code>, <code>query_places</code>, <code>find_record_sources</code>, <code>query_records</code> and <code>query_history</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
       </section>`;
   const datasetLink = (d: DatasetRow) => d.kind === "places" ? `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a>` : `<a href="${commonsPath}?dataset=${encodeURIComponent(d.id)}">${html(d.title)}</a>`;
   if (listing && found) {
@@ -1088,19 +1164,20 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   }
   const p = url.searchParams;
   const section = p.get("measure") ? "measure" : p.get("places") ? "sites"
-    : ["records", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "explore"].includes(view) ? view
+    : ["records", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "explore", "history"].includes(view) ? view
     : view === "measures" || ["q", "topic", "dataset", "geo_type"].some((key) => p.get(key)) ? "catalog" : "overview";
   const sectionSheets: Record<string, string> = {
     catalog: "commons-catalog.css", finances: "commons-finance.css", infections: "commons-infections.css",
-    measure: "commons-measure.css", explore: "commons-explorer.css", records: "commons-reviewed-records.css", "hospital-index": "commons-reviewed-records.css", prices: "commons-reviewed-records.css", "hospital-coverage": "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css",
+    measure: "commons-measure.css", explore: "commons-explorer.css", records: "commons-reviewed-records.css", "hospital-index": "commons-reviewed-records.css", prices: "commons-reviewed-records.css", "hospital-coverage": "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css", history: "commons-reviewed-records.css",
   };
   const stylesheets = ["commons.css"];
   if (sectionSheets[section]) stylesheets.push(sectionSheets[section]);
-  const hospitalSection = ["hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "finances", "infections"].includes(section);
+  if (section === "history" || (section === "hospital-coverage" && p.has("site"))) stylesheets.push("commons-history.css");
+  const hospitalSection = ["hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "finances", "infections", "history"].includes(section);
   const costReport = section === "measure" && /^cms-hospital-cost-report-\d{4}\//.test(p.get("measure") ?? "");
   if (hospitalSection || costReport || (section === "records" && p.has("id"))) stylesheets.push("desk-hospitals.css");
   if (hospitalSection) content = hospitalNavigation(section, p.get(section === "finances" ? "cms_county" : "county") || "") + content;
-  const hasReviewedRecords = ["overview", "records", "comparisons", "infections", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage"].includes(section);
+  const hasReviewedRecords = ["overview", "records", "comparisons", "infections", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, scripts: section === "explore" ? ["commons-explorer.js"] : [], summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
     directoryCatalog, origin, nonce, { ...nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,

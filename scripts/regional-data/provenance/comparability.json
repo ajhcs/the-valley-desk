@@ -1,0 +1,1737 @@
+{
+ "about": "Reviewed comparison rules for the Commons. Each published value has a scope (who or what is counted), a unit class and a period kind. src/data/commons-validity.ts applies these with the geography boundaries in geography.json and the release combinations in releases.json, and every view withholds an operation the data cannot support with a one-line reason.",
+ "scopes": {
+  "population": "Residents of a geography, as the publisher counts or estimates them.",
+  "households": "Households in a geography.",
+  "area": "A characteristic of a place, such as an index score or a store count, not a count of its residents.",
+  "program-activity": "Program activity reported for a geography, such as outreach contacts.",
+  "medicare-provider": "A Medicare provider (CMS Certification Number). One provider can cover several campuses; a campus is not a provider.",
+  "filing-organization": "An IRS filing organization. Amounts cover the whole organization, not a facility or a county.",
+  "site": "One listed site or record.",
+  "county-workplace": "Jobs and pay counted where the work is (BLS QCEW), not where workers live.",
+  "county-residents": "Income of the people who live in a county (BEA).",
+  "business-filings": "Applications filed with a county business address (Census Business Formation Statistics)."
+ },
+ "unit_classes": {
+  "rules": [
+   [
+    "^(%|percent(age)?)$",
+    "percent"
+   ],
+   [
+    "proportion",
+    "proportion"
+   ],
+   [
+    "per [0-9,]+",
+    "rate"
+   ],
+   [
+    "^USD$|dollar",
+    "currency"
+   ],
+   [
+    "^ratio$",
+    "ratio"
+   ],
+   [
+    "decile rank|\\brank\\b",
+    "rank"
+   ],
+   [
+    "^stars$",
+    "ordinal"
+   ],
+   [
+    "index score|^score$|mean score",
+    "index"
+   ],
+   [
+    "^years$",
+    "years"
+   ],
+   [
+    "^(estimate|deaths|cases|people|households|children|stores|restaurants|engagements|strips|kits|places|zones|services|count|[a-z_]+_(days|procedures)|patient_days)$",
+    "count"
+   ]
+  ],
+  "labels": {
+   "percent": "percent",
+   "proportion": "proportion",
+   "rate": "rate",
+   "currency": "dollars",
+   "ratio": "ratio",
+   "rank": "rank",
+   "ordinal": "rating",
+   "index": "index score",
+   "years": "years",
+   "count": "count",
+   "unstated": "unit not stated"
+  },
+  "note": "County Health Rankings leaves units blank; the proportion columns listed in src/data/commons-units.ts are proportions, the rest stay unstated. An unstated unit supports comparisons within one measure only."
+ },
+ "datasets": {
+  "regional:acs-2024-commute": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-2024-disability": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-2024-health-insurance": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-2024-poverty": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-2024-rent-burden": {
+   "scope": "households",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-2024-vehicle-access": {
+   "scope": "households",
+   "period_kind": "acs-5-year"
+  },
+  "regional:cdc-4day-mt2f": {
+   "scope": "population",
+   "period_kind": "reporting-window"
+  },
+  "regional:cdc-ai6z-tcin": {
+   "scope": "population",
+   "period_kind": "survey-year",
+   "trend": "places"
+  },
+  "regional:cdc-cwsq-ngmh": {
+   "scope": "population",
+   "period_kind": "survey-year",
+   "trend": "places"
+  },
+  "regional:cdc-eav7-hnsx": {
+   "scope": "population",
+   "period_kind": "survey-year",
+   "trend": "places"
+  },
+  "regional:cdc-fu4u-a9bh": {
+   "scope": "population",
+   "period_kind": "survey-year",
+   "trend": "places"
+  },
+  "regional:cdc-kn79-hsxy": {
+   "scope": "population",
+   "period_kind": "reporting-window"
+  },
+  "regional:cdc-p56q-jrxg": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
+  "regional:cdc-psx4-wq38": {
+   "scope": "population",
+   "period_kind": "reporting-window"
+  },
+  "regional:cdc-swc5-untb": {
+   "scope": "population",
+   "period_kind": "survey-year",
+   "trend": "places"
+  },
+  "regional:cms-hospital-cost-report-2022": {
+   "scope": "medicare-provider",
+   "period_kind": "fiscal-period",
+   "trend": "cost-report"
+  },
+  "regional:cms-hospital-cost-report-2023": {
+   "scope": "medicare-provider",
+   "period_kind": "fiscal-period",
+   "trend": "cost-report"
+  },
+  "regional:cms-hospital-cost-report-2024": {
+   "scope": "medicare-provider",
+   "period_kind": "fiscal-period",
+   "trend": "cost-report"
+  },
+  "regional:cms-hospital-hai-2026-11": {
+   "scope": "medicare-provider",
+   "period_kind": "reporting-window"
+  },
+  "regional:cms-hospital-overall-stars-2026-11": {
+   "scope": "medicare-provider",
+   "period_kind": "release-snapshot"
+  },
+  "regional:cms-hospital-patient-experience-2026-11": {
+   "scope": "medicare-provider",
+   "period_kind": "reporting-window"
+  },
+  "regional:cms-hospital-readmissions-2026-11": {
+   "scope": "medicare-provider",
+   "period_kind": "reporting-window"
+  },
+  "regional:cms-opioid-treatment-program-providers-2026-12-01": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:county-health-rankings-2025": {
+   "scope": "population",
+   "period_kind": "release-snapshot"
+  },
+  "regional:dvrpc-2050-population-employment-forecasts": {
+   "scope": "population",
+   "period_kind": "forecast-year"
+  },
+  "regional:dvrpc-chstp-priority-score": {
+   "scope": "area",
+   "period_kind": "calendar-year"
+  },
+  "regional:dvrpc-regional-health-indicators": {
+   "scope": "population",
+   "period_kind": "release-snapshot"
+  },
+  "regional:hrsa-health-center-sites": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:irs-990-hospital-filings": {
+   "scope": "filing-organization",
+   "period_kind": "fiscal-period"
+  },
+  "regional:nj-acute-care-facilities": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:nj-naloxone365": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:pa-estimated-drug-overdose-deaths": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
+  "regional:pa-hospitals-2025": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:pa-influenza-rsv-cases-2026-2027": {
+   "scope": "population",
+   "period_kind": "reporting-window"
+  },
+  "regional:pa-integrated-report-lakes-2026": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:pa-integrated-report-streams-2026": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:pa-nursing-homes": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:pa-water-quality-samples": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:philadelphia-child-blood-lead": {
+   "scope": "population",
+   "period_kind": "release-snapshot"
+  },
+  "regional:philadelphia-covid-vaccinations": {
+   "scope": "population",
+   "period_kind": "release-snapshot"
+  },
+  "regional:philadelphia-free-food-meal-sites": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:philadelphia-health-of-the-city": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
+  "regional:philadelphia-heat-vulnerability": {
+   "scope": "area",
+   "period_kind": "calendar-year"
+  },
+  "regional:philadelphia-neighborhood-food-retail": {
+   "scope": "area",
+   "period_kind": "release-snapshot"
+  },
+  "regional:philadelphia-overdose-deaths-outreach": {
+   "scope": "program-activity",
+   "period_kind": "calendar-year"
+  },
+  "regional:philadelphia-vacant-property-indicators": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:philadelphia-vital-mortality": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
+  "regional:philadelphia-vital-natality": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
+  "regional:philadelphia-vital-population": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
+  "regional:philadelphia-vital-social-determinants": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  }
+ },
+ "trend_rules": {
+  "places": "CDC says the PLACES model does not support tracking change over time, within or across releases.",
+  "cost-report": "No change between a Medicare provider's cost reports is admitted: the campus allocation is unverified (0 of 176 reviewed decisions admitted)."
+ },
+ "cost_report_comparisons": {
+  "about": "Reviewed decisions on comparing one Medicare provider's consecutive cost reports. Every decision is withheld because the campus allocation is unverified. Preserve until new dated evidence supports a new decision.",
+  "reason": "campus allocation unverified",
+  "total": 176,
+  "admitted": 0,
+  "source_sha256": "7b26d8ef390e237333e52b4edf41595bf791271d659e0e2fa56623890cbc7fa5",
+  "decisions": [
+   {
+    "ccn": "310022",
+    "prior_report": "825839",
+    "later_report": "832358",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310022",
+    "prior_report": "832358",
+    "later_report": "810252",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310029",
+    "prior_report": "821545",
+    "later_report": "828946",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310029",
+    "prior_report": "828946",
+    "later_report": "829006",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310031",
+    "prior_report": "832194",
+    "later_report": "836582",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310044",
+    "prior_report": "795094",
+    "later_report": "827624",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310086",
+    "prior_report": "794425",
+    "later_report": "826667",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310092",
+    "prior_report": "823466",
+    "later_report": "813666",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "313032",
+    "prior_report": "809424",
+    "later_report": "834535",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "313032",
+    "prior_report": "834535",
+    "later_report": "835108",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314005",
+    "prior_report": "800435",
+    "later_report": "835507",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314005",
+    "prior_report": "835507",
+    "later_report": "825601",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314013",
+    "prior_report": "808398",
+    "later_report": "831278",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314013",
+    "prior_report": "831278",
+    "later_report": "824120",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314018",
+    "prior_report": "786276",
+    "later_report": "816559",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314018",
+    "prior_report": "816559",
+    "later_report": "811017",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314021",
+    "prior_report": "781115",
+    "later_report": "818021",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "314023",
+    "prior_report": "786347",
+    "later_report": "821771",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390025",
+    "prior_report": "788031",
+    "later_report": "796856",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390027",
+    "prior_report": "793091",
+    "later_report": "837078",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390035",
+    "prior_report": "808565",
+    "later_report": "823772",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390035",
+    "prior_report": "823772",
+    "later_report": "819345",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390111",
+    "prior_report": "793539",
+    "later_report": "827640",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390111",
+    "prior_report": "827640",
+    "later_report": "824835",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390115",
+    "prior_report": "831804",
+    "later_report": "823484",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390115",
+    "prior_report": "823484",
+    "later_report": "826548",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390116",
+    "prior_report": "830884",
+    "later_report": "835627",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390123",
+    "prior_report": "809577",
+    "later_report": "826071",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390127",
+    "prior_report": "809578",
+    "later_report": "821185",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390127",
+    "prior_report": "821185",
+    "later_report": "825442",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390139",
+    "prior_report": "830357",
+    "later_report": "836594",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390139",
+    "prior_report": "836594",
+    "later_report": "826550",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390142",
+    "prior_report": "824663",
+    "later_report": "826551",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390174",
+    "prior_report": "794051",
+    "later_report": "823350",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390195",
+    "prior_report": "837080",
+    "later_report": "827296",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390196",
+    "prior_report": "759300",
+    "later_report": "794481",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390196",
+    "prior_report": "794481",
+    "later_report": "824841",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390203",
+    "prior_report": "831356",
+    "later_report": "819479",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390204",
+    "prior_report": "799744",
+    "later_report": "824155",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390204",
+    "prior_report": "824155",
+    "later_report": "825894",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390226",
+    "prior_report": "793891",
+    "later_report": "827728",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390226",
+    "prior_report": "827728",
+    "later_report": "826232",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390258",
+    "prior_report": "827729",
+    "later_report": "824159",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390272",
+    "prior_report": "829617",
+    "later_report": "828859",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390304",
+    "prior_report": "836416",
+    "later_report": "823486",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390322",
+    "prior_report": "827645",
+    "later_report": "839194",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390322",
+    "prior_report": "839194",
+    "later_report": "811088",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390329",
+    "prior_report": "794485",
+    "later_report": "827500",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "390329",
+    "prior_report": "827500",
+    "later_report": "826554",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "392027",
+    "prior_report": "796576",
+    "later_report": "827956",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "392027",
+    "prior_report": "827956",
+    "later_report": "832760",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "392050",
+    "prior_report": "808616",
+    "later_report": "820297",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "392050",
+    "prior_report": "820297",
+    "later_report": "824668",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "393025",
+    "prior_report": "837483",
+    "later_report": "826384",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "393038",
+    "prior_report": "828244",
+    "later_report": "838295",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "393038",
+    "prior_report": "838295",
+    "later_report": "826385",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "393055",
+    "prior_report": "828455",
+    "later_report": "827647",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "393055",
+    "prior_report": "827647",
+    "later_report": "813258",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "393307",
+    "prior_report": "808618",
+    "later_report": "839460",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "393307",
+    "prior_report": "839460",
+    "later_report": "829269",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394008",
+    "prior_report": "771874",
+    "later_report": "816194",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394008",
+    "prior_report": "816194",
+    "later_report": "831513",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394023",
+    "prior_report": "787764",
+    "later_report": "820038",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394023",
+    "prior_report": "820038",
+    "later_report": "824850",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394027",
+    "prior_report": "761712",
+    "later_report": "800026",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394027",
+    "prior_report": "800026",
+    "later_report": "826075",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394033",
+    "prior_report": "762920",
+    "later_report": "796961",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394033",
+    "prior_report": "796961",
+    "later_report": "828352",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394034",
+    "prior_report": "800480",
+    "later_report": "819040",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394034",
+    "prior_report": "819040",
+    "later_report": "825896",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394053",
+    "prior_report": "786297",
+    "later_report": "824164",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394053",
+    "prior_report": "824164",
+    "later_report": "832221",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394057",
+    "prior_report": "748443",
+    "later_report": "778733",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "394057",
+    "prior_report": "778733",
+    "later_report": "817487",
+    "tested": true,
+    "category": "reviewed",
+    "admitted": false
+   },
+   {
+    "ccn": "310022",
+    "prior_report": "810252",
+    "later_report": "836398",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310029",
+    "prior_report": "829006",
+    "later_report": "836257",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310031",
+    "prior_report": "836582",
+    "later_report": "844120",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310044",
+    "prior_report": "827624",
+    "later_report": "844295",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310057",
+    "prior_report": "831504",
+    "later_report": "841753",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310057",
+    "prior_report": "841753",
+    "later_report": "811011",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310057",
+    "prior_report": "811011",
+    "later_report": "835913",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310061",
+    "prior_report": "830437",
+    "later_report": "841754",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310069",
+    "prior_report": "795365",
+    "later_report": "827626",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310086",
+    "prior_report": "826667",
+    "later_report": "843797",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310092",
+    "prior_report": "813666",
+    "later_report": "839722",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310110",
+    "prior_report": "828199",
+    "later_report": "842999",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "312022",
+    "prior_report": "831505",
+    "later_report": "840121",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "312022",
+    "prior_report": "840121",
+    "later_report": "829007",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "313027",
+    "prior_report": "812956",
+    "later_report": "838857",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "313032",
+    "prior_report": "835108",
+    "later_report": "838517",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "314018",
+    "prior_report": "811017",
+    "later_report": "836403",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "314021",
+    "prior_report": "818021",
+    "later_report": "839951",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "314023",
+    "prior_report": "821771",
+    "later_report": "840211",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390012",
+    "prior_report": "830270",
+    "later_report": "844519",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390027",
+    "prior_report": "837078",
+    "later_report": "844322",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390057",
+    "prior_report": "832215",
+    "later_report": "842911",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390057",
+    "prior_report": "842911",
+    "later_report": "824833",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390070",
+    "prior_report": "830458",
+    "later_report": "843425",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390070",
+    "prior_report": "813227",
+    "later_report": "838004",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390097",
+    "prior_report": "832217",
+    "later_report": "843246",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390123",
+    "prior_report": "826071",
+    "later_report": "844135",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390142",
+    "prior_report": "841284",
+    "later_report": "824663",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390153",
+    "prior_report": "829486",
+    "later_report": "843432",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390174",
+    "prior_report": "823350",
+    "later_report": "840233",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390179",
+    "prior_report": "831187",
+    "later_report": "841774",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390179",
+    "prior_report": "841774",
+    "later_report": "824840",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390195",
+    "prior_report": "840610",
+    "later_report": "837080",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390222",
+    "prior_report": "843839",
+    "later_report": "823351",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390223",
+    "prior_report": "842444",
+    "later_report": "824156",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390272",
+    "prior_report": "828859",
+    "later_report": "841510",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390278",
+    "prior_report": "827832",
+    "later_report": "840819",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390322",
+    "prior_report": "811088",
+    "later_report": "837857",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390324",
+    "prior_report": "829342",
+    "later_report": "840820",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390324",
+    "prior_report": "840820",
+    "later_report": "823928",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390331",
+    "prior_report": "828862",
+    "later_report": "842690",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390331",
+    "prior_report": "842690",
+    "later_report": "824161",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "393025",
+    "prior_report": "843731",
+    "later_report": "837483",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "393055",
+    "prior_report": "813258",
+    "later_report": "838296",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "393303",
+    "prior_report": "844328",
+    "later_report": "827301",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394008",
+    "prior_report": "831513",
+    "later_report": "836417",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394049",
+    "prior_report": "814848",
+    "later_report": "841110",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394053",
+    "prior_report": "832221",
+    "later_report": "837083",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394057",
+    "prior_report": "817487",
+    "later_report": "842445",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310014",
+    "prior_report": "841411",
+    "later_report": "827623",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310014",
+    "prior_report": "827623",
+    "later_report": "825412",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310014",
+    "prior_report": "825412",
+    "later_report": "837768",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310031",
+    "prior_report": "844120",
+    "later_report": "836911",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310044",
+    "prior_report": "844295",
+    "later_report": "838711",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310061",
+    "prior_report": "841754",
+    "later_report": "844122",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310061",
+    "prior_report": "844122",
+    "later_report": "836003",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310110",
+    "prior_report": "842999",
+    "later_report": "844858",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310110",
+    "prior_report": "844858",
+    "later_report": "835747",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "314021",
+    "prior_report": "839951",
+    "later_report": "835379",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "314023",
+    "prior_report": "840211",
+    "later_report": "836736",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390012",
+    "prior_report": "844519",
+    "later_report": "844520",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390097",
+    "prior_report": "843246",
+    "later_report": "843831",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390153",
+    "prior_report": "843432",
+    "later_report": "844527",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390156",
+    "prior_report": "831988",
+    "later_report": "826072",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390156",
+    "prior_report": "826072",
+    "later_report": "824153",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390180",
+    "prior_report": "828157",
+    "later_report": "822409",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390180",
+    "prior_report": "822409",
+    "later_report": "813246",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390278",
+    "prior_report": "840819",
+    "later_report": "841109",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "393303",
+    "prior_report": "841919",
+    "later_report": "844328",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "313027",
+    "prior_report": "826033",
+    "later_report": "833287",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "313027",
+    "prior_report": "833287",
+    "later_report": "812956",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390026",
+    "prior_report": "828955",
+    "later_report": "825033",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390116",
+    "prior_report": "835627",
+    "later_report": "813696",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390203",
+    "prior_report": "819479",
+    "later_report": "827498",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390304",
+    "prior_report": "823486",
+    "later_report": "813699",
+    "tested": true,
+    "category": "component change test",
+    "admitted": false
+   },
+   {
+    "ccn": "394049",
+    "prior_report": "787240",
+    "later_report": "787027",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394049",
+    "prior_report": "787027",
+    "later_report": "814848",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310069",
+    "prior_report": "827626",
+    "later_report": "844298",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310092",
+    "prior_report": "841177",
+    "later_report": "823466",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390025",
+    "prior_report": "796856",
+    "later_report": "827292",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390026",
+    "prior_report": "843024",
+    "later_report": "828955",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390070",
+    "prior_report": "843425",
+    "later_report": "813227",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390116",
+    "prior_report": "813696",
+    "later_report": "844526",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390222",
+    "prior_report": "830119",
+    "later_report": "843839",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390223",
+    "prior_report": "818936",
+    "later_report": "842444",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390231",
+    "prior_report": "832126",
+    "later_report": "844530",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390231",
+    "prior_report": "844530",
+    "later_report": "827297",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390258",
+    "prior_report": "837329",
+    "later_report": "827729",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "390304",
+    "prior_report": "813699",
+    "later_report": "838160",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394062",
+    "prior_report": "814850",
+    "later_report": "837181",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "310069",
+    "prior_report": "844298",
+    "later_report": "838408",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "313302",
+    "prior_report": "785634",
+    "later_report": "815911",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "313302",
+    "prior_report": "815911",
+    "later_report": "811742",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "313302",
+    "prior_report": "811742",
+    "later_report": "835462",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "393309",
+    "prior_report": "747816",
+    "later_report": "777979",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "393309",
+    "prior_report": "777979",
+    "later_report": "814843",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "393309",
+    "prior_report": "814843",
+    "later_report": "841512",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394001",
+    "prior_report": "808619",
+    "later_report": "813700",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394001",
+    "prior_report": "813700",
+    "later_report": "833042",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394038",
+    "prior_report": "751297",
+    "later_report": "785993",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394038",
+    "prior_report": "785993",
+    "later_report": "826237",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   },
+   {
+    "ccn": "394038",
+    "prior_report": "826237",
+    "later_report": "842371",
+    "tested": false,
+    "category": "outside review set",
+    "admitted": false
+   }
+  ]
+ },
+ "record_series": {
+  "health-care-jobs": {
+   "scope": "county-workplace",
+   "unit_class": "count",
+   "period_kind": "calendar-year"
+  },
+  "health-care-pay": {
+   "scope": "county-workplace",
+   "unit_class": "currency",
+   "period_kind": "calendar-year",
+   "note": "Current dollars, not adjusted for inflation."
+  },
+  "income-per-person": {
+   "scope": "county-residents",
+   "unit_class": "currency",
+   "period_kind": "calendar-year",
+   "note": "Current dollars, not adjusted for inflation."
+  },
+  "business-applications": {
+   "scope": "business-filings",
+   "unit_class": "count",
+   "period_kind": "reporting-window"
+  }
+ },
+ "operations": {
+  "difference": "Same unit class, scope, boundary and period (or the same measure). Not for ranks or ratings.",
+  "ratio": "Positive amounts in the same unit class and scope. Not for ranks, ratings, index scores or unstated units.",
+  "sum": "Counts or dollars only, for non-overlapping units in the same period.",
+  "per-capita": "A count or dollar amount for a geography's residents, divided by its population for the same period and boundary.",
+  "rank": "One measure, one period, one boundary; suppressed and range-only values are left unranked.",
+  "trend": "One measure on one boundary across periods of the same kind, where the publisher supports change over time.",
+  "association": "Two measures on the same areas and boundary. Shows a pattern, not a cause; periods may differ and are named."
+ }
+}

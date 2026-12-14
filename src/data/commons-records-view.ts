@@ -242,7 +242,9 @@ function highlight(row: Row): Highlight {
     const entry = f[metric[0]];
     const value = isObject(entry) ? entry.value : entry;
     const status = isObject(entry) && typeof entry.status === "string" ? entry.status : row.status;
-    return { label: metric[1], value: status && status !== "reported" ? labelFor(status) : typeof value === "number" ? money.format(value) : "Not reported" };
+    // A cost report with no reported amount is still a filing: its blank cells were not reported, not withheld.
+    const blankFiling = row.record_type === "hospital-provider-cost-report" && status === "unavailable" && value === null;
+    return { label: metric[1], value: status && status !== "reported" && !blankFiling ? labelFor(status) : typeof value === "number" ? money.format(value) : "Not reported" };
   }
   const info: Record<string, [string, string]> = {
     "hospital-survey": ["survey_type", "Survey type"],

@@ -31,13 +31,50 @@
   "strata": {
     "sex": "sex",
     "race": "race_ethnicity",
-    "age": "age_category"
+    "age": "age_category",
+    "other": [
+      "leading_cause_death",
+      "drug_category",
+      "fatal_nonfatal_shootings",
+      "blood_lead_level",
+      "aqi_category",
+      "smoke_type",
+      "candida_auris_case_type",
+      "syphilis_transmission_category"
+    ],
+    "blank": [
+      "NA"
+    ]
   },
   "required_fields": [
     "metric_name",
     "metric_value",
     "geography",
     "geography_name",
-    "year"
-  ]
+    "year",
+    "quality_flag"
+  ],
+  "suppressed": {
+    "field": "quality_flag",
+    "values": [
+      "Suppressed",
+      "Suppressed; Preliminary estimate"
+    ]
+  },
+  "missing_codes": [
+    -99999
+  ],
+  "load_missing_codes": {
+    "except": {
+      "field": "quality_flag",
+      "values": [
+        "Non-residential"
+      ]
+    }
+  },
+  "limitations": [
+    "The City's quality_flag also marks values as unreliable, preliminary or non-residential; the Commons keeps only its suppression, so read the flag in the source row before relying on a value.",
+    "Values the City codes -99999 without a suppression flag are published as missing: no number, not suppressed. Rows the City flags Non-residential (ZIP code areas without a resident population) are not loaded."
+  ],
+  "conflicting_rows": "withhold"
 }

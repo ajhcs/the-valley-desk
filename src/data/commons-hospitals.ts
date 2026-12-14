@@ -49,6 +49,7 @@ function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: st
   const links: [string, string][] = [
     ["Coverage by county and hospital site", "?view=hospital-coverage" + (county ? "&county=" + county : "")],
     ["Full hospital price files", "?view=prices" + (county ? "&county=" + county : "")],
+    ["Institutional history", "?view=history" + (county ? "&county=" + county : "")],
   ];
   if (hasRateSchedules && (!county || county === "42101")) links.push(["Inpatient rate schedules", "?view=rate-schedules"]);
   const stars = latestStarSources(sources)[0];

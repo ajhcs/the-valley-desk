@@ -68,6 +68,21 @@ Queries are bounded: observations need a measure or dataset at the top level of 
 
 Rows read in production on 2026-12-01, after tuning: one measure for two counties under 10; a tract measure across all counties about 2,000 for a 1,000-row page and 1,460 for its count; a whole ACS table about 3,000 for a page and 10,000 for its count, with facets skipped; a page of stream sites by name about 200–500.
 
+## Provenance and valid comparisons
+
+Every value has a trace at `/api/data/v1/provenance?measure_id=…&geo_id=…&period=…` (strata as published; `as_of=YYYY-MM-DD` reads the release in force at the end of that day; `release=<id>` reads one release; `dataset_id` alone gives the release history). The MCP tool `trace_value` returns the same. Migration `migrations-data/0007_value_provenance.sql` adds the tables; the loader fills them in the same import that replaces a dataset, and keeps its earlier statements until a database has 0007.
+
+- **Release**: one load of one dataset (`commons_releases`). The next load marks it superseded and keeps it. Migration 0007 backfills one release per dataset already loaded (`recorded_by='backfill'`), dated to the dataset's last load before release tracking began, not its first: earlier loads were not recorded. The API says so on each backfilled release (`loaded_note`) and in an `as_of` answer before it, and a measure page whose release in force is backfilled says so beside its load date. Values that a release changes or removes move to `commons_value_versions` under the release that published them; keys it adds are recorded as absent from the earlier one.
+- **Measure provenance**: the publisher's native row fields (locator), the loader's transformation and its limits, written when they change (`commons_measure_provenance`).
+- **Reviewed rules**: `scripts/regional-data/provenance/` holds the release register (`releases.json`: series, editions, checked release combinations), boundary definitions (`geography.json`) and comparison rules (`comparability.json`: scope, unit class, period kind per dataset, the 176 cost-report decisions, none admitted). `src/data/commons-validity.ts` applies them; every view withholds a difference, ratio, sum, per-capita figure, rank, trend or association the data cannot support, with a one-line reason. A new dataset needs an entry in both files (`ops/test_regional_provenance.py` checks).
+- **Boundaries**: `tract` and `block-group` are 2020 Census boundaries; every tract ID is in the 2024 frame (`scripts/regional-data/coverage/geography.json`, 1,449 tracts). Publisher 2010 IDs (`geoid10`) load as `tract-2010` and `block-group-2010` and are never compared with 2020 areas. The frame's 351 municipal subdivisions are reference only.
+- **Withdrawal**: `python3 -B ops/commons_provenance.py withdraw regional:ID "reason" > withdraw.sql`, review, then apply like a staged load. The dataset leaves every surface; its release is marked withdrawn and its values stay readable with `as_of`. A release at or before a withdrawal reads only the values the withdrawal kept.
+- **Same-day releases**: a release ID is `dataset@<day>-<content digest>` and releases record the day they loaded, ordered by `seq`. `as_of` answers with the last release loaded by the end of that day (UTC) and lists every release loaded that day in `same_day_releases`; read an earlier one with `release`. The same content loaded again after a later release or a withdrawal gets the next ID (`…@<rev>.2`); a staged file for a superseded or withdrawn ID fails as a whole and changes nothing.
+- **Publisher codes**: a mapping's `missing_codes` (Philadelphia's `-99999`) never become values, intervals or bounds. An earlier release that served one as a number (the 2026-12-08 Philadelphia releases did) keeps it in `commons_value_versions`, but every trace (`as_of`, `release`, `versions[]`, `trace_value`) reads it as null, names the fields in `coded_as_missing` and says in a note that the publisher's code is not a measurement; the code is never returned as a number. The codes are every `missing_codes` any description of the measure names. Explicit suppression (`suppressed`, including the City's combined flags such as "Suppressed; Preliminary estimate") is `suppressed=1`. A code without a suppression flag is loaded as missing (`value` null, `suppressed=0`) when the mapping sets `load_missing_codes`, and the measure's limitations count those values; its `except` names rows outside scope. Health of the City (checked 2026-12-13): 298 unflagged coded rows load as missing; 5 rows the City flags Non-residential (ZIP code 19112, no resident population) are not loaded. Flags the Commons does not carry (unreliable, preliminary) are named in the measure's limitations.
+- **Repeated publisher rows**: `strata.other` must name every column that splits a metric (Health of the City: cause of death, drug, shooting type, lead level, AQI category, smoking type, *C. auris* case type, syphilis category; `strata.blank` lists placeholders such as "NA"). An exact repeat loads once. With `conflicting_rows: "withhold"`, a combination the publisher repeats with different numbers is not loaded and its measure's limitations count it.
+
+The release steps are in [Release order for identity, provenance and history](#release-order-for-identity-provenance-and-history). Measure rows read for a value trace and a dataset history.
+
 ## Explorer views
 
 `/discover/data` opens with three entry points and each dataset's coverage. `?view=measures` is the measure search, `?view=sites` lists the site datasets, and `?view=finances` is the hospital finance hub, with `&filer=<EIN>` for one filing organization's profile.
@@ -156,3 +171,144 @@ Rebuild the price data as described in `scripts/regional-data/hospital-full-pric
 For a spreadsheet with one row per current inpatient site, use `/api/data/v1/hospital-coverage?format=csv&layout=sites`. The default evidence CSV also contains the source identities, reporting scopes, and unresolved source subjects.
 
 The price reader also links to independent Hospital Ledger standardized extracts. Each reviewed Medicare provider has a complete compressed JSON Lines download, a source reference, and a SHA-256 digest. The original-file index and the independent extracts retain their respective reporting periods and fields. See `scripts/regional-data/waves/hospital-price-extracts/README.md` for the extraction, verification and release commands.
+
+**Hospital finance and coverage refresh.**
+1. Rebuild the CMS finance slice with `python3 -B scripts/regional-data/waves/healthcare-finance/project.py --cost-reports-only --cost-reports RAW_DIR` (the retained `CostReport_YYYY_Final.csv` files; their sha256 must match `waves/hospital-utilization/releases.json`). Status is `reported` only when at least one amount is present; a filing with every amount blank stays listed as `unavailable`. Zero and negative amounts are values. `TVD_CMS_COST_REPORTS=RAW_DIR python3 -B -m unittest discover -s scripts/regional-data/waves/healthcare-finance` rebuilds every record from the pinned rows and compares them.
+2. Rebuild the 2024 coverage input with `python3 -B scripts/regional-data/hospital-coverage/project_inputs.py baseline COST_2024.csv` (the readmissions file is optional; omitted, the checked-in readmissions rows are kept), then `python3 -B scripts/regional-data/hospital-coverage/build.py` and `build.py --check`. Every cost-report row is placed by the Commons county rule (`waves/hospital-utilization/cost_report_county.py`). The 2024 location supplement is counted once, under the primary edition, by report number; its records stay loaded.
+3. The CMS rows the steps above select are also kept, line for line, in `scripts/regional-data/waves/hospital-utilization/cost-report-rows.json`. After any change to `releases.json`, the reviewed locations or the county rule, regenerate it with `python3 -B scripts/regional-data/waves/hospital-utilization/cost_report_rows.py RAW_DIR`, then repeat steps 1 and 2 and rebuild the matrix. Run `npm run test:regional-data` both without and with `TVD_CMS_COST_REPORTS=RAW_DIR`: CI rebuilds every CMS-derived record from the kept lines, and only the run with the files proves the kept lines are the files' own.
+4. Identity entities are `site`, `medicare_provider`, `financial_reporter` and `price_file_host`. `price_file_hosted_by` records hosting of a price-file index only, not ownership, control, a system or a reporting relationship (`institution-identity/price-file-hosts.json`).
+
+## Institution identity and county decisions
+
+A hospital site (roster ID), a Medicare provider (CCN), a financial reporter (cost-report provider or IRS filer EIN) and a price-file host (the website that serves a hospital's price-transparency index, a hosting relationship only, never ownership or a system) are separate entities with their own identifiers in `migrations-data/0006_institution_identity.sql`. Links between them carry a relationship, the dates the evidence covers (report or return periods) or the month a dated snapshot was published, the source and an evidence URL and locator. Each cost report and IRS return is one row in `institution_reports`, so it counts once however many sites lead to it.
+
+Counties are kept by geographic use: `as_filed` (the cost report's county cell), `provider_file` (CMS Provider of Services for the quarter the report ends), `located` (the address that places the report or site) and `mailing` (the IRS return). Each has a decision, evidence and a status. A blank as-filed cell is `missing`; a cell that names no county, such as "USA" or "U.S.A.", is `placeholder`. No agency field is preferred: Reading Hospital (390044) is located in Berks by its address, against its filed county, and leaves the regional comparison; Ancora (314005) and Bryn Mawr (390139) keep their filed counties against the provider file. The adjudications are in `scripts/regional-data/institution-identity/county-decisions.json`; the provider-file counties come from the 2026-12-13 cross-check in `provider-file-counties.csv`. A located county that no second record or review confirms, and a mailing county the return does not verify, stay `unresolved`. The finance comparison, its export, the IRS filer tables and the hospital profile flag them.
+
+`GET /api/data/v1/institutions` lists entities (`kind`, `county_status`) and answers one entity by `id`, `ccn`, `ein` or `site` with its identifiers, links, reports and county decisions; `format=csv` gives one row per decision with an `UNRESOLVED` flag. `GET /api/data/v1/hospital-finances?cms_metric=…&cms_county=…&format=csv` exports the cost-report comparison with each report's county decision. The JSON response counts distinct reporting CCNs in `facilities` and the subset with at least one unsuppressed numeric amount in `providers_with_value`, across files for the selected measure and county. A zero counts. Without the identity rows the views fall back to the reported county and the export marks `county_status` as `not_loaded`.
+
+Stage and check locally, then release under the release scope:
+
+```sh
+python3 -B ops/commons_identity.py RUN_DIR/identity.sql --receipt RUN_DIR/identity-receipt.json
+python3 -B -m unittest discover -s ops -p 'test_regional_commons_identity.py'
+```
+
+The identity import goes in after 0006 and before the deploy: the running Worker does not read these tables, so the new Worker never serves the `not_loaded` fallback. See [Release order for identity, provenance and history](#release-order-for-identity-provenance-and-history). The import replaces every identity row. Rerun the stage and load whenever the roster, the cost-report projection, the IRS snapshot or a reviewed input changes.
+
+## Institutional history
+
+Reviewed changes at hospital sites are kept in `migrations-data/0008_institutional_history.sql`. Each event separates its stages:
+- announcement
+- service change
+- last patient
+- provider termination
+- property sale
+- contract succession
+- reinstatement
+- name change
+- other milestones
+
+The event also names its original, receiving and related roster sites, organizations, competing evidence and related research. A `site_relationship` only names the hospital, for example as a study site. A `finding` is research about the change. The two are kept apart on every surface.
+
+### Four dates, kept apart
+
+- **Announced:** the date of the event's own `announcement` stage.
+- **Planned:** `planned`, the intended or expected date given in advance, with its own sources and public date. A plan never shows that a stage happened, began or was completed.
+- **Happened:** the stage's `date_start`..`date_end` at its precision.
+  - A `point` happened on one day inside that range, so a date inside the range does not show it had happened yet.
+  - An `interval` (exact days) was under way throughout.
+- **Public:** `knowable_from`, the earliest publication date among the stage's own sources. Null means no source is dated. Such a stage is never counted as public, at any date.
+
+A source published before a stage could have happened can only announce a plan. The loader and the validator reject it as evidence, so it must be cited under `planned`.
+
+A point stage whose evidence was published before the last day of its dates must state, in `evidence_reports_occurrence`, what that evidence reports as already done. Without that statement the record fails validation.
+
+### Where readers and programs find it
+
+- **Readers** start from `/discover/data?view=history` or a hospital profile (`?view=hospital-coverage&site=<roster ID>`). They filter by county, service, change and an as-of date, and open an event at `?view=history&event=<event_id>`.
+- **Programs** use `/api/data/v1/history` and `/api/data/v1/history/{event_id}`, as JSON or with `format=csv` (one row per stage).
+  - Filters: `site`, `county`, `service`, `category`, `stage`, `research`, `as_of`, `date_from`, `date_to`, `page`, `size`.
+  - `_mapping` describes every parameter.
+- **MCP clients** use `query_history`.
+- Responses are not cached, so a withdrawn event leaves at once.
+
+### How as_of works
+
+- A stage counts as public on a date (`as_of_public`, state `occurred` or `underway`) only when both hold on that date:
+  - its own evidence had been published;
+  - its first possible day had passed.
+- Other states never count:
+  - `planned`: only the plan was public.
+  - `within_bounds`: inside its dates, with no evidence yet.
+  - `not_yet_knowable`: had happened, but the evidence was published later.
+  - `public_date_unknown`: had happened, but no source is dated.
+- A list filter with `as_of` needs the filtered stage itself to be public.
+- A site filter with `as_of` needs one of that site's own stages, or an event-wide stage, to be public. A successor site's later stage therefore cannot pull an earlier event onto its timeline.
+- Summaries, notes and sources are always the full record as reviewed. On an as_of view, stages and sources not yet public are marked as later information, and the CSV lists them in `as_of_later_sources`.
+
+### What stays private
+
+Keep the reviewed events and the separate decision log outside the checkout. This includes records awaiting approval and all holds. Public CI generates fictional examples. For private verification, set `TVD_HISTORY_INPUT` to the absolute path of the reviewed JSONL and `HISTORY_REVIEW_NOTES` to the separate decision log. Never pass the notes to the loader. Keep SQL, logs and checksums in the private release directory.
+
+The loader requires an explicit nonempty input, validates roster links and rejects unrecognized fields and private review text. It stages only records recommended for publication and omits the recommendation. A complete input with every event held withdraws all events. Use a fresh output path and stop on any failure.
+
+```sh
+set -eu
+: "${TVD_HISTORY_INPUT:?Specify private event input}" "${HISTORY_REVIEW_NOTES:?Specify private decision log}"
+export TVD_HISTORY_INPUT HISTORY_REVIEW_NOTES
+python3 -B -m unittest discover -s scripts/regional-data/history
+node --import tsx/esm --test test/data-commons-history-dates.test.ts
+sha256sum "$TVD_HISTORY_INPUT" "$HISTORY_REVIEW_NOTES"
+```
+
+### Release
+
+`decision: publish` is a review recommendation. Keep all holds in place. The private test compares every decision and ID with the separate review log. Before production, obtain Cole's approval of the exact event list and input hash. If the input changes, repeat verification and approval. Hold both 0008 and the import until then.
+
+1. From the approved commit run `python3 -B ops/commons_history.py RUN_DIR/history.sql --input "$TVD_HISTORY_INPUT"` and record the printed `published`, `held` and `revision`. Verify the published IDs against the approved list and count every hold.
+2. Load locally first:
+   - apply `migrations-data/0008_institutional_history.sql`, then the staged file, to a local D1 (`--local --persist-to <run dir>`);
+   - check `/api/data/v1/history?size=200`: the event count and stage count equal those of the `publish` records;
+   - check that each held event returns 404 on the API, the page and in `query_history`;
+   - on `?view=history&event=closure:jennersville-2021&as_of=2025-08-01`, the West Grove opening shows as planned, not public; on `2025-08-13` it is public;
+   - `?view=history&as_of=2011-01-01` does not list `maternity:brandywine-2008`, and Lourdes Willingboro shows 1 of 2.
+3. On production, with `CLOUDFLARE_ACCOUNT_ID` pinned, apply migration 0008 alone (no other pending migration). Then import the staged file. The SQL replaces every history table in one import.
+4. Each page and API row reads one `history_events` row per event, and filters use the site, county, stage and research indexes. Measure rows read on production before and after the first load, then check the same pages on the live site after the 1–2 minute edge lag.
+
+To withdraw an event, record the hold in both private files, verify and approve the revised list, restage and reimport. Pages, API and MCP drop it at once.
+
+## Release order for identity, provenance and history
+
+One order for the release that adds migrations 0006, 0007 and 0008. History (0008 and its import) waits for Cole's approval and may follow later; the rest of the release does not depend on it. Every production step is **PENDING** and needs the owner's go-ahead; none has run. Steps marked *(finance)* or *(history)* use the command that workstream confirms; the commands below are the current ones. PR 143's cost-report and utilization reloads are a completed prerequisite (2026-12-13).
+
+Rehearse first on a local copy, from a production-shaped database and from an empty one: `rehearse.py` in the release evidence applies the migrations one at a time (`--history-last` holds 0008 and history to the end, as below), runs every load below interrupted, whole and twice, runs the Worker against each state and checks tracts, boundaries, orphans and publisher codes.
+
+1. **PENDING — hold the nightly job.** Do the release between two 08:10 UTC runs with `daily.lock` free. After 0007 the job's current checkout would load datasets without recording releases, and the Philadelphia files are due again on 2026-12-15 with `-99999` values; it must not run until step 11.
+2. **PENDING — bookmark.** `wrangler d1 time-travel info valley-desk-data --json > RUN_DIR/bookmark-data-before.json` (and the same for `the-valley-desk`), plus `wrangler deployments list` and `/api/health` for the Worker rollback.
+3. **PENDING — migrations, one at a time.** For each of 0006 and 0007: copy `wrangler.jsonc` and only that file into `RUN_DIR/m<N>/migrations-data/`, check that `wrangler d1 migrations list valley-desk-data --remote --config RUN_DIR/m<N>/wrangler.jsonc` lists only it, then apply with the same `--config`. Migrations 0041–0045 belong to the other database and stay unapplied. After 0007, `SELECT count(*), sum(recorded_by='backfill') FROM commons_releases` equals the dataset count. The running Worker reads none of the new tables. Migration 0008 waits for step 8.
+4. **PENDING — identity** *(finance)*. `python3 -B ops/commons_identity.py RUN_DIR/identity.sql --receipt RUN_DIR/identity-receipt.json`, then `wrangler d1 execute valley-desk-data --remote --file RUN_DIR/identity.sql`.
+5. **PENDING — deploy** the merge commit as in `docs/OPERATIONS.md` (`PUBLIC_ORIGIN` build, `BUILD_SHA`, `CLOUDFLARE_ACCOUNT_ID` pinned). Wait 1–2 minutes for the edge, then check `/api/health`.
+6. **PENDING — healthcare-finance records** *(finance)*. `python3 -B ops/commons_wave_data.py RUN_DIR/records healthcare-finance:cms-hospital-cost-report-2022 healthcare-finance:cms-hospital-cost-report-2023 --load`.
+7. **PENDING — hospital coverage** *(finance)*. `python3 -B ops/hospital_coverage_sql.py RUN_DIR/coverage.sql`, then import it.
+8. **PENDING — history** *(history; only after Cole approves the published events, which may be after steps 9–12)*. Apply 0008 alone as in step 3, then import the exact SQL verified locally from the approved private input as above. Until then the history views and `query_history` answer with no events: the Worker serves without the 0008 tables (rehearsed).
+9. **PENDING — full provenance refresh.** `python3 -B ops/regional_commons.py RUN_DIR/commons <every included regional:id> --load --force` (ids first). Each dataset is one import; a failed source keeps its last good release and is listed in the receipt. Rerun the failed ids; a rerun the same day reuses the same release. The refresh replaces Philadelphia's `-99999`, loads the Health of the City subgroups, keys water samples by `SAMPLE_SID` and loads the 2010 IDs as `tract-2010` and `block-group-2010`.
+10. **PENDING — geography cleanup**, after `philadelphia-heat-vulnerability` and `philadelphia-neighborhood-food-retail` have reloaded: `wrangler d1 execute valley-desk-data --remote --file scripts/regional-data/provenance/geography-cleanup.sql`. It moves the archived 2010 values to the 2010 types, then deletes only 2020-type geographies no current or archived value uses. It is safe to rerun.
+11. **PENDING — nightly checkout.** With `daily.lock` free and the checkout clean, `git checkout --detach <merge sha>` there, `browser-env npm ci` if `package-lock.json` changed, and `python3 -B -m unittest discover -s ops -p 'test_daily*.py'`.
+12. **PENDING — post-release checks.**
+    - `SELECT count(*) FROM geographies WHERE type='tract'` is 1,449; `tract-2010` and `block-group-2010` are present; no geography of a county-subdivision type exists.
+    - `SELECT count(*) FROM observations WHERE -99999 IN (value, low, high)` is 0, and the three Philadelphia filters from the 2026-12-13 check return `total: 0`.
+    - `SELECT dataset_id FROM commons_releases WHERE recorded_by='backfill' AND status='current' AND mapping_sha256 IS NULL` lists only datasets whose refresh failed. A dataset reloaded on the day of its last load with the same content keeps its backfilled release, now described (`mapping_sha256` set, with a note); `SELECT count(*) FROM measures WHERE id NOT IN (SELECT measure_id FROM commons_measure_provenance)` is 0.
+    - No orphans: `commons_value_versions` and `commons_measure_provenance` rows name an existing release, archived and current `geo_id`s exist in `geographies`, `observations_incoming` is empty.
+    - `/api/data/v1/provenance` for a Philadelphia value, a heat-vulnerability tract with `as_of` before the refresh, and a release history; `/api/data/v1/institutions?county_status=unresolved`; `/api/data/v1/hospital-finances?cms_metric=net-patient-revenue&format=csv`; `/api/data/v1/history`; a hospital profile, desktop and mobile.
+    - Coverage: 2022 and 2023 show 85 and 86 inpatient sites with CMS financial values, 95 of 104 sites have financial evidence, the four all-blank cost-report filings read `unavailable`, and Reading 390044 is absent from current evidence but present in the identity audit history.
+    - Measure rows read for a value trace, a release history, the finance CSV and the history list.
+
+**Rollback.** Before step 5, restore the bookmark from step 2 (`wrangler d1 time-travel restore valley-desk-data --bookmark …`); the running Worker never read the new tables. After step 5, redeploy the previous Worker version first, then restore the bookmark if data must go back too: the main Worker ignores the new tables but would show the refreshed rows (2010 types, Health of the City subgroups, sample IDs) as plain rows. Keep the nightly job held until the checkout and the database agree.
+
+**API documentation.** The Commons routes are documented by `/api/data/v1/_mapping`, which describes every parameter of `/provenance`, `/institutions`, `/hospital-finances` and `/history` (a test checks them against each handler). The OpenAPI document at `/api/openapi.json` covers `/api/directory` and, since this release, `/api/data/v1/provenance`; the other Commons routes are not in it.
+
+**Compatibility limits.**
+- Water samples: `id` is now `SAMPLE_SID`. An `id` filter with an earlier `OBJECTID` returns nothing; the publisher had already reassigned most of them. Each sample keeps the `OBJECTID` of its release as the attribute "Publisher object ID (reassigned between releases)", never as a link. 47 samples appear in two publisher rows that differ only in `MONITORING_POINT_VALUE` (the monitoring point's name, not loaded) and `OBJECTID`; each loads once, from the row with the lower `OBJECTID` (`repeated_key` in the mapping).
+- Health of the City: values that were one row per metric now carry their subgroup in `other` (for example `count_deaths` by cause); the earlier single row was the first subgroup's number and stays readable only through the release history.
+- Philadelphia vital statistics: suppressed rows read `value=null, suppressed=1` instead of `-99999`; Health of the City values coded `-99999` without suppression read `value=null, suppressed=0` (not reported); combinations the City repeats with different numbers (natality teen births 2024–2025, undated mortality rows) are not published.
+- Heat-vulnerability and food-retail values use `tract-2010:` and `block-group-2010:` IDs. Links with `tract:` or `block-group:` IDs for those datasets return nothing.

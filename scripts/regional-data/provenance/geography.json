@@ -1,0 +1,143 @@
+{
+ "about": "Boundary definitions for every geography the Commons publishes. A trend, change or cross-measure calculation needs the same boundary for both values. Tracts and block groups follow the 2020 Census unless a dataset publishes 2010 IDs (geoid10), which load as tract-2010 and block-group-2010 and stay outside the 2024 frame.",
+ "frame": {
+  "path": "scripts/regional-data/coverage/geography.json",
+  "vintage": 2024,
+  "tracts": 1449,
+  "municipal_subdivisions": 351,
+  "boundary": "tract-2020",
+  "source": "Census 2024 Gazetteer county subdivision and tract files for New Jersey and Pennsylvania, filtered to the nine counties; file digests are in the frame."
+ },
+ "boundaries": {
+  "county-2020": "Counties. The nine county boundaries have not changed between the 2010 and 2020 Censuses.",
+  "tract-2020": "2020 Census tracts, as listed in the 2024 Gazetteer.",
+  "tract-2010": "2010 Census tracts (the publisher's geoid10). A code can match a 2020 tract and still cover different ground.",
+  "block-group-2020": "2020 Census block groups.",
+  "block-group-2010": "2010 Census block groups (the publisher's geoid10).",
+  "tract-group-cdc": "CDC injury reporting areas: groups of tracts that the CDC lists with each area.",
+  "zcta-publisher": "ZIP Code Tabulation Areas as the publisher reports them; the vintage is not stated.",
+  "place-census": "Census places, as CDC PLACES reports them.",
+  "planning-district-philadelphia": "Philadelphia planning districts as the City reports them.",
+  "city-philadelphia": "The City of Philadelphia.",
+  "reporting-entity": "Not an area: a Medicare provider, filing organization or site."
+ },
+ "types": {
+  "county": {
+   "boundary": "county-2020",
+   "status": "verified"
+  },
+  "tract": {
+   "boundary": "tract-2020",
+   "status": "verified",
+   "note": "Every tract ID in the Commons is in the 2024 frame."
+  },
+  "tract-2010": {
+   "boundary": "tract-2010",
+   "status": "publisher vintage",
+   "note": "Kept apart from the 2024 frame. Not comparable with 2020 tracts, even where the code is the same."
+  },
+  "block-group": {
+   "boundary": "block-group-2020",
+   "status": "verified",
+   "note": "Every block group lies in a 2024-frame tract."
+  },
+  "block-group-2010": {
+   "boundary": "block-group-2010",
+   "status": "publisher vintage",
+   "note": "Not comparable with 2020 block groups, even where the code is the same."
+  },
+  "tract-group": {
+   "boundary": "tract-group-cdc",
+   "status": "publisher definition"
+  },
+  "zcta": {
+   "boundary": "zcta-publisher",
+   "status": "publisher definition"
+  },
+  "place": {
+   "boundary": "place-census",
+   "status": "publisher definition"
+  },
+  "planning-district": {
+   "boundary": "planning-district-philadelphia",
+   "status": "publisher definition"
+  },
+  "city": {
+   "boundary": "city-philadelphia",
+   "status": "publisher definition"
+  },
+  "facility": {
+   "boundary": "reporting-entity",
+   "status": "not an area"
+  },
+  "filing-organization": {
+   "boundary": "reporting-entity",
+   "status": "not an area"
+  },
+  "county-subdivision": {
+   "boundary": "county-subdivision-2024",
+   "status": "reference only",
+   "note": "The 351 municipal subdivisions in the 2024 frame are a reference list. No value is published for them until their data are verified in the selected edition."
+  }
+ },
+ "evidence": {
+  "checked": "2026-12-13",
+  "tract_datasets_in_frame": {
+   "regional:acs-2024-commute tract": 1449,
+   "regional:acs-2024-disability tract": 1449,
+   "regional:acs-2024-health-insurance tract": 1449,
+   "regional:acs-2024-poverty tract": 1449,
+   "regional:acs-2024-rent-burden tract": 1449,
+   "regional:acs-2024-vehicle-access tract": 1449,
+   "regional:cdc-ai6z-tcin tract": 1424,
+   "regional:cdc-cwsq-ngmh tract": 1424,
+   "regional:dvrpc-regional-health-indicators tract": 1424
+  },
+  "frame_tracts_without_places_values": 25,
+  "tract_2010_ids_outside_frame": [
+   "42101000100",
+   "42101000402",
+   "42101000700",
+   "42101000804",
+   "42101001202",
+   "42101001300",
+   "42101004102",
+   "42101006900",
+   "42101012500",
+   "42101013700",
+   "42101014200",
+   "42101016000",
+   "42101018800",
+   "42101020700",
+   "42101036900",
+   "42101038300",
+   "42101039000",
+   "42101980000"
+  ],
+  "tract_2010_observations_on_those_ids": 54,
+  "philadelphia_block_groups": {
+   "2020 (DVRPC)": 1338,
+   "2010 (food retail geoid10)": 1336,
+   "same_code_in_both": 1151,
+   "only_2010": 185,
+   "only_2020": 187
+  },
+  "places_tract_vintage": "CDC does not state the tract vintage per release. All 1,424 PLACES 2024 and 2025 tract IDs are in the 2020 frame and none of the 18 Philadelphia 2010-only IDs appear, so they are treated as 2020 tracts."
+ },
+ "datasets": {
+  "regional:philadelphia-heat-vulnerability": {
+   "tract-2010": {
+    "source_field": "geoid10",
+    "ids": 376,
+    "outside_frame": 18
+   }
+  },
+  "regional:philadelphia-neighborhood-food-retail": {
+   "block-group-2010": {
+    "source_field": "geoid10",
+    "ids": 1336,
+    "tracts_outside_frame": 21
+   }
+  }
+ }
+}

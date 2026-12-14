@@ -1,6 +1,8 @@
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countyNames, QueryError, toCsv } from "./commons-query";
+import { siteIdentity } from "./commons-hospital-identity";
+import { siteHistory } from "./commons-history-view";
 
 const base = "/discover/data", api = "/api/data/v1/hospital-coverage";
 const statuses = {
@@ -250,7 +252,7 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
     </details>`;
   if (site) return {status:200,title,content:`<div class="rr-view">${navigation}
     <section id="site-checklist"><p>${link(url({county,domain}) + "#sites","Back to sites")}${county ? " · " + link(url({domain}),"All counties") : ""}${domain ? " · " + link(url({county,site}) + "#site-checklist","Show all domains") : ""}</p>
-    ${siteDetail(matrix.sites[0]!,matrix)}</section></div>`};
+    ${siteDetail(matrix.sites[0]!,matrix)}${await siteIdentity(db,site)}${await siteHistory(db,site)}</section></div>`};
   const summary = matrix.domains.map((d) => `<tr><th scope="row">${link(url({county,domain:d.id}),d.label)}</th><td>${count(d.hospital_counts.matched)}</td><td>${count(d.eligible_hospitals)}</td><td>${count(d.hospital_counts.lookup_only)}</td><td>${count(d.hospital_counts.no_match)}</td><td>${count(d.hospital_counts.not_applicable)}</td><td>${count(d.hospital_counts.held)}</td></tr>`).join("");
   const priceSummary = matrix.inpatient_price_coverage ? `<h3>Price coverage for inpatient sites</h3><p>Each site appears once, under the most complete available price data. A shared file can cover several sites.</p><dl class="coverage-price-counts">${(Object.entries(matrix.inpatient_price_coverage) as [PriceLevel,number][]).filter(([key,n]) => n || (key !== "held" && key !== "not_applicable")).map(([key,n]) => `<div><dt>${priceLevels[key]}</dt><dd>${count(n)}</dd></div>`).join("")}</dl><p>${link(base + "?view=prices","Explore full price files")}</p>` : "";
   const siteRows = matrix.sites.map((s) => `<tr><th scope="row">${link(url({county:s.county_fips,site:s.id}),s.name)}<small>${html(scopeName(s.site_kind))} · ${html(scopeName(s.status))}</small></th><td>${html(countyNames[s.county_fips]!)}</td>${matrix.domains.map((d) => `<td>${link(url({county:s.county_fips,site:s.id,domain:d.id}),d.id === "prices" && s.price_coverage ? priceLevels[s.price_coverage] : statuses[s.domains[d.id]!.status])}</td>`).join("")}</tr>`).join("");

@@ -149,3 +149,50 @@ test("holding the eligibility evidence leaves just the active publisher lookup",
     assert.doesNotMatch(JSON.stringify(await get()),/exclusion/);
   } finally { db.close(); }
 });
+
+test("a cost report with every amount blank is not financial evidence, before or after the only source with values is withdrawn", async () => {
+  const db = new DatabaseSync(":memory:");
+  for (const file of ["0001_valley_data_commons","0003_reviewed_records","0005_hospital_site_coverage"])
+    db.exec(readFileSync("migrations-data/" + file + ".sql","utf8"));
+  db.exec(`INSERT INTO hospital_coverage_domains VALUES ('finance','Hospital and organizational finances',0);
+    INSERT INTO hospital_coverage_sources VALUES ('cms-hospital-cost-report-2022','healthcare-finance','Cost reports 2022','https://example.org/cms');
+    INSERT INTO hospital_coverage_sources VALUES ('phc4-hospital-finance-2025','hospital-finance','PHC4 finance','https://example.org/phc4');
+    INSERT INTO commons_sources VALUES ('healthcare-finance','cms-hospital-cost-report-2022','CMS','Cost reports','https://example.org/cms','https://example.org/terms',NULL,'2026-12-13','r',3,1);
+    INSERT INTO commons_sources VALUES ('hospital-finance','phc4-hospital-finance-2025','PHC4','Finance','https://example.org/phc4','https://example.org/terms',NULL,'2026-12-13','r',1,1);`);
+  const cms = (subject: string, availability: string) => ({source_id:"cms-hospital-cost-report-2022", subject_id:subject, scope:"provider", evidence_url:"https://example.org/pos", evidence_locator:"CCN", record_locator:"rpt_rec_num 1", availability});
+  const phc4 = {source_id:"phc4-hospital-finance-2025", subject_id:"pa:1", scope:"site", evidence_url:"https://example.org/phc4", evidence_locator:"PHC4", availability:"values"};
+  const sites = db.prepare("INSERT INTO hospital_coverage_sites VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  // pa:1 and pa:2 share a provider whose only filing has six blank amounts; pa:3 reported a zero.
+  const lookup = "The reporting unit or source file is identified; no reportable value was verified.";
+  sites.run("pa:1","Blank filer with PHC4","PA","42101","https://example.org/1","1 Main","Philadelphia","General","19104","hospital","open",1,"pa:1",
+    JSON.stringify({finance:{status:"matched",matches:[cms("facility:393309","unavailable"),phc4]}}));
+  sites.run("pa:2","Blank filer campus","PA","42101","https://example.org/2","2 Main","Philadelphia","General","19104","hospital","open",1,"pa:2",
+    JSON.stringify({finance:{status:"lookup_only",matches:[cms("facility:393309","unavailable")],note:lookup}}));
+  sites.run("pa:3","Zero filer","PA","42017","https://example.org/3","3 Main","Doylestown","General","18901","hospital","open",1,"pa:3",
+    JSON.stringify({finance:{status:"matched",matches:[cms("facility:390000","values")]}}));
+  const d1 = {prepare(sql: string) { const all = (...values: string[]) => ({results:db.prepare(sql).all(...values)});
+    return {all:async()=>all(),bind:(...values:string[])=>({all:async()=>all(...values)})};}} as CommonsDb;
+  try {
+    const finance = new URLSearchParams({domain:"finance"});
+    const before = await (await hospitalCoverageApi(d1,finance)).json();
+    const source = (m: typeof before, id: string) => m.sources.find((s:{id:string})=>s.id===id);
+    assert.deepEqual(before.domains[0].hospital_counts,{matched:2,lookup_only:1,no_match:0,not_applicable:0,held:0});
+    assert.deepEqual([source(before,"cms-hospital-cost-report-2022").linked_sites,source(before,"cms-hospital-cost-report-2022").matched_hospitals],[3,1]);
+    assert.equal(source(before,"phc4-hospital-finance-2025").matched_hospitals,1);
+    const csv = await (await hospitalCoverageApi(d1,new URLSearchParams({domain:"finance",format:"csv"}))).text();
+    assert.equal(csv.split(/\r?\n/).filter((l)=>l.includes("facility:393309") && l.includes(",unavailable,")).length,2);
+    assert.doesNotMatch(csv,/facility:393309[^\n]*,values,/);
+    const page = await hospitalCoverageView(d1,new URLSearchParams({site:"pa:2"}));
+    assert.match(page.content,/data-coverage="lookup_only"><h3>Hospital and organizational finances<\/h3><strong>Lookup only/);
+
+    // Withdraw the only source with values for pa:1: the blank filing must not keep it matched.
+    db.prepare("UPDATE commons_sources SET active=0 WHERE source_id=?").run("phc4-hospital-finance-2025");
+    const after = await (await hospitalCoverageApi(d1,finance)).json();
+    assert.equal(after.sites.find((s:{id:string})=>s.id==="pa:1").domains.finance.status,"lookup_only");
+    assert.deepEqual(after.domains[0].hospital_counts,{matched:1,lookup_only:2,no_match:0,not_applicable:0,held:0});
+    assert.equal(source(after,"cms-hospital-cost-report-2022").matched_hospitals,1);
+    assert.equal(source(after,"phc4-hospital-finance-2025"),undefined);
+    const sitesCsv = (await (await hospitalCoverageApi(d1,new URLSearchParams({format:"csv",layout:"sites"}))).text()).trim().split(/\r?\n/);
+    assert.deepEqual(sitesCsv.slice(1).map((l)=>l.split(",").at(-1)),["lookup_only","lookup_only","matched"]);
+  } finally {db.close();}
+});

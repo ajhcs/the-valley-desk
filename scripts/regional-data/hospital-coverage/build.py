@@ -22,6 +22,9 @@ COUNTIES = {'34005', '34007', '34015', '34021', '42017', '42029', '42045', '4209
 PRICE_CORPUS = 'hospital-price-corpus'
 NORMALIZED_PRICES = 'hospital-ledger-standardized-prices-2026-12'
 LEAPFROG = 'leapfrog-hospital-safety-grade-lookup'
+COST_REPORT_PREFIX = 'regional:cms-hospital-cost-report-'
+# Reviewed-location copies of reports that a primary cost-report edition now places itself.
+SUPPLEMENTS = {'cms-hospital-finance-location-supplement-2024'}
 
 # Record types with a more specific meaning than their parent track.
 RECORD_DOMAINS = {
@@ -84,9 +87,26 @@ def name_tokens(name):
     return {w for w in re.findall(r'[a-z0-9]+', name.lower()) if len(w) > 1 and w not in NAME_STOP}
 
 
+def is_amount(value):
+    """A reportable number: zero and negative amounts count; blanks, flags and suppressed cells do not."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float('inf')
+
+
+def cost_report_amounts(row):
+    """The six USD amounts of one CMS cost report, in either track's record shape."""
+    fields = row['fields']
+    if isinstance(fields.get('amounts_usd'), dict):
+        return list(fields['amounts_usd'].values())
+    cells = [v for v in fields.values() if isinstance(v, dict) and 'value' in v]
+    return [None if v.get('status') in ('suppressed', 'unavailable') else v['value'] for v in cells]
+
+
 def availability(row):
     if row['status'] != 'reported':
         return 'unavailable'
+    if row['record_type'] == 'hospital-provider-cost-report':
+        # A filing proves a report exists, not that it has an amount. All six blank: no value.
+        return 'values' if any(is_amount(v) for v in cost_report_amounts(row)) else 'unavailable'
     if row['record_type'] == 'hospital-price-extract-inventory':
         counts = row['fields']['items_with_field']
         monetary = [value for key,value in counts.items() if key.endswith('_usd') or key == 'with_payer_dollars']
@@ -198,8 +218,24 @@ def add_wave_group(groups, domain, row):
             group.addresses.add((addr,name or ''))
 
 
-def wave_groups():
+def primary_cost_reports():
+    """(release year, CMS report number) -> the primary cost-report input row that carries it."""
+    reports = {}
+    for r in read_jsonl(HERE/'numeric-subjects.jsonl'):
+        year = r['source_id'].removeprefix(COST_REPORT_PREFIX)
+        if year == r['source_id']:
+            continue
+        for report in r.get('source_record_ids', []):
+            if (year, report) in reports:
+                raise ValueError(f'CMS {year} report {report} appears twice in the coverage input')
+            reports[(year, report)] = r
+    return reports
+
+
+def wave_groups(primary=None):
     groups, sources = {}, {}
+    primary = primary or {}
+    reconciled = defaultdict(list)
     for folder in sorted(WAVES.iterdir()):
         if not (folder / 'records.jsonl').is_file():
             continue
@@ -207,6 +243,15 @@ def wave_groups():
             continue
         rows = read_jsonl(folder/'records.jsonl')
         for row in rows:
+            same = None
+            if row['record_type'] == 'hospital-provider-cost-report' and row['source_id'] in SUPPLEMENTS:
+                same = primary.get((str(row['fields']['release_year']), row['source_record_id']))
+            if same:
+                # The supplement report is already in the primary edition: count it once, there.
+                if (same['subject_id'], same['county_fips']) != (row['subject_id'], row['county_fips']):
+                    raise ValueError(f"{row['id']} disagrees with the primary cost-report input")
+                reconciled[(same['source_id'], same['subject_id'])].append(row['id'])
+                continue
             for domain in classifications(folder.name, row):
                 add_wave_group(groups, domain, row)
         for entry in json.loads((folder/'sources.json').read_text()):
@@ -214,16 +259,24 @@ def wave_groups():
             if sid in sources:
                 raise ValueError(f'Duplicate source ID: {sid}')
             sources[sid] = dict(source_id=sid,title=entry['title'],url=entry['url'],track=folder.name)
-    return groups, sources
+    return groups, sources, reconciled
 
 
-def numeric_groups(groups, sources):
+def numeric_groups(groups, sources, reconciled=None):
     catalog = {s['id']:s for s in json.loads((HERE.parent/'seed.json').read_text())}
+    reconciled = reconciled or {}
     for r in read_jsonl(HERE/'numeric-subjects.jsonl'):
         sid = r['source_id']
         domain = 'quality' if 'readmissions' in sid else 'finance'
         key = (domain, sid, r['subject_id'])
-        obj = groups.setdefault(key,SourceGroup(*key,'provider',r['source_url'],r['subject_id'],r['name']))
+        locator = r['subject_id']
+        if r.get('source_record_ids'):
+            locator = f"rpt_rec_num {', '.join(r['source_record_ids'])}, Provider CCN {r['subject_id'].removeprefix('facility:')}"
+            if r.get('county_evidence_url'):
+                locator += f"; county from the reviewed location record {r['county_evidence_url']}"
+            if reconciled.get((sid, r['subject_id'])):
+                locator += '; same report as ' + ', '.join(sorted(reconciled[(sid, r['subject_id'])]))
+        obj = groups.setdefault(key,SourceGroup(*key,'provider',r['source_url'],locator,r['name']))
         obj.counties.add(r['county_fips'])
         if r['has_value']:
             obj.availability = 'values'
@@ -358,8 +411,8 @@ def build(roster_dir, link_dir, price_input):
     if not sites:
         raise ValueError('Empty hospital roster')
     identities, addresses = roster_indices(sites,read_jsonl(roster_dir/'identities.jsonl'))
-    groups, sources = wave_groups()
-    numeric_groups(groups,sources)
+    groups, sources, reconciled = wave_groups(primary_cost_reports())
+    numeric_groups(groups,sources,reconciled)
     price_groups(groups, sources, price_input)
     reviewed = reviewed_links(link_dir, sites, groups)
     linked = defaultdict(lambda: defaultdict(list))

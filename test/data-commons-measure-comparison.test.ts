@@ -70,3 +70,11 @@ test("a missing period breaks a county sparkline", () => {
   assert.equal(path.match(/M/g)?.length, 2);
   assert.equal(path.match(/L/g)?.length, 2);
 });
+
+test("county differences are withheld with the registry's reason when they have no meaning", async () => {
+  const { countyComparison } = await import("../src/data/commons-measure-comparison");
+  const rows = [{ county_fips: "42101", value: 3 }, { county_fips: "42017", value: 5 }];
+  const html = countyComparison("/discover/data", new URLSearchParams(), rows, "stars", "2025", "Ranks and ratings are positions, not amounts.");
+  assert.equal(html, '<p class="measure-empty" role="status">County differences are not shown. Ranks and ratings are positions, not amounts.</p>');
+  assert.match(countyComparison("/discover/data", new URLSearchParams(), rows, "%", "2025"), /Difference from Philadelphia \(percentage points\)/);
+});

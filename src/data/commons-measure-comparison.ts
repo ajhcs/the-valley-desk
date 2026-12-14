@@ -40,7 +40,8 @@ export function measureViews(path: string, params: URLSearchParams, period: stri
 const displayValue = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12 });
 const displayDifference = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12, signDisplay: "exceptZero" });
 
-export function countyComparison(path: string, params: URLSearchParams, rows: Record<string, unknown>[], unit: string, period: string | null) {
+/** County differences from a reference county. `withheld` is the validity registry's reason when differences are not meaningful. */
+export function countyComparison(path: string, params: URLSearchParams, rows: Record<string, unknown>[], unit: string, period: string | null, withheld?: string) {
   const selected = params.getAll("county");
   const counties = Object.entries(countyNames).filter(([, name]) => !selected.length || selected.includes(name));
   const places = counties.map(([code, name]) => {
@@ -49,6 +50,7 @@ export function countyComparison(path: string, params: URLSearchParams, rows: Re
   });
   const reported = places.filter((p): p is typeof p & { value: number } => p.value !== null).sort((a, b) => a.name.localeCompare(b.name));
   if (!period || reported.length < 2) return '<p class="measure-empty" role="status">A county comparison needs two reported values for the same period and group. Change the filters to see another selection.</p>';
+  if (withheld) return `<p class="measure-empty" role="status">County differences are not shown. ${html(withheld)}</p>`;
   const requested = params.get("reference");
   const chosen = reported.find((place) => place.code === requested);
   const reference = chosen ?? reported.find((place) => place.name === "Philadelphia") ?? reported[0]!;
