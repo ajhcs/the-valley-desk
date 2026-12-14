@@ -260,6 +260,16 @@ test("trace_value traces a value published without a period, as query_data retur
   db.exec("INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','','','','','',7.5,NULL,NULL,0,'34007')");
   const api = await (await get(env, "/provenance?" + new URLSearchParams({ measure_id: measure, geo_id: "county:34007", period: "" }))).json();
   assert.deepEqual([api.value.value, api.value.status, api.value.key.period], [7.5, "current", ""]);
+  // A single-row page must link to that exact value, including the blank period.
+  db.exec("DELETE FROM observations WHERE geo_id='county:34007' AND period<>''");
+  const page = await (await worker.fetch(new Request(origin + `/discover/data?measure=${encodeURIComponent(measure)}&geo_id=county:34007`), env, {})).text();
+  const link = /<dt>Trace<\/dt><dd><a href="([^"]+)">Provenance \(JSON\)<\/a>/.exec(page)?.[1];
+  assert.ok(link);
+  const url = new URL(link.replaceAll("&amp;", "&"), origin);
+  const followed = await worker.fetch(new Request(url), env, {});
+  assert.equal(followed.status, 200);
+  assert.equal(url.searchParams.get("period"), "");
+  assert.deepEqual((await followed.json()).value, api.value);
   // An empty argument is dropped before the tool runs; the tool reads a missing period as none.
   for (const args of [{ measure_id: measure, geo_id: "county:34007" }, { measure_id: measure, geo_id: "county:34007", period: "" }]) {
     const result = await traceValue(env, args);

@@ -238,7 +238,10 @@ function keyFrom(params: URLSearchParams) {
 /** The link to a value's provenance, for tables, downloads and the assistant. */
 export function provenanceUrl(origin: string, measureId: string, key?: Partial<Record<(typeof provenanceParams)[number], string>>) {
   const params = new URLSearchParams({ measure_id: measureId });
-  for (const [name, value] of Object.entries(key ?? {})) if (value) params.set(name, value);
+  // For a value without a reporting period the API requires an explicit period=.
+  for (const [name, value] of Object.entries(key ?? {})) {
+    if (value || (name === "period" && value === "")) params.set(name, value);
+  }
   return origin + api + "?" + params;
 }
 

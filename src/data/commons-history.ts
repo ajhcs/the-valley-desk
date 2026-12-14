@@ -177,9 +177,8 @@ export function historyFilters(params: URLSearchParams) {
 }
 export type HistoryFilters = ReturnType<typeof historyFilters>;
 
-// A source dated only to a month or year is certainly public by the end of that period ("-31" and "-12-31" sort
-// after every real day of it).
-const publishedBy = (published: string) => published.length === 10 ? published : published.length === 7 ? published + "-31" : published + "-12-31";
+// For legacy partial dates use the actual last day, including short months and leap years.
+const publishedBy = (published: string) => published.length === 10 ? published : bound(published, "published", true);
 const planPublic = (stage: HistoryStage, asOf: string) => Boolean(stage.planned?.knowable_from && stage.planned.knowable_from <= asOf);
 
 /** One stage on a date: what evidence public by then showed, using the full record only to say what was not yet known. */

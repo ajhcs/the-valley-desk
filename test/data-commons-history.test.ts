@@ -104,6 +104,16 @@ test("as_of never counts a stage without a documented public date as public", as
   assert.match(page, /<li id="stage-4" data-state="public_date_unknown">/);
 });
 
+test("a month-only source is certainly public on the real last day of the month", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  for (const [day, expected] of [["2019-11-29", false], ["2019-11-30", true]] as const) {
+    const { event } = await (await api(d1, `/history/${encodeURIComponent(woodbury)}?as_of=${day}`)).json();
+    const source = event.sources.find((s: { published: string | null }) => s.published === "2019-11");
+    assert.equal(source.as_of_public, expected);
+  }
+});
+
 test("one event carries sites, stages, competing evidence, sources and a citation, and leaves private fields out", async (t) => {
   const { db, d1 } = fixture();
   t.after(() => db.close());
