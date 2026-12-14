@@ -164,21 +164,68 @@ test("a withdrawn release reads only what it published, even after a reload", as
   assert.equal(during.value.value, null);
 });
 
-test("an archived publisher missing-data code is shown as the code it was, never as a value", async (t) => {
+// Every number in a response, with its path: an archived code must not be one of them.
+function numbersEqual(x: unknown, code: number, path = "$"): string[] {
+  if (typeof x === "number") return x === code ? [path] : [];
+  if (Array.isArray(x)) return x.flatMap((v, i) => numbersEqual(v, code, `${path}[${i}]`));
+  if (x && typeof x === "object") return Object.entries(x).flatMap(([k, v]) => numbersEqual(v, code, `${path}.${k}`));
+  return [];
+}
+const traceValue = async (env: Record<string, unknown>, args: Record<string, string>) => {
+  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "trace_value" };
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
+  const call = await worker.fetch(new Request(origin + "/mcp", { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "trace_value", arguments: args, _meta: meta } }) }), env, {});
+  return (await call.json()).result;
+};
+
+test("an archived publisher missing-data code reads as no value, never as a number, through the API and trace_value", async (t) => {
   const { db, env } = provenanceCommons();
   t.after(() => db.close());
   db.exec(`
     UPDATE commons_measure_provenance SET locator=json_set(locator,'$.missing_codes',json('[-99999]'));
     UPDATE commons_value_versions SET value=-99999, low=-99999, high=12.5 WHERE geo_id='county:42101';
   `);
-  const body = await (await get(env, `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42101&period=2022&as_of=2026-12-02`)).json();
-  assert.equal(body.value.value, null);
-  assert.equal(body.value.low, null);
-  assert.equal(body.value.high, 12.5);
-  assert.deepEqual(body.value.published_codes, { value: -99999, low: -99999 });
-  assert.match(body.value.note, /missing-data code/);
-  assert.deepEqual(body.value.versions[0], { release: "regional:cdc-swc5-untb@r1", superseded_by: "regional:cdc-swc5-untb@r2", value: null, low: null, high: 12.5, published_codes: { value: -99999, low: -99999 }, suppressed: false });
-  assert.ok(!JSON.stringify(body).replace(/"published_codes":\{[^}]*\}/g, "").includes("-99999"), "the code appears only as a published code");
+  const key = { measure_id: measure, geo_id: "county:42101", period: "2022" };
+  const asOf = await (await get(env, "/provenance?" + new URLSearchParams({ ...key, as_of: "2026-12-02" }))).json();
+  const byRelease = await (await get(env, "/provenance?" + new URLSearchParams({ ...key, release: "regional:cdc-swc5-untb@r1" }))).json();
+  const current = await (await get(env, "/provenance?" + new URLSearchParams(key))).json();
+  const traced = await traceValue(env, { ...key, release: "regional:cdc-swc5-untb@r1" });
+  for (const [label, body] of [["as_of", asOf], ["release", byRelease], ["trace_value", traced.structuredContent]] as const) {
+    assert.deepEqual(numbersEqual(body, -99999), [], label);
+    assert.deepEqual([body.value.value, body.value.low, body.value.high, body.value.release], [null, null, 12.5, "regional:cdc-swc5-untb@r1"], label);
+    assert.deepEqual(body.value.coded_as_missing, ["value", "low"], label);
+    assert.match(body.value.note, /coded -99999 for no data/, label);
+    assert.match(body.value.note, /not a measurement/, label);
+  }
+  // The text the model reads carries no code as a number either.
+  assert.deepEqual(numbersEqual(JSON.parse(traced.content[0].text), -99999), []);
+  // Today's value is untouched; the earlier version is listed, read the same way.
+  assert.equal(current.value.value, 13.4);
+  assert.equal(current.value.note, undefined);
+  assert.deepEqual(current.value.versions[0], { release: "regional:cdc-swc5-untb@r1", superseded_by: "regional:cdc-swc5-untb@r2", value: null, low: null, high: 12.5,
+    coded_as_missing: ["value", "low"], note: current.value.versions[0].note, suppressed: false });
+  assert.match(current.value.versions[0].note, /coded -99999 for no data/);
+  assert.deepEqual(numbersEqual(current, -99999), []);
+  // The archive still records what the release loaded.
+  assert.deepEqual({ ...db.prepare("SELECT value,low,high FROM commons_value_versions WHERE geo_id='county:42101'").get() }, { value: -99999, low: -99999, high: 12.5 });
+});
+
+test("a code reads as no value even when the release in force was described before its mapping named the code", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  // r1's description names no code (as a backfilled or older release); only r2's does.
+  db.exec(`
+    INSERT INTO commons_measure_provenance SELECT measure_id,'regional:cdc-swc5-untb@r2',2,'d2',source_field,unit,json_set(locator,'$.missing_codes',json('[-99999]')),transformation,limitations
+      FROM commons_measure_provenance WHERE release_id='regional:cdc-swc5-untb@r1';
+    UPDATE commons_value_versions SET value=-99999, low=-99999, high=-99999 WHERE geo_id='county:42101';
+  `);
+  const key = { measure_id: measure, geo_id: "county:42101", period: "2022", as_of: "2026-12-02" };
+  for (const body of [await (await get(env, "/provenance?" + new URLSearchParams(key))).json(), (await traceValue(env, key)).structuredContent]) {
+    assert.equal(body.description.described_in, "regional:cdc-swc5-untb@r1");
+    assert.deepEqual([body.value.value, body.value.low, body.value.high], [null, null, null]);
+    assert.deepEqual(body.value.coded_as_missing, ["value", "low", "high"]);
+    assert.deepEqual(numbersEqual(body, -99999), []);
+  }
 });
 
 test("native rows compose publisher queries without inventing converted fields", () => {

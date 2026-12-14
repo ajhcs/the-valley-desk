@@ -96,13 +96,17 @@ function inForce(history: Release[], asOf: string | null) {
 }
 
 type Shown = { value: number | null; low: number | null; high: number | null };
-/** A publisher's missing-data code that an earlier release published as a number is not a value. */
-function uncoded<T extends Shown>(row: T, codes: number[] | undefined): T & { published_codes?: Partial<Shown> } {
-  if (!codes?.length) return row;
+type Coded = { coded_as_missing?: (keyof Shown)[]; note?: string };
+/** A publisher's missing-data code that an earlier release served as a number is not a value: it reads
+ *  as null, with the fields it filled and a note. The archive keeps what the release loaded. */
+function uncoded<T extends Shown>(row: T, codes: number[]): T & Coded {
+  if (!codes.length) return row;
   const coded = (["value", "low", "high"] as const).filter((k) => typeof row[k] === "number" && codes.includes(row[k] as number));
   if (!coded.length) return row;
-  const out: T & { published_codes?: Partial<Shown> } = { ...row, published_codes: {} };
-  for (const k of coded) { out.published_codes![k] = row[k]; out[k] = null; }
+  const served = [...new Set(coded.map((k) => row[k]))].join(" and ");
+  const out: T & Coded = { ...row, coded_as_missing: [...coded] };
+  for (const k of coded) out[k] = null;
+  out.note = `The publisher coded ${served} for no data. That release served the code as a number in ${coded.join(", ")}; it is not a measurement, so it reads as null here.`;
   return out;
 }
 
@@ -199,14 +203,15 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   // as_of before the first recorded release: the Commons has no release to read, so no value (never today's).
   const unrecorded = asOf !== null && !selected;
   const at = withdrawn || unrecorded ? null : kept ? (kept.absent ? null : kept) : fence ? null : now ?? null;
-  const codes = (locator ?? (descriptions.length ? JSON.parse(descriptions.at(-1)!.locator) as Locator : null))?.missing_codes;
+  // Every code any description of the measure names: a release described before its mapping named
+  // a code, or not described at all (backfilled), still never shows the code as a value.
+  const codes = [...new Set(descriptions.flatMap((d) => (JSON.parse(d.locator) as Locator).missing_codes ?? []))];
   const shown = at ? { ...uncoded({ value: at.value, low: at.low, high: at.high }, codes), suppressed: Boolean(at.suppressed) } : null;
   out.value = {
     key: { measure_id: measureId, geo_id: fullKey.geo_id, geo_name: fullKey.geo_name || null, period: fullKey.period, sex: fullKey.sex, race: fullKey.race, age: fullKey.age, other: fullKey.other },
     ...(shown ? shown : { value: null, low: null, high: null, suppressed: false }),
     status: withdrawn ? "withdrawn" : unrecorded ? "not_yet_recorded" : !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? (fence ? "withdrawn_later" : "superseded") : "current",
     ...(unrecorded ? { message: notYetRecorded } : {}),
-    ...(shown && "published_codes" in shown ? { note: "That release published the publisher's missing-data code as a number; it is not a value." } : {}),
     release: unrecorded ? null : kept ? kept.release_id : selected?.id ?? current?.id ?? null,
     native_row: locator ? nativeRow(locator, fullKey) : null,
     versions: versions.map((v) => ({ release: v.release_id, superseded_by: history.find((r) => r.seq === v.release_seq)?.superseded_by ?? null,
