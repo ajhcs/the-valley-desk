@@ -269,10 +269,17 @@ class SourceFiles(unittest.TestCase):
         # Other files (snapshots, reviewed locations) stay listed after the endpoint.
         platform, source, files = p.source_location({'platform': 'socrata', 'domain': 'data.cdc.gov', 'view': 'abcd-1234'}, {'id': 'regional:x'})
         self.assertEqual(p.source_files(platform, source, files), [{'url': 'https://data.cdc.gov/resource/abcd-1234.json', 'platform': 'socrata'}])
+        # A repository snapshot pinned by path is the endpoint itself: one entry, keeping the digest.
+        platform, source, files = p.source_location({}, {'id': 'regional:x', 'cms_hai_snapshot': True})
+        listed = p.source_files(platform, source, files)
+        self.assertEqual(listed, [{'url': source, 'platform': 'snapshot', 'sha256': files[0]['sha256']}])
+        self.assertRegex(listed[0]['sha256'], r'^[0-9a-f]{64}$')
+        # No file is listed twice, whether by url or by path, in any mapping's release.
         sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
         for identifier, mapping in c.mappings().items():
-            urls = [f.get('url') for f in p.source_files(*p.source_location(sources[identifier], mapping)) if f.get('url')]
-            self.assertEqual(len(urls), len(set(urls)), identifier)
+            listed = p.source_files(*p.source_location(sources[identifier], mapping))
+            where = [p.location(f) for f in listed if p.location(f)]
+            self.assertEqual(len(where), len(set(where)), identifier)
 
 
 class RepeatedRevisions(unittest.TestCase):

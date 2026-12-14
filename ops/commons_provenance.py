@@ -199,12 +199,19 @@ def loader_limitations(mapping, measure, records):
     return out
 
 
+def location(entry):
+    """Where a listed file is, compared the same whether it is listed by url or by repository path."""
+    where = (entry.get('url') or entry.get('path') or '').strip()
+    return where.removeprefix('./').rstrip('/') if '://' not in where else where
+
+
 def source_files(platform, source, files):
-    """The endpoint read, then each other file. A downloaded file is the endpoint itself: listed once, with its pinned digest."""
+    """The endpoint read, then each other file. A downloaded file or a repository snapshot that is the
+    endpoint itself is listed once, with its pinned digest, whether the pin names it by url or path."""
     endpoint = {'url': source, 'platform': platform}
     rest = []
     for entry in files:
-        if entry.get('url') == source and set(entry) <= {'url', 'sha256'}:
+        if location(entry) == location({'url': source}) and set(entry) <= {'url', 'path', 'sha256'}:
             if entry.get('sha256'):
                 endpoint['sha256'] = entry['sha256']
             continue
