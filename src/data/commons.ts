@@ -199,7 +199,7 @@ export type QueryResult = {
   total: number; total_is_lower_bound?: true; from: number; size: number; facets_skipped?: string;
   observations?: Record<string, unknown>[]; places?: Record<string, unknown>[];
   facets?: Record<string, { key: string; n: number }[]>;
-  sources: (DatasetRow & { page: string; provenance: string; release?: { id: string; edition: string | null; loaded: string } })[];
+  sources: (DatasetRow & { page: string; provenance: string; release?: { id: string; edition: string | null; loaded: string; recorded_by: string } })[];
 };
 
 /** Run a bounded observations or places query. */
@@ -236,11 +236,11 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
 
 /** Each dataset's release in force, once migration 0007 is applied. */
 export async function currentReleases(db: CommonsDb, ids: string[]) {
-  if (!ids.length) return new Map<string, { id: string; edition: string | null; loaded: string }>();
+  if (!ids.length) return new Map<string, { id: string; edition: string | null; loaded: string; recorded_by: string }>();
   try {
-    const found = await all<{ dataset_id: string; id: string; edition: string; loaded: string }>(db,
-      `SELECT dataset_id,id,edition,loaded FROM commons_releases WHERE status='current' AND dataset_id IN (${ids.map(() => "?").join(",")})`, ...ids);
-    return new Map(found.map((r) => [r.dataset_id, { id: r.id, edition: r.edition || null, loaded: r.loaded }]));
+    const found = await all<{ dataset_id: string; id: string; edition: string; loaded: string; recorded_by: string }>(db,
+      `SELECT dataset_id,id,edition,loaded,recorded_by FROM commons_releases WHERE status='current' AND dataset_id IN (${ids.map(() => "?").join(",")})`, ...ids);
+    return new Map(found.map((r) => [r.dataset_id, { id: r.id, edition: r.edition || null, loaded: r.loaded, recorded_by: r.recorded_by }]));
   } catch (error) {
     if (/no such table: commons_releases/.test(String((error as Error)?.message ?? error))) return new Map();
     throw error;
@@ -874,7 +874,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string)
     const geoNote = shownType ? geographyStatus(shownType)?.note : undefined;
     const figureSource = disclosure({
       source: { title: measure.dataset_title, href: regionalDataPath(measure.dataset_id), publisher: measure.publisher,
-        release: sourceRelease?.edition ?? sourceRelease?.id ?? null, loaded: measure.loaded, updated: measure.source_updated },
+        release: sourceRelease?.edition ?? sourceRelease?.id ?? null, loaded: measure.loaded, updated: measure.source_updated, backfilled: sourceRelease?.recorded_by === "backfill" },
       calculation: [described?.transformation ?? asPublished,
         differs?.ok ? "Each difference is the county's value minus the reference county's, for the same period and group." + (differs.note ? " " + differs.note : "") : ""].filter(Boolean).join(" "),
       limits: [...(described?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),

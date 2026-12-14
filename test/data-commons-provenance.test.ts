@@ -228,6 +228,32 @@ test("a code reads as no value even when the release in force was described befo
   }
 });
 
+test("a backfilled release says its date is the last load before tracking began, not the first", async (t) => {
+  const { db, env } = provenanceCommons();
+  t.after(() => db.close());
+  db.exec("UPDATE commons_releases SET recorded_by='backfill', mapping_sha256=NULL WHERE id='regional:cdc-swc5-untb@r1'");
+  const key = { measure_id: measure, geo_id: "county:42101", period: "2022", as_of: "2026-11-30" };
+  const body = await (await get(env, "/provenance?" + new URLSearchParams(key))).json();
+  assert.equal(body.value.status, "not_yet_recorded");
+  assert.match(body.value.message, /dated 2026-12-01, was backfilled when release tracking began/);
+  assert.match(body.value.message, /may have served this dataset before that date/);
+  assert.equal(body.note, body.value.message);
+  assert.match(body.releases[0].loaded_note, /last load before then, not its first/);
+  assert.equal(body.releases[1].loaded_note, undefined);
+  assert.deepEqual((await traceValue(env, key)).structuredContent.value, body.value);
+  // A loader-recorded first release keeps the plain wording.
+  db.exec("UPDATE commons_releases SET recorded_by='loader' WHERE id='regional:cdc-swc5-untb@r1'");
+  const plain = await (await get(env, "/provenance?" + new URLSearchParams(key))).json();
+  assert.doesNotMatch(plain.value.message, /backfilled/);
+  assert.match(plain.value.message, /not the days the publisher released the data/);
+  // The page says the same of a backfilled release in force.
+  const page = (path: string) => worker.fetch(new Request(origin + path), env, {}).then((r) => r.text());
+  const measurePage = `/discover/data?measure=${encodeURIComponent(measure)}&geo_id=county:42101`;
+  assert.doesNotMatch(await page(measurePage), /last load before release tracking began/);
+  db.exec("UPDATE commons_releases SET recorded_by='backfill' WHERE id='regional:cdc-swc5-untb@r2'");
+  assert.match(await page(measurePage), /loaded 2026-12-05 \(the last load before release tracking began; earlier loads were not recorded/);
+});
+
 test("native rows compose publisher queries without inventing converted fields", () => {
   const arcgis = nativeRow({ platform: "arcgis", source: "https://x/FeatureServer/0/query", match: [{ field: "GEOID10", from: "geo_code" }, { field: "START", from: "period_start" }], value_field: "HVI" },
     { geo_id: "tract-2010:42101000100", geo_type: "tract-2010", geo_name: "", period: "2023-01-01/2023-12-31", sex: "", race: "", age: "", other: "" });

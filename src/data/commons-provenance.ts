@@ -46,7 +46,7 @@ function release(r: Release) {
     status: r.status, loaded: r.loaded, source_updated: r.source_updated, coverage: r.coverage_start ? { start: r.coverage_start, end: r.coverage_end } : null,
     row_count: r.row_count, source_url: r.source_url, source_files: JSON.parse(r.source_files || "[]") as unknown[],
     mapping_sha256: r.mapping_sha256, superseded_by: r.superseded_by, superseded_on: r.superseded_on,
-    recorded_by: r.recorded_by, ...(r.note ? { note: r.note } : {}),
+    recorded_by: r.recorded_by, ...(r.recorded_by === "backfill" ? { loaded_note: backfilledLoad } : {}), ...(r.note ? { note: r.note } : {}),
   };
 }
 
@@ -121,8 +121,17 @@ function comparabilityOf(profile: MeasureProfile, geoType?: string) {
   };
 }
 
-const notYetRecorded = "No release of this dataset was recorded in the Commons by that date, so there is no value to show for it. "
-  + "Release dates are the days the Commons loaded each release (releases loaded before release tracking began carry that load date), not the days the publisher released the data.";
+const loadDays = "Release dates are the days the Commons loaded each release, not the days the publisher released the data.";
+/** What a backfilled release's date means: migration 0007 dated it to the dataset's last load before release tracking began. */
+const backfilledLoad = "This release was backfilled when release tracking began. Its date is the dataset's last load before then, not its first: "
+  + "earlier loads were not recorded, so the Commons may have served this dataset, and values that differ from this release's, before that date.";
+function notYetRecorded(first: Release | undefined) {
+  const none = "No release of this dataset was recorded in the Commons by that date, so there is no value to show for it.";
+  return first?.recorded_by === "backfill"
+    ? `${none} The first recorded release, dated ${first.loaded}, was backfilled when release tracking began: that date is the dataset's last load before then. `
+      + "Earlier loads were not recorded, so the Commons may have served this dataset before that date; this answer does not show that it had no value then. " + loadDays
+    : `${none} ${loadDays}`;
+}
 
 /** GET /api/data/v1/provenance */
 export async function provenance(db: CommonsDb, params: URLSearchParams, origin: string) {
@@ -159,7 +168,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     as_of: asOf, ...(releaseId !== null ? { requested_release: releaseId } : {}), release: selected ? release(selected) : null,
     ...(sameDay.length > 1 ? { same_day_releases: sameDay, note: `${sameDay.length} releases loaded on ${selected!.loaded}; as_of answers with the last of them. Pass release to read an earlier one.` } : {}),
     releases: history.map(release),
-    ...(asOf && !selected ? { note: notYetRecorded } : {}),
+    ...(asOf && !selected ? { note: notYetRecorded(history[0]) } : {}),
   };
   if (!measureId) return base;
   // A measure a later release dropped is still described by its provenance rows.
@@ -211,7 +220,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     key: { measure_id: measureId, geo_id: fullKey.geo_id, geo_name: fullKey.geo_name || null, period: fullKey.period, sex: fullKey.sex, race: fullKey.race, age: fullKey.age, other: fullKey.other },
     ...(shown ? shown : { value: null, low: null, high: null, suppressed: false }),
     status: withdrawn ? "withdrawn" : unrecorded ? "not_yet_recorded" : !at ? (now === undefined && !versions.length ? "not_found" : "absent") : kept ? (fence ? "withdrawn_later" : "superseded") : "current",
-    ...(unrecorded ? { message: notYetRecorded } : {}),
+    ...(unrecorded ? { message: notYetRecorded(history[0]) } : {}),
     release: unrecorded ? null : kept ? kept.release_id : selected?.id ?? current?.id ?? null,
     native_row: locator ? nativeRow(locator, fullKey) : null,
     versions: versions.map((v) => ({ release: v.release_id, superseded_by: history.find((r) => r.seq === v.release_seq)?.superseded_by ?? null,
@@ -234,13 +243,16 @@ export function provenanceUrl(origin: string, measureId: string, key?: Partial<R
 }
 
 export type Disclosure = {
-  source: { title: string; href: string; publisher?: string; release?: string | null; loaded?: string | null; updated?: string | null; notice?: string };
+  source: { title: string; href: string; publisher?: string; release?: string | null; loaded?: string | null; updated?: string | null; notice?: string;
+    /** The release in force was backfilled: its load date is the last before release tracking began, not the first. */
+    backfilled?: boolean };
   calculation: string; limits?: string[]; withheld?: { what: string; reason: string }[]; trace?: string;
 };
 
 /** The compact "Source and calculation" note under a figure: hairline, closed by default. */
 export function disclosure(d: Disclosure) {
-  const release = [d.source.release, d.source.loaded && "loaded " + d.source.loaded, d.source.updated && "publisher update " + d.source.updated].filter(Boolean).join(" · ");
+  const loaded = d.source.loaded && "loaded " + d.source.loaded + (d.source.backfilled ? " (the last load before release tracking began; earlier loads were not recorded, so the Commons may have served this data before then)" : "");
+  const release = [d.source.release, loaded, d.source.updated && "publisher update " + d.source.updated].filter(Boolean).join(" · ");
   const items = [
     `<dt>Source</dt><dd><a href="${html(d.source.href)}">${html(d.source.title)}</a>${d.source.publisher ? ", " + html(d.source.publisher) : ""}${release ? ` · ${html(release)}` : ""}</dd>`,
     `<dt>Calculation</dt><dd>${html(d.calculation)}</dd>`,
