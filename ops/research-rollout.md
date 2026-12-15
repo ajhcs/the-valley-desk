@@ -106,3 +106,7 @@ The geography API returns at most 5,000 entries per page. If the response includ
 ### Traffic monitoring
 
 Run `python3 -B ops/commons_traffic.py YYYY-MM-DD` for a completed UTC day with `CLOUDFLARE_ZONE_ID` set to the site zone and `CLOUDFLARE_API_TOKEN` supplied by the environment with zone analytics read access. The command requests aggregate counts only. Compare equivalent weekdays across the site, the Commons page and the data API. The bot subset uses the same user-agent pattern as the initial review. It cannot identify individual people or classify all automation. Check D1 reads, writes and Worker CPU separately over the same interval. No traffic is blocked.
+
+## AI referrals and citations
+
+See [measurement and evidence](ai-audience.md) for the browser report, optional migration 0060 and citation imports.

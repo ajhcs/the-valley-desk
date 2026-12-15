@@ -36,6 +36,7 @@ import {
   recordFieldsByKind,
   datasetFields,
   researchQuery,
+  rankedOverview,
   takeCursor,
   researchByActivity,
   matchInsight,
@@ -119,6 +120,12 @@ const parseInstitutions = (records: InstitutionRecord[]): Institution[] => recor
 
 export async function institutionRefs(db: ResearchDb): Promise<Institution[]> {
   return parseInstitutions(await rows<InstitutionRecord>(db, institutionRecordsSql));
+}
+
+function leaders(counts: FilterCounts, sampled: number) {
+  const leading = (field: "institution" | "county", limit: number) =>
+    [...(counts[field] ?? [])].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, limit).map(([value, n]) => ({ value, n }));
+  return { institution: leading("institution", 8), county: leading("county", 5), sampled };
 }
 
 type RemovalDb = ResearchDb;
@@ -1057,10 +1064,17 @@ async function renderPublicDirectory(
       // What's new lists by activity day, the same dates as the home page's "new or updated this week".
       const today = new Date().toISOString().slice(0, 10);
       const daily = path === newPath && (hasPubs || hasRegionalData) ? await researchByActivity(researchDb, params, refs, today) : undefined;
+      let overview: Awaited<ReturnType<typeof rankedOverview>>;
       const result: Results = daily
         ? { items: daily.items, counts: [], page: daily.page, total: 0 }
         : (hasPubs || hasRegionalData)
-          ? await timings.measure("results", () => researchQuery(researchDb, query, refs, undefined, api ? undefined : cursor))
+          ? await timings.measure("results", async () => {
+              if (path === browsePath && hasPubs && query.has("q")) {
+                overview = await rankedOverview(researchDb, query, refs);
+                if (overview) return overview.result;
+              }
+              return researchQuery(researchDb, query, refs, undefined, api ? undefined : cursor);
+            })
           : projectQuery(catalog, removed, params, options, refs);
       if (scoped && !result.total && !options[scoped[1] as keyof typeof options].has(params.get(scoped[1])!))
         return page({ kind: "not-found" }, 404);
@@ -1222,15 +1236,13 @@ async function renderPublicDirectory(
             counts = tallies({ institution: figures.institutions, topic: figures.topics, county: figures.counties });
           }
         } else if (result.page === 1 && result.total > 2 && result.total <= insightCap && !("more" in result && result.more)) {
-          const found = await timings.measure("insight", () => matchInsight(researchDb, params, refs));
+          const found = overview?.insight ?? await timings.measure("insight", () => matchInsight(researchDb, params, refs));
           if (found) {
             counts = found.counts;
             // A search names who works on its subject, here from every match instead of a sample.
             const strip = !!q?.length && !scope && path === browsePath;
-            const leading = (field: "institution" | "county", limit: number) =>
-              [...(found.counts[field] ?? [])].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, limit).map(([value, n]) => ({ value, n }));
             insight =
-              (strip ? groupList({ institution: leading("institution", 8), county: leading("county", 5), sampled: result.total }, names, params, true) : "") +
+              (strip ? groupList(leaders(found.counts, result.total), names, params, true) : "") +
               insightLine(found, names, {
                 path,
                 params: searchParams,
@@ -1245,7 +1257,8 @@ async function renderPublicDirectory(
       // Only the first page of a search shows who works on the subject. A broad search, past the
       // count cap, samples its best matches for that.
       else if (q?.length && !scope && path === browsePath && hasPubs && result.total > 1 && result.page === 1) {
-        const groups = await timings.measure("groups", () => activeGroups(researchDb, params, refs));
+        const groups = overview ? leaders(overview.groups.counts, overview.groups.sampled)
+          : await timings.measure("groups", () => activeGroups(researchDb, params, refs));
         aside = groupList(groups, names, params);
       }
       const offset = (result.page - 1) * 24;

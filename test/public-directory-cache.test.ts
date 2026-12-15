@@ -148,6 +148,8 @@ test("directory responses are cached per data version and stay correct after rem
   let queries = 0;
   let lastQuery = "";
   let catalogReads = 0;
+  let failRanked = false;
+  let fullTextQueries = 0;
   let failPreflight = false;
   let failRemovals = false;
   const batches: number[] = [];
@@ -166,6 +168,10 @@ test("directory responses are cached per data version and stay correct after rem
         const all = (...args: (number | string)[]) => {
           queries++;
           lastQuery = sql;
+          if (sql.includes("research_search MATCH")) {
+            fullTextQueries++;
+            if (failRanked) throw Error("Search unavailable");
+          }
           if (sql === projectRecordsSql) catalogReads++;
           if (failRemovals && sql === "SELECT github_id FROM public_directory_removals") throw new Error("Removals unavailable");
           return { results: sqlite.prepare(sql).all(...args) };
@@ -275,12 +281,23 @@ test("directory responses are cached per data version and stay correct after rem
     assert.equal(catalogReads, 2, "a removal invalidates the page and filters the reused catalog immediately");
 
     batches.length = 0;
+    fullTextQueries = 0;
     const searchWithTimings = await get("/discover/works?q=tissue&sort=relevance");
-    assert.deepEqual(batches, [3, 2], "search batches removal, visibility, and institutions, then counts and records");
+    assert.deepEqual(batches, [3], "removals, visibility and institutions still share the preflight batch");
+    assert.equal(searchWithTimings.status, 200);
+    assert.equal(fullTextQueries, 1, "counts, results and facets share a single SQL statement");
     assert.match(searchWithTimings.headers.get("server-timing") ?? "", /preflight;dur=[\d.]+/);
     assert.match(searchWithTimings.headers.get("server-timing") ?? "", /catalog;dur=[\d.]+;desc="warm"/);
     const searchHit = await get("/discover/works?q=tissue&sort=relevance");
     assert.equal(searchHit.headers.get("x-directory-cache"), "hit");
+    assert.equal(fullTextQueries, 1, "the cache hit avoids another search");
+    const failedPath = "/discover/works?q=tissue&probe=failed-search";
+    failRanked = true;
+    assert.equal((await get(failedPath)).status, 503);
+    failRanked = false;
+    const recovered = await get(failedPath);
+    assert.equal(recovered.status, 200);
+    assert.equal(recovered.headers.get("x-directory-cache"), "miss", "a failed search cannot enter the cache");
     assert.doesNotMatch(searchHit.headers.get("server-timing") ?? "", /preflight|catalog/);
     batches.length = 0;
     const paperPath = "/discover/publication/pmid%3A990000001";
