@@ -247,6 +247,7 @@
 .cx-pairs table { width: 100%; border-collapse: collapse; text-align: right; font-size: .9rem; }
 .cx-pairs th:first-child { text-align: left; }
 .cx-pairs thead th { padding: .4rem; vertical-align: bottom; font-size: .86rem; }
+.cx-pairs thead small { display: block; font-weight: 400; color: var(--muted); line-height: 1.35; margin-top: .15rem; }
 .cx-pairs thead th:nth-child(2) { color: var(--cx-a); }
 .cx-pairs thead th:last-child { color: var(--cx-b); }
 .cx-pairs tbody tr:has([aria-pressed="true"]) { background: var(--viz-soft); font-weight: 600; }

@@ -3,7 +3,7 @@ import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countySeries } from "./commons-comparisons";
 import { countyNames } from "./commons-query";
-import { adjustment, displayUnit } from "./commons-units";
+import { adjustment, displayUnit, rankingMeta } from "./commons-units";
 import { check, measureProfile } from "./commons-validity";
 
 const commons = "/discover/data";
@@ -49,7 +49,7 @@ type Row = { id: string; dataset_id: string; label: string; unit: string; topic:
 export type ExplorerMeasure = {
   id: string; label: string; unit: string; subject: Subject; source: string;
   /** Keep the source values and unit intact, even for proportions displayed as percentages. */
-  displayUnit: string; factor: number;
+  displayUnit: string; factor: number; sourceYears?: string;
   href: string;
   /** period -> county FIPS -> value */
   periods: Record<string, Record<string, number>>; money?: boolean;
@@ -95,7 +95,7 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     const qualifier = adjustment(row.id, row.label);
     const label = qualifier ? `${name} (${qualifier.toLowerCase()})` : name;
     const display = displayUnit(row.id, row.unit);
-    return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor,
+    return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor, sourceYears: rankingMeta(row.id)?.sourceYears,
       subject: explorerSubject(label, row.topic), source: source.short,
       href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods,
       rules: validity(row.id, row.dataset_id, row.unit), provenance: `/api/data/v1/provenance?measure_id=${encodeURIComponent(row.id)}` }];

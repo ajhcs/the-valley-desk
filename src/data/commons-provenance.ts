@@ -4,6 +4,7 @@
 import { html } from "../ingest/public-directory-ui";
 import { regionalDataPath } from "../ingest/regional-data-contract";
 import type { CommonsDb } from "./commons";
+import { displayUnit, rankingMeta, rankingsDocumentation } from "./commons-units";
 import { QueryError } from "./commons-query";
 import { boundaryOf, geographyStatus, measureProfile, measureRules, scopeLabels, unitLabels, type MeasureProfile, type Verdict } from "./commons-validity";
 
@@ -179,6 +180,8 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   const description = [...descriptions].reverse().find((d) => d.release_seq <= seq) ?? null;
   const unit = measure?.unit ?? description?.unit ?? "";
   const profile = measureProfile(measureId, datasetId, unit);
+  const ranking = rankingMeta(measureId);
+  const display = displayUnit(measureId, unit);
   const key = keyFrom(params);
   let geo: { type: string; name: string } | undefined;
   if (key.geo_id) geo = (await rows<{ type: string; name: string }>(db, "SELECT type,name FROM geographies WHERE id=?", key.geo_id))[0];
@@ -187,6 +190,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   const out: Record<string, unknown> = {
     ...base,
     measure: { id: measureId, label: measure?.label ?? null, unit, source_field: measure?.source_field ?? description?.source_field ?? null, in_current_release: Boolean(measure),
+      ...(ranking && { display_unit: display.unit, display_factor: display.factor, source_years: ranking.sourceYears, documentation: rankingsDocumentation }),
       geo_types: measure ? JSON.parse(measure.geo_types) : null },
     description: description ? {
       described_in: description.release_id, transformation: description.transformation,

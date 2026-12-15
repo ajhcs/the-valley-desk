@@ -63,6 +63,7 @@ test("the explorer catalog carries unstratified county values for measures at le
   assert.equal(diabetes.factor, 100);
   assert.equal(diabetes.displayUnit, "%");
   assert.equal(diabetes.unit, "");
+  assert.equal(diabetes.sourceYears, "2022");
   assert.equal(diabetes.periods[""]!["42017"], .08);
   assert.deepEqual(Object.keys(diabetes.periods[""]!).sort(), ["42017", "42029", "42045", "42091", "42101"]);
   assert.deepEqual((await explorerData(fixture().d1)).subjects.map((s) => s.id), ["outcomes", "behaviors"]);
@@ -306,4 +307,34 @@ test("Compare withholds an association for figures that are not values for the c
   ]);
   assert.match(page.html(), /These measures are not compared\. Facility and organization figures are not values for the counties they sit in\./);
   assert.doesNotMatch(page.html(), /cx-scatter/);
+});
+
+test("county comparisons keep each source year and display scale independent of the blank snapshot key", async () => {
+  const page = await openExplorer("a=county-health-rankings-2025%2Fv060&b=physicians&chart=relate", [
+    { id:"physicians", label:"Primary care physicians", subject:"care", source:"Rankings 2025", href:"/physicians",
+      unit:"", displayUnit:"per 100,000 residents", sourceYears:"2021", factor:100_000,
+      periods:{ "": { "42101":0.000719, "42091":0.000801, "42029":0.00099 } } },
+  ]);
+  assert.match(page.html("maps"), /2021 · per 100,000 residents/);
+  assert.match(page.html("pairs"), /2022.*2021 · per 100,000 residents.*71\.9<\/td>/s);
+  assert.match(page.html("chart"), /Different reporting periods/);
+  assert.doesNotMatch(page.html("figure"), /Period not stated/);
+});
+
+test("profiles keep rate denominators and water indicators have a single readable label", async () => {
+  const water = "county-health-rankings-2025/v124";
+  const measures = [
+    { id:water, label:"Water quality", subject:"care", source:"Rankings 2025", href:"/water",
+      unit:"", displayUnit:"0 = no violation, 1 = violation", sourceYears:"2023", factor:1,
+      periods:{ "": { "42101":0, "42091":1, "42029":0 } } },
+    { id:"deaths", label:"Overdose deaths", subject:"outcomes", source:"Rankings 2025", href:"/deaths",
+      unit:"", displayUnit:"per 100,000 residents", sourceYears:"2020–2022", factor:1,
+      periods:{ "": { "42101":75.4, "42091":21, "42029":15 } } },
+  ];
+  const profile = await openExplorer("a=deaths&chart=profile&full=1", measures);
+  assert.match(profile.html(), /Overdose deaths<small>2020–2022 · per 100,000 residents/);
+  const compare = await openExplorer("a=" + water + "&b=deaths&chart=relate", measures);
+  assert.match(compare.html("pairs"), /<td>No violation<\/td>/);
+  assert.match(compare.html("pairs"), /<td>Violation<\/td>/);
+  assert.doesNotMatch(compare.html("maps"), /0 0 = no violation/);
 });

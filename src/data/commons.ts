@@ -24,7 +24,7 @@ import { historyView } from "./commons-history-view";
 import { infectionView } from "./commons-infections";
 import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance";
 import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
-import { adjustment, displayUnit, observationPeriod, observationValue, placesReleases } from "./commons-units";
+import { adjustment, displayUnit, estimateParts, observationPeriod, placesReleases, rankingMeta, rankingsForYear, scaleValue } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
 import { explorerData, explorerView } from "./commons-explorer";
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
@@ -172,9 +172,16 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
   // Each probe uses (measure_id,county_fips,period). A comparison needs rows for each named county.
   const requested = options.counties ?? [];
   const coverage = requested.length ? requested.map((county) => [county]) : options.period ? [Object.keys(countyNames)] : [];
+  // CHR snapshot rows have a blank period key. Match a documented single
+  // year at search time without assigning a synthetic period to observations.
+  const snapshots = options.rankLabel && options.period ? rankingsForYear(options.period) : [];
+  const periodKey = snapshots.length
+    ? "CASE WHEN coalesce(m.period_start,'')='' AND coalesce(m.period_end,'')='' AND m.id IN (SELECT value FROM json_each(?)) THEN '' ELSE ? END"
+    : "?";
   for (const group of coverage) {
-    where.push(`EXISTS(SELECT 1 FROM observations o WHERE o.measure_id=m.id AND o.county_fips IN (${group.map(() => "?").join(",")})${options.period ? " AND o.period=?" : ""})`);
+    where.push(`EXISTS(SELECT 1 FROM observations o WHERE o.measure_id=m.id AND o.county_fips IN (${group.map(() => "?").join(",")})${options.period ? " AND o.period=" + periodKey : ""})`);
     args.push(...group);
+    if (snapshots.length) args.push(JSON.stringify(snapshots));
     if (options.period) args.push(options.period);
   }
   // The topic plot keeps the other filters so each link opens the count shown.
@@ -208,7 +215,10 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
       ? all<{ topic: string; n: number }>(db, `SELECT min(m.topic) AS topic,count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE ${topicWhere.join(" AND ")} GROUP BY m.topic COLLATE NOCASE`, ...topicArgs)
       : undefined,
   ]);
-  return { total: total[0]?.n ?? 0, from, size, ...(topics ? { topics } : {}), measures: rows.map((m) => ({ ...m, geo_types: JSON.parse(m.geo_types) as string[] })) };
+  return { total: total[0]?.n ?? 0, from, size, ...(topics ? { topics } : {}), measures: rows.map((m) => ({
+    ...m, geo_types: JSON.parse(m.geo_types) as string[],
+    ...(options.rankLabel && options.period && { searchPeriod: !m.period_start && !m.period_end && snapshots.includes(m.id) ? "" : options.period }),
+  })) };
 }
 
 export type QueryResult = {
@@ -485,8 +495,7 @@ function comparisonReturn(measure: MeasureRow, from: URLSearchParams) {
 }
 
 function singleAnswer(measure: MeasureRow, row: Record<string, unknown>, showSuppressedRange: boolean) {
-  const scale = displayUnit(measure.id, measure.unit);
-  const format = (value: number) => observationValue(value, scale);
+  const { scale, qualifier, format } = estimateParts(measure.id, measure.unit);
   const reported = typeof row.value === "number" && !row.suppressed;
   const value = row.suppressed ? "Suppressed" : reported ? format(row.value as number) : "Not reported";
   const limits = !row.suppressed || showSuppressedRange;
@@ -497,13 +506,13 @@ function singleAnswer(measure: MeasureRow, row: Record<string, unknown>, showSup
     : row.geo_type === "filing-organization" ? row.geo_name + " · Filing organization"
     : [row.geo_name, row.county && row.county + " County"].filter(Boolean).join(" · ");
   const group = [row.sex, row.race, row.age, !["facility", "filing-organization"].includes(String(row.geo_type)) && row.other].filter(Boolean);
-  const context = [adjustment(measure.id, measure.label), observationPeriod(measure.dataset_id, String(row.period || "")),
+  const context = [qualifier, adjustment(measure.id, measure.label), observationPeriod(measure.dataset_id, String(row.period || ""), measure.id),
     reported && !scale.unit && "Unit not stated", ...group].filter(Boolean).join(" · ");
   return `<section class="measure-answer" aria-label="Selected observation">
     <p class="measure-location">${html(location)}</p>
     <p class="measure-value"><strong>${html(value)}</strong>${interval ? `<span>${html(interval)}</span>` : ""}</p>
     <p>${html(context)}</p>
-    ${scale.factor !== 1 && reported ? `<p class="muted">Source proportion ${html(fmt(row.value))} · Shown as a percentage</p>` : ""}
+    ${scale.factor === 100 && reported ? `<p class="muted">Source proportion ${html(fmt(row.value))} · Shown as a percentage</p>` : ""}
   </section>`;
 }
 
@@ -521,7 +530,7 @@ function countyPlot(rows: Record<string, unknown>[], unit: string) {
   const scale = min === max ? "" : `<div class="county-axis"><span>${html(plotLabel(min))}</span><span>${html(plotLabel(max))}</span></div>`;
   const intervals = points.some(p => p.low !== p.high);
   return `<figure class="data-chart"><div class="county-plot">
-    <span>County</span>${scale || "<span></span>"}<span>${html(unit || "Value")}</span>
+    <span>County</span>${scale || "<span></span>"}<span>${html(unit && unit.length <= 10 ? unit : "Value")}</span>
     ${points.map(p => {
       const range = p.low === p.high ? "" : `<i style="left:${at(p.low)}%;width:${at(p.high) - at(p.low)}%"></i>`;
       const hint = [p.name, fmtMeasure(p.value, unit), range && `${fmtMeasure(p.low, unit)}–${fmtMeasure(p.high, unit)}`].filter(Boolean).join(" · ");
@@ -894,6 +903,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
     const rows = result.observations ?? [];
     const release = placesReleases[measure.dataset_id];
+    const sourceYears = rankingMeta(measure.id)?.sourceYears;
     const periodLabel = release ? "Survey year" : "Period";
     const surveyYears = periods.length ? periods : [measure.period_start, measure.period_end].filter((p, i, list): p is string => Boolean(p) && list.indexOf(p) === i);
     const releaseNote = release ? `<p class="data-source"><strong>CDC release ${release}${surveyYears.length ? ` · BRFSS survey year ${html(surveyYears.join("/"))}` : ""}.</strong> The year beside each value is the BRFSS survey year, not the CDC release year. CSV and JSON give it as <code>period</code>; <code>dataset_id</code> (${html(measure.dataset_id)}) identifies the release.</p>` : "";
@@ -924,10 +934,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     };
     const table = rows.length ? `<div class="table-scroll"><table class="data-table">
       <thead><tr><th scope="col">${labels.place}</th><th scope="col">${labels.county}</th>${showFacilities ? `<th scope="col">Reviewed facility in ${html(countyLabel(facilityCounty!))} County</th>` : ""}<th scope="col">${periodLabel}</th>${showStrata ? `<th scope="col">${labels.group}</th>` : ""}<th scope="col" class="num">${labels.value}</th>${hasInterval ? '<th scope="col" class="num">Interval</th>' : ""}</tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county ?? ""))}</td>${showFacilities ? `<td>${facilities(r)}</td>` : ""}<td>${html(String(r.period || "Period not stated"))}</td>${showStrata ? `<td>${isIrs ? `<a href="${filingLink(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${r.suppressed ? "Suppressed" : r.value == null ? "Not reported" : html(fmtMeasure(r.value, measure.unit))}</td>${hasInterval ? `<td class="num">${interval(r)}</td>` : ""}</tr>`).join("")}</tbody>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county ?? ""))}</td>${showFacilities ? `<td>${facilities(r)}</td>` : ""}<td>${html(String(r.period || sourceYears || "Period not stated"))}</td>${showStrata ? `<td>${isIrs ? `<a href="${filingLink(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${r.suppressed ? "Suppressed" : r.value == null ? "Not reported" : html(fmtMeasure(r.value, measure.unit))}</td>${hasInterval ? `<td class="num">${interval(r)}</td>` : ""}</tr>`).join("")}</tbody>
     </table></div>` : facilityReviewed ? "<p>No values match these filters.</p>" : "";
     const answer = !benchmark && rows.length === 1 && result.total === 1 ? singleAnswer(measure, rows[0]!, showsSuppressedRange) : "";
-    const extent = measure.period_start ? span(measure.period_start, measure.period_end) : "Period not stated";
+    const extent = measure.period_start ? span(measure.period_start, measure.period_end) : sourceYears || "Period not stated";
     const checks = geoTypes.filter(g => ["county", "municipality", "tract"].includes(g)).map(unit => {
       const p = new URLSearchParams({ view: "coverage", unit, question: "measure:" + measure.id });
       const id = params.get("geo_id");
@@ -942,7 +952,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       ["Full measure", [measure.topic, (release ? "BRFSS survey year " : "") + extent,
         `${measure.n.toLocaleString("en-US")} ${measure.n === 1 ? "value" : "values"}`].filter(Boolean).join(" · ")],
       [release ? "BRFSS survey years" : isIrs || isCostReport ? "Fiscal periods" : "Observation period",
-        measure.period_start ? extent : "Not stated by the publisher"],
+        measure.period_start || sourceYears ? extent : "Not stated by the publisher"],
       ["Geography", geoTypes.map((g) => geoLabels[g] ?? g).join(", ")],
       ["Publisher's update", measure.source_updated ?? "Not stated"],
       ["Loaded", measure.loaded],
@@ -951,7 +961,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     // Only the presentation copy is scaled. The table and exports stay on the publisher's scale.
     const plot = scale.factor === 1 ? rows : rows.map((row) => {
       const copy = { ...row };
-      for (const field of ["value", "low", "high"]) if (typeof row[field] === "number") copy[field] = row[field] * scale.factor;
+      for (const field of ["value", "low", "high"]) if (typeof row[field] === "number") copy[field] = scaleValue(row[field], scale.factor);
       return copy;
     });
     const profile = measureProfile(measure.id, measure.dataset_id, measure.unit);
@@ -965,6 +975,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       source: { title: measure.dataset_title, href: `${commonsPath}?dataset=${encodeURIComponent(measure.dataset_id)}`, publisher: measure.publisher,
         release: sourceRelease?.edition ?? sourceRelease?.id ?? null, loaded: measure.loaded, updated: measure.source_updated, backfilled: sourceRelease?.recorded_by === "backfill" },
       calculation: [described?.transformation ?? asPublished,
+        scale.factor === 100_000 ? "The chart and estimates multiply the source rate per resident by 100,000. Downloads retain the source rate." : "",
         differs?.ok ? "Each difference is the county's value minus the reference county's, for the same period and group." + (differs.note ? " " + differs.note : "") : ""].filter(Boolean).join(" "),
       limits: [...(described?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
         ...(profile.scope === "filing-organization" ? ["Amounts cover the whole filing organization."] : [])],
@@ -999,7 +1010,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       status: 200, title: measure.label,
       content: `${answer ? `<p class="measure-back">${comparisonReturn(measure, fromFinances)}</p>` : ""}
       <h1>${html(measure.label)}</h1>
-      ${answer || `<p class="lede">${html([scale.unit, measure.period_start && (release ? "BRFSS survey year " : "") + extent].filter(Boolean).join(" · "))}</p>`}
+      ${answer || `<p class="lede">${html([scale.unit, (measure.period_start || sourceYears) && (release ? "BRFSS survey year " : "") + extent].filter(Boolean).join(" · "))}</p>`}
       <div class="measure-toolbar">${views}
       <details class="measure-tools"><summary>Filters${activeFilters.length ? ` · ${activeFilters.length}` : ""}</summary>
       <form class="data-filters" method="get" action="${commonsPath}">
@@ -1025,8 +1036,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       <div class="measure-results"><h2>Observations</h2><span>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} ${result.total === 1 ? "value" : "values"}</span><span class="measure-exports"><a href="${html(apiQuery)}&amp;format=csv">Download CSV</a> · <a href="${html(apiQuery)}">JSON</a>${result.total > 1000 ? " · first 1,000" : ""}</span></div>
       ${isIrs ? `<p class="muted">Amounts cover the whole filing organization. <a href="${commonsPath}?view=finances">Hospital finances</a> has a profile for each one.</p>` : ""}
       ${figureSource}
-      ${scale.factor !== 1 && !answer ? '<p class="muted">Charts show percentages. Source observations and downloads use proportions.</p>' : ""}
-      ${(answer || benchmark || mapped) && rows.length ? `<details class="measure-raw"><summary>${answer ? "Show raw observation" : hasInterval ? "Show values and intervals" : "Show source observations"}</summary>${table}</details>` : table}${pager}
+      ${scale.factor === 100 && !answer ? '<p class="muted">Charts show percentages. Source observations and downloads use proportions.</p>' : ""}
+      ${(answer || benchmark || mapped) && rows.length ? `<details class="measure-raw"><summary>${scale.factor === 100_000 ? "Source rates per resident" : answer ? "Show raw observation" : hasInterval ? "Show values and intervals" : "Show source observations"}</summary>${table}</details>` : table}${pager}
       ${isIrs ? `<details class="use-snippet"><summary>IRS source fields</summary><p>${html(measure.source_field)}</p></details>` : ""}
       <details class="use-snippet"><summary>The same query through the API</summary><pre><code>curl -s ${html(JSON.stringify(apiQuery))}</code></pre></details>`,
     };

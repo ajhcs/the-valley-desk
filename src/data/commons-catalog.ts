@@ -1,3 +1,4 @@
+import { displayUnit, rankingMeta } from "./commons-units";
 import { httpsUrl } from "../ingest/public-directory-data";
 import { rows } from "../ingest/public-directory-research";
 import { html, count } from "../ingest/public-directory-ui";
@@ -91,12 +92,12 @@ function measureGroups(catalog: Catalog, visible: Set<string>) {
     const periodName = release ? "BRFSS survey year" : "Period";
     const entries = measures.map((m) => {
       const period = m.period_start && m.period_end && m.period_start !== m.period_end
-        ? `${m.period_start} to ${m.period_end}` : m.period_start ?? m.period_end ?? "not stated";
+        ? `${m.period_start} to ${m.period_end}` : m.period_start || m.period_end || rankingMeta(m.id)?.sourceYears || "not stated";
       const geography = m.geo_types.map((g) => catalog.geoLabels[g] ?? g).join(", ") || "Not stated";
       const link = `<a href="${catalog.commonsPath}?measure=${encodeURIComponent(m.id)}">${html(m.label)}</a>`;
       const n = catalog.countyCoverage.get(m.id);
       const area = n ? `${n} ${n === 1 ? "county" : "counties"}` : geography;
-      return { area, period, link, unit: m.unit, rows: `${count(m.n)} ${m.n === 1 ? "row" : "rows"}` };
+      return { area, period, link, unit: displayUnit(m.id, m.unit).unit, rows: `${count(m.n)} ${m.n === 1 ? "row" : "rows"}` };
     });
     // Each shared label describes just the measures shown in this group. Put exceptions next to their links.
     const common = (key: "area" | "period" | "unit" | "rows") => {

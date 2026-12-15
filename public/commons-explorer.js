@@ -39,15 +39,16 @@
   const place = (v, [low, high]) => high === low ? 50 : 4 + 92 * (v - low) / (high - low);
 
   const unit = (m) => m.displayUnit ?? m.unit;
-  const sourceDate = (m, period) => [m.source, period || "Period not stated"].join(" · ");
+  const years = (m, period) => period || m.sourceYears;
+  const sourceDate = (m, period) => [m.source, years(m, period) || "Period not stated"].join(" · ");
   function caption(m, period) {
     const u = unit(m);
-    return [period || "Period not stated", !u ? "Unit not stated" : !["%", "$", "years"].includes(u) && u].filter(Boolean).join(" · ");
+    return [years(m, period) || "Period not stated", !u ? "Unit not stated" : !["%", "$", "USD", "years"].includes(u) && u].filter(Boolean).join(" · ");
   }
   const precise = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
-  function format(v, m, full = false) {
+  function format(v, m, full = false, includeUnit = true) {
     if (v == null) return "–";
-    v *= m.factor ?? 1;
+    v = m.factor === 100_000 ? Math.round(v * 1_000_000) / 10 : v * (m.factor ?? 1);
     const size = Math.abs(v);
     const digits = size >= 1000 ? 0 : size >= 10 ? 1 : 2;
     const text = full ? precise.format(v)
@@ -55,9 +56,10 @@
       : size >= 1 ? v.toLocaleString("en-US", { maximumFractionDigits: digits })
       : v.toLocaleString("en-US", { maximumSignificantDigits: 3 });
     const u = unit(m);
-    if (m.money || u === "$") return "$" + text;
+    if (full && m.id === "county-health-rankings-2025/v124" && (v === 0 || v === 1)) return v ? "Violation" : "No violation";
+    if (m.money || u === "$" || u === "USD") return "$" + text;
     if (u === "%") return text + "%";
-    return u && (u === "years" || full) ? text + " " + u : text;
+    return u && (u === "years" || (full && includeUnit)) ? text + " " + u : text;
   }
 
   // Selection --------------------------------------------------------------------------------
@@ -166,7 +168,7 @@
       : '<button type="button" data-swap aria-label="Swap the two measures" title="Swap">⇄</button>';
     const info = caption(m, period);
     const title = state.b ? `<figcaption><span>${esc(m.label)} <small>${esc(info)}</small></span>${action}</figcaption>` : "";
-    return `<figure class="cx-map cx-hue-${hue}">${title}<svg viewBox="${data.viewBox}" role="group" aria-label="${esc(m.label + (period ? ", " + period : "") + ", by county")}"><g class="cx-map-shapes">${paths}</g><g aria-hidden="true">${labels}</g></svg>${key}${coverage}</figure>`;
+    return `<figure class="cx-map cx-hue-${hue}">${title}<svg viewBox="${data.viewBox}" role="group" aria-label="${esc(m.label + ", " + info + ", by county")}"><g class="cx-map-shapes">${paths}</g><g aria-hidden="true">${labels}</g></svg>${key}${coverage}</figure>`;
   }
 
   function miniMap(by) {
@@ -233,11 +235,13 @@
 
   // Pair the scatterplot with exact values. The same county selects the point and both maps.
   function countyTable(a, b) {
+    const header = (m) => esc(m.label) + (m.sourceYears ? `<small> ${esc(caption(m, slice(m.id, state.period).period))}</small>` : "");
+    const cell = (v, m) => format(v, m, true, !m.sourceYears);
     const left = slice(a.id, state.period).by, right = slice(b.id, state.period).by;
     const row = (c) => `<tr><th scope="row"><button type="button" data-county="${c.fips}" aria-pressed="${c.fips === state.county}">${esc(c.name)}</button></th>
-      <td>${esc(format(left[c.fips], a, true))}</td><td>${esc(format(right[c.fips], b, true))}</td></tr>`;
+      <td>${esc(cell(left[c.fips], a))}</td><td>${esc(cell(right[c.fips], b))}</td></tr>`;
     return `<table><caption class="sr-only">Values by county for the two selected measures</caption>
-      <thead><tr><th scope="col">County</th><th scope="col">${esc(a.label)}</th><th scope="col">${esc(b.label)}</th></tr></thead>
+      <thead><tr><th scope="col">County</th><th scope="col">${header(a)}</th><th scope="col">${header(b)}</th></tr></thead>
       <tbody>${counties.map(row).join("")}</tbody></table>`;
   }
 
@@ -251,7 +255,7 @@
     if (points.length < 3) return `<p class="cx-note">These measures share fewer than three counties. Choose a different second measure.</p>${picker()}`;
     part("pairs").innerHTML = countyTable(a, b);
     const reading = (m, result, hue) => `<div class="cx-reading-${hue}"><dt>${esc(m.label)}</dt>
-      <dd>${result.by[state.county] == null ? "No value" : esc(format(result.by[state.county], m, true))}</dd></div>`;
+      <dd>${result.by[state.county] == null ? "No value" : esc(format(result.by[state.county], m, true, !m.sourceYears))}</dd></div>`;
     const readout = `<div class="cx-summary" aria-live="polite"><h2>${esc(countyName(state.county))} County</h2>
       <dl>${reading(a, left, "a")}${reading(b, right, "b")}</dl></div>`;
     const W = 440, H = 330, L = 79, R = 16, T = 26, B = 44;
@@ -293,7 +297,7 @@
       <text class="cx-axis-a" x="${L - 6}" y="14">↑ ${esc(axisLabel(a.label))}</text><text class="cx-axis-b" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(axisLabel(b.label))} →</text>
       <text class="cx-tick" x="${L - 6}" y="${py(ry[1]) + 4}" text-anchor="end">${esc(format(ry[1], a))}</text><text class="cx-tick" x="${L - 6}" y="${py(ry[0]) + 4}" text-anchor="end">${esc(format(ry[0], a))}</text>
       <text class="cx-tick" x="${px(rx[0])}" y="${H - B + 16}" text-anchor="start">${esc(format(rx[0], b))}</text><text class="cx-tick" x="${px(rx[1])}" y="${H - B + 16}" text-anchor="end">${rx[0] === rx[1] ? "" : esc(format(rx[1], b))}</text>
-      ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${left.period && right.period && left.period !== right.period ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}</p>`;
+      ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${years(a, left.period) && years(b, right.period) && years(a, left.period) !== years(b, right.period) ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}</p>`;
   }
 
   function trendSummary(m, periods, all) {
@@ -391,7 +395,7 @@
       const { by, period } = slice(m.id, state.period);
       const range = extent(by), own = by[state.county];
       const dots = counties.filter((c) => c.fips !== state.county && by[c.fips] != null).map((c) => `<i class="cx-dot" style="left:${place(by[c.fips], range)}%"></i>`).join("");
-      return `<li><button type="button" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}"><span class="cx-profile-name">${esc(m.label)}${period ? `<small>${esc(period)}</small>` : ""}</span>
+      return `<li><button type="button" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}"><span class="cx-profile-name">${esc(m.label)}<small>${esc(caption(m, period))}</small></span>
         <span class="cx-track">${dots}${own == null ? "" : `<i class="cx-dot cx-dot-a" style="left:${place(own, range)}%"></i>`}</span><b>${esc(format(own, m))}</b></button></li>`;
     }).join("")}</ul>
       <p class="cx-note"><a href="/discover/county/${encodeURIComponent(name.toLowerCase())}">Research in ${esc(name)} County</a></p>`;
@@ -402,7 +406,7 @@
     if (!rows.length) return `<p class="cx-prompt">No measure matches.</p>`;
     return `<div class="cx-heat-wrap"><table class="cx-heat"><thead><tr><td></td>${counties.map((c) => `<th scope="col"><button type="button" data-county="${c.fips}" aria-pressed="${c.fips === state.county}">${esc(short[c.name] ?? c.name)}</button></th>`).join("")}</tr></thead>
       <tbody>${rows.map(({ m, period, by }) => {
-        const date = period || "Period not stated";
+        const date = years(m, period) || "Period not stated";
         const range = extent(by);
         return `<tr${m.id === state.a ? ' class="on"' : ""}><th scope="row"><button type="button" data-a="${esc(m.id)}">${esc(m.label)}<small>${esc(date)}</small></button></th>${counties.map((c) => {
           const detail = `${m.label}, ${date}, ${c.name} County, ${format(by[c.fips], m, true)}`;
@@ -488,7 +492,7 @@
     part("grid").innerHTML = list.length ? list.map((m) => {
       const { by, period } = slice(m.id, state.period);
       const mark = m.id === state.a ? " cx-is-a" : m.id === state.b ? " cx-is-b" : "";
-      return `<div class="cx-tile${mark}"><button type="button" class="cx-tile-main" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}">${miniMap(by)}<span>${esc(m.label)}</span>${period ? `<small>${esc(period)}</small>` : ""}</button>
+      return `<div class="cx-tile${mark}"><button type="button" class="cx-tile-main" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}">${miniMap(by)}<span>${esc(m.label)}</span>${years(m, period) ? `<small>${esc(years(m, period))}</small>` : ""}</button>
         <button type="button" class="cx-tile-add" data-b="${esc(m.id)}" aria-label="Compare ${esc(m.label)} with ${esc(a.label)}" title="Compare with ${esc(a.label)}"${m.id === state.a ? " hidden" : ""}>${m.id === state.b ? "×" : "+"}</button></div>`;
     }).join("") : `<p class="cx-prompt">No measure matches.</p>`;
   }

@@ -6,7 +6,7 @@
 import comparability from "../../scripts/regional-data/provenance/comparability.json" with { type: "json" };
 import geography from "../../scripts/regional-data/provenance/geography.json" with { type: "json" };
 import releases from "../../scripts/regional-data/provenance/releases.json" with { type: "json" };
-import { displayUnit } from "./commons-units";
+import { rankingMeta } from "./commons-units";
 
 export const operations = ["difference", "ratio", "sum", "per-capita", "rank", "trend", "association"] as const;
 export type Operation = (typeof operations)[number];
@@ -29,10 +29,8 @@ export const scopeLabels = comparability.scopes as Record<string, string>;
 
 /** A measure's unit class, from its display unit (County Health Rankings proportions included). */
 export function unitClass(measureId: string, unit: string): UnitClass {
-  const shown = displayUnit(measureId, unit ?? "");
-  if (shown.factor === 100) return "proportion";
-  const text = shown.unit.trim();
-  if (!text) return "unstated";
+  const text = (unit ?? "").trim();
+  if (!text) return rankingMeta(measureId)?.kind ?? "unstated";
   return unitRules.find(([pattern]) => pattern.test(text))?.[1] ?? "unstated";
 }
 
@@ -143,6 +141,10 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
     default: break;
   }
   if (!b) return no("This calculation needs two values.");
+  // County Health Rankings reports medians and per-person amounts, never dollar totals.
+  if ((op === "per-capita" || op === "sum") && rankingMeta(a.measure_id)?.kind === "currency") {
+    return no("This dollar amount is a median or a rate, not a total.");
+  }
   if (op === "per-capita") {
     // Numerator and population differ in scope by design; they must share the area and period.
     if (!additive.has(a.unit_class)) return no("Only counts and dollar amounts can be divided by population.");
@@ -156,6 +158,9 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
   if (footing) return footing;
   if (a.period !== undefined && b.period !== undefined && a.period !== b.period) {
     return no(a.measure_id === b.measure_id ? "The periods differ; that is a change over time, not a difference between places." : "The two values cover different periods.");
+  }
+  if (a.measure_id !== b.measure_id && (rankingMeta(a.measure_id) || rankingMeta(b.measure_id))) {
+    return no("Use the same County Health Rankings measure for both places.");
   }
   const mixed = seriesReason(a, b, "mix_releases");
   if (mixed) return no(mixed);
