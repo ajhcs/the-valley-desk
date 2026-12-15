@@ -613,7 +613,7 @@ async function handleFetch(request, env, origin, nonce, ctx) {
       const cache = { trace, waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined };
       if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin, cache);
       return serveCommonsPage(request, env, origin, nonce, method === "GET" ? await publicNav(env) : {}, cache);
-    });
+    }, env.COMMONS_CHECK_SHA256);
   }
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/openapi.json" || path === "/api/openapi.json/")) {

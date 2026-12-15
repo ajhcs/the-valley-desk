@@ -157,3 +157,19 @@ test("a D1 listing failure is distinguished from a failed file read in both requ
     assert.doesNotMatch(JSON.stringify(record), /private database detail/);
   }
 });
+
+test("only the configured release check gets deterministic sampling and the same public response", async t => {
+  const { observeCommons } = await import("../src/data/commons-telemetry");
+  const logs: unknown[] = [];
+  t.mock.method(console, "log", (event: unknown) => logs.push(event));
+  t.mock.method(Math, "random", () => 0.5);
+  const value = "e".repeat(64);
+  const req = new Request("https://example.org/api/data/v1/coverage", { headers: { "X-TVD-Release-Check": value } });
+  for (const digest of [undefined, hash("other"), hash(value)]) {
+    const result = await observeCommons(req, async () => new Response("same"), digest);
+    assert.equal(await result.text(), "same");
+  }
+  assert.equal(logs.length, 1);
+  assert.match(JSON.stringify(logs), /"probe":true/);
+  assert.ok(!JSON.stringify(logs).includes(value));
+});

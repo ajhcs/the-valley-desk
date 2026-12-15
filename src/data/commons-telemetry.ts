@@ -35,7 +35,18 @@ function endpoint(url: URL) {
     views.has(view) ? view : url.search ? "other" : "overview");
 }
 
-export async function observeCommons(request: Request, run: (trace: CommonsTrace) => Promise<Response>) {
+// A deployment can opt in to deterministic sampling for its own checks.
+// This affects logging only. No request header, token or URL is logged.
+async function releaseCheck(request: Request, expected?: string) {
+  const value = expected && request.headers.get("X-TVD-Release-Check");
+  if (!value || !/^[0-9a-f]{64}$/.test(value)) return false;
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("") === expected;
+  } catch { return false; }
+}
+
+export async function observeCommons(request: Request, run: (trace: CommonsTrace) => Promise<Response>, checkDigest?: string) {
   const start = Date.now();
   const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataFailures: 0, retries: 0, attempts: [] };
   let status = 500;
@@ -46,11 +57,12 @@ export async function observeCommons(request: Request, run: (trace: CommonsTrace
   } finally {
     // Include recovered failures. Routine requests are sampled to bound log volume.
     const fault = status >= 500 || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
-    if (fault || Math.random() < 0.01) {
+    const probe = await releaseCheck(request, checkDigest);
+    if (fault || probe || Math.random() < 0.01) {
       const colo = (request as Request & { cf?: { colo?: string } }).cf?.colo;
       console.log({
         event: "commons_response", endpoint: endpoint(new URL(request.url)), status,
-        colo: colo && /^[A-Z]{3}$/.test(colo) ? colo : "unknown", sampleRate: fault ? 1 : 0.01,
+        colo: colo && /^[A-Z]{3}$/.test(colo) ? colo : "unknown", sampleRate: fault || probe ? 1 : 0.01, probe,
         elapsedMs: Date.now() - start, ...trace,
       });
     }
