@@ -198,6 +198,8 @@ test("Compare suggests compatible measures and shows county values, dates and pl
   assert.match(page.html("choices"), /Short sleep duration/);
   assert.doesNotMatch(page.html("choices"), /Health care jobs/);
   page.click({ b: "cdc-fu4u-a9bh/sleep-ageadjprv" });
+  assert.match(page.html(), /Short sleep duration… →/);
+  assert.doesNotMatch(page.html(), /\(ag…/);
   assert.match(page.html("pairs"), /Montgomery<\/button><\/th>\s*<td>79.7 years<\/td><td>33%<\/td>/);
   assert.match(page.html(), /Montgomery County.*79.7 years.*33%/s);
   assert.doesNotMatch(page.html(), /Rankings 2025|Periods differ/);

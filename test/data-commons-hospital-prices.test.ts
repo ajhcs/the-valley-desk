@@ -102,6 +102,7 @@ test("JSON pricing preserves decimal text, multiple variants and all payer pages
   assert.match((await view({file:id,record:"0"})).content,/123456789\.0123456789/);
   const first = (await view({file:id,county:"34007",code:"0450",record:"0",variant:"1"})).content;
   assert.match(first, /name="code" value="0450"/);
+  assert.match(first, /href="#payer-rates">Payer rates \(16\)/);
   assert.match(first, /id="payer-rates"/);
   assert.match(first, /county=34007[^"]*code=0450[^"]*payer_page=1#payer-rates">Next payer rates/);
   const last=(await view({file:id,code:"0450",record:"0",variant:"1",payer_page:"1"})).content;

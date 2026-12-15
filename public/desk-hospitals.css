@@ -72,6 +72,13 @@
 .hospital-files > li { padding-block: 1rem; }
 .hospital-files a:not(:hover,:focus-visible) { text-decoration: none; }
 .data-page .price-selection { border: 0; padding-inline: 0; background: transparent; }
+.rr-view .price-fields { border: 0; }
+.rr-view .price-fields > div { padding: .3rem .45rem; border: 0; }
+.rr-view .price-fields > div:nth-child(odd) { background: var(--viz-soft); }
+#payer-rates .price-fields { padding-block: .35rem; margin: .6rem 0; }
+#payer-rates .price-fields > div { background: transparent; }
+#payer-rates .price-fields:nth-of-type(odd) { background: var(--viz-soft); }
+#payer-rates .price-fields > div:first-child dd { font-weight: 600; }
 .price-extracts { margin-block: 1.4rem 2rem; }
 .price-extracts p { margin-block: .35rem; }
 .price-extracts summary { padding-block: .4rem; color: var(--accent); cursor: pointer; }

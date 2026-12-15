@@ -373,7 +373,7 @@ function codeForm(base: Record<string, string>, code: string) {
 }
 
 function sourceFields(values: Values) {
-  return `<dl class="rr-fields">${Object.entries(values).map(([key, value]) => `<div><dt>${html(titleFor(key))}</dt><dd>${display(value)}</dd></div>`).join("")}</dl>`;
+  return `<dl class="rr-fields price-fields">${Object.entries(values).map(([key, value]) => `<div><dt>${html(titleFor(key))}</dt><dd>${display(value)}</dd></div>`).join("")}</dl>`;
 }
 
 function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Record<string, string>) {
@@ -405,7 +405,7 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
     if (Object.keys(fields).length) itemFields = sourceFields(fields);
   }
   return `<h2>${source}${row.n}</h2>
-    <p>${codes || "Uncoded item"} · ${anchor("Published price fields (JSON)", position, true)}</p>
+    <p>${codes || "Uncoded item"}${payers.length ? ` · <a href="#payer-rates">Payer rates (${count(payers.length)})</a>` : ""} · ${anchor("Published price fields (JSON)", position, true)}</p>
     ${itemFields}${variantForm}${variant ? sourceFields(orderedFields) : "<p>No standard-charge entries supplied for this item.</p>"}
     ${payers.length ? `<section id="payer-rates"><h3>Published payer rates</h3><p>${count(payers.length)} ${payers.length === 1 ? "entry" : "entries"} for this charge variant</p>
       ${payers.slice(payerPage * perPage, (payerPage + 1) * perPage).map((p) => sourceFields(p)).join("")}

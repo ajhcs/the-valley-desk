@@ -280,10 +280,17 @@
       return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${p.c.name} County: ${a.label} ${format(p.y, a, true)}, ${b.label} ${format(p.x, b, true)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a, true)}\n${b.label}: ${format(p.x, b, true)}`)}"${on ? ' class="on"' : ""}>
         <circle cx="${x}" cy="${y}" r="${on ? 9 : 6.5}"/>${named.has(p.c.fips) ? `<text x="${x + (flip ? -13 : 13)}" y="${y + 4}" text-anchor="${flip ? "end" : "start"}">${esc(short[p.c.name] ?? p.c.name)}</text>` : ""}</g>`;
     }).join("");
-    const clip = (text) => text.length > 32 ? text.slice(0, 31) + "…" : text;
+    // The map and table retain the full label. Keep short axis names intact.
+    const axisLabel = (label) => {
+      if (label.length <= 32) return label;
+      const short = label.replace(/ among adults (?=\(age-adjusted\)$)/i, " ");
+      if (short.length <= 32) return short;
+      const prefix = short.slice(0, 31);
+      return (prefix.replace(/\s+\S*$/, "") || prefix) + "…";
+    };
     return `${readout}<svg class="cx-scatter" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(a.label + " against " + b.label + ", one dot per county")}">
       <line class="cx-axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/><line class="cx-axis" x1="${L}" y1="${T}" x2="${L}" y2="${H - B}"/>
-      <text class="cx-axis-a" x="${L - 6}" y="14">↑ ${esc(clip(a.label))}</text><text class="cx-axis-b" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(clip(b.label))} →</text>
+      <text class="cx-axis-a" x="${L - 6}" y="14">↑ ${esc(axisLabel(a.label))}</text><text class="cx-axis-b" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(axisLabel(b.label))} →</text>
       <text class="cx-tick" x="${L - 6}" y="${py(ry[1]) + 4}" text-anchor="end">${esc(format(ry[1], a))}</text><text class="cx-tick" x="${L - 6}" y="${py(ry[0]) + 4}" text-anchor="end">${esc(format(ry[0], a))}</text>
       <text class="cx-tick" x="${px(rx[0])}" y="${H - B + 16}" text-anchor="start">${esc(format(rx[0], b))}</text><text class="cx-tick" x="${px(rx[1])}" y="${H - B + 16}" text-anchor="end">${rx[0] === rx[1] ? "" : esc(format(rx[1], b))}</text>
       ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${left.period && right.period && left.period !== right.period ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}</p>`;
