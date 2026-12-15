@@ -2,8 +2,10 @@ import { regionalDataPath } from "./regional-data-contract";
 import { countyGlyph } from "./public-directory-glyph";
 import { counties } from "./public-directory-data";
 import {
+  batchRows,
   dataCommonsPath,
   facetSlug,
+  readStoredSummary,
   rows,
   topicPath,
   type Institution,
@@ -39,31 +41,19 @@ function summaryOf(kinds: KindRow[], tallies: TallyRow[], scope?: { field: Scope
 
 /**
  * Counts written by ops/research-summary.sql after an import. Returns nothing while those tables
- * are missing or mid-refresh, so the caller counts directly. The whole-directory row is written
- * last and marks a finished refresh.
+ * are missing, mid-refresh or invalidated, so the caller counts visible works directly.
  */
 async function storedSummary(db: ResearchDb, scope?: { field: ScopeField; value: string }) {
   const key = [scope?.field ?? "", scope?.value ?? ""];
-  try {
-    const [state] = await rows<{ visible: number; refreshed: number; regional_visible: number; regional_refreshed: number }>(db, "SELECT EXISTS(SELECT 1 FROM research_visible WHERE kind='dataset') visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='dataset'),0) refreshed,EXISTS(SELECT 1 FROM research_visible WHERE kind='regional-data') regional_visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='regional-data'),0) regional_refreshed");
-    if (state.visible && !state.refreshed) return undefined;
-    if (state.regional_visible !== state.regional_refreshed) return undefined;
-    const withoutDatasets = !state.visible && !!state.refreshed;
-    const kinds = await rows<KindRow & { ready: number }>(
-      db,
-      "SELECT kind,works,first,last,added,EXISTS(SELECT 1 FROM research_summary_kinds WHERE scope_field='' AND scope_value='') ready FROM research_summary_kinds WHERE scope_field=? AND scope_value=?",
-      ...key,
-    );
-    if (!kinds.length || !kinds[0].ready) return undefined;
-    const tallies = await rows<TallyRow>(
-      db,
-      `SELECT field,value,n FROM ${withoutDatasets ? "research_summary_facets_without_datasets" : "research_summary_facets"} WHERE scope_field=? AND scope_value=? ORDER BY n DESC,value`,
-      ...key,
-    );
-    return summaryOf(kinds.filter((row) => !withoutDatasets || row.kind !== "dataset").map(({ ready: _ready, ...row }) => row), tallies, scope);
-  } catch {
-    return undefined;
-  }
+  return readStoredSummary(db, async (guard, withoutDatasets) => {
+    const facets = withoutDatasets ? "research_summary_facets_without_datasets" : "research_summary_facets";
+    const [kinds, tallies] = await batchRows<[KindRow, TallyRow]>(db, [
+      [`SELECT kind,works,first,last,added FROM research_summary_kinds WHERE scope_field=? AND scope_value=?${guard}`, ...key],
+      [`SELECT field,value,n FROM ${facets} WHERE scope_field=? AND scope_value=?${guard} ORDER BY n DESC,value`, ...key],
+    ]);
+    if (!kinds.length) return undefined;
+    return summaryOf(kinds.filter((row) => !withoutDatasets || row.kind !== "dataset"), tallies, scope);
+  });
 }
 
 export type KindBreakdown = Record<ScopeField, Map<string, Map<ListingKind, number>>>;
@@ -74,11 +64,10 @@ export type KindBreakdown = Record<ScopeField, Map<string, Map<ListingKind, numb
  */
 export async function kindBreakdown(db: ResearchDb, summary: DirectorySummary): Promise<KindBreakdown> {
   type Cell = { field: ScopeField; value: string; kind: ListingKind; n: number };
-  let cells: Cell[] = [];
-  if (await storedSummary(db)) {
-    cells = await rows<Cell>(db, "SELECT scope_field field,scope_value value,kind,works n FROM research_summary_kinds WHERE scope_field IN ('county','topic','institution')").catch(() => []);
-  }
-  if (!cells.length) {
+  let cells = await readStoredSummary(db, (guard) => rows<Cell>(db,
+    `SELECT scope_field field,scope_value value,kind,works n FROM research_summary_kinds
+     WHERE scope_field IN ('county','topic','institution')${guard}`));
+  if (!cells?.length) {
     cells = await rows<Cell>(db, "SELECT f.field,f.value,v.kind,count(DISTINCT v.group_id) n FROM research_facets f JOIN research_visible v ON v.id=f.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value,v.kind");
   }
   const out: KindBreakdown = { institution: new Map(), topic: new Map(), county: new Map() };

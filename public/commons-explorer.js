@@ -65,13 +65,14 @@
     for (const m of catalog.measures) { measures.set(m.id, m); values.set(m.id, m.periods); }
     select(url);
     // A question stays only while the commons holds its measures.
-    for (const link of root.querySelectorAll(".cx-starts a")) {
+    for (const link of root.querySelectorAll(".cx-questions a")) {
       const asked = new URL(link.href).searchParams;
       link.parentElement.hidden = ["a", "b"].some((key) => asked.has(key) && !measures.has(asked.get(key)));
     }
   }
 
   /** Reads a selection from an address: this page's own, or a question's. */
+  let unavailable = "";
   function select(url) {
     const catalog = data;
     const pick = (id) => id && measures.has(id) ? id : null;
@@ -80,8 +81,15 @@
     state.a = pick(url.get("a")) ?? catalog.measures.find((m) => /^Life Expectancy$/.test(m.label))?.id ?? catalog.measures[0]?.id ?? null;
     state.b = pick(url.get("b"));
     if (state.b === state.a) state.b = null;
-    if (counties.some((c) => c.fips === url.get("county"))) state.county = url.get("county");
-    if (counties.some((c) => c.fips === url.get("right"))) state.right = url.get("right");
+    // A saved address must never silently substitute another measure or reporting period.
+    const knownCounty = (key) => counties.some((c) => c.fips === url.get(key));
+    unavailable = ["a", "b"].some((key) => url.has(key) && !pick(url.get(key))) ? "measure"
+      : state.period && !periodsOf(state.a).includes(state.period) ? "reporting period"
+      : ["county", "right"].some((key) => url.has(key) && !knownCounty(key)) ? "county" : "";
+    const reported = slice(state.a, state.period).by;
+    state.county = knownCounty("county") ? url.get("county")
+      : reported["42101"] != null ? "42101" : Object.keys(reported)[0] ?? "42101";
+    state.right = knownCounty("right") ? url.get("right") : null;
     state.chart = charts.includes(url.get("chart")) ? url.get("chart") : state.b ? "relate" : "rank";
     state.subject = catalog.subjects.some((s) => s.id === url.get("subject")) ? url.get("subject") : measures.get(state.a)?.subject ?? catalog.subjects[0]?.id;
   }
@@ -126,7 +134,7 @@
     const paths = order.map((c) => {
       const v = by[c.fips];
       const tip = `${c.name} County\n${format(v, m, true)}`;
-      return `<g data-tone="${tone(v, range)}" data-county="${c.fips}" data-tip="${esc(tip)}" role="button" tabindex="0" aria-label="${esc(c.name + " County, " + format(v, m, true))}" aria-pressed="${c.fips === state.county}"${c.fips === state.county ? ' class="on"' : ""}><use href="#cx-shape-${c.fips}"/></g>`;
+      return `<g data-map="${hue}" data-tone="${tone(v, range)}" data-county="${c.fips}" data-tip="${esc(tip)}" role="button" tabindex="0" aria-label="${esc(c.name + " County, " + format(v, m, true))}" aria-pressed="${c.fips === state.county}"${c.fips === state.county ? ' class="on"' : ""}><use href="#cx-shape-${c.fips}"/></g>`;
     }).join("");
     const labels = counties.map((c) => {
       const v = by[c.fips];
@@ -135,7 +143,14 @@
     const key = Object.keys(by).length
       ? `<div class="cx-scale" aria-hidden="true"><span>${esc(format(range[0], m))}</span><i data-tone="1"></i><i data-tone="2"></i><i data-tone="3"></i><i data-tone="4"></i><span>${esc(format(range[1], m))}</span></div>`
       : `<p class="cx-wait">No county values</p>`;
-    return `<figure class="cx-map cx-hue-${hue}"><svg viewBox="${data.viewBox}" role="group" aria-label="${esc(m.label + (period ? ", " + period : "") + ", by county")}"><g class="cx-map-shapes">${paths}</g><g aria-hidden="true">${labels}</g></svg>${key}</figure>`;
+    const n = Object.keys(by).length;
+    const coverage = n < counties.length ? `<p class="cx-coverage">${n} of ${counties.length} counties reporting</p>` : "";
+    const action = hue === "b"
+      ? `<button type="button" data-clear="b" aria-label="Remove ${esc(m.label)}">×</button>`
+      : '<button type="button" data-swap aria-label="Swap the two measures" title="Swap">⇄</button>';
+    const info = [period, !["%", "$", "years"].includes(unit(m)) && unit(m)].filter(Boolean).join(" · ");
+    const title = state.b ? `<figcaption><span>${esc(m.label)}${info ? ` <small>${esc(info)}</small>` : ""}</span>${action}</figcaption>` : "";
+    return `<figure class="cx-map cx-hue-${hue}">${title}<svg viewBox="${data.viewBox}" role="group" aria-label="${esc(m.label + (period ? ", " + period : "") + ", by county")}"><g class="cx-map-shapes">${paths}</g><g aria-hidden="true">${labels}</g></svg>${key}${coverage}</figure>`;
   }
 
   function miniMap(by) {
@@ -148,13 +163,15 @@
     const left = slice(a.id, state.period), right = b ? slice(b.id, state.period) : null;
     const ra = extent(left.by), rb = right ? extent(right.by) : null;
     const rows = [...counties].sort((x, y) => (left.by[y.fips] ?? -Infinity) - (left.by[x.fips] ?? -Infinity));
-    return `<ol class="cx-rank">${rows.map((c) => {
+    const axis = !b && ra[0] !== ra[1]
+      ? `<div class="cx-axis-rank" aria-hidden="true"><span>County</span><span><b>${esc(format(ra[0], a))}</b><b>${esc(format(ra[1], a))}</b></span><span>Value</span></div>` : "";
+    return `${axis}<ol class="cx-rank">${rows.map((c) => {
       const va = left.by[c.fips], vb = right?.by[c.fips];
       return `<li><button type="button" data-county="${c.fips}"${c.fips === state.county ? ' aria-pressed="true"' : ' aria-pressed="false"'}>
         <span class="cx-rank-name">${esc(c.name)}</span>
         <span class="cx-track">${va == null ? "" : `<i class="cx-dot cx-dot-a" style="left:${place(va, ra)}%"></i>`}${vb == null ? "" : `<i class="cx-dot cx-dot-b" style="left:${place(vb, rb)}%"></i>`}</span>
         <span class="cx-rank-value"><b>${esc(format(va, a))}</b>${b ? `<em>${esc(format(vb, b))}</em>` : ""}</span></button></li>`;
-    }).join("")}</ol><p class="cx-note">Lowest at left, highest at right${b ? ", each measure on its own scale" : ""}.</p>`;
+    }).join("")}</ol>${b ? '<p class="cx-note">Separate scales for each measure.</p>' : ""}`;
   }
 
   // Keep a small cross-section of familiar measures in reach as the catalog grows.
@@ -198,6 +215,16 @@
       <div class="cx-choices" id="cx-choices">${choices()}</div></div>`;
   }
 
+  // Pair the scatterplot with exact values. The same county selects the point and both maps.
+  function countyTable(a, b) {
+    const left = slice(a.id, state.period).by, right = slice(b.id, state.period).by;
+    const row = (c) => `<tr><th scope="row"><button type="button" data-county="${c.fips}" aria-pressed="${c.fips === state.county}">${esc(c.name)}</button></th>
+      <td>${esc(format(left[c.fips], a, true))}</td><td>${esc(format(right[c.fips], b, true))}</td></tr>`;
+    return `<table><caption class="sr-only">Values by county for the two selected measures</caption>
+      <thead><tr><th scope="col">County</th><th scope="col">${esc(a.label)}</th><th scope="col">${esc(b.label)}</th></tr></thead>
+      <tbody>${counties.map(row).join("")}</tbody></table>`;
+  }
+
   function relate() {
     if (!state.b) return picker();
     const a = measures.get(state.a), b = measures.get(state.b);
@@ -206,7 +233,8 @@
     const ya = left.by, xb = right.by;
     const points = counties.filter((c) => ya[c.fips] != null && xb[c.fips] != null).map((c) => ({ c, x: xb[c.fips], y: ya[c.fips] }));
     if (points.length < 3) return `<p class="cx-note">These measures share fewer than three counties. Choose a different second measure.</p>${picker()}`;
-    const reading = (m, result, hue) => `<div class="cx-reading-${hue}"><dt>${esc(m.label)}<small>${esc(sourceDate(m, result.period))}</small></dt>
+    part("pairs").innerHTML = countyTable(a, b);
+    const reading = (m, result, hue) => `<div class="cx-reading-${hue}"><dt>${esc(m.label)}</dt>
       <dd>${result.by[state.county] == null ? "No value" : esc(format(result.by[state.county], m, true))}</dd></div>`;
     const readout = `<div class="cx-summary" aria-live="polite"><h2>${esc(countyName(state.county))} County</h2>
       <dl>${reading(a, left, "a")}${reading(b, right, "b")}</dl></div>`;
@@ -224,7 +252,7 @@
     const boxes = points.map((p) => ({ x0: px(p.x) - 8, x1: px(p.x) + 8, y0: py(p.y) - 8, y1: py(p.y) + 8, of: p.c.fips }));
     const named = new Map();
     for (const p of [...points].sort((p, q) => Number(q.c.fips === state.county) - Number(p.c.fips === state.county))) {
-      const x = px(p.x), y = py(p.y), width = (short[p.c.name] ?? p.c.name).length * 6.6 + 6;
+      const x = px(p.x), y = py(p.y), width = (short[p.c.name] ?? p.c.name).length * 8.8 + 6;
       for (const flip of x > W - 110 ? [true, false] : [false, true]) {
         const box = { x0: flip ? x - 13 - width : x + 11, x1: flip ? x - 11 : x + 13 + width, y0: y - 8, y1: y + 8, of: p.c.fips };
         const clear = box.x0 > L && box.x1 < W && boxes.every((other) => other.of === box.of || box.x1 < other.x0 || box.x0 > other.x1 || box.y1 < other.y0 || box.y0 > other.y1);
@@ -236,13 +264,13 @@
       return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${p.c.name} County: ${a.label} ${format(p.y, a)}, ${b.label} ${format(p.x, b)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a)}\n${b.label}: ${format(p.x, b)}`)}"${on ? ' class="on"' : ""}>
         <circle cx="${x}" cy="${y}" r="${on ? 9 : 6.5}"/>${named.has(p.c.fips) ? `<text x="${x + (flip ? -13 : 13)}" y="${y + 4}" text-anchor="${flip ? "end" : "start"}">${esc(short[p.c.name] ?? p.c.name)}</text>` : ""}</g>`;
     }).join("");
-    const clip = (text) => text.length > 40 ? text.slice(0, 39) + "…" : text;
+    const clip = (text) => text.length > 32 ? text.slice(0, 31) + "…" : text;
     return `${readout}<svg class="cx-scatter" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(a.label + " against " + b.label + ", one dot per county")}">
       <line class="cx-axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/><line class="cx-axis" x1="${L}" y1="${T}" x2="${L}" y2="${H - B}"/>
       <text class="cx-axis-a" x="${L - 6}" y="14">↑ ${esc(clip(a.label))}</text><text class="cx-axis-b" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(clip(b.label))} →</text>
       <text class="cx-tick" x="${L - 6}" y="${py(ry[1]) + 4}" text-anchor="end">${esc(format(ry[1], a))}</text><text class="cx-tick" x="${L - 6}" y="${py(ry[0]) + 4}" text-anchor="end">${esc(format(ry[0], a))}</text>
       <text class="cx-tick" x="${px(rx[0])}" y="${H - B + 16}" text-anchor="start">${esc(format(rx[0], b))}</text><text class="cx-tick" x="${px(rx[1])}" y="${H - B + 16}" text-anchor="end">${rx[0] === rx[1] ? "" : esc(format(rx[1], b))}</text>
-      ${line}${dots}</svg><p class="cx-note">Each dot represents a county with both measures. ${fit ? `The line summarizes the pattern across these ${n} counties. It does not establish cause and effect.` : `All ${n} counties have the same horizontal value.`}${left.period !== right.period ? esc(` Periods differ: ${left.period || "not stated"} and ${right.period || "not stated"}.`) : ""}${a.rules?.counts !== b.rules?.counts ? " Counts grow with population; a rate may show a different pattern." : ""}</p>`;
+      ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${!left.period || !right.period ? " · Reporting periods incomplete" : left.period !== right.period ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}</p>`;
   }
 
   function trendSummary(m, periods, all) {
@@ -309,16 +337,18 @@
   // What the current chart computes, and where each value came from.
   const calculations = {
     rank: "Counties ordered by the publisher's value for one period. Nothing is computed.",
-    relate: "One dot per county with both measures. The line is a least-squares fit across those counties; it describes a pattern, not a cause.",
+    relate: "Each dot represents a county with both measures. A dashed line shows the least-squares fit when horizontal values vary. The pattern alone cannot establish cause and effect.",
     time: "Change is the last period's value minus the first's (percentage points for percentages). Percent change divides that by the first value.",
     profile: "Each row places the county among the nine on that measure's own range. Nothing is computed.",
     grid: "Each row is shaded on its own range, lightest for the lowest county. Nothing is computed.",
   };
   function figureSource(a, b, open) {
+    const cite = (m) => `<a href="${esc(m.id.startsWith("series:") ? comparisonUrl(m) : m.href)}">${esc(sourceDate(m, slice(m.id, state.period).period))}</a>`;
     const trace = (m) => `<a href="${esc(m.provenance)}">${esc(m.label)}</a>`;
     const withheld = [a, b].filter((m) => m && m.rules?.trend && periodsOf(m.id).length > 1).map((m) => `${esc(m.label)}: ${esc(m.rules.trend)}`);
     return `<details class="figure-source"${open ? " open" : ""}><summary>Source and calculation</summary><dl><dt>Calculation</dt><dd>${esc(calculations[state.chart])}</dd>`
       + (withheld.length ? `<dt>No trend</dt><dd>${withheld.join(" ")}</dd>` : "")
+      + `<dt>Values</dt><dd>${cite(a)}${b ? " · " + cite(b) : ""}</dd>`
       + `<dt>Trace</dt><dd>${trace(a)}${b ? " · " + trace(b) : ""}</dd></dl></details>`;
   }
 
@@ -334,12 +364,11 @@
     return `<div class="cx-profile-head"><h2>How ${esc(name)} compares</h2><button type="button" data-copy-url>Copy link</button></div>
       ${countyChips()}
       <div class="cx-profile-head"><p class="cx-key"><i class="cx-dot cx-dot-a" aria-hidden="true"></i>${esc(name)}<i class="cx-dot" aria-hidden="true"></i>Other counties</p>${toggle}</div>
-      <p class="cx-note">Lowest at left, highest at right. A dash means no reported value.</p>
       <ul class="cx-profile" id="cx-profile-list">${rows.map((m) => {
       const { by, period } = slice(m.id, state.period);
       const range = extent(by), own = by[state.county];
       const dots = counties.filter((c) => c.fips !== state.county && by[c.fips] != null).map((c) => `<i class="cx-dot" style="left:${place(by[c.fips], range)}%"></i>`).join("");
-      return `<li><button type="button" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}"><span class="cx-profile-name">${esc(m.label)}<small>${esc(sourceDate(m, period))}</small></span>
+      return `<li><button type="button" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}"><span class="cx-profile-name">${esc(m.label)}${period ? `<small>${esc(period)}</small>` : ""}</span>
         <span class="cx-track">${dots}${own == null ? "" : `<i class="cx-dot cx-dot-a" style="left:${place(own, range)}%"></i>`}</span><b>${esc(format(own, m))}</b></button></li>`;
     }).join("")}</ul>
       <p class="cx-note"><a href="/discover/county/${encodeURIComponent(name.toLowerCase())}">Research in ${esc(name)} County</a></p>`;
@@ -356,10 +385,17 @@
           const detail = `${m.label}, ${date}, ${c.name} County, ${format(by[c.fips], m, true)}`;
           return `<td${c.fips === state.county ? ' class="on"' : ""}><button type="button" class="cx-cell" data-tone="${tone(by[c.fips], range)}" data-a="${esc(m.id)}" data-county="${c.fips}" data-tip="${esc(detail)}" aria-label="${esc(detail)}"></button></td>`;
         }).join("")}</tr>`;
-      }).join("")}</tbody></table></div><p class="cx-note">Each row is shaded on its own scale, lightest for the lowest county.</p>`;
+      }).join("")}</tbody></table></div><p class="cx-note">Each row has its own scale.</p>`;
   }
 
   function render() {
+    if (unavailable) {
+      part("question h1").textContent = "Selection unavailable";
+      part("chart").innerHTML = `<p class="cx-prompt" role="status">The requested ${unavailable} is unavailable. <a href="/discover/data">Open the county explorer</a> or choose another question.</p>`;
+      root.classList.add("cx-unavailable");
+      return;
+    }
+    root.classList.remove("cx-unavailable");
     const a = measures.get(state.a);
     if (!a) { part("chart").innerHTML = `<p class="cx-prompt">No county measures are available.</p>`; return; }
     const b = state.b ? measures.get(state.b) : null;
@@ -368,17 +404,20 @@
     if (state.period != null && !periods.includes(state.period)) state.period = null;
     const current = slice(a.id, state.period).period;
     remember();
-    for (const link of root.querySelectorAll(".cx-starts a")) {
+    let question = "";
+    for (const link of root.querySelectorAll(".cx-questions a")) {
       const asked = new URL(link.href).searchParams;
       const on = asked.get("a") === state.a && asked.get("b") === state.b && asked.get("chart") === state.chart
         && (!asked.has("county") || asked.get("county") === state.county);
-      if (on) link.setAttribute("aria-current", "true"); else link.removeAttribute("aria-current");
+      if (on) {
+        link.setAttribute("aria-current", "true");
+        question = link.textContent;
+      } else link.removeAttribute("aria-current");
     }
 
-    const chip = (m, hue, period) => `<span class="cx-pick cx-pick-${hue}"><i aria-hidden="true"></i><span><b>${esc(m.label)}</b><small>${esc([sourceDate(m, period), unit(m)].filter(Boolean).join(" · "))}</small></span>${hue === "b" ? `<button type="button" data-clear="b" aria-label="Remove ${esc(m.label)}">×</button>` : ""}</span>`;
-    part("picked").innerHTML = chip(a, "a", current) + (b
-      ? `<button type="button" class="cx-swap" data-swap aria-label="Swap the two measures" title="Swap">⇄</button>${chip(b, "b", slice(b.id, state.period).period)}`
-      : "");
+    part("question h1").textContent = question || (b ? "Compare county measures" : a.label);
+    const metadata = [current, unit(a) && !["%", "$", "years"].includes(unit(a)) ? unit(a) : ""].filter(Boolean);
+    part("picked").innerHTML = b ? "" : `<span class="sr-only">${esc(a.label)}</span> ${esc(metadata.join(" · "))}`;
 
     part("maps").className = "cx-maps" + (b ? " cx-two" : "");
     part("maps").innerHTML = shapes + map(a.id, "a") + (b ? map(b.id, "b") : "");
@@ -387,8 +426,10 @@
       const id = button.dataset.chart;
       button.setAttribute("aria-pressed", String(id === state.chart));
     }
+    part("pairs").innerHTML = "";
     part("chart").innerHTML = { rank, relate, time, profile, grid }[state.chart]();
 
+    const open = part("figure")?.querySelector("details")?.open;
     // The slider stays in the page while its periods are unchanged, so a drag is not cut short by a redraw.
     const footKey = [a.id, b?.id, periods.join(",")].join("|");
     const range = part("foot").querySelector(".cx-period input");
@@ -400,17 +441,11 @@
       drawnFoot = footKey;
       const slider = periods.length > 1
         ? `<label class="cx-period"><span>${esc(periods[0].slice(0, 10))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period" aria-valuetext="${esc(current ?? "")}"><span>${esc(periods.at(-1).slice(0, 10))}</span><output>${esc(current ?? "")}</output></label>` : "";
-      part("foot").innerHTML = `${slider}<p class="cx-sources"></p><div class="cx-figure"></div>`;
+      part("foot").innerHTML = `${slider}<div class="cx-figure"></div><div class="cx-links"></div>`;
     }
-    const cite = (m) => `<a href="${esc(m.id.startsWith("series:") ? comparisonUrl(m) : m.href)}">${esc(m.source)} · values and source</a>`;
-    part("sources").innerHTML = cite(a) + (b ? " · " + cite(b) : "");
-    // A redraw keeps the note open if the reader opened it.
-    const open = part("figure").querySelector("details")?.open;
     part("figure").innerHTML = figureSource(a, b, open);
     const paired = a.id.startsWith("series:") ? a : b?.id.startsWith("series:") ? b : null;
-    part("links").innerHTML = `<a href="${esc(comparisonUrl(paired || a))}">Compare two counties</a>${paired
-      ? ` on ${esc(paired.label)} · ${esc(slice(paired.id, state.period).period)}`
-      : " on jobs, income, pay or business applications. This selection has no two-county view."}`;
+    part("links").innerHTML = paired ? `<a href="${esc(comparisonUrl(paired))}">Compare two counties</a>` : "";
 
     // County selection leaves the small maps alone. Period changes must refresh the colors and dates.
     const gridKey = [state.subject, state.find, state.a, state.b, state.period].join("|");
@@ -429,7 +464,7 @@
     part("grid").innerHTML = list.length ? list.map((m) => {
       const { by, period } = slice(m.id, state.period);
       const mark = m.id === state.a ? " cx-is-a" : m.id === state.b ? " cx-is-b" : "";
-      return `<div class="cx-tile${mark}"><button type="button" class="cx-tile-main" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}">${miniMap(by)}<span>${esc(m.label)}</span><small>${esc(period || "Period not stated")}</small></button>
+      return `<div class="cx-tile${mark}"><button type="button" class="cx-tile-main" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}">${miniMap(by)}<span>${esc(m.label)}</span>${period ? `<small>${esc(period)}</small>` : ""}</button>
         <button type="button" class="cx-tile-add" data-b="${esc(m.id)}" aria-label="Compare ${esc(m.label)} with ${esc(a.label)}" title="Compare with ${esc(a.label)}"${m.id === state.a ? " hidden" : ""}>${m.id === state.b ? "×" : "+"}</button></div>`;
     }).join("") : `<p class="cx-prompt">No measure matches.</p>`;
   }
@@ -461,7 +496,7 @@
   const live = () => root.classList.contains("cx-live");
   root.addEventListener("click", (event) => {
     if (!live()) return;
-    const start = event.target.closest(".cx-starts a");
+    const start = event.target.closest(".cx-questions a");
     if (start) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -469,12 +504,21 @@
       state.find = "";
       select(new URL(start.href).searchParams);
       render();
+      part("questions").open = false;
+      part("questions").querySelector("summary")?.focus();
       return;
     }
     const keep = document.activeElement?.closest?.("[data-a],[data-b],[data-county],[data-chart],[data-subject],[data-profile-all],[data-clear],[data-swap]");
     const selector = keep && [...keep.attributes].filter((x) => x.name.startsWith("data-") && x.name !== "data-tip" && x.name !== "data-tone").map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
-    const zone = keep?.closest(".cx-chart,.cx-maps,.cx-grid,.cx-subjects,.cx-charts,.cx-picked")?.className.split(" ")[0];
-    if (act(event.target) && selector && zone) (root.querySelector(`.${zone} ${selector}`) ?? part("chart")).focus({ preventScroll: true });
+    const zone = keep?.closest(".cx-chart,.cx-maps,.cx-grid,.cx-subjects,.cx-pairs,.cx-charts,.cx-picked")?.className.split(" ")[0];
+    const tile = event.target.closest(".cx-tile");
+    if (!act(event.target)) return;
+    if (tile && part("starts").getBoundingClientRect().top < 0) {
+      part("starts").scrollIntoView({ block: "start" });
+      part("chart").focus({ preventScroll: true });
+    } else if (selector && zone) {
+      (root.querySelector(`.${zone} ${selector}`) ?? part("chart")).focus({ preventScroll: true });
+    }
   });
   root.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && event.target.matches("g[role=button]")) { event.preventDefault(); event.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }

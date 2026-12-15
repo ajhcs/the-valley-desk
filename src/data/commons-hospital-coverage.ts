@@ -243,8 +243,8 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
       <select name="site" required><option value="">Choose a site</option>${choices.map((s) =>
         `<option value="${html(s.id)}"${site === s.id ? " selected" : ""}>${html(s.name)} · ${html(countyNames[s.county_fips]!)}</option>`).join("")}</select>
     </label><button class="button primary">View checklist</button></form>` : "";
-  const navigation = `<p class="record-kind">${link(base+"?view=hospitals","Hospital reporting")}</p><h1>${title}</h1>
-    <p>${count(matrix.regional_hospitals)} inpatient hospital sites across nine counties. The full roster tracks ${count(matrix.regional_sites)} sites and identifies which sites enter the hospital count. A match can refer to a building, a Medicare provider, or an organization serving several sites.</p>
+  const navigation = `<h1>${title}</h1>
+    <p>${count(matrix.regional_hospitals)} inpatient sites · ${count(matrix.regional_sites)} sites on the regional roster</p>
     <p>${link(base+"?"+new URLSearchParams({view:"coverage",unit:site && !matrix.sites[0]?.in_hospital_denominator ? "other" : "hospital",county,id:site}),"Check research coverage")}</p>
     ${picker}
     ${site ? "" : `<nav class="commons-shortcuts" aria-label="Coverage by county">${link(url({domain}),"All counties")}${countyLinks.join("")}</nav>`}
@@ -254,7 +254,13 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
   if (site) return {status:200,title,content:`<div class="rr-view">${navigation}
     <section id="site-checklist"><p>${link(url({county,domain}) + "#sites","Back to sites")}${county ? " · " + link(url({domain}),"All counties") : ""}${domain ? " · " + link(url({county,site}) + "#site-checklist","Show all domains") : ""}</p>
     ${siteDetail(matrix.sites[0]!,matrix)}${await siteIdentity(db,site)}${await siteHistory(db,site)}</section></div>`};
-  const summary = matrix.domains.map((d) => `<tr><th scope="row">${link(url({county,domain:d.id}),d.label)}</th><td>${count(d.hospital_counts.matched)}</td><td>${count(d.eligible_hospitals)}</td><td>${count(d.hospital_counts.lookup_only)}</td><td>${count(d.hospital_counts.no_match)}</td><td>${count(d.hospital_counts.not_applicable)}</td><td>${count(d.hospital_counts.held)}</td></tr>`).join("");
+  const columns = ["Matched sites", "Eligible sites", "Lookup only", "No verified match", "Outside scope", "Evidence unavailable"];
+  const summary = matrix.domains.map((d) => {
+    const { matched, lookup_only, no_match, not_applicable, held } = d.hospital_counts;
+    const cells = [matched, d.eligible_hospitals, lookup_only, no_match, not_applicable, held];
+    return `<tr><th scope="row">${link(url({county,domain:d.id}),d.label)}</th>${cells.map((n, i) =>
+      `<td><span aria-hidden="true">${columns[i]}</span>${count(n)}</td>`).join("")}</tr>`;
+  }).join("");
   const priceSummary = matrix.inpatient_price_coverage ? `<h3>Price coverage for inpatient sites</h3><p>Each site appears once, under the most complete available price data. A shared file can cover several sites.</p><dl class="coverage-price-counts">${(Object.entries(matrix.inpatient_price_coverage) as [PriceLevel,number][]).filter(([key,n]) => n || (key !== "held" && key !== "not_applicable")).map(([key,n]) => `<div><dt>${priceLevels[key]}</dt><dd>${count(n)}</dd></div>`).join("")}</dl><p>${link(base + "?view=prices","Explore full price files")}</p>` : "";
   const siteRows = matrix.sites.map((s) => `<tr><th scope="row">${link(url({county:s.county_fips,site:s.id}),s.name)}<small>${html(scopeName(s.site_kind))} · ${html(scopeName(s.status))}</small></th><td>${html(countyNames[s.county_fips]!)}</td>${matrix.domains.map((d) => `<td>${link(url({county:s.county_fips,site:s.id,domain:d.id}),d.id === "prices" && s.price_coverage ? priceLevels[s.price_coverage] : statuses[s.domains[d.id]!.status])}</td>`).join("")}</tr>`).join("");
   const sourceRows = matrix.sources.filter((s) => s.linked_sites || s.unmatched_subjects).map((s) =>
@@ -266,8 +272,11 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
   const unlinked = matrix.unmatched.slice(start,start+30).map((u) => `<tr><th scope="row">${externalLink(u.evidence_url,u.display_name || u.subject_id || u.source_id)}</th><td>${html(sourceNames.get(u.source_id) || u.source_id)}</td><td>${html(scopeName(u.scope))}</td><td>${html(u.note)}</td></tr>`).join("");
   const unmatchedNav = [unmatchedPage > 1 ? link(url({county,domain,unmatched_page:String(unmatchedPage-1)})+"#unmatched","Previous") : "",start + 30 < matrix.unmatched.length ? link(url({county,domain,unmatched_page:String(unmatchedPage+1)})+"#unmatched","Next") : ""].filter(Boolean).join(" · ");
   return {status:200,title,content:`<div class="rr-view">${navigation}<h2>${html(countyName)} · ${count(matrix.selected_hospitals)} inpatient hospital sites</h2>
-    <p>The denominator counts current inpatient hospital sites, excluding any site explicitly outside the domain’s scope. A site without a verified match stays in the count. The table below lists all ${count(matrix.selected_sites)} roster sites in this selection.</p>
-    <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Domain</th><th scope="col">Matched sites</th><th scope="col">Site denominator</th><th scope="col">Lookup only</th><th scope="col">No verified match</th><th scope="col">Outside scope</th><th scope="col">Evidence unavailable</th></tr></thead><tbody>${summary}</tbody></table></div>
+    <details class="figure-source"><summary>What counts</summary>
+      <p>Counts include inpatient sites without a verified match and exclude sites outside the domain’s scope. A match can cover a building, a Medicare provider or an organization serving several sites.</p>
+      <p>The selection includes ${count(matrix.selected_sites)} roster sites.</p>
+    </details>
+    <div class="table-scroll"><table class="data-table domain-summary"><thead><tr><th scope="col">Domain</th>${columns.map(label => `<th scope="col">${label}</th>`).join("")}</tr></thead><tbody>${summary}</tbody></table></div>
     ${priceSummary}
     ${sourceRows ? `<details class="rr-details"><summary>Coverage by source</summary><p>Site and unmatched-entity counts follow the selection. Source record totals cover the entire published Commons source.</p><div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Source</th><th scope="col">Matched inpatient sites</th><th scope="col">All matched sites</th><th scope="col">Linked sites including lookups</th><th scope="col">Unmatched entities</th><th scope="col">All source records</th></tr></thead><tbody>${sourceRows}</tbody></table></div></details>` : ""}
     <h2 id="sites">Sites</h2>${domain ? link(url({county}),"Show all domains") : ""}

@@ -41,7 +41,9 @@ test("CMS compares only the selected infection and period, counts each hospital 
   assert.match((await get("family=HAI_1&county=34007&pin=310014")).content,/facility=310014&amp;peer=310029#infection-results/);
   assert.doesNotMatch((await get("family=HAI_1&county=42101&pin=310014")).content,/Pinned ·|pin=310014/);
   const pair = await get("family=HAI_1&facility=310014&peer=310029&county=34007");
-  assert.match(pair.content,/1 · Reference/);
+  assert.equal((pair.content.match(/Dashed reference at 1/g) || []).length, 1);
+  assert.equal((pair.content.match(/class="hai-reference"/g) || []).length, 2);
+  assert.match(pair.content, /<summary>Source and chart key<\/summary>/);
   assert.match(pair.content,/Unpin/);
   assert.match(pair.content,/2 hospitals/);
   assert.equal((pair.content.match(/class="hai-row"/g) || []).length,2);

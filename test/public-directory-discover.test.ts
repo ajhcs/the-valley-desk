@@ -93,12 +93,12 @@ test("pages offer similar research, who works on a search, partners and recent p
 
     const home = await text("/");
     assert.match(home, /<form class="home-search" role="search" action="\/discover\/search" method="get">/);
-    // Directions first: each lists the filters to start from, then a map and the institutions.
-    assert.match(home, /<section class="home-door door-publication"[\s\S]*?<p class="door-by">By topic<\/p><ul class="door-rows"><li style="--share:100%"><a href="\/discover\/works\?kind=publication&amp;topic=/);
+    // Directions link to filters and print their counts, including when all the values are equal.
+    assert.match(home, /<section class="home-door door-publication"[\s\S]*?<p class="door-by">By topic<\/p><ul class="door-rows"><li(?: style="--share:100.00%")?><a href="\/discover\/works\?kind=publication&amp;topic=/);
     assert.match(home, /<h2 id="home-institutions-title">/);
     assert.match(home, /<a class="c-34007" href="\/discover\/county\/camden" aria-label="Camden County, New Jersey, [\d,]+ listings?">/);
     assert.equal(home.match(/<g role="listitem" data-tone="[0-4]"><a class="c-\d+" href="\/discover\/county\/[a-z]+" aria-label="[^"]+">/g)?.length, 9);
-    assert.doesNotMatch(home.match(/<g class="county-layer[\s\S]*?<g class="county-rings"/)![0], /tabindex|aria-hidden/);
+    assert.doesNotMatch(home.match(/<g class="county-layer[\s\S]*?<g class="county-rings"/)![0], /tabindex|<a [^>]*aria-hidden/);
     assert.match(home, /href="\/discover\/new">What’s new</);
     // The masthead names the kinds that are public; studies and datasets are not loaded here.
     const nav = (page: string) => page.match(/<nav class="desk-primary"[^>]*>([\s\S]*?)<\/nav>/)![1];

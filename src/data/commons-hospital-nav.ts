@@ -1,3 +1,4 @@
+import { sectionChoices } from "./commons-nav";
 import { html } from "../ingest/public-directory-ui";
 import { countyNames } from "./commons-query";
 
@@ -14,9 +15,11 @@ export function hospitalNavigation(view: string, input = "") {
     ["hospitals", "Reporting"],
     ["history", "History"],
   ] as const;
-  return `<nav class="hospital-nav" aria-label="Hospital data">${links.map(([destination, label]) => {
+  const choices = links.map(([destination, label]) => {
     const params = new URLSearchParams({ view: destination });
     if (county && destination !== "hospitals") params.set(destination === "finances" ? "cms_county" : "county", county);
     return `<a href="/discover/data?${html(params.toString())}"${destination === view ? ' aria-current="page"' : ""}>${label}</a>`;
-  }).join("")}</nav>`;
+  }).join("");
+  const label = links.find(([destination]) => destination === view)?.[1] ?? "";
+  return `<nav class="hospital-nav" aria-label="Hospital data">${sectionChoices("Hospital data", label, choices)}</nav>`;
 }

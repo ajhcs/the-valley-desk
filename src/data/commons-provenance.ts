@@ -252,18 +252,19 @@ export type Disclosure = {
   calculation: string; limits?: string[]; withheld?: { what: string; reason: string }[]; trace?: string;
 };
 
-/** The compact "Source and calculation" note under a figure: hairline, closed by default. */
-export function disclosure(d: Disclosure) {
+/** Source notes can include additional rendered coverage and attribution. */
+export function disclosure(d: Disclosure, coverageHtml = "") {
   const loaded = d.source.loaded && "loaded " + d.source.loaded + (d.source.backfilled ? " (the last load before release tracking began; earlier loads were not recorded, so the Commons may have served this data before then)" : "");
   const release = [d.source.release, loaded, d.source.updated && "publisher update " + d.source.updated].filter(Boolean).join(" · ");
   const items = [
     `<dt>Source</dt><dd><a href="${html(d.source.href)}">${html(d.source.title)}</a>${d.source.publisher ? ", " + html(d.source.publisher) : ""}${release ? ` · ${html(release)}` : ""}</dd>`,
+    ...(d.source.notice ? [`<dt>Credit</dt><dd>${html(d.source.notice)}</dd>`] : []),
     `<dt>Calculation</dt><dd>${html(d.calculation)}</dd>`,
     ...(d.limits?.length ? [`<dt>Limits</dt><dd>${d.limits.map(html).join(" ")}</dd>`] : []),
     ...(d.withheld?.length ? [`<dt>Not shown</dt><dd>${d.withheld.map((w) => `${html(w.what)}: ${html(w.reason)}`).join(" ")}</dd>`] : []),
     ...(d.trace ? [`<dt>Trace</dt><dd><a href="${html(d.trace)}">Provenance (JSON)</a></dd>`] : []),
   ];
-  return `<details class="figure-source"><summary>Source and calculation</summary><dl>${items.join("")}</dl></details>`;
+  return `<details class="figure-source"><summary>Source and calculation</summary><dl>${items.join("")}</dl>${coverageHtml}</details>`;
 }
 
 /** The single-measure limits and withheld operations a disclosure lists. */

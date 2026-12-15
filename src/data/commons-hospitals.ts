@@ -118,7 +118,7 @@ export async function hospitalIndexView(db: CommonsDb, params: URLSearchParams, 
   const inpatient = sites.filter((s) => s.in_hospital_denominator).length;
   return { status: 200, title: "Hospitals", content: `<div class="rr-view hospital-index">
     <h1>Hospitals</h1>
-    <p><strong>${count(inpatient)} inpatient hospital ${inpatient === 1 ? "site" : "sites"}</strong> among ${count(sites.length)} roster ${sites.length === 1 ? "entry" : "entries"} ${county ? "in " + html(countyNames[county]!) + " County" : "across nine counties"}. Choose a site to see its sources and coverage.</p>
+    <p><strong>${count(inpatient)} inpatient hospital ${inpatient === 1 ? "site" : "sites"}</strong> among ${count(sites.length)} roster ${sites.length === 1 ? "entry" : "entries"} ${county ? "in " + html(countyNames[county]!) + " County" : "across nine counties"}.</p>
     <form class="hospital-picker" action="${base}" method="get">
       <input type="hidden" name="view" value="hospital-index">
       <label>Facility name or city<input type="search" name="q" maxlength="160" value="${html(search)}" list="hospital-names"></label>
@@ -126,8 +126,8 @@ export async function hospitalIndexView(db: CommonsDb, params: URLSearchParams, 
       <label>County<select name="county"><option value="">All counties</option>${options}</select></label>
       <button class="button primary">Find facilities</button>
     </form>${result}
-    <h2>Compare hospitals</h2>${related}
-    <p><a href="${base}?view=hospitals">Browse hospital reporting</a> for records on staffing, licensing, ownership and other topics.</p>
+    <details class="commons-disclosure"><summary>Compare hospitals</summary>${related}
+    <p><a href="${base}?view=hospitals">Browse hospital reporting</a> for records on staffing, licensing, ownership and other topics.</p></details>
   </div>` };
 }
 
@@ -263,5 +263,9 @@ export async function hospitalReportingView(db: CommonsDb, params: URLSearchPara
       <ul>${group.map((s) => `<li><a href="${html(url(sourceKey(s), county, facility))}">${html(sourceLabel(s))}</a><span>${count(counts.get(sourceKey(s))!)} ${counts.get(sourceKey(s)) === 1 ? "record" : "records"} · ${html(s.publisher)}</span></li>`).join("")}</ul></section>`).join("")}</div>`
       : `<p>No hospital source records match this selection. ${reset}</p>`;
   }
-  return { status: 200, title, content: `<div class="rr-view hospital-reporting">${header}${related}${form}<p class="rr-meta">${caption}</p>${results}</div>` };
+  return { status: 200, title, content: `<div class="rr-view hospital-reporting">${header}${form}
+    ${county || facility ? `<p class="rr-meta">${caption}</p>` : ""}
+    <details class="figure-source"><summary>Related sources and tools</summary>
+      ${county || facility ? "" : `<p class="rr-meta">${caption}</p>`}${related}
+    </details>${results}</div>` };
 }

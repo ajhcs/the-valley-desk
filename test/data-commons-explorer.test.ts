@@ -128,7 +128,7 @@ async function openExplorer(query: string, extra: Record<string, unknown>[] = []
       return areas.get(selector)!;
     },
     querySelectorAll: () => [], contains: () => true,
-    classList: { add() {}, contains: () => true },
+    classList: { add() {}, remove() {}, contains: () => true },
     addEventListener(type: string, handler: (event: { target: object }) => void) { handlers.set(type, handler); },
   };
   const catalog = await explorerData(fixture().d1);
@@ -150,7 +150,7 @@ async function openExplorer(query: string, extra: Record<string, unknown>[] = []
   await new Promise((resolve) => setImmediate(resolve));
   return {
     html: (area = "chart") => root.querySelector(".cx-" + area).innerHTML,
-    click: (dataset: Record<string, string>) => handlers.get("click")!({ target: { closest: (selector: string) => selector.startsWith(".cx-starts") ? null : ({ dataset }) } }),
+    click: (dataset: Record<string, string>) => handlers.get("click")!({ target: { closest: (selector: string) => selector.startsWith(".cx-questions") || selector === ".cx-tile" ? null : ({ dataset }) } }),
     start: (href: string) => handlers.get("click")!({ target: { closest: () => ({ href }) }, preventDefault() {} } as never),
     address: () => address,
     search: (value: string) => handlers.get("input")!({ target: { matches: (s: string) => s === ".cx-picker input", value } }),
@@ -164,24 +164,43 @@ test("the commons keeps its plain address until a reader changes something, and 
   assert.equal(page.address(), "");
   assert.match(page.html("picked"), /Life Expectancy/);
   page.start("https://example.org/discover/data?view=explore&a=life&b=cdc-fu4u-a9bh%2Fsleep-ageadjprv&chart=relate");
-  assert.match(page.html(), /pattern across these 3 counties/);
+  assert.match(page.html(), /3 counties · Reporting periods incomplete/);
+  assert.match(page.html("figure"), /least-squares fit/);
   assert.equal(page.params().get("b"), "cdc-fu4u-a9bh/sleep-ageadjprv");
   page.start("https://example.org/discover/data?view=explore&a=life&chart=profile&county=42091");
   assert.equal(page.params().get("b"), null, "a question replaces the whole selection");
   assert.equal(page.params().get("county"), "42091");
 });
 
+test("a new question resets the county and unavailable links never substitute another chart", async () => {
+  const page = await openExplorer("?a=life&chart=profile&county=34007");
+  page.start("https://example.org/discover/data?view=explore&a=series%3Ahealth-care-jobs&chart=time");
+  assert.equal(page.params().get("county"), "42101");
+  for (const request of ["?a=unknown", "?a=life&b=unknown", "?a=life&period=1970", "?a=life&county=unknown"]) {
+    const bad = await openExplorer(request);
+    assert.equal(bad.address(), "");
+    assert.match(bad.html(), /requested (measure|reporting period|county) is unavailable/);
+    assert.doesNotMatch(bad.html("picked"), /Life Expectancy/);
+    bad.start("https://example.org/discover/data?view=explore&a=life&chart=rank");
+    assert.match(bad.html(), /cx-rank/);
+  }
+});
+
 test("Compare suggests compatible measures and shows county values, dates and plotted population", async () => {
   const page = await openExplorer("?chart=relate&county=42091");
   assert.match(page.html(), /Add another measure/);
   assert.match(page.html("maps"), /79.7 years/);
-  assert.match(page.html("links"), /no two-county view/);
+  assert.equal(page.html("links"), "", "a health measure should not advertise unrelated comparisons");
   page.search("sleep");
   assert.match(page.html("choices"), /Short sleep duration/);
   assert.doesNotMatch(page.html("choices"), /Health care jobs/);
   page.click({ b: "cdc-fu4u-a9bh/sleep-ageadjprv" });
-  assert.match(page.html(), /Montgomery County.*Rankings 2025 · Period not stated.*79.7 years.*CDC PLACES 2024 · 2022.*33%/s);
-  assert.match(page.html(), /pattern across these 3 counties/);
+  assert.match(page.html("pairs"), /Montgomery<\/button><\/th>\s*<td>79.7 years<\/td><td>33%<\/td>/);
+  assert.match(page.html(), /Montgomery County.*79.7 years.*33%/s);
+  assert.doesNotMatch(page.html(), /Rankings 2025|Periods differ/);
+  assert.match(page.html("figure"), /Rankings 2025 · Period not stated.*CDC PLACES 2024 · 2022/s);
+  assert.match(page.html(), /3 counties · Reporting periods incomplete/);
+  assert.match(page.html("figure"), /least-squares fit/);
   assert.equal(page.params().get("b"), "cdc-fu4u-a9bh/sleep-ageadjprv");
 });
 

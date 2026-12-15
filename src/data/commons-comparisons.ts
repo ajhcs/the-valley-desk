@@ -1,4 +1,4 @@
-import { externalLink, html } from "../ingest/public-directory-ui";
+import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { missingReviewedSchema } from "./commons-records";
 import { countyNames } from "./commons-query";
@@ -240,7 +240,7 @@ export async function comparisonView(db: CommonsDb, url: URL) {
   const gap = gapReason === null ? left.value! - right.value! : null;
   const gapLabel = gap === null ? "—" : (gap > 0 ? "+" : "") + formatValue(gap);
   const figureSource = disclosure({
-    source: { title: source.title, href: source.url, publisher: source.publisher, release: comparison.periodLabel },
+    source: { title: source.title, href: source.url, publisher: source.publisher, release: comparison.periodLabel, notice: source.attribution || undefined },
     calculation: `Each value is the publisher's, from one reviewed record per county. The difference is ${left.name} minus ${right.name} for the same ${selected.slug === "business-applications" ? "reporting weeks" : "year"}.`,
     limits: [scopeLabels[profile.scope] ?? "", profile.note ?? ""].filter(Boolean),
     trace: "/api/data/v1/records?source_id=" + encodeURIComponent(selected.slug === "income-per-person" ? incomeSource : selected.slug === "business-applications" ? applicationsSource : jobsSource),
@@ -253,18 +253,18 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     <form class="comparison-controls" method="get" action="${path}"><input type="hidden" name="view" value="comparisons"><input type="hidden" name="compare" value="${selected.slug}">
     ${countySelect("left", "First county", first)}${countySelect("right", "Second county", second)}
     <label>Year<select name="year">${years.map((y) => `<option${y === comparison.year ? " selected" : ""}>${y}</option>`).join("")}</select></label><button type="submit">Compare</button></form>
-    <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : html(left.name + " minus " + right.name)}</dt><dd>${gapLabel}</dd></div></dl>
+    <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : `<span class="difference-short" aria-hidden="true">Difference</span><span class="difference-long">${html(left.name + " minus " + right.name)}</span>`}</dt><dd>${gapLabel}</dd></div></dl>
     ${gapReason ? `<p class="comparison-meta" role="note">${first === second ? "" : "Difference not shown. "}${html(gapReason)}</p>` : ""}
-    ${figureSource}
-    <p class="comparison-meta">${reported < 3 ? "This measure needs at least three counties reporting for a map. " : ""}<a href="${path}?${html(explore.toString())}">Explore all nine counties</a></p>
-    <h2>County ranking</h2>
-    <p class="data-source"><strong>${html(source.publisher)}</strong> · ${externalLink(source.url, source.title)}${source.attribution ? " · " + html(source.attribution) : ""}</p>
-    <table class="data-table comparison-ranking"><caption>${html(selected.unit)} · Ranked by ${comparison.year}</caption>
+    <div class="commons-section-head"><h2>County ranking</h2>
+      <a href="${path}?${html(explore.toString())}">Explore all nine counties</a></div>
+    ${reported < 3 ? '<p class="comparison-meta">This measure needs at least three counties reporting for a map.</p>' : ""}
+    <table class="data-table comparison-ranking"><caption class="sr-only">${html(selected.unit)} · Ranked by ${comparison.year}</caption>
     <thead><tr><th scope="col">County</th><th scope="col"><span class="sr-only">Relative value</span></th><th scope="col" class="num">${comparison.year}</th>${comparison.otherYear ? `<th scope="col" class="num">${comparison.otherYear}</th>` : ""}</tr></thead>
     <tbody>${counties.map((c) => {
       const other = otherByCounty.get(c.fips);
       return `<tr${c.fips === first || c.fips === second ? ' class="comparison-picked"' : ""}><th scope="row">${html(c.name)}</th><td class="comparison-bar">${c.value !== null ? `<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="comparison-track" width="100" height="8" rx="2"/><rect class="comparison-fill" width="${100 * c.value / peak}" height="8" rx="2"/></svg>` : ""}</td><td class="num">${valueLink(c, formatValue)}</td>${other ? `<td class="num">${valueLink(other, formatValue)}</td>` : ""}</tr>`;
     }).join("")}</tbody></table>
     ${selected.slug === "business-applications" && comparison.otherPeriodLabel ? `<p class="comparison-meta">${comparison.otherYear} reporting period · ${html(comparison.otherPeriodLabel)}</p>` : ""}
+    ${figureSource}
     </div>` };
 }

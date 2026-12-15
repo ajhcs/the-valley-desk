@@ -35,8 +35,8 @@ test("regional data is public only while enabled, even after a summary refresh",
     assert.doesNotMatch(await text(route),/Data commons|>Commons<|href="\/discover\/data["?]/,route);
   }
   const home = await bound("/");
-  assert.match(home, /placeholder="Search everything"/);
-  assert.match(home, /<section class="home-door door-dataset"[\s\S]*?href="\/discover\/datasets\?kind=regional-data">Public data about the region<\/a>/);
+  assert.match(home, /placeholder="Topic or place"/);
+  assert.match(home, /<section class="home-door door-dataset"[\s\S]*?href="\/discover\/datasets\?kind=regional-data">Regional data<\/a>/);
   assert.match(home, /<section class="home-commons"[\s\S]*?href="\/discover\/data\?view=explore[\s\S]*?href="\/discover\/data\?view=sites"[\s\S]*?href="\/discover\/data\?view=research"/);
   assert.match(await bound("/discover/datasets"),/<p class="entity-commons"><a href="\/discover\/data">Data Commons /);
   assert.doesNotMatch(await bound("/discover/datasets?kind=dataset"),/entity-commons/,"a filtered listing keeps its own header");
@@ -56,7 +56,7 @@ test("regional data is public only while enabled, even after a summary refresh",
   const filtered = await text("/discover/datasets?kind=regional-data");
   assert.match(filtered,/Fixture regional health data/);
   assert.doesNotMatch(filtered,/Other research dataset/);
-  assert.match(filtered,/<select form="research-form" name="kind"><option value="">All dataset types<\/option><option value="dataset">Research datasets<\/option><option value="regional-data" selected>Regional public data<\/option>/);
+  assert.match(filtered,/<span class="sr-only">Collection<\/span><select form="research-form" name="kind"><option value="">All collections<\/option><option value="dataset">Research datasets<\/option><option value="regional-data" selected>Regional public data<\/option>/);
   assert.doesNotMatch(filtered,/type="hidden" name="kind"/);
   assert.match(await text("/discover/datasets?kind=dataset&publisher=Fixture+agency&sort=original"),/Other research dataset/,"a filter of the other dataset type is dropped");
   assert.match(filtered,/name="publisher"[\s\S]*?<option value="Fixture agency">/);

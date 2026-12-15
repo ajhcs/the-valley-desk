@@ -124,7 +124,7 @@ test("a pair links to the same distinct works across versions, parent systems, p
   d.publication("beta", "alpha", 4, ["college"], ["Bucks"]);
   d.sqlite.exec(summary);
   const matrix = await d.text("/discover/connections?partner=school");
-  assert.match(matrix, /Both sides include affiliated schools and hospitals/);
+  assert.match(matrix, /Includes affiliated schools and hospitals/);
   assert.match(matrix, /class="matrix-panel is-county"/);
   const county = pairPath("county", "camden", "bucks"), school = pairPath("institution", "school", "college");
   assert.ok(matrix.includes(county.replaceAll("&", "&amp;")));

@@ -17,6 +17,17 @@ const tools = [
 /** Every commons page carries its tools, so a reader can move between them without going back. */
 export function commonsNavigation(section: string, hospital = false, research = true) {
   const current = hospital ? "hospital-index" : section === "measure" || section === "catalog" ? "measures" : section;
-  return `<nav class="commons-tabs" aria-label="Data Commons tools">${tools.filter(([id]) => research || id !== "research").map(([id, label, href]) =>
-    `<a href="${html(href)}"${id === current ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
+  const visible = tools.filter(([id]) => research || id !== "research");
+  const label = visible.find(([id]) => id === current)?.[1] ?? "All tools";
+  const links = visible.map(([id, name, href]) =>
+    `<a href="${html(href)}"${id === current ? ' aria-current="page"' : ""}>${name}</a>`).join("");
+  return `<nav class="commons-tabs" aria-label="Data Commons tools">
+    <div class="commons-wide">${links}</div>
+    <details class="commons-menu"><summary><span>${label}</span> All tools</summary><div>${links}</div></details>
+  </nav>`;
+}
+
+/** A short, keyboard-accessible switcher for a second level of tools on narrow screens. */
+export function sectionChoices(label: string, current: string, links: string) {
+  return `<details class="section-choices"><summary><span>${html(current)}</span>${html(label)}</summary><div>${links}</div></details>${links}`;
 }

@@ -19,10 +19,12 @@ test("a month chart starts where publications do and stops at the current month"
   assert.equal(keys.at(-1), "2026-11", "a future month is left out");
   const chart = monthChart(months, "2026-12-02", { name: "Publications by month" });
   assert.equal(chart.match(/<i style="--v:/g)?.length, keys.length);
-  assert.match(chart, /aria-label="Publications by month: 205 dated January 2025 to November 2026\. Busiest month: February 2025, 60\."/);
+  assert.match(chart, /aria-label="Publications by month from January 2025 to November 2026\. Highest count in February 2025, 60\."/);
   assert.match(chart, /<a href="\/discover\/works\?kind=publication&amp;date_from=2025&amp;date_to=2025">2025<\/a>/);
   assert.equal(monthChart(new Map([["2026-11", 3]]), "2026-12-02", { name: "x" }), "", "too few months to chart");
   assert.doesNotMatch(chart, /partial month/);
+  assert.match(chart, /<summary>Monthly counts<\/summary>/);
+  assert.match(chart, /<th scope="row">February<\/th><td>60<\/td><td>0<\/td>/);
   const partial = monthChart(months, "2026-11-19", { name: "Publications by month" });
   assert.match(partial, /class="is-partial"><b>Nov 2026 · 50 so far/);
   assert.match(partial, /November 2026 is a partial month/);
@@ -111,11 +113,12 @@ test("publication figures drive the home page, the publications landing page, fi
 
     // Home points four ways and leaves the figures to the commons.
     const home = await text("/");
-    assert.match(home, /<h1>What are you looking for\?<\/h1>/);
+    assert.match(home, /<h1>Health research in the <span>Delaware Valley<\/span><\/h1>/);
     assert.ok(home.indexOf('id="directory-search"') < home.indexOf('class="home-doors"') && home.indexOf('class="home-doors"') < home.indexOf('class="county-map"'));
-    assert.match(home, /<h2 id="door-publication"><a href="\/discover\/works\?kind=publication">A publication/);
+    assert.match(home, /<h2 id="door-publication"><a href="\/discover\/works\?kind=publication">Publications/);
     const visibleText = home.slice(home.indexOf("<main"), home.indexOf("</main>")).replace(/<title>[\s\S]*?<\/title>|<[^>]+>/g, " ");
-    assert.doesNotMatch(visibleText, /\b30\b|\b20\b|\b10\b/, "counts stay in titles");
+    assert.match(visibleText, /\b30\b/, "counts are readable without hover");
+    assert.match(home, /<tspan [^>]*>20<\/tspan>/, "layer labels include values");
     assert.match(home, /<g class="county-layer layer-publication"[\s\S]*?href="\/discover\/works\?kind=publication&amp;county=camden" aria-label="Camden County, New Jersey, 20 publications"/);
     assert.match(home, /href="\/discover\/works\?kind=publication&amp;institution=fixture-institute" title="Fictional Estuary Research Institute: 30 publications"/);
 
@@ -132,10 +135,10 @@ test("publication figures drive the home page, the publications landing page, fi
     assert.match(activity, /<h2>Publications by month<\/h2>/);
     assert.match(activity, /is a partial month/);
     for (const heading of ["Topics", "Institutions", "Journals"]) assert.match(activity, new RegExp(`<section class="bar-list"><h3>${heading}</h3>`));
-    assert.match(activity, /<a href="\/discover\/institution\/fixture-institute">Fictional Estuary Research Institute<\/a><span class="bar-n">30<\/span>/);
+    assert.match(activity, /<a href="\/discover\/works\?kind=publication&amp;institution=fixture-institute">Fictional Estuary Research Institute<\/a><span class="bar-n">30<\/span>/);
     assert.match(activity, /<span class="bar-name">Delta Letters<\/span><span class="bar-n">6<\/span>/);
     assert.match(activity, /<a href="\/discover\/works\?kind=publication">Publications<\/a><span class="bar-n">30<\/span>/);
-    assert.match(activity, /Most studied since [A-Z][a-z]+ \d{4}/);
+    assert.match(activity, /Frequent subject headings since [A-Z][a-z]+ \d{4}/);
     assert.match(activity, /q=Tissue%20Engineering&amp;date_from=\d{4}-\d\d-\d\d">Tissue Engineering<\/a><span class="bar-n">\d+<\/span>/);
     assert.doesNotMatch(activity, />Humans</, "general headings are left out");
     sqlite.exec("INSERT INTO research_summary_publications VALUES('term','Artificial intelligence','',1)");

@@ -9,6 +9,7 @@ import type { CommonsDb } from "../data/commons";
 import {
   browsePath,
   counties,
+  githubAccount,
   projectPath,
   type DirectoryProject,
   type DirectoryCatalog,
@@ -379,8 +380,19 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
   const recordFields = kind === "project" || kind === "study" || kind === "regional-data" ? recordFieldsByKind[kind] : [];
   for (const field of recordFields) {
     const value = params.get(field)?.trim();
-    const path = field === "owner" ? "owner.login" : field;
-    if (value) recordFilter((row) => `json_extract(${row},'$.${path}')=? COLLATE NOCASE`, value);
+    if (!value) continue;
+    if (field === "owner") {
+      // Match githubAccount() for older listings without an explicit login. Use the
+      // whole first path segment so e.g. "penn" never includes "penn-lab".
+      recordFilter((row) => {
+        const login = `json_extract(${row},'$.owner.login')`;
+        const code = `json_extract(${row},'$.code')`;
+        const prefix = "https://github.com/";
+        const path = `substr(${code},${prefix.length + 1})`;
+        return `CASE WHEN ${login} GLOB '[A-Za-z0-9_]*' AND ${login} NOT GLOB '*[^A-Za-z0-9_.-]*' THEN ${login}
+          WHEN ${code} LIKE '${prefix}%' THEN substr(${path},1,instr(${path}||'/','/')-1) END = ? COLLATE NOCASE`;
+      }, value);
+    } else recordFilter((row) => `json_extract(${row},'$.${field}')=? COLLATE NOCASE`, value);
   }
   if (kind === "project" && params.get("paper") === "1")
     recordFilter((row) => `(coalesce(json_extract(${row},'$.paper'),'')<>'' OR coalesce(json_array_length(${row},'$.papers'),0)>0)`);
@@ -509,19 +521,61 @@ type Scope = { field: (typeof fields)[number]; value: string };
 type KindCount = { kind: ListingKind; n: number; works: number };
 
 /**
+ * Migration 0059 invalidates the stamp immediately on a withdrawal or visibility change.
+ * Test it in the same statement as the numbers. Only databases predating the view may
+ * use the old visibility checks. An empty view means the stored data must not be used.
+ */
+export async function readStoredSummary<T>(
+  db: ResearchDb,
+  read: (guard: string, withoutDatasets: boolean) => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await read(" AND EXISTS (SELECT 1 FROM research_current_snapshot)", false);
+  } catch (error) {
+    if (!/no such table:\s*(?:main\.)?research_current_snapshot\b/i.test(String(error))) return undefined;
+  }
+  try {
+    const [state] = await rows<{
+      visible: number; refreshed: number; regional_visible: number; regional_refreshed: number;
+      studies_match: number; removals: string | null;
+    }>(db, `
+      SELECT EXISTS(SELECT 1 FROM research_visible WHERE kind='dataset') visible,
+        coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='dataset'),0) refreshed,
+        EXISTS(SELECT 1 FROM research_visible WHERE kind='regional-data') regional_visible,
+        coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='regional-data'),0) regional_refreshed,
+        EXISTS(SELECT 1 FROM research_visible WHERE kind='study') =
+        EXISTS(SELECT 1 FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND kind='study') studies_match,
+        (SELECT group_concat(name) FROM sqlite_master WHERE type='table' AND name GLOB '*_removals') removals`);
+    if (!state.studies_match) return undefined;
+    if (state.visible && !state.refreshed) return undefined;
+    if (state.regional_visible !== state.regional_refreshed) return undefined;
+    // Before 0059 the summary cannot tell which withdrawals it already reflects.
+    // Check each installed ledger in the count query, including partial removals.
+    const optional = ["study_removals", "dataset_removals", "regional_data_removals"];
+    const installed = state.removals?.split(",") ?? [];
+    const ledgers = ["publication_removals", "public_directory_removals", ...optional.filter((name) => installed.includes(name))];
+    const guard = " AND EXISTS(SELECT 1 FROM research_summary_kinds WHERE scope_field='' AND scope_value='')" +
+      ledgers.map((table) => ` AND NOT EXISTS(SELECT 1 FROM ${table})`).join("");
+    return await read(guard, !state.visible && !!state.refreshed);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Totals written by ops/research-summary.sql for the whole directory or one facet value.
  * Returns nothing while those tables are missing, mid-refresh or have no row for the scope,
  * and the caller then counts directly.
  */
 async function storedCounts(db: ResearchDb, scope: Scope | undefined, kind: string) {
-  try {
-    const [state] = await rows<{ visible: number; refreshed: number; regional_visible: number; regional_refreshed: number }>(db, "SELECT EXISTS(SELECT 1 FROM research_visible WHERE kind='dataset') visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='dataset'),0) refreshed,EXISTS(SELECT 1 FROM research_visible WHERE kind='regional-data') regional_visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='regional-data'),0) regional_refreshed");
-    if (state.visible && !state.refreshed) return undefined;
-    if (state.regional_visible !== state.regional_refreshed) return undefined;
-    const withoutDatasets = !state.visible && !!state.refreshed;
+  return readStoredSummary(db, async (guard, withoutDatasets) => {
+    const exclude = withoutDatasets ? " AND kind<>'dataset'" : "";
     const found = await rows<KindCount & { everything: number | null; of_kind: number | null }>(
       db,
-      `SELECT kind,n,works,(SELECT sum(n) FROM research_summary_kinds WHERE scope_field='' AND scope_value='' ${withoutDatasets ? "AND kind<>'dataset'" : ""}) everything,(SELECT n FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND kind=? ${withoutDatasets ? "AND kind<>'dataset'" : ""}) of_kind FROM research_summary_kinds WHERE scope_field=? AND scope_value=? ${withoutDatasets ? "AND kind<>'dataset'" : ""} ORDER BY kind`,
+      `SELECT kind,n,works,
+         (SELECT sum(n) FROM research_summary_kinds WHERE scope_field='' AND scope_value=''${exclude}) everything,
+         (SELECT n FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND kind=?${exclude}) of_kind
+       FROM research_summary_kinds WHERE scope_field=? AND scope_value=?${exclude}${guard} ORDER BY kind`,
       kind,
       scope?.field ?? "",
       scope?.value ?? "",
@@ -534,9 +588,7 @@ async function storedCounts(db: ResearchDb, scope: Scope | undefined, kind: stri
       commonKind: !!kind && (found[0].of_kind ?? 0) * 2 > everything,
       counts: found.filter((row) => !kind || row.kind === kind).map(({ kind, n, works }) => ({ kind, n, works })),
     };
-  } catch {
-    return undefined;
-  }
+  });
 }
 
 /**
@@ -1342,8 +1394,10 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
   </article>`;
 }
 /** Listing cards. With `words`, the words searched for are marked in each title. */
-export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>) {
-  return `<ol class="records" data-view="full">${items.map((item) => card(item, catalog, words, commons?.has(item.record.id))).join("")}</ol>`;
+export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>, projectDate?: "activity" | "original") {
+  return `<ol class="records" data-view="full">${items.map((item) => projectDate && item.kind === "project"
+    ? projectRecord(catalog, item.record, words, projectDate)
+    : card(item, catalog, words, commons?.has(item.record.id))).join("")}</ol>`;
 }
 
 /** One bounded lookup per page of regional results. Match the detail page's rules
@@ -1474,7 +1528,7 @@ export type ResearchPage = {
   regionalDataAvailable?: boolean;
   publicationsAvailable?: boolean;
   commons?: ReadonlySet<string>;
-  software?: DirectoryProject[];
+  software?: { projects: DirectoryProject[]; refs: Institution[] };
   scope?: string;
   /** What's new: each listing's activity day, in order, and whether another page follows. Nothing is counted. */
   byDate?: { days: string[]; next: boolean };
@@ -1507,6 +1561,31 @@ function emptyResearch(params: URLSearchParams, path: string, options: Options, 
   </div>`;
 }
 
+/** The dedicated software explorer uses names, its own date filter and different sort keys. */
+function projectExplorer(params: URLSearchParams, options: Options, software: NonNullable<ResearchPage["software"]>) {
+  const next = new URLSearchParams({ tools: "project" });
+  for (const field of fields) {
+    for (const value of params.getAll(field).filter(Boolean)) {
+      const ref = field === "institution" ? institutionFor(software.refs, value) : undefined;
+      if (ref) {
+        // A repository can list an alias, e.g. “GSK AI” in the “GSK” directory scope.
+        const names = new Set([ref.name, ...ref.aliases].map(facetSlug));
+        const matches = new Set(software.projects.flatMap(({ institution }) => institution && names.has(facetSlug(institution)) ? [institution] : []));
+        for (const name of matches.size ? matches : [ref.name]) next.append(field, name);
+      } else next.append(field, options[field].get(facetSlug(value)) ?? value);
+    }
+  }
+  for (const key of ["q", ...recordFieldsByKind.project, "label", "paper"]) {
+    const value = params.get(key)?.trim();
+    if (value) next.set(key, value);
+  }
+  const since = dateBound(params.get("date_from"));
+  if (since) next.set("since", since.padEnd(10, "-01"));
+  const sort = params.get("sort") || (params.get("q") ? "relevance" : "activity");
+  next.set("sort", sort === "original" ? "created" : sort === "activity" ? "updated" : sort);
+  return `<a class="filter-more" href="${html(browsePath + "?" + next)}">More software filters ${icon("arrow")}</a>`;
+}
+
 export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, commons, software, scope = "", byDate, aside, counts, index, facets, orders, feed }: ResearchPage) {
   // Filters in use take the accent, and their number shows on the phone's Filters line.
   let active = 0;
@@ -1514,8 +1593,11 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   const words = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu) ?? undefined;
   /** With `tally`, each choice shows how many of the listings shown it would keep, and a choice that would keep none is left out. */
   function select(name: string, label: string, choices: [string, string][], all = "All", tally?: Map<string, number>) {
-    const selected = params.get(name) ?? "";
-    const chosen = choices.find(([v]) => v === selected) ?? choices.find(([v]) => v === facetSlug(selected));
+    const selected = params.get(name)?.trim() ?? "";
+    // Exact record values retain punctuation, including C++ and GitHub account names.
+    const exact = Object.values(recordFieldsByKind).some((keys) => keys.some((key) => key === name));
+    const chosen = exact ? choices.find(([v]) => v.toLowerCase() === selected.toLowerCase())
+      : choices.find(([v]) => v === selected) ?? choices.find(([v]) => v === facetSlug(selected));
     if (chosen) active++;
     // A filter in use offers every choice: picking another replaces it, so counts within it would mislead.
     const counted = chosen || !tally?.size ? undefined : tally;
@@ -1544,7 +1626,10 @@ export function renderResearch({ header, path, params, data, catalog, options, e
     list = days
       .map(([day, items]) => `<section class="day-group"><h2>${timestamp(day) || "Date not recorded"}</h2>${renderListingCards(items, catalog, words, commons)}</section>`)
       .join("");
-  } else list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons)}`;
+  } else {
+    const projectDate = params.get("kind") === "project" ? (params.get("sort") === "original" ? "original" : "activity") : undefined;
+    list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons, projectDate)}`;
+  }
   const kinds: ListingKind[] = [...(publicationsAvailable ? ["publication" as const] : []), "project", ...(studiesAvailable ? ["study" as const] : []), ...(datasetsAvailable ? ["dataset" as const] : []), ...(regionalDataAvailable ? ["regional-data" as const] : [])];
   const filters = (
     facets
@@ -1601,12 +1686,19 @@ export function renderResearch({ header, path, params, data, catalog, options, e
           <input form="research-form" type="search" name="site" placeholder="Local site, city or ZIP" maxlength="120" value="${html(params.get("site") ?? "")}"></label>
         <button class="button secondary" type="submit" form="research-form">Apply</button>
       </div>
+      <p class="group-scope">Registry status covers the whole study. Recruitment can vary by site.</p>
     </div>`;
   }
   if (software) {
-    const read = { language: (p: DirectoryProject) => p.language, license: (p: DirectoryProject) => p.license, owner: (p: DirectoryProject) => p.owner?.login };
-    const choices = (key: keyof typeof read) => [...new Set(software.flatMap((p) => read[key](p) || []))]
-      .sort((a, b) => a.localeCompare(b)).map((v): [string, string] => [v, v]);
+    const read = { language: (p: DirectoryProject) => p.language, license: (p: DirectoryProject) => p.license, owner: githubAccount };
+    const choices = (key: keyof typeof read) => {
+      const values = new Map<string, string>();
+      for (const project of software.projects) {
+        const value = read[key](project);
+        if (value) values.set(value.toLowerCase(), value);
+      }
+      return [...values.values()].sort((a, b) => a.localeCompare(b)).map((v): [string, string] => [v, v]);
+    };
     filters.push(
       select("language", "Language", choices("language"), "All languages"),
       select("license", "License", choices("license"), "All licenses"),
@@ -1634,7 +1726,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
     ${index ? `<details class="entity-about"><summary>${html(index.label)}</summary><div class="about-body">${index.body}</div></details>` : ""}
     <form id="research-form" class="research-search" action="${html(path)}" method="get" role="search">
       ${byDate ? activityInputs(params) : ""}
-      ${searchInput(params.get("q") ?? "", path === datasetsPath ? "Find a dataset" : current ? "Search " + templates[current].plural.toLowerCase() : "Search the directory")}
+      ${searchInput(params.get("q") ?? "", path === datasetsPath ? "Find a dataset" : current === "project" ? "Search software" : current ? "Search " + templates[current].plural.toLowerCase() : "Search the directory")}
     </form>
     ${interpretation}
     ${priority}
@@ -1644,6 +1736,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
         ${filters.join("")}
         <button class="button secondary filter-submit" type="submit" form="research-form">Apply</button>
         ${active ? `<a class="filter-clear" href="${html(cleared)}">Clear</a>` : ""}
+        ${software ? projectExplorer(params, options, software) : ""}
       </div>
     </details>` : ""}
     ${aside ?? ""}

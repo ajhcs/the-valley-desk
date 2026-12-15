@@ -196,25 +196,28 @@ export const healthTopic = (topic?: string | null) =>
  * When the repository was created on GitHub, then "Pushed" or "Updated" by whichever date is
  * its last recorded activity. A repository last changed on the day it was created shows one date.
  */
-function activityDate(project: DirectoryProject) {
+function activityDate(project: DirectoryProject, dateField?: "activity" | "original") {
   const activity = lastActivity(project);
   const date = timestamp(activity);
   const created = timestamp(project.created);
   const last = date && activity !== project.created ? `<span class="nowrap">${activity === project.pushed ? "Pushed" : "Updated"} ${date}</span>` : "";
-  return [created && `<span class="nowrap">Created ${created}</span>`, last].filter(Boolean).join(metaSep);
+  const first = created && `<span class="nowrap">Created ${created}</span>`;
+  if (dateField === "activity") return last || first;
+  if (dateField === "original") return first || last;
+  return [first, last].filter(Boolean).join(metaSep);
 }
 
 /** One catalogue entry for a software project: title, one meta line and a one-line summary. */
-export function projectRecord(catalog: DirectoryCatalog, project: DirectoryProject, words?: string[]) {
+export function projectRecord(catalog: DirectoryCatalog, project: DirectoryProject, words?: string[], dateField?: "activity" | "original") {
   const account = githubAccount(project);
   const lab = project.lab || project.owner?.name;
   const who = project.institution ? entityLink(catalog, "institution", project.institution)
     : account ? entityLink(catalog, "lab", account, lab || project.profileLocation || `@${account}`) : lab ? html(lab) : "";
   return `<li class="record record-software">
     <h3 class="record-title"><a href="${html(projectPath(project))}">${markedTitle(project.name, words)}</a></h3>
-    ${cardMeta(kindIcon("software", "Software"), [
+    ${cardMeta(dateField ? "" : kindIcon("software", "Software"), [
       project.language && `<a href="${facetHref("language", project.language)}">${html(project.language)}</a>`,
-      activityDate(project), who, project.archived === true && "Archived", evidenceMark(project.label),
+      activityDate(project, dateField), who, project.archived === true && "Archived", evidenceMark(project.label),
     ], topicTag(entityLink(catalog, "topic", project.topic)))}
     ${project.purpose ? `<p class="record-summary">${html(project.purpose)}</p>` : ""}
   </li>`;

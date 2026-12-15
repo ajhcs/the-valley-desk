@@ -48,6 +48,7 @@ test("matrix counts distinct roster sites even without matches and exports unlin
     assert.match(matrix.content,/name="site" required/);
     assert.doesNotMatch(matrix.content,/value="nj:2"/);
     assert.match(matrix.content,/aria-describedby="coverage-scroll" tabindex="0"/);
+    assert.match(matrix.content,/class="data-table domain-summary"[^]*<span aria-hidden="true">Matched sites<\/span>\d+<\/td><td><span aria-hidden="true">Eligible sites<\/span>\d+/);
     assert.match(detail.content,/Facility 123/); assert.match(detail.content,/example.org\/verified/);
     assert.match((await hospitalCoverageView(d1,p)).content,/Regional A/);
     const download = await hospitalCoverageApi(d1,new URLSearchParams({format:"csv"}));

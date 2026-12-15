@@ -113,20 +113,23 @@ test("addresses of the earlier commons front page lead to what replaced them", a
   t.after(() => db.close());
   for (const [from, to] of [
     ["compare=health-care-jobs&year=2024&reference=34007", "/discover/data?view=explore&a=series%3Ahealth-care-jobs&period=2024&county=34007"],
-    ["source_q=diabetes", "/discover/datasets?kind=regional-data&q=diabetes"],
+    ["source_q=diabetes", "/discover/data?view=measures&source_q=diabetes#sources"],
   ]) {
     const response = await get("/discover/data?" + from);
     assert.equal(response.status, 302);
     assert.equal(response.headers.get("location"), to);
   }
+  const source = await (await get("/discover/data?view=measures&source_q=cdc-swc5-untb")).text();
+  assert.match(source, /id="sources" open>[\s\S]*1 of 3 datasets match[\s\S]*PLACES county/);
+  assert.match(await (await get("/discover/data?view=explore&a=life")).text(), /id="api"><summary>API and downloads/);
   assert.equal((await get("/discover/data?view=comparisons&compare=health-care-jobs")).headers.get("location"), null, "a named view keeps its own address");
 });
 
-test("a measure states its coverage before its results and draws the chart its shape calls for", async (t) => {
+test("a measure groups coverage with its source and draws the chart its shape calls for", async (t) => {
   const { db, get } = commons();
   t.after(() => db.close());
   const page = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep")).text();
-  assert.ok(page.indexOf('<dl class="data-coverage">') < page.indexOf('<form class="data-filters"'));
+  assert.match(page, /<details class="figure-source"><summary>Source and calculation<\/summary>(?:(?!<\/details>)[\s\S])*<dl class="data-coverage">/);
   assert.match(page, /<dt>Source<\/dt><dd>CDC · CDC release 2025<\/dd>/);
   assert.match(page, /<dt>BRFSS survey years<\/dt><dd>2021 to 2022<\/dd>/);
   assert.match(page, /<dt>Publisher&#39;s update<\/dt><dd>2025-12-04<\/dd>|<dt>Publisher's update<\/dt><dd>2025-12-04<\/dd>/);
@@ -138,6 +141,14 @@ test("a measure states its coverage before its results and draws the chart its s
   // One survey year: one value per county, so the map sits beside the ranked bars.
   const year = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep&period=2022&sort=value")).text();
   assert.match(year, /<div class="viz-pair"><figure class="viz viz-map">[\s\S]*?<figure class="data-chart">/);
+  assert.match(year, /class="county-plot"[\s\S]*<span>Philadelphia<\/span>[\s\S]*<strong>42\.7<\/strong>/);
+  assert.match(year, /class="county-axis"><span>32\.5<\/span><span>46\.6<\/span>/);
+  assert.match(year, /data-tip="Philadelphia · 42\.7 · 38\.6–46\.6"/);
+  assert.match(year, /Show values and intervals/);
+  db.exec("UPDATE observations SET value=0.0000314,low=NULL,high=NULL WHERE period='2022'");
+  const flat = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep&period=2022")).text();
+  assert.match(flat, /<b style="left:50%"><\/b><\/span><strong>0\.0000314<\/strong>/);
+  assert.doesNotMatch(flat, /county-axis|NaN%|Infinity%/);
   assert.match(year, /<g data-tone="4" data-tip="Philadelphia County: 42\.7">/);
   assert.match(year, /<g data-tone="0"><path/, "a county without a value is unshaded");
 });
@@ -159,7 +170,7 @@ test("hospital finances start from the reporting entity and never merge the two 
   t.after(() => db.close());
   const hub = await (await get("/discover/data?view=finances")).text();
   assert.match(hub, /<strong>The filing organization\.<\/strong>/);
-  assert.match(hub, /<strong>The hospital facility\.<\/strong>/);
+  assert.match(hub, /<strong>The reporting provider\.<\/strong>/);
   assert.match(hub, /never added together/);
   assert.equal((hub.match(/view=finances&filer=\d{9}">[^<]+<\/a><span class="muted"> EIN/g) ?? []).length, 23);
   assert.match(hub, /view=finances&filer=231352166">The Children&#39;s Hospital of Philadelphia<\/a>[\s\S]*?<td class="nowrap">Jun 2025<\/td><td class="num">\$4,165,576,231<\/td>|view=finances&filer=231352166">The Children's Hospital of Philadelphia<\/a>[\s\S]*?<td class="nowrap">Jun 2025<\/td><td class="num">\$4,165,576,231<\/td>/);

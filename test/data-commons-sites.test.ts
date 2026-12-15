@@ -29,7 +29,9 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   assert.match(focus, /Sites listed in Philadelphia County/);
   assert.match(focus, /1,200 entries in Philadelphia County in Health centers/);
   assert.match(focus, />54.5%<\/b>/);
+  sql.exec("UPDATE places SET address='1 Main St, PHILADELPHIA, PA 19103', city='Philadelphia', zip='19103' WHERE name='Location 0000'");
   const filtered = await read("places=" + id + "&county=Philadelphia&category=Clinic");
+  assert.match(filtered, /<td>1 Main St, PHILADELPHIA, PA 19103<\/td>/);
   assert.match(filtered, /600 sites in Philadelphia County · Clinic<\/strong> · 2,200 in the full list/);
   assert.doesNotMatch(filtered, /County counts|data-tip="Bucks:/);
   assert.ok(filtered.indexOf("Change county") < filtered.indexOf('id="site-map"'));

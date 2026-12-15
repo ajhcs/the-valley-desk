@@ -338,8 +338,8 @@ async function standardizedExtracts(db: CommonsDb, county: string, file?: FileIn
     <span>${r.county_fips ? html(countyLabel(r.county_fips)) + " County" : "County not stated"} · ${count(r.items)} standardized items</span>
     <div class="hospital-actions">${externalLink(r.download, "Download JSONL.gz")}${r.sample_items ? extractLink("Sample records", { source_id:r.source_id,subject_id:r.subject_id,record_type:"hospital-price-extract-item" }) : ""}</div></li>`).join("");
   const table = records ? `<ul class="hospital-files">${records}</ul>` : "";
-  return `<section><h2>Hospital Ledger standardized prices (CC0)</h2>
-    <p>Hospital Ledger publishes its own standardized extracts of hospital disclosures. Each download covers the hospital or campus named in its extract. ${browse}.</p>
+  return `<section class="price-extracts"><h2>Hospital Ledger standardized prices (CC0)</h2>
+    <p>${browse}</p>
     ${file ? table : records ? `<details><summary>Standardized downloads (${count(rows.length)})</summary>${table}</details>` : ""}</section>`;
 }
 
@@ -349,7 +349,7 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
   const options = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1])).map(([fips, name]) =>
     `<option value="${fips}"${county === fips ? " selected" : ""}>${html(name)}</option>`).join("");
   return `<h1>Hospital standard charges</h1>
-    <form class="data-filters" action="${pagePath}"><input type="hidden" name="view" value="prices"><label>Hospital location
+    <form class="data-filters price-selection" action="${pagePath}"><input type="hidden" name="view" value="prices"><label>Hospital location
       <select name="county"><option value="">All counties</option>${options}</select></label><button class="button primary">Show files</button></form>
     ${extracts}${extracts ? "<h2>Hospital-published files</h2>" : ""}<p>${count(items.length)} publisher files${county ? " with a reviewed location in " + html(countyLabel(county)) + " County" : " for the nine-county region"}. A shared file can cover multiple locations.</p>
     <p class="rr-meta">${anchor("Download file directory (JSON)", { county }, true)}</p>
@@ -359,8 +359,8 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
       const lookup = indexed ? "" : externalLink(f.full_price_lookup_url || f.locations.find((p) => p.source_page)?.source_page || f.index_url, "Open publisher lookup");
       const type = f.price_projection ? "Indexed price facts" : indexed ? "Indexed standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure only";
       return `<li><strong>${anchor(sites || f.name, { file: f.id, county })}</strong>
-        <span>${html(f.publisher)} · ${type} · ${f.updated ? "Updated " + html(f.updated) : "Update date unavailable"}</span>
-        <span>${sites && sites !== f.name ? html(f.name) + " · " : ""}Counties of listed locations · ${f.location_counties.map((id) => html(countyLabel(id))).join(", ")}</span>
+        <span>${f.publisher === (sites || f.name) ? "" : html(f.publisher) + " · "}${type} · ${f.updated ? "Updated " + html(f.updated) : "Update date unavailable"}</span>
+        <span>${sites && sites !== f.name ? html(f.name) + " · " : ""}${f.location_counties.map((id) => html(countyLabel(id))).join(", ")}</span>
         <div class="hospital-actions">${lookup}${anchor(indexed ? "Explore indexed prices" : "View file details", { file: f.id, county })}</div></li>`;
     }).join("")}</ul>`;
 }
@@ -448,7 +448,7 @@ function filePage(data: ReadPage, params: URLSearchParams) {
 }
 
 export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams, get: ReadObject = key => getHospitalPriceObject(key, db.prices)) {
-  const crumb = `<p class="record-kind"><a href="${pagePath}">Data commons</a> · <a href="${pagePath}?view=hospitals">Hospital reporting</a>${params.has("file") ? " · " + anchor("All hospital price files") : ""}</p>`;
+  const crumb = params.has("file") ? `<p class="record-kind">${anchor("All hospital price files")}</p>` : "";
   try {
     const data = await priceData(db, params, get);
     if (db.prices?.trace) db.prices.trace.stage = "price_render";

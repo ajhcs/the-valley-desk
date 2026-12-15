@@ -86,9 +86,9 @@ const filingRecord = (commonsApi: string, filing: Filing) => `${commonsApi}/irs-
 
 const entityNote = `<div class="finance-entities">
   <section><h3>IRS Form 990 and Schedule H</h3><p><strong>The filing organization.</strong> One return per fiscal year from a tax-exempt organization, which can run several hospitals, clinics and other activities. Amounts cover the whole organization and are placed by its mailing county.</p></section>
-  <section><h3>CMS hospital cost report</h3><p><strong>The hospital facility.</strong> One report per Medicare-certified hospital, under its own CMS Certification Number and reporting period. Amounts cover that facility and are placed by its county.</p></section>
+  <section><h3>CMS hospital cost report</h3><p><strong>The reporting provider.</strong> CMS identifies a reporting provider by its certification number (CCN). A provider can report for several sites. The county shown is the provider’s county.</p></section>
 </div>
-<p class="muted">The two sources use different entities, periods and definitions. They are shown side by side and never added together.</p>`;
+<p class="muted">The two sources use different entities, periods and definitions. Their amounts are never added together.</p>`;
 
 // A blank mailing county was not verified for that filing period: flag it rather than leave a gap.
 const mailingUnverified = '<strong class="identity-flag">Not verified</strong>';
@@ -237,18 +237,18 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
         ${typeof row.value === "number" && !row.suppressed ? bar(row.value) : ""}<small>${html(period)}</small>${reportCounty(identity, row)?.status === "unresolved" ? `<small>${unresolvedFlag}</small>` : ""}</div>`;
     }).join("") : '<span class="finance-missing">No report</span>'}</td>`;
   }
-  const table = `<table class="finance-matrix" data-files="${sources.length}" aria-labelledby="cms-matrix-title"><thead><tr><th scope="col">Hospital facility</th>${sources.map((source) => `<th scope="col">${fileYear(source)} file</th>`).join("")}</tr></thead>
+  const table = `<table class="finance-matrix" data-files="${sources.length}" aria-labelledby="cms-matrix-title"><thead><tr><th scope="col">Reporting provider</th>${sources.map((source) => `<th scope="col">${fileYear(source)} file</th>`).join("")}</tr></thead>
     <tbody>${displayed.map((facility) => {
       const ccn = facility.geoId.replace(/^facility:/, "");
       const { notes, unresolved, profile } = facilityNotes(identity, facility);
       const id = profile ? `<a href="${commons}?${html(new URLSearchParams({ view: "hospital-coverage", site: profile }).toString())}#site-checklist">CCN ${html(ccn)}</a>` : `CCN ${html(ccn)}`;
       return `<tr${unresolved ? ' data-county="unresolved"' : ""}><th scope="row">${html(facility.name)}<small>${id} · ${html([...facility.counties].join(", "))}</small>${notes.length || unresolved ? `<small>${unresolved ? unresolvedFlag + (notes.length ? " · " : "") : ""}${html(notes.join(" · "))}</small>` : ""}</th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`;
     }).join("")}</tbody></table>`;
-  const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>CMS identifies each facility by its certification number (CCN). Each amount links to its report and exact fiscal period. Multiple reports for a facility in one file appear separately.${identity ? ` The county locates the reporting provider. Each report's filed county, CMS provider-file county and reviewed address are kept with a decision; “County unresolved” marks a county no reviewed record confirms. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
-  return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 id="cms-title">Hospital cost reports</h2>${form}
-    <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyLabel(county)) : "All"} facilities · ${label}</h3><span>Nominal USD · ${sorted.length} ${sorted.length === 1 ? "facility" : "facilities"}${county ? " in " + html(countyLabel(county)) + " County" : ""} · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
-    ${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider" : "providers"} (CCNs) · ${providersWithValue} with a reported amount for this measure in at least one file. Ordered by amount in the ${fileYear(latest)} file. Bars share one dollar scale. Each report shows its fiscal period.</p>${table}` : '<p>No facility reports match this county and measure.</p>'}
-    ${sorted.length > 6 ? `<a class="finance-toggle" href="${commons}?${html(toggle.toString())}#facilities">${showAll ? "Show first 6 facilities" : `Show all ${sorted.length} facilities`}</a>` : ""}${sourcesNote}</section>`;
+  const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>Each amount links to its report and fiscal period. Bars share one dollar scale. Providers with a single report and a published amount in the ${fileYear(latest)} file lead the list, from highest to lowest. Multiple reports for one CCN in a file appear separately.${identity ? ` County decisions include the filed county, CMS provider-file county and reviewed address. “County unresolved” means no reviewed record confirms the county. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
+  return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 class="sr-only" id="cms-title">Hospital cost reports</h2>${form}
+    <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyLabel(county)) + " County · " : ""}${label}</h3><span>Nominal USD · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
+    ${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider (CCN)" : "providers (CCNs)"} · ${providersWithValue} with a reported amount in at least one file.</p>${table}` : '<p>No facility reports match this county and measure.</p>'}
+    ${sorted.length > 6 ? `<a class="finance-toggle" href="${commons}?${html(toggle.toString())}#facilities">${showAll ? "Show first 6 providers" : `Show all ${sorted.length} providers`}</a>` : ""}${sourcesNote}</section>`;
 }
 
 async function hub(db: Db, all: All, paths: { commons: string; api: string }, reviewedCounties: { fips: string; name: string }[], params: URLSearchParams): Promise<View> {
@@ -278,22 +278,23 @@ async function hub(db: Db, all: All, paths: { commons: string; api: string }, re
   return {
     status: 200, title: "Hospital finances",
     content: `<h1>Hospital finances</h1>
-      <p class="lede finance-lede">Medicare cost reports by facility and IRS filings by organization. The two cover different entities and are never added together.</p>
-      <nav class="finance-index" aria-label="Finance sections"><a href="#facilities">CMS cost reports</a><a href="#filers">All filing organizations</a><a href="#coverage">Fiscal year coverage</a></nav>
+      <p class="lede finance-lede">Medicare cost reports cover providers. IRS returns cover filing organizations.</p>
+      <nav class="finance-index" aria-label="Finance sections"><a href="#facilities">CMS cost reports</a><a href="#filers">IRS filers</a><a href="#coverage">Fiscal years</a></nav>
       ${cms}
       <section class="record-section" id="filers"><h2>IRS filing organizations</h2>
-        <p class="finance-scope"><strong>All filing organizations</strong> · The facility county filter applies only to CMS cost reports.</p>
-        <p class="muted">${filers.length} organizations · ${irsFilings.length.toLocaleString("en-US")} reviewed returns · fiscal years ending ${years[0]}–${years.at(-1)}. Latest return per organization. Margin is revenue less expenses as a share of revenue.</p>
+        ${params.get("cms_county") ? '<p class="finance-scope"><strong>All filing organizations</strong> · The facility county filter applies only to CMS cost reports.</p>' : ""}
+        <p class="muted">${filers.length} organizations · ${irsFilings.length.toLocaleString("en-US")} reviewed returns · fiscal years ending ${years[0]}–${years.at(-1)}. Latest return per organization.</p>
         ${table}
       </section>
       <section class="record-section" id="coverage"><h2>Which fiscal years are available</h2>${grid}
         <details class="use-snippet"><summary>The same coverage as a list</summary><ul class="plain-list">${filers.map((filer) => `<li><a href="${href(filer.ein)}">${html(filer.name)}</a>: ${periods(filer.returns).map((f) => f.period_end.slice(0, 4)).join(", ")}</li>`).join("")}</ul></details>
       </section>
       <section class="record-section" id="facility-county"><h2>Start from a facility county</h2>
-        <p>A hospital's county and its filer's mailing county can differ. Facility links are reviewed county by county from Schedule H Part V${reviewedCounties.length ? `; so far: ${reviewedCounties.map((c) => `<a href="${paths.commons}?measure=${encodeURIComponent(measure("total-revenue"))}&facility_county=${c.fips}">${html(c.name)}</a>`).join(", ")}` : ""}. For other counties, start from the filing organization or the hospital facility.</p>
+        <p>A hospital’s county can differ from the mailing county on the return.${reviewedCounties.length ? ` Schedule H Part V links are available for ${reviewedCounties.map((c) => `<a href="${paths.commons}?measure=${encodeURIComponent(measure("total-revenue"))}&facility_county=${c.fips}">${html(c.name)}</a>`).join(", ")}.` : ""} For other counties, start from the filing organization or the hospital facility.</p>
       </section>
-      <details class="finance-source"><summary>Reporting entities and definitions</summary>${entityNote}</details>
-      <p class="data-source">Sources: Internal Revenue Service, Tax Exempt Organization Search; Centers for Medicare &amp; Medicaid Services, Hospital Provider Cost Report. Values are reformatted, not changed. <a href="${paths.commons}?view=measures&dataset=regional%3A${dataset}">Every IRS field</a>.</p>`,
+      <details class="finance-source"><summary>Sources and definitions</summary>${entityNote}
+      <p>Margin is revenue less expenses as a share of revenue.</p>
+      <p class="data-source">Source files come from IRS Tax Exempt Organization Search and the CMS Hospital Provider Cost Report. Values retain their original amounts. <a href="${paths.commons}?view=measures&dataset=regional%3A${dataset}">Every IRS field</a>.</p></details>`,
   };
 }
 

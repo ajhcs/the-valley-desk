@@ -93,7 +93,7 @@ test("a shared county pair reproduces the signed difference and links both years
   assert.equal(view.status, 200);
   assert.equal(view.title, "Compare two counties");
   assert.match(view.content, /view=explore&amp;county=42017&amp;right=42029&amp;chart=rank&amp;subject=money&amp;a=series%3Ahealth-care-jobs&amp;period=2025">Explore all nine counties/);
-  assert.match(view.content, /Bucks minus Chester<\/dt><dd>\+24,636/);
+  assert.match(view.content, /Bucks minus Chester<\/span><\/dt><dd>\+24,636/);
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2025%3A5%3A62/);
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2024%3A5%3A62/);
   assert.match(view.content, /9 of 9 counties reporting/);
@@ -136,7 +136,7 @@ test("a pair with a suppressed or missing county says why there is no difference
   const at = (left: string, right: string, compare = "health-care-jobs") =>
     comparisonView(d1, new URL(`https://example.org/discover/data?view=comparisons&compare=${compare}&year=2025&left=${left}&right=${right}`));
   const suppressed = (await at("42017", "42029")).content;
-  assert.match(suppressed, /Bucks minus Chester<\/dt><dd>—<\/dd>/);
+  assert.match(suppressed, /Bucks minus Chester<\/span><\/dt><dd>—<\/dd>/);
   assert.match(suppressed, /<p class="comparison-meta" role="note">Difference not shown\. Bucks: the publisher suppressed this value\.<\/p>/);
   assert.match((await at("42029", "42045")).content, /Difference not shown\. Delaware: no record for this period\./);
   const shown = (await at("42029", "42091")).content;

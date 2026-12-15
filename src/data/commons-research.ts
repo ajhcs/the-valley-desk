@@ -9,7 +9,7 @@ export const researchActivityEnabled = (env: DirectoryContext) => Boolean(env.VA
 
 /**
  * The research in the directory, read as data: what is listed by type, when publications appeared
- * and which topics, institutions, journals and subjects lead. Every figure links to its listings.
+ * and which topics, institutions, journals and subjects lead. Use exact listing filters where available.
  */
 export async function researchActivityView(env: DirectoryContext, today = new Date().toISOString().slice(0, 10)) {
   const title = "Research activity";
@@ -33,8 +33,7 @@ export async function researchActivityView(env: DirectoryContext, today = new Da
   return {
     status: 200, title,
     content: `${heading}
-      <p class="lede">Figures count listings in the directory, which is not a complete record of regional research.</p>
-      ${figures ? publicationsOverview(figures, names, today) : ""}
+      ${figures ? publicationsOverview(figures, names, today) : summary.kinds.publication?.works ? "<p>Publication charts are unavailable while we verify the totals.</p>" : ""}
       <div class="research-more">${kinds}${figures ? studiedSubjects(figures) : ""}</div>`,
   };
 }

@@ -451,7 +451,7 @@ async function datasetFacetChoices(db: ResearchDb, names: Names, regional = fals
     repositories,
     facets: [
       // Datasets made by regional research and public datasets about the region share one list.
-      { name: "kind", label: "Dataset type", all: "All dataset types", choices: has("dataset") && has("regional-data")
+      { name: "kind", label: "Collection", all: "All collections", choices: has("dataset") && has("regional-data")
         ? [["dataset", "Research datasets"], ["regional-data", "Regional public data"]] as [string, string][] : [] },
       ...(kind === "regional-data" ? [
         regionalChoices("publisher", "Publisher", "All publishers"),
@@ -1043,7 +1043,7 @@ async function renderPublicDirectory(
       // The catalog shows only the visible collections. When only regional records
       // are visible, offer their filters and ordering without requiring a tab.
       if (datasetsLanding && hasRegionalData && !hasDatasets && !params.get("kind")) params.set("kind", "regional-data");
-      // Each dataset type has filters of its own. Changing the type drops the ones that no longer apply.
+      // Each collection has filters of its own. Changing collection drops the ones that no longer apply.
       if (datasetsLanding) {
         const regionalOnly = params.get("kind") === "regional-data";
         for (const field of regionalOnly ? ["institution", ...datasetFields] : recordFieldsByKind["regional-data"]) params.delete(field);
@@ -1123,10 +1123,9 @@ async function renderPublicDirectory(
       );
       let header: string, title: string, description: string, about: Record<string, unknown> | undefined, aside = "";
       let scopeSummary: Awaited<ReturnType<typeof summarize>> | undefined;
-      // Publications alone, unfiltered: the publications landing page.
-      const publicationsOnly = !scope && path === browsePath && hasPubs && searchParams.get("kind") === "publication" &&
-        [...searchParams.keys()].every((key) => key === "kind" || key === "page") && searchParams.getAll("kind").length === 1;
-      const publicationsLanding = publicationsOnly && !pageNo;
+      const singleKind = !scope && path === browsePath && !pageNo && searchParams.getAll("kind").length === 1 &&
+        [...searchParams.keys()].every((key) => key === "kind" || key === "page") ? searchParams.get("kind") : null;
+      const publicationsLanding = singleKind === "publication" && hasPubs;
       let index: { label: string; body: string } | undefined;
       const crumbs: [string, string][] = [["Directory", browsePath]];
       if (datasetsLanding) {
@@ -1199,7 +1198,11 @@ async function renderPublicDirectory(
         if (publicationsLanding) {
           title = "Publications from Delaware Valley healthcare research";
           description = `${kindCounts(result.counts)} connected to the nine-county Delaware Valley. Search by title or term and filter by institution, topic or county.`;
-          header = `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Publications</h1></header>`;
+        }
+        const sectionName = publicationsLanding ? "Publications" : singleKind === "project" ? "Research software"
+          : singleKind === "study" && hasStudies ? "Clinical studies" : "";
+        if (sectionName) {
+          header = `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>${sectionName}</h1></header>`;
         }
       }
       const q = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu);
@@ -1272,7 +1275,8 @@ async function renderPublicDirectory(
             regionalDataAvailable: hasRegionalData,
             commons: !head && commons && hasRegionalData && commonsDb
               ? await regionalShortcuts(commonsDb, result.items) : undefined,
-            software: path === browsePath && params.get("kind") === "project" && hasPubs ? catalog.projects(removed) : undefined,
+            software: path === browsePath && params.get("kind") === "project" && (hasPubs || hasRegionalData)
+              ? { projects: catalog.projects(removed), refs } : undefined,
             scope: scoped?.[1],
             byDate: daily && { days: daily.days, next: daily.next },
             aside,
