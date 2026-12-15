@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import worker from "../worker.js";
 import { servePublicDirectory } from "../src/ingest/public-directory";
 import { createDirectoryCatalog, type DirectoryProject } from "../src/ingest/public-directory-data";
-import { researchFeed, researchQuery } from "../src/ingest/public-directory-research";
+import { activityPages, researchByActivity, researchFeed, researchQuery } from "../src/ingest/public-directory-research";
 
 const sizeLookup = "SELECT scope_field,scope_value,kind,n FROM research_summary_kinds";
 const kindFirst = "INDEXED BY research_kind";
@@ -125,6 +125,70 @@ test("a small kind within a large facet is read from the kind and lists the same
   await researchQuery(db(true), new URLSearchParams("county=philadelphia&kind=dataset"), []);
   assert.ok(!queries.some((sql) => sql.includes(kindFirst)));
   sqlite.close();
+});
+
+test("updated publications and datasets keep the empty page without issuing a query", async (t) => {
+  const { sqlite, queries, db } = directory();
+  t.after(() => sqlite.close());
+  for (const kind of ["publication", "dataset"]) {
+    const params = new URLSearchParams(`kind=${kind}&mode=updated&page=999&q=alpha&county=philadelphia`);
+    assert.deepEqual(await researchByActivity(db(true), params, [], "2026-12-15"),
+      { page: activityPages, items: [], days: [], next: false });
+  }
+  assert.deepEqual(queries, []);
+});
+
+test("activity uses the smaller collection for two broad filters and keeps date order and withdrawals", async (t) => {
+  const { sqlite, queries, db } = directory();
+  t.after(() => sqlite.close());
+  const run = (query: string, sized = true) => researchByActivity(db(sized), new URLSearchParams(query), [], "2026-12-15");
+  const filters = "county=philadelphia&topic=clinical-care";
+  // Include ties, a partial last page, a future record, and a removed record.
+  sqlite.exec("UPDATE research_listings SET activity='2026-10-01' WHERE kind='dataset'");
+  sqlite.exec("UPDATE research_listings SET activity='2027-01-01' WHERE id='dataset:0002'");
+  sqlite.exec(`INSERT INTO regional_data_checks(id,attempted,publisher_updated)
+    SELECT id,'2026-11-02','2026-11-01' FROM research_listings WHERE kind='regional-data'`);
+  sqlite.exec("UPDATE research_listings SET record=json_set(record,'$.publisher_created','2026-01-01') WHERE kind='regional-data'");
+  const add = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+  for (let n = 1; n <= 28; n++) {
+    const id = String(1000 + n);
+    add.run(id, "project", id, "2026-01-01", "2026-09-01", "clinical-care", id, "",
+      JSON.stringify({ id, created: n === 1 ? "2026-09-01" : "2026-01-01", language: "R" }),
+      JSON.stringify({ county: ["philadelphia"], topic: ["clinical-care"] }));
+  }
+  sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+  const projects = filters + "&kind=project&mode=updated&language=R&date_from=2026";
+  const datasets = filters + "&kind=dataset";
+  const regional = "county=philadelphia&topic=public-health&kind=regional-data&mode=updated";
+  for (const query of [projects, projects + "&page=2", datasets, regional]) {
+    queries.length = 0;
+    const actual = await run(query);
+    assert.ok(queries.some(sql => sql.includes(kindFirst)), query);
+    assert.ok(actual.items.length, query);
+    assert.deepEqual(actual, await run(query, false), query);
+  }
+  const first = await run(projects);
+  assert.equal(first.next, true);
+  assert.equal(first.items[0].record.id, "1002");
+  assert.equal((await run(projects + "&page=2")).items.length, 3);
+  assert.ok((await run(datasets)).items.every(i => !["dataset:0001", "dataset:0002"].includes(i.record.id)));
+
+  // Summaries choose a plan only. Even before a refresh, visibility comes from research_visible.
+  sqlite.exec("INSERT INTO public_directory_removals(github_id) VALUES('1002'); UPDATE regional_data_visibility SET enabled=0");
+  assert.equal((await run(projects)).items[0].record.id, "1003");
+  assert.deepEqual((await run(regional)).items, []);
+  for (const query of [filters, filters + "&kind=study", filters + "&kind=publication", datasets + "&q=alpha",
+    datasets + "&county=camden", "institution=tiny&county=philadelphia&kind=dataset"]) {
+    queries.length = 0;
+    const result = await run(query);
+    assert.ok(!queries.some(sql => sql.includes(kindFirst)), query);
+    assert.deepEqual(result, await run(query, false), query);
+  }
+  sqlite.exec("DELETE FROM research_summary_kinds");
+  queries.length = 0;
+  const fallback = await run(projects);
+  assert.ok(!queries.some(sql => sql.includes(kindFirst)));
+  assert.deepEqual(fallback, await run(projects, false));
 });
 
 test("datasets page filter choices are read from the two data kinds", async () => {

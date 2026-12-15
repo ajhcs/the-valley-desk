@@ -649,14 +649,19 @@ export const activityPages = 40;
  * the page shown. Nothing is counted; one extra row tells whether another page follows.
  */
 export async function researchByActivity(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string) {
+  const mode = activityMode(params);
+  const page = Math.min(pageNumber(params), activityPages);
+  const kind = params.get("kind");
+  // These sources have only one date, so they cannot meet the two-date update rule below.
+  if (mode === "updated" && (kind === "publication" || kind === "dataset"))
+    return { page, items: [], days: [], next: false };
+
   const filters = new URLSearchParams(params);
   filters.delete("sort");
-  const mode = activityMode(params);
   // Readers see source dates only. The date a record was added stays in the feed and the API.
   const column = "activity";
   const source = searchSource(filters, refs);
   const { stored } = source;
-  const page = Math.min(pageNumber(params), activityPages);
   const order = column + " DESC,id";
   // A check by the Desk is not an update at the source. Restrict updates to sources
   // that record both dates, and require two different days, in chronological order.
@@ -668,14 +673,18 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   // A large facet value or a common kind is read in activity order; a small one is collected and sorted.
   const known = stored && (stored.scope || stored.kind) ? await storedCounts(db, stored.scope, stored.kind) : undefined;
   const scan = known && orderedScan(stored!, known, known.counts.reduce((sum, row) => sum + row.n, 0), order, page * 24 + 1);
+  // For two broad filters, start with a smaller collection when its size warrants it.
+  // Otherwise retain INTERSECT. Probing one facet per match slowed activity queries.
+  const compareKind = source.paired && source.byKind && (kind === "project" || kind === "dataset" || kind === "regional-data");
+  const { from, args } = compareKind ? await filterSource(db, { ...source, paired: false }) : source;
   const columns = `SELECT kind,record,${column} AS day`;
   const sql = scan
     ? columns + scan.sql.replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
-    : columns + source.from + (source.from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + order;
+    : columns + from + (from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + order;
   const result = await rows<{ kind: Listing["kind"]; record: string; day: string }>(
     db,
     sql + " LIMIT 25 OFFSET ?",
-    ...(scan ? scan.args : source.args),
+    ...(scan ? scan.args : args),
     today,
     (page - 1) * 24,
   );
