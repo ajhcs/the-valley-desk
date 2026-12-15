@@ -3,9 +3,8 @@ import type { ImpactEnv } from "./public-impact-data";
 import { directoryNav } from "./public-directory-kinds";
 import { renderDirectoryPage } from "./public-directory-page";
 import { html } from "./public-directory-ui";
-import { directGift, supportData, supportPath } from "./public-support-data";
-import { money } from "./public-impact-funding";
-import { charge, contactLink, selectOffer, type Offer } from "./support-offers";
+import { paymentLink, supportData, supportPath } from "./public-support-data";
+import { charge, contactLink, hostedRange, money, selectOffer, suggested, type Offer } from "./support-offers";
 
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 export type CheckoutEnv = ImpactEnv & {
@@ -114,13 +113,16 @@ async function readForm(request: Request) {
   return ref && uuid.test(ref) && offer ? { ref, offer } : undefined;
 }
 
-function requestLink(offer: Offer) {
-  const terms = charge(offer);
-  const email = supportData.inKindEmail;
-  const url = contactLink(email, `The Valley Desk · ${offer.name} · ${terms}`,
-    `I’d like to support The Valley Desk at ${terms} (${offer.name}). Please send a secure payment link.`);
-  return `<p>Ask Cole for a secure payment link at <a href="${html(url)}">${html(email)}</a>. No payment has been made. Please keep card and bank details out of email.</p>
-    <p><a class="button primary" href="${html(url)}">Open email request</a></p>`;
+/** A form can outlive a deployment or a change of checkout provider.
+ * Offer the exact hosted price, or let the reader enter a custom amount on Stripe. */
+function hostedChoice(offer: Offer) {
+  const gift = offer.id === "once";
+  const dollars = offer.cents / 100;
+  const exact = gift ? suggested.includes(dollars) && paymentLink(supportData, "once-" + dollars) : paymentLink(supportData, offer.id);
+  const link = exact || (gift && offer.cents <= hostedRange.maxCents && paymentLink(supportData, "once-custom"));
+  if (!link) return "<p>Please return to support options to choose an available amount.</p>";
+  return `<p>${exact ? "Review the amount and payment terms" : "Enter " + money(offer.cents)} on Stripe before paying.</p>
+    <p><a class="button primary" rel="noopener" href="${html(link)}">Continue to Stripe</a></p>`;
 }
 
 function sessionOffer(data: CheckoutSession): Offer | undefined {
@@ -181,12 +183,7 @@ export async function handleCheckout(request: Request, env: CheckoutEnv, origin:
     const choice = await readForm(request).catch(() => undefined);
     if (!choice) return page("Check your contribution", "<p>Choose a listed level or enter a one-time amount between $0.50 and $999,999.99, with at most two decimal places.</p>", 400);
     const { ref, offer } = choice;
-    if (!enabled) {
-      const direct = offer.id === "once" && directGift(supportData, "personYear", offer.cents);
-      if (direct) return page(`Give ${charge(offer)}`, `<p>Confirm this one-time contribution on Stripe. No payment has been made.</p>
-        <p><a class="button primary" rel="noopener" href="${html(direct)}">Continue to Stripe</a></p>`);
-      return page(`Request a link for ${charge(offer)}`, requestLink(offer));
-    }
+    if (!enabled) return page(`Give ${charge(offer)}`, hostedChoice(offer));
     try {
       const data = await stripe(env.SUPPORT_STRIPE_KEY!, null, sessionParameters(offer, origin, ref), `${ref}-${offer.id}-${offer.cents}`);
       const selected = sessionOffer(data);
@@ -200,7 +197,8 @@ export async function handleCheckout(request: Request, env: CheckoutEnv, origin:
         "set-cookie": `${cookieName}=${data.id}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=86400`,
       } });
     } catch {
-      return page("Stripe checkout is unavailable", requestLink(offer), 503);
+      return page("Checkout could not start", env.SUPPORT_STRIPE_KEY?.includes("_live_")
+        ? hostedChoice(offer) : "<p>Please try again later.</p>", 503);
     }
   }
   const ref = url.searchParams.get("ref") ?? "";

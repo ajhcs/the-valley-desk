@@ -67,19 +67,22 @@ test("one-time dollar amounts are parsed exactly, never rounded or converted to 
   }
 });
 
-test("the unconfigured path makes an explicit email request available without contacting Stripe", async t => {
+test("stale checkout forms still offer a matching Stripe link without an email request or a server key", async t => {
   const mock = t.mock.method(globalThis, "fetch", async () => { throw Error("Offline"); });
-  const page = await worker.fetch(post("plan=friend-month"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {});
-  assert.equal(page.status, 200);
-  const text = await page.text();
-  assert.match(text, /Request a link for \$3 per month/);
-  assert.match(text, /No payment has been made/);
-  assert.match(text, /mailto:clyons@ajhcs.org.*%243%20per%20month/);
+  for (const [form, plan] of [
+    ["plan=friend-month", "friend-month"], ["plan=once&amount=50.00", "once-50"],
+    ["plan=once&amount=3.60", "once-custom"], ["plan=once&amount=500", "once-custom"],
+    ["plan=supporter-year", "supporter-year"], ["plan=community", "community"],
+  ]) {
+    const page = await worker.fetch(post(form), { DIRECTORY_PUBLIC_ENABLED: "true" }, {});
+    assert.equal(page.status, 200);
+    const text = await page.text();
+    assert.ok(text.includes(`href="${supportData.checkout[plan]!.url}"`), plan);
+    assert.doesNotMatch(text, /Request a link|Open email request|Please send a secure payment link/);
+  }
+  const excess = await handleCheckout(post("plan=once&amount=10000.01"), {}, origin);
+  assert.doesNotMatch(await excess.text(), /buy\.stripe\.com/);
   assert.equal(mock.mock.callCount(), 0);
-  const oneTime = await handleCheckout(post("plan=once&amount=50.00"), {}, origin);
-  assert.ok((await oneTime.text()).includes(`href="${supportData.checkout.personYear}"`));
-  const annual = await handleCheckout(post("plan=supporter-year"), {}, origin);
-  assert.doesNotMatch(await annual.text(), /buy\.stripe\.com/);
   assert.equal(checkoutEnabled({ ...env, READER_RATE_LIMITER: undefined }), false);
   assert.equal(checkoutEnabled({ ...env, SUPPORT_CHECKOUT_ENABLED: "false" }), false);
   assert.equal(checkoutEnabled({ ...env, SUPPORT_STRIPE_KEY: "not a key" }), false);
@@ -168,7 +171,7 @@ test("Stripe failures and unexpected redirect URLs never reveal provider payload
     const result = await handleCheckout(post("plan=community"), env, origin);
     assert.equal(result.status, 503);
     assert.equal(result.headers.get("location"), null);
-    assert.doesNotMatch(await result.text(), /private error|example.org|alert\(1\)/);
+    assert.doesNotMatch(await result.text(), /private error|example.org|alert\(1\)|buy\.stripe\.com|Open email request/);
   }
 });
 

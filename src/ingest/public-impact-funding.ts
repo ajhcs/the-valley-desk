@@ -1,3 +1,4 @@
+import { money } from "./support-offers";
 import impact from "../content/impact.json";
 import { impactPath, supportOpen, supportPath } from "./public-support-data";
 import { counties } from "./public-directory-data";
@@ -12,10 +13,6 @@ export type FundingMonth = {
   institutionsCents: number;
   creditsCents: number;
 };
-
-export const money = (cents: number) => (cents / 100).toLocaleString("en-US", {
-  style: "currency", currency: "USD", minimumFractionDigits: cents % 100 ? 2 : 0,
-});
 
 export function fundingSummary(input: FundingMonth | null = impact.funding, now = new Date()) {
   if (!input || !/^\d{4}-(0[1-9]|1[0-2])$/.test(input.month) || input.month >= now.toISOString().slice(0, 7)) return;

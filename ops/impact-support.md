@@ -1,6 +1,6 @@
 # Impact and support
 
-The Worker serves `/impact`, `/impact/report`, `/impact/updates.xml` and `/support` when the public directory is enabled. The homepage and support page share the same cost source as the report. The existing support publication switch still requires a valid Stripe Payment Link in [support.json](../src/content/support.json).
+The Worker serves `/impact`, `/impact/report`, `/impact/updates.xml` and `/support` when the public directory is enabled. The homepage and support page share the same cost source as the report. Support appears when a verified Stripe Payment Link matches a published offer in [support.json](../src/content/support.json).
 
 ## Coverage
 
@@ -29,19 +29,40 @@ The display derives the covered amount, share, remaining need and any excess fro
 
 ## Payment paths
 
-The four original Payment Links were checked on December 15, 2026. All collect **one-time** payments. A year of public recognition describes the listing period. Recheck each hosted page, amount, currency, billing and recognition fields after any edit. Remove an unverified link or clear its billing confirmation. Never repurpose the $50 or $500 links as annual subscriptions.
+The default public page links directly to [Stripe Payment Links](https://docs.stripe.com/payment-links). The AJHCS account owns the original four links and the new Valley Desk links. The site needs no Stripe API key for these payments. Stripe Tax is off for this support. Requesting an invoice is optional.
 
-Without an enabled integration, the two founding buttons and the $50 and $500 one-time links use those hosted pages. Other choices open a review page with a prefilled email link. The reader controls whether to send the request. The site never sends a message, charges a card, generates an invoice or credits a pledge on that path.
+The live links were verified on December 15, 2026. All amounts are in USD.
 
-[The offer list](../src/ingest/support-offers.ts) supplies the fixed amounts and intervals. The one-time field accepts decimal USD in the supported [Stripe amount range](https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts), from $0.50 to $999,999.99.
+| Support | Monthly | Annual | Once |
+| --- | --- | --- | --- |
+| Friend | $3 | $30 | |
+| Supporter | $5 | $50 | |
+| Sustaining supporter | $10 | $100 | |
+| Founding supporter | | | $250 |
+| Community partner | | $100 | |
+| Supporting institution | | $250 | |
+| Sustaining institution | | $500 | |
+| Founding institution | | | $2,500 |
+| Individual gift | | | $5, $10, $25, $50 or a custom amount from $0.50 to $10,000 |
+| Institutional gift | | | $500 |
 
-### Enabling hosted checkout
+Monthly and annual gifts renew until canceled. A year of recognition is a listing period. The original $50 and $500 links are one-time gifts, and each has a distinct link from the annual option at that price. Readers choose a custom amount on Stripe. The range above reflects the live custom price on this account.
+
+[The offer list](../src/ingest/support-offers.ts) defines what readers see. [The verified link list](../src/content/support.json) records each public URL, billing interval and price in cents. A missing link or mismatched amount or interval leaves the option unavailable. Keep any private account or payment data out of both files.
+
+Before changing a link, check the Stripe account against the existing Valley Desk links. Read back each live link and its single line item, including active status, quantity one, USD amount or bounds, interval and interval count. Check that no trial, discount or tax changes the advertised amount. Confirm the public name and website are optional and private organization information stays separate. Open the public page without submitting a payment and check the rendered amount and renewal terms. Run the support tests and verify the released buttons against the reviewed URLs. Removing a link from the site leaves existing subscriptions in Stripe in place.
+
+Stripe shows a confirmation after checkout. Supporters can save or print that page. For a separate acknowledgment or a change or cancellation, verify the original payment or subscription in Stripe and the requester's identity. Use the subscription's own record and confirm the effective date of a change. A screenshot, redirect or email claim alone cannot verify payment.
+
+### Optional server-created checkout
+
+The production Payment Links above work independently of this integration. The optional Worker flow supports an in-browser acknowledgment when the site creates a Checkout Session and can verify the resulting payment. A standalone Payment Link does not set that browser cookie.
 
 1. Start in an isolated test environment with its own canonical HTTPS origin. Use a Stripe test key scoped to the needed [Checkout Session creation](https://docs.stripe.com/api/checkout/sessions/create) and [retrieval](https://docs.stripe.com/api/checkout/sessions/retrieve) operations, including inline prices and subscriptions. Store the key only in a Worker secret named `SUPPORT_STRIPE_KEY`. Keep the existing `READER_RATE_LIMITER` binding. Set `SUPPORT_CHECKOUT_ENABLED` to the exact string `true` for that environment.
 2. Confirm test mode appears before checkout. Exercise month, year, both founding gifts, custom gifts, cancellations and declined payments. Verify price, USD currency, renewal terms, optional recognition fields, private organization name and the return to the original browser. A test acknowledgment must say **TEST ONLY**.
-3. Check subscription management, cancellation requests, receipt settings, staff access and refund handling in Stripe before a separately authorized production release. Production needs its own live secret. Removing the flag restores the existing links and email requests. It leaves subscriptions already created in Stripe in place.
+3. Check subscription management, cancellation requests, receipt settings, staff access and refund handling in Stripe before a separately authorized production release. Production needs its own live secret. Removing the flag restores direct Payment Links. It leaves subscriptions already created in Stripe in place.
 
-Only a verified, completed and paid Stripe session can produce a download. The browser holds a secure session cookie for the latest checkout for 24 hours from creation. The reference in the return link alone cannot retrieve an acknowledgment. A later checkout replaces that cookie. For earlier payments, invoices, delayed payment methods or another device, verify the original receipt or paid invoice before issuing an acknowledgment. Never rely on a redirect, screenshot or email claim as payment evidence.
+Only a verified, completed and paid Stripe session created by the Worker can produce a local acknowledgment download. The browser holds a secure session cookie for the latest checkout for 24 hours from creation. The reference in the return link alone cannot retrieve an acknowledgment. A later checkout replaces that cookie. For earlier payments, invoices, delayed payment methods or another device, verify the original receipt or paid invoice before issuing an acknowledgment. Never rely on a redirect, screenshot or email claim as payment evidence.
 
 ### Institutional support and recognition
 

@@ -1,3 +1,4 @@
+import { hostedPrices, hostedRange } from "./support-offers";
 import supportJson from "../content/support.json";
 
 export const supportPath = "/support";
@@ -18,13 +19,15 @@ export type Supporter = {
   /** For a gift in someone else's name: who gave it, if they want to be shown. */
   givenBy?: string;
 };
-type Offer = "personYear" | "personFounder" | "institutionYear" | "institutionFounder";
-/** Confirm against the offer's exact Stripe price. The listing tier says nothing about billing. */
-export type Billing = "one-time" | { interval: "day" | "week" | "month" | "year"; count: number };
+type HostedPrice = {
+  url: string;
+  interval: "month" | "year" | "once";
+  cents: number | null;
+  minCents?: number;
+  maxCents?: number;
+};
 export type SupportData = {
-  checkout: Record<Offer, string | null>;
-  prices: Record<Offer, number>;
-  billing?: Partial<Record<Offer, Billing | null>>;
+  checkout: Record<string, HostedPrice | undefined>;
   inKindEmail: string;
   supporters: Supporter[];
   unnamed: number;
@@ -42,21 +45,19 @@ export function httpsUrl(value: string | null | undefined) {
     return null;
   }
 }
-export function checkoutUrl(value: string | null | undefined) {
-  const url = httpsUrl(value);
-  return url && /^https:\/\/buy\.stripe\.com\/(?:test_)?[A-Za-z0-9]+$/.test(url) ? url : null;
+/** A recognition period never implies renewal. Match the reviewed Stripe
+ * amount AND interval before attaching a live link to a displayed price. */
+export function paymentLink(data: SupportData, plan: string) {
+  const expected = hostedPrices.find(p => p.id === plan);
+  const price = data.checkout[plan];
+  if (!expected || !price || price.cents !== expected.cents || price.interval !== expected.interval) return null;
+  if (expected.cents === null && (price.minCents !== hostedRange.minCents || price.maxCents !== hostedRange.maxCents)) return null;
+  return /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/.test(price.url) ? price.url : null;
 }
 
-/** The original four Stripe links are independent one-time gifts. Never
- * substitute one for an annual subscription, even if the price matches. */
-export function directGift(data: SupportData, key: keyof SupportData["checkout"], cents: number) {
-  if (data.prices[key] * 100 !== cents || data.billing?.[key] !== "one-time") return null;
-  return checkoutUrl(data.checkout[key]);
-}
-
-/** The page, the footer band, the footer link and the sitemap entry exist only once a checkout link is set. */
+/** The page, footer, homepage invitation and sitemap entry share this switch. */
 export function supportOpen(data: SupportData = supportData) {
-  return Object.values(data.checkout).some((link) => Boolean(checkoutUrl(link)));
+  return hostedPrices.some(offer => paymentLink(data, offer.id));
 }
 
 /** Founders and in-kind partners stay listed; a 12-month gift is listed until its anniversary. */

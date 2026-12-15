@@ -1,5 +1,8 @@
-import { money } from "./public-impact-funding";
 import type { SupporterKind } from "./public-support-data";
+
+export const money = (cents: number) => (cents / 100).toLocaleString("en-US", {
+  style: "currency", currency: "USD", minimumFractionDigits: cents % 100 ? 2 : 0,
+});
 
 export type Offer = {
   id: string;
@@ -29,6 +32,14 @@ export const institutional: Offer[] = [
 ];
 const fixed = [...individual.flat(), founder, ...institutional];
 export const suggested = [5, 10, 25, 50];
+export const hostedRange = { minCents: 50, maxCents: 1000000 };
+
+/** The extra $500 one-time institutional option predates the annual plans. */
+export const hostedPrices = [
+  ...fixed,
+  ...[...suggested, 500].map(dollars => ({ id: "once-" + dollars, cents: dollars * 100, interval: "once" as const })),
+  { id: "once-custom", cents: null, interval: "once" as const },
+];
 export const charge = (offer: Offer) => money(offer.cents) + (offer.interval === "once" ? " once" : ` per ${offer.interval}`);
 
 /** A fixed level cannot be repriced by the browser. Parse decimal dollars as
