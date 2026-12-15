@@ -117,7 +117,7 @@ export async function hospitalIndexView(db: CommonsDb, params: URLSearchParams, 
   const related = companionLinks(datasets, sources, county, await hasPublishedRateSchedules(db, sources));
   const inpatient = sites.filter((s) => s.in_hospital_denominator).length;
   return { status: 200, title: "Hospitals", content: `<div class="rr-view hospital-index">
-    <p class="record-kind"><a href="${base}">Regional data commons</a></p><h1>Hospitals</h1>
+    <h1>Hospitals</h1>
     <p><strong>${count(inpatient)} inpatient hospital ${inpatient === 1 ? "site" : "sites"}</strong> among ${count(sites.length)} roster ${sites.length === 1 ? "entry" : "entries"} ${county ? "in " + html(countyNames[county]!) + " County" : "across nine counties"}. Choose a site to see its sources and coverage.</p>
     <form class="hospital-picker" action="${base}" method="get">
       <input type="hidden" name="view" value="hospital-index">
@@ -233,7 +233,7 @@ export async function hospitalReportingView(db: CommonsDb, params: URLSearchPara
     }) : missing;
   }
   const title = "Hospital reporting";
-  const header = `<p class="record-kind"><a href="${base}">Regional data commons</a></p><h1>${title}</h1>`;
+  const header = `<h1>${title}</h1>`;
   // Link the schedule view only while its exact source revision is published.
   const related = companionLinks(datasets, sources, county, await hasPublishedRateSchedules(db, sources));
   const form = filters(sources, selected, county, hospitals, facility, measures, measure);

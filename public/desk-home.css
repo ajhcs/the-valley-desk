@@ -1,61 +1,124 @@
-/* A map with its caption, a search and one linked comparison above the publication feed. */
-.directory-site .home-examples a,
-.directory-site .home-kinds .tally-foot a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: .2em;
+/* ---- Home ----
+   A question, then four directions. Every chart on the page is a set of links: a bar, a county or
+   a dot opens the listings it stands for. The figures are in titles, not on the page. */
+.home { --gap: clamp(3rem, 6vw, 5rem); padding-block: clamp(2.25rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem); }
+.home-opening { max-width: 46rem; }
+.home-opening h1 { font-size: clamp(2.3rem, 4.4vw, 3.6rem); font-weight: 600; line-height: 1.04; letter-spacing: -.025em; text-wrap: balance; }
+.home-opening .lede { margin-top: .7rem; color: var(--muted); font-size: clamp(1rem, 1.3vw, 1.12rem); }
+.home-search { margin-top: 1.4rem; }
+.home-search .search-box { min-height: 56px; padding-inline: 1rem .4rem; border-color: var(--field); border-radius: 999px; }
+.home-search .search-go { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.home-examples { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem; margin-top: .6rem; padding: 0 0 0 1rem; list-style: none; font-size: .88rem; }
+.home-examples a { display: inline-block; padding-block: .25rem; }
+.home h2 { font: 600 clamp(1.3rem, 2vw, 1.6rem)/1.25 var(--serif); letter-spacing: -.012em; }
+.home h2 .glyph-arrow { width: .8em; height: .8em; margin-left: .35em; vertical-align: -.05em; }
+.directory-site .home h2 a { color: var(--text); text-decoration: none; }
+.directory-site .home h2 a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .18em; }
+
+/* Four directions. Each bar is the row's share of the longest row beside it. */
+.door-publication { --kind: var(--publication); }
+.door-dataset { --kind: var(--dataset); }
+.door-project { --kind: var(--software); }
+.door-study { --kind: var(--study); }
+.home-doors { display: grid; grid-template-columns: repeat(var(--doors, 4), minmax(0, 1fr)); gap: 2.25rem clamp(1.4rem, 3vw, 2.75rem); margin-top: clamp(2.25rem, 4.5vw, 3.5rem); }
+.home-door { display: flex; flex-direction: column; padding-top: .8rem; border-top: 3px solid var(--kind); }
+.home-door ul { margin: 0; padding: 0; list-style: none; }
+.directory-site .home-door li a { display: block; color: var(--text); text-decoration: none; }
+.directory-site .home-door li a:is(:hover, :focus-visible) { text-decoration: underline; }
+.door-first { margin-top: .5rem !important; }
+.directory-site .home-door .door-first a { padding-block: .3rem; color: var(--kind); font-weight: 600; }
+.door-by { margin-top: .55rem; color: var(--muted); font-size: .82rem; }
+.door-rows { margin-top: .15rem !important; }
+.door-rows li { position: relative; }
+.directory-site .door-rows a { padding: .42rem 0 .72rem; font-size: .97rem; line-height: 1.3; }
+.door-rows li::after { content: ""; position: absolute; left: 0; bottom: .25rem; width: max(3px, var(--share)); height: 4px; background: var(--kind); opacity: .75; pointer-events: none; }
+.door-rows li:has(a:is(:hover, :focus-visible))::after { opacity: 1; }
+.door-all { margin-top: auto; padding-top: .7rem; font-size: .92rem; font-weight: 600; }
+
+/* Where the research is, and who does it. */
+.home-where { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--gap) clamp(2rem, 6vw, 5.5rem); align-items: start; margin-top: var(--gap); }
+.home-where.is-single { grid-template-columns: minmax(0, 40rem); }
+.home-map { margin: 0; }
+.map-switch { display: none; flex-wrap: wrap; gap: 0 1.15rem; margin: .55rem 0 0; padding: 0; border: 0; }
+.map-switch label { position: relative; cursor: pointer; color: var(--muted); font-size: .92rem; }
+.map-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.map-switch span { display: inline-flex; align-items: center; min-height: 40px; border-bottom: 2px solid transparent; }
+.map-switch label:hover span { color: var(--text); }
+.map-switch :checked + span { border-color: var(--layer, var(--rule)); color: var(--text); font-weight: 600; }
+.map-switch :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(.switch-publication, .layer-publication) { --layer: var(--publication); }
+:is(.switch-dataset, .layer-dataset) { --layer: var(--dataset); }
+:is(.switch-project, .layer-project) { --layer: var(--software); }
+:is(.switch-study, .layer-study) { --layer: var(--study); }
+.home-map .county-map { max-width: 31rem; margin: 1rem auto 0; }
+.home-map .county-map a { outline: none; }
+.home-map .county-layer use { fill: var(--map-fill); stroke: var(--map-line); stroke-width: .8; }
+.home-map .county-layer:not(.layer-all) [data-tone="1"] { --map-fill: color-mix(in srgb, var(--layer) 16%, var(--paper)); }
+.home-map .county-layer:not(.layer-all) [data-tone="2"] { --map-fill: color-mix(in srgb, var(--layer) 34%, var(--paper)); }
+.home-map .county-layer:not(.layer-all) [data-tone="3"] { --map-fill: color-mix(in srgb, var(--layer) 55%, var(--paper)); }
+.home-map .county-layer:not(.layer-all) [data-tone="4"] { --map-fill: color-mix(in srgb, var(--layer) 78%, var(--paper)); }
+.home-map .county-layer:not(.is-first) { display: none; }
+@supports selector(:has(:checked)) {
+  .map-switch { display: flex; }
+  .home-map:has([value="publication"]:checked) .county-layer:not(.layer-publication),
+  .home-map:has([value="dataset"]:checked) .county-layer:not(.layer-dataset),
+  .home-map:has([value="project"]:checked) .county-layer:not(.layer-project),
+  .home-map:has([value="study"]:checked) .county-layer:not(.layer-study) { display: none; }
+  .home-map:has([value="publication"]:checked) .layer-publication,
+  .home-map:has([value="dataset"]:checked) .layer-dataset,
+  .home-map:has([value="project"]:checked) .layer-project,
+  .home-map:has([value="study"]:checked) .layer-study { display: inline; }
 }
-.home-search:has(.search-label) .search-go { width: auto; padding-inline: 1rem; border-radius: 999px; }
-.home-counties { display: flex; flex-direction: column; }
-.home-feature .home-counties h2 {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  white-space: normal;
-  margin-top: .8rem;
-  text-align: center;
-  font: 500 .91rem/1.4 var(--sans);
-  letter-spacing: 0;
-}
-.home-counties .county-map { order: -1; }
-.home-counties .county-map-scale { margin-top: .25rem; }
-.home-spotlight {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 1.8rem clamp(2rem, 6vw, 5.5rem);
-  margin-top: var(--gap);
-}
-.home-spotlight .home-section-head { border-bottom-color: var(--publication); }
-.home-spotlight .home-section-head:has([href^="/discover/data"]) { border-bottom-color: var(--regional); }
-.home-spotlight p {
-  margin-top: .85rem;
-  max-width: 35ch;
-  font: 500 clamp(1.2rem, 1rem + .8vw, 1.64rem)/1.34 var(--serif);
-  letter-spacing: -.013em;
-  text-wrap: pretty;
-}
-.directory-site .home-spotlight p a { color: var(--text); text-decoration: none; }
-.directory-site .home-spotlight p a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; }
-.home-spotlight p .glyph { display: inline-block; vertical-align: middle; color: var(--accent); }
-.home-commons ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.county-rings use { fill: none; stroke: none; stroke-width: 2.2; pointer-events: none; }
+.county-map-scale { margin-top: .6rem; }
+.home-map:has([value="publication"]:checked) { --layer: var(--publication); }
+.home-map:has([value="dataset"]:checked) { --layer: var(--dataset); }
+.home-map:has([value="project"]:checked) { --layer: var(--software); }
+.home-map:has([value="study"]:checked) { --layer: var(--study); }
+.home-map:has(.map-switch :checked:not([value="all"])) .county-map-scale i { background: linear-gradient(to right, var(--map-0), color-mix(in srgb, var(--layer) 78%, var(--paper))); }
+
+/* Institutions by type of listing: the dot's area is the share of the column's largest figure. */
+.home-matrix-wrap { margin-top: .75rem; }
+.home-matrix { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.home-matrix thead th { padding: 0 .2rem .5rem; color: var(--muted); font: 400 .84rem/1.3 var(--sans); text-align: center; }
+.home-matrix tbody :is(th, td) { border-top: 1px solid var(--line); }
+.home-matrix tbody th { padding: .3rem .75rem .3rem 0; font-weight: 400; line-height: 1.3; text-align: left; }
+.home-matrix td { width: 5.4rem; padding: 0; text-align: center; }
+.directory-site .home-matrix th a { color: var(--text); text-decoration: none; }
+.directory-site .home-matrix th a:is(:hover, :focus-visible) { text-decoration: underline; }
+.home-matrix td a { display: grid; place-items: center; min-height: 40px; }
+.home-matrix i { display: block; width: calc(30px * var(--size)); aspect-ratio: 1; border-radius: 50%; background: var(--kind); opacity: .8; }
+.home-matrix td a:is(:hover, :focus-visible) i { opacity: 1; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--kind); }
+.dot-publication { --kind: var(--publication); }
+.dot-dataset { --kind: var(--dataset); }
+.dot-project { --kind: var(--software); }
+.dot-study { --kind: var(--study); }
+
+/* For a reader who wants to look around rather than find one thing. */
+.home-commons { margin-top: var(--gap); padding-top: .8rem; border-top: 3px solid var(--regional); }
+.home-commons > p { margin-top: .35rem; color: var(--muted); }
+.home-commons ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(1.4rem, 4vw, 3.5rem); margin: .8rem 0 0; padding: 0; list-style: none; }
+.home-commons li { border-bottom: 1px solid var(--line); }
+.directory-site .home-commons li a { display: flex; align-items: center; min-height: 3.25rem; padding-block: .4rem; color: var(--text); font: 500 1.08rem/1.35 var(--serif); text-decoration: none; }
+.directory-site .home-commons li a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; }
+
 @media (max-width: 62rem) {
-  .home-commons ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-commons li:last-child { grid-column: 1 / -1; }
-  .home-kinds .tally-regional-data { grid-column: 1 / -1; }
-  .home-kinds ul:has(> :nth-child(5)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-where { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 44rem) {
-  .home-kinds ul:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 32rem) {
-  .home-commons ul { grid-template-columns: minmax(0, 1fr); }
   .home-examples { padding-left: .35rem; }
   .home-examples a { padding-block: .4rem; }
-  .home-spotlight .home-section-head { gap: .4rem; }
+  .home-commons ul { grid-template-columns: minmax(0, 1fr); }
+  .home-matrix td { width: 3.9rem; }
+  .home-matrix thead th { font-size: .74rem; }
 }
+@media (max-width: 30rem) {
+  .home-doors { gap: 2rem 1.1rem; }
+  .door-rows li:nth-child(n + 6) { display: none; }
+}
+@media (forced-colors: active) { .door-rows li::after, .home-matrix i { background: LinkText; forced-color-adjust: none; } }
+/* ---- end home ---- */
 
 /* Distinguish a month still in progress even without colour or a pointer. */
 .mc-bars i.is-partial, .mc-partial::before {

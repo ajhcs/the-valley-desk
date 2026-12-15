@@ -263,7 +263,7 @@ export const fields = ["institution", "topic", "county"] as const;
 export const datasetFields = ["access", "datatype", "repository"] as const;
 /** Single-value filters read from kind-specific public record fields. */
 export const recordFieldsByKind = {
-  project: ["language", "license"],
+  project: ["language", "license", "owner"],
   study: ["status"],
   "regional-data": ["publisher", "granularity", "time_span"],
 } as const;
@@ -379,8 +379,11 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
   const recordFields = kind === "project" || kind === "study" || kind === "regional-data" ? recordFieldsByKind[kind] : [];
   for (const field of recordFields) {
     const value = params.get(field)?.trim();
-    if (value) recordFilter((row) => `json_extract(${row},'$.${field}')=? COLLATE NOCASE`, value);
+    const path = field === "owner" ? "owner.login" : field;
+    if (value) recordFilter((row) => `json_extract(${row},'$.${path}')=? COLLATE NOCASE`, value);
   }
+  if (kind === "project" && params.get("paper") === "1")
+    recordFilter((row) => `(coalesce(json_extract(${row},'$.paper'),'')<>'' OR coalesce(json_array_length(${row},'$.papers'),0)>0)`);
   const site = kind === "study" && params.get("site")?.trim().slice(0, 120);
   if (site) {
     // A multi-site study must have one matching facility in a selected county.
@@ -1472,14 +1475,11 @@ export type ResearchPage = {
   publicationsAvailable?: boolean;
   commons?: ReadonlySet<string>;
   software?: DirectoryProject[];
-  collections?: { deposits: number; regional: number };
   scope?: string;
   /** What's new: each listing's activity day, in order, and whether another page follows. Nothing is counted. */
   byDate?: { days: string[]; next: boolean };
   /** A strip above the listings: who works on the subject searched for. */
   aside?: string;
-  /** The publications overview, following search and filters. */
-  lead?: string;
   /** How many of the listings shown carry each filter value. A filter in use shows none. */
   counts?: FilterCounts;
   /** An entity page's tallies, collapsed under one line above the search. */
@@ -1490,24 +1490,6 @@ export type ResearchPage = {
   orders?: [string, string][];
   feed?: string;
 };
-
-function datasetCollections(params: URLSearchParams, totals: ResearchPage["collections"]) {
-  if (!totals?.deposits || !totals.regional) return "";
-  const tab = (kind: string, title: string, n: number) => {
-    const next = new URLSearchParams(params);
-    // Search words and place/topic filters apply across both collections.
-    for (const key of ["kind", "page", "publisher", "granularity", "time_span", "institution", ...datasetFields]) next.delete(key);
-    if (kind) next.set("kind", kind);
-    if (kind !== "regional-data" && next.get("sort") === "original") next.delete("sort");
-    const href = datasetsPath + (next.size ? "?" + next : "");
-    return `<a href="${html(href)}"${(params.get("kind") || "") === kind ? ' aria-current="page"' : ""}>${title} <span>${count(n)}</span></a>`;
-  };
-  return `<nav class="dataset-collections" aria-label="Dataset collections and total sizes">
-    ${tab("", "All", totals.deposits + totals.regional)}
-    ${tab("dataset", "Research deposits", totals.deposits)}
-    ${tab("regional-data", "Regional data", totals.regional)}
-  </nav>`;
-}
 
 function emptyResearch(params: URLSearchParams, path: string, options: Options, clear: string) {
   const q = params.get("q") || "";
@@ -1525,20 +1507,7 @@ function emptyResearch(params: URLSearchParams, path: string, options: Options, 
   </div>`;
 }
 
-function projectExplorer(params: URLSearchParams, options: Options) {
-  // The project catalog uses names and its own sort vocabulary.
-  const next = new URLSearchParams({ tools: "project" });
-  for (const field of fields) {
-    for (const value of params.getAll(field)) if (value) next.append(field, options[field].get(facetSlug(value)) ?? value);
-  }
-  for (const key of ["q", "language", "license"]) if (params.get(key)) next.set(key, params.get(key)!);
-  if (params.get("date_from")) next.set("since", params.get("date_from")!);
-  const sort = params.get("sort") || (params.get("q") ? "relevance" : "activity");
-  next.set("sort", sort === "original" ? "created" : sort === "activity" ? "updated" : sort);
-  return `<a href="${html(browsePath + "?" + next)}">All software filters ${icon("arrow")}</a>`;
-}
-
-export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, commons, software, collections, scope = "", byDate, aside, lead, counts, index, facets, orders, feed }: ResearchPage) {
+export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, commons, software, scope = "", byDate, aside, counts, index, facets, orders, feed }: ResearchPage) {
   // Filters in use take the accent, and their number shows on the phone's Filters line.
   let active = 0;
   // The words searched for, marked in each title.
@@ -1610,12 +1579,11 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       : "";
   // Each figure narrows the listings to its kind.
   const narrowed = params.get("kind") ?? "";
-  const datasetKind = path === datasetsPath && (narrowed === "regional-data" || narrowed === "dataset") ? narrowed : "";
   const current = kinds.find((kind) => narrowed === kind);
   let interpretation = "";
   if (current && path === browsePath && words?.length) {
     const broader = new URLSearchParams(params);
-    for (const key of ["kind", "page", "status", "site", "language", "license"]) broader.delete(key);
+    for (const key of ["kind", "page", "status", "site", "language", "license", "owner", "paper"]) broader.delete(key);
     if (current === "project") broader.delete("date_from");
     const name = current === "study" ? "Studies" : templates[current].plural;
     interpretation = `<p class="research-intent"><a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>
@@ -1633,23 +1601,20 @@ export function renderResearch({ header, path, params, data, catalog, options, e
           <input form="research-form" type="search" name="site" placeholder="Local site, city or ZIP" maxlength="120" value="${html(params.get("site") ?? "")}"></label>
         <button class="button secondary" type="submit" form="research-form">Apply</button>
       </div>
-      <p>Registry status covers the whole study. Check availability with the local site.</p>
     </div>`;
   }
   if (software) {
-    const choices = (key: "language" | "license") => [...new Set(software.flatMap((p) => p[key] ? [p[key]!] : []))]
+    const read = { language: (p: DirectoryProject) => p.language, license: (p: DirectoryProject) => p.license, owner: (p: DirectoryProject) => p.owner?.login };
+    const choices = (key: keyof typeof read) => [...new Set(software.flatMap((p) => read[key](p) || []))]
       .sort((a, b) => a.localeCompare(b)).map((v): [string, string] => [v, v]);
-    const inUse = ["language", "license", "date_from"].some((key) => params.get(key));
-    priority = `<details class="software-filters"${inUse ? " open" : ""}>
-      <summary>Language, license and activity</summary>
-      <div class="filter-controls">
-        ${select("language", "Language", choices("language"), "All languages")}
-        ${select("license", "License", choices("license"), "All licenses")}
-        <label class="activity-filter">Pushed since <input form="research-form" type="date" name="date_from" value="${html(dateBound(params.get("date_from")))}"></label>
-        <button class="button secondary" type="submit" form="research-form">Apply</button>
-        ${projectExplorer(params, options)}
-      </div>
-    </details>`;
+    filters.push(
+      select("language", "Language", choices("language"), "All languages"),
+      select("license", "License", choices("license"), "All licenses"),
+      select("owner", "GitHub account", choices("owner"), "All GitHub accounts"),
+      select("paper", "Papers", [["1", "With a linked paper"]], "Paper optional"),
+      `<label class="activity-filter${dateBound(params.get("date_from")) ? " is-set" : ""}">Pushed since <input form="research-form" type="date" name="date_from" value="${html(dateBound(params.get("date_from")))}"></label>`,
+    );
+    if (dateBound(params.get("date_from"))) active++;
   }
   const versions = data.counts.reduce((sum, row) => sum + row.n - row.works, 0);
   const ledger = byDate
@@ -1669,24 +1634,20 @@ export function renderResearch({ header, path, params, data, catalog, options, e
     ${index ? `<details class="entity-about"><summary>${html(index.label)}</summary><div class="about-body">${index.body}</div></details>` : ""}
     <form id="research-form" class="research-search" action="${html(path)}" method="get" role="search">
       ${byDate ? activityInputs(params) : ""}
-      ${datasetKind ? `<input type="hidden" name="kind" value="${datasetKind}">` : ""}
       ${searchInput(params.get("q") ?? "", path === datasetsPath ? "Find a dataset" : current ? "Search " + templates[current].plural.toLowerCase() : "Search the directory")}
     </form>
     ${interpretation}
-    ${lead ? '<nav class="publication-jumps" aria-label="Publications"><a href="#overview">Overview</a><a href="#browse-papers">Browse papers</a></nav>' : ""}
-    ${datasetCollections(params, collections)}
     ${priority}
-    ${filters.length ? `<details class="filter-row" id="research-filters">
+    ${filters.length ? `<details class="filter-row${software ? " software-filters" : ""}" id="research-filters">
       <summary>Filters${active ? `<span class="filter-count"> · ${count(active)} in use</span>` : ""}</summary>
       <div class="filter-controls">
         ${filters.join("")}
-        ${active ? `<a class="filter-clear" href="${html(cleared)}">Clear</a>` : ""}
         <button class="button secondary filter-submit" type="submit" form="research-form">Apply</button>
+        ${active ? `<a class="filter-clear" href="${html(cleared)}">Clear</a>` : ""}
       </div>
     </details>` : ""}
-    ${lead ?? ""}
     ${aside ?? ""}
-    <section class="research-results"${lead ? ' id="browse-papers"' : ""} aria-label="Listings">
+    <section class="research-results" aria-label="Listings">
       ${byDate ? "" : `<div class="results-bar">
         ${ledger}
         <p class="results-meta">${range ? `<span>${range}</span>` : ""}${versions > 0 ? `<span title="A preprint and its journal version count once">${count(data.total)} records with versions</span>` : ""}${order}${feedLink}</p>

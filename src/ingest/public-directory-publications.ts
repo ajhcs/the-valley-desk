@@ -44,8 +44,7 @@ export type PublicationFigures = {
 
 /** What each page reads, so a page costs only the rows it shows. */
 export const figureFields = {
-  home: ["county-pair", "term", "term-since"],
-  landing: ["open", "multi", "journals", "month", "venue", "topic", "root"],
+  activity: ["open", "multi", "journals", "month", "venue", "topic", "root", "term", "term-since"],
   filters: ["open", "year", "topic", "institution", "county"],
   connections: ["multi", "located", "county", "county-pair", "root", "root-pair", "topic-multi", "topic-located", "bridge"],
 } as const;
@@ -229,8 +228,8 @@ const venueBars = (figures: PublicationFigures, limit: number): Bar[] =>
   figures.venues.slice(0, limit).map((row) => ({ name: row.value.split(" : ")[0].trim() || row.value, n: row.n }));
 
 /**
- * The publications landing page's opening: totals, the open-access share, publications by month,
- * and the topics, institutions and journals with the most. The listings follow it.
+ * Publications in figures, for the data commons: totals, the open-access share, publications by
+ * month, and the topics, institutions and journals with the most.
  */
 export function publicationsOverview(figures: PublicationFigures, names: Names, today: string) {
   const chart = monthChart(figures.months, today, { name: "Publications by month", compact: true });
@@ -244,8 +243,8 @@ export function publicationsOverview(figures: PublicationFigures, names: Names, 
     ${chart ? `<div class="pub-pulse"><h2>Publications by month</h2>${chart}</div>` : ""}
     <div class="pub-leaders">
       ${barList("Topics", topicBars(figures, names, 8))}
-      <details class="pub-secondary" open><summary>Institutions</summary>${barList("Institutions", rootBars(figures, names, 8))}</details>
-      <details class="pub-secondary" open><summary>Journals</summary>${barList("Journals", venueBars(figures, 8))}</details>
+      ${barList("Institutions", rootBars(figures, names, 8))}
+      ${barList("Journals", venueBars(figures, 8))}
     </div>
     <p class="pub-more"><a href="${connectionsPath}">What counties and institutions share ${icon("arrow")}</a></p>
   </section>`;
@@ -266,54 +265,15 @@ const generalTerms = new Set(
   ].map((term) => term.toLowerCase()),
 );
 
-/** One pair of counties, with two routes into the same places. No extra queries on Home. */
-export function homeSpotlight(figures: PublicationFigures | undefined, commons: boolean) {
-  const pending = figures?.pairCountsPending;
-  const pair = figures && !pending ? [...figures.countyPairs].sort(([a, n], [b, m]) => m - n || a.localeCompare(b))[0] : undefined;
-  const [a, b] = pair?.[0].split("|") ?? [];
-  const left = counties.find(c => facetSlug(c.name) === a);
-  const right = counties.find(c => facetSlug(c.name) === b);
-  const finding = pair && left && right && pair[1] > 0;
-  if (!finding && !commons && !pending) return "";
-  const first = finding ? left : counties.find(c => c.name === "Camden")!;
-  const second = finding ? right : counties.find(c => c.name === "Philadelphia")!;
-  const comparison = `/discover/data?view=comparisons&compare=health-care-jobs&left=${first.fips}&right=${second.fips}`;
-  return `<section class="home-spotlight" aria-label="Across county lines">
-    ${finding ? `<div>
-      <div class="home-section-head"><h2>Across county lines</h2><a href="${connectionsPath}">Connections ${icon("arrow")}</a></div>
-      <p><a href="${html(pairPath("county", a, b))}">${count(pair[1])} ${pair[1] === 1 ? "publication names" : "publications name"} both ${first.name} and ${second.name} counties ${icon("arrow")}</a></p>
-    </div>` : pending ? `<div>
-      <div class="home-section-head"><h2>Across county lines</h2></div>
-      <p><a href="${connectionsPath}">View shared publications by county and institution ${icon("arrow")}</a></p>
-    </div>` : ""}
-    ${commons ? `<div>
-      <div class="home-section-head"><h2>Data Commons</h2><a href="/discover/data?view=explore">All nine counties ${icon("arrow")}</a></div>
-      <p><a href="${html(comparison)}">Compare private health care and social assistance jobs in ${first.name} and ${second.name} ${icon("arrow")}</a></p>
-    </div>` : ""}
-  </section>`;
-}
-
-/** The newest publications and the subjects most often named in the past year. */
-export function homeActivity(
-  figures: PublicationFigures,
-  { recent, catalog }: { recent: Listing[]; catalog: DirectoryCatalog },
-) {
+/** The subjects most often named in the past year's publications. */
+export function studiedSubjects(figures: PublicationFigures) {
   const since = figures.termSince;
   // Older snapshots have one row per spelling. Affected totals cannot be safely added until
   // the next summary refresh counts the distinct works, so omit those subjects in the interim.
   const labels = figures.terms.map(term => term.value.trim().toLowerCase());
   const terms = figures.terms.filter((_, i) => !generalTerms.has(labels[i]) && labels.indexOf(labels[i]) === labels.lastIndexOf(labels[i])).slice(0, 10);
-  const most = Math.max(1, ...terms.map((term) => term.n));
-  return `<section class="home-activity" aria-labelledby="home-activity-title">
-    <h2 id="home-activity-title" class="sr-only">Research activity</h2>
-    <div class="home-split">
-      ${recent.length ? `<section aria-labelledby="home-recent-title"><div class="home-section-head"><h3 id="home-recent-title">Recently published</h3><a href="/discover/new">What’s new ${icon("arrow")}</a></div>${renderListingCards(recent, catalog)}</section>` : ""}
-      ${terms.length ? `<section class="home-subjects tally" aria-labelledby="home-subjects-title"><div class="home-section-head"><h3 id="home-subjects-title">Most studied since ${html(partialDateText(since.slice(0, 7)) || "last year")}</h3><a href="${connectionsPath}">Connections ${icon("arrow")}</a></div>
-        <ul class="subject-list">${terms
-          .map((term) => `<li style="--share:${Math.round((term.n / most) * 1000) / 10}%"><a href="${html(`${publicationsPath}&q=${encodeURIComponent(term.value)}${since ? `&date_from=${since}` : ""}`)}">${html(term.value)}</a>&nbsp;<span>${count(term.n)}</span></li>`)
-          .join("")}</ul></section>` : ""}
-    </div>
-  </section>`;
+  return barList(`Most studied since ${html(partialDateText(since.slice(0, 7)) || "last year")}`,
+    terms.map((term) => ({ name: term.value, n: term.n, href: `${publicationsPath}&q=${encodeURIComponent(term.value)}${since ? `&date_from=${since}` : ""}` })), "", "h2");
 }
 
 function pairLabel(field: PairField, id: string, names: Names) {

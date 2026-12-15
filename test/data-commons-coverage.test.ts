@@ -296,25 +296,6 @@ test("CMS releases only count complete fields for the same report, dates and pro
   assert.equal((await lookup(q)).summary.found,0);
 });
 
-test("question picker binds county to the receiving tool and never accepts a free-form destination", async t => {
-  const env = { VALLEY_DATA_DB: fixture(t).d1 };
-  const start = (q: string) => serveCommonsPage(new Request(origin + "/discover/data?view=start&" + q), env, origin);
-  for (const [id, destination] of Object.entries({
-    hospital: "view=coverage&unit=hospital&county=34007", history: "view=history&county=34007",
-    finance: "view=finances&cms_county=34007#facilities", sites: "view=sites&county=34007",
-    county: "view=coverage&unit=county&county=34007", town: "view=coverage&unit=municipality&county=34007",
-    institution: "view=coverage&unit=institution&county=34007", organization: "view=coverage&unit=organization&county=34007",
-    poverty: "view=coverage&unit=tract&question=poverty_positive_base&county=34007",
-  })) {
-    const r = await start("task=" + id + "&county=34007");
-    assert.equal(r.status, 303);
-    assert.equal(r.headers.get("location"), "/discover/data?" + destination);
-  }
-  assert.equal((await start("task=finance&county=")).headers.get("location"), "/discover/data?view=finances#facilities");
-  for (const q of ["task=//example.org", "task=history&county=34011", "task=history&county=34007&county=34005", "task=sites&task=county"])
-    assert.equal((await start(q)).status, 400);
-});
-
 test("coverage exports retain the selected denominator after filtering", async t => {
   const { api, point } = fixture(t);
   point(base, tract, 5);

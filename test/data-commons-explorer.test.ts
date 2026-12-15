@@ -143,19 +143,33 @@ async function openExplorer(query: string, extra: Record<string, unknown>[] = []
   );
   runInNewContext(readFileSync("public/commons-explorer.js", "utf8"), {
     document: { getElementById: (id: string) => id === "commons-explorer" ? root : { textContent: payload } },
-    URLSearchParams, location: { search: query, pathname: "/discover/data" },
+    URL, URLSearchParams, location: { search: query, pathname: "/discover/data" },
     history: { replaceState(_state: unknown, _title: string, url: string) { address = url; } },
     fetch: async () => ({ ok: true, json: async () => catalog }),
   });
   await new Promise((resolve) => setImmediate(resolve));
   return {
     html: (area = "chart") => root.querySelector(".cx-" + area).innerHTML,
-    click: (dataset: Record<string, string>) => handlers.get("click")!({ target: { closest: () => ({ dataset }) } }),
+    click: (dataset: Record<string, string>) => handlers.get("click")!({ target: { closest: (selector: string) => selector.startsWith(".cx-starts") ? null : ({ dataset }) } }),
+    start: (href: string) => handlers.get("click")!({ target: { closest: () => ({ href }) }, preventDefault() {} } as never),
+    address: () => address,
     search: (value: string) => handlers.get("input")!({ target: { matches: (s: string) => s === ".cx-picker input", value } }),
     slide: (index: number) => handlers.get("input")!({ target: { matches: (s: string) => s === ".cx-period input", value: String(index) } }),
     params: () => new URL(address, "https://example.org").searchParams,
   };
 }
+
+test("the commons keeps its plain address until a reader changes something, and a starting question answers in place", async () => {
+  const page = await openExplorer("");
+  assert.equal(page.address(), "");
+  assert.match(page.html("picked"), /Life Expectancy/);
+  page.start("https://example.org/discover/data?view=explore&a=life&b=cdc-fu4u-a9bh%2Fsleep-ageadjprv&chart=relate");
+  assert.match(page.html(), /pattern across these 3 counties/);
+  assert.equal(page.params().get("b"), "cdc-fu4u-a9bh/sleep-ageadjprv");
+  page.start("https://example.org/discover/data?view=explore&a=life&chart=profile&county=42091");
+  assert.equal(page.params().get("b"), null, "a question replaces the whole selection");
+  assert.equal(page.params().get("county"), "42091");
+});
 
 test("Compare suggests compatible measures and shows county values, dates and plotted population", async () => {
   const page = await openExplorer("?chart=relate&county=42091");

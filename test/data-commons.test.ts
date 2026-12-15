@@ -136,7 +136,7 @@ test("the explorer finds measures, shows values with their source notice, and li
   const { env } = commons();
   const text = async (path: string) => (await worker.fetch(new Request("https://thevalleydesk.org" + path), env, {})).text();
   const landing = await text("/discover/data?q=diabetes");
-  assert.match(landing, /Regional data commons/);
+  assert.match(landing, /aria-label="Data Commons tools"/);
   assert.match(landing, /href="\/discover\/data\?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv">Diagnosed diabetes/);
   assert.match(landing, /Hospitals<\/a>/);
   const page = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&county=Camden&county=Philadelphia&sort=value");
@@ -180,10 +180,10 @@ test("the PLACES example returns both counties and historical values stay in the
   const values = await response.json();
   assert.equal(response.status, 200);
   assert.deepEqual(values.observations.map((o: { geo_name: string; period: string }) => [o.geo_name, o.period]), [["Camden", "2022"], ["Bucks", "2022"]]);
-  const landing = await (await get("/discover/data")).text();
-  assert.match(landing, /CDC PLACES 2025 coverage/);
-  assert.match(landing, /cdc-swc5-untb\/sleep-ageadjprv/);
-  assert.match(landing, /PLACES County Data 2024 release/);
+  const index = await (await get("/discover/data?view=measures&dataset=regional%3Acdc-swc5-untb")).text();
+  assert.match(index, /CDC PLACES 2025 coverage/);
+  assert.match(await (await get("/discover/data")).text(), /cdc-swc5-untb\/sleep-ageadjprv/, "the API example");
+  assert.match(index, /PLACES County Data 2024 release/);
   const empty = await (await get("/discover/data?measure=cdc-swc5-untb%2Fobesity-ageadjprv&county=Bucks")).text();
   assert.match(empty, /CDC PLACES 2025 coverage/);
   assert.match(empty, /No values match these filters/);

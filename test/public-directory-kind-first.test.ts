@@ -168,7 +168,7 @@ test("registry status and local site filters agree across text search, county, f
     const page = await read(selection + "&q=Alpha");
     assert.match(page, /<option value="RECRUITING" selected>Recruiting/);
     assert.match(page, /Registry status <strong>Recruiting<\/strong>/);
-    assert.match(page, /Check availability with the local site/);
+    assert.doesNotMatch(page, /Check availability with the local site/);
     assert.match(page, /Remove Studies filter/);
     assert.match(page, /href="\/discover\/works\?q=Alpha">Search all research/);
     assert.doesNotMatch(page, /Software filters|software-filters/);
@@ -190,6 +190,7 @@ test("software controls and Cards or Compact links preserve project scope, filte
     const projects = Array.from({ length: 34 }, (_, i): DirectoryProject => ({
       id: String(i + 1000), code: "https://github.com/fixture/tool" + i, name: "Fixture tool " + i, purpose: "Testing",
       topic: "Public health", label: "Verified", institution: "Test College", language: i ? "C++" : "C",
+      ...(i === 1 ? { owner: { login: "fixture-a" }, paper: "https://example.org/paper" } : i === 2 ? { papers: [{ title: "A paper" }] } : {}),
       license: i ? "MIT" : "Apache", pushed: "2026-01-20", created: "2026-01-01",
     }));
     const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
@@ -205,11 +206,15 @@ test("software controls and Cards or Compact links preserve project scope, filte
       return (await servePublicDirectory(request, db(true), origin, undefined, catalog, true)).text();
     };
     const inline = await read("/discover/works?kind=project&q=Fixture&language=C%2B%2B&license=MIT&date_from=2026-01-15&sort=original");
-    assert.match(inline, /<summary>Language, license and activity<\/summary>/);
+    // Every software filter sits in the one row, with nothing behind a second disclosure.
+    const row = inline.match(/<details class="filter-row software-filters"[\s\S]*?<\/details>/)![0];
+    for (const name of ["institution", "topic", "county", "language", "license", "owner", "paper", "date_from"]) assert.match(row, new RegExp(`name="${name}"`));
+    assert.equal(inline.match(/software-filters/g)?.length, 1);
     assert.match(inline, /value="C\+\+" selected/);
     assert.match(inline, /value="original" selected>Created on GitHub/);
     assert.match(inline, /<b>33<\/b><\/span> software projects/);
-    assert.match(inline, /tools=project&amp;q=Fixture&amp;language=C%2B%2B&amp;license=MIT&amp;since=2026-01-15&amp;sort=created/);
+    assert.match(await read("/discover/works?kind=project&owner=FIXTURE-A"), /<b>1<\/b><\/span> software project</);
+    assert.match(await read("/discover/works?kind=project&paper=1"), /<b>2<\/b><\/span> software projects</);
     const projectsOnly = await read("/discover/works?tools=project");
     assert.match(projectsOnly, /href="\/discover\/works\?tools=project&amp;view=compact"/);
     const filter = "tools=project&institution=Test+College&language=C%2B%2B&sort=name";

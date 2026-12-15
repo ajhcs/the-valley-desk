@@ -27,6 +27,16 @@
 .cx-prompt { color: var(--muted); padding: 3rem 0; text-align: center; }
 .cx-prompt b { color: var(--text); }
 
+/* Questions to start with. Each is an explorer address; the script answers it in place. */
+.cx-starts ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.4rem; padding: 0; list-style: none; }
+.directory-site .cx-starts a { display: inline-flex; align-items: center; min-height: 38px; padding: .3rem .85rem; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-size: .92rem; text-decoration: none; }
+.directory-site .cx-starts a:is(:hover, :focus-visible) { border-color: var(--text); }
+.directory-site .cx-starts a[aria-current] { border-color: var(--text); background: var(--text); color: var(--paper); }
+@media (max-width: 40rem) {
+  .cx-starts ul { flex-wrap: nowrap; margin-inline: calc(-1 * var(--gutter, 0px)); padding-bottom: .4rem; overflow-x: auto; }
+  .cx-starts li { flex: none; }
+}
+
 /* What is picked */
 .cx-picked { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; min-height: 3.1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--text); }
 .cx-pick { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; }

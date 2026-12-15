@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import worker from "../worker.js";
 import { pairPath } from "../src/ingest/public-directory-publications";
 import { researchByActivity } from "../src/ingest/public-directory-research";
-import { summarize, weeklyAdditions } from "../src/ingest/public-directory-entity";
+import { summarize } from "../src/ingest/public-directory-entity";
 
 const fixture = (option: string) => JSON.parse(execFileSync("python3", ["ops/research-fixture.py", option], { encoding: "utf8" }));
 const summary = readFileSync("ops/research-summary.sql", "utf8");
@@ -91,8 +91,7 @@ test("source dates and tracked updates follow the same visible seven-day window"
   d.publication("version", "included", 5);
   d.sqlite.exec(summary);
   const totals = await summarize(d.db);
-  assert.deepEqual(await weeklyAdditions(d.db, totals), { publication: 1 });
-  assert.deepEqual(totals.weekRange, { from: day(6), to: day(0) });
+  assert.equal(totals.kinds.publication?.works, 2);
   const path = "/discover/new?county=camden&date_from=" + day(6) + "&date_to=" + day(0);
   const activity = await d.text(path);
   assert.match(activity, /Research included/);
@@ -155,11 +154,7 @@ test("a pair links to the same distinct works across versions, parent systems, p
   assert.match(interim, /View shared publications · Bucks County and Camden County/);
   assert.ok(interim.includes(school.replaceAll("&", "&amp;")));
   assert.doesNotMatch(interim, /Closest pair|--level:|partner-rank|\d+ shared publications/);
-  const home = await d.text("/");
-  assert.match(home, /href="\/discover\/connections">View shared publications/);
-  assert.doesNotMatch(home, /publications name both/);
   for (const link of [school, county]) assert.match(await d.text(link), /24 shared publications/);
   d.sqlite.exec(summary);
   assert.match(await d.text("/discover/connections"), /Bucks County and Camden County · 24 shared publications/);
-  assert.match(await d.text("/"), /24 publications name both Bucks and Camden/);
 });

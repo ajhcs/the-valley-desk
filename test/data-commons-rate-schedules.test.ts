@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { hospitalLinks } from "../src/data/commons-overview";
 import { hasPublishedRateSchedules, rateSchedulesPath, renderRateSchedule } from "../src/data/commons-rate-schedules";
 import type { CommonsDb } from "../src/data/commons";
 import release from "../scripts/regional-data/hospital-payers/published-schedules.json" with { type: "json" };
@@ -146,7 +145,7 @@ test("the Jefferson disclosure distinguishes the QCC corroboration from the char
   assert.deepEqual([...new Set(html.match(/\$\s*[\d,]+(?:\.\d+)?/g))], ["$1,370"]);
 });
 
-test("the overview links the schedule view only while a schedule is published", async (t) => {
+test("the schedule view is linked only while a schedule is published", async (t) => {
   const { sql } = fixture();
   t.after(() => sql.close());
   const db = { prepare(query: string) {
@@ -154,7 +153,7 @@ test("the overview links the schedule view only while a schedule is published", 
   } } as unknown as CommonsDb;
   const published = () => hasPublishedRateSchedules(db, [{ source_id: source.source_id }]);
   assert.equal(await hasPublishedRateSchedules(db, []), false);
-  assert.match(hospitalLinks([], false, await published()), /view=rate-schedules/);
+  assert.equal(await published(), true);
   sql.prepare("UPDATE commons_records SET fields=json_set(fields,'$.sha256',?)").run("b".repeat(64));
-  assert.equal(hospitalLinks([], false, await published()), "");
+  assert.equal(await published(), false);
 });

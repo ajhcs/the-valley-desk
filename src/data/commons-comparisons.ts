@@ -210,18 +210,17 @@ function countySelect(name: "left" | "right", label: string, selected: string) {
 export async function comparisonView(db: CommonsDb, url: URL) {
   const params = url.searchParams, slug = params.get("compare"), year = params.get("year");
   const comparison = await loadCountyComparisons(db, slug, year);
-  const back = `<p class="record-kind"><a href="${path}">Regional data commons</a></p>`;
   const heading = "Compare two counties";
   if (!comparison) return {
     status: slug || year ? 404 : 200, title: heading,
-    content: `${back}<h1>${heading}</h1><p>No reviewed county comparison is available${slug || year ? " for that selection" : ""}.</p><p><a href="${path}${slug || year ? "?view=comparisons" : "?view=measures"}">${slug || year ? "Browse available comparisons" : "Explore regional measures"}</a></p>`,
+    content: `<h1>${heading}</h1><p>No reviewed county comparison is available${slug || year ? " for that selection" : ""}.</p><p><a href="${path}${slug || year ? "?view=comparisons" : "?view=measures"}">${slug || year ? "Browse available comparisons" : "Explore regional measures"}</a></p>`,
   };
   const { counties, selected, source, years, formatValue } = comparison;
   const first = params.get("left") ?? counties[0]!.fips;
   const second = params.get("right") ?? counties.find((county) => county.fips !== first)!.fips;
   const left = counties.find((county) => county.fips === first);
   const right = counties.find((county) => county.fips === second);
-  if (!left || !right) return { status: 400, title: heading, content: `${back}<h1>${heading}</h1><p>Choose two counties in the nine-county region.</p><p><a href="${html(comparison.href)}">Choose counties</a></p>` };
+  if (!left || !right) return { status: 400, title: heading, content: `<h1>${heading}</h1><p>Choose two counties in the nine-county region.</p><p><a href="${html(comparison.href)}">Choose counties</a></p>` };
   const otherByCounty = new Map(comparison.otherCounties.map((c) => [c.fips, c]));
   const reported = counties.filter((c) => c.value !== null).length;
   const explore = new URLSearchParams({ view: "explore", county: first, right: second, chart: "rank", subject: "money" });
@@ -248,7 +247,7 @@ export async function comparisonView(db: CommonsDb, url: URL) {
   });
   const subheading = selected.slug === "business-applications" ? ` · ${html(comparison.periodLabel)}` : "";
   // Each number opens the underlying reviewed record, with publisher evidence and a source locator.
-  return { status: 200, title: heading, content: `<div class="comparison-page">${back}<h1>${heading}</h1>
+  return { status: 200, title: heading, content: `<div class="comparison-page"><h1>${heading}</h1>
     <nav class="comparison-menu" aria-label="Comparison presets">${comparison.presets.map((p) => `<a href="${html(comparisonUrl(p.slug, p.years.includes(comparison.year) ? comparison.year : undefined, first, second))}"${p.slug === selected.slug ? ' aria-current="page"' : ""}>${html(p.label)}</a>`).join("")}</nav>
     <h2>${html(selected.title)}</h2><p class="comparison-meta">${html(selected.unit)} · ${html(comparison.year)}${subheading} · ${reported} of ${counties.length} counties reporting</p>
     <form class="comparison-controls" method="get" action="${path}"><input type="hidden" name="view" value="comparisons"><input type="hidden" name="compare" value="${selected.slug}">

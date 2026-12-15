@@ -58,12 +58,25 @@
   // Selection --------------------------------------------------------------------------------
   const url = new URLSearchParams(location.search);
   const state = { a: null, b: null, county: "42101", right: null, chart: "rank", subject: null,
-    period: url.get("period"), full: url.get("full") === "1", find: "" };
+    period: null, full: false, find: "" };
   function begin(catalog) {
     data.measures = catalog.measures;
     data.subjects = catalog.subjects;
     for (const m of catalog.measures) { measures.set(m.id, m); values.set(m.id, m.periods); }
+    select(url);
+    // A question stays only while the commons holds its measures.
+    for (const link of root.querySelectorAll(".cx-starts a")) {
+      const asked = new URL(link.href).searchParams;
+      link.parentElement.hidden = ["a", "b"].some((key) => asked.has(key) && !measures.has(asked.get(key)));
+    }
+  }
+
+  /** Reads a selection from an address: this page's own, or a question's. */
+  function select(url) {
+    const catalog = data;
     const pick = (id) => id && measures.has(id) ? id : null;
+    state.period = url.get("period");
+    state.full = url.get("full") === "1";
     state.a = pick(url.get("a")) ?? catalog.measures.find((m) => /^Life Expectancy$/.test(m.label))?.id ?? catalog.measures[0]?.id ?? null;
     state.b = pick(url.get("b"));
     if (state.b === state.a) state.b = null;
@@ -73,7 +86,10 @@
     state.subject = catalog.subjects.some((s) => s.id === url.get("subject")) ? url.get("subject") : measures.get(state.a)?.subject ?? catalog.subjects[0]?.id;
   }
 
+  // The page keeps its plain address until the reader changes something.
+  let opened = !location.search;
   function remember() {
+    if (opened) { opened = false; return; }
     const next = new URLSearchParams({ view: "explore" });
     for (const key of ["a", "b", "county", "right", "chart", "subject", "period"]) if (state[key]) next.set(key, state[key]);
     if (state.chart === "profile" && state.full) next.set("full", "1");
@@ -352,6 +368,12 @@
     if (state.period != null && !periods.includes(state.period)) state.period = null;
     const current = slice(a.id, state.period).period;
     remember();
+    for (const link of root.querySelectorAll(".cx-starts a")) {
+      const asked = new URL(link.href).searchParams;
+      const on = asked.get("a") === state.a && asked.get("b") === state.b && asked.get("chart") === state.chart
+        && (!asked.has("county") || asked.get("county") === state.county);
+      if (on) link.setAttribute("aria-current", "true"); else link.removeAttribute("aria-current");
+    }
 
     const chip = (m, hue, period) => `<span class="cx-pick cx-pick-${hue}"><i aria-hidden="true"></i><span><b>${esc(m.label)}</b><small>${esc([sourceDate(m, period), unit(m)].filter(Boolean).join(" · "))}</small></span>${hue === "b" ? `<button type="button" data-clear="b" aria-label="Remove ${esc(m.label)}">×</button>` : ""}</span>`;
     part("picked").innerHTML = chip(a, "a", current) + (b
@@ -439,6 +461,16 @@
   const live = () => root.classList.contains("cx-live");
   root.addEventListener("click", (event) => {
     if (!live()) return;
+    const start = event.target.closest(".cx-starts a");
+    if (start) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      state.right = null;
+      state.find = "";
+      select(new URL(start.href).searchParams);
+      render();
+      return;
+    }
     const keep = document.activeElement?.closest?.("[data-a],[data-b],[data-county],[data-chart],[data-subject],[data-profile-all],[data-clear],[data-swap]");
     const selector = keep && [...keep.attributes].filter((x) => x.name.startsWith("data-") && x.name !== "data-tip" && x.name !== "data-tone").map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
     const zone = keep?.closest(".cx-chart,.cx-maps,.cx-grid,.cx-subjects,.cx-charts,.cx-picked")?.className.split(" ")[0];

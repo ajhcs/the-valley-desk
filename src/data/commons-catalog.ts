@@ -115,7 +115,7 @@ export function measureCatalog(catalog: Catalog) {
   ].filter(Boolean);
   return {
     status: 200, title: "Explore measures",
-    content: `<div class="measure-catalog"><p class="record-kind"><a href="${commonsPath}">Regional data commons</a></p>
+    content: `<div class="measure-catalog">
       <h1>Explore measures</h1>${searchForm}
       <div class="catalog-layout"><div class="catalog-results">
         <header class="catalog-tally"><h2>${title}</h2>${range ? `<span>Showing ${range}</span>` : ""}</header>

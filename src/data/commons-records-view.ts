@@ -317,7 +317,7 @@ function relatedView(track: string | undefined, sourceId: string | undefined) {
   if (sourceId === "cms-hospital-hai-2026-11") return `<a href="${base}?view=infections">Compare hospital infections</a>`;
   return "";
 }
-const homeLink = `<a href="${base}">Regional data commons</a>`;
+const homeLink = `<a href="${base}">Data Commons</a>`;
 export function recordDetail(row: Row, source: SourceRow, selection: Selection, backLink?: { href: string; label: string }) {
   const title = recordTitle(row), h = highlight(row);
   const back = { ...selection, id: undefined };

@@ -5,6 +5,7 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
+import { researchActivityView } from "../src/data/commons-research";
 import { chartMonths, monthChart } from "../src/ingest/public-directory-publications";
 import { countyGlyph, countyGlyphShapes } from "../src/ingest/public-directory-glyph";
 import { markedTitle } from "../src/ingest/public-directory-ui";
@@ -90,7 +91,7 @@ test("publication figures drive the home page, the publications landing page, fi
     sqlite.exec(execFileSync("python3", ["ops/load-research.py", "--publications", input, "--institutions", refs], { encoding: "utf8", maxBuffer: 1 << 26 }));
 
     // Before the summaries exist the pages leave the figures out and still render.
-    assert.doesNotMatch(await text("/"), /home-activity/);
+    assert.match(await text("/"), /<h2 id="door-publication">/);
     assert.doesNotMatch(await text("/discover/works?kind=publication"), /pub-overview/);
     assert.equal((await get("/discover/connections")).status, 404);
 
@@ -108,44 +109,39 @@ test("publication figures drive the home page, the publications landing page, fi
     assert.equal(stored("term", "Artificial intelligence"), undefined);
     assert.equal(sqlite.prepare("SELECT count(*) n FROM sqlite_master WHERE name='research_summary_publication_base'").get()!.n, 0, "the working table is dropped");
 
+    // Home points four ways and leaves the figures to the commons.
     const home = await text("/");
-    assert.match(home, /<h2 id="home-activity-title" class="sr-only">Research activity<\/h2>/);
-    // The kinds of listing lead as figures, each a link to its listings.
-    assert.match(home, /<nav class="home-kinds"[^>]*>\s*<ul><li class="tally-publication"><a href="[^"]*kind=publication"><strong>30<\/strong><span>Publications<\/span>/);
-    assert.doesNotMatch(home, /class="figure-band"/);
-    assert.doesNotMatch(home, /class="month-chart/);
-    assert.match(home, /href="\/discover\/connections\?pair=county&amp;left=bucks&amp;right=camden">10 publications name both Bucks and Camden counties/);
-    assert.match(home, /href="\/discover\/new\?date_from=\d{4}-\d\d-\d\d&amp;date_to=\d{4}-\d\d-\d\d">1 new or updated/);
-    assert.ok(home.indexOf('id="directory-search"') > 0 && home.indexOf('id="directory-search"') < home.indexOf('class="county-map"'));
-    assert.match(home, /Recently published/);
-    assert.ok(home.indexOf("home-spotlight") > 0 && home.indexOf("home-spotlight") < home.indexOf("Recently published"));
-    assert.equal(home.match(/<li class="record record-publication/g)?.length, 6);
-    assert.match(home, /Most studied since [A-Z][a-z]+ \d{4}/);
-    assert.match(home, /q=Tissue%20Engineering&amp;date_from=\d{4}-\d\d-\d\d">Tissue Engineering<\/a>&nbsp;<span>\d+<\/span>/);
-    assert.doesNotMatch(home.slice(home.indexOf("subject-list")), />Humans</, "general headings are left out");
-    sqlite.exec("INSERT INTO research_summary_publications VALUES('term','Artificial intelligence','',1)");
-    assert.doesNotMatch((await text("/")).slice(home.indexOf("subject-list")), />Artificial intelligence<\/a>/i, "old snapshots never add overlapping counts");
-    sqlite.exec("DELETE FROM research_summary_publications WHERE field='term' AND value='Artificial intelligence'");
-    // The glyph's outlines are on the page once, and each row points at them.
-    assert.equal(home.match(/class="county-glyph-shapes"/g)?.length, 1);
-    assert.match(home, /<svg class="county-glyph" viewBox="[^"]+" role="img" aria-label="Camden, Philadelphia, Bucks counties">/);
+    assert.match(home, /<h1>What are you looking for\?<\/h1>/);
+    assert.ok(home.indexOf('id="directory-search"') < home.indexOf('class="home-doors"') && home.indexOf('class="home-doors"') < home.indexOf('class="county-map"'));
+    assert.match(home, /<h2 id="door-publication"><a href="\/discover\/works\?kind=publication">A publication/);
+    const visibleText = home.slice(home.indexOf("<main"), home.indexOf("</main>")).replace(/<title>[\s\S]*?<\/title>|<[^>]+>/g, " ");
+    assert.doesNotMatch(visibleText, /\b30\b|\b20\b|\b10\b/, "counts stay in titles");
+    assert.match(home, /<g class="county-layer layer-publication"[\s\S]*?href="\/discover\/works\?kind=publication&amp;county=camden" aria-label="Camden County, New Jersey, 20 publications"/);
+    assert.match(home, /href="\/discover\/works\?kind=publication&amp;institution=fixture-institute" title="Fictional Estuary Research Institute: 30 publications"/);
 
     const landing = await text("/discover/works?kind=publication");
     assert.match(landing, /<h1>Publications<\/h1>/);
-    assert.ok(landing.indexOf('id="research-form"') < landing.indexOf('class="pub-overview"'));
-    assert.match(landing, /href="#overview">Overview<\/a><a href="#browse-papers">Browse papers/);
-    assert.equal(landing.match(/class="pub-secondary"/g)?.length, 2);
+    assert.doesNotMatch(landing, /pub-overview|figure-band|month-chart|publication-jumps/);
     assert.match(landing, /class="more-institutions" hidden aria-expanded="false">\+1/);
     assert.match(landing, /Verified affiliation/);
     assert.doesNotMatch(landing, /<meta name="robots" content="noindex/);
     assert.match(landing, /<link rel="canonical" href="https:\/\/thevalleydesk\.org\/discover\/works\?kind=publication">/);
-    assert.match(landing, /<dt>Cross-county<\/dt><dd><strong>10<\/strong>/);
-    assert.match(landing, /<h2>Publications by month<\/h2>/);
-    assert.match(landing, /class="month-chart is-compact"/);
-    assert.match(landing, /is a partial month/);
-    for (const heading of ["Topics", "Institutions", "Journals"]) assert.match(landing, new RegExp(`<section class="bar-list"><h3>${heading}</h3>`));
-    assert.match(landing, /<a href="\/discover\/institution\/fixture-institute">Fictional Estuary Research Institute<\/a><span class="bar-n">30<\/span>/);
-    assert.match(landing, /<span class="bar-name">Delta Letters<\/span><span class="bar-n">6<\/span>/);
+
+    const { content: activity } = await researchActivityView(env as never);
+    assert.match(activity, /<dt>Cross-county<\/dt><dd><strong>10<\/strong>/);
+    assert.match(activity, /<h2>Publications by month<\/h2>/);
+    assert.match(activity, /is a partial month/);
+    for (const heading of ["Topics", "Institutions", "Journals"]) assert.match(activity, new RegExp(`<section class="bar-list"><h3>${heading}</h3>`));
+    assert.match(activity, /<a href="\/discover\/institution\/fixture-institute">Fictional Estuary Research Institute<\/a><span class="bar-n">30<\/span>/);
+    assert.match(activity, /<span class="bar-name">Delta Letters<\/span><span class="bar-n">6<\/span>/);
+    assert.match(activity, /<a href="\/discover\/works\?kind=publication">Publications<\/a><span class="bar-n">30<\/span>/);
+    assert.match(activity, /Most studied since [A-Z][a-z]+ \d{4}/);
+    assert.match(activity, /q=Tissue%20Engineering&amp;date_from=\d{4}-\d\d-\d\d">Tissue Engineering<\/a><span class="bar-n">\d+<\/span>/);
+    assert.doesNotMatch(activity, />Humans</, "general headings are left out");
+    sqlite.exec("INSERT INTO research_summary_publications VALUES('term','Artificial intelligence','',1)");
+    assert.doesNotMatch((await researchActivityView(env as never)).content, />Artificial intelligence<\/a>/i, "old snapshots never add overlapping counts");
+    sqlite.exec("DELETE FROM research_summary_publications WHERE field='term' AND value='Artificial intelligence'");
+    assert.match((await researchActivityView({ ...env, PUBLICATIONS_PUBLIC_ENABLED: "false" } as never)).content, /not available/);
     // Each filter choice says how many publications it keeps.
     assert.match(landing, /<option value="camden">Camden \(20\)<\/option>/);
     assert.match(landing, /<option value="fixture-college">Fictional Delta College \(8\)<\/option>/);
@@ -180,7 +176,7 @@ test("publication figures drive the home page, the publications landing page, fi
     assert.match(connections, /<caption class="sr-only">Publications shared between each pair of institutions<\/caption>/);
     assert.match(connections, /Recent work across three or more counties/);
     assert.ok(connections.match(/<li class="record record-publication/g)!.length >= 1);
-    assert.match(landing, /href="\/discover\/connections"/);
+    assert.match(activity, /href="\/discover\/connections"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

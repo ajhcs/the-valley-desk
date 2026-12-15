@@ -6,14 +6,14 @@ import { compile, countyLabel, countyNames, datasetCountyNames, fields, limits, 
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { directoryCatalog } from "../ingest/public-directory-data";
 import { externalLink, html } from "../ingest/public-directory-ui";
-import { countyMap, distributionStrips, meterRows, miniSiteMap, siteMap, sparkline, trendChart, yearColumns, type Spread } from "./commons-charts";
-import { countyFeature, hospitalLinks, overviewSources, recordsDoor } from "./commons-overview";
+import { countyMap, distributionStrips, siteMap, sparkline, trendChart, type Spread } from "./commons-charts";
 import { comparisonView } from "./commons-comparisons";
 import { recordsView } from "./commons-records-view";
 import { hospitalPricesApi, hospitalPricesView } from "./commons-hospital-prices";
-import { hasPublishedRateSchedules, hospitalRateSchedulesView, publishedRateSchedules, rateSchedulesRoute, rateSchedulesView } from "./commons-rate-schedules";
+import { hospitalRateSchedulesView, publishedRateSchedules, rateSchedulesRoute, rateSchedulesView } from "./commons-rate-schedules";
 import type { DirectoryContext } from "./coverage-institutions";
-import { researchStart, startDestination } from "./commons-start";
+import { commonsNavigation } from "./commons-nav";
+import { researchActivityEnabled, researchActivityView } from "./commons-research";
 import { coverageApi, coverageView } from "./commons-coverage";
 import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-coverage";
 import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
@@ -25,8 +25,7 @@ import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance"
 import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
 import { adjustment, displayUnit, observationPeriod, observationValue, placesReleases } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
-import { explorerData, explorerSubjects, explorerView } from "./commons-explorer";
-import { icon } from "../ingest/public-directory-icons";
+import { explorerData, explorerView } from "./commons-explorer";
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
 import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureViews } from "./commons-measure-comparison";
 import { missingReviewedSchema, reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
@@ -781,8 +780,7 @@ async function sitesIndex(db: CommonsDb, params: URLSearchParams) {
   }).join("");
   return {
     status: 200, title: "Find service sites",
-    content: `<p class="record-kind"><a href="${commonsPath}">Regional data commons</a></p>
-      <h1>Find service sites</h1>
+    content: `<h1>Find service sites</h1>
       ${comparable.length ? `<section class="site-index">${countyForm}
       <div class="site-index-head"><h2>${selectedCounty ? `Sites listed in ${html(selectedCounty[1])} County` : "Listed sites by county"}</h2></div>
       <p class="muted">0 means no entries on this list. Service availability may differ. ${selectedCounty ? "" : "A dash (—) means outside publisher coverage. A question mark (?) means unknown."}</p>
@@ -802,6 +800,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   const datasetId = params.get("places");
   const view = params.get("view") ?? "";
   if (!measureId && !datasetId) {
+    if (view === "research") return researchActivityView(directory ?? {});
     if (view === "coverage") return coverageView(db, params, directory);
     if (view === "records") return recordsView(db, params);
     if (view === "prices") return hospitalPricesView(db, params);
@@ -819,7 +818,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   if (measureId) {
     const [measure] = await all<MeasureRow & { dataset_title: string; notice: string; citation: string; source_url: string; publisher: string; source_updated: string | null; loaded: string }>(db,
       "SELECT m.*,d.title AS dataset_title,d.notice,d.citation,d.source_url,d.publisher,d.source_updated,d.loaded FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id=?", measureId);
-    if (!measure) return { status: 404, title: "Measure not found", content: `<p>That measure is not in the data commons. <a href="${commonsPath}">Search the measures</a>.</p>` };
+    if (!measure) return { status: 404, title: "Measure not found", content: `<p>That measure is not in the data commons. <a href="${commonsPath}?view=measures">Search the measures</a>.</p>` };
     const geoTypes = JSON.parse(measure.geo_types) as string[];
     const isIrs = measure.dataset_id === irsDatasetId;
     const isCostReport = /^regional:cms-hospital-cost-report-\d{4}$/.test(measure.dataset_id);
@@ -1066,12 +1065,20 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   const requestedOffset = Number(params.get("measures_from") ?? legacyOffset);
   const measuresFrom = Number.isSafeInteger(requestedOffset) && requestedOffset > 0 ? requestedOffset : 0;
   const searched = Boolean(q || topic || geoType || datasetFilter);
-  const listing = searched || view === "measures";
-  const [list, found, topics, spans] = await Promise.all([
+  const api = `<section id="api" class="record-section"><h2>API</h2>
+        <p>The same data is available as JSON or CSV at <code>${html(origin + commonsApi)}</code>, with filters in the style of the NCI Genomic Data Commons. Start with <a href="${commonsApi}/_mapping">the field mapping</a>, find a measure at <a href="${commonsApi}/measures?q=sleep">/measures</a>, then query values:</p>
+        <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
+  -H 'content-type: application/json' \\
+  -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
+        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>trace_value</code>, <code>query_places</code>, <code>find_record_sources</code>, <code>query_records</code> and <code>query_history</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
+      </section>`;
+  // The commons opens on the explorer. It reads nothing here: its script asks for the cached data set.
+  if (!searched && view !== "measures") return explorerView(commonsApi, nonce,
+    `<details class="commons-disclosure" id="api"><summary>API and downloads</summary>${api.replace(' id="api"', "")}</details>`);
+  const [list, found, topics] = await Promise.all([
     datasets(db),
-    listing ? findMeasures(db, { q, topic: topic || undefined, geo_type: geoType || undefined, dataset_id: datasetFilter || undefined, size: pageSize, from: measuresFrom, catalog: true }) : undefined,
+    findMeasures(db, { q, topic: topic || undefined, geo_type: geoType || undefined, dataset_id: datasetFilter || undefined, size: pageSize, from: measuresFrom, catalog: true }),
     all<{ topic: string; n: number }>(db, "SELECT min(topic) AS topic,count(*) AS n FROM measures WHERE topic<>'' GROUP BY measures.topic COLLATE NOCASE ORDER BY topic"),
-    listing ? [] : all<{ dataset_id: string; first: string | null; last: string | null; n: number }>(db, "SELECT dataset_id,min(period_start) AS first,max(period_end) AS last,count(*) AS n FROM measures GROUP BY dataset_id"),
   ]);
   // Keep publisher terms on measure detail pages and in the API. The index treats capitalization as a display difference.
   const displayTopic = (raw: string) => topics.find((t) => t.topic.toLowerCase() === raw.toLowerCase())?.topic ?? raw;
@@ -1080,139 +1087,53 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         <label>Find a measure <input type="search" name="q" value="${html(q)}" placeholder="diabetes, poverty, overdose"></label>
         <label>Topic <select name="topic"><option value="">All topics</option>${topics.map((t) => `<option${t.topic === displayTopic(topic) ? " selected" : ""}>${html(t.topic)}</option>`).join("")}</select></label>
         <label>Geography <select name="geo_type"><option value="">Any</option>${Object.entries(geoLabels).map(([k, v]) => `<option value="${k}"${k === geoType ? " selected" : ""}>${v}</option>`).join("")}</select></label>
-        ${listing ? `<label>Dataset <select name="dataset"><option value="">All datasets</option>${list.filter((d) => d.kind === "observations").map((d) => `<option value="${html(d.id)}"${d.id === datasetFilter ? " selected" : ""}>${html(d.title)}</option>`).join("")}</select></label>` : ""}
+        <label>Dataset <select name="dataset"><option value="">All datasets</option>${list.filter((d) => d.kind === "observations").map((d) => `<option value="${html(d.id)}"${d.id === datasetFilter ? " selected" : ""}>${html(d.title)}</option>`).join("")}</select></label>
         <button class="button primary" type="submit">Find measures</button>
-      </form>`;
-  const api = `<section id="api" class="record-section"><h2>API</h2>
-        <p>The same data is available as JSON or CSV at <code>${html(origin + commonsApi)}</code>, with filters in the style of the NCI Genomic Data Commons. Start with <a href="${commonsApi}/_mapping">the field mapping</a>, find a measure at <a href="${commonsApi}/measures?q=sleep">/measures</a>, then query values:</p>
-        <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
-  -H 'content-type: application/json' \\
-  -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
-        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>trace_value</code>, <code>query_places</code>, <code>find_record_sources</code>, <code>query_records</code> and <code>query_history</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
-      </section>`;
+      </form>${places2025Datasets.has(datasetFilter) ? placesCoverageNote : ""}`;
   const datasetLink = (d: DatasetRow) => d.kind === "places" ? `<a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a>` : `<a href="${commonsPath}?dataset=${encodeURIComponent(d.id)}">${html(d.title)}</a>`;
-  if (listing && found) {
-    const indexParams = new URLSearchParams(params);
-    if (topic) indexParams.set("topic", displayTopic(topic));
-    const filteredTopics = found.topics?.map((t) => ({ ...t, topic: displayTopic(t.topic) }));
-    // Nine observations could also represent several years for fewer counties.
-    // Verify the actual geography on this page, bounded to small county series.
-    const small = found.measures.filter((m) => m.n <= 9 && m.geo_types.length === 1 && m.geo_types[0] === "county");
-    const coverage = small.length ? await all<{ measure_id: string; n: number }>(db,
-      `SELECT measure_id,count(DISTINCT county_fips) AS n FROM observations WHERE measure_id IN (${marks(small)}) AND county_fips IN (${marks(Object.keys(countyNames))}) GROUP BY measure_id`,
-      ...small.map((m) => m.id), ...Object.keys(countyNames)) : [];
-    const countyCoverage = new Map(coverage.map((r) => [r.measure_id, r.n]));
-    return measureCatalog({ found, list, topics: filteredTopics ?? topics, countyCoverage, params: indexParams, searchForm, api, datasetLink,
-      geoLabels, placesReleases, commonsPath, filtered: searched });
-  }
-  const sources = await overviewSources(db);
-  const subjects = `<nav class="commons-subjects" aria-label="Explore all nine counties by subject"><span>Explore all nine counties by subject</span>${explorerSubjects.map(([id, name]) => `<a href="${commonsPath}?view=explore&amp;subject=${id}">${name}</a>`).join("")}</nav>`;
-  const feature = await countyFeature(db, params, sources, subjects);
-  const example = list.some((d) => d.id === "regional:county-health-rankings-2025") && list.some((d) => d.id === "regional:cdc-fu4u-a9bh")
-    && (await all<{ n: number }>(db, "SELECT count(*) AS n FROM measures WHERE id IN (?,?)", "county-health-rankings-2025/v147", "cdc-fu4u-a9bh/disability-ageadjprv"))[0]?.n === 2;
-  const measureCount = spans.reduce((sum, s) => sum + s.n, 0);
-  const valueSets = list.filter((d) => d.kind === "observations"), siteSets = list.filter((d) => d.kind === "places");
-  const total = (sets: DatasetRow[]) => sets.reduce((sum, d) => sum + d.row_count, 0);
-  const finance = list.some((d) => d.id === irsDatasetId || d.id.startsWith("regional:cms-hospital-cost-report-"));
-  const topTopics = topics.filter((t) => !["Nonprofit finances", "Hospital community benefits", "Hospital finances"].includes(t.topic)).sort((a, b) => b.n - a.n).slice(0, 6);
-  const healthSites = (d: DatasetRow) => /health|hospital|naloxone|food|care/i.test(d.title);
-  const siteRows = siteSets.slice().sort((x, y) => Number(healthSites(y)) - Number(healthSites(x)) || y.row_count - x.row_count);
-  // Show one complete publisher list on the thumbnail. Never mix site definitions or map an arbitrary page.
-  const smallLists = siteRows.filter((d) => d.row_count > 0 && d.row_count <= 900);
-  const mapped = smallLists.find((d) => d.id === "regional:hrsa-health-center-sites") ?? smallLists[0];
-  const points = mapped ? await all<{ lat: number; lon: number }>(db,
-    "SELECT lat,lon FROM places WHERE dataset_id=? AND lat IS NOT NULL AND lon IS NOT NULL ORDER BY id LIMIT 901", mapped.id) : [];
-  const sitePreview = mapped && points.length > 0 && points.length <= 900
-    ? `<figure>${miniSiteMap(points, mapped.title + ": sites with publisher coordinates")}<figcaption><a href="${commonsPath}?places=${encodeURIComponent(mapped.id)}">${mapped.id === "regional:hrsa-health-center-sites" ? "HRSA sites" : html(mapped.title)}</a> · ${points.length.toLocaleString("en-US")} geocoded</figcaption></figure>` : "";
-  const irs = list.find((d) => d.id === irsDatasetId), cms = list.find((d) => d.id === cmsCostReportId);
-  const returnYears = [...new Set(irsFilings.map((f) => f.period_end.slice(0, 4)))].sort();
-  const filerCount = new Set(irsFilings.map((f) => f.ein)).size;
-  const more = (href: string, words: string) => `<p class="data-door-more"><a href="${href}">${words}</a></p>`;
-  const hospitalRows = hospitalLinks(sources, list.some((d) => d.id.startsWith("regional:cms-hospital-cost-report-")),
-    await hasPublishedRateSchedules(db, sources));
-  const recordDoor = recordsDoor(sources);
-  // Keep links to both comparison tools even before the reviewed records are loaded.
-  const ways: [string, Parameters<typeof icon>[0], string][] = [
-    ...(!feature.includes("commons-feature") ? [[`${commonsPath}?view=explore`, "regional", "Explore all nine counties"], [`${commonsPath}?view=comparisons`, "regional", "Compare two counties"]] as [string, Parameters<typeof icon>[0], string][] : []),
-    [`${commonsPath}?view=coverage`, "place", "Research coverage"],
-    [`${commonsPath}?view=measures`, "dataset", "Explore measures"],
-    ...(siteSets.length ? [[`${commonsPath}?view=sites`, "place", "Find service sites"] as [string, Parameters<typeof icon>[0], string]] : []),
-    ...(finance || hospitalRows ? [[`${commonsPath}?view=hospital-index`, "institution", "Hospitals"] as [string, Parameters<typeof icon>[0], string]] : []),
-    ...(recordDoor ? [[`${commonsPath}?view=records`, "source", "Source records"] as [string, Parameters<typeof icon>[0], string]] : []),
-  ];
-  const waysNav = `<nav class="commons-ways" aria-label="Ways into the commons"><ul>${ways.map(([href, glyph, name]) => `<li><a href="${href}">${icon(glyph)}<span>${name}</span>${icon("arrow")}</a></li>`).join("")}</ul></nav>
-      ${feature.includes("commons-feature") ? "" : subjects}
-      ${example ? `<p class="commons-example"><a href="${commonsPath}?view=explore&amp;a=county-health-rankings-2025%2Fv147&amp;b=cdc-fu4u-a9bh%2Fdisability-ageadjprv&amp;chart=relate">Compare life expectancy and disability</a></p>` : ""}`;
-  const doors = `<ul class="data-doors">
-        <li><h2><a href="${commonsPath}?view=measures">Explore measures</a></h2>
-          <h3>Measures by topic</h3>
-          ${meterRows(topTopics.map((t) => ({ label: t.topic, value: t.n, href: `${commonsPath}?view=measures&topic=${encodeURIComponent(t.topic)}` })), "Measures by topic, the six largest topics")}
-          ${more(`${commonsPath}?view=measures`, `All ${measureCount.toLocaleString("en-US")} measures`)}</li>
-        ${siteSets.length ? `<li><h2><a href="${commonsPath}?view=sites">Find service sites</a></h2>
-          <h3>Sites by source list</h3>
-          <div class="${sitePreview ? "data-door-split" : ""}">${sitePreview}
-          <ul class="data-door-rows">${siteRows.slice(0, 4).map((d) => `<li><a href="${commonsPath}?places=${encodeURIComponent(d.id)}">${html(d.title)}</a><b>${d.row_count.toLocaleString("en-US")}</b></li>`).join("")}</ul></div>
-          ${more(`${commonsPath}?view=sites`, `All ${siteSets.length} site lists`)}</li>` : ""}
-        ${finance ? `<li><h2><a href="${commonsPath}?view=finances">Hospital finances</a></h2>
-          ${irs ? `<h3>IRS returns by fiscal year end</h3>
-          ${yearColumns(returnYears.map((year) => ({ year, value: irsFilings.filter((f) => f.period_end.startsWith(year)).length })), { name: `IRS returns by fiscal year end, ${returnYears[0]} to ${returnYears.at(-1)}`, unit: "returns" })}
-          <ul class="data-door-rows"><li><span>Filing organizations</span><b>${filerCount}</b></li>${cms ? `<li><span>CMS facility values, 2024 file</span><b>${cms.row_count.toLocaleString("en-US")}</b></li>` : ""}${hospitalRows}</ul>` : `<ul class="data-door-rows">${cms ? `<li><span>CMS facility values, 2024 file</span><b>${cms.row_count.toLocaleString("en-US")}</b></li>` : ""}${hospitalRows}</ul>`}
-          ${more(`${commonsPath}?view=finances`, "Compare facilities and filing organizations")}</li>` : hospitalRows ? `<li><h2><a href="${commonsPath}?view=hospitals">Hospitals</a></h2><ul class="data-door-rows">${hospitalRows}</ul></li>` : ""}
-        ${recordDoor}
-      </ul>
-      <p class="muted commons-directory">Clinical research software, papers and datasets are in the research directory: <a href="/discover/works?kind=project">software</a> · <a href="/discover/works?kind=publication">publications</a> · <a href="/discover/datasets">datasets</a>.</p>`;
-  const coverage = new Map(spans.map((s) => [s.dataset_id, s]));
-  const publishers = [...new Set(list.map((d) => d.publisher))].length;
-  const term = (params.get("source_q") ?? "").trim().slice(0, 100);
-  const matches = list.filter(d => [d.title, d.publisher, d.id].some(value => value.toLowerCase().includes(term.toLowerCase())));
-  return {
-    status: 200, title: "Regional data commons",
-    content: `<header class="commons-title"><div><h1>Regional data commons</h1><p class="muted">Compare places and measures across the nine counties of the Delaware Valley.</p></div>
-      <form class="commons-search" method="get" action="${commonsPath}" role="search"><input type="hidden" name="view" value="measures"><label class="sr-only" for="overview-q">Find a measure</label><input id="overview-q" type="search" name="q" placeholder="Find a measure"><button type="submit">Search</button></form></header>
-      <div class="commons-workbench">${researchStart(params)}${feature}</div>
-      ${waysNav}
-      <section class="commons-sources" id="sources" aria-labelledby="sources-title">
-      <h2 id="sources-title">Source directory</h2>
-      <form class="commons-search" role="search" aria-label="Source directory" action="${commonsPath}#sources" method="get">
-        <label class="sr-only" for="source-q">Dataset or publisher</label>
-        <input id="source-q" type="search" name="source_q" maxlength="100" placeholder="Find a dataset or publisher" value="${html(term)}">
-        <button type="submit">Find sources</button></form>
-      <p class="muted">${term ? `${matches.length} of ${list.length} datasets match “${html(term)}”. <a href="${commonsPath}#sources">Clear search</a>` :
-        `${list.length} datasets from ${publishers} publishers. Open a dataset for its values or follow “about” for methods and sources.`}</p>
-      <details class="commons-disclosure"${term ? " open" : ""}><summary>Dataset catalog <span>${matches.length} datasets</span></summary>
-      ${list.some((d) => places2025Datasets.has(d.id)) ? placesCoverageNote : ""}
-      <div class="table-scroll"><table class="data-table data-catalog"><thead><tr><th scope="col">Dataset</th><th scope="col">Publisher</th><th scope="col">Covers</th><th scope="col" class="num">Size</th><th scope="col">Publisher's update</th><th scope="col">Loaded</th></tr></thead>
-      <tbody>${matches.map((d) => { const c = coverage.get(d.id); return `<tr><th scope="row">${datasetLink(d)} <a class="muted" href="${html(regionalDataPath(d.id))}">about</a></th><td>${html(d.publisher)}</td><td>${d.kind === "places" ? "Sites" : c?.first ? html(span(c.first.split("/")[0]!.slice(0, 10), (c.last ?? c.first).split("/").at(-1)!.slice(0, 10))) : ""}</td><td class="num">${d.row_count.toLocaleString("en-US")} ${d.kind === "places" ? "sites" : "values"}</td><td class="nowrap">${html(d.source_updated ?? "Not stated")}</td><td class="nowrap">${html(d.loaded)}</td></tr>`; }).join("")}</tbody></table></div></details></section>
-      <section class="commons-explore" aria-labelledby="commons-explore-title"><h2 id="commons-explore-title" class="sr-only">Explore the commons</h2>
-      ${doors}
-      <p class="ledger data-ledger"><b>${list.length}</b> datasets available in Commons from <b>${publishers}</b> publishers · <b>${total(valueSets).toLocaleString("en-US")}</b> values in <b>${measureCount.toLocaleString("en-US")}</b> measures · <b>${total(siteSets).toLocaleString("en-US")}</b> sites in <b>${siteSets.length}</b> lists</p><p class="commons-catalog-link"><a href="/discover/datasets?kind=regional-data">Browse the full regional data catalog</a></p></section>
-      <details class="commons-disclosure" id="api"><summary>API and downloads</summary>${api.replace(' id="api"', '')}</details>`,
-  };
+  const indexParams = new URLSearchParams(params);
+  if (topic) indexParams.set("topic", displayTopic(topic));
+  const filteredTopics = found.topics?.map((t) => ({ ...t, topic: displayTopic(t.topic) }));
+  // Nine observations could also represent several years for fewer counties.
+  // Verify the actual geography on this page, bounded to small county series.
+  const small = found.measures.filter((m) => m.n <= 9 && m.geo_types.length === 1 && m.geo_types[0] === "county");
+  const coverage = small.length ? await all<{ measure_id: string; n: number }>(db,
+    `SELECT measure_id,count(DISTINCT county_fips) AS n FROM observations WHERE measure_id IN (${marks(small)}) AND county_fips IN (${marks(Object.keys(countyNames))}) GROUP BY measure_id`,
+    ...small.map((m) => m.id), ...Object.keys(countyNames)) : [];
+  const countyCoverage = new Map(coverage.map((r) => [r.measure_id, r.n]));
+  return measureCatalog({ found, list, topics: filteredTopics ?? topics, countyCoverage, params: indexParams, searchForm, api, datasetLink,
+    geoLabels, placesReleases, commonsPath, filtered: searched });
 }
-
 
 /** /discover/data */
 export async function serveCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce?: string, nav: DirectoryNav = {}, cache: CommonsCache = {}): Promise<Response> {
   const method = request.method.toUpperCase();
   if (method !== "GET" && method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
   const url = new URL(request.url);
-  // The entry page reads the most and is asked for the most, so it is kept at the edge while the data is unchanged.
-  if (method === "GET" && !url.search && env.VALLEY_DATA_DB) {
-    return cachedCommons(request, env.VALLEY_DATA_DB, env.CF_VERSION_METADATA?.id ?? "", "page", cache, nonce, () => buildCommonsPage(request, env, origin, nonce, nav, cache), JSON.stringify(nav));
-  }
+  const earlier = earlierAddress(url.searchParams);
+  if (earlier) return new Response(null, { status: 302, headers: { location: earlier, "cache-control": "no-store" } });
   return buildCommonsPage(request, env, origin, nonce, nav, cache);
+}
+
+/** The commons once opened on one county comparison and a source list. Their addresses lead to what replaced them. */
+function earlierAddress(params: URLSearchParams) {
+  if (params.has("view") || params.has("measure") || params.has("places")) return "";
+  const source = params.get("source_q");
+  if (source) return "/discover/datasets?" + new URLSearchParams({ kind: "regional-data", q: source.slice(0, 100) });
+  const compare = params.get("compare");
+  if (!compare) return "";
+  const next = new URLSearchParams({ view: "explore", a: "series:" + compare.slice(0, 100) });
+  for (const [from, to] of [["year", "period"], ["reference", "county"]] as const) if (params.get(from)) next.set(to, params.get(from)!.slice(0, 20));
+  return commonsPath + "?" + next;
 }
 
 async function buildCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce: string | undefined, nav: DirectoryNav, cache: CommonsCache): Promise<Response> {
   const method = request.method.toUpperCase();
   const url = new URL(request.url);
   const view = url.searchParams.get("view") ?? "";
-  let status = 200, title = "Regional data commons", content = "";
+  let status = 200, title = "Data Commons", content = "";
   try {
     if (!env.VALLEY_DATA_DB) throw new Error("unavailable");
-    if (view === "start") return new Response(null, {
-      status: 303, headers: { location: startDestination(url.searchParams), "cache-control": "no-store" },
-    });
     ({ status, title, content } = await explorer(withProjections(env.VALLEY_DATA_DB, env, cache), url, origin, nonce, env));
   } catch (error) {
     if ((view === "records" || view === "infections") && missingReviewedSchema(error)) {
@@ -1221,13 +1142,13 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
       content = `<h1>${title}</h1><p>No reviewed records are available for this view. <a href="${commonsPath}">Explore the data commons</a>.</p>`;
     } else {
       status = error instanceof QueryError ? 400 : 503;
-      content = `<h1>Regional data commons</h1><p>${error instanceof QueryError ? html(error.message) : "The data commons is not available right now. Try again shortly."}</p>`;
+      content = `<h1>Data Commons</h1><p>${error instanceof QueryError ? html(error.message) : "The data commons is not available right now. Try again shortly."}</p>`;
     }
   }
   const p = url.searchParams;
   const section = p.get("measure") ? "measure" : p.get("places") ? "sites"
-    : ["coverage", "records", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "explore", "history"].includes(view) ? view
-    : view === "measures" || ["q", "topic", "dataset", "geo_type"].some((key) => p.get(key)) ? "catalog" : "overview";
+    : ["coverage", "records", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "explore", "history", "research"].includes(view) ? view
+    : view === "measures" || ["q", "topic", "dataset", "geo_type"].some((key) => p.get(key)) ? "catalog" : "explore";
   const sectionSheets: Record<string, string> = {
     coverage: "commons-coverage.css", catalog: "commons-catalog.css", finances: "commons-finance.css", infections: "commons-infections.css",
     measure: "commons-measure.css", explore: "commons-explorer.css", records: "commons-reviewed-records.css", "hospital-index": "commons-reviewed-records.css", prices: "commons-reviewed-records.css", "hospital-coverage": "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css", history: "commons-reviewed-records.css",
@@ -1239,7 +1160,8 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   const costReport = section === "measure" && /^cms-hospital-cost-report-\d{4}\//.test(p.get("measure") ?? "");
   if (hospitalSection || costReport || (section === "records" && p.has("id"))) stylesheets.push("desk-hospitals.css");
   if (hospitalSection) content = hospitalNavigation(section, p.get(section === "finances" ? "cms_county" : "county") || "") + content;
-  const hasReviewedRecords = ["overview", "coverage", "records", "comparisons", "infections", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history"].includes(section);
+  content = commonsNavigation(section, hospitalSection || costReport, researchActivityEnabled(env)) + content;
+  const hasReviewedRecords = ["research", "coverage", "records", "comparisons", "infections", "hospital-index", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, scripts: section === "explore" ? ["commons-explorer.js"] : [], summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
     directoryCatalog, origin, nonce, { ...nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,

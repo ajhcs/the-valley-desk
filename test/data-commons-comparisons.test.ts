@@ -4,7 +4,6 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { comparisonView, countySeries, loadCountyComparisons } from "../src/data/commons-comparisons";
 import { recordsView } from "../src/data/commons-records-view";
-import { countyFeature, overviewSources } from "../src/data/commons-overview";
 import type { CommonsDb } from "../src/data/commons";
 
 function fixture() {
@@ -118,22 +117,6 @@ test("Census year labels never combine different week windows into one county ra
   assert.equal((await loadCountyComparisons(d1, "business-applications"))?.year, "2024");
   const series = (await countySeries(d1)).find((s) => s.slug === "business-applications")!;
   assert.deepEqual(Object.keys(series.periods), ["2024"]);
-});
-
-test("the Commons figure exposes the reference before opening a pair and keeps a chosen reference and year", async (t) => {
-  const { db, d1 } = fixture();
-  t.after(() => db.close());
-  const sources = await overviewSources(d1);
-  const initial = await countyFeature(d1, new URLSearchParams(), sources, "<nav>Subjects</nav>");
-  assert.match(initial, /Choose a county to compare with <strong>Philadelphia/);
-  assert.match(initial, /left=34007&amp;right=42101/);
-  assert.equal(initial.match(/data-county="34007"/g)?.length, 2);
-  assert.match(initial, /<summary>Change measure<\/summary>[\s\S]*?Subjects<\/nav>\s*<\/details>/);
-  const changed = await countyFeature(d1, new URLSearchParams("reference=34007&year=2024"), sources);
-  assert.match(changed, /Choose a county to compare with <strong>Camden/);
-  assert.match(changed, /year=2024&amp;left=42101&amp;right=34007/);
-  assert.doesNotMatch(changed, /left=34007&amp;right=34007/);
-  assert.match(changed, /period=2024">Explore all nine counties/);
 });
 
 test("the reviewed business index and record link to the named two-county comparison", async (t) => {

@@ -122,16 +122,30 @@ const icons: Record<string, string> = {
 };
 const chartNames: [string, string][] = [["rank", "Rank"], ["relate", "Compare"], ["time", "Trend"], ["profile", "Profile"], ["grid", "All"]];
 
-/** The explorer's page: a shell that reads no data. Its script fetches the cached data set once. */
-export function explorerView(api: string, nonce?: string) {
+/** Questions a reader can open and then change. Each is a plain explorer address. */
+const starts: [string, Record<string, string>][] = [
+  ["Where is life expectancy highest?", { a: "county-health-rankings-2025/v147", chart: "rank" }],
+  ["Do counties with more disability have shorter lives?", { a: "county-health-rankings-2025/v147", b: "cdc-fu4u-a9bh/disability-ageadjprv", chart: "relate" }],
+  ["How have overdose deaths changed in the Pennsylvania counties?", { a: "pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths", chart: "time" }],
+  ["Where do health care jobs pay most?", { a: "series:health-care-pay", chart: "rank" }],
+  ["How does Camden County compare?", { a: "county-health-rankings-2025/v147", chart: "profile", county: "34007" }],
+  ["How many people could live here in 2050?", { a: "dvrpc-2050-population-employment-forecasts/population", chart: "time" }],
+];
+
+/**
+ * The commons opens here: a shell that reads no data. Its script fetches the cached data set once.
+ * `after` follows the explorer on the landing page.
+ */
+export function explorerView(api: string, nonce?: string, after = "") {
   const counties = Object.entries(countyNames).map(([fips, name]) => ({ fips, name, ...countyGeometry[fips]! }));
   const payload = JSON.stringify({ api, viewBox: countyViewBox, counties }).replace(/</g, "\\u003c");
   return {
-    status: 200, title: "Data explorer",
-    content: `<p class="record-kind"><a href="${commons}">Regional data commons</a></p>
-      <h1 class="sr-only">Data explorer</h1>
+    status: 200, title: "Data Commons",
+    content: `<header class="commons-title"><h1>Data Commons</h1>
+        <p class="muted">Explore public data about the nine counties. Every dataset is described in <a href="/discover/datasets?kind=regional-data">Datasets</a>.</p></header>
       <link rel="preload" as="fetch" href="${html(api)}/explorer" crossorigin="anonymous">
       <div class="cx viz" id="commons-explorer">
+        <nav class="cx-starts" aria-label="Questions to start with"><ul>${starts.map(([question, choice]) => `<li><a href="${html(`${commons}?${new URLSearchParams({ view: "explore", ...choice })}`)}">${html(question)}</a></li>`).join("")}</ul></nav>
         <div class="cx-picked" aria-live="polite"></div>
         <div class="cx-stage">
           <div class="cx-maps"></div>
@@ -147,6 +161,6 @@ export function explorerView(api: string, nonce?: string) {
         <div class="cx-grid"></div>
         <noscript><p>The explorer needs JavaScript. <a href="${commons}?view=measures">Browse the measures</a> or <a href="${commons}?view=comparisons">compare two counties</a> without it.</p></noscript>
       </div>
-      <script type="application/json" id="commons-explorer-data"${nonce ? ` nonce="${html(nonce)}"` : ""}>${payload}</script>`,
+      <script type="application/json" id="commons-explorer-data"${nonce ? ` nonce="${html(nonce)}"` : ""}>${payload}</script>${after}`,
   };
 }

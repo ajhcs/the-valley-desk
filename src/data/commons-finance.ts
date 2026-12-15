@@ -277,8 +277,7 @@ async function hub(db: Db, all: All, paths: { commons: string; api: string }, re
   });
   return {
     status: 200, title: "Hospital finances",
-    content: `<p class="record-kind"><a href="${paths.commons}">Data commons</a></p>
-      <h1>Hospital finances</h1>
+    content: `<h1>Hospital finances</h1>
       <p class="lede finance-lede">Medicare cost reports by facility and IRS filings by organization. The two cover different entities and are never added together.</p>
       <nav class="finance-index" aria-label="Finance sections"><a href="#facilities">CMS cost reports</a><a href="#filers">All filing organizations</a><a href="#coverage">Fiscal year coverage</a></nav>
       ${cms}

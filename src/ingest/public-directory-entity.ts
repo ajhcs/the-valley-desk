@@ -18,9 +18,6 @@ type Tally = { value: string; n: number };
 export type DirectorySummary = {
   kinds: Partial<Record<ListingKind, { works: number; first: string | null; last: string | null; added: string | null }>>;
   facets: Record<ScopeField, Tally[]>;
-  /** Distinct works by source activity in the seven calendar days ending at refresh. */
-  week?: Partial<Record<ListingKind, number>>;
-  weekRange?: { from: string; to: string };
 };
 
 /**
@@ -69,20 +66,28 @@ async function storedSummary(db: ResearchDb, scope?: { field: ScopeField; value:
   }
 }
 
+export type KindBreakdown = Record<ScopeField, Map<string, Map<ListingKind, number>>>;
+
 /**
- * Listings published, pushed, updated or released in the seven days before the last summary refresh, by kind. The refresh writes
- * them; a database refreshed before these rows existed returns none and the home page omits them.
+ * Works of each visible kind in every county, topic and institution. The stored rows are used only
+ * when the whole-directory summary they belong to is finished and covers the kinds now visible.
  */
-export async function weeklyAdditions(db: ResearchDb, summary: DirectorySummary): Promise<DirectorySummary["week"]> {
-  try {
-    const week = await rows<KindRow>(db, "SELECT kind,works,first,last,added FROM research_summary_kinds WHERE scope_field='week' AND scope_value=''");
-    const range = week[0];
-    if (range?.first && range.last && timestamp(range.first) && timestamp(range.last))
-      summary.weekRange = { from: range.first, to: range.last };
-    return Object.fromEntries(week.filter((row) => summary.kinds[row.kind]).map((row) => [row.kind, row.works]));
-  } catch {
-    return undefined;
+export async function kindBreakdown(db: ResearchDb, summary: DirectorySummary): Promise<KindBreakdown> {
+  type Cell = { field: ScopeField; value: string; kind: ListingKind; n: number };
+  let cells: Cell[] = [];
+  if (await storedSummary(db)) {
+    cells = await rows<Cell>(db, "SELECT scope_field field,scope_value value,kind,works n FROM research_summary_kinds WHERE scope_field IN ('county','topic','institution')").catch(() => []);
   }
+  if (!cells.length) {
+    cells = await rows<Cell>(db, "SELECT f.field,f.value,v.kind,count(DISTINCT v.group_id) n FROM research_facets f JOIN research_visible v ON v.id=f.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value,v.kind");
+  }
+  const out: KindBreakdown = { institution: new Map(), topic: new Map(), county: new Map() };
+  for (const { field, value, kind, n } of cells) {
+    if (!n || !summary.kinds[kind]) continue;
+    if (!out[field].has(value)) out[field].set(value, new Map());
+    out[field].get(value)!.set(kind, n);
+  }
+  return out;
 }
 
 async function countSummary(db: ResearchDb, scope?: { field: ScopeField; value: string }): Promise<DirectorySummary> {

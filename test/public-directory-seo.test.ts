@@ -99,7 +99,7 @@ test("landing pages answer in computed sentences and carry matching metadata", a
     const [site, catalog] = schemaOf(home);
     assert.equal(site.potentialAction.target.urlTemplate, origin + "/discover/search?q={search_term_string}");
     assert.equal(catalog["@type"], "DataCatalog");
-    assert.match(home, new RegExp(`<li class="tally-publication"><a href="/discover/works\\?kind=publication"><strong>${works}</strong><span>Publications</span></a></li>`));
+    assert.match(home, /<h2 id="door-publication"><a href="\/discover\/works\?kind=publication">A publication/);
     assert.match(home, /href="\/discover\/institution\/fixture-institute"/);
 
     const directory = await text("/discover/sitemap/directory.xml");

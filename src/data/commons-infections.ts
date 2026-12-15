@@ -45,10 +45,9 @@ function periodLabel(s: Scope) {
   if (s.start === year + "-01-01" && s.end === year + "-12-31") return "Jan–Dec " + year;
   return `${date.format(new Date(s.start + "T00:00:00Z"))} to ${date.format(new Date(s.end + "T00:00:00Z"))}`;
 }
-const crumb = `<p class="record-kind"><a href="${base}">Data commons</a></p>`;
 const title = "Hospital infection comparisons";
 function missing(message: string, status = 404) {
-  return { status, title, content: `${crumb}<h1>${title}</h1><p>${message}</p><p><a href="${base}">Open Data Commons</a></p>` };
+  return { status, title, content: `<h1>${title}</h1><p>${message}</p><p><a href="${base}">Open Data Commons</a></p>` };
 }
 
 // Every row uses this family and period's scale, including after a county or pair is selected.
@@ -145,7 +144,7 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams) {
   }).join("");
   return {
     status: 200, title,
-    content: `<div class="hai-page">${crumb}<h1>${title}</h1>
+    content: `<div class="hai-page"><h1>${title}</h1>
       <nav class="hai-families" aria-label="Infection measure">${families.map((f) => `<a href="${link({family:f,county,facility,peer})}"${f === family ? ' aria-current="page"' : ""}>${html(familyLabel(f))}</a>`).join("")}</nav>
       <form class="hai-family-picker" action="${base}">${hidden("view","infections")}${hidden("county",county)}${hidden("facility",facility)}${hidden("peer",peer)}<label>Infection measure<select name="family">${families.map((f) => option(f,familyLabel(f),family)).join("")}</select></label><button class="button secondary">View</button></form>
       <section class="hai-summary"><h2>${html(scope.label)}</h2><p>${html(periodLabel(scope))} · ${cohort.length} ${cohort.length === 1 ? "hospital" : "hospitals"} · ${html(county ? (countyNames[county] || county) + " County" : "Delaware Valley")}</p>
