@@ -219,9 +219,9 @@ const amountLabels: Record<string, string> = {
 };
 const titleFor = (key: string) => {
   const normalized = key.toLowerCase().replace(/^standard_charge\|/, "");
-  return Object.hasOwn(amountLabels, normalized) ? amountLabels[normalized]! : normalized.replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
+  return Object.hasOwn(amountLabels, normalized) ? amountLabels[normalized]! : normalized.replaceAll("_", " ").replaceAll("|", " · ").replace(/^./, (s) => s.toUpperCase());
 };
-const anchor = (text: string, params: Record<string, string> = {}, json = false) => `<a href="${html(link(params, json))}">${html(text)}</a>`;
+const anchor = (text: string, params: Record<string, string> = {}, json = false, fragment = "") => `<a href="${html(link(params, json) + fragment)}">${html(text)}</a>`;
 const object = (x: unknown): Values => x && typeof x === "object" && !Array.isArray(x) ? x as Values : {};
 
 function itemPrices(row: Item, columns: string[] | null, layout?: string): PriceVariant[] {
@@ -383,10 +383,11 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
   if (selected >= Math.max(1, variants.length)) throw new PriceRequestError(404, "Charge variant unavailable.");
   const variant = variants[selected], payers = variant?.payers || [], perPage = 15;
   if (payerPage && payerPage * perPage >= payers.length) throw new PriceRequestError(404, "Payer page unavailable.");
-  const position = { ...base, browse: "rows", record: String(row.n), shard: String(data.shard) };
+  const filter: Record<string, string> = params.has("code") ? { code: params.get("code")! } : params.has("uncoded") ? { uncoded: "1" } : {};
+  const position = { ...base, ...filter, browse: "rows", record: String(row.n), shard: String(data.shard) };
   const codes = row.c.map(([c, type]) => `${type ? html(type) + " " : ""}${anchor(c, { ...base, code: c })}`).join(" · ");
   const options = variants.map((v, i) => `<option value="${i}"${selected === i ? " selected" : ""}>${i + 1}${v.fields.setting ? " · " + html(scalar(v.fields.setting)) : ""}</option>`).join("");
-  const variantForm = variants.length > 1 ? `<form class="data-filters" action="${pagePath}"><input type="hidden" name="view" value="prices">
+  const variantForm = variants.length > 1 ? `<form id="charge-variant" class="data-filters" action="${pagePath}#charge-variant"><input type="hidden" name="view" value="prices">
     ${Object.entries(position).map(([k, v]) => `<input type="hidden" name="${k}" value="${html(v)}">`).join("")}
     <label>Charge variant<select name="variant">${options}</select></label><button class="button">Show variant</button></form>` : "";
   const source = data.summary?.format === "csv" ? "CSV record " : "JSON item ";
@@ -406,10 +407,10 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
   return `<h2>${source}${row.n}</h2>
     <p>${codes || "Uncoded item"} · ${anchor("Published price fields (JSON)", position, true)}</p>
     ${itemFields}${variantForm}${variant ? sourceFields(orderedFields) : "<p>No standard-charge entries supplied for this item.</p>"}
-    ${payers.length ? `<section><h3>Published payer rates</h3><p>${count(payers.length)} entries for this charge variant</p>
+    ${payers.length ? `<section id="payer-rates"><h3>Published payer rates</h3><p>${count(payers.length)} ${payers.length === 1 ? "entry" : "entries"} for this charge variant</p>
       ${payers.slice(payerPage * perPage, (payerPage + 1) * perPage).map((p) => sourceFields(p)).join("")}
-      <nav aria-label="Payer rate pages">${payerPage ? anchor("Previous payer rates", { ...position, variant: String(selected), payer_page: String(payerPage - 1) }) : ""}
-      ${(payerPage + 1) * perPage < payers.length ? anchor("Next payer rates", { ...position, variant: String(selected), payer_page: String(payerPage + 1) }) : ""}</nav></section>` : ""}`;
+      <nav aria-label="Payer rate pages">${payerPage ? anchor("Previous payer rates", { ...position, variant: String(selected), payer_page: String(payerPage - 1) }, false, "#payer-rates") : ""}
+      ${(payerPage + 1) * perPage < payers.length ? anchor("Next payer rates", { ...position, variant: String(selected), payer_page: String(payerPage + 1) }, false, "#payer-rates") : ""}</nav></section>` : ""}`;
 }
 
 function filePage(data: ReadPage, params: URLSearchParams) {
@@ -425,12 +426,12 @@ function filePage(data: ReadPage, params: URLSearchParams) {
     ${anchor("Uncoded items (" + count(summary.uncoded_count) + ")", { ...base, uncoded: "1" })}</nav>`;
   let body = "";
   if (data.mode === "codes") {
-    body = `<h2>Service codes</h2><div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Published code</th><th scope="col">Source items</th></tr></thead><tbody>
+    body = `<h2 id="price-results">Service codes</h2><div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Published code</th><th scope="col">Source items</th></tr></thead><tbody>
       ${data.codes!.map(([value, n]) => `<tr><th scope="row">${anchor(value, { ...base, code: value })}</th><td>${count(n)}</td></tr>`).join("")}</tbody></table></div>`;
   } else if (data.mode === "rows") {
     const filter = { ...(code ? { code } : {}), ...(uncoded ? { uncoded } : {}) };
-    body = `<h2>${code ? "Service code " + html(code) : uncoded ? "Uncoded items" : "All price items"}</h2>
-      <p>${count(data.matches ?? 0)} matching source items</p>
+    body = `<h2 id="price-results">${code ? "Service code " + html(code) : uncoded ? "Uncoded items" : "All price items"}</h2>
+      <p>${count(data.matches ?? 0)} matching source ${data.matches === 1 ? "item" : "items"}${(data.rows?.length ?? 0) < (data.matches ?? 0) ? ` · ${count(data.rows?.length ?? 0)} on this page` : ""}</p>
       ${data.rows?.length ? `<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Source item</th><th scope="col">Service codes</th><th scope="col">Charges (USD)</th><th scope="col">Payer or plan</th></tr></thead>
       <tbody>${data.rows.map((r) => {
         const preview = itemPreview(r, data.columns || null, summary.layout);
@@ -441,10 +442,10 @@ function filePage(data: ReadPage, params: URLSearchParams) {
       }).join("")}</tbody></table></div>` : ""}`;
   } else if (data.mode === "record") body = rowDetail(data, params, data.rows![0]!, base);
   const previous = data.mode === "codes" && Number(params.get("page")) > 0
-    ? anchor("← Previous codes", { ...base, browse: "codes", page: String(Number(params.get("page")) - 1) }) + " · " : "";
+    ? anchor("← Previous codes", { ...base, browse: "codes", page: String(Number(params.get("page")) - 1) }, false, "#price-results") + " · " : "";
   const query = Object.fromEntries(params.entries());
   delete query.view;
-  return head + codeForm(base, code) + nav + body + `<p>${previous}${data.next ? anchor(data.mode === "codes" ? "Next codes →" : "Next price items →", data.next) + " · " : ""}${anchor("Page JSON", query, true)}</p>`;
+  return head + codeForm(base, code) + nav + body + `<p>${previous}${data.next ? anchor(data.mode === "codes" ? "Next codes →" : "Next price items →", data.next, false, "#price-results") + " · " : ""}${anchor("Page JSON", query, true)}</p>`;
 }
 
 export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams, get: ReadObject = key => getHospitalPriceObject(key, db.prices)) {

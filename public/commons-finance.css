@@ -92,6 +92,21 @@
 .data-page .finance-source summary:hover { text-decoration: underline; }
 .data-page .finance-source > p { max-width: 76ch; }
 .data-page .finance-source :is(p, ul) { margin: .5rem 0; }
+@media (max-width: 900px) {
+  .data-page .finance-table tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: min(34vw, 9rem);
+    max-width: min(34vw, 9rem);
+    background: var(--paper);
+    overflow-wrap: anywhere;
+  }
+  .data-page .finance-table thead th:last-child { white-space: normal; min-width: 6.5rem; max-width: 7rem; }
+  .data-page .finance-table tbody tr:nth-child(odd) > :first-child { background: color-mix(in srgb, var(--surface) 60%, var(--paper)); }
+  .data-page .finance-table tbody tr:is(:hover, :focus-within) > :first-child { background: color-mix(in srgb, var(--accent) 7%, var(--paper)); }
+  .data-page .finance-table tbody th .muted { display: block; font-size: .77rem; }
+}
 @media (max-width: 640px) {
   .data-page .finance-index { margin-bottom: .75rem; gap: .3rem .9rem; }
   .data-page .finance-controls { gap: .5rem; }

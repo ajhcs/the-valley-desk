@@ -297,9 +297,9 @@ function describeQuery(params: URLSearchParams, names: Names, added = false, rep
   const topic = params.getAll("topic").filter(Boolean).map((t) => names.topic(facetSlug(t)));
   if (topic.length) parts.push("on " + topic.join(" or "));
   const institution = params.getAll("institution").filter(Boolean).map((i) => names.institution(i));
-  if (institution.length) parts.push("from " + institution.join(" or "));
+  if (institution.length) parts.push((kind === "study" ? "listing " : "from ") + institution.join(" or "));
   const county = params.getAll("county").filter(Boolean).map((c) => names.county(facetSlug(c)) + " County");
-  if (county.length) parts.push("in " + county.join(" or "));
+  if (county.length) parts.push((kind === "study" && institution.length ? "and a site in " : "in ") + county.join(" or "));
   const label = params.getAll("label").filter(Boolean);
   if (label.length) parts.push(`with ${label.join(" or ")} evidence`);
   const order = added ? "" : orderWords(kind, params.get("sort"));
@@ -422,7 +422,7 @@ async function datasetPapers(db: ResearchDb, d: Dataset): Promise<DatasetPaper[]
  * directory, and starting from the facets reads every facet row of every kind.
  */
 async function datasetFacetChoices(db: ResearchDb, names: Names, regional = false, kind?: string | null) {
-  const source = kind === "dataset" ? "SELECT id,record FROM research_visible WHERE kind='dataset'"
+  const source = !regional || kind === "dataset" ? "SELECT id,record FROM research_visible WHERE kind='dataset'"
     : kind === "regional-data" ? "SELECT id,record FROM research_visible WHERE kind='regional-data'"
     : "SELECT id,record FROM research_visible WHERE kind='dataset' UNION ALL SELECT id,record FROM research_visible WHERE kind='regional-data'";
   // Collection totals and regional metadata come only from visible rows. Keep this
@@ -431,11 +431,10 @@ async function datasetFacetChoices(db: ResearchDb, names: Names, regional = fals
     { field: string; value: string; name: string | null },
     { kind: string; publisher: string | null; granularity: string | null; time_span: string | null; n: number },
   ]>(db, [
-    [regional ? `SELECT f.field,f.value,max(CASE f.field WHEN 'repository' THEN json_extract(v.record,'$.repository')
+    [`SELECT f.field,f.value,max(CASE f.field WHEN 'repository' THEN json_extract(v.record,'$.repository')
       WHEN 'datatype' THEN json_extract(v.record,'$.data_type') WHEN 'topic' THEN json_extract(v.record,'$.topic') END) name
       FROM (${source}) v CROSS JOIN research_facets f ON f.id=v.id
-      WHERE f.field IN ('access','datatype','repository','institution','county','topic') GROUP BY f.field,f.value ORDER BY f.field,f.value`
-      : "SELECT field,value,name FROM research_summary_dataset_facets"],
+      WHERE f.field IN ('access','datatype','repository','institution','county','topic') GROUP BY f.field,f.value ORDER BY f.field,f.value`],
     regional ? [`SELECT 'dataset' kind,NULL publisher,NULL granularity,NULL time_span,count(*) n FROM research_visible WHERE kind='dataset'
       UNION ALL SELECT 'regional-data',json_extract(record,'$.publisher'),json_extract(record,'$.granularity'),
         json_extract(record,'$.time_span'),count(*) FROM research_visible WHERE kind='regional-data' GROUP BY 2,3,4`] : null,

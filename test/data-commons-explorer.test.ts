@@ -54,11 +54,12 @@ test("the explorer catalog carries unstratified county values for measures at le
   const measures = await explorerCatalog(fixture().d1);
   assert.deepEqual(measures.map((m) => m.id).sort(), ["cdc-fu4u-a9bh/sleep-ageadjprv", "county-health-rankings-2025/v060"]);
   const sleep = measures.find((m) => m.id === "cdc-fu4u-a9bh/sleep-ageadjprv")!;
-  assert.equal(sleep.label, "Short sleep duration among adults");
+  assert.equal(sleep.label, "Short sleep duration among adults (age-adjusted)");
   assert.equal(sleep.subject, "behaviors");
   assert.equal(sleep.href, "/discover/data?measure=cdc-fu4u-a9bh%2Fsleep-ageadjprv");
   assert.deepEqual(sleep.periods, { "2022": { "42017": 30, "42029": 31, "42045": 32, "42091": 33, "42101": 34 } });
   const diabetes = measures.find((m) => m.id === "county-health-rankings-2025/v060")!;
+  assert.match(diabetes.label, /age-adjusted · adults 18\+/);
   assert.equal(diabetes.factor, 100);
   assert.equal(diabetes.displayUnit, "%");
   assert.equal(diabetes.unit, "");
@@ -164,7 +165,9 @@ test("the commons keeps its plain address until a reader changes something, and 
   assert.equal(page.address(), "");
   assert.match(page.html("picked"), /Life Expectancy/);
   page.start("https://example.org/discover/data?view=explore&a=life&b=cdc-fu4u-a9bh%2Fsleep-ageadjprv&chart=relate");
-  assert.match(page.html(), /3 counties · Reporting periods incomplete/);
+  assert.match(page.html(), /3 counties/);
+  assert.match(page.html("maps"), /Life Expectancy <small>Period not stated<\/small>/);
+  assert.match(page.html("pairs"), /Short sleep duration among adults \(age-adjusted\)/);
   assert.match(page.html("figure"), /least-squares fit/);
   assert.equal(page.params().get("b"), "cdc-fu4u-a9bh/sleep-ageadjprv");
   page.start("https://example.org/discover/data?view=explore&a=life&chart=profile&county=42091");
@@ -199,9 +202,38 @@ test("Compare suggests compatible measures and shows county values, dates and pl
   assert.match(page.html(), /Montgomery County.*79.7 years.*33%/s);
   assert.doesNotMatch(page.html(), /Rankings 2025|Periods differ/);
   assert.match(page.html("figure"), /Rankings 2025 · Period not stated.*CDC PLACES 2024 · 2022/s);
-  assert.match(page.html(), /3 counties · Reporting periods incomplete/);
+  assert.match(page.html(), /3 counties/);
+  assert.match(page.html("maps"), /Life Expectancy <small>Period not stated<\/small>/);
+  assert.match(page.html("pairs"), /Short sleep duration among adults \(age-adjusted\)/);
   assert.match(page.html("figure"), /least-squares fit/);
   assert.equal(page.params().get("b"), "cdc-fu4u-a9bh/sleep-ageadjprv");
+});
+
+test("swapping axes and reopening a link preserve the selected year on the second measure", async () => {
+  const page = await openExplorer("?a=series%3Ahealth-care-jobs&b=life&chart=relate&period=2024");
+  page.click({ swap: "" });
+  assert.equal(page.params().get("b"), "series:health-care-jobs");
+  assert.equal(page.params().get("period"), "2024");
+  assert.match(page.html(), /Philadelphia County.*100 jobs/s);
+  const reopened = await openExplorer("?" + page.params());
+  assert.match(reopened.html(), /Philadelphia County.*100 jobs/s);
+  reopened.slide(1);
+  assert.equal(reopened.params().get("period"), "2025");
+  assert.match(reopened.html(), /Philadelphia County.*112 jobs/s);
+  reopened.click({ swap: "" });
+  assert.equal(reopened.params().get("period"), "2025");
+});
+
+test("Compare distinguishes fractional values above 100 and flags unknown units at the measure", async () => {
+  const page = await openExplorer("?a=rate&b=life&chart=relate&county=42029", [{
+    id: "rate", label: "Example rate", subject: "outcomes", source: "Rankings", href: "/rate",
+    unit: "", displayUnit: "", periods: { "": { "42101": 120.35, "42091": 120.1, "42029": 119.8 } },
+  }]);
+  assert.match(page.html("maps"), /Example rate <small>Period not stated · Unit not stated/);
+  assert.match(page.html("pairs"), /<td>119\.8<\/td>/);
+  assert.match(page.html("pairs"), /<td>120\.1<\/td>/);
+  assert.match(page.html("pairs"), /<td>120\.35<\/td>/);
+  assert.match(page.html(), /Chester County.*<dd>119\.8<\/dd>/s);
 });
 
 test("Trend keeps the paired year and counties and omits relative change with a zero baseline", async () => {
@@ -226,7 +258,7 @@ test("All and the miniature maps follow the paired year and slider, and label ot
   assert.match(page.html("grid"), /href="#cx-shape-42029" data-tone="1"/);
   assert.match(page.html("grid"), /<small>2025<\/small>/);
   page.click({ subject: "behaviors" });
-  assert.match(page.html(), /Short sleep duration among adults, 2022, Chester County, 31%/);
+  assert.match(page.html(), /Short sleep duration among adults \(age-adjusted\), 2022, Chester County, 31%/);
   assert.match(page.html("grid"), /<small>2022<\/small>/);
 });
 

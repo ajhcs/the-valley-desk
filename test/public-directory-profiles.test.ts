@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import worker from "../worker.js";
 import { pairPath } from "../src/ingest/public-directory-publications";
@@ -114,6 +114,36 @@ test("source dates and tracked updates follow the same visible seven-day window"
   assert.deepEqual(updates.days, [day(2), day(2)]);
 });
 
+test("a withdrawal preserves supported pairs while county totals, topic shares and partners wait for refresh", async t => {
+  const d = directory();
+  t.after(() => d.sqlite.close());
+  for (const file of readdirSync("migrations").sort()) {
+    if (file >= "0047" && file.endsWith(".sql")) d.sqlite.exec(readFileSync("migrations/" + file, "utf8"));
+  }
+  for (let n = 0; n < 21; n++) d.publication("paper" + n, "paper" + n, n);
+  d.publication("solo", "solo", 1, ["hospital"], ["Camden"]);
+  d.sqlite.exec(summary);
+  const hospital = () => d.text("/discover/institution/hospital");
+  const connections = () => d.text("/discover/connections");
+  assert.match(await hospital(), /Frequent partners · shared works[\s\S]*?Delta College<\/a><span class="bar-n">21/);
+  assert.match(await connections(), /Topics that cross county lines[\s\S]*?95\.5%/);
+
+  d.sqlite.exec("INSERT INTO publication_removals(id) VALUES ('paper1')");
+  assert.doesNotMatch(await hospital(), /Frequent partners|Shares the most research with/);
+  const withdrawn = await connections();
+  assert.doesNotMatch(withdrawn, /Cross-county publications|Topics that cross county lines|95\.5%/);
+  assert.match(withdrawn, /Closest pair of counties<\/dt><dd><strong>20<\/strong>/);
+  assert.match(withdrawn, /Bucks County and Camden County · 20 shared publications/);
+  assert.match(withdrawn, /Delta College and Estuary University · 20 shared publications/);
+  assert.match(await d.text(pairPath("institution", "school", "college")), /20 shared publications/);
+
+  d.sqlite.exec(summary);
+  const refreshed = await connections();
+  assert.match(refreshed, /Cross-county publications<\/dt><dd><strong>20<\/strong><span>95%/);
+  assert.match(refreshed, /Topics that cross county lines[\s\S]*?95\.2%/);
+  assert.match(await hospital(), /Frequent partners · shared works[\s\S]*?Delta College<\/a><span class="bar-n">20/);
+});
+
 test("a pair links to the same distinct works across versions, parent systems, pages and withdrawals", async t => {
   const d = directory();
   t.after(() => d.sqlite.close());
@@ -139,9 +169,13 @@ test("a pair links to the same distinct works across versions, parent systems, p
   assert.equal((await d.text(county + "&page=2")).match(/class="record record-publication/g)?.length, 1);
   assert.match(await d.text(school), /26 shared publications/);
   assert.equal((await d.get(pairPath("county", "bucks", "unknown"))).status, 404);
+  d.sqlite.exec("DROP TABLE research_summary_dataset_partners");
+  assert.match(await d.text("/discover/institution/hospital"), /Frequent partners/);
   d.sqlite.exec("INSERT INTO publication_removals(id) VALUES ('alpha'),('paper1')");
+  assert.doesNotMatch(await d.text("/discover/institution/hospital"), /Frequent partners|Shares the most research with/);
   assert.match(await d.text(school), /24 shared publications/);
   const after = await d.text("/discover/connections");
+  assert.doesNotMatch(after, /Cross-county publications|Topics that cross county lines/);
   assert.match(after, /aria-label="Bucks County and Camden County · 24 shared publications"/);
   assert.match(after, /aria-label="Delta College and Estuary University · 24 shared publications"/);
   assert.doesNotMatch(await d.text(county), /Research paper1<\/a>/);

@@ -31,6 +31,8 @@ export type PublicationFigures = {
   roots: Tally[];
   /** Older summaries without membership evidence cannot safely adjust for removals. */
   pairCountsPending?: boolean;
+  /** Pair evidence can survive a withdrawal that invalidates wider totals. */
+  connectionTotalsPending?: boolean;
   /** Shared publications by pair, keyed "a|b" with the two IDs in order. */
   rootPairs: Map<string, number>;
   countyPairs: Map<string, number>;
@@ -73,6 +75,7 @@ const pairWithdrawals = `WITH affected AS (
 export async function publicationFigures(db: ResearchDb, fields: readonly string[]): Promise<PublicationFigures | undefined> {
   let found: { field: string; value: string; other: string; n: number }[];
   let pairCountsPending = false;
+  let connectionTotalsPending = false;
   try {
     const wanted = ["total", ...fields];
     const read = (pairs: boolean, guard = "") => rows<(typeof found)[number]>(
@@ -83,19 +86,24 @@ export async function publicationFigures(db: ResearchDb, fields: readonly string
        WHERE s.field IN (${wanted.map(() => "?").join(",")})${guard} ORDER BY s.field,n DESC,s.value,s.other`,
       ...wanted,
     );
-    try {
-      // Connections has its own indexed withdrawal check for each pair. Other
-      // charts and filter counts wait for a fresh snapshot after membership changes.
-      found = wanted.includes("county-pair") || wanted.includes("root-pair")
-        ? await read(true)
-        : (await readStoredSummary(db, (guard) => read(false, guard))) ?? [];
-    } catch (error) {
-      if (!/no such table.*research_summary_shared_publications/i.test(String(error))) throw error;
-      // The old snapshot does not say which removals were already reflected in
-      // each count. Preserve its links, then read only the selected pair live.
-      const [removal] = await rows<{ id: string }>(db, "SELECT id FROM publication_removals LIMIT 1");
-      pairCountsPending = !!removal;
-      found = await read(false);
+    const connections = wanted.includes("county-pair") || wanted.includes("root-pair");
+    const readConnections = async (guard: string) => {
+      try {
+        return await read(true, guard);
+      } catch (error) {
+        if (!/no such table.*research_summary_shared_publications/i.test(String(error))) throw error;
+        // Old summaries can still link to a live count on the selected pair's page.
+        const [removal] = await rows<{ id: string }>(db, "SELECT id FROM publication_removals LIMIT 1");
+        pairCountsPending = !!removal;
+        return read(false, guard);
+      }
+    };
+    found = (await readStoredSummary(db, (guard) => connections ? readConnections(guard) : read(false, guard))) ?? [];
+    if (connections && !found.length) {
+      // Pair membership is rechecked against withdrawals, and each bridge is read
+      // from research_visible. Keep the completion marker and matrix labels only.
+      connectionTotalsPending = true;
+      found = await readConnections(" AND s.field IN ('total','root','root-pair','county-pair','bridge')");
     }
   } catch {
     return undefined;
@@ -121,6 +129,7 @@ export async function publicationFigures(db: ResearchDb, fields: readonly string
     counties: list("county"),
     roots: list("root"),
     pairCountsPending,
+    connectionTotalsPending,
     rootPairs: pairs("root-pair"),
     countyPairs: pairs("county-pair"),
     topicMulti: map("topic-multi"),
@@ -445,7 +454,7 @@ export function renderConnections(figures: PublicationFigures, names: Names, bri
   const countyIds = counties.map((county) => facetSlug(county.name));
   const rootIds = figures.roots.slice(0, 12).map((row) => row.value);
   const pending = figures.pairCountsPending;
-  if (pending) rootIds.sort((a, b) => names.institution(a).localeCompare(names.institution(b)));
+  if (pending || figures.connectionTotalsPending) rootIds.sort((a, b) => names.institution(a).localeCompare(names.institution(b)));
   const shares = [...figures.topicLocated]
     .map(([value, located]) => ({ value, name: names.topic(value), share: located >= 20 ? (figures.topicMulti.get(value) ?? 0) / located : 0 }))
     .filter((row) => row.share > 0 && healthTopic(row.name))
@@ -453,14 +462,18 @@ export function renderConnections(figures: PublicationFigures, names: Names, bri
     .slice(0, 10);
   const largest = [...figures.countyPairs].sort((a, b) => b[1] - a[1])[0];
   const pairName = (key: string) => key.split("|").map((slug) => names.county(slug)).join(" and ");
+  const headline: Figure[] = [];
+  if (!figures.connectionTotalsPending) headline.push([count(figures.multi), "Cross-county publications", `${percent(figures.multi, figures.located)} of those that name a county`]);
+  if (largest) {
+    const [left, right] = largest[0].split("|");
+    headline.push([count(largest[1]), "Closest pair of counties", `<a href="${html(pairPath("county", left, right))}">${html(pairName(largest[0]))}</a>`]);
+  }
   return `<div class="frame page connections-page">
     <header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav>
       <h1>Connections</h1>
     </header>
-    ${pending ? '<p class="section-note">Pair counts are being refreshed. Open a pair to see the current count and publications.</p>' : figureBand([
-      [count(figures.multi), "Cross-county publications", `${percent(figures.multi, figures.located)} of those that name a county`],
-      ...(largest ? [[count(largest[1]), "Closest pair of counties", `<a href="${html(pairPath("county", largest[0].split("|")[0], largest[0].split("|")[1]))}">${html(pairName(largest[0]))}</a>`] as Figure] : []),
-    ])}
+    ${pending ? '<p class="section-note">Pair counts are being refreshed. Open a pair to see the current count and publications.</p>' : headline.length ? figureBand(headline) : ""}
+    ${!pending && figures.connectionTotalsPending ? '<p class="section-note">Cross-county totals and topic shares are temporarily unavailable. You can still explore individual pairs.</p>' : ""}
     <section class="connections-block" aria-labelledby="connections-counties">
       <h2 id="connections-counties">Publications shared between counties</h2>
       ${matrix(countyIds, (id) => countyShort[names.county(id)] ?? names.county(id), (id) => entityHref("county", id), figures.countyPairs, "Publications shared between each pair of counties", "county", names, pending)}

@@ -178,11 +178,11 @@ function locations(data: Coverage) {
     ${data.rows.map(r => `<details class="cv-row"${single ? " open" : ""}><summary>
       <span>${html(r.name)}<small>${r.county ? html(countyLabel(r.county)) + " County" : "County unassigned"} · ${html(r.context)}</small></span>
       <b class="${r.found ? "cv-found" : "cv-gap"}">${html(r.result)}</b></summary>
-      <div class="cv-details"><div class="cv-evidence">${r.evidence.map(e => `<div>
+      <div class="cv-details">${s.unit === "institution" ? "<strong>Institution-wide listings</strong>" : ""}<div class="cv-evidence">${r.evidence.map(e => `<div>
         ${e.href ? `<a href="${html(e.href)}">${html(e.label)}</a>` : html(e.label)}
         <strong>${html(e.result)}</strong>${e.period ? `<small>${html(e.period)}</small>` : ""}${e.scope ? `<small>${html(e.scope)}</small>` : ""}
         ${e.interval ? `<small>${html(e.interval)}</small>` : ""}
-      </div>`).join("")}</div><p><b>Next step</b> · ${html(r.next)}</p>
+      </div>`).join("")}</div>${s.unit === "institution" ? "" : `<p><b>Next step</b> · ${html(r.next)}</p>`}
       <p>${!s.id && s.unit !== "service" && s.unit !== "institution" ? `<a class="commons-action" href="${url(s,{id:r.id,county:r.county || "unassigned",page:1,q:"",show:""})}#source-history">Inspect source history →</a>` : ""}
         ${r.href ? `<a href="${html(r.href)}">${isSite(s) ? "Site checklist and sources" : s.unit === "institution" ? "Institution profile" : "Publisher entry (JSON)"}</a>` : ""}</p></div>
     </details>`).join("")}

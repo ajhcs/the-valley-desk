@@ -2,7 +2,7 @@ import type { PriceBucket, PriceContext } from "./hospital-price-store";
 import type { CommonsTrace } from "./commons-telemetry";
 import { commonsVersion } from "./commons-version";
 import type { ProjectionCache } from "../ingest/public-projection-cache";
-import { compile, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
+import { compile, countyCode, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { directoryCatalog } from "../ingest/public-directory-data";
 import { externalLink, html } from "../ingest/public-directory-ui";
@@ -574,9 +574,19 @@ function chart(rows: Record<string, unknown>[], unit: string) {
   return `<figure class="data-chart"><svg viewBox="0 0 ${width} ${bars.length * rowHeight}" role="img" aria-label="Bar chart of the values shown in the table${unit ? ", in " + html(unit) : ""}">${zeroLine}${items}</svg>${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
 }
 
-function filterTree(params: URLSearchParams, measure: string, countyChoices: string[], facilityCounty: string | undefined, benchmark: boolean) {
+/** Keep links, controls, charts and exports on the same validated county selection. */
+function normalizeCounties(params: URLSearchParams, choices = countyNames) {
+  const requested = params.getAll("county");
+  const names = [...new Set(requested.map(value => choices[countyCode(value, choices)]!))];
+  if (requested.every((value, index) => value === names[index])) return names;
+  params.delete("county");
+  for (const name of names) params.append("county", name);
+  return names;
+}
+
+function filterTree(params: URLSearchParams, measure: string, facilityCounty: string | undefined, benchmark: boolean) {
   const content: unknown[] = [{ op: "=", content: { field: "measure_id", value: measure } }];
-  const counties = params.getAll("county").filter((c) => countyChoices.includes(c));
+  const counties = params.getAll("county");
   if (counties.length) content.push({ op: "in", content: { field: "county", value: counties } });
   for (const field of ["geo_id", "geo_type", "period", "fiscal_end_year", "sex", "race", "age", "other"]) {
     const value = params.get(field);
@@ -777,8 +787,9 @@ async function sitesInsights(db: CommonsDb, dataset: DatasetRow, counties: strin
 }
 
 async function sitesIndex(db: CommonsDb, params: URLSearchParams) {
-  const county = params.get("county");
-  const selectedCounty = siteCounties.find(([fips, name]) => county === fips || county === name);
+  const counties = normalizeCounties(params);
+  if (counties.length > 1) throw new QueryError("Select one county to compare site lists.");
+  const selectedCounty = siteCounties.find(([, name]) => name === counties[0]);
   const list = (await datasets(db)).filter((d) => d.kind === "places");
   const comparable = list.filter((d) => serviceSiteIds.has(d.id) && d.row_count <= 5000);
   const more = list.filter((d) => !comparable.includes(d));
@@ -847,6 +858,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const [measure] = await all<MeasureRow & { dataset_title: string; notice: string; citation: string; source_url: string; publisher: string; source_updated: string | null; loaded: string }>(db,
       "SELECT m.*,d.title AS dataset_title,d.notice,d.citation,d.source_url,d.publisher,d.source_updated,d.loaded FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id=?", measureId);
     if (!measure) return { status: 404, title: "Measure not found", content: `<p>That measure is not in the data commons. <a href="${commonsPath}?view=measures">Search the measures</a>.</p>` };
+    const countyOptions = datasetCountyNames(measure.dataset_id);
+    normalizeCounties(params, countyOptions);
     const geoTypes = JSON.parse(measure.geo_types) as string[];
     const isIrs = measure.dataset_id === irsDatasetId;
     const isCostReport = /^regional:cms-hospital-cost-report-\d{4}$/.test(measure.dataset_id);
@@ -861,7 +874,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     ]);
     const filingNames = new Map(filers.map((filer) => [filer.id, `${filer.name} (EIN ${filer.code})`]));
     const labels = columnLabels[measure.dataset_id.replace(/^regional:cms-hospital-cost-report-\d{4}$/, cmsCostReportId)] ?? defaultColumnLabels;
-    const countyChoices = Object.values(datasetCountyNames(measure.dataset_id));
+    const countyChoices = Object.values(countyOptions);
     // The control sends the FIPS code; a name works as it does in the API.
     const facilityCounty = isIrs && params.get("facility_county") ? facilityCountyFips(params.get("facility_county")!) : undefined;
     const facilityReviewed = !facilityCounty || irsReviewedFacilityCounties.includes(facilityCounty);
@@ -875,7 +888,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       params.set("geo_type", "county");
       if (comparable) params.set("period", comparable.period);
     }
-    const filters = filterTree(params, measure.id, countyChoices, facilityCounty, benchmark);
+    const filters = filterTree(params, measure.id, facilityCounty, benchmark);
     const page = benchmark && comparable ? 1 : Math.max(1, Math.min(500, Number.parseInt(params.get("page") ?? "", 10) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
     const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
@@ -1023,7 +1036,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     if (!dataset) return { status: 404, title: "Dataset not found", content: `<p>That dataset has no sites in the data commons. <a href="${commonsPath}?view=sites">See the site lists</a>.</p>` };
     const noun = serviceSiteIds.has(dataset.id) ? "sites" : "records";
     const content: unknown[] = [{ op: "=", content: { field: "dataset_id", value: dataset.id } }];
-    const counties = [...new Set(params.getAll("county").filter((c) => Object.values(countyNames).includes(c)))];
+    const counties = normalizeCounties(params);
     const category = params.get("category") ?? "";
     if (counties.length) content.push({ op: "in", content: { field: "county", value: counties } });
     if (category) content.push({ op: "=", content: { field: "category", value: category } });

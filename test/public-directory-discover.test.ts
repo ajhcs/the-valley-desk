@@ -5,9 +5,22 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
-import { similarMatch } from "../src/ingest/public-directory-discover";
+import { groupList, insightLine, similarMatch } from "../src/ingest/public-directory-discover";
 
 const origin = "https://thevalleydesk.org";
+
+test("co-occurrence counts never link to a different institution or county scope", () => {
+  const names = { county: String, institution: String, topic: String };
+  const groups = { institution: [{ value: "partner", n: 3 }], county: [{ value: "bucks", n: 4 }], sampled: 6 };
+  const params = new URLSearchParams("kind=study&institution=parent&q=sample");
+  const strip = groupList(groups, names, params, true);
+  assert.match(strip, /<li>partner <span class="n">3/);
+  assert.match(strip, /county\/bucks\?kind=study&amp;institution=parent&amp;q=sample/);
+  params.set("county", "camden");
+  assert.doesNotMatch(groupList(groups, names, params, true), /href=/);
+  const insight = { counts: { institution: new Map([["partner", 3]]) }, publications: 0, open: 0, years: new Map() };
+  assert.equal(insightLine(insight, names, { path: "/discover/works", params, chosen: ["parent"], thisYear: 2026 }), "");
+});
 
 test("similarity queries keep distinctive words and drop generic ones", () => {
   const match = similarMatch(

@@ -63,7 +63,8 @@ function companionLinks(datasets: DatasetRow[], sources: SourceRow[], county: st
   if (ids.has("regional:irs-990-hospital-filings") || [...ids].some((id) => id.startsWith("regional:cms-hospital-cost-report-"))) {
     links.push(["Hospital finances", "?view=finances" + (county ? "&cms_county=" + county : "")]);
   }
-  for (const [id, name] of [["regional:pa-hospitals-2025", "PA hospital sites"], ["regional:nj-acute-care-facilities", "NJ licensed facilities"]]) {
+  for (const [id, name, state] of [["regional:pa-hospitals-2025", "PA hospital sites", "42"], ["regional:nj-acute-care-facilities", "NJ licensed facilities", "34"]]) {
+    if (county && !county.startsWith(state)) continue;
     if (ids.has(id)) links.push([name, "?places=" + encodeURIComponent(id) + (county ? "&county=" + encodeURIComponent(countyNames[county]!) : "")]);
   }
   const lookup = sources.find((s) => s.source_id === "leapfrog-hospital-safety-grade-lookup");
@@ -106,7 +107,7 @@ export async function hospitalIndexView(db: CommonsDb, params: URLSearchParams, 
   });
   const options = Object.entries(countyNames).sort((a,b) => a[1].localeCompare(b[1])).map(([id, name]) =>
     `<option value="${id}"${id === county ? " selected" : ""}>${html(name)}</option>`).join("");
-  const result = params.has("q") ? `<section id="facility-results">
+  const result = county || params.has("q") ? `<section id="facility-results">
     <h2>${count(matching.length)} ${matching.length === 1 ? "matching site" : "matching sites"}</h2>
     ${matching.length ? `<ul class="hospital-hits">${matching.map((s) => {
       const target = new URLSearchParams({ view: "hospital-coverage", county: s.county_fips, site: s.id });

@@ -1457,10 +1457,29 @@ export function activityHeader(params: URLSearchParams, feed: string) {
   </header>`;
 }
 
-function activityInputs(params: URLSearchParams) {
-  const mode = activityMode(params);
-  const fields = [["mode", mode === "activity" ? "" : mode], ["date_from", dateBound(params.get("date_from"))], ["date_to", dateBound(params.get("date_to"))]];
-  return fields.map(([key, value]) => value ? `<input type="hidden" name="${key}" value="${html(value)}">` : "").join("");
+/** A year or month from a chart is a complete bound. A date input accepts only days. */
+function researchDates(params: URLSearchParams, path: string, daily: boolean, software: boolean) {
+  const inputs: string[] = [], chips: string[] = [];
+  if (daily && activityMode(params) === "updated") inputs.push('<input type="hidden" name="mode" value="updated">');
+  const since = dateBound(params.get("date_from"));
+  const useDateInput = software && (!since || since.length === 10);
+  for (const key of ["date", "added"]) {
+    const from = dateBound(params.get(key + "_from")), to = dateBound(params.get(key + "_to"));
+    if (!from && !to) continue;
+    if (from && !(key === "date" && useDateInput)) inputs.push(`<input type="hidden" name="${key}_from" value="${from}">`);
+    if (to) inputs.push(`<input type="hidden" name="${key}_to" value="${to}">`);
+    // What's New already shows its source dates with a clear link above the form.
+    if (daily && key === "date") continue;
+    const kind = params.get("kind") || (path === datasetsPath ? "__datasets" : null);
+    const label = key === "added" ? "Added to directory" : dateOrders(kind)[0][1];
+    const range = from && to ? from === to ? partialDateText(from) : `${partialDateText(from)} – ${partialDateText(to)}`
+      : from ? "from " + partialDateText(from) : "through " + partialDateText(to);
+    const reset = new URLSearchParams(params);
+    for (const field of ["page", key + "_from", key + "_to"]) reset.delete(field);
+    const href = path + (reset.size ? "?" + reset : "");
+    chips.push(`<a class="filter-chip" aria-label="Remove ${label.toLowerCase()} filter, ${html(range)}" href="${html(href)}">${label} · ${html(range)} <span aria-hidden="true">×</span></a>`);
+  }
+  return { inputs: inputs.join(""), chips, useDateInput, since };
 }
 
 export function feedUrl(params: URLSearchParams) {
@@ -1579,11 +1598,14 @@ function projectExplorer(params: URLSearchParams, options: Options, software: No
     const value = params.get(key)?.trim();
     if (value) next.set(key, value);
   }
-  const since = dateBound(params.get("date_from"));
-  if (since) next.set("since", since.padEnd(10, "-01"));
+  const since = dateBound(params.get("date_from")), through = dateBound(params.get("date_to"));
+  const wholeYear = since.length === 4 && since === through;
+  if (wholeYear) next.set("year", since);
+  else if (since) next.set("since", since.padEnd(10, "-01"));
   const sort = params.get("sort") || (params.get("q") ? "relevance" : "activity");
   next.set("sort", sort === "original" ? "created" : sort === "activity" ? "updated" : sort);
-  return `<a class="filter-more" href="${html(browsePath + "?" + next)}">More software filters ${icon("arrow")}</a>`;
+  const omitted = [through && !wholeYear && "end date", (dateBound(params.get("added_from")) || dateBound(params.get("added_to"))) && "date added"].filter(Boolean);
+  return `<a class="filter-more" href="${html(browsePath + "?" + next)}">More software filters${omitted.length ? " (without " + omitted.join(" or ") + ")" : ""} ${icon("arrow")}</a>`;
 }
 
 export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, commons, software, scope = "", byDate, aside, counts, index, facets, orders, feed }: ResearchPage) {
@@ -1665,17 +1687,21 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   // Each figure narrows the listings to its kind.
   const narrowed = params.get("kind") ?? "";
   const current = kinds.find((kind) => narrowed === kind);
-  let interpretation = "";
+  // The projects-only fallback does not query the mixed directory's date columns.
+  const dates = enabled ? researchDates(params, path, !!byDate, !!software) : { inputs: "", chips: [], useDateInput: false, since: "" };
+  active += dates.chips.length;
+  const intent = [...dates.chips];
   if (current && path === browsePath && words?.length) {
     const broader = new URLSearchParams(params);
     for (const key of ["kind", "page", "status", "site", "language", "license", "owner", "paper"]) broader.delete(key);
-    if (current === "project") broader.delete("date_from");
+    if (current === "project" && !dateBound(params.get("date_to"))) broader.delete("date_from");
     const name = current === "study" ? "Studies" : templates[current].plural;
-    interpretation = `<p class="research-intent"><a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>
-      <a href="${html(cleared)}">Search all research</a></p>`;
+    intent.unshift(`<a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>`);
+    intent.push(`<a href="${html(cleared)}">Search all research</a>`);
   }
   let priority = "";
   if (current === "study" && !byDate) {
+    const separateSites = params.getAll("institution").some(Boolean) && (params.get("site")?.trim() || params.getAll("county").some(Boolean));
     const statuses = ["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION",
       "COMPLETED", "SUSPENDED", "TERMINATED", "WITHDRAWN", "AVAILABLE", "NO_LONGER_AVAILABLE",
       "TEMPORARILY_NOT_AVAILABLE", "APPROVED_FOR_MARKETING", "WITHHELD", "UNKNOWN"];
@@ -1686,7 +1712,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
           <input form="research-form" type="search" name="site" placeholder="Local site, city or ZIP" maxlength="120" value="${html(params.get("site") ?? "")}"></label>
         <button class="button secondary" type="submit" form="research-form">Apply</button>
       </div>
-      <p class="group-scope">Registry status covers the whole study. Recruitment can vary by site.</p>
+      <p class="group-scope">${separateSites ? "The location may match a different site in the same study. " : ""}Registry status covers the whole study. Recruitment can vary by site.</p>
     </div>`;
   }
   if (software) {
@@ -1704,9 +1730,8 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       select("license", "License", choices("license"), "All licenses"),
       select("owner", "GitHub account", choices("owner"), "All GitHub accounts"),
       select("paper", "Papers", [["1", "With a linked paper"]], "Paper optional"),
-      `<label class="activity-filter${dateBound(params.get("date_from")) ? " is-set" : ""}">Pushed since <input form="research-form" type="date" name="date_from" value="${html(dateBound(params.get("date_from")))}"></label>`,
     );
-    if (dateBound(params.get("date_from"))) active++;
+    if (dates.useDateInput) filters.push(`<label class="activity-filter${dates.since ? " is-set" : ""}">Pushed since <input form="research-form" type="date" name="date_from" value="${dates.since}"></label>`);
   }
   const versions = data.counts.reduce((sum, row) => sum + row.n - row.works, 0);
   const ledger = byDate
@@ -1725,10 +1750,10 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   return `<div class="frame page research-page">${header}
     ${index ? `<details class="entity-about"><summary>${html(index.label)}</summary><div class="about-body">${index.body}</div></details>` : ""}
     <form id="research-form" class="research-search" action="${html(path)}" method="get" role="search">
-      ${byDate ? activityInputs(params) : ""}
+      ${dates.inputs}
       ${searchInput(params.get("q") ?? "", path === datasetsPath ? "Find a dataset" : current === "project" ? "Search software" : current ? "Search " + templates[current].plural.toLowerCase() : "Search the directory")}
     </form>
-    ${interpretation}
+    ${intent.length ? `<p class="research-intent">${intent.join(" ")}</p>` : ""}
     ${priority}
     ${filters.length ? `<details class="filter-row${software ? " software-filters" : ""}" id="research-filters">
       <summary>Filters${active ? `<span class="filter-count"> · ${count(active)} in use</span>` : ""}</summary>

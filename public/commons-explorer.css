@@ -104,7 +104,7 @@
 .cx-summary dl { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin-top: .5rem; }
 .cx-summary dl div { flex: 1 1 5rem; min-width: 0; }
 .cx-summary dt { font-size: .88rem; line-height: 1.25; }
-.cx-summary dd { margin: .25rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cx-summary dd { overflow-wrap: anywhere; margin: .25rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cx-reading-a dd { color: var(--cx-a); }
 .cx-reading-b dd { color: var(--cx-b); }
 

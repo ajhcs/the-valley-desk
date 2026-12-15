@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { researchCoverage } from "../src/data/commons-coverage";
+import { coverageView, researchCoverage } from "../src/data/commons-coverage";
 import { serveCommonsApi, serveCommonsPage, type CommonsDb } from "../src/data/commons";
 import { history } from "../src/data/coverage-history";
 
@@ -268,6 +268,11 @@ test("institutions count visible works once per kind and keep site counties sepa
   assert.equal(on.summary.total,2);
   assert.equal(on.rows[0].evidence[1].period,"2024 – 2025");
   assert.equal(on.rows[0].evidence[1].result,"1 work");
+  const { content } = await coverageView(d1, new URLSearchParams("unit=institution&q=Example+U"), {
+    VALLEY_DESK_DB: d1, PUBLICATIONS_PUBLIC_ENABLED: "true",
+  });
+  assert.equal(content.match(/Institution-wide listings/g)?.length, 2);
+  assert.doesNotMatch(content, /Next step/);
   const off = await run(false);
   assert.doesNotMatch(JSON.stringify(off),/publication|2025/i);
   db.exec("DELETE FROM research_visible");

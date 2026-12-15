@@ -65,7 +65,9 @@
   document.getElementById('research-form')?.addEventListener('formdata', event => {
     const data = event.formData;
     if (data.get('kind') !== 'project' && document.querySelector('.software-filters')) {
-      for (const key of ['language', 'license', 'owner', 'paper', 'date_from']) data.delete(key);
+      for (const key of ['language', 'license', 'owner', 'paper']) data.delete(key);
+      // Clear a standalone “Pushed since” field, but keep both ends of a chart's date range.
+      if (!data.get('date_to')) data.delete('date_from');
     }
     if (data.get('kind') !== 'study') {
       data.delete('status');

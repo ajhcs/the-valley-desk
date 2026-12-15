@@ -52,6 +52,10 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const codes = await (await query({file:id,browse:"codes"})).json();
   assert.deepEqual(codes.codes,[["0450",2],["051",1]]);
   const page = await (await query({file:id,code:"0450"})).json();
+  const listing = (await view({file:id,code:"0450"})).content;
+  assert.match(listing, /id="price-results"/);
+  assert.match(listing, /2 matching source items · 1 on this page/);
+  assert.match(listing, /#price-results">Next price items/);
   assert.equal(page.matches,2);assert.equal(page.rows[0].n,4);assert.equal(page.rows[0].c[1][0],"0450");
   assert.match(page.next,/shard=2/);
   assert.match(page.next,new RegExp("sha256="+sha));
@@ -96,7 +100,12 @@ test("JSON pricing preserves decimal text, multiple variants and all payer pages
   set("meta",{...meta,format:"json",columns:null});set("rows/000000",{rows:[{n:0,c:[["0450","RC"]],v:text}]});
   assert.equal((await (await query({file:id,record:"0",shard:"0"})).json()).rows[0].v,text);
   assert.match((await view({file:id,record:"0"})).content,/123456789\.0123456789/);
-  const last=(await view({file:id,record:"0",variant:"1",payer_page:"1"})).content;
+  const first = (await view({file:id,county:"34007",code:"0450",record:"0",variant:"1"})).content;
+  assert.match(first, /name="code" value="0450"/);
+  assert.match(first, /id="payer-rates"/);
+  assert.match(first, /county=34007[^"]*code=0450[^"]*payer_page=1#payer-rates">Next payer rates/);
+  const last=(await view({file:id,code:"0450",record:"0",variant:"1",payer_page:"1"})).content;
+  assert.match(last, /code=0450[^"]*payer_page=0#payer-rates">Previous payer rates/);
   assert.match(last,/Payer 15/);assert.match(last,/Contracted base/);assert.doesNotMatch(last,/Payer 14/);
   assert.equal((await query({file:id,code:"MISSING"})).status,200);
   const unavailable=await hospitalPricesApi(d1,new URLSearchParams({file:id,code:"0450"}),async()=>{throw Error("network")});

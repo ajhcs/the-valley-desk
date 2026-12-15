@@ -39,6 +39,19 @@ test("hospital tab opens an addressable facility search with roster and inpatien
   assert.doesNotMatch((await search("q=<img>")).content, /<img>/);
   await assert.rejects(search("county=constructor"), /regional counties/);
   assert.doesNotMatch(index, /view=rate-schedules/);
+  db.exec(`INSERT INTO datasets VALUES
+    ('regional:pa-hospitals-2025','PA sites','PA','https://example.org/pa',NULL,'PA','','places','2026-12-01',NULL,1,'r1'),
+    ('regional:nj-acute-care-facilities','NJ sites','NJ','https://example.org/nj',NULL,'NJ','','places','2026-12-01',NULL,1,'r1')`);
+  const scoped = async (county: string) => (await serveCommonsPage(
+    new Request("https://example.org/discover/data?view=hospital-index&county=" + county), { VALLEY_DATA_DB: d1 }, "https://example.org")).text();
+  const camden = await scoped("34007");
+  assert.match(camden, /1 matching site[\s\S]*site=nj%3A2/);
+  assert.match(camden, /county=Camden">NJ licensed facilities/);
+  assert.doesNotMatch(camden, /PA hospital sites/);
+  const philadelphia = await scoped("42101");
+  assert.match(philadelphia, /county=Philadelphia">PA hospital sites/);
+  assert.doesNotMatch(philadelphia, /NJ licensed facilities/);
+  assert.match(await scoped(""), /PA hospital sites.*NJ licensed facilities/);
 });
 
 test("only facility views inherit the county and never a source or filer identity", () => {

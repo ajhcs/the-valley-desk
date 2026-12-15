@@ -13,11 +13,11 @@ export const countyNames: Record<string, string> = {
   "42017": "Bucks", "42029": "Chester", "42045": "Delaware", "42091": "Montgomery", "42101": "Philadelphia",
   "34005": "Burlington", "34007": "Camden", "34015": "Gloucester", "34021": "Mercer",
 };
-const countyByName = new Map(Object.entries(countyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
 /** Counties outside the nine that one dataset's rows carry: an IRS filer's mailing county. */
 const extraCounties: Record<string, Record<string, string>> = { "regional:irs-990-hospital-filings": { "34011": "Cumberland" } };
-const extraCountyNames: Record<string, string> = Object.assign({}, ...Object.values(extraCounties));
-export const countyLabel = (fips: string) => countyNames[fips] ?? extraCountyNames[fips] ?? fips;
+const allCountyNames: Record<string, string> = Object.assign({}, countyNames, ...Object.values(extraCounties));
+const countyByName = new Map(Object.entries(allCountyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
+export const countyLabel = (fips: string) => allCountyNames[fips] ?? fips;
 /** Every county a dataset's rows can carry, and so every county its filter accepts. */
 export const datasetCountyNames = (datasetId: string): Record<string, string> => ({ ...countyNames, ...extraCounties[datasetId] });
 
@@ -75,16 +75,20 @@ type Leaf = { field: string; value: unknown };
 
 const unknownCounty = (value: string) => new QueryError(`Unknown county "${value}". Use one of the nine county names or FIPS codes.`);
 
+/** Accept only names and FIPS codes from the counties available for this selection. */
+export function countyCode(value: string | number, choices = countyNames) {
+  const key = String(value).trim().toLowerCase();
+  const code = countyByName.get(key) ?? key;
+  if (!Object.hasOwn(choices, code)) throw unknownCounty(String(value));
+  return code;
+}
+
 /** `outside` collects counties beyond the nine; compile() accepts them only for a dataset that carries them. */
 function scalar(entity: Entity, field: string, value: unknown, outside: Map<string, string>): string | number {
-  if (field === "county" && typeof value === "string") {
-    const key = value.trim().toLowerCase();
-    const fips = /^\d{5}$/.test(key) ? key : countyByName.get(key);
-    if (fips && countyNames[fips]) return fips;
-    const extra = Object.keys(extraCountyNames).find((code) => code === key || extraCountyNames[code]!.toLowerCase() === key);
-    if (!extra) throw unknownCounty(value);
-    outside.set(extra, value);
-    return extra;
+  if (field === "county" && (typeof value === "string" || typeof value === "number")) {
+    const code = countyCode(value, allCountyNames);
+    if (!Object.hasOwn(countyNames, code)) outside.set(code, String(value));
+    return code;
   }
   const spec = fields[entity][field]!;
   if (spec.type === "number") {

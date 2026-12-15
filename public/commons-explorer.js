@@ -40,13 +40,18 @@
 
   const unit = (m) => m.displayUnit ?? m.unit;
   const sourceDate = (m, period) => [m.source, period || "Period not stated"].join(" · ");
+  function caption(m, period) {
+    const u = unit(m);
+    return [period || "Period not stated", !u ? "Unit not stated" : !["%", "$", "years"].includes(u) && u].filter(Boolean).join(" · ");
+  }
+  const precise = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
   function format(v, m, full = false) {
     if (v == null) return "–";
     v *= m.factor ?? 1;
     const size = Math.abs(v);
-    const digits = size >= 100 ? 0 : size >= 10 ? 1 : size >= 1 ? 2 : 3;
-    const text = size >= 1e6 && !full ? (v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M"
-      : size >= 100 ? Math.round(v).toLocaleString("en-US")
+    const digits = size >= 1000 ? 0 : size >= 10 ? 1 : 2;
+    const text = full ? precise.format(v)
+      : size >= 1e6 ? (v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M"
       : size >= 1 ? v.toLocaleString("en-US", { maximumFractionDigits: digits })
       : v.toLocaleString("en-US", { maximumSignificantDigits: 3 });
     const u = unit(m);
@@ -59,6 +64,16 @@
   const url = new URLSearchParams(location.search);
   const state = { a: null, b: null, county: "42101", right: null, chart: "rank", subject: null,
     period: null, full: false, find: "" };
+  // Keep the same observations when the reader swaps a series and a single-year measure.
+  const supportsPeriod = (period) => [state.a, state.b].some((id) => id && periodsOf(id).includes(period));
+  function timeline() {
+    const first = periodsOf(state.a);
+    if (state.b && (first.length < 2 || (state.period && !first.includes(state.period)))) {
+      const second = periodsOf(state.b);
+      if (second.length > 1 || second.includes(state.period)) return state.b;
+    }
+    return state.a;
+  }
   function begin(catalog) {
     data.measures = catalog.measures;
     data.subjects = catalog.subjects;
@@ -67,7 +82,8 @@
     // A question stays only while the commons holds its measures.
     for (const link of root.querySelectorAll(".cx-questions a")) {
       const asked = new URL(link.href).searchParams;
-      link.parentElement.hidden = ["a", "b"].some((key) => asked.has(key) && !measures.has(asked.get(key)));
+      link.parentElement.hidden = ["a", "b"].some((key) => asked.has(key) && !measures.has(asked.get(key)))
+        || (asked.has("period") && !periodsOf(asked.get("a")).includes(asked.get("period")));
     }
   }
 
@@ -84,7 +100,7 @@
     // A saved address must never silently substitute another measure or reporting period.
     const knownCounty = (key) => counties.some((c) => c.fips === url.get(key));
     unavailable = ["a", "b"].some((key) => url.has(key) && !pick(url.get(key))) ? "measure"
-      : state.period && !periodsOf(state.a).includes(state.period) ? "reporting period"
+      : state.period && !supportsPeriod(state.period) ? "reporting period"
       : ["county", "right"].some((key) => url.has(key) && !knownCounty(key)) ? "county" : "";
     const reported = slice(state.a, state.period).by;
     state.county = knownCounty("county") ? url.get("county")
@@ -148,8 +164,8 @@
     const action = hue === "b"
       ? `<button type="button" data-clear="b" aria-label="Remove ${esc(m.label)}">×</button>`
       : '<button type="button" data-swap aria-label="Swap the two measures" title="Swap">⇄</button>';
-    const info = [period, !["%", "$", "years"].includes(unit(m)) && unit(m)].filter(Boolean).join(" · ");
-    const title = state.b ? `<figcaption><span>${esc(m.label)}${info ? ` <small>${esc(info)}</small>` : ""}</span>${action}</figcaption>` : "";
+    const info = caption(m, period);
+    const title = state.b ? `<figcaption><span>${esc(m.label)} <small>${esc(info)}</small></span>${action}</figcaption>` : "";
     return `<figure class="cx-map cx-hue-${hue}">${title}<svg viewBox="${data.viewBox}" role="group" aria-label="${esc(m.label + (period ? ", " + period : "") + ", by county")}"><g class="cx-map-shapes">${paths}</g><g aria-hidden="true">${labels}</g></svg>${key}${coverage}</figure>`;
   }
 
@@ -261,7 +277,7 @@
     }
     const dots = [...points].sort((p, q) => Number(p.c.fips === state.county) - Number(q.c.fips === state.county)).map((p) => {
       const on = p.c.fips === state.county, x = px(p.x), y = py(p.y), flip = named.get(p.c.fips);
-      return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${p.c.name} County: ${a.label} ${format(p.y, a)}, ${b.label} ${format(p.x, b)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a)}\n${b.label}: ${format(p.x, b)}`)}"${on ? ' class="on"' : ""}>
+      return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${p.c.name} County: ${a.label} ${format(p.y, a, true)}, ${b.label} ${format(p.x, b, true)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a, true)}\n${b.label}: ${format(p.x, b, true)}`)}"${on ? ' class="on"' : ""}>
         <circle cx="${x}" cy="${y}" r="${on ? 9 : 6.5}"/>${named.has(p.c.fips) ? `<text x="${x + (flip ? -13 : 13)}" y="${y + 4}" text-anchor="${flip ? "end" : "start"}">${esc(short[p.c.name] ?? p.c.name)}</text>` : ""}</g>`;
     }).join("");
     const clip = (text) => text.length > 32 ? text.slice(0, 31) + "…" : text;
@@ -270,7 +286,7 @@
       <text class="cx-axis-a" x="${L - 6}" y="14">↑ ${esc(clip(a.label))}</text><text class="cx-axis-b" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(clip(b.label))} →</text>
       <text class="cx-tick" x="${L - 6}" y="${py(ry[1]) + 4}" text-anchor="end">${esc(format(ry[1], a))}</text><text class="cx-tick" x="${L - 6}" y="${py(ry[0]) + 4}" text-anchor="end">${esc(format(ry[0], a))}</text>
       <text class="cx-tick" x="${px(rx[0])}" y="${H - B + 16}" text-anchor="start">${esc(format(rx[0], b))}</text><text class="cx-tick" x="${px(rx[1])}" y="${H - B + 16}" text-anchor="end">${rx[0] === rx[1] ? "" : esc(format(rx[1], b))}</text>
-      ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${!left.period || !right.period ? " · Reporting periods incomplete" : left.period !== right.period ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}</p>`;
+      ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${left.period && right.period && left.period !== right.period ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}</p>`;
   }
 
   function trendSummary(m, periods, all) {
@@ -400,15 +416,16 @@
     if (!a) { part("chart").innerHTML = `<p class="cx-prompt">No county measures are available.</p>`; return; }
     const b = state.b ? measures.get(state.b) : null;
     const list = shown();
-    const periods = periodsOf(a.id);
-    if (state.period != null && !periods.includes(state.period)) state.period = null;
-    const current = slice(a.id, state.period).period;
+    if (state.period != null && !supportsPeriod(state.period)) state.period = null;
+    const series = timeline(), periods = periodsOf(series);
+    const current = slice(series, state.period).period;
     remember();
     let question = "";
     for (const link of root.querySelectorAll(".cx-questions a")) {
       const asked = new URL(link.href).searchParams;
       const on = asked.get("a") === state.a && asked.get("b") === state.b && asked.get("chart") === state.chart
-        && (!asked.has("county") || asked.get("county") === state.county);
+        && (!asked.has("county") || asked.get("county") === state.county)
+        && (!asked.has("period") || asked.get("period") === current);
       if (on) {
         link.setAttribute("aria-current", "true");
         question = link.textContent;
@@ -416,8 +433,8 @@
     }
 
     part("question h1").textContent = question || (b ? "Compare county measures" : a.label);
-    const metadata = [current, unit(a) && !["%", "$", "years"].includes(unit(a)) ? unit(a) : ""].filter(Boolean);
-    part("picked").innerHTML = b ? "" : `<span class="sr-only">${esc(a.label)}</span> ${esc(metadata.join(" · "))}`;
+    const metadata = caption(a, current);
+    part("picked").innerHTML = b ? "" : `<span class="sr-only">${esc(a.label)}</span> ${esc(metadata)}`;
 
     part("maps").className = "cx-maps" + (b ? " cx-two" : "");
     part("maps").innerHTML = shapes + map(a.id, "a") + (b ? map(b.id, "b") : "");
@@ -526,7 +543,7 @@
   root.addEventListener("input", (event) => {
     if (!live()) return;
     if (event.target.matches(".cx-period input")) {
-      state.period = periodsOf(state.a)[Number(event.target.value)] ?? null;
+      state.period = periodsOf(timeline())[Number(event.target.value)] ?? null;
       render();
     } else if (event.target.matches(".cx-picker input")) {
       part("choices").innerHTML = choices(event.target.value);

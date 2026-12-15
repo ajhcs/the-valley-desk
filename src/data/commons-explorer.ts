@@ -3,7 +3,7 @@ import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countySeries } from "./commons-comparisons";
 import { countyNames } from "./commons-query";
-import { displayUnit } from "./commons-units";
+import { adjustment, displayUnit } from "./commons-units";
 import { check, measureProfile } from "./commons-validity";
 
 const commons = "/discover/data";
@@ -91,7 +91,9 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     const periods = values.get(row.id);
     // A measure is drawn only when some period compares at least three counties.
     if ((source.keep && !source.keep.test(row.label)) || !periods || !Object.values(periods).some((by) => Object.keys(by).length >= 3)) return [];
-    const label = source.trim ? row.label.replace(source.trim, "") : row.label;
+    const name = source.trim ? row.label.replace(source.trim, "") : row.label;
+    const qualifier = adjustment(row.id, row.label);
+    const label = qualifier ? `${name} (${qualifier.toLowerCase()})` : name;
     const display = displayUnit(row.id, row.unit);
     return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor,
       subject: explorerSubject(label, row.topic), source: source.short,
@@ -129,7 +131,7 @@ const starts: [string, Record<string, string>][] = [
   ["How have overdose deaths changed in the five Pennsylvania counties?", { a: "pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths", chart: "time" }],
   ["Where do health care jobs pay most?", { a: "series:health-care-pay", chart: "rank" }],
   ["How does Camden County compare?", { a: "county-health-rankings-2025/v147", chart: "profile", county: "34007" }],
-  ["How many residents do planners project for 2050?", { a: "dvrpc-2050-population-employment-forecasts/population", chart: "time" }],
+  ["How many residents do planners project for 2050?", { a: "dvrpc-2050-population-employment-forecasts/population", chart: "time", period: "2050" }],
 ];
 
 /**
