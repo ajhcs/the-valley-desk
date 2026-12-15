@@ -16,7 +16,11 @@ These counts depend on the browser beacon, referrer policy and [adaptive samplin
 
 ## First-party landing counter
 
-The Worker counter is **off by default**. For a separately approved release, check the main database ledger and recovery bookmark, apply [0060](../migrations/0060_ai_landings.sql) on `the-valley-desk`, deploy the matching Worker and set the Worker variable `AI_LANDINGS_ENABLED` to the string `true`. Preserve the existing variables and bindings. The Commons database stays unchanged. Record the activation time, Worker version and any interruption. Test the deployed configuration in a preview bound to an isolated database first. Disable the flag to stop counting. Leave collected totals intact.
+The first live activation was **2026-12-15 22:42:44 UTC** on Worker `e04eac93-30ba-47e8-bee2-78ad6446e74f`, build `013cdf4`. The launch used an explicit variable override. The deployment configuration now carries the same value, `AI_LANDINGS_ENABLED=true`. The code skips collection if the variable is absent or has any other value. December 15 was partial. Use December 16 as the first possible complete UTC day, subject to continuity checks.
+
+For future releases, preserve live variables and bindings (including the pricing release settings) and check the **active version** after rollout. An uploaded version may appear in general settings before it receives traffic. Confirm the active Worker has the flag, the main `the-valley-desk` D1 ledger contains [0060](../migrations/0060_ai_landings.sql) and the public health path shows the intended build. Record interruptions. Disable the flag to stop counting. Leave existing totals intact. A rollback to a Worker without the counter stops collection. The Commons database is separate.
+
+For an isolated installation, test the Worker on a preview database first. Verify its binding, migration list and recovery bookmark before applying just 0060. Unrelated pending migrations are outside this change.
 
 ```sh
 browser-env python3 -B ops/ai_referrals.py 2026-12-16 2026-12-17 --landings
