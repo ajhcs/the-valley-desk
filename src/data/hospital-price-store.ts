@@ -1,16 +1,32 @@
 import release from "../../scripts/regional-data/hospital-full-prices/price-release.json";
+import type { CacheStore } from "../ingest/public-directory-cache";
+import type { CommonsTrace, PriceAttempt } from "./commons-telemetry";
 
 type Index = Record<string, [part: number, offset: number, size: number, sha256: string]>;
 type Release = { version: number; tag: string; bucketHashes: string[] };
+type Range = { offset: number; length: number };
+export type PriceBucket = {
+  get(key: string, options?: { range: Range }): Promise<{ body: ReadableStream<Uint8Array> } | null>;
+};
+export type PriceContext = {
+  store?: CacheStore;
+  bucket?: PriceBucket;
+  waitUntil?: (work: Promise<unknown>) => void;
+  trace?: CommonsTrace;
+  retried?: boolean;
+};
 const hex = (bytes: Uint8Array) => Array.from(bytes, n => n.toString(16).padStart(2, "0")).join("");
+const sha = async (bytes: Uint8Array<ArrayBuffer>) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+const hashPattern = /^[a-f0-9]{64}$/;
+const indexLimit = 8 * 1024 * 1024;
 
-async function digest(bytes: Uint8Array<ArrayBuffer>) {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+class AssetError extends Error {
+  constructor(readonly reason: string, message: string, readonly transient = false) { super(message); }
 }
 
 async function takeBytes(response: Response, limit: number) {
   const reader = response.body?.getReader();
-  if (!reader) throw new Error("Empty price asset response");
+  if (!reader) throw new AssetError("empty", "Empty price asset response");
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
@@ -18,8 +34,8 @@ async function takeBytes(response: Response, limit: number) {
     if (done) break;
     size += value.byteLength;
     if (size > limit) {
-      await reader.cancel();
-      throw new Error("Oversize price asset response");
+      await reader.cancel().catch(() => undefined);
+      throw new AssetError("oversize", "Oversize price asset response");
     }
     chunks.push(value);
   }
@@ -32,43 +48,135 @@ async function takeBytes(response: Response, limit: number) {
   return bytes;
 }
 
-/** Each content-addressed release pins both the lookup tables and each individual byte range. */
+function objectKind(key: string): PriceAttempt["kind"] {
+  if (key.endsWith("/meta.json.gz")) return "metadata";
+  if (key.includes("/rows/")) return "rows";
+  if (key.includes("/codes/") || key.includes("/codes-page/")) return "codes";
+  return key.endsWith("/uncoded.json.gz") ? "uncoded" : "other";
+}
+
+/** The public handler verifies the current file and withdrawal state before
+ * calling this reader. Each layer must independently satisfy the pinned digest. */
 export function createHospitalPriceReader(revision: Release, fetcher: typeof fetch = fetch) {
   const indexes = new Map<number, Index>();
   const base = "https://github.com/ajhcs/the-valley-desk/releases/download/" + revision.tag + "/";
   const headers = { "Accept-Encoding": "identity", "User-Agent": "ValleyDesk-Hospital-Prices/1" };
-  async function index(bucket: number): Promise<Index> {
-    const response = await fetcher(base + "index-" + String(bucket).padStart(2, "0") + ".bin", { headers, redirect: "follow" });
-    if (!response.ok) throw new Error("Price release index unavailable");
-    const bytes = await takeBytes(response, 8 * 1024 * 1024);
-    if (hex(await digest(bytes)) !== revision.bucketHashes[bucket]) throw new Error("Price index verification failed");
-    const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
-    return JSON.parse(new TextDecoder().decode(await takeBytes(new Response(stream), 32 * 1024 * 1024)));
+
+  async function asset(ctx: PriceContext, kind: PriceAttempt["kind"], name: string, expected: string, range?: Range) {
+    if (!hashPattern.test(expected)) throw new AssetError("manifest", "Invalid price digest");
+    const cacheKey = new Request("https://directory-cache.invalid/prices/" + revision.tag + "/" + expected);
+    const attempt = async (source: "edge" | "r2" | "github") => {
+      const start = Date.now();
+      const log: PriceAttempt = { kind, source, digest: expected.slice(0, 24), ms: 0, result: "ok",
+        offset: range?.offset, expected: range?.length };
+      const controller = new AbortController();
+      const timer = source === "github" ? setTimeout(() => controller.abort(), 6000) : undefined;
+      try {
+        let response: Response;
+        if (source === "edge") {
+          const cached = await ctx.store!.match(cacheKey);
+          if (!cached) { log.result = "miss"; return null; }
+          if (cached.status !== 200) {
+            await cached.body?.cancel();
+            throw new AssetError("cache_status", "Unexpected price cache response");
+          }
+          response = cached;
+        } else if (source === "r2") {
+          const object = await ctx.bucket!.get(revision.tag + "/" + name, range ? { range } : undefined);
+          if (!object) throw new AssetError("missing", "Price asset missing from bucket");
+          response = new Response(object.body);
+        } else {
+          const end = range && range.offset + range.length - 1;
+          response = await fetcher(base + name, {
+            redirect: "follow", signal: controller.signal,
+            headers: range ? { ...headers, Range: "bytes=" + range.offset + "-" + end } : headers,
+          });
+          log.status = response.status;
+          const valid = range ? response.status === 206 &&
+            response.headers.get("content-range")?.startsWith("bytes " + range.offset + "-" + end + "/") :
+            response.status === 200;
+          if (!valid) {
+            await response.body?.cancel().catch(() => undefined);
+            const retry = [408, 500, 502, 503, 504].includes(response.status) && !response.headers.has("retry-after");
+            throw new AssetError(response.status === 206 || response.status === 200 ? "range" : "http",
+              range ? "Price asset range unavailable" : "Price release index unavailable", retry);
+          }
+        }
+        const bytes = await takeBytes(response, range?.length ?? indexLimit);
+        log.bytes = bytes.length;
+        if (range && bytes.length !== range.length) throw new AssetError("length", "Price object verification failed");
+        if (await sha(bytes) !== expected) throw new AssetError("digest", range ?
+          "Price object verification failed" : "Price index verification failed");
+        return bytes;
+      } catch (error) {
+        const failure = error instanceof AssetError ? error : new AssetError(
+          controller.signal.aborted ? "timeout" : "transport", "Price asset unavailable", true);
+        log.result = failure.reason;
+        throw failure;
+      } finally {
+        clearTimeout(timer);
+        log.ms = Date.now() - start;
+        ctx.trace?.attempts.push(log);
+      }
+    };
+    if (ctx.store) {
+      const hit = await attempt("edge").catch(() => null);
+      if (hit) return hit;
+    }
+    // A private mirror is optional. Never fall back to a different release.
+    let bytes = ctx.bucket ? await attempt("r2").catch(() => null) : null;
+    if (!bytes) {
+      try {
+        bytes = await attempt("github");
+      } catch (error) {
+        // At most one extra GitHub request across metadata, indexes and rows.
+        if (ctx.retried || !(error instanceof AssetError && error.transient)) throw error;
+        ctx.retried = true;
+        if (ctx.trace) ctx.trace.retries++;
+        await new Promise(resolve => setTimeout(resolve, 80 + Math.random() * 120));
+        bytes = await attempt("github");
+      }
+    }
+    if (!bytes) throw new AssetError("missing", "Missing price asset");
+    if (ctx.store) {
+      // Store a complete verified logical object, never an HTTP 206 response.
+      const object = new Response(bytes, { headers: {
+        "Content-Type": "application/octet-stream", "Cache-Control": "public, max-age=86400",
+      } });
+      const work = Promise.resolve().then(() => ctx.store!.put(cacheKey, object)).catch(() => undefined);
+      if (ctx.waitUntil) ctx.waitUntil(work);
+      else await work;
+    }
+    return bytes;
   }
-  return async (key: string): Promise<Uint8Array<ArrayBuffer> | null> => {
+
+  return async (key: string, ctx: PriceContext = {}): Promise<Uint8Array<ArrayBuffer> | null> => {
     if (!key.startsWith("hospital-prices/v1/") || key.includes("..") || key.length > 512) return null;
     if (revision.version !== 1 || revision.bucketHashes.length !== 32 || !/^hospital-prices-[a-f0-9]{24}$/.test(revision.tag)) {
       throw new Error("Price release unavailable");
     }
-    const bucket = (await digest(new TextEncoder().encode(key)))[0]! % revision.bucketHashes.length;
+    const bucket = parseInt((await sha(new TextEncoder().encode(key))).slice(0, 2), 16) % 32;
+    const suffix = String(bucket).padStart(2, "0");
+    const hash = revision.bucketHashes[bucket];
     let table = indexes.get(bucket);
     if (!table) {
-      // Worker requests can share parsed data, but each request owns its in-flight I/O.
-      table = await index(bucket);
+      if (ctx.trace) ctx.trace.stage = "release_index";
+      const bytes = await asset(ctx, "index", "index-" + suffix + ".bin", hash);
+      const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
+      table = JSON.parse(new TextDecoder().decode(await takeBytes(new Response(stream), 32 * 1024 * 1024))) as Index;
       if (indexes.size >= 8) indexes.delete(indexes.keys().next().value!);
       indexes.set(bucket, table);
+    } else {
+      ctx.trace?.attempts.push({ kind: "index", source: "memory", result: "ok", digest: hash.slice(0, 24), ms: 0 });
     }
+    if (ctx.trace) ctx.trace.stage = "locate";
     if (!Object.hasOwn(table, key)) return null;
-    const [part, offset, size, expected] = table[key]!;
-    const end = offset + size - 1;
-    const pack = "data-" + String(bucket).padStart(2, "0") + "-" + String(part).padStart(3, "0") + ".pack";
-    const response = await fetcher(base + pack, { redirect: "follow", headers: { ...headers, Range: "bytes=" + offset + "-" + end } });
-    if (response.status !== 206 || !response.headers.get("content-range")?.startsWith("bytes " + offset + "-" + end + "/")) {
-      await response.body?.cancel();
-      throw new Error("Price asset range unavailable");
-    }
-    const bytes = await takeBytes(response, size);
-    if (bytes.length !== size || hex(await digest(bytes)) !== expected) throw new Error("Price object verification failed");
+    const [part, offset, length, expected] = table[key];
+    const pack = "data-" + suffix + "-" + String(part).padStart(3, "0") + ".pack";
+    const kind = objectKind(key);
+    if (ctx.trace) ctx.trace.stage = kind;
+    const bytes = await asset(ctx, kind, pack, expected, { offset, length });
+    if (ctx.trace) ctx.trace.stage = "decode_" + kind;
     return bytes;
   };
 }

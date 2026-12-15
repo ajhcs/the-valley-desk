@@ -1,3 +1,5 @@
+import type { PriceBucket, PriceContext } from "./hospital-price-store";
+import type { CommonsTrace } from "./commons-telemetry";
 import { commonsVersion } from "./commons-version";
 import type { ProjectionCache } from "../ingest/public-projection-cache";
 import { compile, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
@@ -76,10 +78,11 @@ function facilityCountyFips(value: string) {
 const facilityCountyNotReviewed = (fips: string) =>
   `Facility links have not been reviewed for ${countyLabel(fips)} County, so this filter cannot say which filing organizations have facilities there. Reviewed facility counties: ${reviewedFacilityCounties.map((c) => c.name).join(", ") || "none"}.`;
 
-type Statement = { bind(...args: unknown[]): { all<T>(): Promise<{ results: T[] }> }; all<T>(): Promise<{ results: T[] }> };
-export type CommonsDb = { prepare(sql: string): Statement; projections?: ProjectionCache };
+type ReadStatement = { all<T>(): Promise<{ results: T[]; meta?: { rows_read?: number } }> };
+type Statement = ReadStatement & { bind(...args: unknown[]): ReadStatement };
+export type CommonsDb = { prepare(sql: string): Statement; projections?: ProjectionCache; prices?: PriceContext };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
-export type CommonsEnv = DirectoryContext & { CF_VERSION_METADATA?: { id?: string }; VALLEY_DATA_DB?: CommonsDb; DATA_RATE_LIMITER?: Limiter };
+export type CommonsEnv = DirectoryContext & { CF_VERSION_METADATA?: { id?: string }; VALLEY_DATA_DB?: CommonsDb; VALLEY_PRICE_BUCKET?: PriceBucket; DATA_RATE_LIMITER?: Limiter };
 
 export type DatasetRow = { id: string; title: string; publisher: string; source_url: string; license: string | null; citation: string; notice: string; kind: Entity; loaded: string; source_updated: string | null; row_count: number };
 export type MeasureRow = { id: string; dataset_id: string; label: string; unit: string; topic: string; source_field: string; geo_types: string; period_start: string | null; period_end: string | null; n: number };
@@ -89,13 +92,35 @@ async function all<T>(db: CommonsDb, sql: string, ...args: unknown[]): Promise<T
   return (await (args.length ? statement.bind(...args) : statement).all<T>()).results;
 }
 
+export { observeCommons } from "./commons-telemetry";
 export { commonsVersion };
-export type CommonsCache = { store?: CacheStore; waitUntil?: (work: Promise<unknown>) => void };
+export type CommonsCache = { trace?: CommonsTrace; store?: CacheStore; waitUntil?: (work: Promise<unknown>) => void };
 
 function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): CommonsDb {
   const store = cache.store ?? defaultCache();
   const build = env.CF_VERSION_METADATA?.id;
-  return store && build ? { prepare: sql => db.prepare(sql), projections: { store, build, waitUntil: cache.waitUntil } } : db;
+  const { trace, waitUntil } = cache;
+  function measure(stmt: ReadStatement): ReadStatement {
+    return { async all<T>() {
+      if (trace) trace.dataQueries++;
+      try {
+        const result = await stmt.all<T>();
+        if (trace) trace.dataRowsRead += result.meta?.rows_read ?? 0;
+        return result;
+      } catch (error) {
+        if (trace) trace.dataFailures++;
+        throw error;
+      }
+    } };
+  }
+  return {
+    prepare(sql) {
+      const stmt = db.prepare(sql);
+      return trace ? { ...measure(stmt), bind: (...args) => measure(stmt.bind(...args)) } : stmt;
+    },
+    projections: store && build ? { store, build, waitUntil } : db.projections,
+    prices: { store, bucket: env.VALLEY_PRICE_BUCKET, waitUntil, trace },
+  };
 }
 
 /** Serves a response from the edge cache while the commons version is unchanged, and builds it otherwise. */

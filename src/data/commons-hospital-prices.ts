@@ -94,6 +94,12 @@ function nextShard(ranges: [number, number][], start: number) {
 async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject): Promise<ReadPage> {
   const county = params.get("county") || "", id = params.get("file") || "";
   if (county && !Object.hasOwn(countyNames, county)) throw new PriceRequestError(400, "Select a regional county.");
+  if (db.prices?.trace) {
+    db.prices.trace.stage = "price_directory";
+    db.prices.trace.mode = !id ? "directory" : params.has("record") ? "record" : params.has("code") ? "code"
+      : params.has("uncoded") ? "uncoded" : params.get("browse") === "rows" ? "rows"
+      : params.get("browse") === "codes" ? "codes" : "file";
+  }
   const selected = (await files(db)).filter((f) => !county || f.location_counties.includes(county));
   if (!id) {
     if (["browse", "code", "uncoded", "record", "shard", "offset", "page", "sha256"].some((key) => params.has(key))) {
@@ -171,7 +177,7 @@ function failure(error: unknown) {
     : { status: 503, message: "Hospital price data are temporarily unavailable." };
 }
 
-export async function hospitalPricesApi(db: CommonsDb, params: URLSearchParams, get: ReadObject = getHospitalPriceObject) {
+export async function hospitalPricesApi(db: CommonsDb, params: URLSearchParams, get: ReadObject = key => getHospitalPriceObject(key, db.prices)) {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*", "x-robots-tag": "noindex" };
   try {
     const data = await priceData(db, params, get);
@@ -421,10 +427,11 @@ function filePage(data: ReadPage, params: URLSearchParams) {
   return head + codeForm(base, code) + nav + body + `<p>${previous}${data.next ? anchor(data.mode === "codes" ? "Next codes →" : "Next price items →", data.next) + " · " : ""}${anchor("Page JSON", query, true)}</p>`;
 }
 
-export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams, get: ReadObject = getHospitalPriceObject) {
+export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams, get: ReadObject = key => getHospitalPriceObject(key, db.prices)) {
   const crumb = `<p class="record-kind"><a href="${pagePath}">Data commons</a> · <a href="${pagePath}?view=hospitals">Hospital reporting</a>${params.has("file") ? " · " + anchor("All hospital price files") : ""}</p>`;
   try {
     const data = await priceData(db, params, get);
+    if (db.prices?.trace) db.prices.trace.stage = "price_render";
     const extracts = data.mode === "files" || data.mode === "file" ? await standardizedExtracts(db, params.get("county") || "", data.file) : "";
     const content = data.mode === "files" ? fileDirectory(data, params, extracts) : filePage(data, params) + extracts;
     return { status: 200, title: data.file?.name || "Hospital standard charges", content: `<div class="rr-view">${crumb}${content}</div>` };
