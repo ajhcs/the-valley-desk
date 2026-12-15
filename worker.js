@@ -24,6 +24,7 @@ import { handleDiscoveryPilotPage } from "./src/ingest/discovery-pilot-page.ts";
 import { handleDirectoryRoutes } from "./src/ingest/discovery-directory-runtime.ts";
 import { directoryNotificationPath, handleDirectoryNotification } from "./src/ingest/directory-notifications.ts";
 import { serveDirectoryAsset } from "./src/ingest/public-directory-assets.ts";
+import { measureLanding } from "./src/lib/ai-landings.ts";
 
 const PUBLIC_MACHINE_PATHS = new Set([
   "/feed.json",
@@ -870,6 +871,7 @@ export default {
       nonce: html ? nonce : undefined,
     });
     if (head) return asHeadResponse(secured);
+    measureLanding(request, secured, env, ctx);
     return secured;
   },
 };
