@@ -3,7 +3,7 @@
  * counties most active for a search, and the institutions that most often share listings with
  * an institution. Every view is about groups and records, never about individual people.
  */
-import { rows, rankedMatches, readStoredSummary, type Institution, type Listing, type ResearchDb } from "./public-directory-research";
+import { rows, rankedMatches, groupSample, readStoredSummary, type Institution, type Listing, type ResearchDb } from "./public-directory-research";
 import { entityHref, type Names } from "./public-directory-entity";
 import { count, html } from "./public-directory-ui";
 
@@ -105,7 +105,7 @@ export async function similarListings(db: ResearchDb, item: Listing, exclude: st
   return out;
 }
 
-export const groupSample = 400;
+export { groupSample };
 
 export type ActiveGroups = { institution: { value: string; n: number }[]; county: { value: string; n: number }[]; sampled: number };
 

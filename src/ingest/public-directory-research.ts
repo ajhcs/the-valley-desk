@@ -747,6 +747,29 @@ export type MatchInsight = {
  */
 export const insightCap = 600;
 
+type InsightRow = {
+  field: "institution" | "county" | "topic" | "year" | "open" | "publications" | "matched";
+  value: string;
+  n: number;
+};
+const insightSql = `SELECT f.field,f.value,count(DISTINCT m.group_id) n FROM m JOIN research_facets f ON f.id=+m.id
+     WHERE +f.field IN ('institution','topic','county') GROUP BY f.field,f.value
+     UNION ALL SELECT 'year',year,count(DISTINCT group_id) FROM m WHERE kind='publication' AND year<>'' GROUP BY year
+     UNION ALL SELECT 'open','',count(DISTINCT group_id) FROM m WHERE open
+     UNION ALL SELECT 'publications','',count(DISTINCT group_id) FROM m WHERE kind='publication'
+     UNION ALL SELECT 'matched','',count(*) FROM m`;
+
+function readInsight(found: InsightRow[]): MatchInsight {
+  const one = (field: string) => found.find((row) => row.field === field)?.n ?? 0;
+  const map = (field: string) => new Map(found.filter((row) => row.field === field).map((row) => [row.value, row.n]));
+  return {
+    counts: { institution: map("institution"), topic: map("topic"), county: map("county") },
+    years: map("year"),
+    open: one("open"),
+    publications: one("publications"),
+  };
+}
+
 /**
  * Counts across every listing a filtered view matches: how many carry each institution, topic and
  * county, and for the publications among them, the years and the open-access share. A preprint and
@@ -760,26 +783,8 @@ export async function matchInsight(db: ResearchDb, params: URLSearchParams, refs
   const { matches, args } = source.relevance
     ? { matches: columns("v.") + source.relevance.matches, args: source.relevance.args }
     : await filterSource(db, source).then(({ from, args }) => ({ matches: columns("") + from, args }));
-  const found = await rows<{ field: string; value: string; n: number }>(
-    db,
-    `WITH m AS MATERIALIZED (${matches} LIMIT ${cap + 1})
-     SELECT f.field,f.value,count(DISTINCT m.group_id) n FROM m JOIN research_facets f ON f.id=+m.id
-     WHERE +f.field IN ('institution','topic','county') GROUP BY f.field,f.value
-     UNION ALL SELECT 'year',year,count(DISTINCT group_id) FROM m WHERE kind='publication' AND year<>'' GROUP BY year
-     UNION ALL SELECT 'open','',count(DISTINCT group_id) FROM m WHERE open
-     UNION ALL SELECT 'publications','',count(DISTINCT group_id) FROM m WHERE kind='publication'
-     UNION ALL SELECT 'matched','',count(*) FROM m`,
-    ...args,
-  );
-  const one = (field: string) => found.find((row) => row.field === field)?.n ?? 0;
-  if (one("matched") > cap) return undefined;
-  const map = (field: string) => new Map(found.filter((row) => row.field === field).map((row) => [row.value, row.n]));
-  return {
-    counts: { institution: map("institution"), topic: map("topic"), county: map("county") },
-    years: map("year"),
-    open: one("open"),
-    publications: one("publications"),
-  };
+  const found = await rows<InsightRow>(db, `WITH m AS MATERIALIZED (${matches} LIMIT ${cap + 1}) ${insightSql}`, ...args);
+  return (found.find((row) => row.field === "matched")?.n ?? 0) > cap ? undefined : readInsight(found);
 }
 
 /**
@@ -799,6 +804,66 @@ export function takeCursor(params: URLSearchParams): ListingCursor | undefined {
   if (after && cursorPattern.test(after)) return { key: "after", value: after };
   if (before && (before === "end" || cursorPattern.test(before))) return { key: "before", value: before };
   return undefined;
+}
+
+export const groupSample = 400;
+
+/**
+ * Page one needs at most 24 records, a sample of 400 listings or exact facets for up to 600.
+ * Keep the original count cutoff in index order. Below it we already have all matches.
+ * At overflow, rank the full set separately so a better match beyond 2,001 can still win.
+ * Never put record JSON into the intermediate result.
+ */
+export async function rankedOverview(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
+  const sort = params.get("sort");
+  if (pageNumber(params) !== 1 || (sort && sort !== "relevance")) return;
+  const search = rankedMatches(params, refs);
+  if (!search) return;
+
+  type OverviewRow =
+    | { field: "record"; kind: ListingKind; record: string }
+    | { field: "count"; value: ListingKind; n: number; works: number }
+    | InsightRow;
+  const sql = `WITH candidate AS NOT MATERIALIZED (
+      SELECT v.id,v.kind,v.group_id,s.rank score${search.matches}),
+    counted AS MATERIALIZED (SELECT * FROM candidate LIMIT ${searchCountCap + 1}),
+    ranked AS MATERIALIZED (
+      SELECT id,group_id,score FROM counted WHERE (SELECT count(*) FROM counted)<=${searchCountCap}
+      UNION ALL
+      SELECT id,group_id,score FROM candidate WHERE (SELECT count(*) FROM counted)>${searchCountCap}
+      ORDER BY score,id LIMIT ${insightCap + 1}),
+    page AS MATERIALIZED (SELECT id,score FROM ranked ORDER BY score,id LIMIT 24),
+    selected AS MATERIALIZED (
+      SELECT id,group_id FROM ranked ORDER BY score,id
+      LIMIT (SELECT CASE WHEN count(*)>${insightCap} THEN ${groupSample} ELSE count(*) END FROM ranked)),
+    m AS MATERIALIZED (
+      SELECT t.id,t.group_id,l.kind,substr(l.activity,1,4) year,
+        (l.kind='publication' AND json_extract(l.record,'$.open_access.url') IS NOT NULL) open
+      FROM selected t LEFT JOIN research_listings l ON l.id=t.id AND (SELECT count(*) FROM ranked) BETWEEN 3 AND ${insightCap}),
+    facets AS (${insightSql})
+    SELECT 'record' field,p.id value,NULL n,l.kind,l.record,p.score,NULL works
+      FROM page p JOIN research_listings l ON l.id=p.id
+    UNION ALL SELECT field,value,n,NULL,NULL,NULL,NULL FROM facets
+    UNION ALL SELECT 'count',kind,count(*),NULL,NULL,NULL,count(DISTINCT group_id) FROM counted GROUP BY kind
+    ORDER BY field,score,value`;
+  const data = await rows<OverviewRow>(db, sql, ...search.args);
+  const counts: KindCount[] = [], items: Listing[] = [], facets: InsightRow[] = [];
+  for (const row of data) {
+    if (row.field === "record") items.push(readListing(row));
+    else if (row.field === "count") counts.push({ kind: row.value, n: row.n, works: row.works });
+    else facets.push(row);
+  }
+  const counted = counts.reduce((n, c) => n + c.n, 0);
+  const total = Math.min(counted, searchCountCap);
+  const sampled = facets.find(row => row.field === "matched")?.n;
+  if (items.length !== Math.min(24, total) || sampled !== (total > insightCap ? groupSample : total))
+    throw Error("Inconsistent ranked directory page");
+  const summary = readInsight(facets);
+  return {
+    result: { items, counts, page: 1, total, more: counted > searchCountCap },
+    insight: total > 2 && total <= insightCap ? summary : undefined,
+    groups: { counts: summary.counts, sampled },
+  };
 }
 
 export async function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap, cursor?: ListingCursor): Promise<{
