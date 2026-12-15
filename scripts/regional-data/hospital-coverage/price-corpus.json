@@ -1,6 +1,6 @@
 {
-  "url": "https://github.com/ajhcs/the-valley-desk/releases/tag/hospital-prices-7ae19fc0a02ccfee38ee1955",
-  "catalog_sha256": "9e933a5ad9ee199f57d8009e505e432ba0b288c5338cbf1fb2ddbae0cdf1fcc3",
+  "url": "https://github.com/ajhcs/the-valley-desk/releases/tag/hospital-prices-0b411ca9cb2a224b2b158b4b",
+  "catalog_sha256": "838df8722ed64b2f1a4f34b374ce4d79d413f56080833538d190dfebafe7323c",
   "files": [
     {
       "id": "02453e4ae051b6ac",
@@ -337,11 +337,11 @@
       "index": "https://www.belmontbehavioral.com/admissions/insurance-payment/price-transparency/",
       "mirrors": [],
       "name": "Belmont Behavioral Health Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 8773
     },
     {
       "id": "5a43356e980adfe7",
@@ -670,18 +670,6 @@
       "numeric_charge_rows": 0
     },
     {
-      "id": "9fbfb507aab0f251",
-      "mrf_url": "https://www.willseye.org/wp-content/uploads/2026/03/236000204_wills-eye-hospital_standardcharges.csv",
-      "index": "https://www.willseye.org/patients-visitors/current-standard-charges/",
-      "mirrors": [],
-      "name": "Wills Eye Hospital",
-      "full_price_status": "lookup_only",
-      "counties": [
-        "42101"
-      ],
-      "numeric_charge_rows": 0
-    },
-    {
       "id": "a7ecd2dd104ee8a0",
       "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/311538725_pennsylvania-hospital-of-the-university-of-pennsylvania-health-system_standardcharges.csv",
       "index": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
@@ -716,6 +704,18 @@
         "42101"
       ],
       "numeric_charge_rows": 9695
+    },
+    {
+      "id": "b38dd06063509a07",
+      "mrf_url": "https://www.willseye.org/wp-content/uploads/2026/12/236000204_wills-eye-hospital_standardcharges.csv",
+      "index": "https://www.willseye.org/patients-visitors/current-standard-charges/",
+      "mirrors": [],
+      "name": "Wills Eye Hospital",
+      "full_price_status": "indexed",
+      "counties": [
+        "42101"
+      ],
+      "numeric_charge_rows": 590
     },
     {
       "id": "b3bfec6a935b9ea3",

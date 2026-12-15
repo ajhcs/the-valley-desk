@@ -206,7 +206,7 @@
   {
     "publisher": "Wills Eye Hospital",
     "index": "https://www.willseye.org/patients-visitors/current-standard-charges/",
-    "mrf_url": "https://www.willseye.org/wp-content/uploads/2026/03/236000204_wills-eye-hospital_standardcharges.csv",
+    "mrf_url": "https://www.willseye.org/wp-content/uploads/2026/12/236000204_wills-eye-hospital_standardcharges.csv",
     "locations": [
       {
         "location": "Wills Eye Hospital",
@@ -215,8 +215,10 @@
       }
     ],
     "file_county_fips": "42101",
-    "sha256": null,
-    "unavailable_reason": "The publisher lists a March 2026 MRF. The linked file returned HTTP 403 when checked."
+    "sha256": "7fe717716111c403f60f38d90b929cd07656d4cb735e4527375a5e7c7f743844",
+    "prior_index_url": "https://www.willseye.org/wp-content/uploads/2026/03/236000204_wills-eye-hospital_standardcharges.csv",
+    "last_updated_on": "2026-12-10",
+    "checked_on": "2026-12-15"
   },
   {
     "publisher": "Eagleville Hospital",
@@ -258,8 +260,9 @@
       }
     ],
     "file_county_fips": "42101",
-    "sha256": null,
-    "unavailable_reason": "The publisher links a 2026 MRF. The linked file returned HTTP 403 when checked."
+    "sha256": "378a7d314a99221984d26654f896b6a470172cc79e62e3942b0b0bec9cbce2d9",
+    "last_updated_on": "2025-12-31",
+    "checked_on": "2026-12-15"
   },
   {
     "publisher": "Rothman Orthopaedic Specialty Hospital",

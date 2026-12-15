@@ -183,7 +183,7 @@ def json_charges(stream):
 def collect(source, cache):
     u = source["mrf_url"]
     index_fields = {"publisher": source["publisher"], "locations": source["locations"],
-                    "mrf_url": u, "index_url": source["index"], "checked_on": CHECKED,
+                    "mrf_url": u, "index_url": source["index"], "checked_on": source.get("checked_on", CHECKED),
                     "selected_codes": sorted(CODES), "sha256": source["sha256"],
                     "file_county_fips": file_counties(source)}
     if source.get("prior_index_url"):
@@ -196,6 +196,8 @@ def collect(source, cache):
     if source.get("full_price_file_entry"):
         # Additional disclosures use the full-file reader for all codes, including the comparison basket.
         index_fields.pop("selected_codes")
+        if source.get("last_updated_on"):
+            index_fields["last_updated_on"] = source["last_updated_on"]
         return [row(source, "file", "Publisher disclosure index and pinned machine-readable file",
                     "hospital-price-file", source.get("last_updated_on"), index_fields)]
     key = hashlib.sha256(u.encode()).hexdigest()[:16]

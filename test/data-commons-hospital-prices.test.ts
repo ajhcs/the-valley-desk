@@ -163,3 +163,17 @@ test("county browsing uses named campuses while retaining unknown file-wide geog
   assert.deepEqual((await (await query({county:"42101"})).json()).files[0].file_county_fips,[]);
   assert.match((await view({file:id})).content,/full file’s geographic extent is unassigned/);
 });
+
+test("a replaced file URL still resolves its old listing ID with the same revision and visibility checks", async t => {
+  const { db, query, calls } = fixture();
+  t.after(() => db.close());
+  const old = "https://hospital.example/old.csv";
+  const prior = hash(old).slice(0, 16);
+  db.prepare("UPDATE commons_records SET fields=json_set(fields,'$.prior_index_file_url',?)").run(old);
+  assert.equal((await query({file:prior,sha256:"b".repeat(64)})).status,409);
+  assert.equal((await query({file:prior,county:"34015"})).status,404);
+  assert.deepEqual(calls,[]);
+  assert.equal((await (await query({file:prior,sha256:sha})).json()).file.id,id);
+  db.exec("UPDATE commons_sources SET active=0");
+  assert.equal((await query({file:prior})).status,404);
+});

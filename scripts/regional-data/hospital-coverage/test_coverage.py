@@ -92,7 +92,10 @@ class CoverageTests(unittest.TestCase):
                 self.assertTrue(all(self.sources[s]['track'] == 'hospital-prices' for s in m['visibility_source_ids']))
                 received[file['id']] = m['availability']
         self.assertEqual(set(files), set(received))
-        self.assertEqual(Counter(received.values()), Counter(values=35, lookup=53))
+        self.assertEqual(Counter(received.values()), Counter(values=37, lookup=51))
+        for identifier, rows in [('552a7bcad5ca5330',8773), ('b38dd06063509a07',590)]:
+            self.assertEqual(received[identifier],'values')
+            self.assertEqual(files[identifier]['numeric_charge_rows'],rows)
 
     def test_shared_ccn_documents_keep_their_reporting_scope(self):
         cases = [('pa:campus-temple-women-families','facility:390027'),

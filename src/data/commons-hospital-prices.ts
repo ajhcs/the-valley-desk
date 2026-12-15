@@ -7,7 +7,7 @@ import { getHospitalPriceObject } from "./hospital-price-store";
 type ReadObject = (key: string) => Promise<Uint8Array | null>;
 type Site = { location: string; county_fips: string; source_page?: string };
 type FileInfo = {
-  id: string; publisher: string; name: string; locations: Site[]; counties: string[]; location_counties: string[]; file_county_fips: string[]; mrf_url: string | null;
+  id: string; prior_file_id?: string; publisher: string; name: string; locations: Site[]; counties: string[]; location_counties: string[]; file_county_fips: string[]; mrf_url: string | null;
   index_url: string | null; sha256: string | null; updated: string | null; original_status: string;
   source_id: string; record_id: string; unavailable_reason: string | null;
   full_price_status: string; full_price_reason: string | null; full_price_evidence_url: string | null; full_price_lookup_url: string | null;
@@ -70,7 +70,10 @@ async function readFiles(db: CommonsDb) {
     const fileCounties: string[] = typeof f.file_county_fips === "string" ? [f.file_county_fips] : f.file_county_fips ?? [];
     // The directory can name local campuses even when the extent of the publisher file is unassigned.
     const counties = fileCounties.length ? [...new Set(fileCounties)] : locationCounties;
+    // Preserve links to a previously listed disclosure when a hospital rotates its file URL.
+    const prior = f.full_price_status === "indexed" && f.prior_index_file_url;
     return { id: (await sha(f.mrf_url)).slice(0, 16), publisher: row.publisher,
+      ...(prior ? { prior_file_id: (await sha(prior)).slice(0, 16) } : {}),
       name: f.hospital_name_as_reported || locations.map((site) => site.location).join(" / "),
       locations, counties, location_counties: locationCounties, file_county_fips: fileCounties, mrf_url: lookup ? null : f.mrf_url, index_url: lookup ? null : f.index_url,
       sha256: f.sha256, updated: f.last_updated_on ?? null, original_status: row.status,
@@ -107,7 +110,7 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
     }
     return { mode: "files", files: selected };
   }
-  const file = selected.find((f) => f.id === id);
+  const file = selected.find((f) => f.id === id) ?? selected.find((f) => f.prior_file_id === id);
   if (!file) throw new PriceRequestError(404, "This price file is unavailable for this selection.");
   const pinned = params.get("sha256");
   if (pinned && pinned !== file.sha256) throw new PriceRequestError(409, "The file revision changed. Reopen its current index.");
