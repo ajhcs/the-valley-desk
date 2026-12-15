@@ -41,6 +41,11 @@ def build(source, dest, *, projection='hospital-price-fields-v1'):
             ):
                 raise ValueError(f'Object is outside the cleared release catalog: {key}')
             grouped[hashlib.sha256(key.encode()).digest()[0] % BUCKETS].append((key, path))
+    return write_packs(grouped, dest)
+
+
+def write_packs(grouped, dest):
+    """Write previously checked logical objects to a new, immutable pack directory."""
     index_hashes, assets = [], {}
     objects = total = 0
     for bucket, members in enumerate(grouped):

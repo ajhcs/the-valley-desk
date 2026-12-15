@@ -82,7 +82,7 @@ type ReadStatement = { all<T>(): Promise<{ results: T[]; meta?: { rows_read?: nu
 type Statement = ReadStatement & { bind(...args: unknown[]): ReadStatement };
 export type CommonsDb = { prepare(sql: string): Statement; projections?: ProjectionCache; prices?: PriceContext };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
-export type CommonsEnv = DirectoryContext & { CF_VERSION_METADATA?: { id?: string }; VALLEY_DATA_DB?: CommonsDb; VALLEY_PRICE_BUCKET?: PriceBucket; DATA_RATE_LIMITER?: Limiter };
+export type CommonsEnv = DirectoryContext & { CF_VERSION_METADATA?: { id?: string }; VALLEY_DATA_DB?: CommonsDb; VALLEY_PRICE_BUCKET?: PriceBucket; VALLEY_PRICE_GROUP_RELEASE?: string; DATA_RATE_LIMITER?: Limiter };
 
 export type DatasetRow = { id: string; title: string; publisher: string; source_url: string; license: string | null; citation: string; notice: string; kind: Entity; loaded: string; source_updated: string | null; row_count: number };
 export type MeasureRow = { id: string; dataset_id: string; label: string; unit: string; topic: string; source_field: string; geo_types: string; period_start: string | null; period_end: string | null; n: number };
@@ -119,7 +119,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
       return trace ? { ...measure(stmt), bind: (...args) => measure(stmt.bind(...args)) } : stmt;
     },
     projections: store && build ? { store, build, waitUntil } : db.projections,
-    prices: { store, bucket: env.VALLEY_PRICE_BUCKET, waitUntil, trace },
+    prices: { store, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, waitUntil, trace },
   };
 }
 

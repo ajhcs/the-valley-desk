@@ -1,4 +1,5 @@
 import release from "../../scripts/regional-data/hospital-full-prices/price-release.json";
+import groupsRelease from "../../scripts/regional-data/hospital-full-prices/groups-release.json";
 import factsRelease from "../../scripts/regional-data/hospital-full-prices/facts-release.json";
 import factsFiles from "../../scripts/regional-data/hospital-full-prices/facts-files.json";
 import type { CacheStore } from "../ingest/public-directory-cache";
@@ -13,6 +14,7 @@ export type PriceBucket = {
 export type PriceContext = {
   store?: CacheStore;
   bucket?: PriceBucket;
+  groupRelease?: string;
   waitUntil?: (work: Promise<unknown>) => void;
   trace?: CommonsTrace;
   retried?: boolean;
@@ -52,7 +54,7 @@ async function takeBytes(response: Response, limit: number) {
 
 function objectKind(key: string): PriceAttempt["kind"] {
   if (key.endsWith("/meta.json.gz")) return "metadata";
-  if (key.includes("/rows/")) return "rows";
+  if (key.includes("/rows/") || key.includes("/groups/")) return "rows";
   if (key.includes("/codes/") || key.includes("/codes-page/")) return "codes";
   return key.endsWith("/uncoded.json.gz") ? "uncoded" : "other";
 }
@@ -186,9 +188,15 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
 
 const fullReader = createHospitalPriceReader(release);
 const factsReader = createHospitalPriceReader({ ...factsRelease, r2Only: true });
+// Grouped blocks are private and valid only for the exact pair of input releases.
+const groupReader = groupsRelease.sources[0] === release.tag && groupsRelease.sources[1] === factsRelease.tag
+  ? createHospitalPriceReader({ ...groupsRelease, r2Only: true }) : null;
 const factsDigests = new Set(factsFiles.map(file => file.sha256));
 
 export function getHospitalPriceObject(key: string, ctx?: PriceContext) {
+  if (key.includes("/groups/")) {
+    return ctx?.groupRelease === groupsRelease.tag && ctx.bucket && groupReader ? groupReader(key, ctx) : Promise.resolve(null);
+  }
   const digest = key.match(/^hospital-prices\/v1\/files\/([0-9a-f]{64})\//)?.[1];
   return digest && factsDigests.has(digest) ? factsReader(key, ctx) : fullReader(key, ctx);
 }

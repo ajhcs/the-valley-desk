@@ -51,3 +51,23 @@ The additional facts index uses the same paginated reader and a separate digest-
 4. Rebuild the reviewed prices wave and coverage using the base public catalog with the facts supplement. Confirm that all original file IDs, source hashes, selected record IDs and reporting scopes are retained. Deploy the compatible Worker before the guarded data change. Reverse the data change before rolling back the Worker.
 
 In `hospital-price-facts-v1`, each item retains its original logical locator and code associations. CSV values follow the response's normalized columns. Wide payer labels preserve all internal separators. JSON values preserve charge variants and payer groups. Amounts stay decimal strings. A nonempty `formula_required` indicates that the source supplies a formula whose text is omitted. A percentage can accompany a dollar amount. Preserve the reported method, units and setting and avoid interpreting conditional rates as fixed prices. Generic notes, descriptions and signatures are omitted. Prose used as a local code receives a stable TVD-LOCAL identifier. The original label still works as an exact search. A record without a dollar amount remains accessible.
+
+## Paging exact codes
+
+A filtered page can span several source shards. Follow the returned `next` link until it is null, even after a short page. Keep `file`, the returned `sha256` and the code or uncoded filter when requesting a detail. Use `record=row.n` and `shard=row.shard ?? page.shard`. Existing page-start locators also work within the maximum page span. Unfiltered pages keep their original shard boundaries.
+
+The primary reader visits up to 12 matching shards in source order. The optional private index groups sparse exact-code matches into blocks of at most 1,000,000 uncompressed bytes. It uses the same row numbers and continuation positions. Large groups, uncoded results and failed auxiliary reads use the primary reader. A failed primary read stops the request.
+
+### Building and enabling the optional index
+
+Run this offline from this directory with the reviewed projection roots, each containing `hospital-prices/v1/catalog.json`. Choose an unused output directory on the evidence volume.
+
+```sh
+python3 -B group_prices.py FIELDS FACTS OUTPUT --workers 2 > groups-receipt.json
+cmp groups-release.json OUTPUT/groups-release.json
+python3 -B -m unittest test_group_prices
+```
+
+The builder checks both source catalogs, file digests, posting counts and shard membership. It verifies all packed ranges and produces a receipt listing the assets. Keep the packs and receipt private. Only the small `groups-release.json` pin belongs in Git. Review a changed pin together with its two source releases.
+
+Activation is a separate release step. After an authorized upload to the private `VALLEY_PRICE_BUCKET` under the receipt keys, read back the assets and verify their lengths and SHA-256 hashes against the receipt. Only then set `VALLEY_PRICE_GROUP_RELEASE` to the exact `tag` in `groups-release.json`. Leave this variable unset to skip auxiliary requests or to roll back. A different tag or a changed source release also disables this path. The index never grants access to a withdrawn file.

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { hospitalPricesApi, hospitalPricesView } from "../src/data/commons-hospital-prices";
+import { getHospitalPriceObject } from "../src/data/hospital-price-store";
 import type { CommonsDb } from "../src/data/commons";
 import worker from "../worker.js";
 
@@ -54,12 +55,17 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const page = await (await query({file:id,code:"0450"})).json();
   const listing = (await view({file:id,code:"0450"})).content;
   assert.match(listing, /id="price-results"/);
-  assert.match(listing, /2 matching source items · 1 on this page/);
-  assert.match(listing, /#price-results">Next price items/);
+  assert.match(listing, /2 matching source items/);
+  assert.match(listing, /code=0450&amp;record=6&amp;shard=2">CSV record 6/);
+  assert.doesNotMatch(listing, /Next price items/);
   assert.equal(page.matches,2);assert.equal(page.rows[0].n,4);assert.equal(page.rows[0].c[1][0],"0450");
-  assert.match(page.next,/shard=2/);
-  assert.match(page.next,new RegExp("sha256="+sha));
-  const next = Object.fromEntries(new URL(page.next,"https://example.org").searchParams);
+  assert.equal(page.next, null);
+  assert.deepEqual(page.rows.map((r: { n: number; shard: number }) => [r.n,r.shard]), [[4,0],[6,2]]);
+  const one = await (await query({file:id,code:"0450",size:"1"})).json();
+  assert.match(one.next,/shard=2/);
+  assert.match((await view({file:id,code:"0450",size:"1"})).content, /#price-results">Next price items/);
+  assert.match(one.next,new RegExp("sha256="+sha));
+  const next = Object.fromEntries(new URL(one.next,"https://example.org").searchParams);
   const more = await (await query(next)).json();
   assert.equal(more.rows[0].n,6);assert.equal(more.next,null);
   const uncoded = await (await query({file:id,uncoded:"1"})).json();
@@ -91,6 +97,96 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   assert.equal(restrictedFile.mrf_url,null);assert.equal(restrictedFile.locations[0].source_page,undefined);
   db.exec("UPDATE commons_sources SET active=0");calls.length=0;
   assert.equal((await query({file:id,code:"0450"})).status,404);assert.deepEqual(calls,[]);
+});
+
+test("grouped code pages keep source cursors, verify membership and fall back to pinned rows", async t => {
+  const { db,query,calls,set,objects } = fixture();
+  t.after(() => db.close());
+  const bucket = hash("0450").slice(0,2);
+  const folder = "groups/" + bucket;
+  const item = (n: number) => ({n,c:[["0450","RC"],["0450","other"]],v:["$12.0345",String(n)]});
+  const groups = [[0,item(4)],[2,item(6)],[2,item(7)]];
+  set("codes/" + bucket, { codes: { "0450": { count: 3, shards: [[0,0],[2,2]] } } });
+  set("rows/000000", {rows:[item(4)]});
+  set("rows/000002", {rows:[item(6),item(7)]});
+  set(folder, {"0450":1});
+  set(folder+"/000001", {"0450":groups});
+  const start = {file:id,county:"34007",code:"0450",size:"2"};
+  const page = await (await query(start)).json();
+  assert.deepEqual(page.rows,[{...item(4),shard:0},{...item(6),shard:2}]);
+  assert.ok(!calls.some(k=>k.includes("/rows/")));
+  const next = Object.fromEntries(new URL(page.next,"https://example.org").searchParams);
+  assert.deepEqual(next,{...start,sha256:sha,browse:"rows",shard:"2",offset:"1"});
+  assert.equal((await query({...start,shard:"2",offset:"2"})).status,404);
+  // Detail must read the source, even if the search used the grouped projection.
+  const detail = await (await query({...start,shard:"2",record:"6"})).json();
+  assert.deepEqual(detail.rows,[item(6)]);
+  assert.ok(calls.at(-1)?.endsWith("rows/000002.json.gz"));
+  const legacy = {...start,shard:String(page.shard),record:"6"};
+  assert.deepEqual(await (await query(legacy)).json(),detail);
+  assert.equal(detail.shard,2);
+  assert.equal((await query({...legacy,record:"5"})).status,404);
+  for (const wrong of [groups.slice(1),groups.slice().reverse(),[[0,item(4)],[1,item(6)],[2,item(7)]],
+      [[0,item(4)],[2,item(6)],[2,{...item(7),c:[["other",null]]}]]]) {
+    set(folder+"/000001",{"0450":wrong});
+    calls.length = 0;
+    assert.deepEqual(await (await query(start)).json(),page);
+    assert.ok(calls.some(k=>k.includes("/rows/")));
+  }
+  objects.delete("hospital-prices/v1/files/"+sha+"/"+folder+".json.gz");
+  assert.deepEqual(await (await query(legacy)).json(),detail);
+  const tail = await (await query(next)).json();
+  assert.deepEqual(tail.rows,[{...item(7),shard:2}]);
+  assert.equal(tail.next,null);
+  objects.delete("hospital-prices/v1/files/"+sha+"/rows/000002.json.gz");
+  assert.equal((await query(start)).status,503,"missing later shard must not look like a complete page");
+});
+
+test("a legacy page locator still opens row 50 if the private index is disabled between requests", async t => {
+  const { db,query,calls,set,meta } = fixture();
+  t.after(() => db.close());
+  set("meta",{...meta,uncoded_count:0,row_count:51,shard_count:51});
+  set("codes/"+hash("0450").slice(0,2),{codes:{"0450":{count:51,shards:[[0,50]]}}});
+  for(let i=0;i<51;i++) set("rows/"+String(i).padStart(6,"0"),{rows:[{n:i,c:[["0450","RC"]],v:[]}]});
+  const request={file:id,code:"0450",shard:"0",record:"49"};
+  const record=await (await query(request)).json();
+  assert.equal(record.shard,49);
+  assert.equal(record.rows[0].n,49);
+  assert.ok(calls.filter(k=>k.includes("/rows/")).length<=7);
+  assert.equal((await query({...request,record:"50"})).status,404);
+});
+
+test("unprovisioned group releases never probe the private bucket", async () => {
+  let reads = 0;
+  const bucket = { async get() { reads++; return null; } };
+  const key = "hospital-prices/v1/files/"+sha+"/groups/00.json.gz";
+  for (const groupRelease of [undefined,"stale"]) {
+    assert.equal(await getHospitalPriceObject(key,{bucket,groupRelease}),null);
+  }
+  assert.equal(reads,0);
+});
+
+test("sparse fallback bounds reads and preserves code and uncoded cursors without overlaps", async t => {
+  const { db,query,calls,set,meta } = fixture();
+  t.after(() => db.close());
+  const posting = {count:13,shards:[[0,12]]};
+  set("meta",{...meta,uncoded_count:13,row_count:26,shard_count:13});
+  set("codes/"+hash("0450").slice(0,2),{codes:{"0450":posting}});
+  set("uncoded",posting);
+  for(let i=0;i<13;i++) set("rows/"+String(i).padStart(6,"0"),{rows:[
+    {n:2*i,c:[["0450","RC"]],v:[]},{n:2*i+1,c:[],v:[]},
+  ]});
+  for(const field of ["code","uncoded"]) {
+    calls.length=0;
+    const page=await (await query({file:id,[field]:field==="code"?"0450":"1",size:"50"})).json();
+    assert.equal(page.rows.length,12);
+    assert.equal(calls.filter(k=>k.includes("/rows/")).length,12);
+    const next=Object.fromEntries(new URL(page.next,"https://example.org").searchParams);
+    assert.equal(next.shard,"12");
+    const tail=await (await query(next)).json();
+    assert.equal(tail.next,null);
+    assert.deepEqual([...page.rows,...tail.rows].map(r=>r.n),Array.from({length:13},(_,i)=>2*i+Number(field==="uncoded")));
+  }
 });
 
 test("JSON pricing preserves decimal text, multiple variants and all payer pages; absent and interrupted storage remain distinct", async (t) => {

@@ -19,7 +19,7 @@ type Runs = { count: number; shards: [number, number][] };
 type Summary = Omit<Meta, "index_buckets" | "columns" | "metadata">;
 type ReadPage = {
   mode: "files" | "file" | "codes" | "rows" | "record"; files?: FileInfo[]; file?: FileInfo; summary?: Summary;
-  columns?: string[] | null; metadata?: unknown; codes?: [string, number][]; matches?: number; rows?: Item[];
+  columns?: string[] | null; metadata?: unknown; codes?: [string, number][]; matches?: number; rows?: (Item & { shard?: number })[];
   shard?: number; next?: Record<string, string>; message?: string;
 };
 const api = "/api/data/v1/hospital-prices";
@@ -96,6 +96,38 @@ function nextShard(ranges: [number, number][], start: number) {
   return null;
 }
 
+// The optional code index duplicates only reviewed rows from sparse postings.
+// Its source shard coordinates also work if a subsequent request uses the primary index.
+const nativeShardLimit = 12;
+async function groupedRows(get: ReadObject, path: string, bucket: string, code: string, matches: Runs) {
+  const count = matches.shards.reduce((n, [lo, hi]) => n + hi - lo + 1, 0);
+  if (count < 2 || matches.count > 12 * count) return;
+  const prefix = path + "groups/" + bucket;
+  try {
+    const directory = await read<Record<string, number>>(get, prefix + ".json.gz");
+    if (!Object.hasOwn(directory, code)) return;
+    const part = directory[code]!;
+    if (!Number.isSafeInteger(part) || part < 0) return;
+    const block = await read<Record<string, [number, Item][]>>(get, prefix + "/" + pageKey(part) + ".json.gz");
+    if (!Object.hasOwn(block, code) || block[code]!.length !== matches.count) return;
+    const groups = new Map<number, Item[]>();
+    let previous = -1;
+    for (const [shard, row] of block[code]!) {
+      if (row.n <= previous || !row.c.some(([value]) => value === code)) return;
+      previous = row.n;
+      if (!groups.has(shard)) groups.set(shard, []);
+      groups.get(shard)!.push(row);
+    }
+    if (groups.size !== count) return;
+    for (const [lo, hi] of matches.shards) for (let i = lo; i <= hi; i++) if (!groups.has(i)) return;
+    return groups;
+  } catch {
+    // Absent or unverifiable auxiliary data cannot substitute for a source row.
+    // Retry through the original pinned objects, whose errors still fail the request.
+    return undefined;
+  }
+}
+
 async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject): Promise<ReadPage> {
   const county = params.get("county") || "", id = params.get("file") || "";
   if (county && !Object.hasOwn(countyNames, county)) throw new PriceRequestError(400, "Select a regional county.");
@@ -148,9 +180,10 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
   }
   let matches: Runs = { count: meta.row_count, shards: meta.shard_count ? [[0, meta.shard_count - 1]] : [] };
   if (uncoded) matches = meta.uncoded_count ? await read<Runs>(get, path + "uncoded.json.gz") : { count: 0, shards: [] };
+  let bucket = "";
   if (code) {
     const lookupCode = async (value: string) => {
-      const bucket = (await sha(value)).slice(0, 2);
+      bucket = (await sha(value)).slice(0, 2);
       const index = meta.index_buckets.includes(bucket) ? await read<{ codes: Record<string, Runs> }>(get, path + "codes/" + bucket + ".json.gz") : null;
       return index && Object.hasOwn(index.codes, value) ? index.codes[value]! : { count: 0, shards: [] };
     };
@@ -165,26 +198,66 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
   if (size < 1) throw new PriceRequestError(400, "Page size must be between 1 and 50.");
   const start = integer(params, "shard", 0), offset = integer(params, "offset", 0);
   const record = params.has("record") ? integer(params, "record", -1) : null;
-  const shard = nextShard(matches.shards, start);
+  let shard = nextShard(matches.shards, start);
   const result: ReadPage = { mode: record === null ? "rows" : "record", file, summary, matches: matches.count, columns: meta.columns, rows: [] };
   if (shard === null) {
     if (start || offset || record !== null) throw new PriceRequestError(404, "No source rows at this position.");
     return result;
   }
-  const part = await read<{ rows: Item[] }>(get, path + "rows/" + pageKey(shard) + ".json.gz");
-  const rows = part.rows.filter((r) => code ? r.c.some(([v]) => v === code) : uncoded ? r.c.length === 0 : true);
   result.shard = shard;
+  const filtered = !!(code || uncoded);
+  const sourceRows = async (index: number) => {
+    const part = await read<{ rows: Item[] }>(get, path + "rows/" + pageKey(index) + ".json.gz");
+    return part.rows.filter((r) => code ? r.c.some(([v]) => v === code) : uncoded ? !r.c.length : true);
+  };
   if (record !== null) {
-    const match = rows.find((r) => r.n === record);
-    if (!match) throw new PriceRequestError(404, "The selected source row is unavailable.");
-    result.rows = [match];
-    return result;
+    // Older clients pair each record with the page's starting shard. Source
+    // numbers increase across shards. Even the largest page can touch at most
+    // 50 matching shards, so a binary search needs at most six extra reads.
+    const first = await sourceRows(shard);
+    const match = first.find((r) => r.n === record);
+    if (match) return { ...result, rows: [match] };
+    if (filtered && first.length && record > first.at(-1)!.n) {
+      const candidates: number[] = [];
+      for (const [lo, hi] of matches.shards) {
+        for (let s = Math.max(shard + 1, lo); s <= hi && candidates.length < 49; s++) candidates.push(s);
+        if (candidates.length === 49) break;
+      }
+      let lo = 0, hi = candidates.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >>> 1;
+        const index = candidates[mid]!;
+        const rows = await sourceRows(index);
+        if (!rows.length) formatError();
+        if (record < rows[0]!.n) hi = mid - 1;
+        else if (record > rows.at(-1)!.n) lo = mid + 1;
+        else {
+          const found = rows.find((r) => r.n === record);
+          if (found) return { ...result, shard: index, rows: [found] };
+          break;
+        }
+      }
+    }
+    throw new PriceRequestError(404, "The selected source row is unavailable.");
   }
-  if (offset >= rows.length && offset) throw new PriceRequestError(404, "No source rows at this position.");
-  result.rows = rows.slice(offset, offset + size);
-  const next = offset + size < rows.length ? shard : nextShard(matches.shards, shard + 1);
-  if (next !== null) result.next = { ...base, browse: "rows", ...(code ? { code } : {}), ...(uncoded ? { uncoded } : {}),
-    size: String(size), shard: String(next), offset: String(next === shard ? offset + size : 0) };
+  const grouped = code ? await groupedRows(get, path, bucket, code, matches) : undefined;
+  const limit = grouped ? size : filtered ? nativeShardLimit : 1;
+  const items = result.rows!;
+  let skip = offset;
+  for (let i = 0; shard !== null && i < limit && items.length < size; i++) {
+    const rows = grouped?.get(shard) ?? await sourceRows(shard);
+    if (skip && skip >= rows.length) throw new PriceRequestError(404, "No source rows at this position.");
+    if (!rows.length) formatError();
+    const batch = rows.slice(skip, skip + size - items.length);
+    for (const row of batch) items.push(filtered ? { ...row, shard } : row);
+    skip += batch.length;
+    if (skip === rows.length) {
+      shard = nextShard(matches.shards, shard + 1);
+      skip = 0;
+    }
+  }
+  if (shard !== null) result.next = { ...base, browse: "rows", ...(code ? { code } : {}), ...(uncoded ? { uncoded } : {}),
+    size: String(size), shard: String(shard), offset: String(skip) };
   return result;
 }
 
@@ -436,7 +509,7 @@ function filePage(data: ReadPage, params: URLSearchParams) {
       <tbody>${data.rows.map((r) => {
         const preview = itemPreview(r, data.columns || null, summary.layout);
         const label = (summary.format === "csv" ? "CSV record " : "JSON item ") + r.n;
-        return `<tr><th scope="row">${anchor(label, { ...base, ...filter, record: String(r.n), shard: String(data.shard) })}</th>
+        return `<tr><th scope="row">${anchor(label, { ...base, ...filter, record: String(r.n), shard: String(r.shard ?? data.shard) })}</th>
           <td>${r.c.map(([v, t]) => html([t, v].filter(Boolean).join(" "))).join(" · ") || "Uncoded"}</td>
           <td>${preview.rates || "—"}</td><td>${html(preview.payer) || "—"}</td></tr>`;
       }).join("")}</tbody></table></div>` : ""}`;
