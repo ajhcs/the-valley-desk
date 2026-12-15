@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { hospitalReportingView } from "../src/data/commons-hospitals";
-import { recordsDoor } from "../src/data/commons-overview";
-import { reviewedRecords, reviewSources } from "../src/data/commons-records";
+import { reviewedRecords } from "../src/data/commons-records";
 import type { CommonsDb } from "../src/data/commons";
 
 const quality = "hospital-quality";
@@ -48,9 +47,8 @@ function fixture() {
 }
 
 test("hospital source and facility views preserve missing ratings, publication scope and active-source holds", async (t) => {
-  const { read, db, d1 } = fixture();
+  const { read, db } = fixture();
   t.after(() => db.close());
-  assert.match(recordsDoor((await reviewSources(d1)).sources), /view=hospitals/);
   const overview = await read();
   assert.match(overview.content, /Look up a grade at Leapfrog/);
   const source = quality + ":" + stars;

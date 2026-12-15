@@ -2,8 +2,10 @@ import { regionalDataPath } from "./regional-data-contract";
 import { countyGlyph } from "./public-directory-glyph";
 import { counties } from "./public-directory-data";
 import {
+  batchRows,
   dataCommonsPath,
   facetSlug,
+  readStoredSummary,
   rows,
   topicPath,
   type Institution,
@@ -18,9 +20,6 @@ type Tally = { value: string; n: number };
 export type DirectorySummary = {
   kinds: Partial<Record<ListingKind, { works: number; first: string | null; last: string | null; added: string | null }>>;
   facets: Record<ScopeField, Tally[]>;
-  /** Distinct works by source activity in the seven calendar days ending at refresh. */
-  week?: Partial<Record<ListingKind, number>>;
-  weekRange?: { from: string; to: string };
 };
 
 /**
@@ -42,47 +41,42 @@ function summaryOf(kinds: KindRow[], tallies: TallyRow[], scope?: { field: Scope
 
 /**
  * Counts written by ops/research-summary.sql after an import. Returns nothing while those tables
- * are missing or mid-refresh, so the caller counts directly. The whole-directory row is written
- * last and marks a finished refresh.
+ * are missing, mid-refresh or invalidated, so the caller counts visible works directly.
  */
 async function storedSummary(db: ResearchDb, scope?: { field: ScopeField; value: string }) {
   const key = [scope?.field ?? "", scope?.value ?? ""];
-  try {
-    const [state] = await rows<{ visible: number; refreshed: number; regional_visible: number; regional_refreshed: number }>(db, "SELECT EXISTS(SELECT 1 FROM research_visible WHERE kind='dataset') visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='dataset'),0) refreshed,EXISTS(SELECT 1 FROM research_visible WHERE kind='regional-data') regional_visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='regional-data'),0) regional_refreshed");
-    if (state.visible && !state.refreshed) return undefined;
-    if (state.regional_visible !== state.regional_refreshed) return undefined;
-    const withoutDatasets = !state.visible && !!state.refreshed;
-    const kinds = await rows<KindRow & { ready: number }>(
-      db,
-      "SELECT kind,works,first,last,added,EXISTS(SELECT 1 FROM research_summary_kinds WHERE scope_field='' AND scope_value='') ready FROM research_summary_kinds WHERE scope_field=? AND scope_value=?",
-      ...key,
-    );
-    if (!kinds.length || !kinds[0].ready) return undefined;
-    const tallies = await rows<TallyRow>(
-      db,
-      `SELECT field,value,n FROM ${withoutDatasets ? "research_summary_facets_without_datasets" : "research_summary_facets"} WHERE scope_field=? AND scope_value=? ORDER BY n DESC,value`,
-      ...key,
-    );
-    return summaryOf(kinds.filter((row) => !withoutDatasets || row.kind !== "dataset").map(({ ready: _ready, ...row }) => row), tallies, scope);
-  } catch {
-    return undefined;
-  }
+  return readStoredSummary(db, async (guard, withoutDatasets) => {
+    const facets = withoutDatasets ? "research_summary_facets_without_datasets" : "research_summary_facets";
+    const [kinds, tallies] = await batchRows<[KindRow, TallyRow]>(db, [
+      [`SELECT kind,works,first,last,added FROM research_summary_kinds WHERE scope_field=? AND scope_value=?${guard}`, ...key],
+      [`SELECT field,value,n FROM ${facets} WHERE scope_field=? AND scope_value=?${guard} ORDER BY n DESC,value`, ...key],
+    ]);
+    if (!kinds.length) return undefined;
+    return summaryOf(kinds.filter((row) => !withoutDatasets || row.kind !== "dataset"), tallies, scope);
+  });
 }
 
+export type KindBreakdown = Record<ScopeField, Map<string, Map<ListingKind, number>>>;
+
 /**
- * Listings published, pushed, updated or released in the seven days before the last summary refresh, by kind. The refresh writes
- * them; a database refreshed before these rows existed returns none and the home page omits them.
+ * Works of each visible kind in every county, topic and institution. The stored rows are used only
+ * when the whole-directory summary they belong to is finished and covers the kinds now visible.
  */
-export async function weeklyAdditions(db: ResearchDb, summary: DirectorySummary): Promise<DirectorySummary["week"]> {
-  try {
-    const week = await rows<KindRow>(db, "SELECT kind,works,first,last,added FROM research_summary_kinds WHERE scope_field='week' AND scope_value=''");
-    const range = week[0];
-    if (range?.first && range.last && timestamp(range.first) && timestamp(range.last))
-      summary.weekRange = { from: range.first, to: range.last };
-    return Object.fromEntries(week.filter((row) => summary.kinds[row.kind]).map((row) => [row.kind, row.works]));
-  } catch {
-    return undefined;
+export async function kindBreakdown(db: ResearchDb, summary: DirectorySummary): Promise<KindBreakdown> {
+  type Cell = { field: ScopeField; value: string; kind: ListingKind; n: number };
+  let cells = await readStoredSummary(db, (guard) => rows<Cell>(db,
+    `SELECT scope_field field,scope_value value,kind,works n FROM research_summary_kinds
+     WHERE scope_field IN ('county','topic','institution')${guard}`));
+  if (!cells?.length) {
+    cells = await rows<Cell>(db, "SELECT f.field,f.value,v.kind,count(DISTINCT v.group_id) n FROM research_facets f JOIN research_visible v ON v.id=f.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value,v.kind");
   }
+  const out: KindBreakdown = { institution: new Map(), topic: new Map(), county: new Map() };
+  for (const { field, value, kind, n } of cells) {
+    if (!n || !summary.kinds[kind]) continue;
+    if (!out[field].has(value)) out[field].set(value, new Map());
+    out[field].get(value)!.set(kind, n);
+  }
+  return out;
 }
 
 async function countSummary(db: ResearchDb, scope?: { field: ScopeField; value: string }): Promise<DirectorySummary> {

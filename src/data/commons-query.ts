@@ -6,18 +6,18 @@
  *   {"op":"in"|"exclude","content":{"field":F,"value":[V, ...]}}
  *   {"op":"is"|"not","content":{"field":F,"value":"missing"}}
  * compiled to parameterized SQL over an allowlist of fields. Every observation query names
- * its measures or datasets at the top level, so it reads only the rows it returns.
+ * its measures or datasets at the top level, so the planner can start with an indexed range.
  */
 
 export const countyNames: Record<string, string> = {
   "42017": "Bucks", "42029": "Chester", "42045": "Delaware", "42091": "Montgomery", "42101": "Philadelphia",
   "34005": "Burlington", "34007": "Camden", "34015": "Gloucester", "34021": "Mercer",
 };
-const countyByName = new Map(Object.entries(countyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
 /** Counties outside the nine that one dataset's rows carry: an IRS filer's mailing county. */
 const extraCounties: Record<string, Record<string, string>> = { "regional:irs-990-hospital-filings": { "34011": "Cumberland" } };
-const extraCountyNames: Record<string, string> = Object.assign({}, ...Object.values(extraCounties));
-export const countyLabel = (fips: string) => countyNames[fips] ?? extraCountyNames[fips] ?? fips;
+const allCountyNames: Record<string, string> = Object.assign({}, countyNames, ...Object.values(extraCounties));
+const countyByName = new Map(Object.entries(allCountyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
+export const countyLabel = (fips: string) => allCountyNames[fips] ?? fips;
 /** Every county a dataset's rows can carry, and so every county its filter accepts. */
 export const datasetCountyNames = (datasetId: string): Record<string, string> => ({ ...countyNames, ...extraCounties[datasetId] });
 
@@ -75,16 +75,20 @@ type Leaf = { field: string; value: unknown };
 
 const unknownCounty = (value: string) => new QueryError(`Unknown county "${value}". Use one of the nine county names or FIPS codes.`);
 
+/** Accept only names and FIPS codes from the counties available for this selection. */
+export function countyCode(value: string | number, choices = countyNames) {
+  const key = String(value).trim().toLowerCase();
+  const code = countyByName.get(key) ?? key;
+  if (!Object.hasOwn(choices, code)) throw unknownCounty(String(value));
+  return code;
+}
+
 /** `outside` collects counties beyond the nine; compile() accepts them only for a dataset that carries them. */
 function scalar(entity: Entity, field: string, value: unknown, outside: Map<string, string>): string | number {
-  if (field === "county" && typeof value === "string") {
-    const key = value.trim().toLowerCase();
-    const fips = /^\d{5}$/.test(key) ? key : countyByName.get(key);
-    if (fips && countyNames[fips]) return fips;
-    const extra = Object.keys(extraCountyNames).find((code) => code === key || extraCountyNames[code]!.toLowerCase() === key);
-    if (!extra) throw unknownCounty(value);
-    outside.set(extra, value);
-    return extra;
+  if (field === "county" && (typeof value === "string" || typeof value === "number")) {
+    const code = countyCode(value, allCountyNames);
+    if (!Object.hasOwn(countyNames, code)) outside.set(code, String(value));
+    return code;
   }
   const spec = fields[entity][field]!;
   if (spec.type === "number") {
@@ -100,6 +104,13 @@ function scalar(entity: Entity, field: string, value: unknown, outside: Map<stri
 
 /** Compile a filter tree. Returns SQL with ? placeholders and its arguments. */
 export function compile(entity: Entity, filter: unknown) {
+  // Reserve the last two bindings for LIMIT and OFFSET. Only pay for JSON
+  // expansion when the complete predicate would exceed D1's 100 bindings.
+  const plain = compileFilter(entity, filter, false);
+  return plain.args.length > 98 ? compileFilter(entity, filter, true) : plain;
+}
+
+function compileFilter(entity: Entity, filter: unknown, packed: boolean) {
   let leaves = 0;
   const args: (string | number)[] = [];
   const outside = new Map<string, string>();
@@ -124,12 +135,13 @@ export function compile(entity: Entity, filter: unknown) {
     if (op === "in" || op === "exclude") {
       if (!Array.isArray(leaf.value) || !leaf.value.length || leaf.value.length > limits.values) throw new QueryError(`"${op}" takes a list of 1 to ${limits.values} values.`);
       const values = leaf.value.map((v) => scalar(entity, leaf.field, v, outside));
-      if (entity === "observations" && leaf.field === "dataset_id" && op === "in") {
-        args.push(...values);
-        return `o.measure_id IN (SELECT id FROM measures WHERE dataset_id IN (${values.map(() => "?").join(",")}))`;
-      }
-      args.push(...values);
-      return `${spec.sql} ${op === "in" ? "IN" : "NOT IN"} (${values.map(() => "?").join(",")})`;
+      // Each validated list now costs one binding, with at most 24 leaves.
+      const list = packed ? "SELECT value FROM json_each(?)" : values.map(() => "?").join(",");
+      if (packed) args.push(JSON.stringify(values));
+      else args.push(...values);
+      if (entity === "observations" && leaf.field === "dataset_id" && op === "in")
+        return `o.measure_id IN (SELECT id FROM measures WHERE dataset_id IN (${list}))`;
+      return `${spec.sql} ${op === "in" ? "IN" : "NOT IN"} (${list})`;
     }
     const value = scalar(entity, leaf.field, leaf.value, outside);
     if (entity === "observations" && leaf.field === "dataset_id" && op === "=") {
@@ -231,8 +243,22 @@ export function plan(entity: Entity, query: QueryRequest) {
     const from = lean && known[f]!.sql.startsWith("o.") ? "observations o" : tables[entity];
     return { field: f, sql: `SELECT ${known[f]!.sql} AS key,count(*) AS n FROM ${from} WHERE ${where.sql} GROUP BY 1 ORDER BY n DESC,1 LIMIT 50` };
   });
+  // A dataset anchor already restricts the page to existing measures. Check
+  // geography membership before slicing, even if a load left an orphaned row.
+  // Unary plus keeps SQLite from probing every measure/geography pair.
+  // The outer joins now have to fetch labels for at most one page.
+  const lateLabels = lean && query.sort?.length && order.startsWith("o.value ") &&
+    !/\b[mg]\./.test(order) && targets(query.filters).datasets.length > 0;
+  const page = lateLabels
+    ? `WITH page AS MATERIALIZED (
+        SELECT o.* FROM observations o WHERE ${where.sql}
+          AND +o.geo_id IN (SELECT id FROM geographies)
+        ORDER BY ${order} LIMIT ? OFFSET ?
+      ) SELECT ${select} FROM page o JOIN measures m ON m.id=o.measure_id
+        JOIN geographies g ON g.id=o.geo_id ORDER BY ${order}`
+    : `SELECT ${select} FROM ${tables[entity]} WHERE ${where.sql} ORDER BY ${order} LIMIT ? OFFSET ?`;
   return {
-    page: { sql: `SELECT ${select} FROM ${tables[entity]} WHERE ${where.sql} ORDER BY ${order} LIMIT ? OFFSET ?`, args: [...where.args, size, from] },
+    page: { sql: page, args: [...where.args, size, from] },
     count: { sql: `SELECT count(*) AS n FROM (SELECT 1 FROM ${countFrom} WHERE ${where.sql} LIMIT ${limits.count + 1})`, args: where.args },
     facets: facets.map((f) => ({ field: f.field, sql: f.sql, args: where.args })),
     size, from,

@@ -301,36 +301,6 @@ export function changeFrom(now: number | null | undefined, before: number | null
   return Math.abs(moved) < 0.05 ? `Level with ${since}` : `${moved > 0 ? "▲ Up" : "▼ Down"} ${size}% from ${since}`;
 }
 
-/** Named rows, each with a thin bar on a shared scale and its count: a list that is also a chart. */
-export function meterRows(rows: { label: string; value: number; href?: string }[], name: string) {
-  const most = Math.max(1, ...rows.map((r) => r.value));
-  return `<ul class="viz-meters" aria-label="${html(name)}">${rows.map((r) => {
-    const reach = Math.max(2, Math.round((r.value / most) * 100));
-    return `<li>${r.href ? `<a href="${html(r.href)}">${html(r.label)}</a>` : `<span>${html(r.label)}</span>`}<svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><line class="viz-meter-track" x1="3" x2="97" y1="3" y2="3"/><line class="viz-meter" x1="3" x2="${Math.max(3.01, reach - 3)}" y1="3" y2="3"/></svg><b>${r.value.toLocaleString("en-US")}</b></li>`;
-  }).join("")}</ul>`;
-}
-
-/** A small column chart of counts by year, with the first and last year named. */
-export function yearColumns(years: { year: string; value: number }[], options: { name: string; unit: string }) {
-  if (years.length < 2) return "";
-  const most = Math.max(1, ...years.map((y) => y.value));
-  const width = 260, height = 64, base = 46, band = width / years.length, bar = Math.min(6, band - 4);
-  const columns = years.map((y, i) => {
-    const tall = Math.max(y.value ? 2 : 0, (y.value / most) * (base - 6)), x = i * band + (band - bar) / 2, r = Math.min(3, tall);
-    const tip = `${y.year}: ${y.value.toLocaleString("en-US")} ${options.unit}`;
-    return `<g data-tip="${html(tip)}"><title>${html(tip)}</title><rect class="viz-hit" x="${n(i * band)}" y="0" width="${n(band)}" height="${base}"/>${tall ? `<path class="viz-bar" d="M${n(x)},${base}V${n(base - tall + r)}Q${n(x)},${n(base - tall)} ${n(x + r)},${n(base - tall)}H${n(x + bar - r)}Q${n(x + bar)},${n(base - tall)} ${n(x + bar)},${n(base - tall + r)}V${base}Z"/>` : ""}</g>`;
-  }).join("");
-  return `<svg class="viz-mini" viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(options.name)}"><line class="viz-axis" x1="0" x2="${width}" y1="${base + .5}" y2="${base + .5}"/>${columns}<text class="viz-tick" x="${n((band - bar) / 2)}" y="${height - 4}">${html(years[0]!.year)}</text><text class="viz-tick" x="${n(width - (band - bar) / 2)}" y="${height - 4}" text-anchor="end">${html(years.at(-1)!.year)}</text></svg>`;
-}
-
-/** The county outlines with a dot per site: a preview, with the full map on each list's own page. */
-export function miniSiteMap(points: { lat: number; lon: number }[], name: string) {
-  const [, , w, h] = countyViewBox.split(" ").map(Number) as [number, number, number, number];
-  const dots = points.map((point) => mapPoint(point.lat, point.lon)).filter((p) => p.x > 0 && p.y > 0 && p.x < w && p.y < h)
-    .map((p) => `<circle class="viz-dot" cx="${n(p.x)}" cy="${n(p.y)}" r="3.2"/>`).join("");
-  return `<svg class="viz-mini viz-mini-map" viewBox="${countyViewBox}" role="img" aria-label="${html(name)}"><g class="viz-outlines">${Object.values(countyGeometry).map((county) => `<path d="${county.path}" fill-rule="evenodd"/>`).join("")}</g>${dots}</svg>`;
-}
-
 /** One filer's fiscal years as a strip of squares, in the coverage grid's own marks. */
 export function yearStrip(years: string[], cells: Record<string, GridCell>, name: string) {
   const size = 11, step = 15, height = 26;

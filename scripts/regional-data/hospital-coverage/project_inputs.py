@@ -104,8 +104,17 @@ def price_summary(catalog_path):
     catalog = json.loads(raw)
     if catalog.get('projection') != 'hospital-price-fields-v1':
         raise ValueError('Expected the public hospital price-fields catalog')
+    pins = REGIONAL / 'hospital-full-prices'
+    facts = {f['id']: f for f in json.loads((pins / 'facts-files.json').read_text())}
+    release = json.loads((pins / 'facts-release.json').read_text())
     files = []
     for row in catalog['files']:
+        fact = facts.pop(row['id'], None)
+        if fact:
+            if (row.get('sha256') not in (None, fact['sha256']) or row['full_price_status'] != 'lookup_only'
+                    or hashlib.sha256(row['mrf_url'].encode()).hexdigest()[:16] != fact['id']):
+                raise ValueError("Unexpected facts filing")
+            row = dict(row, **fact, full_price_status='indexed')
         if row.get('full_price_status') not in {'indexed', 'lookup_only'}:
             raise ValueError('Expected the cleared public price catalog with explicit access status')
         locations = row['locations']
@@ -114,8 +123,11 @@ def price_summary(catalog_path):
                           name='; '.join(location['location'] for location in locations),full_price_status=row['full_price_status'],
                           counties=sorted({l['county_fips'] for l in locations if l.get('county_fips')}),
                           numeric_charge_rows=row.get('numeric_charge_rows',0) if included else 0))
+    if facts:
+        raise ValueError("Missing facts filings")
     tag = json.loads((REGIONAL/'hospital-full-prices/price-release.json').read_text())['tag']
-    return dict(url='https://github.com/ajhcs/the-valley-desk/releases/tag/'+tag,
+    return dict(url='https://thevalleydesk.org/api/data/v1/hospital-prices',
+                legacy_release=tag, facts_catalog_sha256=release['catalogSha256'],
                 catalog_sha256=hashlib.sha256(raw).hexdigest(),files=sorted(files,key=lambda x:x['id']))
 
 

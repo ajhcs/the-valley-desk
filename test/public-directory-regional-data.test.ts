@@ -35,13 +35,10 @@ test("regional data is public only while enabled, even after a summary refresh",
     assert.doesNotMatch(await text(route),/Data commons|>Commons<|href="\/discover\/data["?]/,route);
   }
   const home = await bound("/");
-  assert.match(home, /Health data and research across nine counties/);
-  assert.match(home, /placeholder="Search the Desk"/);
-  assert.match(home, /Research listings by county/);
-  assert.match(home, /view=comparisons&amp;compare=health-care-jobs&amp;left=\d{5}&amp;right=\d{5}/);
-  assert.ok(home.indexOf("home-spotlight") > 0 && home.indexOf("home-spotlight") < home.indexOf("home-activity"));
-  for (const way of ["comparisons","measures","sites","finances"]) assert.match(home,new RegExp(`<section class="home-commons"[\\s\\S]*?href="/discover/data\\?view=${way}">`));
-  assert.match(await bound("/discover/datasets"),/<p class="entity-commons"><a href="\/discover\/data">Regional data commons /);
+  assert.match(home, /placeholder="Topic or place"/);
+  assert.match(home, /<section class="home-door door-dataset"[\s\S]*?href="\/discover\/datasets\?kind=regional-data">Regional data<\/a>/);
+  assert.match(home, /<section class="home-commons"[\s\S]*?href="\/discover\/data\?view=explore[\s\S]*?href="\/discover\/data\?view=sites"[\s\S]*?href="\/discover\/data\?view=research"/);
+  assert.match(await bound("/discover/datasets"),/<p class="entity-commons"><a href="\/discover\/data">Data Commons /);
   assert.doesNotMatch(await bound("/discover/datasets?kind=dataset"),/entity-commons/,"a filtered listing keeps its own header");
   const detail = await text(path);
   assert.match(detail,/Fixture regional health data/);
@@ -59,12 +56,12 @@ test("regional data is public only while enabled, even after a summary refresh",
   const filtered = await text("/discover/datasets?kind=regional-data");
   assert.match(filtered,/Fixture regional health data/);
   assert.doesNotMatch(filtered,/Other research dataset/);
-  assert.match(filtered,/kind=regional-data" aria-current="page">Regional data <span>1<\/span>/);
-  assert.match(filtered,/<input type="hidden" name="kind" value="regional-data">/);
+  assert.match(filtered,/<span class="sr-only">Collection<\/span><select form="research-form" name="kind"><option value="">All collections<\/option><option value="dataset">Research datasets<\/option><option value="regional-data" selected>Regional public data<\/option>/);
+  assert.doesNotMatch(filtered,/type="hidden" name="kind"/);
+  assert.match(await text("/discover/datasets?kind=dataset&publisher=Fixture+agency&sort=original"),/Other research dataset/,"a filter of the other dataset type is dropped");
   assert.match(filtered,/name="publisher"[\s\S]*?<option value="Fixture agency">/);
   assert.doesNotMatch(filtered, /name="repository"|name="access"/);
   assert.match(await text("/discover/datasets"), /placeholder="Find a dataset"/);
-  assert.match(await text("/discover/datasets"), /Research deposits <span>1<\/span>/);
   assert.doesNotMatch(await text("/discover/datasets"), /rel="alternate" type="application\/json"/);
   assert.doesNotMatch(await text("/discover/datasets?kind=regional-data&publisher=Other"),/Fixture regional health data/);
   const clamped = await text("/discover/datasets?kind=publication");

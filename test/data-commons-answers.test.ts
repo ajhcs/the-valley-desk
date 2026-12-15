@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { serveCommonsPage } from "../src/data/commons";
-import { displayUnit } from "../src/data/commons-units";
+import { displayUnit, observationPeriod, observationValue, rankingMeta } from "../src/data/commons-units";
 import { serveDirectorySearch } from "../src/ingest/public-directory-search";
 
 function fixture() {
@@ -74,14 +74,53 @@ test("a single estimate keeps source values, intervals, credit, period and expor
   const { sql, detail } = fixture();
   t.after(() => sql.close());
   const page = await detail("county-health-rankings-2025/v060", { county: "Camden" });
-  assert.match(page, /Camden County[\s\S]*10\.1%[\s\S]*8\.8%–11\.5%[\s\S]*Period not stated · 2025 release[\s\S]*0\.101/);
+  assert.match(page, /Camden County[\s\S]*10\.1%[\s\S]*8\.8%–11\.5%[\s\S]*2022 · 2025 release[\s\S]*0\.101/);
   assert.match(page, /Download CSV[\s\S]*JSON[\s\S]*CHR credit[\s\S]*Show raw observation[\s\S]*0\.088–0\.115[\s\S]*same query through the API/);
   const cdc = await detail("cdc-swc5-untb/diabetes-ageadjprv", { county: "Camden" });
   assert.match(cdc, /9\.9%[\s\S]*8\.6%–11\.3%[\s\S]*Age-adjusted · 2023 survey · 2025 release/);
   assert.deepEqual(displayUnit("county-health-rankings-2025/v147", ""), { unit: "years", factor: 1 });
   assert.deepEqual(displayUnit("county-health-rankings-2025/v060", "%"), { unit: "%", factor: 1 });
-  assert.deepEqual(displayUnit("county-health-rankings-2025/v004", ""), { unit: "", factor: 1 });
+  assert.deepEqual(displayUnit("county-health-rankings-2025/v004", ""), { unit: "per 100,000 residents", factor: 100_000 });
   assert.deepEqual(displayUnit("other/v060", ""), { unit: "", factor: 1 });
+});
+
+test("the 2025 rankings use reviewed source years, rates and denominators without changing the export scale", async (t) => {
+  const { sql, detail } = fixture();
+  t.after(() => sql.close());
+  const prefix = "county-health-rankings-2025/";
+  const dataset = "regional:county-health-rankings-2025";
+  const reviewed = Array.from({length:200}, (_, i) => rankingMeta(prefix + "v" + String(i).padStart(3, "0"))).filter(Boolean);
+  assert.equal(reviewed.length, 90); // Includes Living Wage, with no local observations.
+  assert.ok(reviewed.every(m => m!.unit && m!.sourceYears));
+  assert.equal(reviewed.filter(m => m!.factor === 100).length, 51);
+  assert.equal(reviewed.filter(m => m!.factor === 100_000).length, 4);
+  assert.equal(observationPeriod(dataset, "", prefix + "v147"), "2020–2022 · 2025 release");
+  assert.equal(observationPeriod(dataset, "2021", prefix + "v147"), "2021 · 2025 release");
+  assert.equal(observationPeriod(dataset, "", prefix + "v999"), "Period not stated · 2025 release");
+  assert.equal(observationValue(0.91, displayUnit(prefix + "v021", "")), "91%");
+  assert.match(observationValue(0.81, displayUnit(prefix + "v151", "")), /^0\.81 /);
+  assert.equal(observationValue(0, displayUnit(prefix + "v124", "")), "No violation");
+  assert.match(displayUnit(prefix + "v129", "").unit, /per 1,000 live births/);
+  assert.match(displayUnit(prefix + "v005", "").unit, /per 100,000 Medicare/);
+  sql.exec(`INSERT INTO measures VALUES('county-health-rankings-2025/v004','regional:county-health-rankings-2025','Primary Care Physicians','','Health','v004','["county"]',NULL,NULL,1);
+    INSERT INTO observations VALUES('county-health-rankings-2025/v004','county:34007','','','','','',0.000719,0.00069,0.000801,0,'34007')`);
+  const page = await detail(prefix + "v004", { county: "Camden" });
+  assert.match(page, /<strong>71\.9<\/strong>.*Interval 69–80\.1.*per 100,000 residents · 2021 · 2025 release/s);
+  assert.match(page, /Source rates per resident.*0\.000719.*0\.00069–0\.000801/s);
+  assert.doesNotMatch(page, /Shown as a percentage|Period not stated/);
+});
+
+test("a year in search resolves a documented snapshot without inventing annual data or a period key", async t => {
+  const { sql, ask } = fixture();
+  t.after(() => sql.close());
+  const page = await ask("Diabetes in Camden County 2022");
+  assert.match(page, /measure=county-health-rankings-2025%2Fv060&amp;county=Camden".*10\.1%.*2022 · 2025 release/s);
+  assert.match(page, /measure=cdc-fu4u-a9bh%2Fdiabetes-ageadjprv&amp;period=2022&amp;county=Camden/);
+  assert.doesNotMatch(await ask("Diabetes in Camden County 2025"), /10\.1%/);
+  sql.exec(`INSERT INTO measures VALUES('county-health-rankings-2025/v147','regional:county-health-rankings-2025','Life Expectancy','','Health','v147','["county"]',NULL,NULL,1);
+    INSERT INTO observations VALUES('county-health-rankings-2025/v147','county:34007','','','','','',76,NULL,NULL,0,'34007')`);
+  assert.match(await ask("Life expectancy in Camden"), /76 years.*2020–2022/s);
+  assert.doesNotMatch(await ask("Life expectancy in Camden 2022"), /76 years/);
 });
 
 test("a suppressed value and its confidence limits are hidden in summaries and search", async (t) => {

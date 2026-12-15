@@ -51,10 +51,12 @@ test("stored summaries equal direct counts and are what the pages read", async (
     // The refresh is replayable and picks up removals.
     const [removed] = sqlite.prepare("SELECT id FROM research_listings WHERE kind='publication' ORDER BY id LIMIT 1").all() as { id: string }[];
     sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(removed.id);
-    assert.deepEqual(await summarize(db), direct[0], "counts wait for the next refresh");
+    const immediately = await summarize(db);
+    assert.notDeepEqual(immediately, direct[0], "withdrawals affect even a legacy directory before the next refresh");
     sqlite.exec(refresh);
     const after = await summarize(db);
-    assert.ok(after.kinds.publication!.works <= direct[0].kinds.publication!.works);
+    assert.deepEqual(immediately, after);
+    assert.equal(after.kinds.publication!.works, sqlite.prepare("SELECT works FROM research_summary_kinds WHERE scope_field='' AND kind='publication'").get()!.works);
     sqlite.exec("DROP TABLE research_summary_kinds; DROP TABLE research_summary_facets");
     assert.deepEqual(await summarize(db), after, "direct count agrees after the removal");
 

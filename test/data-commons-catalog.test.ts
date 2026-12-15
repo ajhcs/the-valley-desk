@@ -28,8 +28,42 @@ function catalog() {
     assert.equal(response.status, 200);
     return response.text();
   };
-  return { sqlite, get };
+  return { sqlite, db, get };
 }
+
+test("source links follow visible regional listings, with publisher links for the other Commons datasets", async (t) => {
+  const { sqlite, db } = catalog();
+  t.after(() => sqlite.close());
+  const origin = "https://directory.test";
+  const request = new Request(origin + "/discover/data?view=measures&q=local&source_q=publisher");
+  const open = async () => {
+    const response = await serveCommonsPage(request, { VALLEY_DATA_DB: db, VALLEY_DESK_DB: db }, origin);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    return response.text();
+  };
+  const publisherOnly = async () => {
+    const page = await open();
+    assert.doesNotMatch(page, /href="\/discover\/regional-data\//);
+    assert.equal(page.match(/href="https:\/\/example.org\/2" rel="noreferrer"/g)?.length, 2, "both measure group and source index");
+    assert.match(page, /\?dataset=regional%3Atwo">Monthly series/);
+  };
+  await publisherOnly(); // A directory without the regional schema.
+  for (const file of ["ops/directory-removals", "migrations/0046_research_directory", "migrations/0047_clinical_studies", "migrations/0050_datasets", "migrations/0052_regional_data"]) {
+    sqlite.exec(readFileSync(file + ".sql", "utf8"));
+  }
+  sqlite.exec("INSERT INTO research_listings VALUES('regional:two','regional-data','Monthly series','','','','regional:two','','{}','{}')");
+  await publisherOnly(); // Listings still disabled.
+  sqlite.exec("UPDATE regional_data_visibility SET enabled=1");
+  const listed = await open();
+  assert.equal(listed.match(/href="\/discover\/regional-data\/regional%3Atwo"/g)?.length, 2);
+  assert.doesNotMatch(listed, /regional-data\/regional%3Aone/);
+  assert.match(listed, /href="https:\/\/example.org\/1" rel="noreferrer"/);
+  sqlite.exec("INSERT INTO regional_data_removals(id) VALUES('regional:two')");
+  await publisherOnly();
+  sqlite.exec("UPDATE datasets SET source_url='javascript:void(0)' WHERE id='regional:one'");
+  assert.doesNotMatch(await open(), /href="javascript:/);
+});
 
 test("catalog pagination reaches every measure and preserves old bookmarked offsets", async (t) => {
   const { sqlite, get } = catalog();

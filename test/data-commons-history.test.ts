@@ -216,6 +216,9 @@ test("the list links events to hospitals and counties, and keeps filters in its 
   assert.match(html, /<strong>1<\/strong> event/);
   assert.match(html, /<a class="history-change" href="\/discover\/data\?view=history&amp;event=fixture%3Ainspira-woodbury-to-mullica-hill-2019">/);
   assert.match(html, /Inspira Medical Center Woodbury<\/a> → <a[^>]*>Inspira Medical Center Mullica Hill<\/a>/);
+  assert.match(html, /<details class="history-details"><summary>Sites and 6 stages<\/summary>[\s\S]*?<ul class="history-steps">/);
+  const dated = (await historyView(d1, new URLSearchParams({ as_of: "2025-05-15" }))).content;
+  assert.match(dated, /<details class="history-details" open>[\s\S]*?Had happened, and evidence of it was public/);
   assert.match(html, /<option value="34015" selected>Gloucester<\/option>/);
   assert.match(html, /href="\/api\/data\/v1\/history\?county=34015&amp;service=maternity&amp;format=csv">CSV/);
   assert.match(html, /Gloucester County · Maternity care/);

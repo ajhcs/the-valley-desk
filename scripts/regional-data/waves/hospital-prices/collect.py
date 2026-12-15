@@ -183,7 +183,7 @@ def json_charges(stream):
 def collect(source, cache):
     u = source["mrf_url"]
     index_fields = {"publisher": source["publisher"], "locations": source["locations"],
-                    "mrf_url": u, "index_url": source["index"], "checked_on": CHECKED,
+                    "mrf_url": u, "index_url": source["index"], "checked_on": source.get("checked_on", CHECKED),
                     "selected_codes": sorted(CODES), "sha256": source["sha256"],
                     "file_county_fips": file_counties(source)}
     if source.get("prior_index_url"):
@@ -196,6 +196,8 @@ def collect(source, cache):
     if source.get("full_price_file_entry"):
         # Additional disclosures use the full-file reader for all codes, including the comparison basket.
         index_fields.pop("selected_codes")
+        if source.get("last_updated_on"):
+            index_fields["last_updated_on"] = source["last_updated_on"]
         return [row(source, "file", "Publisher disclosure index and pinned machine-readable file",
                     "hospital-price-file", source.get("last_updated_on"), index_fields)]
     key = hashlib.sha256(u.encode()).hexdigest()[:16]
@@ -292,14 +294,38 @@ def release_file_fields(rows, entries):
     """Only expose an index for the exact source URL and verified digest in this release."""
     path = HERE.parent.parent / "hospital-full-prices" / "file-status.json"
     decisions = json.loads(path.read_text())
+    # A separate digest-pinned R2 projection never changes full-file permissions.
+    facts = {r["id"]: r for r in json.loads(path.with_name("facts-files.json").read_text())}
+    fact_urls = set()
+    for entry in entries:
+        url = entry["mrf_url"]
+        spec = facts.get(hashlib.sha256(url.encode()).hexdigest()[:16])
+        if spec:
+            if spec["sha256"] != entry["sha256"] or decisions[url]["full_price_status"] != "lookup_only":
+                raise ValueError("Facts release does not match the reviewed filing")
+            fact_urls.add(url)
+    if len(fact_urls) != len(facts):
+        raise ValueError("Incomplete facts inventory")
     if set(decisions) != {entry["mrf_url"] for entry in entries}:
         raise ValueError("The public price release must account for every reviewed file")
     for row_ in rows:
+        if row_["record_type"] == "hospital-payer-rates" and row_["source_url"] in fact_urls:
+            for rate in row_["fields"]["payer_rates"]:
+                if rate.get("negotiated_algorithm"):
+                    rate["negotiated_algorithm"] = None
+                    rate["formula_required"] = True
         if row_["record_type"] != "hospital-price-file":
             continue
         fields = row_["fields"]
         decision = decisions[fields["mrf_url"]]
-        if decision["source_sha256"] != fields["sha256"]:
+        is_fact = fields["mrf_url"] in fact_urls
+        if is_fact:
+            expected = facts[hashlib.sha256(fields["mrf_url"].encode()).hexdigest()[:16]]
+            if fields["sha256"] != expected["sha256"]:
+                raise ValueError("Incorrect price facts checksum")
+            fields["price_projection"] = "hospital-price-facts-v1"
+            decision = dict(decision, full_price_status="indexed", full_price_reason=None)
+        elif decision["source_sha256"] != fields["sha256"]:
             raise ValueError("Price release does not match the file digest")
         status = decision["full_price_status"]
         if status not in ("lookup_only", "indexed") or (status == "indexed" and not fields["sha256"]):

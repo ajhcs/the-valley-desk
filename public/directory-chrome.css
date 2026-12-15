@@ -12,11 +12,21 @@
   --accent: light-dark(#1d2a8f, #aab4ff);
   --button: light-dark(#1d2a8f, #aab4ff);
   --button-text: light-dark(#ffffff, #12131a);
-  --publication: light-dark(#8c2f1b, #f2a58e);
-  --software: light-dark(#0b5f58, #7dd3c7);
-  --study: light-dark(#5a3a8c, #cbb4f2);
-  --dataset: light-dark(#8a5a00, #f0c26b);
-  --regional: light-dark(#4d5f14, #cbdc86);
+  /* Shared scales for every collection. Blue encodes the first measure, rust the comparison. */
+  --map-0: light-dark(#f2f0ea, #1f2127);
+  --map-1: light-dark(#dfe5f6, #29304f);
+  --map-2: light-dark(#b4c2ec, #3b477e);
+  --map-3: light-dark(#8497df, #5262a6);
+  --map-4: light-dark(#394db0, #9daeff);
+  --alternate-1: light-dark(#f5e3d9, #392723);
+  --alternate-2: light-dark(#ebc1ac, #633933);
+  --alternate-3: light-dark(#d58d72, #935341);
+  --alternate-4: light-dark(#973e29, #f2a58e);
+  --viz-1: var(--map-4);
+  --viz-2: var(--alternate-4);
+  --viz-3: light-dark(#687bc3, #687ece);
+  --viz-grid: light-dark(#e1dfd8, #383b47);
+  --viz-soft: light-dark(#eef1fc, #222738);
   --verified: light-dark(#e3efe6, #1c3226);
   --verified-text: light-dark(#1d4f30, #b5e2c3);
   --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;

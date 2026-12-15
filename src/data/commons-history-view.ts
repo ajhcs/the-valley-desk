@@ -8,7 +8,7 @@ import {
 import { countyNames } from "./commons-query";
 
 // Pages for reviewed institutional history: the regional and filtered timeline, one event, and the
-// section a hospital site profile shows. Data first, hairline rules, no boxed cards.
+// section a hospital site profile shows.
 
 const base = "/discover/data";
 const api = "/api/data/v1" + historyRoute;
@@ -65,20 +65,24 @@ function researchLink(ref: string, label: string) {
   return html(label);
 }
 
-function steps(e: HistoryEvent, site?: string) {
-  const shown = site ? e.stages.filter((s) => !s.site_id || s.site_id === site) : e.stages;
+function steps(shown: HistoryStage[]) {
   return `<ul class="history-steps">${shown.map((s) =>
-    `<li${s.as_of_state ? ` data-state="${s.as_of_state}"` : ""}><span>${html(stageLabels[s.stage])}${s.service !== "all" ? " · " + html(serviceLabels[s.service]) : ""}</span> <time datetime="${html(s.date_low ?? "")}">${html(stageDate(s, true))}</time></li>`).join("")}</ul>`;
+    `<li><span>${html(stageLabels[s.stage])}${s.service !== "all" ? " · " + html(serviceLabels[s.service]) : ""}</span> <time${s.date_low ? ` datetime="${html(s.date_low)}"` : ""}>${html(stageDate(s, true))}</time>${s.as_of_state ? " · " + html(asOfStates[s.as_of_state]) : ""}</li>`).join("")}</ul>`;
 }
 
 function eventRow(e: HistoryEvent, site?: string) {
   const from = original(e), to = receiving(e);
   const role = site ? e.sites.find((s) => s.site_id === site) : undefined;
   const sites = [from.length ? from.map(siteLink).join(", ") : "", to.length ? "→ " + to.map(siteLink).join(", ") : ""].filter(Boolean).join(" ");
+  const shown = site ? e.stages.filter((s) => !s.site_id || s.site_id === site) : e.stages;
+  const siteLabel = from.length + to.length === 1 ? "Site" : "Sites";
+  const summary = [sites ? siteLabel : "", shown.length ? `${shown.length} ${shown.length === 1 ? "stage" : "stages"}` : ""].filter(Boolean).join(" and ");
   return `<li><span class="history-when">${html(span(e))}</span><div>
     <a class="history-change" href="${html(eventPage(e.event_id, e.as_of))}">${html(e.title)}</a>
-    <span class="history-meta">${html(categoryLabels[e.category])}${role ? " · " + html(roleLabels[role.role]) : ""} · ${sites} · ${e.county_fips.map((c) => link(url({ county: c }), countyNames[c] + " County")).join(", ")}</span>
-    ${steps(e, site)}</div></li>`;
+    <div class="history-meta">${html(categoryLabels[e.category])}${role ? " · " + html(roleLabels[role.role]) : ""} · ${e.county_fips.map((c) => link(url({ county: c }), countyNames[c] + " County")).join(", ")}
+      ${summary ? `<details class="history-details"${e.as_of ? " open" : ""}><summary>${summary}</summary>
+        ${sites ? `<p>${sites}</p>` : ""}${shown.length ? steps(shown) : ""}</details>` : ""}
+    </div></div></li>`;
 }
 
 const selectOptions = (labels: Record<string, string>, current: string | undefined, all: string) =>
@@ -106,7 +110,7 @@ async function listView(db: CommonsDb, params: URLSearchParams, origin: string) 
   const hidden = (["site", "research", "stage", "date_from", "date_to"] as const).map((k) => fields[k] ? `<input type="hidden" name="${k}" value="${html(fields[k]!)}">` : "").join("");
   const form = `<form class="rr-form history-form" action="${base}" method="get"><input type="hidden" name="view" value="history">${hidden}
     <label>County<select name="county">${selectOptions(countyNames, f.county, "All counties")}</select></label>
-    <label>Service<select name="service">${selectOptions(serviceLabels, f.service, "All services")}</select></label>
+    <label>Service<select name="service">${selectOptions(serviceLabels, f.service, "Any service")}</select></label>
     <label>Change<select name="category">${selectOptions(categoryLabels, f.category, "All changes")}</select></label>
     <label>As of<input type="date" name="as_of" value="${html(f.as_of ?? "")}"></label>
     <button class="button primary" type="submit">Apply</button></form>`;
@@ -237,7 +241,7 @@ async function eventView(db: CommonsDb, id: string, params: URLSearchParams, ori
     ${evidence}${orgs}
     ${research ? `<h2>Related research</h2>${research}` : ""}
     ${sources}
-    <h2>Cite or export</h2><p class="history-cite">${html(e.citation)}</p>
+    <details class="history-details"><summary>Cite this event</summary><p class="history-cite">${html(e.citation)}</p></details>
     <p>${link(url({ ...exportQuery, format: "csv" }, endpoint), "Timeline CSV")} · ${link(url(exportQuery, endpoint), "JSON")}</p>
   </div>` };
 }

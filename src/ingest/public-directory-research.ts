@@ -1,3 +1,4 @@
+import { cachedProjection, type ProjectionCache } from "./public-projection-cache";
 import type { PublicRegionalData } from "./regional-data-read";
 import { datasetUseGuidance } from "./directory-use-guidance";
 import { kindLedger, renderUseGuidance } from "./public-directory-ui";
@@ -8,6 +9,7 @@ import type { CommonsDb } from "../data/commons";
 import {
   browsePath,
   counties,
+  githubAccount,
   projectPath,
   type DirectoryProject,
   type DirectoryCatalog,
@@ -75,6 +77,7 @@ type Prepared = {
   all(): Promise<QueryResult>;
 };
 export type ResearchDb = {
+  projections?: ProjectionCache;
   prepare(sql: string): Prepared;
   batch?(statements: Prepared[]): Promise<QueryResult[]>;
 };
@@ -261,7 +264,7 @@ export const fields = ["institution", "topic", "county"] as const;
 export const datasetFields = ["access", "datatype", "repository"] as const;
 /** Single-value filters read from kind-specific public record fields. */
 export const recordFieldsByKind = {
-  project: ["language", "license"],
+  project: ["language", "license", "owner"],
   study: ["status"],
   "regional-data": ["publisher", "granularity", "time_span"],
 } as const;
@@ -344,7 +347,8 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
       else simple = false;
     }
   }
-  if (facetQueries.length) where.push("id IN (" + facetQueries.join(" INTERSECT ") + ")");
+  const intersection = "id IN (" + facetQueries.join(" INTERSECT ") + ")";
+  if (facetQueries.length) where.push(intersection);
   if (facetQueries.length > 1) simple = false;
   const kind = params.get("kind") ?? "";
   const kinds = kind === "__datasets" ? ["dataset", "regional-data"] : kind ? [kind] : [];
@@ -376,8 +380,22 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
   const recordFields = kind === "project" || kind === "study" || kind === "regional-data" ? recordFieldsByKind[kind] : [];
   for (const field of recordFields) {
     const value = params.get(field)?.trim();
-    if (value) recordFilter((row) => `json_extract(${row},'$.${field}')=? COLLATE NOCASE`, value);
+    if (!value) continue;
+    if (field === "owner") {
+      // Match githubAccount() for older listings without an explicit login. Use the
+      // whole first path segment so e.g. "penn" never includes "penn-lab".
+      recordFilter((row) => {
+        const login = `json_extract(${row},'$.owner.login')`;
+        const code = `json_extract(${row},'$.code')`;
+        const prefix = "https://github.com/";
+        const path = `substr(${code},${prefix.length + 1})`;
+        return `CASE WHEN ${login} GLOB '[A-Za-z0-9_]*' AND ${login} NOT GLOB '*[^A-Za-z0-9_.-]*' THEN ${login}
+          WHEN ${code} LIKE '${prefix}%' THEN substr(${path},1,instr(${path}||'/','/')-1) END = ? COLLATE NOCASE`;
+      }, value);
+    } else recordFilter((row) => `json_extract(${row},'$.${field}')=? COLLATE NOCASE`, value);
   }
+  if (kind === "project" && params.get("paper") === "1")
+    recordFilter((row) => `(coalesce(json_extract(${row},'$.paper'),'')<>'' OR coalesce(json_array_length(${row},'$.papers'),0)>0)`);
   const site = kind === "study" && params.get("site")?.trim().slice(0, 120);
   if (site) {
     // A multi-site study must have one matching facility in a selected county.
@@ -443,10 +461,10 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
             faceted.join(" AND "),
           args: [...kinds, ...facetedArgs],
           kinds,
-          scopes,
         }
       : undefined;
-  return { from, args, facetCount: facetQueries.length, stored, relevance, byKind };
+  const paired = !terms?.length && facetQueries.length === 2 && scopes.length === 2;
+  return { from, args, facetCount: facetQueries.length, intersection, scopes, paired, stored, relevance, byKind };
 }
 
 /** The sampled institution list must use the same scope as the ranked result set. */
@@ -459,25 +477,41 @@ export const rankedMatches = (params: URLSearchParams, refs: Institution[]) => s
  * forms return the same rows, so without stored totals the facet form stays.
  */
 async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSource>) {
-  const { from, args, byKind } = source;
-  if (!byKind) return { from, args };
+  const { from, args, byKind, paired, scopes } = source;
+  if (!byKind && !paired) return { from, args };
   try {
     const sizes = await rows<{ scope_field: string; scope_value: string; kind: string; n: number }>(
       db,
       "SELECT scope_field,scope_value,kind,n FROM research_summary_kinds WHERE (scope_field='' AND scope_value='')" +
-        byKind.scopes.map(() => " OR (scope_field=? AND scope_value=?)").join(""),
-      ...byKind.scopes.flatMap((s) => [s.field, s.value]),
+        scopes.map(() => " OR (scope_field=? AND scope_value=?)").join(""),
+      ...scopes.flatMap((s) => [s.field, s.value]),
     );
     const size = (field: string, value: string, only?: string[]) =>
       sizes
         .filter((row) => row.scope_field === field && row.scope_value === value && (!only || only.includes(row.kind)))
         .reduce((sum, row) => sum + row.n, 0);
     const everything = size("", "");
-    const ofKind = size("", "", byKind.kinds);
-    const smaller = byKind.scopes.length
-      ? ofKind < Math.min(...byKind.scopes.map((s) => size(s.field, s.value)))
+    const ofKind = size("", "", byKind?.kinds);
+    const smaller = scopes.length
+      ? ofKind < Math.min(...scopes.map((s) => size(s.field, s.value)))
       : ofKind * 20 <= everything;
-    return everything && smaller ? { from: byKind.from, args: byKind.args } : { from, args };
+    if (byKind && everything && smaller) return { from: byKind.from, args: byKind.args };
+    // For two single-valued facets, probe the larger one by its full
+    // (field,value,id) key for each smaller match.
+    // paired excludes text searches, so the two pairs lead the bindings.
+    if (paired) {
+      const [a, b] = scopes.map(s => size(s.field, s.value));
+      if (a && b) {
+        const [small, large] = a < b ? scopes : [...scopes].reverse();
+        return {
+          from: from.replace(source.intersection, `id IN (SELECT f.id FROM research_facets f
+            WHERE f.field=? AND f.value=? AND EXISTS (SELECT 1 FROM research_facets other
+              WHERE other.field=? AND other.value=? AND other.id=f.id))`),
+          args: [small.field, small.value, large.field, large.value, ...args.slice(4)],
+        };
+      }
+    }
+    return { from, args };
   } catch {
     return { from, args };
   }
@@ -487,19 +521,61 @@ type Scope = { field: (typeof fields)[number]; value: string };
 type KindCount = { kind: ListingKind; n: number; works: number };
 
 /**
+ * Migration 0059 invalidates the stamp immediately on a withdrawal or visibility change.
+ * Test it in the same statement as the numbers. Only databases predating the view may
+ * use the old visibility checks. An empty view means the stored data must not be used.
+ */
+export async function readStoredSummary<T>(
+  db: ResearchDb,
+  read: (guard: string, withoutDatasets: boolean) => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await read(" AND EXISTS (SELECT 1 FROM research_current_snapshot)", false);
+  } catch (error) {
+    if (!/no such table:\s*(?:main\.)?research_current_snapshot\b/i.test(String(error))) return undefined;
+  }
+  try {
+    const [state] = await rows<{
+      visible: number; refreshed: number; regional_visible: number; regional_refreshed: number;
+      studies_match: number; removals: string | null;
+    }>(db, `
+      SELECT EXISTS(SELECT 1 FROM research_visible WHERE kind='dataset') visible,
+        coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='dataset'),0) refreshed,
+        EXISTS(SELECT 1 FROM research_visible WHERE kind='regional-data') regional_visible,
+        coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='regional-data'),0) regional_refreshed,
+        EXISTS(SELECT 1 FROM research_visible WHERE kind='study') =
+        EXISTS(SELECT 1 FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND kind='study') studies_match,
+        (SELECT group_concat(name) FROM sqlite_master WHERE type='table' AND name GLOB '*_removals') removals`);
+    if (!state.studies_match) return undefined;
+    if (state.visible && !state.refreshed) return undefined;
+    if (state.regional_visible !== state.regional_refreshed) return undefined;
+    // Before 0059 the summary cannot tell which withdrawals it already reflects.
+    // Check each installed ledger in the count query, including partial removals.
+    const optional = ["study_removals", "dataset_removals", "regional_data_removals"];
+    const installed = state.removals?.split(",") ?? [];
+    const ledgers = ["publication_removals", "public_directory_removals", ...optional.filter((name) => installed.includes(name))];
+    const guard = " AND EXISTS(SELECT 1 FROM research_summary_kinds WHERE scope_field='' AND scope_value='')" +
+      ledgers.map((table) => ` AND NOT EXISTS(SELECT 1 FROM ${table})`).join("");
+    return await read(guard, !state.visible && !!state.refreshed);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Totals written by ops/research-summary.sql for the whole directory or one facet value.
  * Returns nothing while those tables are missing, mid-refresh or have no row for the scope,
  * and the caller then counts directly.
  */
 async function storedCounts(db: ResearchDb, scope: Scope | undefined, kind: string) {
-  try {
-    const [state] = await rows<{ visible: number; refreshed: number; regional_visible: number; regional_refreshed: number }>(db, "SELECT EXISTS(SELECT 1 FROM research_visible WHERE kind='dataset') visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='dataset'),0) refreshed,EXISTS(SELECT 1 FROM research_visible WHERE kind='regional-data') regional_visible,coalesce((SELECT CAST(first AS INTEGER) FROM research_summary_kinds WHERE scope_field='visibility' AND kind='regional-data'),0) regional_refreshed");
-    if (state.visible && !state.refreshed) return undefined;
-    if (state.regional_visible !== state.regional_refreshed) return undefined;
-    const withoutDatasets = !state.visible && !!state.refreshed;
+  return readStoredSummary(db, async (guard, withoutDatasets) => {
+    const exclude = withoutDatasets ? " AND kind<>'dataset'" : "";
     const found = await rows<KindCount & { everything: number | null; of_kind: number | null }>(
       db,
-      `SELECT kind,n,works,(SELECT sum(n) FROM research_summary_kinds WHERE scope_field='' AND scope_value='' ${withoutDatasets ? "AND kind<>'dataset'" : ""}) everything,(SELECT n FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND kind=? ${withoutDatasets ? "AND kind<>'dataset'" : ""}) of_kind FROM research_summary_kinds WHERE scope_field=? AND scope_value=? ${withoutDatasets ? "AND kind<>'dataset'" : ""} ORDER BY kind`,
+      `SELECT kind,n,works,
+         (SELECT sum(n) FROM research_summary_kinds WHERE scope_field='' AND scope_value=''${exclude}) everything,
+         (SELECT n FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND kind=?${exclude}) of_kind
+       FROM research_summary_kinds WHERE scope_field=? AND scope_value=?${exclude}${guard} ORDER BY kind`,
       kind,
       scope?.field ?? "",
       scope?.value ?? "",
@@ -512,9 +588,7 @@ async function storedCounts(db: ResearchDb, scope: Scope | undefined, kind: stri
       commonKind: !!kind && (found[0].of_kind ?? 0) * 2 > everything,
       counts: found.filter((row) => !kind || row.kind === kind).map(({ kind, n, works }) => ({ kind, n, works })),
     };
-  } catch {
-    return undefined;
-  }
+  });
 }
 
 /**
@@ -762,28 +836,34 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
     // Reuse the facet intersection for exact counts and the sorted page.
     // Keep large bylines out of the temporary table and fetch only the final page's records.
     const requested = pageNumber(params);
-    const { from, args } = await filterSource(db, source);
-    const data = await rows<
-      | { kind: ListingKind; n: number; works: number; record: null }
-      | { kind: ListingKind; n: null; works: null; record: string }
-    >(
-      db,
-      `
-      WITH matches AS MATERIALIZED (SELECT id,kind,group_id,${sortColumn} ${from}),
-      totals AS (SELECT kind,count(*) n,count(DISTINCT group_id) works FROM matches GROUP BY kind),
-      page AS (SELECT id FROM matches ORDER BY ${order} LIMIT 24
-        OFFSET (SELECT 24 * max(0,min(? - 1,(coalesce(sum(n),0)-1)/24)) FROM totals))
-      SELECT kind,n,works,NULL AS record,NULL AS ${sortColumn},NULL AS id FROM totals
-      UNION ALL
-      SELECT l.kind,NULL,NULL,l.record,l.${sortColumn},l.id FROM page JOIN research_listings l USING(id)
-      ORDER BY n DESC,${order}`,
-      ...args,
-      requested,
-    );
-    const counts = data.flatMap((row) => row.n === null ? [] : [{ kind: row.kind, n: row.n, works: row.works }]);
-    const total = counts.reduce((sum, row) => sum + row.n, 0);
-    const items = data.flatMap((row) => row.n === null ? [readListing(row)] : []);
-    return { counts, total, page: Math.min(requested, Math.max(1, Math.ceil(total / 24))), items };
+    // Reuse identical public pages across directory routes and API clients.
+    // Key on resolved filters, including aliases, before choosing a query plan.
+    return cachedProjection(db.projections, "directory-facets", [source.from, source.args, order, requested],
+      async () => (await rows<{ generation: string }>(db, "SELECT generation FROM research_current_snapshot"))[0]?.generation,
+      async () => {
+        const { from, args } = await filterSource(db, source);
+        const data = await rows<
+          | { kind: ListingKind; n: number; works: number; record: null }
+          | { kind: ListingKind; n: null; works: null; record: string }
+        >(
+          db,
+          `
+          WITH matches AS MATERIALIZED (SELECT id,kind,group_id,${sortColumn} ${from}),
+          totals AS (SELECT kind,count(*) n,count(DISTINCT group_id) works FROM matches GROUP BY kind),
+          page AS (SELECT id FROM matches ORDER BY ${order} LIMIT 24
+            OFFSET (SELECT 24 * max(0,min(? - 1,(coalesce(sum(n),0)-1)/24)) FROM totals))
+          SELECT kind,n,works,NULL AS record,NULL AS ${sortColumn},NULL AS id FROM totals
+          UNION ALL
+          SELECT l.kind,NULL,NULL,l.record,l.${sortColumn},l.id FROM page JOIN research_listings l USING(id)
+          ORDER BY n DESC,${order}`,
+          ...args,
+          requested,
+        );
+        const counts = data.flatMap((row) => row.n === null ? [] : [{ kind: row.kind, n: row.n, works: row.works }]);
+        const total = counts.reduce((sum, row) => sum + row.n, 0);
+        const items = data.flatMap((row) => row.n === null ? [readListing(row)] : []);
+        return { counts, total, page: Math.min(requested, Math.max(1, Math.ceil(total / 24))), items };
+      });
   }
   const known = stored ? await storedCounts(db, stored.scope, stored.kind) : undefined;
   // With stored counts the choice waits until the listing order is known to need it.
@@ -1314,8 +1394,10 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
   </article>`;
 }
 /** Listing cards. With `words`, the words searched for are marked in each title. */
-export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>) {
-  return `<ol class="records" data-view="full">${items.map((item) => card(item, catalog, words, commons?.has(item.record.id))).join("")}</ol>`;
+export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>, projectDate?: "activity" | "original") {
+  return `<ol class="records" data-view="full">${items.map((item) => projectDate && item.kind === "project"
+    ? projectRecord(catalog, item.record, words, projectDate)
+    : card(item, catalog, words, commons?.has(item.record.id))).join("")}</ol>`;
 }
 
 /** One bounded lookup per page of regional results. Match the detail page's rules
@@ -1375,10 +1457,29 @@ export function activityHeader(params: URLSearchParams, feed: string) {
   </header>`;
 }
 
-function activityInputs(params: URLSearchParams) {
-  const mode = activityMode(params);
-  const fields = [["mode", mode === "activity" ? "" : mode], ["date_from", dateBound(params.get("date_from"))], ["date_to", dateBound(params.get("date_to"))]];
-  return fields.map(([key, value]) => value ? `<input type="hidden" name="${key}" value="${html(value)}">` : "").join("");
+/** A year or month from a chart is a complete bound. A date input accepts only days. */
+function researchDates(params: URLSearchParams, path: string, daily: boolean, software: boolean) {
+  const inputs: string[] = [], chips: string[] = [];
+  if (daily && activityMode(params) === "updated") inputs.push('<input type="hidden" name="mode" value="updated">');
+  const since = dateBound(params.get("date_from"));
+  const useDateInput = software && (!since || since.length === 10);
+  for (const key of ["date", "added"]) {
+    const from = dateBound(params.get(key + "_from")), to = dateBound(params.get(key + "_to"));
+    if (!from && !to) continue;
+    if (from && !(key === "date" && useDateInput)) inputs.push(`<input type="hidden" name="${key}_from" value="${from}">`);
+    if (to) inputs.push(`<input type="hidden" name="${key}_to" value="${to}">`);
+    // What's New already shows its source dates with a clear link above the form.
+    if (daily && key === "date") continue;
+    const kind = params.get("kind") || (path === datasetsPath ? "__datasets" : null);
+    const label = key === "added" ? "Added to directory" : dateOrders(kind)[0][1];
+    const range = from && to ? from === to ? partialDateText(from) : `${partialDateText(from)} – ${partialDateText(to)}`
+      : from ? "from " + partialDateText(from) : "through " + partialDateText(to);
+    const reset = new URLSearchParams(params);
+    for (const field of ["page", key + "_from", key + "_to"]) reset.delete(field);
+    const href = path + (reset.size ? "?" + reset : "");
+    chips.push(`<a class="filter-chip" aria-label="Remove ${label.toLowerCase()} filter, ${html(range)}" href="${html(href)}">${label} · ${html(range)} <span aria-hidden="true">×</span></a>`);
+  }
+  return { inputs: inputs.join(""), chips, useDateInput, since };
 }
 
 export function feedUrl(params: URLSearchParams) {
@@ -1446,15 +1547,12 @@ export type ResearchPage = {
   regionalDataAvailable?: boolean;
   publicationsAvailable?: boolean;
   commons?: ReadonlySet<string>;
-  software?: DirectoryProject[];
-  collections?: { deposits: number; regional: number };
+  software?: { projects: DirectoryProject[]; refs: Institution[] };
   scope?: string;
   /** What's new: each listing's activity day, in order, and whether another page follows. Nothing is counted. */
   byDate?: { days: string[]; next: boolean };
   /** A strip above the listings: who works on the subject searched for. */
   aside?: string;
-  /** The publications overview, following search and filters. */
-  lead?: string;
   /** How many of the listings shown carry each filter value. A filter in use shows none. */
   counts?: FilterCounts;
   /** An entity page's tallies, collapsed under one line above the search. */
@@ -1465,24 +1563,6 @@ export type ResearchPage = {
   orders?: [string, string][];
   feed?: string;
 };
-
-function datasetCollections(params: URLSearchParams, totals: ResearchPage["collections"]) {
-  if (!totals?.deposits || !totals.regional) return "";
-  const tab = (kind: string, title: string, n: number) => {
-    const next = new URLSearchParams(params);
-    // Search words and place/topic filters apply across both collections.
-    for (const key of ["kind", "page", "publisher", "granularity", "time_span", "institution", ...datasetFields]) next.delete(key);
-    if (kind) next.set("kind", kind);
-    if (kind !== "regional-data" && next.get("sort") === "original") next.delete("sort");
-    const href = datasetsPath + (next.size ? "?" + next : "");
-    return `<a href="${html(href)}"${(params.get("kind") || "") === kind ? ' aria-current="page"' : ""}>${title} <span>${count(n)}</span></a>`;
-  };
-  return `<nav class="dataset-collections" aria-label="Dataset collections and total sizes">
-    ${tab("", "All", totals.deposits + totals.regional)}
-    ${tab("dataset", "Research deposits", totals.deposits)}
-    ${tab("regional-data", "Regional data", totals.regional)}
-  </nav>`;
-}
 
 function emptyResearch(params: URLSearchParams, path: string, options: Options, clear: string) {
   const q = params.get("q") || "";
@@ -1500,28 +1580,46 @@ function emptyResearch(params: URLSearchParams, path: string, options: Options, 
   </div>`;
 }
 
-function projectExplorer(params: URLSearchParams, options: Options) {
-  // The project catalog uses names and its own sort vocabulary.
+/** The dedicated software explorer uses names, its own date filter and different sort keys. */
+function projectExplorer(params: URLSearchParams, options: Options, software: NonNullable<ResearchPage["software"]>) {
   const next = new URLSearchParams({ tools: "project" });
   for (const field of fields) {
-    for (const value of params.getAll(field)) if (value) next.append(field, options[field].get(facetSlug(value)) ?? value);
+    for (const value of params.getAll(field).filter(Boolean)) {
+      const ref = field === "institution" ? institutionFor(software.refs, value) : undefined;
+      if (ref) {
+        // A repository can list an alias, e.g. “GSK AI” in the “GSK” directory scope.
+        const names = new Set([ref.name, ...ref.aliases].map(facetSlug));
+        const matches = new Set(software.projects.flatMap(({ institution }) => institution && names.has(facetSlug(institution)) ? [institution] : []));
+        for (const name of matches.size ? matches : [ref.name]) next.append(field, name);
+      } else next.append(field, options[field].get(facetSlug(value)) ?? value);
+    }
   }
-  for (const key of ["q", "language", "license"]) if (params.get(key)) next.set(key, params.get(key)!);
-  if (params.get("date_from")) next.set("since", params.get("date_from")!);
+  for (const key of ["q", ...recordFieldsByKind.project, "label", "paper"]) {
+    const value = params.get(key)?.trim();
+    if (value) next.set(key, value);
+  }
+  const since = dateBound(params.get("date_from")), through = dateBound(params.get("date_to"));
+  const wholeYear = since.length === 4 && since === through;
+  if (wholeYear) next.set("year", since);
+  else if (since) next.set("since", since.padEnd(10, "-01"));
   const sort = params.get("sort") || (params.get("q") ? "relevance" : "activity");
   next.set("sort", sort === "original" ? "created" : sort === "activity" ? "updated" : sort);
-  return `<a href="${html(browsePath + "?" + next)}">All software filters ${icon("arrow")}</a>`;
+  const omitted = [through && !wholeYear && "end date", (dateBound(params.get("added_from")) || dateBound(params.get("added_to"))) && "date added"].filter(Boolean);
+  return `<a class="filter-more" href="${html(browsePath + "?" + next)}">More software filters${omitted.length ? " (without " + omitted.join(" or ") + ")" : ""} ${icon("arrow")}</a>`;
 }
 
-export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, commons, software, collections, scope = "", byDate, aside, lead, counts, index, facets, orders, feed }: ResearchPage) {
+export function renderResearch({ header, path, params, data, catalog, options, enabled, studiesAvailable, datasetsAvailable, regionalDataAvailable, publicationsAvailable = true, commons, software, scope = "", byDate, aside, counts, index, facets, orders, feed }: ResearchPage) {
   // Filters in use take the accent, and their number shows on the phone's Filters line.
   let active = 0;
   // The words searched for, marked in each title.
   const words = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu) ?? undefined;
   /** With `tally`, each choice shows how many of the listings shown it would keep, and a choice that would keep none is left out. */
   function select(name: string, label: string, choices: [string, string][], all = "All", tally?: Map<string, number>) {
-    const selected = params.get(name) ?? "";
-    const chosen = choices.find(([v]) => v === selected) ?? choices.find(([v]) => v === facetSlug(selected));
+    const selected = params.get(name)?.trim() ?? "";
+    // Exact record values retain punctuation, including C++ and GitHub account names.
+    const exact = Object.values(recordFieldsByKind).some((keys) => keys.some((key) => key === name));
+    const chosen = exact ? choices.find(([v]) => v.toLowerCase() === selected.toLowerCase())
+      : choices.find(([v]) => v === selected) ?? choices.find(([v]) => v === facetSlug(selected));
     if (chosen) active++;
     // A filter in use offers every choice: picking another replaces it, so counts within it would mislead.
     const counted = chosen || !tally?.size ? undefined : tally;
@@ -1550,7 +1648,10 @@ export function renderResearch({ header, path, params, data, catalog, options, e
     list = days
       .map(([day, items]) => `<section class="day-group"><h2>${timestamp(day) || "Date not recorded"}</h2>${renderListingCards(items, catalog, words, commons)}</section>`)
       .join("");
-  } else list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons)}`;
+  } else {
+    const projectDate = params.get("kind") === "project" ? (params.get("sort") === "original" ? "original" : "activity") : undefined;
+    list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons, projectDate)}`;
+  }
   const kinds: ListingKind[] = [...(publicationsAvailable ? ["publication" as const] : []), "project", ...(studiesAvailable ? ["study" as const] : []), ...(datasetsAvailable ? ["dataset" as const] : []), ...(regionalDataAvailable ? ["regional-data" as const] : [])];
   const filters = (
     facets
@@ -1585,19 +1686,22 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       : "";
   // Each figure narrows the listings to its kind.
   const narrowed = params.get("kind") ?? "";
-  const datasetKind = path === datasetsPath && (narrowed === "regional-data" || narrowed === "dataset") ? narrowed : "";
   const current = kinds.find((kind) => narrowed === kind);
-  let interpretation = "";
+  // The projects-only fallback does not query the mixed directory's date columns.
+  const dates = enabled ? researchDates(params, path, !!byDate, !!software) : { inputs: "", chips: [], useDateInput: false, since: "" };
+  active += dates.chips.length;
+  const intent = [...dates.chips];
   if (current && path === browsePath && words?.length) {
     const broader = new URLSearchParams(params);
-    for (const key of ["kind", "page", "status", "site", "language", "license"]) broader.delete(key);
-    if (current === "project") broader.delete("date_from");
+    for (const key of ["kind", "page", "status", "site", "language", "license", "owner", "paper"]) broader.delete(key);
+    if (current === "project" && !dateBound(params.get("date_to"))) broader.delete("date_from");
     const name = current === "study" ? "Studies" : templates[current].plural;
-    interpretation = `<p class="research-intent"><a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>
-      <a href="${html(cleared)}">Search all research</a></p>`;
+    intent.unshift(`<a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>`);
+    intent.push(`<a href="${html(cleared)}">Search all research</a>`);
   }
   let priority = "";
   if (current === "study" && !byDate) {
+    const separateSites = params.getAll("institution").some(Boolean) && (params.get("site")?.trim() || params.getAll("county").some(Boolean));
     const statuses = ["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION",
       "COMPLETED", "SUSPENDED", "TERMINATED", "WITHDRAWN", "AVAILABLE", "NO_LONGER_AVAILABLE",
       "TEMPORARILY_NOT_AVAILABLE", "APPROVED_FOR_MARKETING", "WITHHELD", "UNKNOWN"];
@@ -1608,23 +1712,26 @@ export function renderResearch({ header, path, params, data, catalog, options, e
           <input form="research-form" type="search" name="site" placeholder="Local site, city or ZIP" maxlength="120" value="${html(params.get("site") ?? "")}"></label>
         <button class="button secondary" type="submit" form="research-form">Apply</button>
       </div>
-      <p>Registry status covers the whole study. Check availability with the local site.</p>
+      <p class="group-scope">${separateSites ? "The location may match a different site in the same study. " : ""}Registry status covers the whole study. Recruitment can vary by site.</p>
     </div>`;
   }
   if (software) {
-    const choices = (key: "language" | "license") => [...new Set(software.flatMap((p) => p[key] ? [p[key]!] : []))]
-      .sort((a, b) => a.localeCompare(b)).map((v): [string, string] => [v, v]);
-    const inUse = ["language", "license", "date_from"].some((key) => params.get(key));
-    priority = `<details class="software-filters"${inUse ? " open" : ""}>
-      <summary>Language, license and activity</summary>
-      <div class="filter-controls">
-        ${select("language", "Language", choices("language"), "All languages")}
-        ${select("license", "License", choices("license"), "All licenses")}
-        <label class="activity-filter">Pushed since <input form="research-form" type="date" name="date_from" value="${html(dateBound(params.get("date_from")))}"></label>
-        <button class="button secondary" type="submit" form="research-form">Apply</button>
-        ${projectExplorer(params, options)}
-      </div>
-    </details>`;
+    const read = { language: (p: DirectoryProject) => p.language, license: (p: DirectoryProject) => p.license, owner: githubAccount };
+    const choices = (key: keyof typeof read) => {
+      const values = new Map<string, string>();
+      for (const project of software.projects) {
+        const value = read[key](project);
+        if (value) values.set(value.toLowerCase(), value);
+      }
+      return [...values.values()].sort((a, b) => a.localeCompare(b)).map((v): [string, string] => [v, v]);
+    };
+    filters.push(
+      select("language", "Language", choices("language"), "All languages"),
+      select("license", "License", choices("license"), "All licenses"),
+      select("owner", "GitHub account", choices("owner"), "All GitHub accounts"),
+      select("paper", "Papers", [["1", "With a linked paper"]], "Paper optional"),
+    );
+    if (dates.useDateInput) filters.push(`<label class="activity-filter${dates.since ? " is-set" : ""}">Pushed since <input form="research-form" type="date" name="date_from" value="${dates.since}"></label>`);
   }
   const versions = data.counts.reduce((sum, row) => sum + row.n - row.works, 0);
   const ledger = byDate
@@ -1643,25 +1750,22 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   return `<div class="frame page research-page">${header}
     ${index ? `<details class="entity-about"><summary>${html(index.label)}</summary><div class="about-body">${index.body}</div></details>` : ""}
     <form id="research-form" class="research-search" action="${html(path)}" method="get" role="search">
-      ${byDate ? activityInputs(params) : ""}
-      ${datasetKind ? `<input type="hidden" name="kind" value="${datasetKind}">` : ""}
-      ${searchInput(params.get("q") ?? "", path === datasetsPath ? "Find a dataset" : current ? "Search " + templates[current].plural.toLowerCase() : "Search the directory")}
+      ${dates.inputs}
+      ${searchInput(params.get("q") ?? "", path === datasetsPath ? "Find a dataset" : current === "project" ? "Search software" : current ? "Search " + templates[current].plural.toLowerCase() : "Search the directory")}
     </form>
-    ${interpretation}
-    ${lead ? '<nav class="publication-jumps" aria-label="Publications"><a href="#overview">Overview</a><a href="#browse-papers">Browse papers</a></nav>' : ""}
-    ${datasetCollections(params, collections)}
+    ${intent.length ? `<p class="research-intent">${intent.join(" ")}</p>` : ""}
     ${priority}
-    ${filters.length ? `<details class="filter-row" id="research-filters">
+    ${filters.length ? `<details class="filter-row${software ? " software-filters" : ""}" id="research-filters">
       <summary>Filters${active ? `<span class="filter-count"> · ${count(active)} in use</span>` : ""}</summary>
       <div class="filter-controls">
         ${filters.join("")}
-        ${active ? `<a class="filter-clear" href="${html(cleared)}">Clear</a>` : ""}
         <button class="button secondary filter-submit" type="submit" form="research-form">Apply</button>
+        ${active ? `<a class="filter-clear" href="${html(cleared)}">Clear</a>` : ""}
+        ${software ? projectExplorer(params, options, software) : ""}
       </div>
     </details>` : ""}
-    ${lead ?? ""}
     ${aside ?? ""}
-    <section class="research-results"${lead ? ' id="browse-papers"' : ""} aria-label="Listings">
+    <section class="research-results" aria-label="Listings">
       ${byDate ? "" : `<div class="results-bar">
         ${ledger}
         <p class="results-meta">${range ? `<span>${range}</span>` : ""}${versions > 0 ? `<span title="A preprint and its journal version count once">${count(data.total)} records with versions</span>` : ""}${order}${feedLink}</p>

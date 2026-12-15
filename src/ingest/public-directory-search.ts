@@ -1,4 +1,4 @@
-import { adjustment, displayUnit, observationPeriod, observationValue, placesReleases } from "../data/commons-units";
+import { adjustment, estimateParts, observationPeriod, placesReleases } from "../data/commons-units";
 import { commonsPath, findMeasures, geoLabels, type CommonsDb } from "../data/commons";
 import { browsePath, directoryCatalog } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
@@ -36,9 +36,9 @@ async function matchingSites(db: CommonsDb, question: Question): Promise<Hit[]> 
   }).map((d) => ({ href: detailUrl("places", d.id, question), title: d.title, source: d.publisher }));
 }
 
-function detailUrl(field: string, value: string, question: Question) {
+function detailUrl(field: string, value: string, question: Question, period = question.period) {
   const params = new URLSearchParams([[field, value]]);
-  if (field === "measure" && question.period) params.set("period", question.period);
+  if (field === "measure" && period) params.set("period", period);
   for (const county of question.counties) params.append("county", county.name);
   return `${commonsPath}?${params}`;
 }
@@ -59,13 +59,13 @@ type Snapshot = {
 async function countySnapshots(db: CommonsDb, question: Question, measures: Measures) {
   const snapshots = new Map<string, Snapshot>();
   const county = question.counties[0];
-  const ids = measures.filter((m) => m.geo_types.length === 1 && m.geo_types[0] === "county").map((m) => m.id);
-  if (question.counties.length !== 1 || !county || !ids.length) return snapshots;
+  const selected = measures.filter((m) => m.geo_types.length === 1 && m.geo_types[0] === "county");
+  if (question.counties.length !== 1 || !county || !selected.length) return snapshots;
   const statement = `SELECT * FROM (SELECT measure_id,geo_id,period,sex,age,race,other,value,suppressed
     FROM observations WHERE measure_id=? AND county_fips=?${question.period ? " AND period=?" : ""} LIMIT 2)`;
-  const { results } = await db.prepare(ids.map(() => statement).join(" UNION ALL "))
-    .bind(...ids.flatMap((id) => [id, county.fips, ...(question.period ? [question.period] : [])])).all<Snapshot>();
-  for (const id of ids) {
+  const { results } = await db.prepare(selected.map(() => statement).join(" UNION ALL "))
+    .bind(...selected.flatMap((m) => [m.id, county.fips, ...(question.period ? [m.searchPeriod ?? question.period] : [])])).all<Snapshot>();
+  for (const { id } of selected) {
     const matches = results.filter((r) => r.measure_id === id);
     const row = matches[0];
     if (matches.length === 1 && row?.geo_id === "county:" + county.fips && !row.sex && !row.age && !row.race && !row.other) {
@@ -87,22 +87,22 @@ function measureResults(measures: Measures, snapshots: Map<string, Snapshot>, qu
   const sections = new Map<string, string[]>();
   function entry(m: Measures[number]) {
     const row = snapshots.get(m.id);
-    const unit = displayUnit(m.id, m.unit);
+    const { scale, qualifier, format } = estimateParts(m.id, m.unit);
     const survey = placesReleases[m.dataset_id];
     const period = row?.period ?? question.period ?? (m.period_start && m.period_end && m.period_start !== m.period_end
       ? m.period_start + "–" + m.period_end : m.period_start ?? "");
-    const time = observationPeriod(m.dataset_id, period);
+    const time = observationPeriod(m.dataset_id, period, m.id);
     const type = adjustment(m.id, m.label);
     const title = type ? m.label.replace(/ \((Age-adjusted|Crude) prevalence\)$/i, "") : m.label;
     const source = survey ? "CDC PLACES" : m.dataset_title;
     const quantity = !row ? "" : row.suppressed ? "Suppressed" : row.value == null ? "Not reported"
-      : unit.unit ? observationValue(row.value, unit) : "";
+      : scale.unit ? format(row.value) : "";
     if (quantity) notices.set(m.dataset_title, m.notice || m.citation || "");
-    const href = detailUrl("measure", m.id, question);
+    const href = detailUrl("measure", m.id, question, m.searchPeriod);
     return `<div class="answer-line">
       <a href="${html(href)}" aria-label="${html([m.label, m.dataset_title, time].join(" · "))}">${html(title)}</a>
       ${quantity ? `<strong>${html(quantity)}</strong>` : ""}
-      <span class="answer-context">${html([type, time].filter(Boolean).join(" · "))}</span>
+      <span class="answer-context">${html([qualifier, type, time].filter(Boolean).join(" · "))}</span>
       <span class="answer-publisher">${html(source)}</span>
     </div>`;
   }

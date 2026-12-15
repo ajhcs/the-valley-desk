@@ -15,7 +15,10 @@ CREATE TABLE research_summary_facets(
  PRIMARY KEY(scope_field,scope_value,field,value)) WITHOUT ROWID;
 INSERT INTO research_summary_facets SELECT '','',f.field,f.value,count(DISTINCT v.group_id) FROM research_facets f JOIN research_visible v ON v.id=f.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
 INSERT INTO research_summary_facets SELECT s.field,s.value,f.field,f.value,count(DISTINCT v.group_id) FROM research_facets s JOIN research_visible v ON v.id=s.id JOIN research_facets f ON f.id=s.id WHERE s.field IN ('institution','topic','county') AND f.field IN ('institution','topic','county') GROUP BY s.field,s.value,f.field,f.value;
-INSERT INTO research_summary_kinds SELECT s.field,s.value,v.kind,count(DISTINCT v.group_id),min(nullif(v.activity,'')),max(nullif(v.activity,'')),max(nullif(v.added,'')),count(*) FROM research_facets s JOIN research_visible v ON v.id=s.id WHERE s.field IN ('institution','topic','county') GROUP BY s.field,s.value,v.kind;
+INSERT INTO research_summary_kinds SELECT s.field,s.value,v.kind,count(DISTINCT v.group_id),min(nullif(v.activity,'')),max(nullif(v.activity,'')),max(nullif(v.added,'')),count(*) FROM research_facets s JOIN research_visible v ON v.id=s.id WHERE s.field IN ('institution','topic','county') GROUP BY s.field,s.value,v.kind
+-- Stamp the exact snapshot counted above. Migration 0059 clears the stamp on any
+-- subsequent membership change, even one during the remainder of this refresh.
+UNION ALL SELECT 'snapshot','','directory',0,lower(hex(randomblob(16))),NULL,NULL,0;
 -- Non-dataset facet counts keep the off switch cheap even before the next refresh.
 DROP TABLE IF EXISTS research_summary_facets_without_datasets;
 CREATE TABLE research_summary_facets_without_datasets(

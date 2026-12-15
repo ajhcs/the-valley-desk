@@ -1,6 +1,8 @@
 {
-  "url": "https://github.com/ajhcs/the-valley-desk/releases/tag/hospital-prices-7ae19fc0a02ccfee38ee1955",
-  "catalog_sha256": "9e933a5ad9ee199f57d8009e505e432ba0b288c5338cbf1fb2ddbae0cdf1fcc3",
+  "url": "https://thevalleydesk.org/api/data/v1/hospital-prices",
+  "legacy_release": "hospital-prices-0b411ca9cb2a224b2b158b4b",
+  "facts_catalog_sha256": "dd8607b64a45d79893a3a77cead387da0aec57a85b18c7dd46eb3be2da2698c1",
+  "catalog_sha256": "838df8722ed64b2f1a4f34b374ce4d79d413f56080833538d190dfebafe7323c",
   "files": [
     {
       "id": "02453e4ae051b6ac",
@@ -8,11 +10,11 @@
       "index": "https://www.mainlinehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Bryn Mawr Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42091"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 195952
     },
     {
       "id": "093d5562e26509a6",
@@ -20,11 +22,11 @@
       "index": "https://www.fairmountbhs.com/cms-hpt.txt",
       "mirrors": [],
       "name": "Fairmount Behavioral Health System",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 611
     },
     {
       "id": "0e9725a982461acc",
@@ -34,12 +36,12 @@
         "https://suburbanbhc.org/wp-content/uploads/2026/09/910401_RoxboroughMemorialHospital_standardcharges.json"
       ],
       "name": "Roxborough Memorial Hospital; Suburban Behavioral Health Campus of Roxborough Memorial Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42091",
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 5748
     },
     {
       "id": "1a4764c07d3157a7",
@@ -47,11 +49,11 @@
       "index": "https://www.towerhealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Phoenixville Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42029"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 37113
     },
     {
       "id": "234c5d42a7c5ea57",
@@ -83,11 +85,11 @@
       "index": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates",
       "mirrors": [],
       "name": "Virtua Marlton Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34005"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 63134
     },
     {
       "id": "2731560d0da9b9ed",
@@ -95,11 +97,11 @@
       "index": "https://www.towerhealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "St. Christopher's Hospital For Children",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 27591
     },
     {
       "id": "29050e539ca38aa6",
@@ -120,11 +122,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Temple University Hospital - Jeanes Campus",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 494226
     },
     {
       "id": "2ce88e6e4f4b59e7",
@@ -157,11 +159,11 @@
       "index": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
       "mirrors": [],
       "name": "Doylestown Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42017"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 67616
     },
     {
       "id": "350dc274c0d5b998",
@@ -181,11 +183,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Temple University Hospital - Main Campus",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 599965
     },
     {
       "id": "3a59b7aee09e74ab",
@@ -193,11 +195,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Temple Health - Chestnut Hill Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 561008
     },
     {
       "id": "3a765f7c76a1f1f5",
@@ -277,11 +279,11 @@
       "index": "https://www.mainlinehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Lankenau Medical Center",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42091"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 195096
     },
     {
       "id": "49e01d4904c24a68",
@@ -289,11 +291,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Fox Chase Cancer Center",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 374121
     },
     {
       "id": "4a6d67332357a216",
@@ -301,11 +303,11 @@
       "index": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates",
       "mirrors": [],
       "name": "Virtua Voorhees Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34007"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 63134
     },
     {
       "id": "4e5f0d41f6ef8dc6",
@@ -325,11 +327,11 @@
       "index": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
       "mirrors": [],
       "name": "Penn Presbyterian Medical Center",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 73831
     },
     {
       "id": "552a7bcad5ca5330",
@@ -337,11 +339,11 @@
       "index": "https://www.belmontbehavioral.com/admissions/insurance-payment/price-transparency/",
       "mirrors": [],
       "name": "Belmont Behavioral Health Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 8773
     },
     {
       "id": "5a43356e980adfe7",
@@ -385,11 +387,11 @@
       "index": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
       "mirrors": [],
       "name": "Princeton House Behavioral Health",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34021"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 69762
     },
     {
       "id": "65d3186e058c87c5",
@@ -445,11 +447,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Temple University Hospital - Episcopal Campus",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 446016
     },
     {
       "id": "78e87b375d07d0c6",
@@ -457,11 +459,11 @@
       "index": "https://www.mainlinehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Riddle Memorial Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42045"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 196261
     },
     {
       "id": "7b8067094095e8ca",
@@ -469,11 +471,11 @@
       "index": "https://www.mainlinehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Paoli Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42029"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 196224
     },
     {
       "id": "7f5377ae1d354995",
@@ -529,11 +531,11 @@
       "index": "https://www.trinityhealthma.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Mercy Fitzgerald Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42045"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 5000690
     },
     {
       "id": "84147779d86f201d",
@@ -541,11 +543,11 @@
       "index": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates",
       "mirrors": [],
       "name": "Virtua Our Lady of Lourdes Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34007"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 63135
     },
     {
       "id": "8975b6382edb6a8a",
@@ -565,13 +567,13 @@
       "index": "https://weismanchildrens.com/cms-hpt.txt",
       "mirrors": [],
       "name": "Weisman Children's Rehabilitation Hospital; Weisman Children's Outpatient Rehabilitation Center Marlton; Weisman Children's Outpatient Rehabilitation Center Pennsauken; Weisman Children's Outpatient Rehabilitation Center Washington Township",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34005",
         "34007",
         "34015"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 226
     },
     {
       "id": "8a00dd53e2808951",
@@ -627,11 +629,11 @@
       "index": "https://www.trinityhealthma.org/cms-hpt.txt",
       "mirrors": [],
       "name": "St. Mary Medical Center",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42017"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 5466579
     },
     {
       "id": "903654644dc79d61",
@@ -670,28 +672,16 @@
       "numeric_charge_rows": 0
     },
     {
-      "id": "9fbfb507aab0f251",
-      "mrf_url": "https://www.willseye.org/wp-content/uploads/2026/03/236000204_wills-eye-hospital_standardcharges.csv",
-      "index": "https://www.willseye.org/patients-visitors/current-standard-charges/",
-      "mirrors": [],
-      "name": "Wills Eye Hospital",
-      "full_price_status": "lookup_only",
-      "counties": [
-        "42101"
-      ],
-      "numeric_charge_rows": 0
-    },
-    {
       "id": "a7ecd2dd104ee8a0",
       "mrf_url": "https://tupa-q-001.sitecorecontenthub.cloud/api/public/content/311538725_pennsylvania-hospital-of-the-university-of-pennsylvania-health-system_standardcharges.csv",
       "index": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
       "mirrors": [],
       "name": "Pennsylvania Hospital; Pennsylvania Hospital Hall Mercer",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 74162
     },
     {
       "id": "add9de075f09d0bc",
@@ -716,6 +706,18 @@
         "42101"
       ],
       "numeric_charge_rows": 9695
+    },
+    {
+      "id": "b38dd06063509a07",
+      "mrf_url": "https://www.willseye.org/wp-content/uploads/2026/12/236000204_wills-eye-hospital_standardcharges.csv",
+      "index": "https://www.willseye.org/patients-visitors/current-standard-charges/",
+      "mirrors": [],
+      "name": "Wills Eye Hospital",
+      "full_price_status": "indexed",
+      "counties": [
+        "42101"
+      ],
+      "numeric_charge_rows": 590
     },
     {
       "id": "b3bfec6a935b9ea3",
@@ -747,11 +749,11 @@
       "index": "https://www.towerhealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Pottstown Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42091"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 37792
     },
     {
       "id": "c12ce9726f8822b4",
@@ -759,11 +761,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Temple University Hospital - Northeastern Campus",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 405339
     },
     {
       "id": "c1577d81b4bb7af9",
@@ -771,11 +773,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Temple Women & Families Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 408256
     },
     {
       "id": "c5904d363681deb3",
@@ -867,11 +869,11 @@
       "index": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
       "mirrors": [],
       "name": "Chester County Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42029"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 69254
     },
     {
       "id": "d5aa82b7eb8c4ef1",
@@ -879,11 +881,11 @@
       "index": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates",
       "mirrors": [],
       "name": "Virtua Mount Holly Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34005"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 63134
     },
     {
       "id": "d7e47d24d8413cbf",
@@ -891,11 +893,11 @@
       "index": "https://hamptonhospital.com/cms-hpt.txt",
       "mirrors": [],
       "name": "Hampton Behavioral Health Center",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34005"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 500
     },
     {
       "id": "d96b21fb825e05d0",
@@ -915,11 +917,11 @@
       "index": "https://demanddeborah.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Deborah Heart and Lung Center",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34005"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 8764
     },
     {
       "id": "db7f3bd9d0e36c93",
@@ -927,11 +929,11 @@
       "index": "https://www.trinityhealthma.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Nazareth Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 3860874
     },
     {
       "id": "e0419c3973b508fa",
@@ -939,11 +941,11 @@
       "index": "https://www.chop.edu/cms-hpt.txt",
       "mirrors": [],
       "name": "Children's Hospital of Philadelphia",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 300780
     },
     {
       "id": "e353d0e7dff8b48c",
@@ -963,11 +965,11 @@
       "index": "https://www.templehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Temple University Hospital - Fox Chase",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 438733
     },
     {
       "id": "e7c8f3b80224a039",
@@ -975,11 +977,11 @@
       "index": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency",
       "mirrors": [],
       "name": "Hospital of the University of Pennsylvania; Hospital of the University of Pennsylvania Pavilion; Hospital of the University of Pennsylvania - Cedar Avenue; Penn Medicine - Rittenhouse",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42101"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 77746
     },
     {
       "id": "ebe76bd201e02646",
@@ -987,11 +989,11 @@
       "index": "https://www.rwjbh.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Robert Wood Johnson University Hospital Hamilton",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34021"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 127095
     },
     {
       "id": "ed0092bf354b793a",
@@ -999,11 +1001,11 @@
       "index": "https://www.mainlinehealth.org/cms-hpt.txt",
       "mirrors": [],
       "name": "Bryn Mawr Rehab Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42029"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 34895
     },
     {
       "id": "ed6e0b1eaa26eabc",
@@ -1011,11 +1013,11 @@
       "index": "https://www.lowerbuckshosp.com/cms-hpt.txt",
       "mirrors": [],
       "name": "Lower Bucks Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "42017"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 5826
     },
     {
       "id": "f17bf6fb8fc255d2",
@@ -1059,11 +1061,11 @@
       "index": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates",
       "mirrors": [],
       "name": "Virtua Willingboro Hospital",
-      "full_price_status": "lookup_only",
+      "full_price_status": "indexed",
       "counties": [
         "34005"
       ],
-      "numeric_charge_rows": 0
+      "numeric_charge_rows": 63134
     }
   ]
 }

@@ -326,7 +326,13 @@ test("the validity registry withholds calculations the data cannot support", () 
   // ACS: one vintage, no trend; County Health Rankings proportions are proportions.
   assert.match((check("trend", acs) as { reason: string }).reason, /Overlapping 5-year/);
   assert.equal(unitClass("county-health-rankings-2025/v060", ""), "proportion");
-  assert.equal(unitClass("county-health-rankings-2025/v001", ""), "unstated");
+  assert.equal(unitClass("county-health-rankings-2025/v001", ""), "rate");
+  const chr = (code: string) => side("county-health-rankings-2025/" + code, "regional:county-health-rankings-2025", "");
+  assert.equal(check("sum", chr("v063"), chr("v063")).ok, false);
+  assert.equal(check("per-capita", chr("v169"), chr("v051")).ok, false);
+  assert.equal(check("difference", chr("v005"), chr("v004")).ok, false);
+  assert.equal(check("difference", chr("v004"), chr("v004")).ok, true);
+  assert.equal(check("ratio", chr("v124"), chr("v124")).ok, false);
   assert.equal(unitClass("cdc-p56q-jrxg/x", "deaths per 100,000,people"), "rate");
   // Reviewed county series: current dollars are named, not adjusted.
   const pay = side("series:health-care-pay", "", "Current dollars per job", { geo_type: "county" });

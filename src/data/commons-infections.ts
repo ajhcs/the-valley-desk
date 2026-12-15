@@ -45,10 +45,9 @@ function periodLabel(s: Scope) {
   if (s.start === year + "-01-01" && s.end === year + "-12-31") return "Jan–Dec " + year;
   return `${date.format(new Date(s.start + "T00:00:00Z"))} to ${date.format(new Date(s.end + "T00:00:00Z"))}`;
 }
-const crumb = `<p class="record-kind"><a href="${base}">Data commons</a></p>`;
 const title = "Hospital infection comparisons";
 function missing(message: string, status = 404) {
-  return { status, title, content: `${crumb}<h1>${title}</h1><p>${message}</p><p><a href="${base}">Open Data Commons</a></p>` };
+  return { status, title, content: `<h1>${title}</h1><p>${message}</p><p><a href="${base}">Open Data Commons</a></p>` };
 }
 
 // Every row uses this family and period's scale, including after a county or pair is selected.
@@ -58,9 +57,7 @@ function interval(components: Components, max: number) {
   const x = (v: number) => (3 + (v / max) * 194).toFixed(2);
   const tick = (v: number) => `<path class="hai-limit" d="M${x(v)} 6v8"/>`;
   const segment = lower !== null && upper !== null ? `<path class="hai-span" d="M${x(lower)} 10H${x(upper)}"/>` : "";
-  const anchor = max === 1 ? "end" : max === 2 ? "middle" : "start";
-  return `<svg class="hai-label" width="100%" height="17" aria-hidden="true"><text x="${Number(x(1)) / 2}%" y="13" text-anchor="${anchor}">1 · Reference</text></svg>
-    <svg class="hai-interval" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path class="hai-track" d="M3 10H197"/><path class="hai-reference" d="M${x(1)} 0v20"/>${segment}${lower !== null ? tick(lower) : ""}${upper !== null ? tick(upper) : ""}<svg x="${Number(x(value)) - 2.7}" y="6.5" width="5.4" height="7" viewBox="0 0 6 6"><circle class="hai-estimate" cx="3" cy="3" r="3"/></svg></svg>`;
+  return `<svg class="hai-interval" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path class="hai-track" d="M3 10H197"/><path class="hai-reference" d="M${x(1)} 0v20"/>${segment}${lower !== null ? tick(lower) : ""}${upper !== null ? tick(upper) : ""}<svg x="${Number(x(value)) - 2.7}" y="6.5" width="5.4" height="7" viewBox="0 0 6 6"><circle class="hai-estimate" cx="3" cy="3" r="3"/></svg></svg>`;
 }
 
 export async function infectionView(db: CommonsDb, params: URLSearchParams) {
@@ -145,21 +142,24 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams) {
   }).join("");
   return {
     status: 200, title,
-    content: `<div class="hai-page">${crumb}<h1>${title}</h1>
+    content: `<div class="hai-page"><h1>${title}</h1>
       <nav class="hai-families" aria-label="Infection measure">${families.map((f) => `<a href="${link({family:f,county,facility,peer})}"${f === family ? ' aria-current="page"' : ""}>${html(familyLabel(f))}</a>`).join("")}</nav>
       <form class="hai-family-picker" action="${base}">${hidden("view","infections")}${hidden("county",county)}${hidden("facility",facility)}${hidden("peer",peer)}<label>Infection measure<select name="family">${families.map((f) => option(f,familyLabel(f),family)).join("")}</select></label><button class="button secondary">View</button></form>
       <section class="hai-summary"><h2>${html(scope.label)}</h2><p>${html(periodLabel(scope))} · ${cohort.length} ${cohort.length === 1 ? "hospital" : "hospitals"} · ${html(county ? (countyNames[county] || county) + " County" : "Delaware Valley")}</p>
       <h3>CMS national benchmark comparison</h3>${distribution}<nav class="hai-benchmarks" aria-label="Filter by CMS national benchmark comparison">${[...categories].map(([d,label], index) => `<a class="hai-bench hai-tone-${index}" href="${link({...selection,benchmark:d === designation ? "" : d})}"${d === designation ? ' aria-current="true"' : ""}${d === "Not Available" ? ' aria-describedby="hai-unavailable"' : ""}><b>${totals.get(d) ?? 0}</b><span>${html(label)}</span></a>`).join("")}</nav>
-      <p id="hai-unavailable">Unavailable means CMS did not report a national benchmark comparison for this measure and period.</p></section>
+      </section>
       <div class="hai-tools"><form method="get" action="${base}">${hidden("view","infections")}${hidden("family",family)}${periodSelect}<label>County<select name="county">${option("","All counties",county)}${countyOptions}</select></label><button class="button secondary">Apply</button></form>
       <details class="hai-pair"><summary>Compare hospitals${activeNames.length ? ` (${activeNames.length})` : ""}</summary><form method="get" action="${base}">${hidden("view","infections")}${hidden("family",family)}${hidden("period",period(scope))}${hidden("county",county)}<label>First hospital<select name="facility">${hospitalOptions(facility || pin)}</select></label><label>Second hospital<select name="peer">${hospitalOptions(peer)}</select></label><button class="button primary">Compare</button></form></details>
       ${county || activeNames.length || designation ? `<a href="${link({family,period:period(scope)})}">Clear filters</a>` : ""}</div>
-      <section class="hai-results" id="infection-results"><h2>Standardized infection ratios</h2><p class="hai-key">Scale 0–${axisMax} · Points show CMS ratios. End marks show reported confidence limits. The dashed line marks 1.</p>
+      <section class="hai-results" id="infection-results"><h2>Standardized infection ratios</h2><p class="hai-key">Scale 0–${axisMax} · Dashed reference at 1</p>
       ${pinned ? `<p class="hai-applied"><strong>Pinned · ${html(pinned.name)}</strong> · Select another hospital to compare. <a href="${link({...current,pin:""})}#infection-results">Unpin</a></p>` : ""}
       ${activeNames.length ? `<p class="hai-applied">Pinned · ${activeNames.map(html).join(" · ")} <a href="${link({family,period:period(scope),county})}#infection-results">Return to all hospitals</a></p>` : ""}
       ${designation ? `<p class="hai-applied">CMS comparison · ${html(designation)} <a href="${link({...selection,benchmark:""})}">Show all comparisons</a></p>` : ""}
       ${table ? `<div class="hai-columns" aria-hidden="true"><span>Hospital</span><div class="hai-axis"><span>0</span><span>${axisMax}</span></div><span>Ratio and limits</span><span>CMS comparison</span></div><ul class="hai-list">${table}</ul>` : `<p>No hospital records match this selection. <a href="${link({family,period:period(scope)})}">Show all hospitals for this measure</a>.</p>`}
       ${pages > 1 ? `<nav class="hai-pager" aria-label="Hospital pages">${page > 1 ? `<a href="${link({...selection,page:String(page-1)})}">Previous hospitals</a>` : ""}<span>${(page-1)*pageSize+1}–${Math.min(page*pageSize,matched.length)} of ${matched.length}</span>${page < pages ? `<a href="${link({...selection,page:String(page+1)})}">Next hospitals</a>` : ""}</nav>` : ""}</section>
-      <p class="hai-source">${html(source.publisher)} · ${externalLink(source.url,source.title)} · <a href="https://data.cms.gov/provider-data/dataset/y9us-9xdf">CMS footnote crosswalk</a>${source.attribution ? `<br>${html(source.attribution)}` : ""}</p></div>`,
+      <details class="figure-source"><summary>Source and chart key</summary>
+        <p>Points show CMS ratios. End marks show reported confidence limits.</p>
+        <p id="hai-unavailable">Unavailable means CMS did not report a national benchmark comparison for this measure and period.</p>
+        <p class="hai-source">${html(source.publisher)} · ${externalLink(source.url,source.title)} · <a href="https://data.cms.gov/provider-data/dataset/y9us-9xdf">CMS footnote crosswalk</a>${source.attribution ? `<br>${html(source.attribution)}` : ""}</p></details></div>`,
   };
 }

@@ -83,41 +83,53 @@ test("a latitude and longitude lands inside its own county on the map", () => {
   assert.ok(mapPoint(39.9526, -75.1652).x < mapPoint(40.2206, -74.7597).x && mapPoint(39.9526, -75.1652).y > mapPoint(40.2206, -74.7597).y);
 });
 
-test("the commons opens with entry points and each dataset's coverage", async (t) => {
+test("the commons opens on the explorer with its tools, and reads no data to do it", async (t) => {
   const { db, get } = commons();
   t.after(() => db.close());
-  const landing = await (await get("/discover/data")).text();
-  for (const door of [/href="\/discover\/data\?view=measures">Explore measures<\/a>/, /href="\/discover\/data\?view=sites">Find service sites<\/a>/, /href="\/discover\/data\?view=finances">Hospital finances<\/a>/]) assert.match(landing, door);
-  assert.match(landing, /href="\/discover\/works\?kind=project">software<\/a>/);
-  // Comparison tools and subjects stay accessible when reviewed charts are unavailable.
-  assert.match(landing, /<nav class="commons-ways"[^>]*><ul><li><a href="\/discover\/data\?view=explore">[\s\S]*?<span>Explore all nine counties<\/span>/);
-  assert.match(landing, /view=comparisons"[\s\S]*?Compare two counties/);
-  assert.match(landing, /view=hospital-index"[\s\S]*?Hospitals/);
-  assert.match(landing, /Compare places and measures/);
-  assert.match(landing, /href="\/discover\/datasets\?kind=regional-data">Browse the full regional data catalog/);
-  assert.ok(landing.indexOf('class="commons-ways"') < landing.indexOf('class="data-doors"'));
-  assert.match(landing, /href="\/discover\/data\?view=explore&amp;subject=care">Care and prevention<\/a>/);
-  assert.match(landing, /PLACES county<\/a>[\s\S]*?<td>CDC<\/td><td>2021 to 2022<\/td><td class="num">6 values<\/td><td class="nowrap">2025-12-04<\/td>/);
-  assert.match(landing, /<script src="[^"]*directory-charts\.js" defer><\/script>/);
-  assert.doesNotMatch(landing, /data-measures/, "the measure list waits for a search");
-  // Each entry point previews its own data: topics by measure count, sites on the map, returns by year.
-  assert.match(landing, /<ul class="viz-meters"[^>]*><li><a href="\/discover\/data\?view=measures&amp;topic=Health%20Risk%20Behaviors">Health Risk Behaviors<\/a><svg[\s\S]*?<b>1<\/b><\/li><\/ul>/);
-  assert.equal((landing.match(/<svg class="viz-mini viz-mini-map"[\s\S]*?<\/svg>/)![0].match(/class="viz-dot"/g) ?? []).length, 2);
-  assert.match(landing, /data-tip="2025: 1[0-9] returns"/);
-  assert.match(landing, /<b>3<\/b> datasets available in Commons from <b>3<\/b> publishers · <b>10<\/b> values in <b>3<\/b> measures · <b>2<\/b> sites in <b>1<\/b> lists/);
+  const response = await get("/discover/data");
+  assert.equal(response.headers.get("cache-control"), "public, max-age=300");
+  const landing = await response.text();
+  assert.match(landing, /<h1>Data Commons<\/h1>/);
+  assert.match(landing, /id="commons-explorer"/);
+  assert.match(landing, /<a href="\/discover\/data" aria-current="page">County explorer<\/a>/);
+  for (const view of ["comparisons", "measures", "sites", "hospital-index", "coverage", "records"]) assert.match(landing, new RegExp(`<nav class="commons-tabs"[\\s\\S]*?href="/discover/data\\?view=${view}"`));
+  assert.doesNotMatch(landing, /view=research/, "research figures need the directory's publications");
+  assert.match(landing, /<nav class="cx-starts"[\s\S]*?a=county-health-rankings-2025%2Fv147&amp;b=cdc-fu4u-a9bh%2Fdisability-ageadjprv&amp;chart=relate">/);
+  // Datasets are described on their own page; the workspace links there once and keeps no catalog.
+  assert.match(landing, /href="\/discover\/datasets\?kind=regional-data">Datasets<\/a>/);
+  assert.doesNotMatch(landing, /data-catalog|Source directory|data-doors/);
+  assert.match(landing, /<details class="commons-disclosure" id="api">/);
   const measures = await (await get("/discover/data?view=measures")).text();
   assert.match(measures, /<h1>Explore measures<\/h1>/);
+  assert.match(measures, /href="\/discover\/data\?view=measures" aria-current="page">Measures/);
   assert.match(measures, /measure=cdc-swc5-untb%2Fsleep">Short sleep among adults<\/a>/);
   const sites = await (await get("/discover/data?view=sites")).text();
   assert.match(sites, /places=regional%3Apa-hospitals-2025">Hospitals<\/a>/);
   assert.doesNotMatch(sites, /PLACES county/);
 });
 
-test("a measure states its coverage before its results and draws the chart its shape calls for", async (t) => {
+test("addresses of the earlier commons front page lead to what replaced them", async (t) => {
+  const { db, get } = commons();
+  t.after(() => db.close());
+  for (const [from, to] of [
+    ["compare=health-care-jobs&year=2024&reference=34007", "/discover/data?view=explore&a=series%3Ahealth-care-jobs&period=2024&county=34007"],
+    ["source_q=diabetes", "/discover/data?view=measures&source_q=diabetes#sources"],
+  ]) {
+    const response = await get("/discover/data?" + from);
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("location"), to);
+  }
+  const source = await (await get("/discover/data?view=measures&source_q=cdc-swc5-untb")).text();
+  assert.match(source, /id="sources" open>[\s\S]*1 of 3 datasets match[\s\S]*PLACES county/);
+  assert.match(await (await get("/discover/data?view=explore&a=life")).text(), /id="api"><summary>API and downloads/);
+  assert.equal((await get("/discover/data?view=comparisons&compare=health-care-jobs")).headers.get("location"), null, "a named view keeps its own address");
+});
+
+test("a measure groups coverage with its source and draws the chart its shape calls for", async (t) => {
   const { db, get } = commons();
   t.after(() => db.close());
   const page = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep")).text();
-  assert.ok(page.indexOf('<dl class="data-coverage">') < page.indexOf('<form class="data-filters"'));
+  assert.match(page, /<details class="figure-source"><summary>Source and calculation<\/summary>(?:(?!<\/details>)[\s\S])*<dl class="data-coverage">/);
   assert.match(page, /<dt>Source<\/dt><dd>CDC · CDC release 2025<\/dd>/);
   assert.match(page, /<dt>BRFSS survey years<\/dt><dd>2021 to 2022<\/dd>/);
   assert.match(page, /<dt>Publisher&#39;s update<\/dt><dd>2025-12-04<\/dd>|<dt>Publisher's update<\/dt><dd>2025-12-04<\/dd>/);
@@ -129,6 +141,14 @@ test("a measure states its coverage before its results and draws the chart its s
   // One survey year: one value per county, so the map sits beside the ranked bars.
   const year = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep&period=2022&sort=value")).text();
   assert.match(year, /<div class="viz-pair"><figure class="viz viz-map">[\s\S]*?<figure class="data-chart">/);
+  assert.match(year, /class="county-plot"[\s\S]*<span>Philadelphia<\/span>[\s\S]*<strong>42\.7<\/strong>/);
+  assert.match(year, /class="county-axis"><span>32\.5<\/span><span>46\.6<\/span>/);
+  assert.match(year, /data-tip="Philadelphia · 42\.7 · 38\.6–46\.6"/);
+  assert.match(year, /Show values and intervals/);
+  db.exec("UPDATE observations SET value=0.0000314,low=NULL,high=NULL WHERE period='2022'");
+  const flat = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep&period=2022")).text();
+  assert.match(flat, /<b style="left:50%"><\/b><\/span><strong>0\.0000314<\/strong>/);
+  assert.doesNotMatch(flat, /county-axis|NaN%|Infinity%/);
   assert.match(year, /<g data-tone="4" data-tip="Philadelphia County: 42\.7">/);
   assert.match(year, /<g data-tone="0"><path/, "a county without a value is unshaded");
 });
@@ -150,7 +170,7 @@ test("hospital finances start from the reporting entity and never merge the two 
   t.after(() => db.close());
   const hub = await (await get("/discover/data?view=finances")).text();
   assert.match(hub, /<strong>The filing organization\.<\/strong>/);
-  assert.match(hub, /<strong>The hospital facility\.<\/strong>/);
+  assert.match(hub, /<strong>The reporting provider\.<\/strong>/);
   assert.match(hub, /never added together/);
   assert.equal((hub.match(/view=finances&filer=\d{9}">[^<]+<\/a><span class="muted"> EIN/g) ?? []).length, 23);
   assert.match(hub, /view=finances&filer=231352166">The Children&#39;s Hospital of Philadelphia<\/a>[\s\S]*?<td class="nowrap">Jun 2025<\/td><td class="num">\$4,165,576,231<\/td>|view=finances&filer=231352166">The Children's Hospital of Philadelphia<\/a>[\s\S]*?<td class="nowrap">Jun 2025<\/td><td class="num">\$4,165,576,231<\/td>/);
@@ -231,18 +251,12 @@ test("plain-language homepage search returns matching public charts and maps and
   db.close();
 });
 
-test("Commons pages serve existing route styles and withdraw reviewed source shortcuts immediately", async (t) => {
+test("Commons pages serve existing route styles", async (t) => {
   const { db, get } = commons();
   t.after(() => db.close());
   // Observation-only databases can still serve lists while reviewed records await their migration.
   assert.equal((await get("/discover/data?view=records")).status, 200);
   db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
-  db.exec(`INSERT INTO commons_sources VALUES('health-measures','cms-hospital-hai-2026-11','CMS','CMS source','https://example.org','https://example.org',NULL,'2026-12-02','r1',1,1)`);
-  const overview = await get("/discover/data");
-  assert.equal(overview.headers.get("cache-control"), "no-store");
-  assert.match(await overview.text(), /href="\/discover\/data\?view=infections">Hospital infections<\/a>/);
-  db.exec("UPDATE commons_sources SET active=0");
-  assert.doesNotMatch(await (await get("/discover/data")).text(), /id="source-record-title"|href="\/discover\/data\?view=infections"/);
   for (const [query, file] of [
     ["view=finances", "commons-finance.css"], ["view=sites", "commons-sites.css"],
     ["view=measures", "commons-catalog.css"], ["view=records", "commons-reviewed-records.css"],

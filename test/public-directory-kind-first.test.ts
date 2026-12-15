@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import worker from "../worker.js";
 import { servePublicDirectory } from "../src/ingest/public-directory";
 import { createDirectoryCatalog, type DirectoryProject } from "../src/ingest/public-directory-data";
@@ -20,8 +20,10 @@ const shape: Record<string, object> = {
 function directory() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
-  for (const m of ["0046_research_directory", "0047_clinical_studies", "0048_paper_repository_links", "0050_datasets", "0052_regional_data", "0054_research_original_date"])
-    sqlite.exec(readFileSync(`migrations/${m}.sql`, "utf8"));
+  // This planner test relies on the snapshot proving the refresh includes the dataset withdrawal.
+  for (const file of readdirSync("migrations").sort()) {
+    if (file >= "0046" && file.endsWith(".sql")) sqlite.exec(readFileSync("migrations/" + file, "utf8"));
+  }
   const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
   const add = (kind: string, i: number, facets: Record<string, string[]>) => {
     const id = `${kind}:${String(i).padStart(4, "0")}`;
@@ -168,7 +170,18 @@ test("registry status and local site filters agree across text search, county, f
     const page = await read(selection + "&q=Alpha");
     assert.match(page, /<option value="RECRUITING" selected>Recruiting/);
     assert.match(page, /Registry status <strong>Recruiting<\/strong>/);
-    assert.match(page, /Check availability with the local site/);
+    assert.match(page, /Registry status covers the whole study\. Recruitment can vary by site\./);
+    assert.doesNotMatch(page, /different site in the same study/);
+    const institution = "kind=study&institution=upenn";
+    const fromSchool = await read(institution);
+    assert.match(fromSchool, /<h1[^>]*>Clinical studies listing /);
+    assert.doesNotMatch(fromSchool, /different site in the same study/);
+    for (const location of ["site=Bay", "county=camden"]) {
+      const withLocation = await read(institution + "&" + location);
+      assert.match(withLocation, /The location may match a different site in the same study\./);
+      if (location.startsWith("county")) assert.match(withLocation, /and a site in Camden County/);
+      assert.match(withLocation, /Alpha study 0/);
+    }
     assert.match(page, /Remove Studies filter/);
     assert.match(page, /href="\/discover\/works\?q=Alpha">Search all research/);
     assert.doesNotMatch(page, /Software filters|software-filters/);
@@ -184,18 +197,49 @@ test("registry status and local site filters agree across text search, county, f
   }
 });
 
+test("a publication year stays visible and travels with the research form until removed", async (t) => {
+  const { sqlite, db } = directory();
+  t.after(() => sqlite.close());
+  sqlite.prepare("INSERT INTO research_institutions VALUES(?,?)").run("upenn", JSON.stringify({
+    id: "upenn", name: "University of Pennsylvania", aliases: [], sites: [],
+  }));
+  const env = { DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: db(true) };
+  const read = async (query: string) => (await worker.fetch(new Request("https://thevalleydesk.org/discover/works?" + query), env, {})).text();
+  const query = "kind=publication&date_from=2015&date_to=2015";
+  const page = await read(query);
+  assert.match(page, /<a class="filter-chip" [^>]*href="\/discover\/works\?kind=publication">Publication date · 2015 /);
+  const form = /<form id="research-form"[^>]*>([\s\S]*?)<\/form>/.exec(page)![1];
+  const submission = new URLSearchParams({ kind: "publication", institution: "upenn", sort: "name" });
+  for (const input of form.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)) submission.append(input[1], input[2]);
+  for (const bound of ["date_from", "date_to"]) assert.deepEqual(submission.getAll(bound), ["2015"]);
+  const narrowed = await read(submission + "&page=2");
+  assert.match(narrowed, /href="\/discover\/works\?kind=publication&amp;institution=upenn&amp;sort=name">Publication date · 2015 /);
+  assert.match(narrowed, /value="upenn" selected/);
+  assert.match(narrowed, /<time datetime="2015-/);
+  assert.doesNotMatch(narrowed, /<time datetime="201[0-46]-/);
+  const partial = await read("kind=publication&q=Alpha&date_from=2012-03&date_to=2014&added_to=2026-08");
+  assert.match(partial, /Publication date · Mar 2012 – 2014/);
+  assert.match(partial, /Added to directory · through Aug 2026/);
+  assert.match(partial, /href="\/discover\/works\?kind=publication&amp;q=Alpha&amp;added_to=2026-08">Publication date/);
+  assert.match(partial, /href="\/discover\/works\?kind=publication&amp;q=Alpha&amp;date_from=2012-03&amp;date_to=2014">Added to directory/);
+});
+
 test("software controls and Cards or Compact links preserve project scope, filters, sort and page", async () => {
   const { sqlite, db } = directory();
   try {
     const projects = Array.from({ length: 34 }, (_, i): DirectoryProject => ({
-      id: String(i + 1000), code: "https://github.com/fixture/tool" + i, name: "Fixture tool " + i, purpose: "Testing",
+      id: String(i + 1000), code: `https://github.com/${i === 2 ? "Fixture.A" : "fixture"}/tool${i}`, name: "Fixture tool " + i, purpose: "Testing",
       topic: "Public health", label: "Verified", institution: "Test College", language: i ? "C++" : "C",
+      ...(i === 1 ? { owner: { login: "fixture-a" }, paper: "https://example.org/paper" } : i === 2 ? { papers: [{ title: "A paper" }] } : {}),
       license: i ? "MIT" : "Apache", pushed: "2026-01-20", created: "2026-01-01",
     }));
     const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+    sqlite.prepare("INSERT INTO research_institutions VALUES(?,?)").run("test-college", JSON.stringify({
+      id: "test-college", name: "Test College of Medicine", aliases: ["Test College"], sites: [],
+    }));
     for (const project of projects) {
       insert.run(project.id, "project", project.name, "2026-01-20", project.pushed!, project.topic, project.id,
-        project.name, JSON.stringify(project), JSON.stringify({ institution: ["test-college"] }));
+        project.name, JSON.stringify(project), JSON.stringify({ institution: ["test-college"], county: ["philadelphia"] }));
     }
     sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
     const catalog = createDirectoryCatalog(projects);
@@ -205,11 +249,42 @@ test("software controls and Cards or Compact links preserve project scope, filte
       return (await servePublicDirectory(request, db(true), origin, undefined, catalog, true)).text();
     };
     const inline = await read("/discover/works?kind=project&q=Fixture&language=C%2B%2B&license=MIT&date_from=2026-01-15&sort=original");
-    assert.match(inline, /<summary>Language, license and activity<\/summary>/);
+    // Every software filter sits in the one row, with nothing behind a second disclosure.
+    const row = inline.match(/<details class="filter-row software-filters"[\s\S]*?<\/details>/)![0];
+    for (const name of ["institution", "topic", "county", "language", "license", "owner", "paper", "date_from"]) assert.match(row, new RegExp(`name="${name}"`));
+    assert.equal(inline.match(/software-filters/g)?.length, 1);
     assert.match(inline, /value="C\+\+" selected/);
     assert.match(inline, /value="original" selected>Created on GitHub/);
     assert.match(inline, /<b>33<\/b><\/span> software projects/);
-    assert.match(inline, /tools=project&amp;q=Fixture&amp;language=C%2B%2B&amp;license=MIT&amp;since=2026-01-15&amp;sort=created/);
+    assert.equal(inline.match(/name="date_from"/g)?.length, 1);
+    const year = await read("/discover/works?kind=project&date_from=2026&date_to=2026&q=Fixture");
+    assert.match(year, /Last pushed to GitHub · 2026/);
+    assert.equal(year.match(/name="date_from"/g)?.length, 1);
+    assert.match(year, /type="hidden" name="date_from" value="2026"/);
+    assert.match(year, /type="hidden" name="date_to" value="2026"/);
+    const byYear = /class="filter-more" href="([^"]+)"/.exec(year)![1].replaceAll("&amp;", "&");
+    assert.equal(byYear, "/discover/works?tools=project&q=Fixture&year=2026&sort=relevance");
+    assert.match(await read(byYear), /name="year" value="2026" checked/);
+    const month = await read("/discover/works?kind=project&date_from=2026-01&date_to=2026-01");
+    assert.match(month, /since=2026-01-01&amp;sort=updated">More software filters \(without end date\)/);
+    assert.match(await read("/discover/works?kind=project&owner=FIXTURE-A"), /<b>1<\/b><\/span> software project</);
+    assert.match(await read("/discover/works?kind=project&paper=1"), /<b>2<\/b><\/span> software projects</);
+    const account = "kind=project&owner=fixture.a&paper=1";
+    for (const suffix of ["", "&q=Fixture", "&county=philadelphia", "&county=philadelphia&q=Fixture&sort=name"]) {
+      const selected = await researchQuery(db(true), new URLSearchParams(account + suffix), []);
+      assert.deepEqual(selected.items.map((item) => item.record.id), ["1002"], suffix);
+      assert.deepEqual(selected, await researchQuery(db(false), new URLSearchParams(account + suffix), []));
+    }
+    assert.equal((await researchQuery(db(true), new URLSearchParams("kind=project&owner=fixture"), [])).total, 32, "an explicit login takes priority");
+    const linked = await read("/discover/works?" + account + "&q=Fixture&institution=test-college&language=c%2B%2B&license=mit&date_from=2026-01-15&sort=original");
+    for (const value of ["Fixture.A", "C++", "MIT", "1"]) assert.ok(linked.includes(`value="${value}" selected`), value);
+    const advanced = /class="filter-more" href="([^"]+)"/.exec(linked)![1].replaceAll("&amp;", "&");
+    assert.equal(advanced, "/discover/works?tools=project&institution=Test+College&q=Fixture&language=c%2B%2B&license=mit&owner=fixture.a&paper=1&since=2026-01-15&sort=created");
+    const restored = await read(advanced);
+    assert.match(restored, /Fixture tool 2/);
+    assert.doesNotMatch(restored, /Fixture tool 1</);
+    const api = JSON.parse(await read("/api/directory/listings?" + account));
+    assert.deepEqual(api.listings.map((item: { record: DirectoryProject }) => item.record.id), ["1002"]);
     const projectsOnly = await read("/discover/works?tools=project");
     assert.match(projectsOnly, /href="\/discover\/works\?tools=project&amp;view=compact"/);
     const filter = "tools=project&institution=Test+College&language=C%2B%2B&sort=name";

@@ -34,6 +34,7 @@ import {
   institutionFor,
   projectQuery,
   recordFieldsByKind,
+  datasetFields,
   researchQuery,
   takeCursor,
   researchByActivity,
@@ -88,7 +89,7 @@ import { renderDirectoryPage, type DirectoryNav, type DirectoryView } from "./pu
 import { directoryKinds, navFor, optionalRows, readKinds, visibleKindsSql, type VisibleKinds } from "./public-directory-kinds";
 import { activeGroups, groupList, insightLine, partnerList, partners, similarListings } from "./public-directory-discover";
 import {
-  bridgingListings, connectionsPath, figureFields, publicationFigures, publicationsOverview, renderConnections, sharedPublications,
+  bridgingListings, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
 } from "./public-directory-publications";
 import { cacheKey, dataVersion, defaultCache, forCache, fromCache, type CacheStore } from "./public-directory-cache";
 import { readProject, readProjectCatalog } from "./public-directory-store";
@@ -104,7 +105,7 @@ import {
   namesFor,
   organizationSchema,
   summarize,
-  weeklyAdditions,
+  kindBreakdown,
   type Names,
   type ScopeField,
 } from "./public-directory-entity";
@@ -296,9 +297,9 @@ function describeQuery(params: URLSearchParams, names: Names, added = false, rep
   const topic = params.getAll("topic").filter(Boolean).map((t) => names.topic(facetSlug(t)));
   if (topic.length) parts.push("on " + topic.join(" or "));
   const institution = params.getAll("institution").filter(Boolean).map((i) => names.institution(i));
-  if (institution.length) parts.push("from " + institution.join(" or "));
+  if (institution.length) parts.push((kind === "study" ? "listing " : "from ") + institution.join(" or "));
   const county = params.getAll("county").filter(Boolean).map((c) => names.county(facetSlug(c)) + " County");
-  if (county.length) parts.push("in " + county.join(" or "));
+  if (county.length) parts.push((kind === "study" && institution.length ? "and a site in " : "in ") + county.join(" or "));
   const label = params.getAll("label").filter(Boolean);
   if (label.length) parts.push(`with ${label.join(" or ")} evidence`);
   const order = added ? "" : orderWords(kind, params.get("sort"));
@@ -421,7 +422,7 @@ async function datasetPapers(db: ResearchDb, d: Dataset): Promise<DatasetPaper[]
  * directory, and starting from the facets reads every facet row of every kind.
  */
 async function datasetFacetChoices(db: ResearchDb, names: Names, regional = false, kind?: string | null) {
-  const source = kind === "dataset" ? "SELECT id,record FROM research_visible WHERE kind='dataset'"
+  const source = !regional || kind === "dataset" ? "SELECT id,record FROM research_visible WHERE kind='dataset'"
     : kind === "regional-data" ? "SELECT id,record FROM research_visible WHERE kind='regional-data'"
     : "SELECT id,record FROM research_visible WHERE kind='dataset' UNION ALL SELECT id,record FROM research_visible WHERE kind='regional-data'";
   // Collection totals and regional metadata come only from visible rows. Keep this
@@ -430,11 +431,10 @@ async function datasetFacetChoices(db: ResearchDb, names: Names, regional = fals
     { field: string; value: string; name: string | null },
     { kind: string; publisher: string | null; granularity: string | null; time_span: string | null; n: number },
   ]>(db, [
-    [regional ? `SELECT f.field,f.value,max(CASE f.field WHEN 'repository' THEN json_extract(v.record,'$.repository')
+    [`SELECT f.field,f.value,max(CASE f.field WHEN 'repository' THEN json_extract(v.record,'$.repository')
       WHEN 'datatype' THEN json_extract(v.record,'$.data_type') WHEN 'topic' THEN json_extract(v.record,'$.topic') END) name
       FROM (${source}) v CROSS JOIN research_facets f ON f.id=v.id
-      WHERE f.field IN ('access','datatype','repository','institution','county','topic') GROUP BY f.field,f.value ORDER BY f.field,f.value`
-      : "SELECT field,value,name FROM research_summary_dataset_facets"],
+      WHERE f.field IN ('access','datatype','repository','institution','county','topic') GROUP BY f.field,f.value ORDER BY f.field,f.value`],
     regional ? [`SELECT 'dataset' kind,NULL publisher,NULL granularity,NULL time_span,count(*) n FROM research_visible WHERE kind='dataset'
       UNION ALL SELECT 'regional-data',json_extract(record,'$.publisher'),json_extract(record,'$.granularity'),
         json_extract(record,'$.time_span'),count(*) FROM research_visible WHERE kind='regional-data' GROUP BY 2,3,4`] : null,
@@ -442,16 +442,16 @@ async function datasetFacetChoices(db: ResearchDb, names: Names, regional = fals
   const regionalChoices = (name: "publisher" | "granularity" | "time_span", label: string, all: string) => ({
     name, label, all, choices: [...new Set(groups.flatMap((g) => g[name] ? [g[name]!] : []))].sort().map((v): [string, string] => [v, v]),
   });
+  const has = (name: string) => groups.some((g) => g.kind === name && g.n > 0);
   const pick = (field: string) => found.filter((row) => row.field === field);
   const sorted = (choices: [string, string][]) => choices.sort((a, b) => a[1].localeCompare(b[1]));
   const repositories = new Map(pick("repository").map((r) => [r.value, r.name ?? r.value]));
   return {
     repositories,
-    collections: regional ? {
-      deposits: groups.find((g) => g.kind === "dataset")?.n ?? 0,
-      regional: groups.reduce((n, g) => g.kind === "regional-data" ? n + g.n : n, 0),
-    } : undefined,
     facets: [
+      // Datasets made by regional research and public datasets about the region share one list.
+      { name: "kind", label: "Collection", all: "All collections", choices: has("dataset") && has("regional-data")
+        ? [["dataset", "Research datasets"], ["regional-data", "Regional public data"]] as [string, string][] : [] },
       ...(kind === "regional-data" ? [
         regionalChoices("publisher", "Publisher", "All publishers"),
         regionalChoices("granularity", "Geography", "All geographies"),
@@ -493,8 +493,9 @@ export async function servePublicDirectory(
       return cache.commonsDb!.prepare(sql);
     },
   };
-  const render = (projectRevision?: string) =>
-    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true, commonsDb);
+  const render = (projectRevision?: string, version?: string) =>
+    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true, commonsDb,
+      store && version && publicationsEnabled ? { store, build: version, waitUntil: cache.waitUntil } : undefined);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
   if (request.method !== "GET" || !store || liveRegional) return timings.finish(await render());
@@ -503,7 +504,7 @@ export async function servePublicDirectory(
   const key = cacheKey(request, version.response, request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
   const cached = await timings.measure("edge", () => store.match(key).catch(() => undefined));
   if (cached) return timings.finish(await fromCache(cached, nonce));
-  const response = await render(version.projectRevision);
+  const response = await render(version.projectRevision, version.response);
   if (consultedCommons) return timings.finish(response);
   if (response.status === 200 && response.headers.get("x-directory-project-source") !== "fallback") {
     const saving = forCache(response, nonce).then((copy) => store.put(key, copy)).catch(() => undefined);
@@ -527,6 +528,7 @@ async function renderPublicDirectory(
   timings: DirectoryTimings,
   commons = false,
   commonsDb?: CommonsDb,
+  projections?: ResearchDb["projections"],
 ): Promise<Response> {
   const head = request.method === "HEAD";
   const { pathname, search, searchParams } = new URL(request.url);
@@ -586,6 +588,7 @@ async function renderPublicDirectory(
   // This wrapper applies only to read queries issued below; cache versioning uses the real DB.
   let bypassSummaries = !publicationsEnabled;
   const researchDb: ResearchDb = {
+    projections,
     batch: db?.batch?.bind(db),
     prepare(sql) {
       if (!publicationsEnabled) sql = sql.replace(/\bresearch_visible\b/g, "(SELECT * FROM research_visible WHERE kind IN ('project','regional-data'))");
@@ -898,23 +901,21 @@ async function renderPublicDirectory(
       );
     }
     if (path === "/" && (hasPubs || hasRegionalData)) {
-      const [summary, refs] = await Promise.all([summarize(researchDb), institutionRefs(researchDb)]);
-      summary.week = await weeklyAdditions(researchDb, summary);
-      const now = new Date();
-      const today = now.toISOString().slice(0, 10);
-      // Publication figures come from the stored summaries; before the first refresh the section is left out.
-      const figures = hasPubs ? await publicationFigures(researchDb, figureFields.home) : undefined;
-      const recent = figures
-        ? (await researchByActivity(researchDb, new URLSearchParams({ kind: "publication" }), refs, today)).items.slice(0, 6)
-        : [];
+      const [summary, refs, types] = await Promise.all([
+        summarize(researchDb), institutionRefs(researchDb),
+        hasDatasets ? rows<{ value: string; name: string | null; n: number }>(researchDb,
+          `SELECT f.value,max(json_extract(v.record,'$.data_type')) name,count(DISTINCT v.group_id) n FROM research_visible v
+           CROSS JOIN research_facets f ON f.id=v.id WHERE v.kind='dataset' AND f.field='datatype' GROUP BY f.value ORDER BY n DESC,f.value`) : [],
+      ]);
       return page(
         {
           kind: "home",
-          data: catalog.home(removed, now),
+          data: catalog.home(removed, new Date()),
           publications: summary.kinds.publication?.works ?? 0,
           summary,
           names: namesFor(refs, optionsFor(catalog, removed, refs)),
-          activity: figures && { figures, recent, today },
+          breakdown: await kindBreakdown(researchDb, summary),
+          dataTypes: types.map(({ value, name, n }) => ({ value, n, name: dataTypeLabel(name ?? value.replaceAll("-", " ")) })),
         },
         200,
       );
@@ -971,8 +972,8 @@ async function renderPublicDirectory(
     }
     const projectFilters =
       searchParams.get("tools") === "project" ||
-      (!searchParams.has("kind") && (searchParams.has("language") || searchParams.has("license"))) ||
-      ["owner", "tag", "archived", "year", "paper", "since"].some((key) =>
+      (!searchParams.has("kind") && ["language", "license", "owner", "paper"].some((key) => searchParams.has(key))) ||
+      ["tag", "archived", "year", "since"].some((key) =>
         searchParams.has(key),
       ) ||
       searchParams.get("sort") === "stars";
@@ -1000,7 +1001,7 @@ async function renderPublicDirectory(
       // The project-only fallback shares the HTML software catalog. Keep the
       // mixed JSON endpoint's explicit scope even when no other kind is visible.
       if (combinedApi && !hasPubs && !hasRegionalData && params.get("kind") !== "project") {
-        for (const field of recordFieldsByKind.project) params.delete(field);
+        for (const field of [...recordFieldsByKind.project, "paper"]) params.delete(field);
       }
       // "Other science" has no topic feed, and HTML views do not offer it as a topic filter.
       const nonHealth = params.getAll("topic").filter((t) => !healthTopic(t));
@@ -1041,6 +1042,12 @@ async function renderPublicDirectory(
       // The catalog shows only the visible collections. When only regional records
       // are visible, offer their filters and ordering without requiring a tab.
       if (datasetsLanding && hasRegionalData && !hasDatasets && !params.get("kind")) params.set("kind", "regional-data");
+      // Each collection has filters of its own. Changing collection drops the ones that no longer apply.
+      if (datasetsLanding) {
+        const regionalOnly = params.get("kind") === "regional-data";
+        for (const field of regionalOnly ? ["institution", ...datasetFields] : recordFieldsByKind["regional-data"]) params.delete(field);
+        if (!regionalOnly && params.get("sort") === "original") params.delete("sort");
+      }
       const query = new URLSearchParams(params);
       if (datasetsLanding) {
         const selectedKind = query.get("kind");
@@ -1115,10 +1122,9 @@ async function renderPublicDirectory(
       );
       let header: string, title: string, description: string, about: Record<string, unknown> | undefined, aside = "";
       let scopeSummary: Awaited<ReturnType<typeof summarize>> | undefined;
-      // Publications alone, unfiltered: the publications landing page.
-      const publicationsOnly = !scope && path === browsePath && hasPubs && searchParams.get("kind") === "publication" &&
-        [...searchParams.keys()].every((key) => key === "kind" || key === "page") && searchParams.getAll("kind").length === 1;
-      const publicationsLanding = publicationsOnly && !pageNo;
+      const singleKind = !scope && path === browsePath && !pageNo && searchParams.getAll("kind").length === 1 &&
+        [...searchParams.keys()].every((key) => key === "kind" || key === "page") ? searchParams.get("kind") : null;
+      const publicationsLanding = singleKind === "publication" && hasPubs;
       let index: { label: string; body: string } | undefined;
       const crumbs: [string, string][] = [["Directory", browsePath]];
       if (datasetsLanding) {
@@ -1133,7 +1139,7 @@ async function renderPublicDirectory(
           ? hasRegionalData ? introduction : `${kindCounts(result.counts)} connected to the nine-county Delaware Valley, with the repository that holds each one and how to get access.`
           : `${described}. ${resultCount(result) || "No listings"} in The Valley Desk directory of Delaware Valley healthcare research.`;
         header = landing
-          ? `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Datasets</h1>${commons && hasRegionalData ? `<p class="entity-commons"><a href="${dataCommonsPath}">Regional data commons ${icon("arrow")}</a></p>` : ""}</header>`
+          ? `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Datasets</h1>${commons && hasRegionalData ? `<p class="entity-commons"><a href="${dataCommonsPath}">Data Commons ${icon("arrow")}</a></p>` : ""}</header>`
           : filteredHeader(crumbs, described);
       } else if (scope) {
         const county = counties.find((c) => facetSlug(c.name) === scope.slug);
@@ -1190,15 +1196,19 @@ async function renderPublicDirectory(
           : filteredHeader(crumbs, described);
         if (publicationsLanding) {
           title = "Publications from Delaware Valley healthcare research";
-          description = `${kindCounts(result.counts)} connected to the nine-county Delaware Valley: how many are open access, publications by month, and the topics, institutions and journals with the most.`;
-          header = `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Publications</h1></header>`;
+          description = `${kindCounts(result.counts)} connected to the nine-county Delaware Valley. Search by title or term and filter by institution, topic or county.`;
+        }
+        const sectionName = publicationsLanding ? "Publications" : singleKind === "project" ? "Research software"
+          : singleKind === "study" && hasStudies ? "Clinical studies" : "";
+        if (sectionName) {
+          header = `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>${sectionName}</h1></header>`;
         }
       }
       const q = params.get("q")?.slice(0, 200).match(/[\p{L}\p{N}]+/gu);
       // Counts beside each filter choice. An unfiltered view, one kind or one institution, topic or
       // county reads them from the stored summaries. Any other view counts its own matches, on its
       // first page and only up to insightCap matches, and then also says who is most active in it.
-      let counts: FilterCounts | undefined, lead = "", insight = "";
+      let counts: FilterCounts | undefined, insight = "";
       if (hasPubs && !daily && !datasetsLanding && path !== feedPath) {
         const tallies = (facets: Record<ScopeField, { value: string; n: number }[]>): FilterCounts =>
           Object.fromEntries((["institution", "topic", "county"] as const).map((field) => [field, new Map(facets[field].map((row) => [row.value, row.n]))]));
@@ -1207,10 +1217,9 @@ async function renderPublicDirectory(
           counts = tallies((stored.scope ? (scopeSummary ?? (await summarize(researchDb, stored.scope))) : await summarize(researchDb)).facets);
         } else if (stored && stored.kind === "publication" && !stored.scope) {
           const figures = await timings.measure("figures", () =>
-            publicationFigures(researchDb, publicationsLanding ? [...figureFields.landing, ...figureFields.filters] : figureFields.filters));
+            publicationFigures(researchDb, figureFields.filters));
           if (figures) {
             counts = tallies({ institution: figures.institutions, topic: figures.topics, county: figures.counties });
-            if (publicationsLanding) lead = publicationsOverview(figures, names, now.toISOString().slice(0, 10));
           }
         } else if (result.page === 1 && result.total > 2 && result.total <= insightCap && !("more" in result && result.more)) {
           const found = await timings.measure("insight", () => matchInsight(researchDb, params, refs));
@@ -1265,17 +1274,16 @@ async function renderPublicDirectory(
             regionalDataAvailable: hasRegionalData,
             commons: !head && commons && hasRegionalData && commonsDb
               ? await regionalShortcuts(commonsDb, result.items) : undefined,
-            software: path === browsePath && params.get("kind") === "project" && hasPubs ? catalog.projects(removed) : undefined,
+            software: path === browsePath && params.get("kind") === "project" && (hasPubs || hasRegionalData)
+              ? { projects: catalog.projects(removed), refs } : undefined,
             scope: scoped?.[1],
             byDate: daily && { days: daily.days, next: daily.next },
             aside,
-            lead,
             counts,
             index,
             ...(choices
               ? {
                   facets: choices.facets,
-                  collections: choices.collections,
                   orders: [...dateOrders(query.get("kind")), ["name", "Title A–Z"]] as [string, string][],
                   feed,
                 }

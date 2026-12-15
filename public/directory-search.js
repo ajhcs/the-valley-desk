@@ -65,7 +65,9 @@
   document.getElementById('research-form')?.addEventListener('formdata', event => {
     const data = event.formData;
     if (data.get('kind') !== 'project' && document.querySelector('.software-filters')) {
-      for (const key of ['language', 'license', 'date_from']) data.delete(key);
+      for (const key of ['language', 'license', 'owner', 'paper']) data.delete(key);
+      // Clear a standalone “Pushed since” field, but keep both ends of a chart's date range.
+      if (!data.get('date_to')) data.delete('date_from');
     }
     if (data.get('kind') !== 'study') {
       data.delete('status');
@@ -79,15 +81,6 @@
   if (filterRow) {
     const phone = matchMedia('(max-width: 33rem)');
     const fit = () => { filterRow.open = !phone.matches; };
-    fit();
-    phone.addEventListener('change', fit);
-  }
-
-  // Secondary publication rankings start folded on phones, with no duplicate lists.
-  const rankings = document.querySelectorAll('.pub-secondary');
-  if (rankings.length) {
-    const phone = matchMedia('(max-width: 40rem)');
-    const fit = () => { for (const group of rankings) group.open = !phone.matches; };
     fit();
     phone.addEventListener('change', fit);
   }

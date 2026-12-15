@@ -1,12 +1,12 @@
 /* Source record browsing */
-.data-page .rr-view { --rr-edge: var(--line); --rr-fill: light-dark(#8088ac,#636b8e); --rr-portion: light-dark(#1d2a8f,#c6ccff); }
+.data-page .rr-view { --rr-edge: var(--line); --rr-fill: var(--map-2); --rr-portion: var(--map-4); }
 .rr-view h1 { max-width: 39ch; }
 .rr-view .record-kind { margin-bottom: .45rem; }
 .rr-view .rr-summary { margin: .45rem 0 .65rem; color: var(--muted); font-size: 1rem; }
 .rr-summary strong { color: var(--text); }
 .rr-view .rr-meta, .rr-period, .rr-highlight span, .rr-chart .rr-key { color: var(--muted); font: .84rem/1.45 var(--sans); }
 .rr-charts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap: 1.75rem clamp(1.5rem,4vw,3rem); margin: 1.4rem 0 1.75rem; align-items: start; }
-.rr-chart { min-width: 0; padding-top: .85rem; border-top: 2px solid var(--rule); }
+.rr-chart { min-width: 0; padding-top: .65rem; }
 .data-page .rr-chart h2 { margin: 0 0 .6rem; font-size: 1.3rem; }
 .data-page .rr-chart .viz-meters li { grid-template-columns: minmax(8rem,1.45fr) minmax(2.5rem,1fr) 3.2rem; padding: .3rem 0; }
 .rr-track { fill: var(--surface); }
@@ -36,8 +36,8 @@
 .rr-form select { width: 100%; min-width: 0; min-height: 2.75rem; padding: .35rem; color: var(--text); background: var(--card); border: 1px solid var(--field); border-radius: 2px; font-weight: 400; }
 .rr-heading { display: flex; gap: .5rem 1rem; align-items: baseline; flex-wrap: wrap; justify-content: space-between; }
 .rr-heading span, .rr-links { font-size: .88rem; }
-.rr-list { list-style: none; margin: .6rem 0 1rem; padding: 0; border-top: 1px solid var(--rule); }
-.rr-list > li { display: grid; grid-template-columns: minmax(8rem,1.1fr) minmax(7rem,1fr) minmax(5rem,.55fr); align-items: start; gap: .65rem 1.2rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.rr-list { list-style: none; margin: .6rem 0 1rem; padding: 0; }
+.rr-list > li { display: grid; grid-template-columns: minmax(8rem,1.1fr) minmax(7rem,1fr) minmax(5rem,.55fr); align-items: start; gap: .65rem 1.2rem; padding: .7rem 0; }
 .rr-list > li > * { min-width: 0; }
 .rr-title { font: 600 .98rem/1.4 var(--sans); }
 .rr-list .rr-meta, .rr-highlight span, .rr-period strong { display: block; }
@@ -79,11 +79,11 @@
 .hospital-reporting .hr-form { grid-template-columns: minmax(7.5rem,.65fr) minmax(10rem,1.15fr) minmax(12rem,1.4fr) auto; }
 .hospital-reporting .hr-measure { grid-template-columns: minmax(12rem,30rem) auto; justify-content: start; }
 .hr-sources { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.4rem 2rem; margin: 1.4rem 0; align-items: start; }
-.hr-sources section { border-top: 2px solid var(--rule); }
 .data-page .hr-sources h2 { font-size: 1.25rem; margin: .65rem 0 .5rem; }
 .hr-sources ul { list-style: none; padding: 0; margin: 0; }
-.hr-sources li { padding: .48rem 0; border-bottom: 1px solid var(--line); }
-.hr-sources li a { font-weight: 600; }
+.hr-sources li { padding: .6rem 0; }
+.hr-sources li a { font-weight: 500; }
+.hr-sources li a:not(:hover,:focus-visible) { text-decoration: none; }
 .hr-sources li span { display: block; color: var(--muted); font: .82rem/1.45 var(--sans); }
 .hospital-reporting .rr-title, .hospital-reporting .rr-highlight { overflow-wrap: anywhere; }
 @media (max-width: 52rem) {

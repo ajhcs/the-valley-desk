@@ -58,6 +58,9 @@
     { "name": "READER_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 6, "period": 60 } },
     { "name": "DATA_RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } }
   ],
+  "r2_buckets": [
+    { "binding": "VALLEY_PRICE_BUCKET", "bucket_name": "the-valley-desk-prices" }
+  ],
   "d1_databases": [
     {
       "binding": "VALLEY_DESK_DB",

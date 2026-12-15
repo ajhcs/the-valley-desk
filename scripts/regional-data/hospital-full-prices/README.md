@@ -16,3 +16,58 @@ The public catalog is `hospital-prices/v1/catalog.json`. An indexed file has a k
 - A single source row can list several plans, rates or related locations. Row counts refer to logical source records. Amounts refer to the hospital’s billing terms and reporting date.
 
 The standard-library regression suites run with `python3 -B -m unittest test_archive test_public_archive test_finalize` in this directory.
+
+## Private R2 mirror and fallback
+
+The Worker can use the same published packs on GitHub and in a private R2 Standard bucket. Both sources use the exact tag and 32 index digests from `price-release.json`. There is no R2 dependency until a release operator binds `VALLEY_PRICE_BUCKET`. Keep access through the Commons so that source withdrawals and requested file revisions are checked before serving any bytes.
+
+### Release checks
+
+1. Run `python3 -B scripts/regional-data/hospital-full-prices/verify_mirror.py PACKED > mirror.json` from the repository root against the published packed directory. Check the exit code. The verifier checks the tag, hashes every index, validates every range and its digest, rejects any unindexed pack bytes and confirms the coverage catalog hash. It emits an upload list without making network requests.
+2. For an authorized storage release, use a private bucket with no public hostname or public development URL. Copy only the listed files, unchanged. Each source is `PACKED/<name>` and the destination is exactly the corresponding `key` from the list, including the tag prefix. Use a new prefix for every new release. Exclude native files, private analysis, candidates, receipts, and unlisted assets.
+3. Before binding the Worker, read back every remote object and compare its byte count and SHA-256 with the list. In a preview, bind the bucket as `VALLEY_PRICE_BUCKET` under Wrangler's `r2_buckets` and exercise the existing API and HTML routes. Compare the full directory, records at both ends, code pages, uncoded records and pinned revisions with the same build without the binding. Use an isolated test source for withdrawal and restoration checks.
+4. Confirm range reads in a cold location and edge hits on repeated reads. Requests for neighboring offsets in the same chunk should share the compressed object. Check response bodies, status codes and content headers. A changed file hash must still return 409 and an inactive source must never return its old data. Test unavailability of one mirror and both mirrors in local simulation only.
+5. Compare equivalent UTC windows by location, route and mode before production promotion. Retain the GitHub release. Removing the binding reverts storage reads to GitHub. To revert the reader itself use the previous Worker build. For an immediate withdrawal use the existing source hold, even when storage is unavailable.
+
+### Reading diagnostics
+
+Each public Commons request can emit one structured `commons_response` log. All 5xx responses and recovered read failures are logged. Routine requests have a 1% sample probability. Use the actual request counts from HTTP analytics for failure rates. When estimating totals from these events, weight each by the inverse of its `sampleRate` and account separately for any platform sampling or dropped logs.
+
+- `endpoint`, `mode`, `colo`, `status`, `elapsedMs` and `stage` separate discovery views and API operations. Stage is the last processing step reached. Elapsed time measures wall time. Consult Worker metrics for CPU.
+- `dataQueries`, `dataFailures` and `dataRowsRead` cover instrumented Commons database statement executions and successful D1 read metadata. They exclude the separate directory database, navigation, and outer response version checks.
+- `attempts` records verified object lookups, including the source, content digest prefix, kind, result, timing and available byte counts, offset and HTTP status. Use these to compare the same object across locations without logging query strings, client identities, signed URLs or raw errors.
+- A release index can be reused in isolate memory. Verified compressed logical objects are cached for up to 24 hours under the tag and expected SHA-256. Each hit is checked again. No 206 responses, error pages or unverified bytes are stored. Cache absence or corruption falls through to origin reads.
+- The optional R2 mirror is tried first on a cache miss. Missing or invalid R2 data falls back to the same GitHub release with the same verification. GitHub attempts have a six-second timeout. Across a pricing request there is a single retry budget, limited to transport errors, timeout, 408 and selected 5xx responses without Retry-After. A malformed range, failed hash or rate limit never triggers that retry.
+
+Production uses the private Standard bucket `the-valley-desk-prices`. Keep its development URL and custom domains disabled. To verify a rollout, optionally supply `COMMONS_CHECK_SHA256` as the SHA-256 hex digest of a random 64-character lowercase hex string. Send that string in `X-TVD-Release-Check` on controlled requests. These checks log at sample rate 1 with `probe: true`. Exclude probes when assessing organic traffic. The header changes only sampling. Omit the variable on subsequent deployments to retire the probe.
+
+## Facts-only release
+
+The additional facts index uses the same paginated reader and a separate digest-pinned manifest. The only public delivery path for these packs is the Commons. Keep the originals, working archive and generated assets out of Git and public releases. The two R2 manifests can coexist in the private bucket. Only the earlier full-field release has a GitHub fallback.
+
+1. Pin the exact URL-derived ID, source digest, hospital-reported update date, format and counts in `facts-files.json`. Validate the raw files and private archive using the original archive workflow. The current facts inventory corresponds to the 38 reviewed December 15 filings. It does not expand permission to publish native files.
+2. In this folder, run `python3 -B facts.py STAGE PRIVATE [PRIVATE2 ...]` with a new staging path. Then run `python3 -B verify_facts.py STAGE PRIVATE [PRIVATE2 ...]`. Verification replays each source row, checks fields, counts and code postings and creates the staging catalog.
+3. Run `python3 -B pack_facts.py STAGE PACKS > mirror.json`. Transfer only listed assets to the private R2 prefix. Read them back and verify all byte counts and hashes. Pin the resulting `facts-release.json` in this folder. The Worker checks every range digest and fails closed on missing or corrupt facts.
+4. Rebuild the reviewed prices wave and coverage using the base public catalog with the facts supplement. Confirm that all original file IDs, source hashes, selected record IDs and reporting scopes are retained. Deploy the compatible Worker before the guarded data change. Reverse the data change before rolling back the Worker.
+
+In `hospital-price-facts-v1`, each item retains its original logical locator and code associations. CSV values follow the response's normalized columns. Wide payer labels preserve all internal separators. JSON values preserve charge variants and payer groups. Amounts stay decimal strings. A nonempty `formula_required` indicates that the source supplies a formula whose text is omitted. A percentage can accompany a dollar amount. Preserve the reported method, units and setting and avoid interpreting conditional rates as fixed prices. Generic notes, descriptions and signatures are omitted. Prose used as a local code receives a stable TVD-LOCAL identifier. The original label still works as an exact search. A record without a dollar amount remains accessible.
+
+## Paging exact codes
+
+A filtered page can span several source shards. Follow the returned `next` link until it is null, even after a short page. Keep `file`, the returned `sha256` and the code or uncoded filter when requesting a detail. Use `record=row.n` and `shard=row.shard ?? page.shard`. Existing page-start locators also work within the maximum page span. Unfiltered pages keep their original shard boundaries.
+
+The primary reader visits up to 12 matching shards in source order. The optional private index groups sparse exact-code matches into blocks of at most 1,000,000 uncompressed bytes. It uses the same row numbers and continuation positions. Large groups, uncoded results and failed auxiliary reads use the primary reader. A failed primary read stops the request.
+
+### Building and enabling the optional index
+
+Run this offline from this directory with the reviewed projection roots, each containing `hospital-prices/v1/catalog.json`. Choose an unused output directory on the evidence volume.
+
+```sh
+python3 -B group_prices.py FIELDS FACTS OUTPUT --workers 2 > groups-receipt.json
+cmp groups-release.json OUTPUT/groups-release.json
+python3 -B -m unittest test_group_prices
+```
+
+The builder checks both source catalogs, file digests, posting counts and shard membership. It verifies all packed ranges and produces a receipt listing the assets. Keep the packs and receipt private. Only the small `groups-release.json` pin belongs in Git. Review a changed pin together with its two source releases.
+
+Activation is a separate release step. After an authorized upload to the private `VALLEY_PRICE_BUCKET` under the receipt keys, read back the assets and verify their lengths and SHA-256 hashes against the receipt. Only then set `VALLEY_PRICE_GROUP_RELEASE` to the exact `tag` in `groups-release.json`. Leave this variable unset to skip auxiliary requests or to roll back. A different tag or a changed source release also disables this path. The index never grants access to a withdrawn file.

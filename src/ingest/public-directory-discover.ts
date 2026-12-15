@@ -3,7 +3,7 @@
  * counties most active for a search, and the institutions that most often share listings with
  * an institution. Every view is about groups and records, never about individual people.
  */
-import { rows, rankedMatches, type Institution, type Listing, type ResearchDb } from "./public-directory-research";
+import { rows, rankedMatches, readStoredSummary, type Institution, type Listing, type ResearchDb } from "./public-directory-research";
 import { entityHref, type Names } from "./public-directory-entity";
 import { count, html } from "./public-directory-ui";
 
@@ -132,24 +132,24 @@ export async function activeGroups(db: ResearchDb, params: URLSearchParams, refs
 
 /** Institutions outside this one's own system that share the most listings with it. */
 export async function partners(db: ResearchDb, institution: string, limit = 8) {
-  try {
-    return await rows<{ partner: string; n: number }>(
-      db,
-      "SELECT partner,sum(n) n FROM (SELECT partner,n FROM research_summary_partners WHERE institution=? UNION ALL SELECT partner,n FROM research_summary_dataset_partners WHERE institution=? AND (SELECT enabled FROM dataset_visibility WHERE id=1)=1) GROUP BY partner ORDER BY n DESC,partner LIMIT ?",
-      institution,
-      institution,
-      limit,
-    );
-  } catch (error) {
-    if (!/no such table/i.test(String(error))) throw error;
+  type Partner = { partner: string; n: number };
+  return (await readStoredSummary(db, async (guard) => {
     try {
-      return await rows<{ partner: string; n: number }>(db,
-        "SELECT partner,n FROM research_summary_partners WHERE institution=? ORDER BY n DESC,partner LIMIT ?", institution, limit);
-    } catch (legacyError) {
-      if (/no such table/i.test(String(legacyError))) return [];
-      throw legacyError;
+      return await rows<Partner>(db, `
+        SELECT partner,sum(n) n FROM (
+          SELECT partner,n FROM research_summary_partners WHERE institution=?
+          UNION ALL
+          SELECT partner,n FROM research_summary_dataset_partners WHERE institution=?
+            AND (SELECT enabled FROM dataset_visibility WHERE id=1)=1
+        ) WHERE 1=1${guard} GROUP BY partner ORDER BY n DESC,partner LIMIT ?`,
+        institution, institution, limit);
+    } catch (error) {
+      // A missing snapshot view must reach readStoredSummary's legacy checks.
+      if (!/no such table:\s*(?:main\.)?(?:research_summary_dataset_partners|dataset_visibility)\b/i.test(String(error))) throw error;
+      return rows<Partner>(db,
+        `SELECT partner,n FROM research_summary_partners WHERE institution=?${guard} ORDER BY n DESC,partner LIMIT ?`, institution, limit);
     }
-  }
+  })) ?? [];
 }
 
 /** On an institution page's About block: partner institutions outside its own system. */
@@ -173,8 +173,13 @@ export function groupList(groups: ActiveGroups, names: Names, params: URLSearchP
     return `${entityHref(field, value)}?${next}`;
   };
   const sample = !exact && groups.sampled >= groupSample ? `the ${count(groupSample)} best matches` : `the ${count(groups.sampled)} matches`;
-  const item = (field: "institution" | "county", r: { value: string; n: number }) =>
-    `<li><a href="${html(within(field, r.value))}">${html(field === "county" ? names.county(r.value) + " County" : names.institution(r.value))}</a> <span class="n">${count(r.n)}</span></li>`;
+  const item = (field: "institution" | "county", r: { value: string; n: number }) => {
+    const name = html(field === "county" ? names.county(r.value) + " County" : names.institution(r.value));
+    // A second value in the same facet widens the search. These counts describe
+    // co-occurrence within the current matches, so only link other facets.
+    const label = params.getAll(field).some(Boolean) ? name : `<a href="${html(within(field, r.value))}">${name}</a>`;
+    return `<li>${label} <span class="n">${count(r.n)}</span></li>`;
+  };
   const rest = [...groups.institution.slice(5).map((r) => item("institution", r)), ...groups.county.map((r) => item("county", r))];
   return `<section class="groups-strip" aria-labelledby="groups-title"><h2 id="groups-title" title="Named most often among ${sample}">Who works on this:</h2><ul>${groups.institution
     .slice(0, 5)
@@ -207,7 +212,7 @@ export function insightLine(
   const series = years.map((year) => insight.years.get(year) ?? 0);
   const peak = Math.max(1, ...series);
   const parts = [
-    leaders && top.length
+    leaders && !chosen.length && top.length
       ? `<span><b>Most active:</b> ${top.map(([id, n]) => `<a href="${html(narrowed(id))}">${html(names.institution(id))}</a> <span class="n">${count(n)}</span>`).join(", ")}</span>`
       : "",
     insight.publications > 2 && series.some(Boolean)

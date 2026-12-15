@@ -608,10 +608,12 @@ async function handleFetch(request, env, origin, nonce, ctx) {
   }
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/data/v1" || path.startsWith("/api/data/v1/") || path === "/discover/data" || path === "/discover/data/")) {
-    const { serveCommonsApi, serveCommonsPage } = await import("./src/data/commons.ts");
-    const cache = { waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined };
-    if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin, cache);
-    return serveCommonsPage(request, env, origin, nonce, method === "GET" ? await publicNav(env) : {}, cache);
+    const { serveCommonsApi, serveCommonsPage, observeCommons } = await import("./src/data/commons.ts");
+    return observeCommons(request, async trace => {
+      const cache = { trace, waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined };
+      if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin, cache);
+      return serveCommonsPage(request, env, origin, nonce, method === "GET" ? await publicNav(env) : {}, cache);
+    }, env.COMMONS_CHECK_SHA256);
   }
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/openapi.json" || path === "/api/openapi.json/")) {

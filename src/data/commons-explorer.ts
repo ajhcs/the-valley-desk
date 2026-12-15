@@ -3,7 +3,7 @@ import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countySeries } from "./commons-comparisons";
 import { countyNames } from "./commons-query";
-import { displayUnit } from "./commons-units";
+import { adjustment, displayUnit, rankingMeta } from "./commons-units";
 import { check, measureProfile } from "./commons-validity";
 
 const commons = "/discover/data";
@@ -49,7 +49,7 @@ type Row = { id: string; dataset_id: string; label: string; unit: string; topic:
 export type ExplorerMeasure = {
   id: string; label: string; unit: string; subject: Subject; source: string;
   /** Keep the source values and unit intact, even for proportions displayed as percentages. */
-  displayUnit: string; factor: number;
+  displayUnit: string; factor: number; sourceYears?: string;
   href: string;
   /** period -> county FIPS -> value */
   periods: Record<string, Record<string, number>>; money?: boolean;
@@ -91,9 +91,11 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     const periods = values.get(row.id);
     // A measure is drawn only when some period compares at least three counties.
     if ((source.keep && !source.keep.test(row.label)) || !periods || !Object.values(periods).some((by) => Object.keys(by).length >= 3)) return [];
-    const label = source.trim ? row.label.replace(source.trim, "") : row.label;
+    const name = source.trim ? row.label.replace(source.trim, "") : row.label;
+    const qualifier = adjustment(row.id, row.label);
+    const label = qualifier ? `${name} (${qualifier.toLowerCase()})` : name;
     const display = displayUnit(row.id, row.unit);
-    return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor,
+    return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor, sourceYears: rankingMeta(row.id)?.sourceYears,
       subject: explorerSubject(label, row.topic), source: source.short,
       href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods,
       rules: validity(row.id, row.dataset_id, row.unit), provenance: `/api/data/v1/provenance?measure_id=${encodeURIComponent(row.id)}` }];
@@ -122,16 +124,32 @@ const icons: Record<string, string> = {
 };
 const chartNames: [string, string][] = [["rank", "Rank"], ["relate", "Compare"], ["time", "Trend"], ["profile", "Profile"], ["grid", "All"]];
 
-/** The explorer's page: a shell that reads no data. Its script fetches the cached data set once. */
-export function explorerView(api: string, nonce?: string) {
+/** Questions a reader can open and then change. Each is a plain explorer address. */
+const starts: [string, Record<string, string>][] = [
+  ["Where is life expectancy highest?", { a: "county-health-rankings-2025/v147", chart: "rank" }],
+  ["How does life expectancy vary with disability prevalence?", { a: "county-health-rankings-2025/v147", b: "cdc-fu4u-a9bh/disability-ageadjprv", chart: "relate" }],
+  ["How have overdose deaths changed in the five Pennsylvania counties?", { a: "pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths", chart: "time" }],
+  ["Where do health care jobs pay most?", { a: "series:health-care-pay", chart: "rank" }],
+  ["How does Camden County compare?", { a: "county-health-rankings-2025/v147", chart: "profile", county: "34007" }],
+  ["How many residents do planners project for 2050?", { a: "dvrpc-2050-population-employment-forecasts/population", chart: "time", period: "2050" }],
+];
+
+/**
+ * The commons opens here: a shell that reads no data. Its script fetches the cached data set once.
+ * `after` follows the explorer on the landing page.
+ */
+export function explorerView(api: string, nonce?: string, after = "") {
   const counties = Object.entries(countyNames).map(([fips, name]) => ({ fips, name, ...countyGeometry[fips]! }));
   const payload = JSON.stringify({ api, viewBox: countyViewBox, counties }).replace(/</g, "\\u003c");
   return {
-    status: 200, title: "Data explorer",
-    content: `<p class="record-kind"><a href="${commons}">Regional data commons</a></p>
-      <h1 class="sr-only">Data explorer</h1>
-      <link rel="preload" as="fetch" href="${html(api)}/explorer" crossorigin="anonymous">
+    status: 200, title: "Data Commons",
+    content: `<link rel="preload" as="fetch" href="${html(api)}/explorer" crossorigin="anonymous">
       <div class="cx viz" id="commons-explorer">
+        <nav class="cx-starts" aria-label="Questions to start with">
+          <div class="cx-question" aria-live="polite"><h1>Data Commons</h1></div>
+          <details class="cx-questions"><summary><span class="cx-change">Choose a question</span></summary><ul>${starts.map(([question, choice]) => `<li><a href="${html(`${commons}?${new URLSearchParams({ view: "explore", ...choice })}`)}">${html(question)}</a></li>`).join("")}</ul></details>
+          <a class="cx-other" href="#measures">Change measures</a>
+        </nav>
         <div class="cx-picked" aria-live="polite"></div>
         <div class="cx-stage">
           <div class="cx-maps"></div>
@@ -139,14 +157,16 @@ export function explorerView(api: string, nonce?: string) {
             <div class="cx-charts" role="group" aria-label="Chart">${chartNames.map(([id, name]) => `<button type="button" data-chart="${id}" aria-pressed="false" title="${html(name)}"><svg viewBox="0 0 18 18" aria-hidden="true">${icons[id]}</svg><span>${html(name)}</span></button>`).join("")}</div>
             <div class="cx-chart" tabindex="-1"></div>
           </div>
+          <div class="cx-pairs"></div>
         </div>
         <div class="cx-foot"></div>
-        <div class="cx-links"></div>
+        <h2 class="cx-index" id="measures" tabindex="-1">Explore other measures</h2>
         <nav class="cx-subjects" aria-label="Subjects"></nav>
-        <p class="cx-guide">Choose a small map to replace the first measure. Use <b>+</b> to add a second measure.</p>
+        <p class="sr-only">Choose a small map to replace the first measure. Use + to add a second measure.</p>
         <div class="cx-grid"></div>
+        <p class="cx-resources"><a href="${commons}?view=measures&amp;source_q=#sources">Find a source</a> · <a href="/discover/datasets?kind=regional-data">Datasets</a> · <a href="#api">API and downloads</a></p>
         <noscript><p>The explorer needs JavaScript. <a href="${commons}?view=measures">Browse the measures</a> or <a href="${commons}?view=comparisons">compare two counties</a> without it.</p></noscript>
       </div>
-      <script type="application/json" id="commons-explorer-data"${nonce ? ` nonce="${html(nonce)}"` : ""}>${payload}</script>`,
+      <script type="application/json" id="commons-explorer-data"${nonce ? ` nonce="${html(nonce)}"` : ""}>${payload}</script>${after}`,
   };
 }

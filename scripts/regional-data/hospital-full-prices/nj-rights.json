@@ -57,8 +57,8 @@
   },
   "Virtua Health": {
     "status": "lookup_only",
-    "reason": "The five publisher-listed files returned HTTP 403 on direct public retrieval. Only published locations and file links were verified.",
-    "terms_url": "https://www.virtua.org/Patients-and-Visitors/Hospital-Charges-and-Estimates"
+    "reason": "Virtua limits use of its website material to personal, noncommercial viewing. The Commons links to the hospital disclosure for these five files.",
+    "terms_url": "https://www.virtua.org/Privacy-Statement-Terms-of-Use"
   },
   "Weisman Children’s": {
     "status": "lookup_only",

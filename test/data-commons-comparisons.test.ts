@@ -4,7 +4,6 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { comparisonView, countySeries, loadCountyComparisons } from "../src/data/commons-comparisons";
 import { recordsView } from "../src/data/commons-records-view";
-import { countyFeature, overviewSources } from "../src/data/commons-overview";
 import type { CommonsDb } from "../src/data/commons";
 
 function fixture() {
@@ -94,7 +93,7 @@ test("a shared county pair reproduces the signed difference and links both years
   assert.equal(view.status, 200);
   assert.equal(view.title, "Compare two counties");
   assert.match(view.content, /view=explore&amp;county=42017&amp;right=42029&amp;chart=rank&amp;subject=money&amp;a=series%3Ahealth-care-jobs&amp;period=2025">Explore all nine counties/);
-  assert.match(view.content, /Bucks minus Chester<\/dt><dd>\+24,636/);
+  assert.match(view.content, /Bucks minus Chester<\/span><\/dt><dd>\+24,636/);
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2025%3A5%3A62/);
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2024%3A5%3A62/);
   assert.match(view.content, /9 of 9 counties reporting/);
@@ -120,22 +119,6 @@ test("Census year labels never combine different week windows into one county ra
   assert.deepEqual(Object.keys(series.periods), ["2024"]);
 });
 
-test("the Commons figure exposes the reference before opening a pair and keeps a chosen reference and year", async (t) => {
-  const { db, d1 } = fixture();
-  t.after(() => db.close());
-  const sources = await overviewSources(d1);
-  const initial = await countyFeature(d1, new URLSearchParams(), sources, "<nav>Subjects</nav>");
-  assert.match(initial, /Choose a county to compare with <strong>Philadelphia/);
-  assert.match(initial, /left=34007&amp;right=42101/);
-  assert.equal(initial.match(/data-county="34007"/g)?.length, 2);
-  assert.match(initial, /<summary>Change measure<\/summary>[\s\S]*?Subjects<\/nav>\s*<\/details>/);
-  const changed = await countyFeature(d1, new URLSearchParams("reference=34007&year=2024"), sources);
-  assert.match(changed, /Choose a county to compare with <strong>Camden/);
-  assert.match(changed, /year=2024&amp;left=42101&amp;right=34007/);
-  assert.doesNotMatch(changed, /left=34007&amp;right=34007/);
-  assert.match(changed, /period=2024">Explore all nine counties/);
-});
-
 test("the reviewed business index and record link to the named two-county comparison", async (t) => {
   const { db, d1 } = fixture();
   t.after(() => db.close());
@@ -153,7 +136,7 @@ test("a pair with a suppressed or missing county says why there is no difference
   const at = (left: string, right: string, compare = "health-care-jobs") =>
     comparisonView(d1, new URL(`https://example.org/discover/data?view=comparisons&compare=${compare}&year=2025&left=${left}&right=${right}`));
   const suppressed = (await at("42017", "42029")).content;
-  assert.match(suppressed, /Bucks minus Chester<\/dt><dd>—<\/dd>/);
+  assert.match(suppressed, /Bucks minus Chester<\/span><\/dt><dd>—<\/dd>/);
   assert.match(suppressed, /<p class="comparison-meta" role="note">Difference not shown\. Bucks: the publisher suppressed this value\.<\/p>/);
   assert.match((await at("42029", "42045")).content, /Difference not shown\. Delaware: no record for this period\./);
   const shown = (await at("42029", "42091")).content;

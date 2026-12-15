@@ -60,7 +60,8 @@ test("Other science publications are searchable and listed but have no topic pag
       assert.doesNotMatch(html, /<option value="other-science"|>Other science<\/option>/, path);
       assert.doesNotMatch(html, /href="\/discover\/topic\/other-science"/, path);
     }
-    for (const path of ["/", "/discover/institution/fixture-institute", "/discover/county/camden"]) {
+    assert.doesNotMatch(await text("/"), /Other science/);
+    for (const path of ["/discover/institution/fixture-institute", "/discover/county/camden"]) {
       const topics = /<section class="tally[^"]*"[^>]*><(h[23])[^>]*>Topics<\/\1>[\s\S]*?<\/section>/.exec(await text(path));
       assert.ok(topics, path);
       assert.doesNotMatch(topics[0], /Other science/, path);

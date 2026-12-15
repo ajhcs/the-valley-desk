@@ -291,6 +291,16 @@ test("dataset JSON, sitemap and removals", async () => {
     assert.equal([...part.matchAll(/<url>/g)].length, 6);
 
     d.sqlite.prepare("INSERT INTO dataset_removals(id) VALUES(?)").run(geo);
+    d.queries.length = 0;
+    const withdrawn = await d.text("/discover/datasets");
+    assert.doesNotMatch(withdrawn, /value="gene-expression(?:-omnibus)?"|tissue expression atlas/);
+    assert.match(withdrawn, /value="proteomics"/);
+    const facetQuery = d.queries.find((query) => query.includes("json_extract(v.record,'$.repository')"));
+    assert.ok(facetQuery && facetQuery.includes("FROM research_visible WHERE kind='dataset'"));
+    const plan = d.sqlite.prepare("EXPLAIN QUERY PLAN " + facetQuery).all().map((row) => row.detail).join("\n");
+    assert.match(plan, /SEARCH l USING (?:COVERING )?INDEX research_kind \(kind=\?/);
+    assert.match(plan, /SEARCH f USING (?:COVERING )?INDEX research_facets_listing \(id=\?/);
+    assert.doesNotMatch(plan, /SCAN f\b/);
     d.refresh();
     assert.equal((await d.get(page(geo))).status, 410);
     assert.match(await d.text(page(geo)), /Dataset removed/);

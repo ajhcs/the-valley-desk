@@ -132,11 +132,52 @@ test("the data API serves measures, observations, places, CSV and its mapping wi
   assert.equal((await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/datasets"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {})).status, 503);
 });
 
+test("county names and codes select the same rows in pages, charts and downloads", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const get = (path: string) => worker.fetch(new Request(new URL(path, "https://thevalleydesk.org")), env, {});
+  const measure = "/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv";
+  const sites = "/discover/data?places=regional%3Apa-hospitals-2025";
+  for (const [path, entity, code, name, total] of [
+    [measure, "observations", "34007", "Camden", 2],
+    [sites, "places", "42091", "Montgomery", 1],
+  ] as const) {
+    const page = await (await get(path + "&county=" + code)).text();
+    assert.match(page, new RegExp(`name="county" value="${name}" checked`));
+    const csv = (html: string) => html.match(/href="([^"]+)">Download CSV<\/a>/)![1]!.replaceAll("&amp;", "&");
+    const json = page.match(/href="([^"]+)">JSON<\/a>/)![1]!.replaceAll("&amp;", "&");
+    const result = await (await get(json)).json();
+    assert.equal(result.total, total);
+    assert.deepEqual(result[entity].map((r: { county_fips: string }) => r.county_fips), Array(total).fill(code));
+    const rows = (await (await get(csv(page))).text()).trim().split("\r\n").slice(1);
+    assert.equal(rows.length, total);
+    assert.ok(rows.every(row => row.includes(name)));
+    const duplicate = await (await get(path + "&county=+" + name.toLowerCase() + "+&county=" + code)).text();
+    assert.equal(csv(duplicate), csv(page));
+  }
+  const mixed = await (await get(measure + "&comparison=counties&county=42017&county=philadelphia")).text();
+  assert.match(mixed, /2022 · 2 of 2 counties reporting/);
+  assert.match(await (await get("/discover/data?view=sites&county=camden")).text(), /Sites listed in Camden County/);
+  for (const path of [measure, sites, "/discover/data?view=sites"]) {
+    for (const county of ["NoSuchCounty", "34011", "34007&county=unknown", "constructor", ""]) {
+      const response = await get(path + "&county=" + county);
+      assert.equal(response.status, 400, path + " " + county);
+      assert.match(await response.text(), /Unknown county/);
+    }
+  }
+  for (const entity of ["observations", "places"] as const) {
+    const filter = (value: number) => ({ op: "=", content: { field: "county", value } });
+    assert.deepEqual(compile(entity, filter(34007)).args, ["34007"]);
+    assert.throws(() => compile(entity, filter(34011)), /Unknown county/);
+    assert.throws(() => compile(entity, filter(99999)), /Unknown county/);
+  }
+});
+
 test("the explorer finds measures, shows values with their source notice, and lists sites", async () => {
   const { env } = commons();
   const text = async (path: string) => (await worker.fetch(new Request("https://thevalleydesk.org" + path), env, {})).text();
   const landing = await text("/discover/data?q=diabetes");
-  assert.match(landing, /Regional data commons/);
+  assert.match(landing, /aria-label="Data Commons tools"/);
   assert.match(landing, /href="\/discover\/data\?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv">Diagnosed diabetes/);
   assert.match(landing, /Hospitals<\/a>/);
   const page = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&county=Camden&county=Philadelphia&sort=value");
@@ -180,10 +221,10 @@ test("the PLACES example returns both counties and historical values stay in the
   const values = await response.json();
   assert.equal(response.status, 200);
   assert.deepEqual(values.observations.map((o: { geo_name: string; period: string }) => [o.geo_name, o.period]), [["Camden", "2022"], ["Bucks", "2022"]]);
-  const landing = await (await get("/discover/data")).text();
-  assert.match(landing, /CDC PLACES 2025 coverage/);
-  assert.match(landing, /cdc-swc5-untb\/sleep-ageadjprv/);
-  assert.match(landing, /PLACES County Data 2024 release/);
+  const index = await (await get("/discover/data?view=measures&dataset=regional%3Acdc-swc5-untb")).text();
+  assert.match(index, /CDC PLACES 2025 coverage/);
+  assert.match(await (await get("/discover/data")).text(), /cdc-swc5-untb\/sleep-ageadjprv/, "the API example");
+  assert.match(index, /PLACES County Data 2024 release/);
   const empty = await (await get("/discover/data?measure=cdc-swc5-untb%2Fobesity-ageadjprv&county=Bucks")).text();
   assert.match(empty, /CDC PLACES 2025 coverage/);
   assert.match(empty, /No values match these filters/);
@@ -491,6 +532,9 @@ test("Gloucester facility coverage selects filers without changing their mailing
   assert.throws(() => compile("places", { op: "and", content: [{ op: "=", content: { field: "dataset_id", value: "regional:pa-hospitals-2025" } }, { op: "=", content: { field: "county", value: "Cumberland" } }] }), /Unknown county/);
   assert.match(all, /<input type="checkbox" name="county" value="Cumberland">/);
   const mailed = await (await get("/discover/data?" + new URLSearchParams({ measure, county: "Cumberland" }))).text();
+  const mailedByCode = await (await get("/discover/data?" + new URLSearchParams({ measure, county: "34011" }))).text();
+  assert.match(mailedByCode, /name="county" value="Cumberland" checked/);
+  assert.match(mailedByCode, /<h2>Observations<\/h2><span>1 value<\/span>/);
   assert.match(mailed, /<h2>Observations<\/h2><span>1 value<\/span>/);
   assert.match(mailed, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
   assert.doesNotMatch(await (await get("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv")).text(), /value="Cumberland"/);

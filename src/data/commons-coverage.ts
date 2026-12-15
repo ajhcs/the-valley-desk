@@ -1,3 +1,4 @@
+import { sectionChoices } from "./commons-nav";
 import type { CommonsDb } from "./commons";
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import { countyLabel, countyNames, QueryError, toCsv } from "./commons-query";
@@ -79,8 +80,9 @@ function controls(data: Coverage) {
     {id:"one",label:"One missing input"}];
   const options = data.questions.map(q => option(q, data.question.id)).join("");
   const selected = s.question.startsWith("domains:") ? s.question.slice(8).split(",") : [];
-  return `<nav class="comparison-menu" aria-label="Research unit">${Object.entries(units).map(([unit, label]) =>
-    `<a href="${base}?view=coverage&amp;unit=${unit}${countyNames[s.county] ? "&amp;county=" + s.county : ""}"${unit === s.unit ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
+  const choices = Object.entries(units).map(([unit, label]) =>
+    `<a href="${base}?view=coverage&amp;unit=${unit}${countyNames[s.county] ? "&amp;county=" + s.county : ""}"${unit === s.unit ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+  return `<nav class="comparison-menu" aria-label="Research unit">${sectionChoices("Research unit", units[s.unit], choices)}</nav>
     <form class="cv-controls" id="cv-controls" action="${base}#cv-results" method="get">${hidden}
       <label>Research question<select name="question">${options}</select></label>
       ${data.periods?.length ? `<label>Period<select name="period">${data.periods.map(id => option({ id, label: id || "Not stated" }, s.period)).join("")}</select></label>` : ""}
@@ -109,7 +111,7 @@ function comparison(data: Coverage) {
     <section class="cv-summary"><h2>${s.county === "unassigned" ? "County unassigned" : s.county ? html(countyLabel(s.county)) + " County" : "Delaware Valley"} · ${units[s.unit]}</h2>
       <strong>${pct(data.summary)} <small>coverage</small></strong>
       <p class="cv-count">${data.summary.total ? `${count(data.summary.found)} of ${count(data.summary.total)} meet the criteria` : "No entries in this selection"}</p>
-      <p>${html(data.description)}</p><p class="muted">${html(data.limitation)}</p>
+      <details class="figure-source"><summary>What counts</summary><p>${html(data.description)}</p><p class="muted">${html(data.limitation)}</p></details>
       ${gaps ? `<a class="commons-action" href="${url(s,{show:"gaps",q:"",page:1,id:""})}#locations">Review ${count(gaps)} ${gaps === 1 ? "gap" : "gaps"} →</a>` : ""}
     </section>
     <section class="cv-counties"><h2>Coverage by county</h2>
@@ -176,11 +178,11 @@ function locations(data: Coverage) {
     ${data.rows.map(r => `<details class="cv-row"${single ? " open" : ""}><summary>
       <span>${html(r.name)}<small>${r.county ? html(countyLabel(r.county)) + " County" : "County unassigned"} · ${html(r.context)}</small></span>
       <b class="${r.found ? "cv-found" : "cv-gap"}">${html(r.result)}</b></summary>
-      <div class="cv-details"><div class="cv-evidence">${r.evidence.map(e => `<div>
+      <div class="cv-details">${s.unit === "institution" ? "<strong>Institution-wide listings</strong>" : ""}<div class="cv-evidence">${r.evidence.map(e => `<div>
         ${e.href ? `<a href="${html(e.href)}">${html(e.label)}</a>` : html(e.label)}
         <strong>${html(e.result)}</strong>${e.period ? `<small>${html(e.period)}</small>` : ""}${e.scope ? `<small>${html(e.scope)}</small>` : ""}
         ${e.interval ? `<small>${html(e.interval)}</small>` : ""}
-      </div>`).join("")}</div><p><b>Next step</b> · ${html(r.next)}</p>
+      </div>`).join("")}</div>${s.unit === "institution" ? "" : `<p><b>Next step</b> · ${html(r.next)}</p>`}
       <p>${!s.id && s.unit !== "service" && s.unit !== "institution" ? `<a class="commons-action" href="${url(s,{id:r.id,county:r.county || "unassigned",page:1,q:"",show:""})}#source-history">Inspect source history →</a>` : ""}
         ${r.href ? `<a href="${html(r.href)}">${isSite(s) ? "Site checklist and sources" : s.unit === "institution" ? "Institution profile" : "Publisher entry (JSON)"}</a>` : ""}</p></div>
     </details>`).join("")}
@@ -194,7 +196,6 @@ export async function coverageView(db: CommonsDb, params: URLSearchParams, direc
   const s = data.filters;
   const sources = data.sources?.map(d => `<p>${externalLink(d.source_url,d.title)} · ${html(d.publisher)} · Loaded ${html(d.loaded)}${d.source_updated ? " · Publisher update " + html(d.source_updated) : ""}<br>${html(d.citation)} ${html(d.notice)}</p>`).join("") ?? "";
   return { status: 200, title, content: `<div class="cv">
-    <a href="${base}">← Data Commons</a>
     <header class="commons-title"><h1>${title}</h1><a href="${base}?view=coverage">Reset filters</a></header>
     ${data.referenceOnly ? '<p class="data-notice">This is a list of Census subdivisions. Municipal estimates are unavailable. A gap here says nothing about conditions in the municipality.</p>' : ""}
     ${controls(data)}

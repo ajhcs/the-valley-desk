@@ -44,8 +44,7 @@ export async function history(db: CommonsDb, links: Link[], county?: string) {
       FROM targets t CROSS JOIN datasets d ON t.track IS NULL AND (t.source IS NULL OR t.source=d.id)
       CROSS JOIN measures m ON m.dataset_id=d.id
       CROSS JOIN observations o ON o.measure_id=m.id AND o.geo_id=coalesce(t.geo,t.subject) AND (t.object IS NULL OR o.other=t.object)
-      WHERE (?2='*' OR o.county_fips=?2) AND NOT EXISTS
-        (SELECT 1 FROM commons_sources h WHERE h.source_id=substr(d.id,10) AND h.active=0)
+      WHERE (?2='*' OR o.county_fips=?2) AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
       GROUP BY t.subject,t.scope,d.id ORDER BY first DESC,d.id,t.subject`, inputs, county ?? "*"),
   ]);
   return [...measures, ...records].map(row => {

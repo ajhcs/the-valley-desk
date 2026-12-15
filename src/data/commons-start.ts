@@ -1,4 +1,3 @@
-import { html } from "../ingest/public-directory-ui";
 import { countyNames, QueryError } from "./commons-query";
 
 const choices = [
@@ -26,25 +25,4 @@ export function startDestination(params: URLSearchParams) {
   const finance = choice[0] === "finance";
   if (county) target.set(finance ? "cms_county" : "county", county);
   return path + "?" + target + (finance ? "#facilities" : "");
-}
-
-export function researchStart(params: URLSearchParams) {
-  const county = params.get("reference");
-  const options = Object.entries(countyNames).sort(([, a], [, b]) => a.localeCompare(b));
-  return `<section class="commons-start" aria-labelledby="start-heading">
-    <p class="commons-kicker">Explore the region</p>
-    <h2 id="start-heading">What do you want to find?</h2>
-    <form action="${path}" method="get">
-      <input type="hidden" name="view" value="start">
-      <label>Research question<select name="task">${choices.map(([id, label]) =>
-        `<option value="${id}"${params.get("task") === id ? " selected" : ""}>${html(label)}</option>`).join("")}</select></label>
-      <label>County<select name="county"><option value="">All nine counties</option>${options.map(([id, name]) =>
-        `<option value="${id}"${county === id ? " selected" : ""}>${html(name)}, ${id.startsWith("34") ? "NJ" : "PA"}</option>`).join("")}</select></label>
-      <button type="submit">Explore data <span aria-hidden="true">→</span></button>
-    </form>
-    <nav aria-label="Frequently used records"><a href="${path}?view=history">Hospital history</a>
-      <a href="${path}?view=finances#facilities">CMS reports</a>
-      <a href="${path}?view=finances#filers">IRS returns</a></nav>
-    <p class="muted">A Medicare report can cover several campuses. A tax return covers the filing organization.</p>
-  </section>`;
 }

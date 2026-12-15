@@ -57,6 +57,12 @@ export const directoryQueryParameters: Parameter[] = [
   facet("repository", "Repository holding a research dataset, for example GEO or Zenodo."),
   exactField("project", "language", "Primary programming language. Encode plus signs in C++ as %2B.", "Python"),
   exactField("project", "license", "Software license as recorded by the project.", "MIT"),
+  exactField("project", "owner", "GitHub account that owns the repository.", "pennmem"),
+  {
+    name: "paper", kind: "project",
+    description: "Set to 1 for software with a linked paper. On /listings this applies only with kind=project.",
+    schema: { type: "string", enum: ["1"] },
+  },
   exactField("study", "status", "Overall registry status. Local site availability can differ.", "RECRUITING"),
   {
     name: "site", kind: "study",

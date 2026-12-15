@@ -33,3 +33,156 @@ test("price release objects require the pinned index, exact range and content di
   const alteredIndex = createHospitalPriceReader({ ...release, bucketHashes: Array(32).fill("0".repeat(64)) }, async () => new Response(index));
   await assert.rejects(alteredIndex(key), /index verification failed/);
 });
+
+function storageFixture() {
+  const key = "hospital-prices/v1/files/private-locator/rows/000000.json.gz";
+  const bytes = gzipSync('{"rows":[{"n":4}]}');
+  const index = gzipSync(JSON.stringify({ [key]: [0, 7, bytes.length, hash(bytes)] }));
+  const release = { version: 1, tag: "hospital-prices-" + "b".repeat(24), bucketHashes: Array(32).fill(hash(index)) };
+  const cached = new Map<string, Uint8Array>();
+  const store = {
+    async match(k: Request) { const item = cached.get(k.url); return item && new Response(Uint8Array.from(item)); },
+    async put(k: Request, r: Response) {
+      assert.equal(r.status, 200);
+      cached.set(k.url, new Uint8Array(await r.arrayBuffer()));
+    },
+  };
+  const range = () => new Response(Uint8Array.from(bytes), {
+    status: 206, headers: { "content-range": `bytes 7-${bytes.length + 6}/999` },
+  });
+  return { key, bytes, index, release, store, cached, range };
+}
+
+test("private R2 ranges, verified edge hits across isolates, corrupt cache eviction and revision isolation", async () => {
+  const { key, bytes, index, release, store, cached } = storageFixture();
+  let gets = 0;
+  const bucket = {
+    async get(path: string, options?: { range: { offset: number; length: number } }) {
+      gets++;
+      assert.ok(path.startsWith(release.tag + "/"));
+      assert.deepEqual(options?.range, path.endsWith(".bin") ? undefined : { offset: 7, length: bytes.length });
+      return { body: new Response(Uint8Array.from(options ? bytes : index)).body! };
+    },
+  };
+  const read = () => createHospitalPriceReader(release, async () => { throw Error("unexpected network"); })(key, { bucket, store });
+  assert.deepEqual(Buffer.from((await read())!), bytes);
+  assert.equal(gets, 2);
+  assert.equal(cached.size, 2);
+  assert.deepEqual(Buffer.from((await read())!), bytes);
+  assert.equal(gets, 2);
+  for (const k of cached.keys()) cached.set(k, Uint8Array.of(0));
+  assert.deepEqual(Buffer.from((await read())!), bytes);
+  assert.equal(gets, 4);
+  release.tag = "hospital-prices-" + "d".repeat(24);
+  assert.deepEqual(Buffer.from((await read())!), bytes);
+  assert.equal(gets, 6);
+});
+
+test("one transient retry per request, with no retry for bad ranges, holds or corrupt bytes", async () => {
+  const { key, bytes, index, release, range, store, cached } = storageFixture();
+  let calls = 0;
+  const read = createHospitalPriceReader(release, async url => {
+    calls++;
+    if (calls === 1) return new Response(null, { status: 503 });
+    return String(url).endsWith(".bin") ? new Response(Uint8Array.from(index)) : new Response(null, { status: 502 });
+  });
+  await assert.rejects(read(key, { store }), /range unavailable/);
+  assert.equal(calls, 3);
+  assert.equal(cached.size, 1);
+  for (const reply of [
+    () => new Response(null, { status: 429 }),
+    () => new Response(null, { status: 503, headers: { "retry-after": "45" } }),
+    () => new Response(bytes, { status: 206, headers: { "content-range": "bytes 0-1/9" } }),
+    () => new Response(bytes),
+    () => new Response(new Uint8Array(bytes.length), { status: 206, headers: range().headers }),
+  ]) {
+    let attempts = 0;
+    const reader = createHospitalPriceReader(release, async () => { attempts++; return reply(); });
+    await assert.rejects(reader(key, { store }));
+    assert.equal(attempts, 1);
+    assert.equal(cached.size, 1);
+  }
+  const successful = createHospitalPriceReader(release, async () => {
+    if (++calls === 4) throw Error("disconnected");
+    return range();
+  });
+  assert.deepEqual(Buffer.from((await successful(key, { store }))!), bytes);
+  assert.equal(calls, 5);
+});
+
+test("bad storage falls back only to verified bytes and diagnostics exclude sensitive strings", async t => {
+  const { observeCommons } = await import("../src/data/commons-telemetry");
+  const { key, bytes, index, release, range } = storageFixture();
+  const logs: unknown[] = [];
+  t.mock.method(console, "log", (event: unknown) => logs.push(event));
+  const req = new Request("https://example.org/api/data/v1/hospital-prices?code=secret-code");
+  const reader = createHospitalPriceReader(release, async url =>
+    String(url).endsWith(".bin") ? new Response(Uint8Array.from(index)) : range());
+  const result = await observeCommons(req, async trace => {
+    const body = await reader(key, {
+      trace, bucket: { async get() { return { body: new Response("bad").body! }; } },
+      store: { async match() { throw Error("secret-signed-url"); }, async put() { throw Error("full"); } },
+    });
+    return new Response(body);
+  });
+  assert.deepEqual(Buffer.from(await result.arrayBuffer()), bytes);
+  assert.equal(logs.length, 1);
+  const output = JSON.stringify(logs);
+  assert.match(output, /api\/hospital-prices/);
+  assert.match(output, /"source":"github"/);
+  assert.match(output, /"result":"digest"/);
+  assert.doesNotMatch(output, /secret|private-locator|example\.org/);
+});
+
+test("a D1 listing failure is distinguished from a failed file read in both request surfaces", async t => {
+  const { observeCommons, serveCommonsApi, serveCommonsPage } = await import("../src/data/commons");
+  const logs: unknown[] = [];
+  t.mock.method(console, "log", (record: unknown) => logs.push(record));
+  const fail = async () => { throw Error("private database detail"); };
+  const db = { prepare: () => ({ all: fail, bind: () => ({ all: fail }) }) };
+  const env = { VALLEY_DATA_DB: db };
+  const origin = "https://thevalleydesk.org";
+  for (const page of [true, false]) {
+    const req = new Request(origin + (page ? "/discover/data?view=prices" : "/api/data/v1/hospital-prices"));
+    const res = await observeCommons(req, trace => page
+      ? serveCommonsPage(req, env, origin, "nonce", {}, { trace })
+      : serveCommonsApi(req, env, origin, { trace }));
+    assert.equal(res.status, 503);
+    assert.doesNotMatch(await res.text(), /private database detail/);
+  }
+  assert.equal(logs.length, 2);
+  for (const record of logs) {
+    assert.match(JSON.stringify(record), /"dataFailures":1/);
+    assert.match(JSON.stringify(record), /"stage":"price_directory"/);
+    assert.doesNotMatch(JSON.stringify(record), /private database detail/);
+  }
+});
+
+test("only the configured release check gets deterministic sampling and the same public response", async t => {
+  const { observeCommons } = await import("../src/data/commons-telemetry");
+  const logs: unknown[] = [];
+  t.mock.method(console, "log", (event: unknown) => logs.push(event));
+  t.mock.method(Math, "random", () => 0.5);
+  const value = "e".repeat(64);
+  const req = new Request("https://example.org/api/data/v1/coverage", { headers: { "X-TVD-Release-Check": value } });
+  for (const digest of [undefined, hash("other"), hash(value)]) {
+    const result = await observeCommons(req, async () => new Response("same"), digest);
+    assert.equal(await result.text(), "same");
+  }
+  assert.equal(logs.length, 1);
+  assert.match(JSON.stringify(logs), /"probe":true/);
+  assert.ok(!JSON.stringify(logs).includes(value));
+});
+
+test("R2-only facts cannot fall back to a public download even after a digest failure", async () => {
+  const { key, release } = storageFixture();
+  let requests = 0;
+  const read = createHospitalPriceReader({ ...release, r2Only: true }, async () => {
+    requests++;
+    return new Response("unexpected");
+  });
+  await assert.rejects(read(key), /Private price facts unavailable/);
+  await assert.rejects(read(key, { bucket: { async get() { return { body: new Response("corrupt").body! }; } } }),
+    /Private price facts unavailable/);
+  assert.equal(requests, 0);
+});

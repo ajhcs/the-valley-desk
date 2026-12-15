@@ -44,7 +44,7 @@ function evidence(input: Input, point: Point | undefined, geo: string, sources: 
   const fields = { measure: input.id, geo_id: geo, period: input.period };
   const scope = source.startsWith("regional:acs-") ? "ACS five-year estimate" :
     /^regional:cdc-(ai6z-tcin|fu4u-a9bh|cwsq-ngmh|swc5-untb)$/.test(source) ? "CDC PLACES model estimate" : undefined;
-  const ref = { label: input.label, period: observationPeriod(source, input.period), source, scope,
+  const ref = { label: input.label, period: observationPeriod(source, input.period, input.id), source, scope,
     href: loaded ? commonsLink(fields) : undefined };
   if (!point) return { ...ref, result: !loaded ? "Source unavailable" :
     ["cdc-cwsq-ngmh/diabetes-crdprv", "cdc-swc5-untb/diabetes-crdprv"].includes(input.id)
@@ -56,7 +56,7 @@ function evidence(input: Input, point: Point | undefined, geo: string, sources: 
     return { ...ref, result: point.low != null || point.high != null ? "Bounds only" : "Unavailable" };
   }
   const unit = displayUnit(input.id, point.unit === "estimate" ? "" : point.unit);
-  const result = point.value === 0 ? "Reported zero" : observationValue(point.value, unit);
+  const result = point.value === 0 && input.id !== "county-health-rankings-2025/v124" ? "Reported zero" : observationValue(point.value, unit);
   const interval = point.low != null && point.high != null ?
     (source.startsWith("regional:acs-") ? "90% interval " : "Source bounds ") +
       observationValue(point.low, unit) + " to " + observationValue(point.high, unit) : undefined;
