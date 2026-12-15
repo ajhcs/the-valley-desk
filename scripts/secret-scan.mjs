@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 const SKIP = /\.(webp|png|jpg|jpeg|gif|svg|woff2?|lock)$/i;
 const ALLOW_PATH = /(\.dev\.vars\.example|docs\/OPERATIONS\.md|README\.md|MVP_RECOVERY\.md|test\/.*\.test\.ts)$/;
 const PATTERNS = [
+  { name: "stripe-secret-key", re: /\b[rs]k_(?:test|live)_[a-zA-Z0-9]{12,}\b/ },
+  { name: "impact-analytics-token", re: /\bIMPACT_ANALYTICS_TOKEN["']?\s*[:=]\s*["']?[A-Za-z0-9_-]{20,}/ },
   { name: "openrouter-key", re: /\bsk-or-[a-zA-Z0-9-_]{16,}\b/ },
   { name: "github-pat", re: /\bgithub_pat_[a-zA-Z0-9_]{20,}\b/ },
   { name: "github-token", re: /\bghp_[a-zA-Z0-9]{20,}\b/ },

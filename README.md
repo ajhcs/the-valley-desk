@@ -6,6 +6,8 @@ The public site is server-rendered by the Cloudflare Worker. Projects come from 
 
 AI assistants can search the directory through a public, read-only MCP server at `/mcp`, with setup steps at `/discover/connect`. It reuses the directory's own read path, so removals and the fail-closed check apply unchanged. See [the operating notes](ops/assistant-access/README.md) and [the ChatGPT app package](ops/chatgpt-app/README.md).
 
+The public [impact and support guide](ops/impact-support.md) covers directory counts, traffic reporting, cost estimates, funding reconciliation, Stripe configuration and institutional requests for `/impact` and `/support`.
+
 ## Historical editorial runtime
 
 The following sections describe the earlier editorial system and its operational tooling.

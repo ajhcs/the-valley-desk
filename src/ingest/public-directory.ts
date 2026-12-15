@@ -5,7 +5,7 @@ import { regionalDataRecord, regionalDataRecords } from "./regional-data-read";
 import { decodedPublicPath } from "../lib/editorial-retirement";
 import { directoryApiCors, directoryPreflight } from "./public-directory-openapi";
 import { html } from "./public-directory-ui";
-import { supportOpen, supportPath } from "./public-support-data";
+import { impactPath, supportOpen, supportPath } from "./public-support-data";
 import {
   activityFeed,
   activityHeader,
@@ -266,7 +266,7 @@ export async function publicDirectorySitemap(db: RemovalDb | undefined, origin: 
 
 function projectSitemap(catalog: ReturnType<typeof createDirectoryCatalog>, removed: Set<string>, origin: string): SitemapEntry[] {
   return [
-    ...["/", browsePath, methodPath, newPath, "/discover/connect", ...(supportOpen() ? [supportPath] : [])].map((path) => ({ loc: origin + path })),
+    ...["/", browsePath, methodPath, newPath, "/discover/connect", impactPath, ...(supportOpen() ? [supportPath] : [])].map((path) => ({ loc: origin + path })),
     ...catalog.publishedEntities(removed).map((entity) => ({ loc: origin + entityPath(entity) })),
     ...catalog.projects(removed).map((project) => ({
       loc: origin + projectPath(project),

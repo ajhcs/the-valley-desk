@@ -65,6 +65,8 @@ test("datasets stay hidden while the switch is off", async () => {
     assert.match(await d.text("/discover/works?kind=dataset"), /No matching listings/);
     assert.doesNotMatch(await d.text(pubPage("doi:10.9999/fixture/4")), /Data from this paper/);
     assert.doesNotMatch(await d.text("/"), /datasets/);
+    assert.doesNotMatch(await d.text("/impact"), /href="\/discover\/datasets|Research datasets|Regional datasets/);
+    assert.match(await d.text("/discover/sitemap/directory.xml"), /<loc>https:\/\/thevalleydesk.org\/impact<\/loc>/);
     assert.doesNotMatch(await d.text(pubPage("doi:10.9999/fixture/4")), /discover\/datasets/);
     assert.doesNotMatch(await d.text("/llms.txt"), /discover\/datasets/);
     assert.doesNotMatch(await d.text("/sitemap.xml"), /datasets-1/);
@@ -436,12 +438,13 @@ test("pages outside the directory handler offer the same masthead, and a hidden 
 
     d.sqlite.exec("UPDATE dataset_visibility SET enabled=1");
     const on = ["Publications", "Software", "Datasets", "About"];
-    for (const path of ["/discover/works", "/discover/suggest", "/discover/connect", ...(supportOpen() ? ["/support"] : [])])
+    for (const path of ["/discover/works", "/discover/suggest", "/discover/connect", "/impact", ...(supportOpen() ? ["/support"] : [])])
       assert.deepEqual(nav(await d.text(path)), on, path);
     assert.deepEqual(nav(await missing()), on);
     // HEAD reads nothing for the masthead.
     d.queries.length = 0;
-    await worker.fetch(new Request(origin + "/discover/suggest", { method: "HEAD" }), d.env, {});
+    for (const path of ["/discover/suggest", "/support", "/impact", "/impact/report"])
+      await worker.fetch(new Request(origin + path, { method: "HEAD" }), d.env, {});
     assert.equal(d.queries.length, 0);
   } finally {
     d.close();

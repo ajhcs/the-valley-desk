@@ -2,6 +2,8 @@ import { datasetsPath, dataCommonsPath, facetSlug } from "./public-directory-res
 import { countyGeometry, countyViewBox } from "./public-directory-counties";
 import { browsePath, counties, type DirectoryCatalog } from "./public-directory-data";
 import { entityHref, type DirectorySummary, type KindBreakdown, type Names } from "./public-directory-entity";
+import { homeImpact } from "./public-impact-funding";
+import { impactPath } from "./public-support-data";
 import { icon } from "./public-directory-icons";
 import { count, healthTopic, html, ledgerKinds, searchInput, type LedgerKind } from "./public-directory-ui";
 
@@ -150,6 +152,8 @@ export function renderDirectoryHome(
       return values.size ? [{ id: kind, label, kind, values, href: (slug) => filtered(kind, "county", slug) }] : [];
     }),
   ];
+  const totals = summary ? Object.fromEntries(Object.entries(summary.kinds).map(([kind, total]) => [kind, total.works])) : { project: home.total };
+  const listings = Object.values(totals).reduce((sum, n) => sum + n, 0);
   const matrix = research ? institutionMatrix(breakdown.institution, names, kinds) : "";
   const examples = commons
     ? ["Diabetes in Camden County", has("study") ? "Asthma trials" : "Philadelphia health centers"]
@@ -157,7 +161,7 @@ export function renderDirectoryHome(
   return `<div class="frame home">
     <header class="home-opening">
       <h1>Health research in the <span>Delaware Valley</span></h1>
-      <p class="lede">${research ? "Nine counties" : "Healthcare software across nine counties"} in Pennsylvania and New Jersey.</p>
+      <p class="lede">${research && listings ? `<a href="${impactPath}">${count(listings)} public ${listings === 1 ? "listing" : "listings"}</a> across nine counties` : "Healthcare software across nine counties"} in Pennsylvania and New Jersey.</p>
       <form class="home-search" role="search" action="/discover/search" method="get">
         ${searchInput("", "Topic or place", { buttonText: "Search" })}
       </form>
@@ -175,5 +179,6 @@ export function renderDirectoryHome(
       </section>` : ""}
       ${commons ? commonsDoor(Boolean(publications)) : ""}
     </div>
+    ${homeImpact(totals)}
   </div>`;
 }

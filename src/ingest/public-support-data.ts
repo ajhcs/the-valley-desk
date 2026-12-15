@@ -1,6 +1,7 @@
 import supportJson from "../content/support.json";
 
 export const supportPath = "/support";
+export const impactPath = "/impact";
 
 export type SupporterKind = "person" | "institution";
 /** Founders stay listed, year listings last twelve months and in-kind listings name collaborating organizations. */
@@ -41,11 +42,21 @@ export function httpsUrl(value: string | null | undefined) {
     return null;
   }
 }
-export const checkoutUrl = httpsUrl;
+export function checkoutUrl(value: string | null | undefined) {
+  const url = httpsUrl(value);
+  return url && /^https:\/\/buy\.stripe\.com\/(?:test_)?[A-Za-z0-9]+$/.test(url) ? url : null;
+}
+
+/** The original four Stripe links are independent one-time gifts. Never
+ * substitute one for an annual subscription, even if the price matches. */
+export function directGift(data: SupportData, key: keyof SupportData["checkout"], cents: number) {
+  if (data.prices[key] * 100 !== cents || data.billing?.[key] !== "one-time") return null;
+  return checkoutUrl(data.checkout[key]);
+}
 
 /** The page, the footer band, the footer link and the sitemap entry exist only once a checkout link is set. */
 export function supportOpen(data: SupportData = supportData) {
-  return Object.values(data.checkout).some((link) => Boolean(httpsUrl(link)));
+  return Object.values(data.checkout).some((link) => Boolean(checkoutUrl(link)));
 }
 
 /** Founders and in-kind partners stay listed; a 12-month gift is listed until its anniversary. */

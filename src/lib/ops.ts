@@ -101,7 +101,7 @@ export function canonicalHostRedirect(request: Request, publicOrigin = DEFAULT_P
   }
 }
 
-export function htmlCsp(nonce?: string) {
+export function htmlCsp(nonce?: string, stripeForm = false) {
   const scriptSrc = nonce ? `'self' 'nonce-${nonce}'` : "'self'";
   return [
     "default-src 'self'",
@@ -112,7 +112,7 @@ export function htmlCsp(nonce?: string) {
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    stripeForm ? "form-action 'self' https://checkout.stripe.com" : "form-action 'self'",
     "frame-ancestors 'none'",
     "upgrade-insecure-requests",
   ].join("; ");
@@ -149,6 +149,7 @@ export function applySecurityHeaders(
     request: Request;
     publicOrigin: string;
     html?: boolean;
+    stripeForm?: boolean;
     nonce?: string;
   },
 ) {
@@ -158,7 +159,10 @@ export function applySecurityHeaders(
   headers.set("x-frame-options", "DENY");
   headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   headers.set("cross-origin-opener-policy", "same-origin");
-  if (options.html) headers.set("content-security-policy", htmlCsp(options.nonce));
+  if (options.html) {
+    // A 303 from the same-origin contribution form can continue to Stripe Checkout.
+    headers.set("content-security-policy", htmlCsp(options.nonce, options.stripeForm));
+  }
   const hsts = hstsHeader(options.request, options.publicOrigin);
   if (hsts) headers.set("strict-transport-security", hsts);
   else headers.delete("strict-transport-security");

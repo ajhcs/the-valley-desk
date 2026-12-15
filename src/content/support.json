@@ -12,12 +12,12 @@
     "institutionYear": 500,
     "institutionFounder": 2500
   },
-  "$billing": "Confirm each Stripe price independently. Set billing to \"one-time\" or a recurring interval such as {\"interval\": \"month\", \"count\": 1}. Leave unverified offers null and clear the entry whenever its price or checkout link changes.",
+  "$billing": "The public Stripe pages identified all four amounts as one-time gifts on 2026-12-15. Recheck after any link or price change. These links never start a subscription.",
   "billing": {
-    "personYear": null,
-    "personFounder": null,
-    "institutionYear": null,
-    "institutionFounder": null
+    "personYear": "one-time",
+    "personFounder": "one-time",
+    "institutionYear": "one-time",
+    "institutionFounder": "one-time"
   },
   "inKindEmail": "clyons@ajhcs.org",
   "supporters": [],
