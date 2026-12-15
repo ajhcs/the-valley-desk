@@ -29,6 +29,8 @@ def verify_inventory(directory, release, metadata_name='price-release.json'):
 def publish(directory, target, notes, *, metadata_name='price-release.json',
             tag_prefix='hospital-prices', title='Hospital standard-charge data'):
     release = json.loads((directory / metadata_name).read_text())
+    if release.get("r2Only") or (directory / "facts-release.json").exists():
+        raise ValueError("The price facts release is for the private R2 bucket only")
     tag = release['tag']
     if not re.fullmatch(re.escape(tag_prefix) + r'-[0-9a-f]{24}', tag) or not re.fullmatch(r'[0-9a-f]{40}',target):
         raise ValueError('Expected a content-addressed price release and full source commit')

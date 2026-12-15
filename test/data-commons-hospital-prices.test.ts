@@ -177,3 +177,36 @@ test("a replaced file URL still resolves its old listing ID with the same revisi
   db.exec("UPDATE commons_sources SET active=0");
   assert.equal((await query({file:prior})).status,404);
 });
+
+test("facts-only price files verify projection and label conditional amounts without serving the original", async (t) => {
+  const { db, query, view, meta, set } = fixture();
+  t.after(() => db.close());
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.price_projection','hospital-price-facts-v1')");
+  assert.equal((await query({ file: id })).status, 503);
+  set("meta", { ...meta, projection: "hospital-price-facts-v1",
+    columns: ["standard_charge|A|Plan|negotiated_dollar", "standard_charge|A|Plan|formula_required"] });
+  set("rows/000000", { rows: [{ n: 4, c: [["0450", "RC"]], v: ["41.75", "yes"] }] });
+  const result = await (await query({ file: id, code: "0450" })).json();
+  assert.equal(result.file.mrf_url, null);
+  assert.equal(result.summary.projection, "hospital-price-facts-v1");
+  assert.deepEqual(result.rows[0].v, ["41.75", "yes"]);
+  const page = await view({ file: id, browse: "rows" });
+  assert.match(page.content, /Negotiated \(conditional\) 41.75/);
+  assert.doesNotMatch(page.content, /Original price file/);
+  assert.match((await view({ file: id, record: "4" })).content, /Depends on a formula/);
+});
+
+test("a local label can still be searched by its original value", async (t) => {
+  const { db, query, set, meta } = fixture();
+  t.after(() => db.close());
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.price_projection','hospital-price-facts-v1')");
+  const code = "TVD-LOCAL-" + hash("Example local service").slice(0, 16);
+  const bucket = hash(code).slice(0, 2);
+  set("meta", { ...meta, projection: "hospital-price-facts-v1", local_label_rows: 1, index_buckets: [bucket] });
+  set("codes/" + bucket, { codes: { [code]: { count: 1, shards: [[0,0]] } } });
+  set("rows/000000", { rows: [{ n: 4, c: [[code, "LOCAL"]], v: ["0"] }] });
+  const r = await (await query({ file: id, code: "Example local service" })).json();
+  assert.equal(r.matches, 1);
+  assert.equal(r.rows[0].c[0][0], code);
+  assert.doesNotMatch(JSON.stringify(r), /Example local service/);
+});

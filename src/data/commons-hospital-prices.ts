@@ -10,10 +10,10 @@ type FileInfo = {
   id: string; prior_file_id?: string; publisher: string; name: string; locations: Site[]; counties: string[]; location_counties: string[]; file_county_fips: string[]; mrf_url: string | null;
   index_url: string | null; sha256: string | null; updated: string | null; original_status: string;
   source_id: string; record_id: string; unavailable_reason: string | null;
-  full_price_status: string; full_price_reason: string | null; full_price_evidence_url: string | null; full_price_lookup_url: string | null;
+  price_projection?: string; full_price_status: string; full_price_reason: string | null; full_price_evidence_url: string | null; full_price_lookup_url: string | null;
 };
 type Meta = { sha256: string; projection: string; layout?: string; format: "csv" | "json"; row_count: number; shard_count: number; uncoded_count: number;
-  code_count: number; code_page_count: number; columns: string[] | null; index_buckets: string[]; metadata: unknown };
+  rate_guidance?: string; local_label_rows?: number; code_count: number; code_page_count: number; columns: string[] | null; index_buckets: string[]; metadata: unknown };
 type Item = { n: number; c: [string, string | null][]; v: string[] | string };
 type Runs = { count: number; shards: [number, number][] };
 type Summary = Omit<Meta, "index_buckets" | "columns" | "metadata">;
@@ -64,7 +64,8 @@ async function readFiles(db: CommonsDb) {
     .all<{ id: string; source_id: string; status: string; fields: string; publisher: string }>()).results;
   return Promise.all(rows.map(async (row): Promise<FileInfo> => {
     const f = JSON.parse(row.fields);
-    const lookup = f.full_price_status !== "indexed" ? f.full_price_lookup_url || null : null;
+    const facts = f.price_projection === "hospital-price-facts-v1";
+    const lookup = facts || f.full_price_status !== "indexed" ? f.full_price_lookup_url || null : null;
     const locations: Site[] = lookup ? f.locations.map(({ location, county_fips }: Site) => ({ location, county_fips })) : f.locations;
     const locationCounties = [...new Set(locations.map((site) => site.county_fips))];
     const fileCounties: string[] = typeof f.file_county_fips === "string" ? [f.file_county_fips] : f.file_county_fips ?? [];
@@ -74,8 +75,9 @@ async function readFiles(db: CommonsDb) {
     const prior = f.full_price_status === "indexed" && f.prior_index_file_url;
     return { id: (await sha(f.mrf_url)).slice(0, 16), publisher: row.publisher,
       ...(prior ? { prior_file_id: (await sha(prior)).slice(0, 16) } : {}),
+      ...(facts ? { price_projection: f.price_projection } : {}),
       name: f.hospital_name_as_reported || locations.map((site) => site.location).join(" / "),
-      locations, counties, location_counties: locationCounties, file_county_fips: fileCounties, mrf_url: lookup ? null : f.mrf_url, index_url: lookup ? null : f.index_url,
+      locations, counties, location_counties: locationCounties, file_county_fips: fileCounties, mrf_url: lookup || facts ? null : f.mrf_url, index_url: lookup ? null : f.index_url,
       sha256: f.sha256, updated: f.last_updated_on ?? null, original_status: row.status,
       source_id: row.source_id, record_id: row.id, unavailable_reason: f.reason ?? null,
       full_price_status: f.full_price_status || "pending", full_price_reason: f.full_price_reason ?? null, full_price_evidence_url: f.full_price_evidence_url ?? null, full_price_lookup_url: lookup };
@@ -122,15 +124,18 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
     if (mode !== "file") throw new PriceRequestError(404, message);
     return { mode: "file", file, message };
   }
-  const code = params.get("code")?.trim() || "", uncoded = params.get("uncoded") || "";
+  let code = params.get("code")?.trim() || "";
+  const uncoded = params.get("uncoded") || "";
   if ((params.has("code") && !code) || code.length > 500 || (params.has("uncoded") && uncoded !== "1") || (uncoded && code)) {
     throw new PriceRequestError(400, "Choose one exact code or uncoded items.");
   }
   const path = "files/" + file.sha256 + "/";
   const meta = await read<Meta>(get, path + "meta.json.gz");
-  if (meta.projection !== "hospital-price-fields-v1" || meta.sha256 !== file.sha256 || !["csv", "json"].includes(meta.format) || !Array.isArray(meta.index_buckets)
+  if (meta.projection !== (file.price_projection ?? "hospital-price-fields-v1") || meta.sha256 !== file.sha256 || !["csv", "json"].includes(meta.format) || !Array.isArray(meta.index_buckets)
     || ![meta.shard_count, meta.row_count, meta.uncoded_count, meta.code_count, meta.code_page_count].every((v) => Number.isSafeInteger(v) && v >= 0)) formatError();
-  const summary = { layout: meta.layout, projection: meta.projection, sha256: meta.sha256, format: meta.format, row_count: meta.row_count, shard_count: meta.shard_count, code_count: meta.code_count,
+  const summary = {
+    ...(file.price_projection ? { rate_guidance: "Formula text and notes omitted. A formula_required flag or percentage indicates a conditional rate. Check the basis and units before comparing." } : {}),
+    layout: meta.layout, projection: meta.projection, sha256: meta.sha256, format: meta.format, row_count: meta.row_count, shard_count: meta.shard_count, code_count: meta.code_count,
     code_page_count: meta.code_page_count, uncoded_count: meta.uncoded_count };
   const base = { file: id, sha256: file.sha256, ...(county ? { county } : {}) };
   if (mode === "file") return { mode, file, summary, metadata: meta.metadata };
@@ -144,9 +149,17 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
   let matches: Runs = { count: meta.row_count, shards: meta.shard_count ? [[0, meta.shard_count - 1]] : [] };
   if (uncoded) matches = meta.uncoded_count ? await read<Runs>(get, path + "uncoded.json.gz") : { count: 0, shards: [] };
   if (code) {
-    const bucket = (await sha(code)).slice(0, 2);
-    const index = meta.index_buckets.includes(bucket) ? await read<{ codes: Record<string, Runs> }>(get, path + "codes/" + bucket + ".json.gz") : null;
-    matches = index && Object.hasOwn(index.codes, code) ? index.codes[code]! : { count: 0, shards: [] };
+    const lookupCode = async (value: string) => {
+      const bucket = (await sha(value)).slice(0, 2);
+      const index = meta.index_buckets.includes(bucket) ? await read<{ codes: Record<string, Runs> }>(get, path + "codes/" + bucket + ".json.gz") : null;
+      return index && Object.hasOwn(index.codes, value) ? index.codes[value]! : { count: 0, shards: [] };
+    };
+    matches = await lookupCode(code);
+    // Some local fields were prose. Exact identifiers still take precedence.
+    if (!matches.count && meta.local_label_rows && file.price_projection && code.includes(" ")) {
+      code = "TVD-LOCAL-" + (await sha(code)).slice(0, 16);
+      matches = await lookupCode(code);
+    }
   }
   const size = integer(params, "size", 12, 50);
   if (size < 1) throw new PriceRequestError(400, "Page size must be between 1 and 50.");
@@ -201,6 +214,7 @@ const amountLabels: Record<string, string> = {
   negotiated_percentage: "Negotiated percentage", standard_charge_percentage: "Negotiated percentage",
   min: "Minimum negotiated amount (USD)", max: "Maximum negotiated amount (USD)",
   minimum: "Minimum negotiated amount (USD)", maximum: "Maximum negotiated amount (USD)",
+  formula_required: "Depends on a formula (terms omitted)", estimated_discounted_cash: "Estimated discounted cash (USD)",
   median_amount: "Median amount (USD)", estimated_amount: "Estimated amount (USD)",
 };
 const titleFor = (key: string) => {
@@ -247,7 +261,7 @@ function itemPrices(row: Item, columns: string[] | null, layout?: string): Price
   }
   const payers = [...wide.values()];
   if (fields.payer_name || fields.plan_name) {
-    const rate = Object.fromEntries(Object.entries(fields).filter(([k]) => /^(payer_name|plan_name|estimated_amount|methodology)$|negotiated|percentile|allowed_amount/i.test(k)));
+    const rate = Object.fromEntries(Object.entries(fields).filter(([k]) => /^(payer_name|plan_name|estimated_amount|methodology)$|negotiated|percentile|allowed_amount|formula_required|standard_charge\|(methodology|count|median_amount)/i.test(k)));
     payers.unshift(rate);
   }
   return [{ fields, payers }];
@@ -265,7 +279,9 @@ function itemPreview(row: Item, columns: string[] | null, layout?: string) {
   if (payers.length === 1) {
     const p = payers[0]!;
     payer = [p.payer_name, p.plan_name, p.source_payer_plan_label].filter(Boolean).map(scalar).join(" · ");
-    rates.push(["Negotiated", p.standard_charge_dollar ?? p.negotiated_dollar ?? p["standard_charge|negotiated_dollar"]]);
+    const conditional = p.formula_required || p["standard_charge|formula_required"]
+      || p.standard_charge_percentage || p.negotiated_percentage || p["standard_charge|negotiated_percentage"];
+    rates.push([conditional ? "Negotiated (conditional)" : "Negotiated", p.standard_charge_dollar ?? p.negotiated_dollar ?? p["standard_charge|negotiated_dollar"]]);
   } else if (payers.length > 1) payer = count(payers.length) + " payer entries";
   return { rates: rates.filter(([,v]) => scalar(v).trim()).map(([label,v]) => label + " " + html(scalar(v))).join("<br>"), payer };
 }
@@ -278,6 +294,7 @@ function fileHeading(f: FileInfo) {
   const indexed = f.full_price_status === "indexed";
   return `<h1>${html(f.name)}</h1><p class="rr-meta">${html(f.publisher)}${f.updated ? " · File updated " + html(f.updated) : ""}</p>
     <p>${links.filter(Boolean).join(" · ")}</p>
+    ${f.price_projection ? '<p class="data-notice">Price facts only. Service descriptions, notes and formula text are omitted. Check the payment method, units and any percentage or formula before comparing amounts. A reported rate is not a patient bill.</p>' : ""}
     ${f.file_county_fips.length ? "" : '<p class="rr-meta">County filters use named hospital locations. The full file’s geographic extent is unassigned.</p>'}
     <details class="rr-details"${indexed ? "" : " open"}><summary>Reporting locations (${count(f.locations.length)})</summary><ul>${scope}</ul></details>`;
 }
@@ -340,7 +357,7 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
       const sites = f.locations.map((site) => site.location).join(" / ");
       const indexed = f.full_price_status === "indexed";
       const lookup = indexed ? "" : externalLink(f.full_price_lookup_url || f.locations.find((p) => p.source_page)?.source_page || f.index_url, "Open publisher lookup");
-      const type = indexed ? "Indexed standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure only";
+      const type = f.price_projection ? "Indexed price facts" : indexed ? "Indexed standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure only";
       return `<li><strong>${anchor(sites || f.name, { file: f.id, county })}</strong>
         <span>${html(f.publisher)} · ${type} · ${f.updated ? "Updated " + html(f.updated) : "Update date unavailable"}</span>
         <span>${sites && sites !== f.name ? html(f.name) + " · " : ""}Counties of listed locations · ${f.location_counties.map((id) => html(countyLabel(id))).join(", ")}</span>

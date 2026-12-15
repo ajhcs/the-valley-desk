@@ -173,3 +173,16 @@ test("only the configured release check gets deterministic sampling and the same
   assert.match(JSON.stringify(logs), /"probe":true/);
   assert.ok(!JSON.stringify(logs).includes(value));
 });
+
+test("R2-only facts cannot fall back to a public download even after a digest failure", async () => {
+  const { key, release } = storageFixture();
+  let requests = 0;
+  const read = createHospitalPriceReader({ ...release, r2Only: true }, async () => {
+    requests++;
+    return new Response("unexpected");
+  });
+  await assert.rejects(read(key), /Private price facts unavailable/);
+  await assert.rejects(read(key, { bucket: { async get() { return { body: new Response("corrupt").body! }; } } }),
+    /Private price facts unavailable/);
+  assert.equal(requests, 0);
+});

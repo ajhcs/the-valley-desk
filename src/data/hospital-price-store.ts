@@ -1,9 +1,11 @@
 import release from "../../scripts/regional-data/hospital-full-prices/price-release.json";
+import factsRelease from "../../scripts/regional-data/hospital-full-prices/facts-release.json";
+import factsFiles from "../../scripts/regional-data/hospital-full-prices/facts-files.json";
 import type { CacheStore } from "../ingest/public-directory-cache";
 import type { CommonsTrace, PriceAttempt } from "./commons-telemetry";
 
 type Index = Record<string, [part: number, offset: number, size: number, sha256: string]>;
-type Release = { version: number; tag: string; bucketHashes: string[] };
+type Release = { r2Only?: boolean; version: number; tag: string; bucketHashes: string[] };
 type Range = { offset: number; length: number };
 export type PriceBucket = {
   get(key: string, options?: { range: Range }): Promise<{ body: ReadableStream<Uint8Array> } | null>;
@@ -125,6 +127,7 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
     }
     // A private mirror is optional. Never fall back to a different release.
     let bytes = ctx.bucket ? await attempt("r2").catch(() => null) : null;
+    if (!bytes && revision.r2Only) throw new AssetError("missing", "Private price facts unavailable");
     if (!bytes) {
       try {
         bytes = await attempt("github");
@@ -181,4 +184,11 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
   };
 }
 
-export const getHospitalPriceObject = createHospitalPriceReader(release);
+const fullReader = createHospitalPriceReader(release);
+const factsReader = createHospitalPriceReader({ ...factsRelease, r2Only: true });
+const factsDigests = new Set(factsFiles.map(file => file.sha256));
+
+export function getHospitalPriceObject(key: string, ctx?: PriceContext) {
+  const digest = key.match(/^hospital-prices\/v1\/files\/([0-9a-f]{64})\//)?.[1];
+  return digest && factsDigests.has(digest) ? factsReader(key, ctx) : fullReader(key, ctx);
+}

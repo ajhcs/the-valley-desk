@@ -18,14 +18,14 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'), sort_keys=True).encode()
 
 
-def build(source, dest):
+def build(source, dest, *, projection='hospital-price-fields-v1'):
     if not (source / PREFIX / 'catalog.json').is_file():
         raise ValueError('The complete logical catalog must exist before packing')
     dest.mkdir(parents=True, exist_ok=True)
     if any(dest.iterdir()):
         raise ValueError('Choose an empty output directory for this immutable release')
     catalog = json.loads((source / PREFIX / 'catalog.json').read_text())
-    if catalog.get('projection') != 'hospital-price-fields-v1':
+    if projection not in {'hospital-price-fields-v1', 'hospital-price-facts-v1'} or catalog.get('projection') != projection:
         raise ValueError('Only reviewed factual price projections may be published')
     approved = {entry['sha256'] for entry in catalog['files']
                 if entry.get('sha256') and entry.get('full_price_status') == 'indexed'}
