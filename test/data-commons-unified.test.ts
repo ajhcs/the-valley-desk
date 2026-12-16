@@ -34,10 +34,13 @@ function fixture(t: test.TestContext, loaded = true) {
     e("340b", "", { as_of: "2026-12-10", counties: [{ county_fips: "42101", sites: 571 }, { county_fips: "34007", sites: 60 }] });
     e("340b", "dsh", { lanes: { participating: 21 } });
     e("county", "42101", { fips: "42101", name: "Philadelphia" });
-    for (const [key, n] of [["34007:cooper university hospital:310014", "Cooper University Hospital"], ["42101:hospital of the university of pennsylvania:390111", "Hospital of the University of Pennsylvania"], ["42101:thomas jefferson university hospital:390174", "Thomas Jefferson University Hospital"]]) {
+    for (const [key, n, status, type, prices] of [["34007:cooper university hospital:310014", "Cooper University Hospital", "open", "acute", true], ["42101:hahnemann university hospital:390290", "Hahnemann University Hospital", "closed", "acute", false], ["42101:hospital of the university of pennsylvania:390111", "Hospital of the University of Pennsylvania", "open", "acute", true], ["42101:thomas jefferson university hospital:390174", "Thomas Jefferson University Hospital", "open", "acute", false], ["42101:wills eye hospital:390331", "Wills Eye Hospital", "open", "other", true]] as const) {
       const ccn = key.split(":")[2];
-      item("list", "hospitals", "rows", key, { id: "facility:" + ccn, ccn, name: n, county_fips: key.slice(0, 5) });
+      item("list", "hospitals", "rows", key, { id: "facility:" + ccn, ccn, name: n, county_fips: key.slice(0, 5), status, type, data: { prices } });
     }
+    // Filed in Camden, with a campus in Gloucester.
+    item("list", "hospitals", "rows", "34007:jefferson stratford hospital:310086", { id: "facility:310086", ccn: "310086", name: "Jefferson Stratford Hospital",
+      county_fips: "34007", counties: ["34007", "34015"], status: "open", type: "acute", data: { prices: true } });
     for (const [status, pharmacy] of [["active", "a"], ["active", "b"], ["active", "c"], ["ended", "d"], ["future", "e"]]) {
       item("340b-entity", "facility:390174", "contract-pharmacies", `${status}:${pharmacy}:r${pharmacy}`, { pharmacy, status });
     }
@@ -129,18 +132,34 @@ test("any identifier resolves to the hospital card, with absolute links", async 
 test("hospital list pages by key and narrows by county name or FIPS", async t => {
   const { api } = fixture(t);
   const first = await (await api("/hospitals?size=2")).json();
-  assert.deepEqual(first.hospitals.map((h: { ccn: string }) => h.ccn), ["310014", "390111"]);
+  assert.deepEqual(first.hospitals.map((h: { ccn: string }) => h.ccn), ["310014", "310086"]);
   assert.ok(first.next.startsWith(origin + "/api/data/v1/hospitals?"));
-  const rest = await (await api("/hospitals?size=2&after=" + encodeURIComponent(first.next_after))).json();
-  assert.deepEqual(rest.hospitals.map((h: { ccn: string }) => h.ccn), ["390174"]);
+  const rest = await (await api("/hospitals?size=3&after=" + encodeURIComponent(first.next_after))).json();
+  assert.deepEqual(rest.hospitals.map((h: { ccn: string }) => h.ccn), ["390111", "390174", "390331"]);
   assert.equal(rest.next, null);
   for (const county of ["Philadelphia", "42101", "philadelphia county"]) {
     const phl = await (await api("/hospitals?county=" + encodeURIComponent(county))).json();
-    assert.deepEqual(phl.hospitals.map((h: { ccn: string }) => h.ccn), ["390111", "390174"], county);
+    assert.deepEqual(phl.hospitals.map((h: { ccn: string }) => h.ccn), ["390111", "390174", "390331"], county);
   }
   assert.equal((await api("/hospitals?county=Kent")).status, 400);
+  const gloucester = await (await api("/hospitals?county=Gloucester")).json();
+  assert.deepEqual(gloucester.hospitals.map((h: { ccn: string }) => h.ccn), ["310086"]); // a campus lists in its own county
   const csv = await (await api("/hospitals?format=csv")).text();
-  assert.equal(csv.split("\r\n").length, 5);
+  assert.equal(csv.split("\r\n").length, 7);
+  assert.ok(csv.startsWith("id,ccn,name,type,status,"));
+});
+
+test("hospital list shows open hospitals unless asked, and filters by type and data", async t => {
+  const { api } = fixture(t);
+  const ccns = async (q: string) => (await (await api("/hospitals?" + q)).json()).hospitals.map((h: { ccn: string }) => h.ccn);
+  assert.deepEqual(await ccns("status=closed"), ["390290"]);
+  assert.deepEqual(await ccns("status=all&county=42101"), ["390290", "390111", "390174", "390331"]);
+  assert.deepEqual(await ccns("type=acute&has=prices"), ["310014", "310086", "390111"]);
+  const paged = await (await api("/hospitals?type=acute&size=1")).json();
+  assert.ok(paged.next.includes("type=acute"));
+  assert.deepEqual(await ccns("type=acute&size=1&after=" + encodeURIComponent(paged.next_after)), ["310086"]);
+  assert.equal((await api("/hospitals?type=spa")).status, 400);
+  assert.equal((await api("/hospitals?has=parking")).status, 400);
 });
 
 test("contract pharmacies page by status", async t => {

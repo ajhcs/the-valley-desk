@@ -14,6 +14,7 @@ Each folder has its own `sources.json`, a `build_<name>.py` with a `--check` mod
 | `enrollment` | Medicare Advantage by parent and plan type; PA HealthChoices and NJ FamilyCare; a map from payer names in the ratios to these groups | 67% of negotiated rows map to a payer with public enrollment; 28% have none (administrators, single employers) |
 | `patient_cost` | Medicare coinsurance per drug, unit and quarter; Medicare Advantage Part B drug cost-sharing and out-of-pocket limits | 135 of 136 individual MA plans charge 0–20%. Median in-network out-of-pocket limit $7,100 |
 | `quality` | Star ratings, OP-35 chemotherapy ED visits and admissions, cancer-hospital measures | 73 of 75 files map to a CCN; 49 carry a star rating; median 3 stars |
+| `hospital_status` | Current CMS name, hospital type, Medicare status and overall rating for every hospital in the nine counties | 77 open hospitals (46 acute or cancer), 6 transplant programs; ratings for every rated open hospital, VA included |
 
 ## Rules shared across folders
 

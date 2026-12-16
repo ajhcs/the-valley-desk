@@ -24,10 +24,10 @@ test("hospital tab opens an addressable facility search with roster and inpatien
   const insert = db.prepare("INSERT INTO hospital_coverage_sites VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
   insert.run("pa:1","Regional A","PA","42101","https://example.org/pa","101 Main","Philadelphia","General","19104","inpatient","active",1,"pa:1","{}");
   insert.run("nj:2","B & C","NJ","34007","https://example.org/nj","202 Main","Camden","General","08103","outpatient","active",0,"nj:2","{}");
-  const response = await serveCommonsPage(new Request("https://example.org/discover/data?view=hospital-index&q=camden"), { VALLEY_DATA_DB: d1 }, "https://example.org");
+  const response = await serveCommonsPage(new Request("https://example.org/discover/data?view=hospital-sites&q=camden"), { VALLEY_DATA_DB: d1 }, "https://example.org");
   assert.equal(response.status, 200);
   const index = await response.text();
-  assert.match(index, /<h1>Hospitals<\/h1>/);
+  assert.match(index, /<h1>Licensed hospital sites<\/h1>/);
   assert.match(index, /1 inpatient hospital site<\/strong> among 2 roster entries/);
   assert.match(index, /view=hospital-coverage&amp;county=34007&amp;site=nj%3A2#site-checklist">B &amp; C/);
   assert.doesNotMatch(index, /site=pa%3A1/);
@@ -43,7 +43,7 @@ test("hospital tab opens an addressable facility search with roster and inpatien
     ('regional:pa-hospitals-2025','PA sites','PA','https://example.org/pa',NULL,'PA','','places','2026-12-01',NULL,1,'r1'),
     ('regional:nj-acute-care-facilities','NJ sites','NJ','https://example.org/nj',NULL,'NJ','','places','2026-12-01',NULL,1,'r1')`);
   const scoped = async (county: string) => (await serveCommonsPage(
-    new Request("https://example.org/discover/data?view=hospital-index&county=" + county), { VALLEY_DATA_DB: d1 }, "https://example.org")).text();
+    new Request("https://example.org/discover/data?view=hospital-sites&county=" + county), { VALLEY_DATA_DB: d1 }, "https://example.org")).text();
   const camden = await scoped("34007");
   assert.match(camden, /1 matching site[\s\S]*site=nj%3A2/);
   assert.match(camden, /county=Camden">NJ licensed facilities/);
@@ -55,12 +55,13 @@ test("hospital tab opens an addressable facility search with roster and inpatien
 });
 
 test("only facility views inherit the county and never a source or filer identity", () => {
+  // Four tabs; finances, quality, reporting, history and coverage are comparisons under Compare.
   const nav = hospitalNavigation("finances", "34007");
-  assert.match(nav, /view=finances&amp;cms_county=34007" aria-current="page">Finances/);
+  assert.match(nav, /view=compare&amp;county=34007" aria-current="page">Compare/);
+  assert.match(nav, /view=hospital-index&amp;county=34007">Hospitals/);
   assert.match(nav, /view=prices&amp;county=34007">Prices/);
-  assert.match(nav, /view=hospital-coverage&amp;county=34007">Coverage/);
-  assert.match(nav, /view=infections&amp;county=34007">Quality/);
-  assert.match(nav, /view=hospitals">Reporting/);
+  assert.match(nav, /view=340b&amp;county=34007">340B/);
+  assert.match(hospitalNavigation("hospital", "34007"), /aria-current="page">Hospitals/);
   assert.doesNotMatch(hospitalNavigation("hospital-index", "bad"), /county=/);
 });
 
@@ -72,10 +73,10 @@ test("inventory actions are HTTPS and appear next to the count before technical 
     .run(JSON.stringify({ file_scope_name:"B & C", standardized_item_count:6734, full_extract_url:"https://example.org/extract", hospital_source_url:"https://example.org/source" }));
   const read = async () => (await recordsView(d1, new URLSearchParams("id=inv"))).content;
   const direct = await read();
-  assert.match(direct, /6,734[\s\S]*?Download full extract[\s\S]*?aria-label="Hospital data"[\s\S]*?>Coverage<.*>Finances<.*>Quality<.*>Prices</);
+  assert.match(direct, /6,734[\s\S]*?Download full extract[\s\S]*?aria-label="Hospital data"[\s\S]*?>Hospitals<.*>Prices<.*>340B<.*>Compare</);
   assert.equal((direct.match(/class="hospital-nav"/g) ?? []).length, 1);
   const tracked = (await recordsView(d1, new URLSearchParams("id=inv&track=hospital-price-extracts&county_fips=34007"))).content;
-  assert.match(tracked, /view=finances&amp;cms_county=34007/);
+  assert.match(tracked, /view=compare&amp;county=34007/);
   assert.match(await read(), /6,734[\s\S]*?Download full extract[\s\S]*?View hospital source[\s\S]*?covers B &amp; C[\s\S]*?<summary>Technical fields/);
   db.exec(`UPDATE commons_records SET fields=json_set(fields,'$.full_extract_url','javascript:alert(1)','$.hospital_source_url',NULL)`);
   assert.doesNotMatch(await read(), /Download full extract|View hospital source|href="javascript:/);

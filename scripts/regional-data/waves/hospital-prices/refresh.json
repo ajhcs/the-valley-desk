@@ -104,6 +104,14 @@
     ]
   },
   {
+    "source_id": "prices-kensington-hospital",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.kensingtonhospital.org/"
+    ]
+  },
+  {
     "source_id": "prices-kessler-institute-for-rehabilitation",
     "mode": "review",
     "interval_days": 30,
@@ -156,7 +164,7 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://www.malvernbh.com/admissions/insurance-payment-information/"
+      "https://www.malvernbh.com/price-transparency/"
     ]
   },
   {
@@ -277,6 +285,14 @@
     "interval_days": 30,
     "probes": [
       "https://www.trinityhealthma.org/cms-hpt.txt"
+    ]
+  },
+  {
+    "source_id": "prices-valley-forge-medical-center",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.vfmc.net/cms-hpt.txt"
     ]
   },
   {

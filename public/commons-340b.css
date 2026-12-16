@@ -1,0 +1,126 @@
+/* The 340B overview (view=340b). Loaded after directory-chrome.css, directory.css and commons.css.
+   Every rule is scoped to .p340b-view and uses tokens only (no hex), so data-theme dark mode follows.
+   Ruled, not boxed: no cards, fills, stripes, pills or radius above 2px. */
+
+.data-page .p340b-view { --p340b-gap: clamp(1.25rem, 3vw, 2.75rem); }
+
+/* ---- Filter row: every filter visible on one line, Apply inline; two columns on phones. */
+.p340b-view .rr-form.is-row { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: 1.1rem 0 .4rem; }
+.p340b-view .rr-form.is-row > label { display: grid; flex: 1 1 9rem; gap: .2rem; min-width: 0; font: 600 .86rem/1.3 var(--sans); }
+.p340b-view .rr-form.is-row select {
+  width: 100%; min-width: 0; min-height: 2.75rem; padding: .35rem .5rem;
+  color: var(--text); background: var(--card); border: 1px solid var(--field); border-radius: 2px; font: 400 .92rem/1.3 var(--sans);
+}
+.p340b-view .rr-form.is-row .button { flex: none; min-height: 44px; }
+
+/* ---- Section labels: small grey sans on a rule, with the scope and downloads at the far end. */
+.data-page .p340b-view .record-section { margin-top: 2rem; }
+.data-page .p340b-view .record-section > h2.label-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; }
+.p340b-view .label-row .section-scope { color: var(--muted); font: 400 .8rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; }
+.p340b-view .label-row .section-scope a { color: inherit; }
+
+/* ---- Figure band with a trace: unboxed, a sparkline and a change line beside each figure. */
+.p340b-view .figure-band.is-traced { border-bottom: 1px solid var(--line); }
+.p340b-view .figure-band dd .band-figure { display: flex; align-items: flex-end; gap: .7rem; margin: 0; color: var(--text); }
+.p340b-view .figure-band .band-figure strong { margin-top: .1rem; }
+.data-page .p340b-view .figure-band .viz-spark { flex: none; width: 96px; height: 28px; margin-bottom: .35rem; }
+.p340b-view .figure-band dd .band-change { color: var(--text); font-size: .84rem; font-weight: 600; }
+
+/* ---- Ledger lines, notes, empty states and cautions: one line each, muted, no boxes. */
+.p340b-view .p340b-line { max-width: 70ch; margin: .7rem 0 0; color: var(--muted); font-size: .92rem; }
+.p340b-view .p340b-line strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.p340b-view .p340b-line .glyph, .p340b-view .p340b-empty .glyph { width: 1rem; height: 1rem; vertical-align: -.18rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.p340b-view .p340b-empty { margin: .8rem 0; color: var(--muted); font-size: .95rem; }
+.p340b-view .p340b-more { margin: .3rem 0 0; color: var(--muted); font-size: .92rem; }
+.p340b-view .caution-line { max-width: 46rem; margin: .7rem 0 0; padding-left: .7rem; border-left: 3px solid var(--accent); color: var(--muted); font-size: .84rem; }
+
+/* ---- Chart beside a ruled side column (meters, a short table); stacks below 58rem. */
+.data-page .p340b-view .side-pair { display: grid; grid-template-columns: minmax(0, 46rem) minmax(13rem, 1fr); gap: 0 var(--p340b-gap); align-items: start; }
+.data-page .p340b-view .side-pair.is-map { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); }
+.p340b-view .side-pair > * { min-width: 0; }
+.p340b-view .side-label { margin: 1.1rem 0 .3rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); color: var(--muted); font: 600 .72rem/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; }
+.p340b-view .side-note { margin-top: .6rem; color: var(--muted); font-size: .84rem; }
+.data-page .p340b-view .viz-meters li { grid-template-columns: minmax(0, 1.45fr) minmax(2.5rem, 1fr) 3.2rem; }
+
+/* ---- Tables: the county ledger, the near-the-line table and the "same data" tables. */
+.data-page .p340b-view .data-table.is-compact { font-size: .86rem; }
+.p340b-view .county-ledger tbody tr:is(:hover, :focus-within) { background: var(--viz-soft); }
+.p340b-view .county-ledger tr[aria-current] th { font-weight: 600; }
+.p340b-view .county-ledger .is-total :is(th, td) { border-top: 1px solid var(--rule); border-bottom: 0; font-weight: 600; }
+.p340b-view .county-ledger .spark-cell { padding-block: .15rem; }
+.data-page .p340b-view .county-ledger .spark-cell .viz-spark { display: block; width: 96px; height: 24px; }
+.p340b-view .near-line { margin-top: 0; }
+.p340b-view .near-line td:last-child { color: var(--muted); }
+.p340b-view .p340b-table { margin: .8rem 0 0; font-size: .9rem; }
+.p340b-view .p340b-table summary { width: fit-content; padding: .35rem 0; color: var(--accent); font-weight: 600; cursor: pointer; }
+.p340b-view .p340b-table summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Audit and disclosure ledgers (the house record list, ruled). */
+.p340b-view .rr-list { margin: .6rem 0 .4rem; padding: 0; list-style: none; }
+.p340b-view .rr-list > li { display: grid; grid-template-columns: minmax(8rem, 1.1fr) minmax(7rem, 1fr) minmax(5rem, .55fr); align-items: start; gap: .65rem 1.2rem; padding: .7rem 0; overflow-wrap: anywhere; }
+.p340b-view .rr-list.is-ruled > li + li { border-top: 1px solid var(--line); }
+.p340b-view .rr-list > li > * { min-width: 0; margin: 0; }
+.p340b-view .rr-title { display: block; font: 600 .98rem/1.4 var(--sans); }
+.p340b-view .rr-meta, .p340b-view .rr-highlight span, .p340b-view .rr-period span { display: block; color: var(--muted); font: .84rem/1.45 var(--sans); }
+.p340b-view .rr-highlight b { font-size: .94rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.p340b-view .rr-period { text-align: right; }
+.p340b-view .rr-period strong { display: block; color: var(--text); font-variant-numeric: tabular-nums; }
+.p340b-view .rr-period a { text-decoration-thickness: 1px; }
+
+/* ---- SVG marks for the 340B charts. Rust means ended, and nothing else. */
+.data-page .p340b-view .viz { max-width: 46rem; }
+.data-page .p340b-view .viz .viz-scroll > div > svg { display: block; width: 100%; height: auto; overflow: visible; font: 11.5px var(--sans); }
+.data-page .p340b-view .viz .viz-up { fill: var(--viz-1); }
+.data-page .p340b-view .viz .viz-down { fill: var(--viz-2); }
+.data-page .p340b-view .viz .viz-partial-up { stroke: var(--viz-1); stroke-width: 1; }
+.data-page .p340b-view .viz .viz-partial-down { stroke: var(--viz-2); stroke-width: 1; }
+.data-page .p340b-view .viz .viz-hatch-bg { fill: var(--paper); }
+.data-page .p340b-view .viz .viz-hatch-up { stroke: var(--viz-1); stroke-width: 2; }
+.data-page .p340b-view .viz .viz-hatch-down { stroke: var(--viz-2); stroke-width: 2; }
+.data-page .p340b-view .viz .viz-row:is(:hover, :focus) .viz-hit { fill: var(--viz-soft); }
+.data-page .p340b-view .viz .viz-row:focus { outline: none; }
+.data-page .p340b-view .viz .viz-row:focus-visible .viz-hit { stroke: var(--accent); stroke-width: 2; }
+.data-page .p340b-view .viz .viz-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.data-page .p340b-view .viz .viz-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.data-page .p340b-view .viz .viz-ref.is-main { stroke: var(--text); stroke-dasharray: none; }
+.data-page .p340b-view .viz .viz-ref.is-alt { stroke-dasharray: 6 3; }
+.data-page .p340b-view .viz .viz-ref-name { fill: var(--muted); }
+.data-page .p340b-view .viz .viz-lane { stroke: var(--line); }
+.data-page .p340b-view .viz .viz-lane.is-top { stroke: var(--rule); }
+.data-page .p340b-view .viz .viz-lane-name { font-weight: 600; }
+.data-page .p340b-view .viz .viz-note { fill: var(--muted); font-size: 10.5px; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.data-page .p340b-view .viz .viz-sdot { stroke: var(--paper); stroke-width: 1; }
+.data-page .p340b-view .viz :is(a, g):is(:hover, :focus) > .viz-sdot { stroke: var(--text); stroke-width: 1.5; }
+.data-page .p340b-view .viz :is(a, g[tabindex]):focus { outline: none; }
+.data-page .p340b-view .viz :is(a, g[tabindex]):focus-visible > .viz-sdot { stroke: var(--accent); stroke-width: 2.5; }
+.data-page .p340b-view .viz .viz-sdot.is-open { fill: var(--paper); stroke: var(--viz-1); stroke-width: 1.5; }
+.data-page .p340b-view .viz .viz-dot-a { fill: var(--viz-1); }
+.data-page .p340b-view .viz .viz-dot-b { fill: var(--viz-2); }
+.data-page .p340b-view .viz .viz-dot-c { fill: var(--field); }
+.data-page .p340b-view .viz .viz-milestone { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 1 3; }
+.data-page .p340b-view .viz .viz-drop { stroke: var(--viz-2); stroke-width: 1.5; }
+.data-page .p340b-view .viz .viz-step { stroke-linejoin: miter; stroke-linecap: butt; }
+
+/* Time charts open on the latest years when they scroll (a pure CSS right-to-left container). */
+.data-page .p340b-view .viz-end-first .viz-scroll { direction: rtl; }
+.data-page .p340b-view .viz-end-first .viz-scroll > div { direction: ltr; }
+
+@media (max-width: 58rem) {
+  .data-page .p340b-view .side-pair, .data-page .p340b-view .side-pair.is-map { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 44rem) {
+  .p340b-view .rr-form.is-row > label { flex-basis: calc(50% - .65rem); }
+  .p340b-view .rr-list > li { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: .1rem .6rem; }
+  .p340b-view .rr-period { grid-column: 1 / -1; text-align: start; }
+  .p340b-view .rr-period strong, .p340b-view .rr-period span { display: inline; }
+  .p340b-view .rr-period span { margin-left: .4rem; }
+}
+@media (max-width: 40rem) {
+  .data-page .p340b-view .viz .viz-scroll { overflow-x: auto; }
+  .data-page .p340b-view .viz .viz-scroll > div { min-width: 34rem; }
+  .data-page .p340b-view .county-ledger .is-wide { display: none; }
+  .data-page .p340b-view .figure-band.is-traced { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (forced-colors: active) {
+  .data-page .p340b-view .viz :is(.viz-sdot, .viz-up, .viz-down, .viz-partial-up, .viz-partial-down, .viz-drop, .viz-milestone, .viz-ref) { forced-color-adjust: none; }
+}

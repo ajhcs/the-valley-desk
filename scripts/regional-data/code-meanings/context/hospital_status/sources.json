@@ -1,0 +1,30 @@
+[
+ {
+  "bytes": 1461350,
+  "data_year": "Overall star rating release snapshot (CMS gives it no single performance period)",
+  "dataset_id": "xubh-q36u",
+  "id": "cms-hospital-general-information-2026-11",
+  "kind": "hospital_general_information",
+  "landing": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+  "license_basis": "CMS Provider Data Catalog (Care Compare) public-use file; U.S. Government work, no copyright restriction on reuse (https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data). Only facility IDs, measure IDs, CMS measure names, scores, intervals, counts and footnote codes are reused.",
+  "path": "context/quality/cms-pdc-xubh-q36u/Hospital_General_Information_2.csv",
+  "publisher": "Centers for Medicare & Medicaid Services",
+  "publisher_release": "2026-11-12",
+  "retrieved": "2026-12-16",
+  "reused_from": "commons/cms-hospital-overall-stars-2026-11.json (pin in waves/hospital-quality/inputs.json, key overall-stars; same URL and sha256)",
+  "sha256": "ff2a82a7149975fb86348e7f901aa3bcd9f3701e8b0ecd0ab34702df193ff559",
+  "title": "Hospital General Information",
+  "url": "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv"
+ },
+ {
+  "id": "cms-pos-hospitals-2026q3",
+  "kind": "provider_of_services",
+  "note": "Same bytes as the roster pin (hospital-coverage/roster/snapshot.json).",
+  "path": "context/hospital_status/cms-pos-2026q3/Hospital_and_other.DATA.Q3_2026.csv",
+  "publisher": "Centers for Medicare & Medicaid Services",
+  "retrieved": "2026-12-02",
+  "sha256": "8c83318826efc7de996811c22b67f5422ad639581e94830817645d5c0585bf7c",
+  "title": "Provider of Services File - Hospital & Non-Hospital Facilities, Q3 2026",
+  "url": "https://data.cms.gov/sites/default/files/2026-10/e5a8afbb-a1f4-4d3b-bdb9-3968e194da0e/Hospital_and_other.DATA.Q3_2026.csv"
+ }
+]

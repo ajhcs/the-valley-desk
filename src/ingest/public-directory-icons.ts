@@ -30,6 +30,14 @@ const paths = {
   place: '<path d="M10 17.5s5.25-4.5 5.25-8.75a5.25 5.25 0 0 0-10.5 0C4.75 13 10 17.5 10 17.5z"/><circle cx="10" cy="8.75" r="1.75"/>',
   account: '<circle cx="10" cy="7" r="3.25"/><path d="M3.75 17c.75-3 3.25-4.75 6.25-4.75s5.5 1.75 6.25 4.75"/>',
   source: '<path d="M11.5 3.25h5.25V8.5M16.75 3.25 9.5 10.5M14.25 11.75v4.5a.5.5 0 0 1-.5.5h-9.5a.5.5 0 0 1-.5-.5v-9.5a.5.5 0 0 1 .5-.5h4.5"/>',
+  // Hospital data: a price receipt, a pill bottle for 340B drug pricing, a bar chart for finances,
+  // a star for quality ratings, a clock for history
+  "hospital-prices": '<path d="M5 2.75h10v14.5l-1.65-1.1-1.65 1.1-1.7-1.1-1.65 1.1-1.7-1.1L5 17.25z"/><path d="M7.75 6.5h4.5M7.75 9.5h4.5M7.75 12.5h2.5"/>',
+  "hospital-340b": '<rect x="6" y="2.75" width="8" height="3" rx=".5"/><path d="M6.75 5.75h6.5v10.5a1 1 0 0 1-1 1h-4.5a1 1 0 0 1-1-1z"/><path d="M10 9v4.5M7.75 11.25h4.5"/>',
+  "hospital-finances": '<path d="M3 16.75h14M5.25 16.75v-5M9 16.75V8.25M12.75 16.75v-6.5M16.5 16.75V4.75"/>',
+  "hospital-quality": '<path d="m10 2.9 2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.7l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z"/>',
+  "hospital-drugs": '<rect x="7" y="5.5" width="4" height="10" rx=".8" transform="rotate(45 9 10.5)"/><path d="M5.46 14.04 3.3 16.2M12.54 6.96l2.12-2.12M13.26 3.44l2.8 2.8M8.3 9.3l1.4 1.4"/>',
+  "hospital-history": '<circle cx="10" cy="10" r="7"/><path d="M10 5.75V10l2.75 1.75"/>',
   // Topics
   "biomedical-and-life-sciences": '<path d="M6 2.75c0 4.25 8 3.5 8 7.25s-8 3-8 7.25M14 2.75c0 4.25-8 3.5-8 7.25s8 3 8 7.25M7.25 5h5.5M7.25 15h5.5"/>',
   neuroscience: '<path d="M10 4.25c-.9-1.2-3.4-1.4-4.4.2-1.6.1-2.6 1.9-1.9 3.3-1.2 1-1 3.1.4 3.8-.2 1.6 1.1 3 2.7 2.8.6 1.4 2.4 1.8 3.2.6zM10 4.25c.9-1.2 3.4-1.4 4.4.2 1.6.1 2.6 1.9 1.9 3.3 1.2 1 1 3.1-.4 3.8.2 1.6-1.1 3-2.7 2.8-.6 1.4-2.4 1.8-3.2.6zM10 4.25V15"/>',

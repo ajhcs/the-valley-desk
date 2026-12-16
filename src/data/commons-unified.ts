@@ -180,25 +180,38 @@ async function resolve(db: CommonsDb, generation: number, params: URLSearchParam
   return answer({ id: raw, matches: found.map((f) => ({ ...f, href: origin + href(f.kind, f.id) })) });
 }
 
+const hospitalStatuses = ["open", "closed", "program", "unit", "all"] as const;
+const hospitalTypes = ["acute", "cancer", "childrens", "critical_access", "psychiatric", "rehabilitation", "long_term",
+  "veterans", "defense", "federal", "state_institution", "transplant", "unit", "other"] as const;
+const hospitalData = ["prices", "drug_prices", "finances", "quality", "program_340b"] as const;
+
 async function hospitals(db: CommonsDb, generation: number, route: string, params: URLSearchParams, origin: string) {
   const parts = route.split("/").slice(2).map(decodeURIComponent);
   if (!parts.length) {
     const county = countyParam(params);
     const n = size(params);
     const start = text(params, "after");
-    // One key range with one lower bound, so the primary key seeks on it: county narrows the range.
-    let low = start ?? "", strict = Boolean(start), high = "\uffff";
-    if (county) {
-      if (!start || start < county + ":") { low = county + ":"; strict = false; }
-      high = county + ";";
-    }
+    const status = oneOf(params, "status", hospitalStatuses) ?? "open";
+    const type = oneOf(params, "type", hospitalTypes);
+    const has = oneOf(params, "has", hospitalData);
+    // One key range with one lower bound, so the primary key seeks on it. The list holds about 115 rows, so a
+    // county, status, type or data filter reads it whole and filters it: a county also lists the campuses of
+    // hospitals filed in another county (row.counties).
+    const low = start ?? "", strict = Boolean(start), high = "\uffff";
+    const filtered = status !== "all" || Boolean(county || type || has);
     const found = await rows<Body & { key: string }>(db,
       `SELECT key,body FROM commons_entity_items WHERE generation=? AND kind='list' AND id='hospitals' AND collection='rows' AND key${strict ? ">" : ">="}? AND key<? ORDER BY key LIMIT ?`,
-      generation, low, high, n + 1);
-    const list = found.map((r) => ({ ...parse(r, origin), _key: r.key }));
-    const out = page(list, (r) => String(r._key), n, (a) => origin + `${base}/hospitals?` + new URLSearchParams({ ...(county ? { county } : {}), after: a, size: String(n) }));
-    const items = out.items.map(({ _key, ...r }) => ({ ...r, href: origin + href("hospital", String(r.id)) }));
-    if (format(params) === "csv") return csv(items, ["id", "ccn", "name", "county_fips", "county", "price_files", "has_340b", "href"], "commons-hospitals");
+      generation, low, high, filtered ? 1000 : n + 1);
+    const list = found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }))
+      .filter((r) => (status === "all" || r.status === status || (status === "open" && r.status === "listed"))
+        && (!county || r.county_fips === county || ((r.counties as string[] | undefined) ?? []).includes(county)) && (!type || r.type === type)
+        && (!has || Boolean((r.data as Row | undefined)?.[has])));
+    const query = { ...(county ? { county } : {}), ...(status !== "open" ? { status } : {}), ...(type ? { type } : {}), ...(has ? { has } : {}) };
+    const out = page(list, (r) => String(r._key), n, (a) => origin + `${base}/hospitals?` + new URLSearchParams({ ...query, after: a, size: String(n) }));
+    const items = out.items.map(({ _key, ...r }): Row => ({ ...r, href: origin + href("hospital", String(r.id)) }));
+    if (format(params) === "csv") return csv(items.map((r) => ({ ...r, ...Object.fromEntries(Object.entries((r.data as Row) ?? {}).map(([k, v]) => ["has_" + k, v])) })),
+      ["id", "ccn", "name", "type", "status", "city", "county_fips", "county", "sites", "stars", "price_files", "has_340b",
+        "has_prices", "has_drug_prices", "has_finances", "has_quality", "has_program_340b", "parent", "href"], "commons-hospitals");
     return answer({ hospitals: items, next_after: out.next_after, next: out.next });
   }
   const [id, sub] = parts;
@@ -219,7 +232,7 @@ async function contractPharmacies(db: CommonsDb, generation: number, id: string,
   const found = await rows<Body & { key: string }>(db,
     `SELECT key,body FROM commons_entity_items WHERE generation=? AND kind='340b-entity' AND id=? AND collection='contract-pharmacies' AND key${start ? ">" : ">="}? AND key<? ORDER BY key LIMIT ?`,
     generation, id, low, high, n + 1);
-  const list = found.map((r) => ({ ...parse(r, origin), _key: r.key }));
+  const list = found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }));
   const out = page(list, (r) => String(r._key), n, (a) => origin + path + "?" + new URLSearchParams({ ...(status ? { status } : {}), after: a, size: String(n) }));
   const items = out.items.map(({ _key, ...r }) => r);
   if (format(params) === "csv") return csv(items, ["pharmacy", "chain", "city", "state", "county_fips", "status", "begin", "end", "record_id"], "contract-pharmacies");
@@ -249,7 +262,7 @@ async function program340b(db: CommonsDb, generation: number, route: string, par
     const found = await rows<Body & { key: string }>(db,
       `SELECT key,body FROM commons_entity_items WHERE generation=? AND kind='340b' AND id='' AND collection='events' AND key>=? AND key<? ORDER BY key DESC LIMIT ?`,
       generation, low, high, filtered ? 1000 : n + 1);
-    const list = found.map((r) => ({ ...parse(r, origin), _key: r.key }))
+    const list = found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }))
       .filter((r) => (!county || r.county_fips === county) && (!subject || r.subject_id === subject));
     const out = page(list, (r) => String(r._key), n, (a) => origin + `${base}/340b/events?` + new URLSearchParams({ ...(kind ? { kind } : {}), ...(county ? { county } : {}), ...(subject ? { subject_id: subject } : {}), after: a, size: String(n) }));
     const items = out.items.map(({ _key, ...r }) => r);

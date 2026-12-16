@@ -39,8 +39,9 @@
       }
     ],
     "file_county_fips": "42091",
-    "sha256": null,
-    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+    "sha256": "97552b4eac5034ade78a517d06f91b4bda7176079adab17ccf774cc0925b8eb6",
+    "last_updated_on": "2026-08-31",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "Philadelphia Post-Acute Partners LLC",
@@ -110,8 +111,9 @@
       }
     ],
     "file_county_fips": "42017",
-    "sha256": null,
-    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+    "sha256": "1d2c0aba0bc6e99996c22d627971308ad454889fdcceb76fa25105f5f5e038b2",
+    "last_updated_on": "2026-11-16",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "Friends Hospital",
@@ -125,8 +127,9 @@
       }
     ],
     "file_county_fips": "42101",
-    "sha256": null,
-    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+    "sha256": "0d36a6c633c08b7d43a90556ab27a367f9a9b58a70aed4d531d9bb986c9cf109",
+    "last_updated_on": "2026-05-12",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "Shriners Children's Philadelphia",
@@ -140,8 +143,9 @@
       }
     ],
     "file_county_fips": "42101",
-    "sha256": null,
-    "unavailable_reason": "Shriners permits one copy for personal, noncommercial use and requires written permission for other uses of materials from its site. Its linked price index distributes the file through Craneware."
+    "sha256": "a7ef01295307c20ad07e2cb5eaa2b189146b3931f9d9fa7d59496d35eb10c00c",
+    "last_updated_on": "2026-03-19",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "The Horsham Clinic",
@@ -155,23 +159,42 @@
       }
     ],
     "file_county_fips": "42091",
-    "sha256": null,
-    "unavailable_reason": "UHS §6 limits downloads from its sites to personal noncommercial use and requires permission for reuse or distribution of materials provided through them. The source page links to these terms and its UHS file CDN."
+    "sha256": "b71bc40baa8b17f055db29acd1ebe8a36164d2972b9856a935c92096e8e78f35",
+    "last_updated_on": "2026-09-17",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "Malvern Behavioral Health",
-    "index": "https://www.malvernbh.com/admissions/insurance-payment-information/",
-    "mrf_url": "https://www.malvernbh.com/wp-content/uploads/2020/12/MALVERN-BEHAVIORAL-HEALTH-STANDARD-CHARGES.xlsx",
+    "index": "https://www.malvernbh.com/price-transparency/",
+    "mrf_url": "https://www.malvernbh.com/wp-content/uploads/2026/12/301146141_Malvern-Constitution-LLC-SouthPhiladelphia_standardcharges.csv",
     "locations": [
       {
         "location": "Malvern Behavioral Health",
         "county_fips": "42101",
-        "source_page": "https://www.malvernbh.com/admissions/insurance-payment-information/"
+        "source_page": "https://www.malvernbh.com/price-transparency/"
       }
     ],
     "file_county_fips": "42101",
-    "sha256": null,
-    "unavailable_reason": "Malvern requires prior written permission to publish or distribute any materials on its site. Its source is a legacy XLSX workbook."
+    "sha256": "eb11748104af33ffc6e62d04de3c7103c0199b9f17b80f8ca026109e65d5dd66",
+    "prior_index_url": "https://www.malvernbh.com/wp-content/uploads/2020/12/MALVERN-BEHAVIORAL-HEALTH-STANDARD-CHARGES.xlsx",
+    "last_updated_on": "2026-12-09",
+    "checked_on": "2026-12-16"
+  },
+  {
+    "publisher": "Malvern Behavioral Health",
+    "index": "https://www.malvernbh.com/price-transparency/",
+    "mrf_url": "https://www.malvernbh.com/wp-content/uploads/2026/12/301146141_Malvern-Constitution-LLC-FordRd_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Malvern Behavioral Health – Ford Road",
+        "county_fips": "42101",
+        "source_page": "https://www.malvernbh.com/price-transparency/"
+      }
+    ],
+    "file_county_fips": "42101",
+    "sha256": "e9f48711aa19c8c7bcb862377ef2a8002a304c769fecca150d601164752611cd",
+    "last_updated_on": "2026-12-09",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "Haven Behavioral Hospital of Philadelphia",
@@ -185,8 +208,9 @@
       }
     ],
     "file_county_fips": "42101",
-    "sha256": null,
-    "unavailable_reason": "Oceans limits the site to personal or other noncommercial use and expressly prohibits copying, redistribution and derivative uses of the content without permission. It hosts the files."
+    "sha256": "7078f66f440e644915514a8e6c342224ae46906985d927494525be94d2061d3a",
+    "last_updated_on": "2026-04-01",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "Haven Behavioral Hospital of West Chester",
@@ -200,8 +224,9 @@
       }
     ],
     "file_county_fips": "42029",
-    "sha256": null,
-    "unavailable_reason": "Oceans limits the site to personal or other noncommercial use and expressly prohibits copying, redistribution and derivative uses of the content without permission. It hosts the files."
+    "sha256": "bd5c7ec002140e61acd273d658e98e1ec7ea5ae25547f7610664d45811f007c4",
+    "last_updated_on": "2026-04-01",
+    "checked_on": "2026-12-16"
   },
   {
     "publisher": "Wills Eye Hospital",
@@ -337,7 +362,44 @@
       }
     ],
     "file_county_fips": "42045",
+    "sha256": "09e32e91e149e213b4cf8e2e6eff53f98d8ecb449596047d9c02e4ba07815b26",
+    "encoding": "cp1252",
+    "last_updated_on": "2026-05-13",
+    "checked_on": "2026-12-16"
+  },
+  {
+    "publisher": "Valley Forge Medical Center",
+    "index": "https://www.vfmc.net/cms-hpt.txt",
+    "mrf_url": "https://www.vfmc.net/863012091_avenuesrecovery-valleyforge_standardcharges.csv",
+    "locations": [
+      {
+        "location": "Valley Forge Medical Center & Hospital",
+        "county_fips": "42091",
+        "source_page": "https://www.vfmc.net/price-transparency"
+      }
+    ],
+    "file_county_fips": "42091",
+    "sha256": "9470c5dd8a9b8f4bc612807e4391722c0cf2a0325463f14b729b87214a350366",
+    "mirrors": [
+      "https://cdn.prod.website-files.com/6684743004f3e45bc8afff2e/6ada434bd3acb0785fecc3b8_863012091_avenuesrecovery-valleyforge_standardcharges.csv"
+    ],
+    "last_updated_on": "2026-10-22",
+    "checked_on": "2026-12-16"
+  },
+  {
+    "publisher": "Kensington Hospital",
+    "index": "https://www.kensingtonhospital.org/",
+    "mrf_url": "https://www.kensingtonhospital.org/assets/docs/231381447_KensingtonHospital_standardcharges_sheet1.csv",
+    "locations": [
+      {
+        "location": "Kensington Hospital",
+        "county_fips": "42101",
+        "source_page": "https://www.kensingtonhospital.org/"
+      }
+    ],
+    "file_county_fips": "42101",
     "sha256": null,
-    "unavailable_reason": "Encompass limits website information to personal, noncommercial use and restricts electronic reproduction or use of information. The file is an asset of the Encompass website on its delivery host."
+    "unavailable_reason": "Kensington’s pricing notice links a spreadsheet marked “Last Updated: October 22, 2023” whose file name carries the hospital’s EIN. It does not follow the CMS template: it has no hospital name, license, address, update-date or version header. It lists per diem and outpatient items by item number, revenue code and HCPCS code with gross, discounted cash, minimum, maximum and six named payer columns. Link only.",
+    "checked_on": "2026-12-16"
   }
 ]

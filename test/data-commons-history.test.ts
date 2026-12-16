@@ -238,15 +238,15 @@ test("the hospital profile shows its history section and the county views link t
   assert.match(profile, /Receiving site · /);
   assert.match(profile, /view=history&amp;site=nj%3ANJ310069">Timeline for this site/);
   assert.doesNotMatch((await hospitalCoverageView(d1, new URLSearchParams({ site: "pa:999999" }))).content, /id="history"/);
-  assert.match(hospitalNavigation("history", "42045"), /view=history&amp;county=42045" aria-current="page">History/);
+  assert.match(hospitalNavigation("history", "42045"), /view=compare&amp;county=42045" aria-current="page">Compare/);
   const response = await serveCommonsPage(new Request(origin + "/discover/data?view=history&county=42045"), env as never, origin);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   const page = await response.text();
   assert.match(page, /commons-history\.css/);
   assert.match(page, /class="hospital-nav"/);
-  const index = await (await serveCommonsPage(new Request(origin + "/discover/data?view=hospital-index&county=42045"), env as never, origin)).text();
-  assert.match(index, /href="\/discover\/data\?view=history&amp;county=42045">Institutional history<\/a>/);
+  const compare = await (await serveCommonsPage(new Request(origin + "/discover/data?view=compare&county=42045"), env as never, origin)).text();
+  assert.match(compare, /href="\/discover\/data\?view=history&amp;county=42045">/);
   const coverage = await (await serveCommonsPage(new Request(origin + "/discover/data?view=hospital-coverage&site=pa%3A037201"), env as never, origin)).text();
   assert.match(coverage, /commons-history\.css/);
   assert.match(coverage, /Acute care hospital closure: Crozer-Chester Medical Center/);

@@ -11,6 +11,7 @@ type FileInfo = {
   index_url: string | null; sha256: string | null; updated: string | null; original_status: string;
   source_id: string; record_id: string; unavailable_reason: string | null;
   price_projection?: string; full_price_status: string; full_price_reason: string | null; full_price_evidence_url: string | null; full_price_lookup_url: string | null;
+  links?: { hospital: string; drug_prices: string };
 };
 type Meta = { sha256: string; projection: string; layout?: string; format: "csv" | "json"; row_count: number; shard_count: number; uncoded_count: number;
   rate_guidance?: string; local_label_rows?: number; code_count: number; code_page_count: number; columns: string[] | null; index_buckets: string[]; metadata: unknown };

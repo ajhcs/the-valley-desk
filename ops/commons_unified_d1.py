@@ -78,6 +78,8 @@ def merge_340b(hospitals, p340b):
         if kind == "list" and collection == "rows":
             status = (by_ccn.get(body.get("ccn")) or {}).get("status", "none")
             body = {**body, "has_340b": status}
+            if isinstance(body.get("data"), dict):
+                body["data"] = {**body["data"], "program_340b": status != "none"}
         items.append((kind, id_, collection, key, body))
     return entities, items
 

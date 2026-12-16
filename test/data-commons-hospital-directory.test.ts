@@ -1,0 +1,141 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { serveCommonsPage } from "../src/data/commons";
+import { displayName } from "../src/data/commons-hospital-directory";
+
+const origin = "https://thevalleydesk.org";
+const json = (value: unknown) => JSON.stringify(value);
+const data = (prices: boolean, quality: boolean) => ({ prices, drug_prices: prices, finances: true, quality, program_340b: false });
+
+function fixture(t: test.TestContext, loaded = true) {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  for (const file of readdirSync("migrations-data").sort()) {
+    if (file.endsWith(".sql")) sql.exec(readFileSync("migrations-data/" + file, "utf8"));
+  }
+  const insert = (table: string, columns: string, ...values: unknown[]) =>
+    sql.prepare(`INSERT INTO ${table}(${columns}) VALUES(${values.map(() => "?").join(",")})`).run(...values as never[]);
+  const card = (id: string, b: object) => insert("commons_entities", "generation,kind,id,body", 1, "hospital", id, json({ id, ...b }));
+  const row = (key: string, b: object) => insert("commons_entity_items", "generation,kind,id,collection,key,body", 1, "list", "hospitals", "rows", key, json(b));
+  const alias = (a: string, id: string) => insert("commons_aliases", "generation,alias,kind,id", 1, a, "hospital", id);
+  const search = (name: string, id: string, county: string) =>
+    insert("commons_search", "name,terms,generation,kind,id,county_fips,weight", name, "", 1, "hospital", id, county, 1);
+
+  const northeast = {
+    ccn: "390115", name: "Jefferson Health – Northeast", type: "acute", status: "open", county_fips: "42101", county: "Philadelphia",
+    names: ["Jefferson Health – Northeast", "ARIA HEALTH"], sites: [{ site_id: "pa:061801", name: "Jefferson Torresdale Hospital" }],
+    identifiers: { ein: ["231352162"] }, beds: 450,
+    price_files: [{ id: "e353d0e7dff8b48c", name: "Jefferson Torresdale Hospital", updated: "2026-09-15" }],
+    drug_prices: { files: 1, drugs: 95, negotiated_median: "1.0500" },
+    quality: { stars: 2, release: "2026-11-12", groups: { mortality: { measures: 7, better: 0, no_different: 7, worse: 0 } } },
+    program_340b: null, records: { by_track: { "hospital-quality": 40 } },
+    links: { finances: "/api/data/v1/hospital-finances?ccn=390115", hospital_prices: ["/api/data/v1/hospital-prices?file=e353d0e7dff8b48c"] },
+  };
+  card("facility:390115", northeast);
+  card("facility:390115A", { ccn: "390115A", name: "Jefferson Bucks Hospital", type: "acute", status: "unit", parent: "facility:390115",
+    parent_name: "Jefferson Health – Northeast", county_fips: "42017", county: "Bucks", sites: [{ site_id: "pa:campus-jefferson-bucks", name: "Jefferson Bucks Hospital" }],
+    price_files: [], quality: null, records: { by_track: {} }, links: {} });
+  card("facility:390290", { ccn: "390290", name: "HAHNEMANN UNIVERSITY HOSPITAL", type: "acute", status: "closed", terminated_on: "2019-09-06",
+    successor: "facility:390111", county_fips: "42101", county: "Philadelphia", sites: [], price_files: [], quality: null, records: { by_track: {} }, links: {} });
+  row("34007:jefferson stratford hospital:310086", { id: "facility:310086", ccn: "310086", name: "JEFFERSON STRATFORD HOSPITAL", county_fips: "34007",
+    county: "Camden", counties: ["34007", "34015"], elsewhere: [{ county_fips: "34015", name: "Jefferson Washington Township Hospital", city: "Turnersville" }],
+    city: "Stratford", type: "acute", status: "open", sites: 3, stars: 2, data: data(true, true) });
+  row("42017:jefferson bucks hospital:390115A", { id: "facility:390115A", ccn: "390115A", name: "Jefferson Bucks Hospital", county_fips: "42017", county: "Bucks",
+    city: "Langhorne", type: "acute", status: "unit", parent: "facility:390115", parent_name: "Jefferson Health – Northeast", sites: 1, data: data(true, true) });
+  row("42101:hahnemann university hospital:390290", { id: "facility:390290", ccn: "390290", name: "HAHNEMANN UNIVERSITY HOSPITAL", county_fips: "42101",
+    county: "Philadelphia", type: "acute", status: "closed", sites: 1, data: data(false, false) });
+  row("42101:jefferson health northeast:390115", { id: "facility:390115", ccn: "390115", name: "Jefferson Health – Northeast", county_fips: "42101",
+    county: "Philadelphia", city: "Philadelphia", type: "acute", status: "open", sites: 3, stars: 2, has_340b: "participating", data: data(true, true) });
+  for (const [a, id] of [["390115", "facility:390115"], ["facility:390115", "facility:390115"], ["390115a", "facility:390115A"],
+    ["facility:390115a", "facility:390115A"], ["390290", "facility:390290"], ["facility:390290", "facility:390290"]]) alias(a, id);
+  search("Jefferson Torresdale Hospital", "facility:390115", "42101");
+  search("Jefferson Health – Northeast", "facility:390115", "42101");
+  if (loaded) insert("commons_unified_release", "id,generation,revision,loaded,about", 1, 1, "f".repeat(64), "2026-12-16", json({ counts: {} }));
+
+  const statements: string[] = [];
+  const stmt = (text: string, args: unknown[] = []) => ({
+    bind: (...a: unknown[]) => stmt(text, a),
+    all: async () => { statements.push(text); return { results: sql.prepare(text).all(...args as never[]) }; },
+    first: async () => { statements.push(text); return sql.prepare(text).get(...args as never[]) ?? null; },
+    raw: async () => { statements.push(text); return sql.prepare(text).all(...args as never[]).map((r) => Object.values(r as object)); },
+  });
+  const db = { prepare: (text: string) => stmt(text), batch: async (s: { all: () => Promise<unknown> }[]) => Promise.all(s.map((x) => x.all())) };
+  const page = async (query: string) => {
+    statements.length = 0;
+    const response = await serveCommonsPage(new Request(origin + "/discover/data?" + query), { VALLEY_DATA_DB: db as never }, origin);
+    return { status: response.status, html: await response.text(), reads: statements.length };
+  };
+  return { page };
+}
+
+test("the hospital list shows open hospitals and campuses with every filter in one row", async (t) => {
+  const { page } = fixture(t);
+  const { status, html, reads } = await page("view=hospital-index");
+  assert.equal(status, 200);
+  assert.ok(reads <= 4, `${reads} statements`);
+  assert.match(html, /<strong>2<\/strong> open hospitals and <strong>1<\/strong> campus/);
+  assert.doesNotMatch(html, /Hahnemann/);
+  assert.match(html, /<form id="research-form"[^>]*role="search"/);
+  for (const name of ["type", "county", "has", "show", "sort"]) assert.match(html, new RegExp(`<select form="research-form" name="${name}"`));
+  assert.doesNotMatch(html, /name="status"/); // directory-search.js drops a status field outside studies
+  assert.match(html, /Campus of Jefferson Health – Northeast/);
+  assert.match(html, /class="hd-mark is-missing" title="340B, not in our data yet"/);
+  assert.match(html, /<symbol id="hd-hospital-prices"/);
+  assert.match(html, /href="\/discover\/data\?view=hospital&amp;id=facility%3A390115A"/);
+  assert.match(html, /aria-current="page">Hospitals<\/a>.*>Prices<.*>340B<.*>Compare</s);
+});
+
+test("filters: a county lists campuses filed elsewhere, former hospitals on request, and a name search", async (t) => {
+  const { page } = fixture(t);
+  const gloucester = (await page("view=hospital-index&county=Gloucester")).html;
+  assert.match(gloucester, /Jefferson Washington Township Hospital<\/a><p class="hd-meta">Campus of Jefferson Stratford Hospital · Turnersville, Gloucester County/);
+  assert.doesNotMatch(gloucester, /3 campuses/);
+  const former = (await page("view=hospital-index&show=former")).html;
+  assert.match(former, /Hahnemann University Hospital/);
+  assert.match(former, /Closed/);
+  const found = (await page("view=hospital-index&q=torresdale")).html;
+  assert.match(found, /<strong>1<\/strong> open hospital</);
+  assert.match(found, /Matched “Jefferson Torresdale Hospital”/);
+  assert.equal((await page("view=hospital-index&type=spa")).status, 400);
+  assert.equal((await page("view=hospital-index&show=everything")).status, 400);
+  assert.doesNotMatch((await page("view=hospital-index&q=%3Cimg%20src%3Dx%3E")).html, /<img src=x>/);
+});
+
+test("one page per hospital, with a campus showing its parent's prices and quality", async (t) => {
+  const { page } = fixture(t);
+  const main = await page("view=hospital&id=390115");
+  assert.equal(main.status, 200);
+  assert.match(main.html, /<h1>Jefferson Health – Northeast<\/h1>/);
+  assert.match(main.html, /2 of 5<\/span><span class="hp-tile-note">CMS stars/);
+  assert.match(main.html, /1\.05×/);
+  assert.match(main.html, /Mortality: 0 better, 7 no different, 0 worse than the nation/);
+  assert.match(main.html, /href="#program-340b">340B</);
+  assert.match(main.html, /EIN 23-1352162/);
+  const campus = await page("view=hospital&id=390115A");
+  assert.match(campus.html, /Campus of <a href="\/discover\/data\?view=hospital&amp;id=facility%3A390115">Jefferson Health – Northeast<\/a>, which reports its prices, finances and quality/);
+  assert.match(campus.html, /Jefferson Torresdale Hospital<\/a><small>2026-09-15/);
+  const closed = await page("view=hospital&id=390290");
+  assert.match(closed.html, /Closed 2019-09-06/);
+  assert.match(closed.html, /CMS lists <a href="\/discover\/data\?view=hospital&amp;id=facility%3A390111">CCN 390111<\/a> as its successor/);
+  assert.equal((await page("view=hospital&id=999999")).status, 404);
+});
+
+test("compare links every cross-hospital view, and the list degrades before the data is loaded", async (t) => {
+  const compare = (await fixture(t).page("view=compare&county=Bucks")).html;
+  for (const view of ["finances&amp;cms_county=42017", "infections&amp;county=42017", "history&amp;county=42017", "hospital-coverage&amp;county=42017", "hospital-sites&amp;county=42017"]) {
+    assert.match(compare, new RegExp(`view=${view}"`));
+  }
+  assert.match(compare, /aria-current="page">Compare/);
+  const empty = await fixture(t, false).page("view=hospital-index");
+  assert.equal(empty.status, 200);
+  assert.match(empty.html, /being loaded/);
+});
+
+test("CMS capitals become readable names", () => {
+  assert.equal(displayName("HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA"), "Hospital of the University of Pennsylvania");
+  assert.equal(displayName("CHILDREN'S HOSPITAL OF PHILADELPHIA"), "Children's Hospital of Philadelphia");
+  assert.equal(displayName("COATESVILLE VA MEDICAL CENTER"), "Coatesville VA Medical Center");
+  assert.equal(displayName("Jefferson Health – Northeast"), "Jefferson Health – Northeast");
+});

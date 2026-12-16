@@ -1,0 +1,6198 @@
+{
+ "about": "Current CMS name, hospital type, Medicare status and Care Compare overall rating for every hospital CCN in the nine counties. Status \"closed\" means the Medicare agreement is terminated in Provider of Services; \"listed\" means Care Compare lists it but POS does not place it here.",
+ "counts": {
+  "closed:acute": 59,
+  "closed:childrens": 4,
+  "closed:federal": 3,
+  "closed:long_term": 6,
+  "closed:psychiatric": 9,
+  "closed:rehabilitation": 6,
+  "closed:state_institution": 17,
+  "closed:transplant": 5,
+  "open:acute": 45,
+  "open:cancer": 1,
+  "open:childrens": 4,
+  "open:long_term": 3,
+  "open:psychiatric": 16,
+  "open:rehabilitation": 6,
+  "open:transplant": 6,
+  "open:veterans": 2
+ },
+ "hospitals": [
+  {
+   "beds": 663,
+   "ccn": "310014",
+   "certified_on": "2024-04-19",
+   "city": "Camden",
+   "county_fips": "34007",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "COOPER UNIVERSITY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "COOPER UNIVERSITY HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 8,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 11,
+      "no_different": 8,
+      "worse": 3
+     },
+     "safety": {
+      "better": 2,
+      "measures": 8,
+      "no_different": 5,
+      "worse": 1
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08103"
+  },
+  {
+   "beds": 238,
+   "ccn": "310021",
+   "certified_on": "2020-10-29",
+   "city": "Trenton",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": "310092",
+   "name": "ST FRANCIS MEDICAL CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ST FRANCIS MEDICAL CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2022-12-21",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08629"
+  },
+  {
+   "beds": 402,
+   "ccn": "310022",
+   "certified_on": "2024-08-23",
+   "city": "Voorhees",
+   "county_fips": "34007",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WEST JERSEY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "WEST JERSEY HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 8,
+      "no_different": 4,
+      "worse": 3
+     },
+     "safety": {
+      "better": 4,
+      "measures": 8,
+      "no_different": 4,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08043"
+  },
+  {
+   "beds": 340,
+   "ccn": "310029",
+   "certified_on": "2024-08-02",
+   "city": "Camden",
+   "county_fips": "34007",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 8,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 7,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Government - State",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08103"
+  },
+  {
+   "beds": 550,
+   "ccn": "31002F",
+   "certified_on": "1991-03-01",
+   "city": "Fort Dix",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "US ARMY HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "US ARMY HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2005-06-15",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "federal",
+   "type_label": "Federal",
+   "zip": "08640"
+  },
+  {
+   "beds": 161,
+   "ccn": "310031",
+   "certified_on": "2022-06-09",
+   "city": "Browns Mills",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "DEBORAH HEART AND LUNG CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "DEBORAH HEART AND LUNG CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 2
+     },
+     "safety": {
+      "better": 0,
+      "measures": 4,
+      "no_different": 3,
+      "worse": 1
+     },
+     "timely_effective": {
+      "measures": 3
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08015"
+  },
+  {
+   "beds": 344,
+   "ccn": "310044",
+   "certified_on": "2024-11-01",
+   "city": "Pennington",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CAPITAL HEALTH MEDICAL CENTER - HOPEWELL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "CAPITAL HEALTH MEDICAL CENTER - HOPEWELL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 1
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 10,
+      "no_different": 7,
+      "worse": 3
+     },
+     "safety": {
+      "better": 2,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08534"
+  },
+  {
+   "beds": 154,
+   "ccn": "310056",
+   "certified_on": "1993-03-18",
+   "city": "Riverside",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ZURBRUGG MEMORIAL HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ZURBRUGG MEMORIAL HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1995-12-31",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08075"
+  },
+  {
+   "beds": 383,
+   "ccn": "310057",
+   "certified_on": "2024-08-30",
+   "city": "Mount Holly",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "VIRTUA MOUNT HOLLY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "VIRTUA MOUNT HOLLY HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 1
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 9,
+      "no_different": 7,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08060"
+  },
+  {
+   "beds": 221,
+   "ccn": "310061",
+   "certified_on": "2024-05-24",
+   "city": "Willingboro",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "VIRTUA WILLINGBORO HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "VIRTUA WILLINGBORO HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 6,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 5,
+      "worse": 0
+     },
+     "safety": {
+      "better": 1,
+      "measures": 3,
+      "no_different": 2,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 7
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08046"
+  },
+  {
+   "beds": 91,
+   "ccn": "310069",
+   "certified_on": "2024-12-13",
+   "city": "Mullica Hill",
+   "county_fips": "34015",
+   "county_note": null,
+   "cross_reference_ccn": "310032",
+   "name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08062"
+  },
+  {
+   "beds": 287,
+   "ccn": "310081",
+   "certified_on": "2007-07-12",
+   "city": "Woodbury",
+   "county_fips": "34015",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "INSPIRA MEDICAL CENTER WOODBURY",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "INSPIRA MEDICAL CENTER WOODBURY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2019-12-15",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08096"
+  },
+  {
+   "beds": 596,
+   "ccn": "310086",
+   "certified_on": "2025-03-21",
+   "city": "Stratford",
+   "county_fips": "34007",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JEFFERSON STRATFORD HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "JEFFERSON STRATFORD HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 10,
+      "no_different": 6,
+      "worse": 4
+     },
+     "safety": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08084"
+  },
+  {
+   "beds": 237,
+   "ccn": "310092",
+   "certified_on": "2021-11-19",
+   "city": "Trenton",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CAPITAL HEALTH REGIONAL MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "CAPITAL HEALTH REGIONAL MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 1
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 6,
+      "no_different": 4,
+      "worse": 2
+     },
+     "safety": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08638"
+  },
+  {
+   "beds": 50,
+   "ccn": "31010E",
+   "certified_on": "1991-03-01",
+   "city": "New Lisbon",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NEW LISBON STATE COLONY HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "NEW LISBON STATE COLONY HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2005-06-17",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "08064"
+  },
+  {
+   "beds": 248,
+   "ccn": "310110",
+   "certified_on": "2023-07-14",
+   "city": "Hamilton",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+   "name_source": "care_compare",
+   "participating_since": "1971-08-09",
+   "pos_name": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL HAMILTON",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 10,
+      "no_different": 7,
+      "worse": 2
+     },
+     "safety": {
+      "better": 3,
+      "measures": 7,
+      "no_different": 4,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08690"
+  },
+  {
+   "beds": 204,
+   "ccn": "310117",
+   "certified_on": "1989-01-12",
+   "city": "Marlton",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": "310022",
+   "name": "GARDEN STATE COMMUNITY HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1973-06-01",
+   "pos_name": "GARDEN STATE COMMUNITY HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1992-04-15",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08053"
+  },
+  {
+   "beds": 30,
+   "ccn": "310127",
+   "certified_on": "2006-02-15",
+   "city": "Willingboro",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": "312022",
+   "name": "LOURDES SPECIALTY HOSPITAL OF SOUTHERN NEW JERSEY",
+   "name_source": "provider_of_services",
+   "participating_since": "2006-02-14",
+   "pos_name": "LOURDES SPECIALTY HOSPITAL OF SOUTHERN NEW JERSEY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2006-08-31",
+   "termination_reason": "other: change of ownership",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "08046"
+  },
+  {
+   "beds": 43,
+   "ccn": "31013E",
+   "certified_on": "1991-03-01",
+   "city": "Trenton",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NEW JERSEY STATE PRISON HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "NEW JERSEY STATE PRISON HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2005-06-17",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "08625"
+  },
+  {
+   "beds": 46,
+   "ccn": "31027E",
+   "certified_on": "1991-03-01",
+   "city": "Trenton",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HAMILTON HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "HAMILTON HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2005-06-17",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "08609"
+  },
+  {
+   "beds": 76,
+   "ccn": "312016",
+   "certified_on": "1984-05-03",
+   "city": "Lawrenceville",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": "313027",
+   "name": "ST LAWRENCE REHABILITATION CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1983-01-01",
+   "pos_name": "ST LAWRENCE REHABILITATION CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1985-01-01",
+   "termination_reason": "other: change of ownership",
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "08648"
+  },
+  {
+   "beds": 69,
+   "ccn": "312022",
+   "certified_on": "2025-01-30",
+   "city": "Willingboro",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "SELECT SPECIALTY HOSPITAL-WILLINGBORO",
+   "name_source": "provider_of_services",
+   "participating_since": "2006-09-01",
+   "pos_name": "SELECT SPECIALTY HOSPITAL-WILLINGBORO",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "08046"
+  },
+  {
+   "beds": 60,
+   "ccn": "313027",
+   "certified_on": "2025-11-19",
+   "city": "Lawrenceville",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": "312016",
+   "name": "LAWRENCE REHABILITATION HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1985-01-01",
+   "pos_name": "LAWRENCE REHABILITATION HOSPITAL",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "08648"
+  },
+  {
+   "beds": 120,
+   "ccn": "313031",
+   "certified_on": "1993-05-25",
+   "city": "Camden",
+   "county_fips": "34007",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MEDI PLEX REHAB CAMDEN",
+   "name_source": "provider_of_services",
+   "participating_since": "1990-12-12",
+   "pos_name": "MEDI PLEX REHAB CAMDEN",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1995-08-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "08103"
+  },
+  {
+   "beds": 61,
+   "ccn": "313032",
+   "certified_on": "2024-06-21",
+   "city": "Marlton",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "KESSLER INSTITUTE FOR REHABILITATION,INC",
+   "name_source": "provider_of_services",
+   "participating_since": "1995-06-27",
+   "pos_name": "KESSLER INSTITUTE FOR REHABILITATION,INC",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "08053"
+  },
+  {
+   "beds": 30,
+   "ccn": "313034",
+   "certified_on": "2000-12-07",
+   "city": "Marlton",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-05-29",
+   "pos_name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2006-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "08053"
+  },
+  {
+   "beds": 30,
+   "ccn": "313302",
+   "certified_on": "2024-07-26",
+   "city": "Marlton",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "2006-01-01",
+   "pos_name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Childrens",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "08053"
+  },
+  {
+   "beds": 709,
+   "ccn": "314005",
+   "certified_on": "2025-09-26",
+   "city": "Hammonton",
+   "county_fips": "34007",
+   "county_note": "Ancora Psychiatric Hospital: CMS files give Atlantic County; the site is in Winslow Township, Camden County.",
+   "cross_reference_ccn": null,
+   "name": "ANCORA PSYCH HOSP",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "ANCORA PSYCH HOSP",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "08037"
+  },
+  {
+   "beds": 436,
+   "ccn": "314013",
+   "certified_on": "2025-11-14",
+   "city": "Trenton",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "TRENTON PSYCHIATRIC HOSP",
+   "name_source": "care_compare",
+   "participating_since": "1976-12-08",
+   "pos_name": "TRENTON PSYCHIATRIC HOSP",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Government - State",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "08625"
+  },
+  {
+   "beds": 158,
+   "ccn": "314018",
+   "certified_on": "2024-11-08",
+   "city": "Blackwood",
+   "county_fips": "34007",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NORTHBROOK BEHAVIORAL HEALTH HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1984-11-13",
+   "pos_name": "NORTHBROOK BEHAVIORAL HEALTH HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "08012"
+  },
+  {
+   "beds": 125,
+   "ccn": "314021",
+   "certified_on": "2026-03-06",
+   "city": "Westampton",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HAMPTON BEHAVIORAL HEALTH CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1991-03-06",
+   "pos_name": "HAMPTON HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "08060"
+  },
+  {
+   "beds": 30,
+   "ccn": "314023",
+   "certified_on": "2024-05-15",
+   "city": "Pemberton",
+   "county_fips": "34005",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ASPEN HILLS HEALTHCARE CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1995-11-27",
+   "pos_name": "ASPEN HILLS HEALTHCARE CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "08068"
+  },
+  {
+   "beds": 150,
+   "ccn": "314025",
+   "certified_on": "1998-06-17",
+   "city": "Trenton",
+   "county_fips": "34021",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ANNE KLEIN FORENSIC CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-06-17",
+   "pos_name": "ANNE KLEIN FORENSIC CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2003-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "08628"
+  },
+  {
+   "beds": 0,
+   "ccn": "319800",
+   "certified_on": "2026-05-15",
+   "city": "Camden",
+   "county_fips": "34007",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "OUR LADY OF LOURDES MEDICAL CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "2008-06-06",
+   "pos_name": "OUR LADY OF LOURDES MEDICAL CENTER",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "08103"
+  },
+  {
+   "beds": 343,
+   "ccn": "390007",
+   "certified_on": "1995-02-01",
+   "city": "Elkins Park",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": "390289",
+   "name": "ALLEGHENY UNIVERSITY HOSP - ELKINS PRK",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ALLEGHENY UNIVERSITY HOSP - ELKINS PRK",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-11-09",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19027"
+  },
+  {
+   "beds": 140,
+   "ccn": "390012",
+   "certified_on": "2025-11-06",
+   "city": "Lansdale",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JEFFERSON LANSDALE HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "JEFFERSON LANSDALE HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 6,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 3,
+      "worse": 2
+     },
+     "safety": {
+      "better": 0,
+      "measures": 5,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 7
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19446"
+  },
+  {
+   "beds": 91,
+   "ccn": "390020",
+   "certified_on": "1987-09-10",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "UNIVERSITY MED CNTR",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "UNIVERSITY MED CNTR",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1988-03-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19147"
+  },
+  {
+   "beds": 63,
+   "ccn": "390021",
+   "certified_on": "1990-03-02",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MEDICAL COLLEGE HOSPITALS - LAWNDALE",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "MEDICAL COLLEGE HOSPITALS - LAWNDALE",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1992-01-23",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19111"
+  },
+  {
+   "beds": 259,
+   "ccn": "390022",
+   "certified_on": "2003-03-19",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST AGNES MEDICAL CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ST AGNES MEDICAL CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2004-06-15",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19145"
+  },
+  {
+   "beds": 189,
+   "ccn": "390023",
+   "certified_on": "2006-10-10",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NORTHEASTERN HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "NORTHEASTERN HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2009-06-29",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19134"
+  },
+  {
+   "beds": 20,
+   "ccn": "390024",
+   "certified_on": "1994-02-04",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WILLS EYE HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "WILLS EYE HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2006-07-14",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19107"
+  },
+  {
+   "beds": 31,
+   "ccn": "390025",
+   "certified_on": "2017-11-09",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "KENSINGTON HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "KENSINGTON HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": 1
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": "16",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19122"
+  },
+  {
+   "beds": 148,
+   "ccn": "390026",
+   "certified_on": "2023-09-02",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 5,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 2
+     },
+     "safety": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 7
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19118"
+  },
+  {
+   "beds": 891,
+   "ccn": "390027",
+   "certified_on": "2025-04-18",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "TEMPLE UNIVERSITY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "TEMPLE UNIVERSITY HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 2,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 11,
+      "no_different": 9,
+      "worse": 1
+     },
+     "safety": {
+      "better": 3,
+      "measures": 8,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19140"
+  },
+  {
+   "beds": 127,
+   "ccn": "390035",
+   "certified_on": "2025-04-18",
+   "city": "Quakertown",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST LUKE'S HOSPITAL - UPPER BUCKS CAMPUS",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "ST LUKE'S HOSPITAL - UPPER BUCKS CAMPUS",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 5,
+      "no_different": 5,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 9,
+      "no_different": 8,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Proprietary",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 5
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "18951"
+  },
+  {
+   "beds": 445,
+   "ccn": "390047",
+   "certified_on": "1992-10-30",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390287",
+   "name": "ALLEGHENY UNIV HOSP - MAIN CAMPUS",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ALLEGHENY UNIV HOSP - MAIN CAMPUS",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-11-09",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19129"
+  },
+  {
+   "beds": 1010,
+   "ccn": "39004F",
+   "certified_on": "1991-03-01",
+   "city": "Coatesville",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "COATESVILLE VA MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1991-03-01",
+   "pos_name": "COATESVILLE VA MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": 1
+     }
+    },
+    "hospital_type": "Acute Care - Veterans Administration",
+    "ownership": "Veterans Health Administration",
+    "rating_footnote": "16",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "veterans",
+   "type_label": "Veterans Affairs",
+   "zip": "19320"
+  },
+  {
+   "beds": 618,
+   "ccn": "390051",
+   "certified_on": "1995-02-03",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390290",
+   "name": "HAHNEMANN UNIVERSITY HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "HAHNEMANN UNIVERSITY HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-11-09",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19102"
+  },
+  {
+   "beds": 250,
+   "ccn": "390057",
+   "certified_on": "1993-05-27",
+   "city": "Sellersville",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST LUKE'S HOSPITAL - GRAND VIEW CAMPUS",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "ST LUKE'S HOSPITAL - GRAND VIEW CAMPUS",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 2,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 0
+     },
+     "safety": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "18960"
+  },
+  {
+   "beds": 215,
+   "ccn": "390059",
+   "certified_on": "1990-04-25",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "COOPER HOSPITAL  - CENTER CITY",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "COOPER HOSPITAL  - CENTER CITY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1993-08-06",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19106"
+  },
+  {
+   "beds": 184,
+   "ccn": "390069",
+   "certified_on": "1994-08-30",
+   "city": "Langhorne",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "DELAWARE VALLEY MEDICAL CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "DELAWARE VALLEY MEDICAL CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-03-10",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19047"
+  },
+  {
+   "beds": 150,
+   "ccn": "390070",
+   "certified_on": "2025-09-11",
+   "city": "Bristol",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "LOWER BUCKS HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "LOWER BUCKS HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 4,
+      "no_different": 4,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 4,
+      "no_different": 2,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 2,
+      "no_different": 1,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 6
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19007"
+  },
+  {
+   "beds": 171,
+   "ccn": "390076",
+   "certified_on": "2019-05-17",
+   "city": "Coatesville",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "BRANDYWINE HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "BRANDYWINE HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2022-02-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19320"
+  },
+  {
+   "beds": 178,
+   "ccn": "390077",
+   "certified_on": "1990-02-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390132",
+   "name": "ST JOSEPHS HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ST JOSEPHS HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1990-08-17",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19130"
+  },
+  {
+   "beds": 176,
+   "ccn": "390080",
+   "certified_on": "2014-06-06",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390027",
+   "name": "JEANES HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "JEANES HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2020-02-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19111"
+  },
+  {
+   "beds": 247,
+   "ccn": "390081",
+   "certified_on": "2021-12-02",
+   "city": "Drexel Hill",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "DELAWARE COUNTY MEMORIAL HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "DELAWARE COUNTY MEMORIAL HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2022-11-07",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19026"
+  },
+  {
+   "beds": 206,
+   "ccn": "390083",
+   "certified_on": "1994-05-04",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JOHN F KENNEDY MEMORIAL HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "JOHN F KENNEDY MEMORIAL HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2000-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19124"
+  },
+  {
+   "beds": 84,
+   "ccn": "390087",
+   "certified_on": "1984-03-27",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "OXFORD HOSPIAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1978-09-27",
+   "pos_name": "OXFORD HOSPIAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1986-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19111"
+  },
+  {
+   "beds": 258,
+   "ccn": "390088",
+   "certified_on": "1995-11-15",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "GERMANTOWN HOSPITAL & COMM HLTH SVCS",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "GERMANTOWN HOSPITAL & COMM HLTH SVCS",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-07-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19144"
+  },
+  {
+   "beds": 1075,
+   "ccn": "39008F",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "US NAVAL HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "US NAVAL HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1997-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "federal",
+   "type_label": "Federal",
+   "zip": "19145"
+  },
+  {
+   "beds": 268,
+   "ccn": "390097",
+   "certified_on": "2007-07-31",
+   "city": "Meadowbrook",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HOLY REDEEMER HOSPITAL AND MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "HOLY REDEEMER HOSPITAL AND MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 6,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 10,
+      "no_different": 9,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Church",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19046"
+  },
+  {
+   "beds": 390,
+   "ccn": "39009F",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PHILADELPHIA VA MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1991-03-01",
+   "pos_name": "PHILADELPHIA VA MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 3,
+      "measures": 5,
+      "no_different": 2,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 10
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 5,
+      "worse": 0
+     },
+     "safety": {
+      "better": 1,
+      "measures": 4,
+      "no_different": 3,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 3
+     }
+    },
+    "hospital_type": "Acute Care - Veterans Administration",
+    "ownership": "Veterans Health Administration",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 5
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "veterans",
+   "type_label": "Veterans Affairs",
+   "zip": "19104"
+  },
+  {
+   "beds": 282,
+   "ccn": "390108",
+   "certified_on": "1991-08-13",
+   "city": "Norristown",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MONTGOMERY HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "MONTGOMERY HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2012-09-29",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19401"
+  },
+  {
+   "beds": 1158,
+   "ccn": "39010F",
+   "certified_on": "1991-03-01",
+   "city": "Phoenixville",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "VALLEY FORGE HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "VALLEY FORGE HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1975-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "federal",
+   "type_label": "Federal",
+   "zip": "19460"
+  },
+  {
+   "beds": 782,
+   "ccn": "390111",
+   "certified_on": "2013-05-03",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HOSPITAL OF UNIV OF PENNSYLVANIA",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "HOSPITAL OF UNIV OF PENNSYLVANIA",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 5,
+      "measures": 8,
+      "no_different": 3,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 2,
+      "measures": 10,
+      "no_different": 7,
+      "worse": 1
+     },
+     "safety": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 4,
+      "worse": 1
+     },
+     "timely_effective": {
+      "measures": 10
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 5
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19104"
+  },
+  {
+   "beds": 464,
+   "ccn": "390115",
+   "certified_on": "2015-07-10",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JEFFERSON HEALTH- NORTHEAST",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "JEFFERSON HEALTH-NORTHEAST",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 8,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 11,
+      "no_different": 7,
+      "worse": 4
+     },
+     "safety": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19114"
+  },
+  {
+   "beds": 130,
+   "ccn": "390116",
+   "certified_on": "2017-12-31",
+   "city": "Norristown",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": "390304",
+   "name": "SUBURBAN COMMUNITY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "SUBURBAN COMMUNITY HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 3,
+      "no_different": 3,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 10
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 4,
+      "no_different": 2,
+      "worse": 1
+     },
+     "safety": {
+      "better": 0,
+      "measures": 2,
+      "no_different": 2,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 6
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "closed",
+   "terminated_on": "2025-07-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19401"
+  },
+  {
+   "beds": 219,
+   "ccn": "390123",
+   "certified_on": "2021-07-16",
+   "city": "Pottstown",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "POTTSTOWN HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "POTTSTOWN HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 6,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 9,
+      "no_different": 7,
+      "worse": 2
+     },
+     "safety": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19464"
+  },
+  {
+   "beds": 231,
+   "ccn": "390126",
+   "certified_on": "1994-09-26",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NORTHEASTERN HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "NORTHEASTERN HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-07-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19134"
+  },
+  {
+   "beds": 144,
+   "ccn": "390127",
+   "certified_on": "2025-02-08",
+   "city": "Phoenixville",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PHOENIXVILLE HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "PHOENIXVILLE HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 9,
+      "no_different": 6,
+      "worse": 3
+     },
+     "safety": {
+      "better": 0,
+      "measures": 6,
+      "no_different": 6,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19460"
+  },
+  {
+   "beds": 146,
+   "ccn": "390132",
+   "certified_on": "2005-11-29",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST JOSEPH'S HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ST JOSEPH'S HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2016-03-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19130"
+  },
+  {
+   "beds": 165,
+   "ccn": "390135",
+   "certified_on": "1994-09-26",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390304",
+   "name": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2002-12-17",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19128"
+  },
+  {
+   "beds": 284,
+   "ccn": "390139",
+   "certified_on": "2026-05-12",
+   "city": "Bryn Mawr",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "BRYN MAWR HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "BRYN MAWR HOSPITAL, THE",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 10,
+      "no_different": 7,
+      "worse": 2
+     },
+     "safety": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 5
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19010"
+  },
+  {
+   "beds": 783,
+   "ccn": "390142",
+   "certified_on": "2007-02-07",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 8,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 11,
+      "no_different": 9,
+      "worse": 2
+     },
+     "safety": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19141"
+  },
+  {
+   "beds": 250,
+   "ccn": "390148",
+   "certified_on": "1993-09-17",
+   "city": "Chester",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "COMMUNITY HOSPITAL OF CHESTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "COMMUNITY HOSPITAL OF CHESTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1994-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19013"
+  },
+  {
+   "beds": 133,
+   "ccn": "390149",
+   "certified_on": "1992-02-11",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "THOMAS JEFFERSON UNIV HOSP-FORD ROAD",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "THOMAS JEFFERSON UNIV HOSP-FORD ROAD",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1995-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19131"
+  },
+  {
+   "beds": 261,
+   "ccn": "390153",
+   "certified_on": "2025-04-25",
+   "city": "Paoli",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PAOLI HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "PAOLI HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 3,
+      "measures": 7,
+      "no_different": 4,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 10,
+      "no_different": 9,
+      "worse": 0
+     },
+     "safety": {
+      "better": 1,
+      "measures": 8,
+      "no_different": 7,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 5
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19301"
+  },
+  {
+   "beds": 122,
+   "ccn": "390155",
+   "certified_on": "1995-11-15",
+   "city": "Springfield",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": "390180",
+   "name": "SPRINGFIELD HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1969-06-25",
+   "pos_name": "SPRINGFIELD HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1996-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19064"
+  },
+  {
+   "beds": 183,
+   "ccn": "390156",
+   "certified_on": "2024-06-21",
+   "city": "Darby",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MERCY CATHOLIC MEDICAL CENTER- MERCY FITZGERALD",
+   "name_source": "care_compare",
+   "participating_since": "1969-05-01",
+   "pos_name": "MERCY CATHOLIC MEDICAL CENTER- MERCY FITZGERALD",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 2
+     },
+     "safety": {
+      "better": 1,
+      "measures": 6,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19023"
+  },
+  {
+   "beds": 272,
+   "ccn": "390159",
+   "certified_on": "1993-12-16",
+   "city": "Norristown",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "SACRED HEART HOSPITAL & REHAB CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "SACRED HEART HOSPITAL & REHAB CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1994-05-19",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19401"
+  },
+  {
+   "beds": 190,
+   "ccn": "390167",
+   "certified_on": "1995-02-08",
+   "city": "Ridley Park",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "TAYLOR HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "TAYLOR HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1997-10-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19078"
+  },
+  {
+   "beds": 306,
+   "ccn": "390170",
+   "certified_on": "1993-09-20",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390285",
+   "name": "ALLEGHENY UNIV HOSPITALS GRADUATE",
+   "name_source": "provider_of_services",
+   "participating_since": "1977-08-30",
+   "pos_name": "ALLEGHENY UNIV HOSPITALS GRADUATE",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-11-09",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19146"
+  },
+  {
+   "beds": 925,
+   "ccn": "390174",
+   "certified_on": "2006-03-17",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 2,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 11,
+      "no_different": 5,
+      "worse": 6
+     },
+     "safety": {
+      "better": 3,
+      "measures": 8,
+      "no_different": 4,
+      "worse": 1
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19107"
+  },
+  {
+   "beds": 329,
+   "ccn": "390179",
+   "certified_on": "2026-04-10",
+   "city": "West Chester",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CHESTER COUNTY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "CHESTER COUNTY HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 1,
+      "measures": 8,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 2,
+      "measures": 11,
+      "no_different": 9,
+      "worse": 0
+     },
+     "safety": {
+      "better": 1,
+      "measures": 8,
+      "no_different": 7,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 10
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 5
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19380"
+  },
+  {
+   "beds": 672,
+   "ccn": "390180",
+   "certified_on": "2005-12-12",
+   "city": "Upland",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CROZER CHESTER MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "CROZER CHESTER MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 9,
+      "no_different": 8,
+      "worse": 0
+     },
+     "safety": {
+      "better": 2,
+      "measures": 6,
+      "no_different": 2,
+      "worse": 2
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 1
+   },
+   "status": "closed",
+   "terminated_on": "2025-06-21",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19013"
+  },
+  {
+   "beds": 370,
+   "ccn": "390195",
+   "certified_on": "2022-12-21",
+   "city": "Wynnewood",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MAIN LINE HOSPITAL LANKENAU",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "LANKENAU MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 1,
+      "measures": 8,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 11,
+      "no_different": 10,
+      "worse": 1
+     },
+     "safety": {
+      "better": 4,
+      "measures": 8,
+      "no_different": 4,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 10
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19096"
+  },
+  {
+   "beds": 100,
+   "ccn": "390196",
+   "certified_on": "2015-12-16",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HOSPITAL OF THE FOX CHASE CANCER CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "HOSPITAL OF THE FOX CHASE CANCER CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Dedicated Cancer Care",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": "5",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "cancer",
+   "type_label": "Cancer",
+   "zip": "19111"
+  },
+  {
+   "beds": 245,
+   "ccn": "390203",
+   "certified_on": "2024-12-10",
+   "city": "Doylestown",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "DOYLESTOWN HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "DOYLESTOWN HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 8,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 11,
+      "no_different": 8,
+      "worse": 2
+     },
+     "safety": {
+      "better": 1,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "18901"
+  },
+  {
+   "beds": 203,
+   "ccn": "390204",
+   "certified_on": "2020-03-04",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NAZARETH HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "NAZARETH HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 6,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 5,
+      "no_different": 4,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19152"
+  },
+  {
+   "beds": 271,
+   "ccn": "390205",
+   "certified_on": "1993-09-16",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390174",
+   "name": "METHODIST HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "METHODIST HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1996-09-04",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19148"
+  },
+  {
+   "beds": 40,
+   "ccn": "39020E",
+   "certified_on": "1991-03-01",
+   "city": "Malvern",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MALVERN INSTITUTE",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "MALVERN INSTITUTE",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1997-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19355"
+  },
+  {
+   "beds": 107,
+   "ccn": "390215",
+   "certified_on": "1994-09-26",
+   "city": "Havertown",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MERCY COMMUNITY HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1978-05-02",
+   "pos_name": "MERCY COMMUNITY HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2002-02-02",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19083"
+  },
+  {
+   "beds": 63,
+   "ccn": "390220",
+   "certified_on": "2016-06-30",
+   "city": "West Grove",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JENNERSVILLE HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "JENNERSVILLE HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2022-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19390"
+  },
+  {
+   "beds": 243,
+   "ccn": "390222",
+   "certified_on": "2025-12-19",
+   "city": "Media",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "RIDDLE MEMORIAL HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "RIDDLE MEMORIAL HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 7,
+      "no_different": 7,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 1
+     },
+     "safety": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 10
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19063"
+  },
+  {
+   "beds": 305,
+   "ccn": "390223",
+   "certified_on": "2013-08-09",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PENN PRESBYTERIAN MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "PENN PRESBYTERIAN MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 2,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 3,
+      "measures": 11,
+      "no_different": 7,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 7,
+      "no_different": 6,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19104"
+  },
+  {
+   "beds": 475,
+   "ccn": "390226",
+   "certified_on": "2018-01-26",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PENNSYLVANIA HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "PENNSYLVANIA HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 9,
+      "no_different": 7,
+      "worse": 1
+     },
+     "safety": {
+      "better": 1,
+      "measures": 8,
+      "no_different": 7,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19107"
+  },
+  {
+   "beds": 667,
+   "ccn": "390231",
+   "certified_on": "2025-02-20",
+   "city": "Abington",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JEFFERSON ABINGTON HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1985-03-26",
+   "pos_name": "JEFFERSON ABINGTON HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 3,
+      "measures": 8,
+      "no_different": 5,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 11,
+      "no_different": 7,
+      "worse": 3
+     },
+     "safety": {
+      "better": 2,
+      "measures": 8,
+      "no_different": 6,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 8
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 3
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19001"
+  },
+  {
+   "beds": 195,
+   "ccn": "390234",
+   "certified_on": "1988-05-17",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390245",
+   "name": "METROPOLITAN HOSPITAL-PARKVIEW",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "METROPOLITAN HOSPITAL-PARKVIEW",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1990-07-10",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19124"
+  },
+  {
+   "beds": 285,
+   "ccn": "390235",
+   "certified_on": "1994-03-31",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "EPISCOPAL HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "EPISCOPAL HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2000-09-07",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19125"
+  },
+  {
+   "beds": 228,
+   "ccn": "390245",
+   "certified_on": "1993-09-20",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390288",
+   "name": "PARKVIEW HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "PARKVIEW HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-11-09",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19124"
+  },
+  {
+   "beds": 56,
+   "ccn": "390247",
+   "certified_on": "1994-08-19",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HOSPITAL OF THE HOME FOR JEWISH AGED",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "HOSPITAL OF THE HOME FOR JEWISH AGED",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19141"
+  },
+  {
+   "beds": 373,
+   "ccn": "390258",
+   "certified_on": "2023-10-02",
+   "city": "Langhorne",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST MARY MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1973-02-19",
+   "pos_name": "ST MARY MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 7,
+      "worse": 1
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 11,
+      "no_different": 7,
+      "worse": 3
+     },
+     "safety": {
+      "better": 5,
+      "measures": 7,
+      "no_different": 2,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 9
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19047"
+  },
+  {
+   "beds": 181,
+   "ccn": "390260",
+   "certified_on": "1993-06-20",
+   "city": "Warminster",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": "390286",
+   "name": "ALLEGHENY UNIVERSITY HOSPITALS - BUCKS",
+   "name_source": "provider_of_services",
+   "participating_since": "1974-04-29",
+   "pos_name": "ALLEGHENY UNIVERSITY HOSPITALS - BUCKS",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-11-09",
+   "termination_reason": "voluntary: other",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "18974"
+  },
+  {
+   "beds": 86,
+   "ccn": "390272",
+   "certified_on": "2023-07-19",
+   "city": "Norristown",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "VALLEY FORGE MEDICAL CENTER",
+   "name_source": "care_compare",
+   "participating_since": "1983-12-01",
+   "pos_name": "VALLEY FORGE MEDICAL CENTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": 1
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Proprietary",
+    "rating_footnote": "16",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19403"
+  },
+  {
+   "beds": 185,
+   "ccn": "390277",
+   "certified_on": "1995-11-15",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ALLEGHENY UNIV HOSPITALS MT SINAI",
+   "name_source": "provider_of_services",
+   "participating_since": "1988-01-29",
+   "pos_name": "ALLEGHENY UNIV HOSPITALS MT SINAI",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1997-10-20",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19147"
+  },
+  {
+   "beds": 83,
+   "ccn": "390278",
+   "certified_on": "2025-04-09",
+   "city": "Eagleville",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "EAGLEVILLE HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1988-07-01",
+   "pos_name": "EAGLEVILLE HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": 1,
+      "measures": 2,
+      "no_different": 1,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": "16",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19408"
+  },
+  {
+   "beds": 231,
+   "ccn": "390280",
+   "certified_on": "1993-12-31",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "392026",
+   "name": "GIRARD MEDICAL CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1994-01-01",
+   "pos_name": "GIRARD MEDICAL CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1994-06-30",
+   "termination_reason": "other: change of ownership",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19122"
+  },
+  {
+   "beds": 36,
+   "ccn": "390284",
+   "certified_on": "1998-06-22",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "392030",
+   "name": "SELECT SPECIALTY HOSPITAL - PHILADELPH",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-06-22",
+   "pos_name": "SELECT SPECIALTY HOSPITAL - PHILADELPH",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-01-31",
+   "termination_reason": "other: change of ownership",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19141"
+  },
+  {
+   "beds": 306,
+   "ccn": "390285",
+   "certified_on": "1998-11-11",
+   "city": "Phila",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "GRADUATE HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-11-11",
+   "pos_name": "GRADUATE HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2007-03-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19146"
+  },
+  {
+   "beds": 153,
+   "ccn": "390286",
+   "certified_on": "2007-08-31",
+   "city": "Warminster",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WARMINSTER HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-11-11",
+   "pos_name": "WARMINSTER HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2007-09-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "18974"
+  },
+  {
+   "beds": 379,
+   "ccn": "390287",
+   "certified_on": "1998-11-10",
+   "city": "Phila",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MCP MEDICAL CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-11-11",
+   "pos_name": "MCP MEDICAL CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2004-08-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19129"
+  },
+  {
+   "beds": 228,
+   "ccn": "390288",
+   "certified_on": "1998-11-10",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PARKVIEW HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-11-11",
+   "pos_name": "PARKVIEW HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2003-09-08",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19124"
+  },
+  {
+   "beds": 343,
+   "ccn": "390289",
+   "certified_on": "1998-11-10",
+   "city": "Elkins Park",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ELKINS PARK HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-11-11",
+   "pos_name": "ELKINS PARK HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2003-10-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19027"
+  },
+  {
+   "beds": 496,
+   "ccn": "390290",
+   "certified_on": "2017-04-30",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HAHNEMANN UNIVERSITY HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-11-11",
+   "pos_name": "HAHNEMANN UNIVERSITY HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2019-09-06",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19102"
+  },
+  {
+   "beds": 43,
+   "ccn": "390293",
+   "certified_on": "1999-07-29",
+   "city": "Darby",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "SPECIALITY HOSPITAL OF PHILADELPHIA",
+   "name_source": "provider_of_services",
+   "participating_since": "1999-07-29",
+   "pos_name": "SPECIALITY HOSPITAL OF PHILADELPHIA",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2000-01-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19023"
+  },
+  {
+   "beds": 37,
+   "ccn": "39029E",
+   "certified_on": "1991-03-01",
+   "city": "Graterford",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "STATE CORRECTIONAL INSTITUTE HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "STATE CORRECTIONAL INSTITUTE HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1995-12-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19426"
+  },
+  {
+   "beds": 47,
+   "ccn": "390302",
+   "certified_on": "2018-06-18",
+   "city": "Langhorne",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "BARIX CLINICS OF PENNSYLVANIA",
+   "name_source": "provider_of_services",
+   "participating_since": "2002-10-08",
+   "pos_name": "BARIX CLINICS OF PENNSYLVANIA",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2019-06-25",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19047"
+  },
+  {
+   "beds": 137,
+   "ccn": "390304",
+   "certified_on": "2011-10-14",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390135",
+   "name": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "2002-12-19",
+   "pos_name": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 3,
+      "no_different": 3,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 10
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 4,
+      "no_different": 3,
+      "worse": 1
+     },
+     "safety": {
+      "better": 0,
+      "measures": 2,
+      "no_different": 2,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 6
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Proprietary",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 2
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19128"
+  },
+  {
+   "beds": 28,
+   "ccn": "390308",
+   "certified_on": "2004-07-08",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "392046",
+   "name": "ST AGNES LONG TERM CARE HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "2004-07-08",
+   "pos_name": "ST AGNES LONG TERM CARE HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2004-12-31",
+   "termination_reason": "other: change of ownership",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19145"
+  },
+  {
+   "beds": 56,
+   "ccn": "390309",
+   "certified_on": "2004-09-03",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WOMENS MEDICAL HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "2004-09-14",
+   "pos_name": "WOMENS MEDICAL HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2005-03-12",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19129"
+  },
+  {
+   "beds": 37,
+   "ccn": "39030E",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "STATE CORRECTIONAL INSTITUTE HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "STATE CORRECTIONAL INSTITUTE HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1971-04-14",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19130"
+  },
+  {
+   "beds": 39,
+   "ccn": "390311",
+   "certified_on": "2005-09-29",
+   "city": "West Chester",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": "392048",
+   "name": "LIFECARE HOSPITALS OF CHESTER COUNTY",
+   "name_source": "provider_of_services",
+   "participating_since": "2005-09-29",
+   "pos_name": "LIFECARE HOSPITALS OF CHESTER COUNTY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2006-03-31",
+   "termination_reason": "other: change of ownership",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19380"
+  },
+  {
+   "beds": 22,
+   "ccn": "390312",
+   "certified_on": "2006-01-04",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CANCER TREATMENT CENTERS OF AMERICA, PHILADELPHIA",
+   "name_source": "provider_of_services",
+   "participating_since": "2006-01-03",
+   "pos_name": "CANCER TREATMENT CENTERS OF AMERICA, PHILADELPHIA",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2021-06-28",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19124"
+  },
+  {
+   "beds": 24,
+   "ccn": "390317",
+   "certified_on": "2007-05-17",
+   "city": "Bensalem",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "DSI OF BUCKS COUNTY",
+   "name_source": "provider_of_services",
+   "participating_since": "2007-05-17",
+   "pos_name": "DSI OF BUCKS COUNTY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2009-02-04",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19020"
+  },
+  {
+   "beds": 150,
+   "ccn": "39031E",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST CHRISTOPHERS HOSP FOR CHILDREN",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "ST CHRISTOPHERS HOSP FOR CHILDREN",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-09-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19133"
+  },
+  {
+   "beds": 38,
+   "ccn": "390320",
+   "certified_on": "2008-07-03",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "392050",
+   "name": "GOOD SHEPHERD PENN PARTNERS",
+   "name_source": "provider_of_services",
+   "participating_since": "2008-07-03",
+   "pos_name": "GOOD SHEPHERD PENN PARTNERS",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2009-03-31",
+   "termination_reason": "other: change of ownership",
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19146"
+  },
+  {
+   "beds": 24,
+   "ccn": "390322",
+   "certified_on": "2026-06-11",
+   "city": "Bensalem",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ROTHMAN ORTHOPAEDIC SPECIALTY HOSPITAL LLC",
+   "name_source": "care_compare",
+   "participating_since": "2009-09-30",
+   "pos_name": "ROTHMAN ORTHOPAEDIC SPECIALTY HOSPITAL LLC",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 1,
+      "no_different": 1,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 3,
+      "no_different": 2,
+      "worse": 0
+     },
+     "safety": {
+      "better": 0,
+      "measures": 2,
+      "no_different": 2,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 2
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Physician",
+    "rating_footnote": "16",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19020"
+  },
+  {
+   "beds": 12,
+   "ccn": "390324",
+   "certified_on": "2023-09-27",
+   "city": "Royersford",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PHYSICIANS CARE SURGICAL HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "2010-11-04",
+   "pos_name": "PHYSICIAN'S CARE SURGICAL HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 1,
+      "no_different": 1,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 3,
+      "no_different": 3,
+      "worse": 0
+     },
+     "safety": {
+      "better": 1,
+      "measures": 2,
+      "no_different": 1,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 2
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Physician",
+    "rating_footnote": "16",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19468"
+  },
+  {
+   "beds": 195,
+   "ccn": "390329",
+   "certified_on": "2024-10-30",
+   "city": "East Norriton",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "2012-10-05",
+   "pos_name": "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL",
+   "quality": {
+    "birthing_friendly": true,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": 0,
+      "measures": 8,
+      "no_different": 8,
+      "worse": 0
+     },
+     "patient_experience": {
+      "measures": 15
+     },
+     "readmission": {
+      "better": 1,
+      "measures": 10,
+      "no_different": 7,
+      "worse": 2
+     },
+     "safety": {
+      "better": 2,
+      "measures": 7,
+      "no_different": 5,
+      "worse": 0
+     },
+     "timely_effective": {
+      "measures": 10
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": null,
+    "rating_status": "rated",
+    "stars": 4
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19403"
+  },
+  {
+   "beds": 164,
+   "ccn": "39032E",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-09-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19104"
+  },
+  {
+   "beds": 4,
+   "ccn": "390331",
+   "certified_on": "2018-01-22",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WILLS EYE HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "2018-01-22",
+   "pos_name": "WILLS EYE HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": 0,
+      "measures": 3,
+      "no_different": 3,
+      "worse": 0
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": 1
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": "16",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19107"
+  },
+  {
+   "beds": 16,
+   "ccn": "39033E",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "BOOTH MEMORIAL HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "BOOTH MEMORIAL HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19131"
+  },
+  {
+   "beds": 1,
+   "ccn": "39034E",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "EYE HOSP OF PHILADELPHIA",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "EYE HOSP OF PHILADELPHIA",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1990-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19134"
+  },
+  {
+   "beds": 30,
+   "ccn": "39035E",
+   "certified_on": "1991-03-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST VINCENTS HOSP FOR WOMEN & CHILDREN",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "ST VINCENTS HOSP FOR WOMEN & CHILDREN",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-09-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19142"
+  },
+  {
+   "beds": 10,
+   "ccn": "390431",
+   "certified_on": "2025-12-26",
+   "city": "West Grove",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS",
+   "name_source": "care_compare",
+   "participating_since": "2025-12-26",
+   "pos_name": "CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Acute Care Hospitals",
+    "ownership": "Proprietary",
+    "rating_footnote": "5",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "acute",
+   "type_label": "Acute care",
+   "zip": "19390"
+  },
+  {
+   "beds": 35,
+   "ccn": "39043E",
+   "certified_on": "1991-03-01",
+   "city": "Willow Grove",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WILLOW GROVE HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "WILLOW GROVE HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-09-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19090"
+  },
+  {
+   "beds": 32,
+   "ccn": "39046E",
+   "certified_on": "1991-03-01",
+   "city": "Wawa",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WAWA HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "WAWA HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1999-09-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19063"
+  },
+  {
+   "beds": 70,
+   "ccn": "39049E",
+   "certified_on": "1991-03-01",
+   "city": "Ambler",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "DUFUR HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1991-03-01",
+   "pos_name": "DUFUR HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1978-05-11",
+   "termination_reason": "other: change of ownership",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19002"
+  },
+  {
+   "beds": 369,
+   "ccn": "39050E",
+   "certified_on": "2000-06-23",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MEDICAL COLLEGE OF PENNSYLVANIA HOSPIT",
+   "name_source": "provider_of_services",
+   "participating_since": "2000-06-23",
+   "pos_name": "MEDICAL COLLEGE OF PENNSYLVANIA HOSPIT",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1966-07-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19129"
+  },
+  {
+   "beds": 76,
+   "ccn": "39051E",
+   "certified_on": "2000-09-01",
+   "city": "Bensalem",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "LIVENGRIN FOUNDATION",
+   "name_source": "provider_of_services",
+   "participating_since": "2000-09-01",
+   "pos_name": "LIVENGRIN FOUNDATION",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1997-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19020"
+  },
+  {
+   "beds": 76,
+   "ccn": "39052E",
+   "certified_on": "2000-09-01",
+   "city": "Chester",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "KEYSTONE CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "2000-09-01",
+   "pos_name": "KEYSTONE CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1997-01-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "state_institution",
+   "type_label": "State institution",
+   "zip": "19013"
+  },
+  {
+   "beds": 70,
+   "ccn": "392023",
+   "certified_on": "1994-04-15",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CHILDREN'S SEASHORE HOUSE",
+   "name_source": "provider_of_services",
+   "participating_since": "1992-07-01",
+   "pos_name": "CHILDREN'S SEASHORE HOUSE",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2000-05-16",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "19104"
+  },
+  {
+   "beds": 168,
+   "ccn": "392026",
+   "certified_on": "2006-06-08",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "390132",
+   "name": "GIRARD MEDICAL CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1994-07-01",
+   "pos_name": "GIRARD MEDICAL CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2011-02-28",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "19122"
+  },
+  {
+   "beds": 52,
+   "ccn": "392027",
+   "certified_on": "2017-04-03",
+   "city": "Lawncrest",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "KINDRED HOSPITAL PHILADELPHIA",
+   "name_source": "provider_of_services",
+   "participating_since": "1995-10-01",
+   "pos_name": "KINDRED HOSPITAL PHILADELPHIA",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "19111"
+  },
+  {
+   "beds": 43,
+   "ccn": "392032",
+   "certified_on": "2006-05-05",
+   "city": "Darby",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "KINDRED HOSPITAL - DELAWARE COUNTY",
+   "name_source": "provider_of_services",
+   "participating_since": "1999-07-29",
+   "pos_name": "KINDRED HOSPITAL - DELAWARE COUNTY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2012-08-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "19023"
+  },
+  {
+   "beds": 58,
+   "ccn": "392046",
+   "certified_on": "2013-05-02",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "KINDRED HOSPITAL SOUTH PHILADELPHIA",
+   "name_source": "provider_of_services",
+   "participating_since": "2005-01-01",
+   "pos_name": "KINDRED HOSPITAL SOUTH PHILADELPHIA",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2019-07-22",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "19145"
+  },
+  {
+   "beds": 39,
+   "ccn": "392048",
+   "certified_on": "2015-03-26",
+   "city": "West Chester",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "LIFECARE HOSPITALS OF CHESTER COUNTY",
+   "name_source": "provider_of_services",
+   "participating_since": "2006-04-01",
+   "pos_name": "LIFECARE HOSPITALS OF CHESTER COUNTY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2019-05-29",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "19380"
+  },
+  {
+   "beds": 38,
+   "ccn": "392050",
+   "certified_on": "2008-07-04",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "GOOD SHEPHERD PENN PARTNERS",
+   "name_source": "provider_of_services",
+   "participating_since": "2009-04-01",
+   "pos_name": "GOOD SHEPHERD PENN PARTNERS",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "long_term",
+   "type_label": "Long-term care",
+   "zip": "19146"
+  },
+  {
+   "beds": 148,
+   "ccn": "393025",
+   "certified_on": "2025-08-08",
+   "city": "Malvern",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "BRYN MAWR REHABILITATION HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1984-07-01",
+   "pos_name": "BRYN MAWR REHABILITATION HOSPITAL",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19355"
+  },
+  {
+   "beds": 74,
+   "ccn": "393032",
+   "certified_on": "2006-05-18",
+   "city": "Wyndmoor",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MONTGOMERY REHAB HOSPITAL OF CHESTNUT HILL",
+   "name_source": "provider_of_services",
+   "participating_since": "1984-07-01",
+   "pos_name": "MONTGOMERY REHAB HOSPITAL OF CHESTNUT HILL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2008-05-18",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19038"
+  },
+  {
+   "beds": 152,
+   "ccn": "393033",
+   "certified_on": "1991-06-21",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MOSS REHAB HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1984-07-01",
+   "pos_name": "MOSS REHAB HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1992-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19141"
+  },
+  {
+   "beds": 96,
+   "ccn": "393038",
+   "certified_on": "2019-09-26",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MAGEE REHABILITATION HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1984-07-01",
+   "pos_name": "MAGEE REHABILITATION HOSPITAL",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19102"
+  },
+  {
+   "beds": 17,
+   "ccn": "393051",
+   "certified_on": "2003-02-11",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ANGELA JANE PAVILION REHABILITATION HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "2003-02-10",
+   "pos_name": "ANGELA JANE PAVILION REHABILITATION HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2010-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19152"
+  },
+  {
+   "beds": 28,
+   "ccn": "393052",
+   "certified_on": "2005-04-14",
+   "city": "West Chester",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "WEST CHESTER REHABILITATION HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "2005-04-14",
+   "pos_name": "WEST CHESTER REHABILITATION HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2006-11-28",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19380"
+  },
+  {
+   "beds": 50,
+   "ccn": "393055",
+   "certified_on": "2023-10-24",
+   "city": "Langhorne",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST MARY REHABILITATION HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "2014-07-11",
+   "pos_name": "ST MARY REHABILITATION HOSPITAL",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19047"
+  },
+  {
+   "beds": 50,
+   "ccn": "393057",
+   "certified_on": "2026-06-17",
+   "city": "Glen Mills",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ENCOMPASS HEALTH REHAB HOSP OF CONCORDVILLE",
+   "name_source": "provider_of_services",
+   "participating_since": "2026-06-17",
+   "pos_name": "ENCOMPASS HEALTH REHAB HOSP OF CONCORDVILLE",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "rehabilitation",
+   "type_label": "Rehabilitation",
+   "zip": "19342"
+  },
+  {
+   "beds": 70,
+   "ccn": "393300",
+   "certified_on": "1991-04-02",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "392023",
+   "name": "CHILDRENS SEASHORE HOUSE",
+   "name_source": "provider_of_services",
+   "participating_since": "1984-01-01",
+   "pos_name": "CHILDRENS SEASHORE HOUSE",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1992-06-30",
+   "termination_reason": "other: change of ownership",
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "19104"
+  },
+  {
+   "beds": 183,
+   "ccn": "393301",
+   "certified_on": "1995-02-02",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": "393307",
+   "name": "ST CHRISTOPHERS HOSP FOR CHILDREN",
+   "name_source": "provider_of_services",
+   "participating_since": "1984-07-01",
+   "pos_name": "ST CHRISTOPHERS HOSP FOR CHILDREN",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-11-09",
+   "termination_reason": "voluntary: other",
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "19133"
+  },
+  {
+   "beds": 710,
+   "ccn": "393303",
+   "certified_on": "2024-04-09",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+   "name_source": "care_compare",
+   "participating_since": "1985-07-01",
+   "pos_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Childrens",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "19104"
+  },
+  {
+   "beds": 40,
+   "ccn": "393305",
+   "certified_on": "1990-02-26",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CHILDREN'S REHAB HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1989-03-01",
+   "pos_name": "CHILDREN'S REHAB HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1995-12-15",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "19131"
+  },
+  {
+   "beds": 68,
+   "ccn": "393306",
+   "certified_on": "2006-09-15",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "TEMPLE UNIVERSITY CHILDREN'S MED CNTR",
+   "name_source": "provider_of_services",
+   "participating_since": "1998-02-10",
+   "pos_name": "TEMPLE UNIVERSITY CHILDREN'S MED CNTR",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2007-11-13",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "19140"
+  },
+  {
+   "beds": 189,
+   "ccn": "393307",
+   "certified_on": "2014-06-06",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN",
+   "name_source": "care_compare",
+   "participating_since": "1998-11-11",
+   "pos_name": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Childrens",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "19134"
+  },
+  {
+   "beds": 53,
+   "ccn": "393309",
+   "certified_on": "2014-04-10",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "SHRINERS HOSPITALS FOR CHILDREN - PHILADELPHIA",
+   "name_source": "care_compare",
+   "participating_since": "2010-11-15",
+   "pos_name": "SHRINERS HOSPITALS FOR CHILDREN - PHILADELPHIA",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Childrens",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "childrens",
+   "type_label": "Children's",
+   "zip": "19140"
+  },
+  {
+   "beds": 383,
+   "ccn": "394001",
+   "certified_on": "2026-07-08",
+   "city": "Norristown",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NORRISTOWN STATE HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "NORRISTOWN STATE HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Government - State",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19401"
+  },
+  {
+   "beds": 340,
+   "ccn": "394002",
+   "certified_on": "1996-08-21",
+   "city": "Haverford",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HAVERFORD STATE HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "HAVERFORD STATE HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-06-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19041"
+  },
+  {
+   "beds": 469,
+   "ccn": "394003",
+   "certified_on": "1988-08-03",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "PHILADELPHIA STATE HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "PHILADELPHIA STATE HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1989-11-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19114"
+  },
+  {
+   "beds": 146,
+   "ccn": "394006",
+   "certified_on": "2001-09-12",
+   "city": "Fort Washington",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "NORTHWESTERN INSTITUTE OF PHYCHIATRY",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "NORTHWESTERN INSTITUTE OF PHYCHIATRY",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2003-10-07",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19034"
+  },
+  {
+   "beds": 74,
+   "ccn": "394007",
+   "certified_on": "2011-01-26",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "KIRKBRIDE CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "1966-07-01",
+   "pos_name": "KIRKBRIDE CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2019-02-01",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19139"
+  },
+  {
+   "beds": 192,
+   "ccn": "394008",
+   "certified_on": "2009-04-01",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "FRIENDS HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "FRIENDS HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19124"
+  },
+  {
+   "beds": 147,
+   "ccn": "394023",
+   "certified_on": "2014-03-21",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "BELMONT BEHAVIORAL HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "1966-07-01",
+   "pos_name": "BELMONT BEHAVIORAL HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19131"
+  },
+  {
+   "beds": 172,
+   "ccn": "394027",
+   "certified_on": "2023-03-16",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "FAIRMOUNT BEHAVIORAL HEALTH SYSTEM",
+   "name_source": "care_compare",
+   "participating_since": "1977-03-25",
+   "pos_name": "FAIRMOUNT BEHAVIORAL HEALTH SYSTEM",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19128"
+  },
+  {
+   "beds": 139,
+   "ccn": "394028",
+   "certified_on": "1986-06-04",
+   "city": "Eagleville",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": "390278",
+   "name": "EAGLEVILLE HOSP REHAB CTR",
+   "name_source": "provider_of_services",
+   "participating_since": "1967-10-02",
+   "pos_name": "EAGLEVILLE HOSP REHAB CTR",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1988-06-30",
+   "termination_reason": "other: change of ownership",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19408"
+  },
+  {
+   "beds": 120,
+   "ccn": "394031",
+   "certified_on": "2003-03-14",
+   "city": "Lafayette Hill",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "EUGENIA HOSP INC",
+   "name_source": "provider_of_services",
+   "participating_since": "1971-10-26",
+   "pos_name": "EUGENIA HOSP INC",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2004-09-30",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19444"
+  },
+  {
+   "beds": 73,
+   "ccn": "394033",
+   "certified_on": "2015-12-23",
+   "city": "Norristown",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MONTGOMERY COUNTY EMERGENCY SERVICE",
+   "name_source": "care_compare",
+   "participating_since": "1975-02-21",
+   "pos_name": "MONTGOMERY COUNTY EMERGENCY SERVICE",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19403"
+  },
+  {
+   "beds": 146,
+   "ccn": "394034",
+   "certified_on": "2007-11-07",
+   "city": "Ambler",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HORSHAM CLINIC",
+   "name_source": "care_compare",
+   "participating_since": "1978-05-12",
+   "pos_name": "HORSHAM CLINIC",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": true,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19002"
+  },
+  {
+   "beds": 40,
+   "ccn": "394035",
+   "certified_on": "1994-05-04",
+   "city": "Willow Grove",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HUNTINGTON HOSP",
+   "name_source": "provider_of_services",
+   "participating_since": "1976-07-07",
+   "pos_name": "HUNTINGTON HOSP",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "1998-02-10",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19090"
+  },
+  {
+   "beds": 10,
+   "ccn": "394037",
+   "certified_on": "1994-12-16",
+   "city": "Bensalem",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "EASTERN STATE SCHOOL HOSPITAL",
+   "name_source": "provider_of_services",
+   "participating_since": "1978-07-01",
+   "pos_name": "EASTERN STATE SCHOOL HOSPITAL",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2001-10-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19020"
+  },
+  {
+   "beds": 54,
+   "ccn": "394038",
+   "certified_on": "2008-12-17",
+   "city": "Doylestown",
+   "county_fips": "42017",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "FOUNDATIONS BEHAVIORAL HEALTH",
+   "name_source": "provider_of_services",
+   "participating_since": "1981-10-15",
+   "pos_name": "FOUNDATIONS BEHAVIORAL HEALTH",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "18901"
+  },
+  {
+   "beds": 146,
+   "ccn": "394049",
+   "certified_on": "2018-10-19",
+   "city": "Fort Washington",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "BROOKE GLEN BEHAVIORAL HOSPITAL",
+   "name_source": "care_compare",
+   "participating_since": "2004-05-19",
+   "pos_name": "BROOKE GLEN BEHAVIORAL HOSPITAL",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Voluntary non-profit - Private",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19034"
+  },
+  {
+   "beds": 36,
+   "ccn": "394053",
+   "certified_on": "2019-12-11",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HAVEN BEHAVIORAL HOSPITAL OF PHILADELPHIA",
+   "name_source": "care_compare",
+   "participating_since": "2014-03-19",
+   "pos_name": "HAVEN BEHAVIORAL HOSPITAL OF PHILADELPHIA",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19129"
+  },
+  {
+   "beds": 22,
+   "ccn": "394057",
+   "certified_on": "2020-09-18",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MALVERN BEHAVIORAL HEALTH",
+   "name_source": "care_compare",
+   "participating_since": "2020-09-18",
+   "pos_name": "MALVERN BEHAVIORAL HEALTH",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Voluntary non-profit - Other",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19145"
+  },
+  {
+   "beds": 72,
+   "ccn": "394062",
+   "certified_on": "2024-04-26",
+   "city": "West Chester",
+   "county_fips": "42029",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HAVEN BEHAVIORAL HOSPITAL OF WEST CHESTER",
+   "name_source": "care_compare",
+   "participating_since": "2024-04-26",
+   "pos_name": "HAVEN BEHAVIORAL HOSPITAL OF WEST CHESTER",
+   "quality": {
+    "birthing_friendly": false,
+    "emergency_services": false,
+    "groups": {
+     "mortality": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "patient_experience": {
+      "measures": null
+     },
+     "readmission": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "safety": {
+      "better": null,
+      "measures": null,
+      "no_different": null,
+      "worse": null
+     },
+     "timely_effective": {
+      "measures": null
+     }
+    },
+    "hospital_type": "Psychiatric",
+    "ownership": "Proprietary",
+    "rating_footnote": "19",
+    "rating_status": "not_available",
+    "stars": null
+   },
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "psychiatric",
+   "type_label": "Psychiatric",
+   "zip": "19380"
+  },
+  {
+   "beds": 0,
+   "ccn": "399805",
+   "certified_on": "2015-06-04",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HAHNEMANN UNIVERSITY HOSPITAL TRANSPLANT CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "2008-10-27",
+   "pos_name": "HAHNEMANN UNIVERSITY HOSPITAL TRANSPLANT CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2019-08-25",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19102"
+  },
+  {
+   "beds": 0,
+   "ccn": "399806",
+   "certified_on": "2026-05-13",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "TEMPLE UNIVERSITY HOSPITAL - TRANSPLANT CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "2008-12-03",
+   "pos_name": "TEMPLE UNIVERSITY HOSPITAL - TRANSPLANT CENTER",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19140"
+  },
+  {
+   "beds": 0,
+   "ccn": "399808",
+   "certified_on": "2026-09-02",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA",
+   "name_source": "provider_of_services",
+   "participating_since": "2009-05-21",
+   "pos_name": "HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19104"
+  },
+  {
+   "beds": 0,
+   "ccn": "399810",
+   "certified_on": "2022-01-12",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "THOMAS JEFFERSON UNIVERSITY HOSPITAL TRANSPLANT",
+   "name_source": "provider_of_services",
+   "participating_since": "2009-12-29",
+   "pos_name": "THOMAS JEFFERSON UNIVERSITY HOSPITAL TRANSPLANT",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19107"
+  },
+  {
+   "beds": 0,
+   "ccn": "399811",
+   "certified_on": "2020-10-26",
+   "city": "Wynnewood",
+   "county_fips": "42091",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "MAIN LINE HOSPITAL LANKENAU TRANSPLANT CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "2009-11-19",
+   "pos_name": "MAIN LINE HOSPITAL LANKENAU TRANSPLANT CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2023-07-31",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19096"
+  },
+  {
+   "beds": 0,
+   "ccn": "399812",
+   "certified_on": "2025-12-17",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CHILDREN'S HOSPITAL OF PHILADELPHIA TRANSPLANT",
+   "name_source": "provider_of_services",
+   "participating_since": "2010-07-09",
+   "pos_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA TRANSPLANT",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19104"
+  },
+  {
+   "beds": 0,
+   "ccn": "399813",
+   "certified_on": "2023-02-02",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ALBERT EINSTEIN MEDICAL CENTER TRANSPLANT CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "2010-07-15",
+   "pos_name": "ALBERT EINSTEIN MEDICAL CENTER TRANSPLANT CENTER",
+   "quality": null,
+   "status": "open",
+   "terminated_on": null,
+   "termination_reason": null,
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19141"
+  },
+  {
+   "beds": 0,
+   "ccn": "399814",
+   "certified_on": "2010-06-30",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST CHRISTOPHERS HOSPITAL FOR CHILDREN TRANSPLANT",
+   "name_source": "provider_of_services",
+   "participating_since": "2010-08-04",
+   "pos_name": "ST CHRISTOPHERS HOSPITAL FOR CHILDREN TRANSPLANT",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2014-05-09",
+   "termination_reason": "voluntary: other",
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19134"
+  },
+  {
+   "beds": 0,
+   "ccn": "399816",
+   "certified_on": "2022-10-26",
+   "city": "Upland",
+   "county_fips": "42045",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "CROZER CHESTER MEDICAL CENTER - TRANSPLANT CENTER",
+   "name_source": "provider_of_services",
+   "participating_since": "2013-09-05",
+   "pos_name": "CROZER CHESTER MEDICAL CENTER - TRANSPLANT CENTER",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2023-01-16",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19013"
+  },
+  {
+   "beds": 0,
+   "ccn": "399818",
+   "certified_on": "2022-01-21",
+   "city": "Philadelphia",
+   "county_fips": "42101",
+   "county_note": null,
+   "cross_reference_ccn": null,
+   "name": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN- TRANSPLANT",
+   "name_source": "provider_of_services",
+   "participating_since": "2017-03-08",
+   "pos_name": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN- TRANSPLANT",
+   "quality": null,
+   "status": "closed",
+   "terminated_on": "2026-07-19",
+   "termination_reason": "voluntary: merger or closure",
+   "type": "transplant",
+   "type_label": "Transplant program",
+   "zip": "19134"
+  }
+ ],
+ "release": {
+  "hospital_general_information": "2026-11-12",
+  "provider_of_services": "2026-Q3"
+ },
+ "sources": [
+  "cms-hospital-general-information-2026-11",
+  "cms-pos-hospitals-2026q3"
+ ],
+ "type_labels": {
+  "acute": "Acute care",
+  "cancer": "Cancer",
+  "childrens": "Children's",
+  "critical_access": "Critical access",
+  "defense": "Military",
+  "federal": "Federal",
+  "long_term": "Long-term care",
+  "other": "Other",
+  "psychiatric": "Psychiatric",
+  "rehabilitation": "Rehabilitation",
+  "state_institution": "State institution",
+  "transplant": "Transplant program",
+  "veterans": "Veterans Affairs"
+ }
+}

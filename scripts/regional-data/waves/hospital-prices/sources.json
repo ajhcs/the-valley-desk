@@ -152,6 +152,14 @@
     "attribution": "Jefferson Health. Selected published hospital standard-charge facts."
   },
   {
+    "source_id": "prices-kensington-hospital",
+    "title": "Kensington Hospital hospital standard charges",
+    "publisher": "Kensington Hospital",
+    "url": "https://www.kensingtonhospital.org/",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Kensington Hospital. Selected published hospital standard-charge facts."
+  },
+  {
     "source_id": "prices-kessler-institute-for-rehabilitation",
     "title": "Kessler Institute for Rehabilitation hospital standard charges",
     "publisher": "Kessler Institute for Rehabilitation",
@@ -203,7 +211,7 @@
     "source_id": "prices-malvern-behavioral-health",
     "title": "Malvern Behavioral Health hospital standard charges",
     "publisher": "Malvern Behavioral Health",
-    "url": "https://www.malvernbh.com/admissions/insurance-payment-information/",
+    "url": "https://www.malvernbh.com/price-transparency/",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Malvern Behavioral Health. Selected published hospital standard-charge facts."
   },
@@ -334,6 +342,14 @@
     "url": "https://www.trinityhealthma.org/cms-hpt.txt",
     "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
     "attribution": "Trinity Health Mid-Atlantic. Selected published hospital standard-charge facts."
+  },
+  {
+    "source_id": "prices-valley-forge-medical-center",
+    "title": "Valley Forge Medical Center hospital standard charges",
+    "publisher": "Valley Forge Medical Center",
+    "url": "https://www.vfmc.net/cms-hpt.txt",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Valley Forge Medical Center. Selected published hospital standard-charge facts."
   },
   {
     "source_id": "prices-virtua-health",
