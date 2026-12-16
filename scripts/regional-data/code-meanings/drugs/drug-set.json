@@ -1,0 +1,619 @@
+{
+  "source": "partb-spending-dy2024",
+  "rule": "Top 50 HCPCS codes by Tot_Spndng_2024",
+  "total_spending_2024": "60838164403.11",
+  "drugs": [
+    {
+      "rank": 1,
+      "code": "J9271",
+      "billing_codes": [
+        "J9271"
+      ],
+      "successor_evidence": null,
+      "brand": "Keytruda",
+      "generic": "Pembrolizumab",
+      "spending_2024": "5988521233",
+      "cumulative_share": "0.0984"
+    },
+    {
+      "rank": 2,
+      "code": "J9144",
+      "billing_codes": [
+        "J9144"
+      ],
+      "successor_evidence": null,
+      "brand": "Darzalex Faspro",
+      "generic": "Daratumumab-Hyaluronidase-Fihj",
+      "spending_2024": "2530411475",
+      "cumulative_share": "0.1400"
+    },
+    {
+      "rank": 3,
+      "code": "J0897",
+      "billing_codes": [
+        "J0897"
+      ],
+      "successor_evidence": null,
+      "brand": "Prolia*",
+      "generic": "Denosumab*",
+      "spending_2024": "2430935308",
+      "cumulative_share": "0.1800"
+    },
+    {
+      "rank": 4,
+      "code": "J0178",
+      "billing_codes": [
+        "J0178"
+      ],
+      "successor_evidence": null,
+      "brand": "Eylea",
+      "generic": "Aflibercept",
+      "spending_2024": "2365369089",
+      "cumulative_share": "0.2189"
+    },
+    {
+      "rank": 5,
+      "code": "J9299",
+      "billing_codes": [
+        "J9299"
+      ],
+      "successor_evidence": null,
+      "brand": "Opdivo",
+      "generic": "Nivolumab",
+      "spending_2024": "1933800338",
+      "cumulative_share": "0.2506"
+    },
+    {
+      "rank": 6,
+      "code": "J2777",
+      "billing_codes": [
+        "J2777"
+      ],
+      "successor_evidence": null,
+      "brand": "Vabysmo",
+      "generic": "Faricimab-Svoa",
+      "spending_2024": "1918151107",
+      "cumulative_share": "0.2822"
+    },
+    {
+      "rank": 7,
+      "code": "Q4205",
+      "billing_codes": [
+        "Q4205"
+      ],
+      "successor_evidence": null,
+      "brand": "Membrane graft or membrane wrap, per square centimeter",
+      "generic": null,
+      "spending_2024": "1442222387",
+      "cumulative_share": "0.3059"
+    },
+    {
+      "rank": 8,
+      "code": "Q4271",
+      "billing_codes": [
+        "Q4271"
+      ],
+      "successor_evidence": null,
+      "brand": "Complete ft, per square centimeter",
+      "generic": null,
+      "spending_2024": "1168304316",
+      "cumulative_share": "0.3251"
+    },
+    {
+      "rank": 9,
+      "code": "J0129",
+      "billing_codes": [
+        "J0129"
+      ],
+      "successor_evidence": null,
+      "brand": "Orencia*",
+      "generic": "Abatacept*",
+      "spending_2024": "930380810.7",
+      "cumulative_share": "0.3404"
+    },
+    {
+      "rank": 10,
+      "code": "J9173",
+      "billing_codes": [
+        "J9173"
+      ],
+      "successor_evidence": null,
+      "brand": "Imfinzi",
+      "generic": "Durvalumab",
+      "spending_2024": "843071958.2",
+      "cumulative_share": "0.3542"
+    },
+    {
+      "rank": 11,
+      "code": "J3380",
+      "billing_codes": [
+        "J3380"
+      ],
+      "successor_evidence": null,
+      "brand": "Entyvio",
+      "generic": "Vedolizumab",
+      "spending_2024": "769418664.2",
+      "cumulative_share": "0.3669"
+    },
+    {
+      "rank": 12,
+      "code": "J1569",
+      "billing_codes": [
+        "J1569"
+      ],
+      "successor_evidence": null,
+      "brand": "Gammagard Liquid",
+      "generic": "Immun Glob G(Igg)/Gly/Iga Ov50",
+      "spending_2024": "765054524.5",
+      "cumulative_share": "0.3795"
+    },
+    {
+      "rank": 13,
+      "code": "J0896",
+      "billing_codes": [
+        "J0896"
+      ],
+      "successor_evidence": null,
+      "brand": "Reblozyl",
+      "generic": "Luspatercept-Aamt",
+      "spending_2024": "755278436.8",
+      "cumulative_share": "0.3919"
+    },
+    {
+      "rank": 14,
+      "code": "Q4191",
+      "billing_codes": [
+        "Q4191"
+      ],
+      "successor_evidence": null,
+      "brand": "Restorigin, per square centimeter",
+      "generic": null,
+      "spending_2024": "731657089",
+      "cumulative_share": "0.4039"
+    },
+    {
+      "rank": 15,
+      "code": "91320",
+      "billing_codes": [
+        "91320"
+      ],
+      "successor_evidence": null,
+      "brand": "Comirnaty *",
+      "generic": "Covid Vac (12up)(Raxt)/PF*",
+      "spending_2024": "696321610.6",
+      "cumulative_share": "0.4153"
+    },
+    {
+      "rank": 16,
+      "code": "J9022",
+      "billing_codes": [
+        "J9022"
+      ],
+      "successor_evidence": null,
+      "brand": "Tecentriq",
+      "generic": "Atezolizumab",
+      "spending_2024": "677665952",
+      "cumulative_share": "0.4265"
+    },
+    {
+      "rank": 17,
+      "code": "J2350",
+      "billing_codes": [
+        "J2350"
+      ],
+      "successor_evidence": null,
+      "brand": "Ocrevus",
+      "generic": "Ocrelizumab",
+      "spending_2024": "668719044.2",
+      "cumulative_share": "0.4375"
+    },
+    {
+      "rank": 18,
+      "code": "J0177",
+      "billing_codes": [
+        "J0177"
+      ],
+      "successor_evidence": null,
+      "brand": "Eylea Hd",
+      "generic": "Aflibercept",
+      "spending_2024": "665780687.8",
+      "cumulative_share": "0.4484"
+    },
+    {
+      "rank": 19,
+      "code": "J9177",
+      "billing_codes": [
+        "J9177"
+      ],
+      "successor_evidence": null,
+      "brand": "Padcev",
+      "generic": "Enfortumab Vedotin-Ejfv",
+      "spending_2024": "641224461.7",
+      "cumulative_share": "0.4590"
+    },
+    {
+      "rank": 20,
+      "code": "J3111",
+      "billing_codes": [
+        "J3111"
+      ],
+      "successor_evidence": null,
+      "brand": "Evenity (2 Syringes)",
+      "generic": "Romosozumab-Aqqg",
+      "spending_2024": "639373585.4",
+      "cumulative_share": "0.4695"
+    },
+    {
+      "rank": 21,
+      "code": "Q4164",
+      "billing_codes": [
+        "Q4164"
+      ],
+      "successor_evidence": null,
+      "brand": "Helicoll, per square centimeter",
+      "generic": null,
+      "spending_2024": "637329040.6",
+      "cumulative_share": "0.4799"
+    },
+    {
+      "rank": 22,
+      "code": "J1303",
+      "billing_codes": [
+        "J1303"
+      ],
+      "successor_evidence": null,
+      "brand": "Ultomiris",
+      "generic": "Ravulizumab-Cwvz",
+      "spending_2024": "609346340",
+      "cumulative_share": "0.4900"
+    },
+    {
+      "rank": 23,
+      "code": "91322",
+      "billing_codes": [
+        "91322"
+      ],
+      "successor_evidence": null,
+      "brand": "Spikevax",
+      "generic": "Covid Vac (12up)(Andu)/PF",
+      "spending_2024": "596768492.1",
+      "cumulative_share": "0.4998"
+    },
+    {
+      "rank": 24,
+      "code": "J9358",
+      "billing_codes": [
+        "J9358"
+      ],
+      "successor_evidence": null,
+      "brand": "Enhertu",
+      "generic": "Fam-Trastuzumab Deruxtecn-Nxki",
+      "spending_2024": "581465185",
+      "cumulative_share": "0.5093"
+    },
+    {
+      "rank": 25,
+      "code": "90662",
+      "billing_codes": [
+        "90662"
+      ],
+      "successor_evidence": null,
+      "brand": "Fluzone High-Dose *",
+      "generic": "Flu Vacc TS(65yr Up)/PF*",
+      "spending_2024": "560437409.2",
+      "cumulative_share": "0.5185"
+    },
+    {
+      "rank": 26,
+      "code": "J1561",
+      "billing_codes": [
+        "J1561"
+      ],
+      "successor_evidence": null,
+      "brand": "Gammaked*",
+      "generic": "Immune Globul G/Gly/Iga Avg 46*",
+      "spending_2024": "544950372.4",
+      "cumulative_share": "0.5275"
+    },
+    {
+      "rank": 27,
+      "code": "90677",
+      "billing_codes": [
+        "90677"
+      ],
+      "successor_evidence": null,
+      "brand": "Prevnar 20",
+      "generic": "Pneumoc 20-Val Conj-Dip Crm/PF",
+      "spending_2024": "524656641.6",
+      "cumulative_share": "0.5361"
+    },
+    {
+      "rank": 28,
+      "code": "J9228",
+      "billing_codes": [
+        "J9228"
+      ],
+      "successor_evidence": null,
+      "brand": "Yervoy",
+      "generic": "Ipilimumab",
+      "spending_2024": "508639689.9",
+      "cumulative_share": "0.5445"
+    },
+    {
+      "rank": 29,
+      "code": "J0585",
+      "billing_codes": [
+        "J0585"
+      ],
+      "successor_evidence": null,
+      "brand": "Botox*",
+      "generic": "Onabotulinumtoxina*",
+      "spending_2024": "478583956.3",
+      "cumulative_share": "0.5523"
+    },
+    {
+      "rank": 30,
+      "code": "J3262",
+      "billing_codes": [
+        "J3262"
+      ],
+      "successor_evidence": null,
+      "brand": "Actemra (J3262)",
+      "generic": "Tocilizumab",
+      "spending_2024": "463211739",
+      "cumulative_share": "0.5600"
+    },
+    {
+      "rank": 31,
+      "code": "J2353",
+      "billing_codes": [
+        "J2353"
+      ],
+      "successor_evidence": null,
+      "brand": "Sandostatin Lar Depot",
+      "generic": "Octreotide Acetate,mi-Spheres",
+      "spending_2024": "450480009.4",
+      "cumulative_share": "0.5674"
+    },
+    {
+      "rank": 32,
+      "code": "J1459",
+      "billing_codes": [
+        "J1459"
+      ],
+      "successor_evidence": null,
+      "brand": "Privigen",
+      "generic": "Immun Glob G(Igg)/Pro/Iga 0-50",
+      "spending_2024": "440232102.4",
+      "cumulative_share": "0.5746"
+    },
+    {
+      "rank": 33,
+      "code": "J9312",
+      "billing_codes": [
+        "J9312"
+      ],
+      "successor_evidence": null,
+      "brand": "Rituxan",
+      "generic": "Rituximab",
+      "spending_2024": "436980635.1",
+      "cumulative_share": "0.5818"
+    },
+    {
+      "rank": 34,
+      "code": "J9332",
+      "billing_codes": [
+        "J9332"
+      ],
+      "successor_evidence": null,
+      "brand": "Vyvgart",
+      "generic": "Efgartigimod Alfa-Fcab",
+      "spending_2024": "416589120.9",
+      "cumulative_share": "0.5886"
+    },
+    {
+      "rank": 35,
+      "code": "J2357",
+      "billing_codes": [
+        "J2357"
+      ],
+      "successor_evidence": null,
+      "brand": "Xolair",
+      "generic": "Omalizumab",
+      "spending_2024": "414887259.8",
+      "cumulative_share": "0.5955"
+    },
+    {
+      "rank": 36,
+      "code": "J3245",
+      "billing_codes": [
+        "J3245"
+      ],
+      "successor_evidence": null,
+      "brand": "Ilumya",
+      "generic": "Tildrakizumab-Asmn",
+      "spending_2024": "413395381.9",
+      "cumulative_share": "0.6022"
+    },
+    {
+      "rank": 37,
+      "code": "J2781",
+      "billing_codes": [
+        "J2781"
+      ],
+      "successor_evidence": null,
+      "brand": "Syfovre",
+      "generic": "Pegcetacoplan/PF",
+      "spending_2024": "403855394.8",
+      "cumulative_share": "0.6089"
+    },
+    {
+      "rank": 38,
+      "code": "J0717",
+      "billing_codes": [
+        "J0717"
+      ],
+      "successor_evidence": null,
+      "brand": "Cimzia*",
+      "generic": "Certolizumab Pegol*",
+      "spending_2024": "397650916.3",
+      "cumulative_share": "0.6154"
+    },
+    {
+      "rank": 39,
+      "code": "J9047",
+      "billing_codes": [
+        "J9047"
+      ],
+      "successor_evidence": null,
+      "brand": "Kyprolis",
+      "generic": "Carfilzomib",
+      "spending_2024": "396705754.3",
+      "cumulative_share": "0.6219"
+    },
+    {
+      "rank": 40,
+      "code": "J1745",
+      "billing_codes": [
+        "J1745"
+      ],
+      "successor_evidence": null,
+      "brand": "Infliximab*",
+      "generic": "Infliximab*",
+      "spending_2024": "366670413.5",
+      "cumulative_share": "0.6280"
+    },
+    {
+      "rank": 41,
+      "code": "J2796",
+      "billing_codes": [
+        "J2796",
+        "J2802"
+      ],
+      "successor_evidence": {
+        "successor": "J2802",
+        "old_terminated": "2024-12-31",
+        "new_added": "2025-01-01",
+        "source": "hcpcs-2027-01"
+      },
+      "brand": "NPlate",
+      "generic": "Romiplostim",
+      "spending_2024": "362499336.2",
+      "cumulative_share": "0.6339"
+    },
+    {
+      "rank": 42,
+      "code": "J9298",
+      "billing_codes": [
+        "J9298"
+      ],
+      "successor_evidence": null,
+      "brand": "Opdualag",
+      "generic": "Nivolumab-Relatlimab-Rmbw",
+      "spending_2024": "362121215",
+      "cumulative_share": "0.6399"
+    },
+    {
+      "rank": 43,
+      "code": "J1930",
+      "billing_codes": [
+        "J1930"
+      ],
+      "successor_evidence": null,
+      "brand": "Lanreotide Acetate (J1930)*",
+      "generic": "Lanreotide Acetate*",
+      "spending_2024": "353743567.9",
+      "cumulative_share": "0.6457"
+    },
+    {
+      "rank": 44,
+      "code": "J9119",
+      "billing_codes": [
+        "J9119"
+      ],
+      "successor_evidence": null,
+      "brand": "Libtayo",
+      "generic": "Cemiplimab-Rwlc",
+      "spending_2024": "348106558.5",
+      "cumulative_share": "0.6514"
+    },
+    {
+      "rank": 45,
+      "code": "J1300",
+      "billing_codes": [
+        "J1300",
+        "J1299"
+      ],
+      "successor_evidence": {
+        "successor": "J1299",
+        "old_terminated": "2025-03-31",
+        "new_added": "2025-04-01",
+        "source": "hcpcs-2027-01"
+      },
+      "brand": "Soliris",
+      "generic": "Eculizumab",
+      "spending_2024": "337421792",
+      "cumulative_share": "0.6570"
+    },
+    {
+      "rank": 46,
+      "code": "J1602",
+      "billing_codes": [
+        "J1602"
+      ],
+      "successor_evidence": null,
+      "brand": "Simponi Aria",
+      "generic": "Golimumab",
+      "spending_2024": "329994822.6",
+      "cumulative_share": "0.6624"
+    },
+    {
+      "rank": 47,
+      "code": "Q4262",
+      "billing_codes": [
+        "Q4262"
+      ],
+      "successor_evidence": null,
+      "brand": "Dual layer impax membrane, per square centimeter",
+      "generic": null,
+      "spending_2024": "318193133.4",
+      "cumulative_share": "0.6676"
+    },
+    {
+      "rank": 48,
+      "code": "J1559",
+      "billing_codes": [
+        "J1559"
+      ],
+      "successor_evidence": null,
+      "brand": "Hizentra",
+      "generic": "Immun Glob G(Igg)/Pro/Iga 0-50",
+      "spending_2024": "317850494.6",
+      "cumulative_share": "0.6728"
+    },
+    {
+      "rank": 49,
+      "code": "Q4290",
+      "billing_codes": [
+        "Q4290"
+      ],
+      "successor_evidence": null,
+      "brand": "Membrane wrap-hydro, per square centimeter",
+      "generic": null,
+      "spending_2024": "309718502.4",
+      "cumulative_share": "0.6779"
+    },
+    {
+      "rank": 50,
+      "code": "90653",
+      "billing_codes": [
+        "90653"
+      ],
+      "successor_evidence": null,
+      "brand": "Fluad *",
+      "generic": "Flu Vacc TS(65up)/Mf59c/PF*",
+      "spending_2024": "302904588",
+      "cumulative_share": "0.6829"
+    }
+  ]
+}

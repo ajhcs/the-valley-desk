@@ -1,0 +1,350 @@
+{
+ "02453e4ae051b6ac": {
+  "decision": "mixed",
+  "drugs_tested": 15,
+  "points": 53,
+  "slope": 0.638
+ },
+ "1a4764c07d3157a7": {
+  "decision": "per_unit",
+  "drugs_tested": 11,
+  "points": 32,
+  "slope": -0.002
+ },
+ "24d1344a9d0fd411": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "2731560d0da9b9ed": {
+  "decision": "per_unit",
+  "drugs_tested": 11,
+  "points": 32,
+  "slope": -0.002
+ },
+ "29050e539ca38aa6": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "2ad1fe090680b011": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "2ce88e6e4f4b59e7": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "30bc0166a21a8b7f": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "326315ccc4170fef": {
+  "decision": "stated",
+  "drugs_tested": 21,
+  "points": 67,
+  "slope": 0.975
+ },
+ "35fdc5248144c86a": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "3a59b7aee09e74ab": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "3a9eaeecdb0113d2": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "3aaa06ef3185c188": {
+  "decision": "per_unit",
+  "drugs_tested": 4,
+  "points": 14,
+  "slope": 0.054
+ },
+ "427b31831a9a004e": {
+  "decision": "mixed",
+  "drugs_tested": 10,
+  "points": 29,
+  "slope": 0.423
+ },
+ "48cb8f66fec9d5e0": {
+  "decision": "mixed",
+  "drugs_tested": 15,
+  "points": 53,
+  "slope": 0.638
+ },
+ "49e01d4904c24a68": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "4a6d67332357a216": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "51f215dfea1a3186": {
+  "decision": "stated",
+  "drugs_tested": 21,
+  "points": 67,
+  "slope": 0.975
+ },
+ "5a43356e980adfe7": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "5d2f4442b090d954": {
+  "decision": "mixed",
+  "drugs_tested": 10,
+  "points": 29,
+  "slope": 0.423
+ },
+ "6003faeadb2be3b5": {
+  "decision": "stated",
+  "drugs_tested": 21,
+  "points": 67,
+  "slope": 0.975
+ },
+ "6beeb5735d03d543": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "746a82c63de94aa3": {
+  "decision": "stated",
+  "drugs_tested": 9,
+  "points": 23,
+  "slope": 0.856
+ },
+ "7654a857c1e317af": {
+  "decision": "mixed",
+  "drugs_tested": 17,
+  "points": 189,
+  "slope": 0.769
+ },
+ "77b0325e66d55b7f": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "78e87b375d07d0c6": {
+  "decision": "mixed",
+  "drugs_tested": 15,
+  "points": 53,
+  "slope": 0.638
+ },
+ "7b8067094095e8ca": {
+  "decision": "mixed",
+  "drugs_tested": 15,
+  "points": 53,
+  "slope": 0.638
+ },
+ "7f5377ae1d354995": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "81c45348bb1250f0": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "839a55c21b176049": {
+  "decision": "untested",
+  "drugs_tested": 1,
+  "points": 2,
+  "slope": 0.496
+ },
+ "84147779d86f201d": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "8975b6382edb6a8a": {
+  "decision": "stated",
+  "drugs_tested": 14,
+  "points": 36,
+  "slope": 0.971
+ },
+ "8be7c26cda03ff45": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "8fc4bf884f4de9d0": {
+  "decision": "untested",
+  "drugs_tested": 2,
+  "points": 6,
+  "slope": 0.954
+ },
+ "903654644dc79d61": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "9197583cc5d29faa": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "a7ecd2dd104ee8a0": {
+  "decision": "stated",
+  "drugs_tested": 21,
+  "points": 67,
+  "slope": 0.975
+ },
+ "ae2b4980d9c87b77": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "c01b1e8d0979f48d": {
+  "decision": "per_unit",
+  "drugs_tested": 3,
+  "points": 7,
+  "slope": -0.328
+ },
+ "c11393cc3336ef80": {
+  "decision": "per_unit",
+  "drugs_tested": 11,
+  "points": 32,
+  "slope": -0.002
+ },
+ "c12ce9726f8822b4": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "c1577d81b4bb7af9": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "c5904d363681deb3": {
+  "decision": "per_unit",
+  "drugs_tested": 4,
+  "points": 14,
+  "slope": 0.054
+ },
+ "c7f222e98a391a52": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "c844d0ddf1cafdab": {
+  "decision": "stated",
+  "drugs_tested": 14,
+  "points": 36,
+  "slope": 0.971
+ },
+ "d04458a61fabeb2d": {
+  "decision": "stated",
+  "drugs_tested": 14,
+  "points": 36,
+  "slope": 0.971
+ },
+ "d2fea9073258e3f5": {
+  "decision": "stated",
+  "drugs_tested": 21,
+  "points": 67,
+  "slope": 0.975
+ },
+ "d5aa82b7eb8c4ef1": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "d96b21fb825e05d0": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "daf17530dbb60576": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "db7f3bd9d0e36c93": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "e0419c3973b508fa": {
+  "decision": "stated",
+  "drugs_tested": 10,
+  "points": 33,
+  "slope": 1.134
+ },
+ "e353d0e7dff8b48c": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "e4dd4130812b755a": {
+  "decision": "stated",
+  "drugs_tested": 12,
+  "points": 41,
+  "slope": 0.981
+ },
+ "e7c8f3b80224a039": {
+  "decision": "stated",
+  "drugs_tested": 21,
+  "points": 67,
+  "slope": 0.975
+ },
+ "ebe76bd201e02646": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ },
+ "ed0092bf354b793a": {
+  "decision": "mixed",
+  "drugs_tested": 15,
+  "points": 53,
+  "slope": 0.638
+ },
+ "fc1f5e891b8ae917": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "points": 0,
+  "slope": null
+ }
+}

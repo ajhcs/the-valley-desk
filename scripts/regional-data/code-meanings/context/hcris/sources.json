@@ -1,0 +1,77 @@
+[
+  {
+    "bytes": 136799140,
+    "data_year": 2023,
+    "effective_period": "Cost reporting periods beginning 2022-10-01 to 2023-09-30 (federal FY2023)",
+    "id": "hcris-hosp10-fy2023",
+    "kind": "hcris",
+    "license_basis": "CMS HCRIS cost report public use file, published by CMS for public download without use restrictions as a U.S. Government work. Reused with attribution to CMS; no endorsement implied. Contains no AMA/AHA-licensed text.",
+    "path": "context/hcris/hosp10-fy2023/HOSP10FY2023.ZIP",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "retrieved": "2026-12-16",
+    "server_last_modified": "2026-10-05",
+    "sha256": "fff18bb36d8b448fc7ea5961415307255fe602e0344b8d44b1f7df75b9a6c321",
+    "url": "https://downloads.cms.gov/FILES/HCRIS/HOSP10FY2023.ZIP"
+  },
+  {
+    "bytes": 135705434,
+    "data_year": 2024,
+    "effective_period": "Cost reporting periods beginning 2023-10-01 to 2024-09-30 (federal FY2024)",
+    "id": "hcris-hosp10-fy2024",
+    "kind": "hcris",
+    "license_basis": "CMS HCRIS cost report public use file, published by CMS for public download without use restrictions as a U.S. Government work. Reused with attribution to CMS; no endorsement implied. Contains no AMA/AHA-licensed text.",
+    "path": "context/hcris/hosp10-fy2024/HOSP10FY2024.ZIP",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "retrieved": "2026-12-16",
+    "server_last_modified": "2026-10-05",
+    "sha256": "291749abb7dca4d20aa93e7a5f6c560c4052206a626b8755963a7891b0dc8af2",
+    "url": "https://downloads.cms.gov/FILES/HCRIS/HOSP10FY2024.ZIP"
+  },
+  {
+    "bytes": 83547522,
+    "data_year": 2025,
+    "effective_period": "Cost reporting periods beginning 2024-10-01 to 2025-09-30 (federal FY2025); still filling as reports arrive",
+    "id": "hcris-hosp10-fy2025",
+    "kind": "hcris",
+    "license_basis": "CMS HCRIS cost report public use file, published by CMS for public download without use restrictions as a U.S. Government work. Reused with attribution to CMS; no endorsement implied. Contains no AMA/AHA-licensed text.",
+    "path": "context/hcris/hosp10-fy2025/HOSP10FY2025.ZIP",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "retrieved": "2026-12-16",
+    "server_last_modified": "2026-10-05",
+    "sha256": "6c6bfd9dfcd0ea76e7fa9628df2f22a2239e7930a109f887e297cf333b832bba",
+    "url": "https://downloads.cms.gov/FILES/HCRIS/HOSP10FY2025.ZIP"
+  },
+  {
+    "bytes": 19569,
+    "effective_period": "Indexed on 2026-12-15",
+    "id": "price-files",
+    "kind": "reused",
+    "license_basis": "Repository file built from public sources under their own recorded licences; The 75 indexed price files: id, name, publisher.",
+    "publisher": "The Valley Desk Commons API",
+    "retrieved": "2026-12-15",
+    "reused_from": "code-meanings/price-files.json",
+    "sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4"
+  },
+  {
+    "bytes": 15165477,
+    "effective_period": "Price files dated 2025-2026",
+    "id": "hospital-drug-ratios",
+    "kind": "reused",
+    "license_basis": "Repository file built from public sources under their own recorded licences; Median gross-charge ratio per file and drug (kind gross).",
+    "publisher": "Valley Desk code meanings, Phase 2",
+    "retrieved": "2026-12-15",
+    "reused_from": "code-meanings/drugs/hospital-drug-ratios.jsonl",
+    "sha256": "cf337834c32f00b2c5fb26ab2eca2a4f2f25bd2f9d9b0c74ea4ad90ff794b436"
+  },
+  {
+    "bytes": 49030,
+    "effective_period": "Cost report releases 2022-2024",
+    "id": "provider-file-counties",
+    "kind": "reused",
+    "license_basis": "Repository file built from public sources under their own recorded licences; CCN to Provider of Services county, used to decide which hospitals are in the nine counties.",
+    "publisher": "Valley Desk institution identity (CMS cost report and Provider of Services files)",
+    "retrieved": "2026-12-15",
+    "reused_from": "institution-identity/provider-file-counties.csv",
+    "sha256": "883eef1b8d3be53681dc6713fb5de5bfdb9eb522f28ac6c440d517e000b181d6"
+  }
+]

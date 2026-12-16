@@ -1,0 +1,192 @@
+{
+ "about": "Whether Pennsylvania (Pennie) and New Jersey (GetCoveredNJ) marketplace plan benefits or rate filings can be downloaded without a login, checked 2026-12-15. No login, CAPTCHA or user agreement was accepted or bypassed.",
+ "answer": "No public, downloadable source gives drug cost-sharing for PA or NJ marketplace plans. Premiums are public (NJ rate PDFs, PA rate summaries, CMS rate review PUF). Benefit templates sit behind the SERFF Filing Access user agreement, and the CMS exchange PUFs exclude state-based exchanges.",
+ "findings": [
+  {
+   "access": "anonymous_web_tool",
+   "bulk_download": false,
+   "drug_cost_sharing": "per plan on screen only",
+   "note": "No plan-benefit or rate data file is offered for download; plans are browsed one at a time.",
+   "resource": "Pennie plan shopping (pennie.com)",
+   "state": "PA",
+   "url": "https://pennie.com/"
+  },
+  {
+   "access": "public_download",
+   "bulk_download": false,
+   "drug_cost_sharing": "no",
+   "note": "Per-issuer PDF rate change request and decision summaries and coverage maps, no login. Premium changes only.",
+   "resource": "PA Insurance Department ACA health rate filings",
+   "source": "pa-aca-rate-filings-page",
+   "state": "PA",
+   "url": "https://www.pa.gov/agencies/insurance/posted-filings-reports-company-orders/posted-product-and-rate-filings/aca-health-rate-filings"
+  },
+  {
+   "access": "blocked_user_agreement",
+   "bulk_download": false,
+   "drug_cost_sharing": "unknown",
+   "note": "'Begin Search' leads to /sfa/userAgreement.xhtml, a terms click-through inside a session; a direct request returns 'Session Expired'. Not accepted or bypassed. Filings may include plan templates, but only one filing at a time after agreeing.",
+   "resource": "SERFF Filing Access, Pennsylvania",
+   "state": "PA",
+   "url": "https://filingaccess.serff.com/sfa/home/PA"
+  },
+  {
+   "access": "anonymous_web_tool",
+   "bulk_download": false,
+   "drug_cost_sharing": "per plan on screen only",
+   "note": "Compare tool only; no plan-benefit data file found.",
+   "resource": "GetCoveredNJ plan comparison",
+   "state": "NJ",
+   "url": "https://nj.gov/getcoverednj/getstarted/compare/"
+  },
+  {
+   "access": "public_download",
+   "bulk_download": true,
+   "drug_cost_sharing": "no",
+   "note": "PDF tables of monthly premiums by carrier, metal and plan, no login. No benefit or drug cost-sharing fields.",
+   "resource": "NJ DOBI Individual Health Coverage monthly rates (2026, 2027)",
+   "source": "nj-ihc-rates-2026, nj-ihc-rates-2027",
+   "state": "NJ",
+   "url": "https://www.nj.gov/dobi/division_insurance/ihcseh/ihcrates.htm"
+  },
+  {
+   "access": "blocked_user_agreement",
+   "bulk_download": false,
+   "drug_cost_sharing": "unknown",
+   "note": "Same user-agreement click-through as Pennsylvania. Not accepted or bypassed. NJ also accepts OPRA requests.",
+   "resource": "SERFF Filing Access, New Jersey",
+   "state": "NJ",
+   "url": "https://filingaccess.serff.com/sfa/home/NJ"
+  },
+  {
+   "access": "public_download",
+   "bulk_download": true,
+   "drug_cost_sharing": "not for PA or NJ",
+   "note": "Cover HealthCare.gov states only. Pennie and GetCoveredNJ are state-based exchanges and are absent.",
+   "resource": "CMS Exchange public use files (benefits and cost sharing, plan attributes)",
+   "state": "PA, NJ",
+   "url": "https://www.cms.gov/marketplace/resources/data/public-use-files"
+  },
+  {
+   "access": "public_download",
+   "bulk_download": true,
+   "drug_cost_sharing": "no (plan-level projected cost sharing only)",
+   "note": "Covers every state, including PA and NJ: plan ids, metal, on/off exchange, projected allowed claims and member cost sharing. Summarised below by state and metal; no service area or drug detail.",
+   "resource": "CMS Unified Rate Review PUF (Worksheets 1-3)",
+   "source": "cms-urr-puf-2026, cms-urr-puf-2027",
+   "state": "PA, NJ",
+   "url": "https://www.cms.gov/marketplace/resources/data/rate-review-data"
+  }
+ ],
+ "rate_review_individual_market": {
+  "2026": {
+   "NJ": {
+    "by_metal": {
+     "Bronze": {
+      "plans": 12,
+      "projected_member_share_of_allowed": "0.295"
+     },
+     "Catastrophic": {
+      "plans": 2,
+      "projected_member_share_of_allowed": "0.270"
+     },
+     "Gold": {
+      "plans": 12,
+      "projected_member_share_of_allowed": "0.118"
+     },
+     "Silver": {
+      "plans": 37,
+      "projected_member_share_of_allowed": "0.162"
+     }
+    },
+    "issuers": 6,
+    "on_exchange_plans": 39,
+    "plans": 63
+   },
+   "PA": {
+    "by_metal": {
+     "Bronze": {
+      "plans": 94,
+      "projected_member_share_of_allowed": "0.330"
+     },
+     "Catastrophic": {
+      "plans": 19,
+      "projected_member_share_of_allowed": "0.375"
+     },
+     "Gold": {
+      "plans": 145,
+      "projected_member_share_of_allowed": "0.122"
+     },
+     "Platinum": {
+      "plans": 18,
+      "projected_member_share_of_allowed": "0.053"
+     },
+     "Silver": {
+      "plans": 128,
+      "projected_member_share_of_allowed": "0.190"
+     }
+    },
+    "issuers": 15,
+    "on_exchange_plans": 320,
+    "plans": 404
+   }
+  },
+  "2027": {
+   "NJ": {
+    "by_metal": {
+     "Bronze": {
+      "plans": 14,
+      "projected_member_share_of_allowed": "0.290"
+     },
+     "Catastrophic": {
+      "plans": 1,
+      "projected_member_share_of_allowed": "0.241"
+     },
+     "Gold": {
+      "plans": 17,
+      "projected_member_share_of_allowed": "0.113"
+     },
+     "Platinum": {
+      "plans": 2,
+      "projected_member_share_of_allowed": "0.055"
+     },
+     "Silver": {
+      "plans": 38,
+      "projected_member_share_of_allowed": "0.155"
+     }
+    },
+    "issuers": 6,
+    "on_exchange_plans": 40,
+    "plans": 72
+   },
+   "PA": {
+    "by_metal": {
+     "Bronze": {
+      "plans": 128,
+      "projected_member_share_of_allowed": "0.342"
+     },
+     "Catastrophic": {
+      "plans": 18,
+      "projected_member_share_of_allowed": "0.379"
+     },
+     "Gold": {
+      "plans": 136,
+      "projected_member_share_of_allowed": "0.136"
+     },
+     "Platinum": {
+      "plans": 20,
+      "projected_member_share_of_allowed": "0.053"
+     },
+     "Silver": {
+      "plans": 132,
+      "projected_member_share_of_allowed": "0.209"
+     }
+    },
+    "issuers": 15,
+    "on_exchange_plans": 326,
+    "plans": 434
+   }
+  },
+  "rule": "Annual-cycle Worksheet 2 rows, individual market, effective in the plan year, plan category not 'Terminated'. projected_member_share_of_allowed = sum of projected member cost sharing / sum of projected total allowed claims, statewide (no county detail)."
+ }
+}

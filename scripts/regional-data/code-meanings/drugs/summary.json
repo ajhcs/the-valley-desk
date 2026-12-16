@@ -1,0 +1,1866 @@
+{
+ "amounts": 543164,
+ "amounts_by_basis": {
+  "ndc_item+ndc_package": 35389,
+  "ndc_package": 93,
+  "stated": 2696,
+  "stated+ndc_item": 1129,
+  "stated+ndc_item+ndc_package": 97306,
+  "stated+ndc_package": 819,
+  "unit": 270116,
+  "unit+stated": 42332
+ },
+ "amounts_by_method": {
+  "file_rule": 10592,
+  "only_in_band": 439288
+ },
+ "amounts_without_ratio_by_reason": {
+  "file_rule_excludes_all": 26018,
+  "ndc_names_other_code": 75,
+  "no_payment_limit_in_quarter": 5756,
+  "none_in_band": 34177,
+  "several_in_band": 27258
+ },
+ "band": [
+  "0.25",
+  "40"
+ ],
+ "file_decisions": {
+  "mixed": 8,
+  "per_unit": 6,
+  "stated": 19,
+  "untested": 25
+ },
+ "inputs": {
+  "drug_lines_sha256": "4b07235d60b00b959d9d2032095a1937abe99477c33b75259a08460f24d31ffd",
+  "drug_set_sha256": "dc0741ad0b6aaf89448bca4124ce8355e8f7109f224865b3756d8db2a3f3eb09",
+  "price_files_sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4",
+  "sources_sha256": "7bacc1e6365622bcc6e191c86f37eb1cbbec3cd20f711489926ebc1a68748857"
+ },
+ "references": {
+  "asp": {
+   "meaning": "Average sales price, the manufacturers' reported average (ASP-based limits only)",
+   "ratio": "0.9434"
+  },
+  "asp_minus_22_5": {
+   "meaning": "ASP minus 22.5%, Medicare's 2018–2022 rate for drugs bought through 340B (ASP-based limits only)",
+   "ratio": "0.7311"
+  },
+  "medicare_limit": {
+   "meaning": "Medicare Part B payment limit: ASP plus 6%, or 95% of AWP where limit_basis is 'awp' (vaccines)",
+   "ratio": "1"
+  }
+ },
+ "regional_by_drug": {
+  "90653": {
+   "cash": {
+    "max_ratio": "1.7906",
+    "median_ratio": "1.1321",
+    "min_ratio": "0.4735",
+    "publishers": 2
+   },
+   "gross": {
+    "max_ratio": "4.4766",
+    "median_ratio": "3.1854",
+    "min_ratio": "1.8942",
+    "publishers": 2
+   },
+   "limit_basis": [
+    "awp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.2857",
+    "median_ratio": "0.8930",
+    "min_ratio": "0.8371",
+    "publishers": 7
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.2482",
+    "median_ratio": "1.0188",
+    "min_ratio": "0.8506",
+    "publishers": 6
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.3168",
+    "median_ratio": "0.9875",
+    "min_ratio": "0.8506",
+    "publishers": 6
+   },
+   "negotiated_other": {
+    "max_ratio": "1.2482",
+    "median_ratio": "0.8939",
+    "min_ratio": "0.8371",
+    "publishers": 6
+   }
+  },
+  "90662": {
+   "cash": {
+    "max_ratio": "7.8085",
+    "median_ratio": "1.6895",
+    "min_ratio": "0.3864",
+    "publishers": 11
+   },
+   "gross": {
+    "max_ratio": "11.6820",
+    "median_ratio": "2.7812",
+    "min_ratio": "1.3059",
+    "publishers": 10
+   },
+   "limit_basis": [
+    "awp"
+   ],
+   "negotiated": {
+    "max_ratio": "23.0236",
+    "median_ratio": "0.9498",
+    "min_ratio": "0.5708",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.4000",
+    "median_ratio": "0.8803",
+    "min_ratio": "0.5547",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.3168",
+    "median_ratio": "0.9775",
+    "min_ratio": "0.2641",
+    "publishers": 8
+   },
+   "negotiated_other": {
+    "max_ratio": "23.0236",
+    "median_ratio": "0.9897",
+    "min_ratio": "0.8506",
+    "publishers": 12
+   }
+  },
+  "90677": {
+   "cash": {
+    "max_ratio": "6.1591",
+    "median_ratio": "3.1598",
+    "min_ratio": "0.3966",
+    "publishers": 13
+   },
+   "gross": {
+    "max_ratio": "11.5332",
+    "median_ratio": "4.3784",
+    "min_ratio": "2.4198",
+    "publishers": 13
+   },
+   "limit_basis": [
+    "awp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.5948",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.7850",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.6726",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.7259",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1434",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.7160",
+    "publishers": 9
+   },
+   "negotiated_other": {
+    "max_ratio": "2.9486",
+    "median_ratio": "1.0001",
+    "min_ratio": "0.9000",
+    "publishers": 12
+   }
+  },
+  "91320": {
+   "cash": {
+    "max_ratio": "3.0264",
+    "median_ratio": "1.1352",
+    "min_ratio": "0.4395",
+    "publishers": 6
+   },
+   "gross": {
+    "max_ratio": "3.3261",
+    "median_ratio": "2.4509",
+    "min_ratio": "1.2704",
+    "publishers": 6
+   },
+   "limit_basis": [
+    "awp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.0264",
+    "median_ratio": "0.9537",
+    "min_ratio": "0.9188",
+    "publishers": 9
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.2200",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.2622",
+    "publishers": 9
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0550",
+    "median_ratio": "1.0077",
+    "min_ratio": "0.9260",
+    "publishers": 6
+   },
+   "negotiated_other": {
+    "max_ratio": "3.0264",
+    "median_ratio": "0.9557",
+    "min_ratio": "0.5717",
+    "publishers": 8
+   }
+  },
+  "91322": {
+   "cash": {
+    "max_ratio": "3.6176",
+    "median_ratio": "2.2047",
+    "min_ratio": "0.4092",
+    "publishers": 5
+   },
+   "gross": {
+    "max_ratio": "5.5118",
+    "median_ratio": "3.8478",
+    "min_ratio": "2.4964",
+    "publishers": 5
+   },
+   "limit_basis": [
+    "awp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.0800",
+    "median_ratio": "1.0163",
+    "min_ratio": "0.9205",
+    "publishers": 8
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.3000",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.7489",
+    "publishers": 8
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0550",
+    "median_ratio": "1.0100",
+    "min_ratio": "0.6118",
+    "publishers": 6
+   },
+   "negotiated_other": {
+    "max_ratio": "2.0500",
+    "median_ratio": "1.0500",
+    "min_ratio": "0.9205",
+    "publishers": 7
+   }
+  },
+  "J0129": {
+   "cash": {
+    "max_ratio": "20.2923",
+    "median_ratio": "10.5728",
+    "min_ratio": "4.7321",
+    "publishers": 7
+   },
+   "gross": {
+    "max_ratio": "19.7003",
+    "median_ratio": "10.5728",
+    "min_ratio": "1.7249",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "8.7934",
+    "median_ratio": "1.0513",
+    "min_ratio": "0.9469",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "4.6288",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.3334",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1001",
+    "median_ratio": "1.0481",
+    "min_ratio": "1.0001",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "9.2330",
+    "median_ratio": "1.2331",
+    "min_ratio": "0.6604",
+    "publishers": 11
+   }
+  },
+  "J0177": {
+   "cash": {
+    "max_ratio": "4.4345",
+    "median_ratio": "2.7311",
+    "min_ratio": "1.0278",
+    "publishers": 2
+   },
+   "gross": {
+    "max_ratio": "4.4345",
+    "median_ratio": "3.5648",
+    "min_ratio": "2.6952",
+    "publishers": 2
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.6609",
+    "median_ratio": "1.1254",
+    "min_ratio": "1.0400",
+    "publishers": 7
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "2.3312",
+    "median_ratio": "1.0664",
+    "min_ratio": "1.0000",
+    "publishers": 7
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1715",
+    "median_ratio": "1.1012",
+    "min_ratio": "1.0000",
+    "publishers": 7
+   },
+   "negotiated_other": {
+    "max_ratio": "2.1151",
+    "median_ratio": "1.2371",
+    "min_ratio": "1.0415",
+    "publishers": 6
+   }
+  },
+  "J0178": {
+   "cash": {
+    "max_ratio": "4.8456",
+    "median_ratio": "2.9365",
+    "min_ratio": "1.0273",
+    "publishers": 2
+   },
+   "gross": {
+    "max_ratio": "18.0809",
+    "median_ratio": "4.8456",
+    "min_ratio": "3.2410",
+    "publishers": 3
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "4.8638",
+    "median_ratio": "1.1707",
+    "min_ratio": "1.0500",
+    "publishers": 10
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "4.1008",
+    "median_ratio": "1.2438",
+    "min_ratio": "0.8722",
+    "publishers": 10
+   },
+   "negotiated_medicare": {
+    "max_ratio": "4.3882",
+    "median_ratio": "1.1131",
+    "min_ratio": "0.5200",
+    "publishers": 8
+   },
+   "negotiated_other": {
+    "max_ratio": "4.8638",
+    "median_ratio": "1.2500",
+    "min_ratio": "1.0342",
+    "publishers": 7
+   }
+  },
+  "J0585": {
+   "cash": {
+    "max_ratio": "10.7494",
+    "median_ratio": "4.0908",
+    "min_ratio": "0.8185",
+    "publishers": 13
+   },
+   "gross": {
+    "max_ratio": "14.3856",
+    "median_ratio": "6.6190",
+    "min_ratio": "2.3056",
+    "publishers": 14
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "6.3126",
+    "median_ratio": "1.0580",
+    "min_ratio": "0.9702",
+    "publishers": 15
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5668",
+    "median_ratio": "0.9997",
+    "min_ratio": "0.4638",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0922",
+    "median_ratio": "1.0435",
+    "min_ratio": "0.9994",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "6.3126",
+    "median_ratio": "1.1932",
+    "min_ratio": "1.0006",
+    "publishers": 13
+   }
+  },
+  "J0717": {
+   "cash": {
+    "max_ratio": "1.1237",
+    "median_ratio": "1.1237",
+    "min_ratio": "1.1237",
+    "publishers": 1
+   },
+   "gross": {
+    "max_ratio": "20.1537",
+    "median_ratio": "20.0086",
+    "min_ratio": "5.8072",
+    "publishers": 3
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.6115",
+    "median_ratio": "1.1134",
+    "min_ratio": "1.0290",
+    "publishers": 12
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "3.9566",
+    "median_ratio": "1.1768",
+    "min_ratio": "0.9988",
+    "publishers": 11
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1055",
+    "median_ratio": "1.0605",
+    "min_ratio": "1.0000",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "2.0171",
+    "median_ratio": "1.2102",
+    "min_ratio": "1.0656",
+    "publishers": 9
+   }
+  },
+  "J0896": {
+   "cash": {
+    "max_ratio": "5.9857",
+    "median_ratio": "3.0861",
+    "min_ratio": "0.8623",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "12.0392",
+    "median_ratio": "4.6967",
+    "min_ratio": "2.8357",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.3733",
+    "median_ratio": "1.0473",
+    "min_ratio": "0.8847",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5166",
+    "median_ratio": "0.9905",
+    "min_ratio": "0.4454",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0829",
+    "median_ratio": "1.0405",
+    "min_ratio": "0.9999",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "2.9928",
+    "median_ratio": "1.2133",
+    "min_ratio": "0.9810",
+    "publishers": 12
+   }
+  },
+  "J0897": {
+   "cash": {
+    "max_ratio": "7.5985",
+    "median_ratio": "3.9318",
+    "min_ratio": "0.9662",
+    "publishers": 12
+   },
+   "gross": {
+    "max_ratio": "14.0724",
+    "median_ratio": "4.8672",
+    "min_ratio": "1.3289",
+    "publishers": 13
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.5316",
+    "median_ratio": "1.0320",
+    "min_ratio": "0.7727",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.4489",
+    "median_ratio": "0.9984",
+    "min_ratio": "0.2776",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0918",
+    "median_ratio": "1.0384",
+    "min_ratio": "1.0001",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "3.1924",
+    "median_ratio": "1.1550",
+    "min_ratio": "0.9076",
+    "publishers": 12
+   }
+  },
+  "J1300": {
+   "cash": {
+    "max_ratio": "32.6295",
+    "median_ratio": "4.9687",
+    "min_ratio": "0.3228",
+    "publishers": 6
+   },
+   "gross": {
+    "max_ratio": "12.4004",
+    "median_ratio": "5.0921",
+    "min_ratio": "2.6019",
+    "publishers": 6
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.3966",
+    "median_ratio": "1.1173",
+    "min_ratio": "1.0209",
+    "publishers": 9
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "2.0799",
+    "median_ratio": "1.0129",
+    "min_ratio": "1.0000",
+    "publishers": 8
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0965",
+    "median_ratio": "1.0380",
+    "min_ratio": "0.9999",
+    "publishers": 8
+   },
+   "negotiated_other": {
+    "max_ratio": "14.1395",
+    "median_ratio": "1.9000",
+    "min_ratio": "1.0299",
+    "publishers": 9
+   }
+  },
+  "J1303": {
+   "cash": {
+    "max_ratio": "6.2525",
+    "median_ratio": "4.0359",
+    "min_ratio": "1.0220",
+    "publishers": 7
+   },
+   "gross": {
+    "max_ratio": "13.3397",
+    "median_ratio": "5.1774",
+    "min_ratio": "1.1282",
+    "publishers": 8
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.8114",
+    "median_ratio": "1.0320",
+    "min_ratio": "0.9833",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5695",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.6473",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1004",
+    "median_ratio": "1.0531",
+    "min_ratio": "1.0100",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "3.0188",
+    "median_ratio": "1.1538",
+    "min_ratio": "1.0076",
+    "publishers": 11
+   }
+  },
+  "J1459": {
+   "cash": {
+    "max_ratio": "28.8434",
+    "median_ratio": "7.5504",
+    "min_ratio": "0.4411",
+    "publishers": 12
+   },
+   "gross": {
+    "max_ratio": "12.5043",
+    "median_ratio": "8.8393",
+    "min_ratio": "0.9762",
+    "publishers": 12
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "6.1397",
+    "median_ratio": "1.0660",
+    "min_ratio": "0.9715",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "3.4090",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.6376",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0983",
+    "median_ratio": "1.0553",
+    "min_ratio": "1.0099",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "6.4320",
+    "median_ratio": "1.2111",
+    "min_ratio": "1.0000",
+    "publishers": 11
+   }
+  },
+  "J1559": {
+   "cash": {
+    "max_ratio": "10.7432",
+    "median_ratio": "3.9352",
+    "min_ratio": "0.9770",
+    "publishers": 5
+   },
+   "gross": {
+    "max_ratio": "10.7432",
+    "median_ratio": "6.1950",
+    "min_ratio": "1.6798",
+    "publishers": 5
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "5.6402",
+    "median_ratio": "1.0300",
+    "min_ratio": "0.8535",
+    "publishers": 11
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "2.9329",
+    "median_ratio": "1.0419",
+    "min_ratio": "0.8535",
+    "publishers": 10
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0854",
+    "median_ratio": "1.0252",
+    "min_ratio": "0.9680",
+    "publishers": 7
+   },
+   "negotiated_other": {
+    "max_ratio": "5.9088",
+    "median_ratio": "1.1858",
+    "min_ratio": "0.9709",
+    "publishers": 8
+   }
+  },
+  "J1561": {
+   "cash": {
+    "max_ratio": "9.5258",
+    "median_ratio": "3.8058",
+    "min_ratio": "0.3124",
+    "publishers": 10
+   },
+   "gross": {
+    "max_ratio": "15.9591",
+    "median_ratio": "6.2414",
+    "min_ratio": "1.4907",
+    "publishers": 10
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.5722",
+    "median_ratio": "1.0499",
+    "min_ratio": "0.3124",
+    "publishers": 15
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.6142",
+    "median_ratio": "0.9999",
+    "min_ratio": "0.9723",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1140",
+    "median_ratio": "1.0339",
+    "min_ratio": "1.0000",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "4.7629",
+    "median_ratio": "1.1768",
+    "min_ratio": "0.3124",
+    "publishers": 12
+   }
+  },
+  "J1569": {
+   "cash": {
+    "max_ratio": "18.9440",
+    "median_ratio": "6.5724",
+    "min_ratio": "0.6921",
+    "publishers": 11
+   },
+   "gross": {
+    "max_ratio": "17.2979",
+    "median_ratio": "8.6272",
+    "min_ratio": "1.2981",
+    "publishers": 11
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "4.5589",
+    "median_ratio": "1.0200",
+    "min_ratio": "0.9203",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "2.0600",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.9195",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0800",
+    "median_ratio": "1.0150",
+    "min_ratio": "0.9749",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "6.0786",
+    "median_ratio": "1.3973",
+    "min_ratio": "0.9513",
+    "publishers": 11
+   }
+  },
+  "J1602": {
+   "cash": {
+    "max_ratio": "27.3362",
+    "median_ratio": "13.1135",
+    "min_ratio": "1.0539",
+    "publishers": 9
+   },
+   "gross": {
+    "max_ratio": "25.9591",
+    "median_ratio": "17.1813",
+    "min_ratio": "5.8903",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "14.6629",
+    "median_ratio": "1.0692",
+    "min_ratio": "0.9836",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "7.9820",
+    "median_ratio": "1.1883",
+    "min_ratio": "0.9542",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0799",
+    "median_ratio": "1.0400",
+    "min_ratio": "0.9905",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "20.5562",
+    "median_ratio": "1.1308",
+    "min_ratio": "0.9836",
+    "publishers": 12
+   }
+  },
+  "J1745": {
+   "cash": {
+    "max_ratio": "34.3417",
+    "median_ratio": "10.7753",
+    "min_ratio": "4.4279",
+    "publishers": 12
+   },
+   "gross": {
+    "max_ratio": "34.3417",
+    "median_ratio": "21.9635",
+    "min_ratio": "9.1234",
+    "publishers": 12
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "11.8035",
+    "median_ratio": "1.0992",
+    "min_ratio": "1.0292",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "6.2134",
+    "median_ratio": "1.1676",
+    "min_ratio": "0.9832",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0863",
+    "median_ratio": "1.0550",
+    "min_ratio": "1.0001",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "12.3937",
+    "median_ratio": "2.7349",
+    "min_ratio": "0.9617",
+    "publishers": 12
+   }
+  },
+  "J1930": {
+   "cash": {
+    "max_ratio": "16.4607",
+    "median_ratio": "8.0581",
+    "min_ratio": "0.9455",
+    "publishers": 7
+   },
+   "gross": {
+    "max_ratio": "28.0936",
+    "median_ratio": "11.3581",
+    "min_ratio": "3.2062",
+    "publishers": 8
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "6.1728",
+    "median_ratio": "1.0747",
+    "min_ratio": "1.0198",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "2.7893",
+    "median_ratio": "1.1072",
+    "min_ratio": "0.5140",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.3892",
+    "median_ratio": "1.0347",
+    "min_ratio": "1.0000",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "8.2304",
+    "median_ratio": "1.4511",
+    "min_ratio": "1.0170",
+    "publishers": 11
+   }
+  },
+  "J2350": {
+   "cash": {
+    "max_ratio": "7.0810",
+    "median_ratio": "2.1911",
+    "min_ratio": "0.9385",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "15.7312",
+    "median_ratio": "4.2936",
+    "min_ratio": "0.9841",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.7475",
+    "median_ratio": "1.0377",
+    "min_ratio": "0.9829",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5809",
+    "median_ratio": "0.9969",
+    "min_ratio": "0.3059",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0827",
+    "median_ratio": "1.0376",
+    "min_ratio": "1.0000",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "2.1468",
+    "median_ratio": "1.1285",
+    "min_ratio": "1.0000",
+    "publishers": 11
+   }
+  },
+  "J2353": {
+   "cash": {
+    "max_ratio": "25.6264",
+    "median_ratio": "4.6428",
+    "min_ratio": "1.1653",
+    "publishers": 12
+   },
+   "gross": {
+    "max_ratio": "15.1558",
+    "median_ratio": "5.6048",
+    "min_ratio": "1.1773",
+    "publishers": 12
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.5214",
+    "median_ratio": "1.1156",
+    "min_ratio": "0.9731",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.7215",
+    "median_ratio": "1.0654",
+    "min_ratio": "0.9731",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1982",
+    "median_ratio": "1.0800",
+    "min_ratio": "1.0100",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "3.6975",
+    "median_ratio": "1.3476",
+    "min_ratio": "1.0654",
+    "publishers": 12
+   }
+  },
+  "J2357": {
+   "cash": {
+    "max_ratio": "36.4759",
+    "median_ratio": "4.0814",
+    "min_ratio": "1.2499",
+    "publishers": 7
+   },
+   "gross": {
+    "max_ratio": "15.3792",
+    "median_ratio": "5.5362",
+    "min_ratio": "3.1612",
+    "publishers": 8
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.7451",
+    "median_ratio": "1.0250",
+    "min_ratio": "0.8361",
+    "publishers": 12
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.4000",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.2952",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1410",
+    "median_ratio": "1.0475",
+    "min_ratio": "0.9071",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "2.4770",
+    "median_ratio": "1.1361",
+    "min_ratio": "0.8914",
+    "publishers": 10
+   }
+  },
+  "J2777": {
+   "cash": {
+    "max_ratio": "1.0151",
+    "median_ratio": "1.0151",
+    "min_ratio": "1.0151",
+    "publishers": 1
+   },
+   "gross": {
+    "max_ratio": "2.6250",
+    "median_ratio": "2.6250",
+    "min_ratio": "2.6250",
+    "publishers": 1
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.2027",
+    "median_ratio": "1.1153",
+    "min_ratio": "1.0400",
+    "publishers": 9
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "2.3375",
+    "median_ratio": "1.2027",
+    "min_ratio": "1.0000",
+    "publishers": 9
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1720",
+    "median_ratio": "1.1109",
+    "min_ratio": "0.9999",
+    "publishers": 7
+   },
+   "negotiated_other": {
+    "max_ratio": "1.2500",
+    "median_ratio": "1.2013",
+    "min_ratio": "1.0491",
+    "publishers": 6
+   }
+  },
+  "J2781": {
+   "cash": {
+    "max_ratio": "0.9269",
+    "median_ratio": "0.9269",
+    "min_ratio": "0.9269",
+    "publishers": 1
+   },
+   "gross": {
+    "max_ratio": "2.4170",
+    "median_ratio": "2.4170",
+    "min_ratio": "2.4170",
+    "publishers": 1
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.1587",
+    "median_ratio": "1.0413",
+    "min_ratio": "1.0200",
+    "publishers": 6
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.7015",
+    "median_ratio": "1.0557",
+    "min_ratio": "0.9742",
+    "publishers": 6
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1587",
+    "median_ratio": "1.0375",
+    "min_ratio": "1.0097",
+    "publishers": 6
+   },
+   "negotiated_other": {
+    "max_ratio": "1.2500",
+    "median_ratio": "1.1304",
+    "min_ratio": "1.0280",
+    "publishers": 5
+   }
+  },
+  "J2796": {
+   "cash": {
+    "max_ratio": "9.3380",
+    "median_ratio": "4.0875",
+    "min_ratio": "0.7797",
+    "publishers": 11
+   },
+   "gross": {
+    "max_ratio": "13.5082",
+    "median_ratio": "4.2540",
+    "min_ratio": "0.9437",
+    "publishers": 12
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.7025",
+    "median_ratio": "1.0386",
+    "min_ratio": "1.0003",
+    "publishers": 12
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "22.7991",
+    "median_ratio": "1.0499",
+    "min_ratio": "0.9472",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0916",
+    "median_ratio": "1.0408",
+    "min_ratio": "0.9997",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "22.4131",
+    "median_ratio": "1.1581",
+    "min_ratio": "0.9182",
+    "publishers": 12
+   }
+  },
+  "J3111": {
+   "cash": {
+    "max_ratio": "9.0260",
+    "median_ratio": "2.3546",
+    "min_ratio": "0.9511",
+    "publishers": 4
+   },
+   "gross": {
+    "max_ratio": "13.4783",
+    "median_ratio": "4.0377",
+    "min_ratio": "1.9636",
+    "publishers": 5
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.4058",
+    "median_ratio": "1.0299",
+    "min_ratio": "0.7786",
+    "publishers": 12
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.4749",
+    "median_ratio": "0.9682",
+    "min_ratio": "0.3898",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0917",
+    "median_ratio": "1.0352",
+    "min_ratio": "0.9998",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "1.8497",
+    "median_ratio": "1.1049",
+    "min_ratio": "0.9910",
+    "publishers": 10
+   }
+  },
+  "J3245": {
+   "cash": {
+    "max_ratio": "5.4524",
+    "median_ratio": "3.2243",
+    "min_ratio": "0.9961",
+    "publishers": 2
+   },
+   "gross": {
+    "max_ratio": "14.6928",
+    "median_ratio": "5.4524",
+    "min_ratio": "2.6957",
+    "publishers": 3
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.0414",
+    "median_ratio": "1.1483",
+    "min_ratio": "1.0400",
+    "publishers": 10
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.9968",
+    "median_ratio": "1.2111",
+    "min_ratio": "1.0000",
+    "publishers": 10
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.6206",
+    "median_ratio": "1.1322",
+    "min_ratio": "1.0000",
+    "publishers": 8
+   },
+   "negotiated_other": {
+    "max_ratio": "3.9024",
+    "median_ratio": "1.2500",
+    "min_ratio": "1.0198",
+    "publishers": 7
+   }
+  },
+  "J3262": {
+   "cash": {
+    "max_ratio": "29.4653",
+    "median_ratio": "4.7203",
+    "min_ratio": "1.7016",
+    "publishers": 10
+   },
+   "gross": {
+    "max_ratio": "16.1558",
+    "median_ratio": "6.8058",
+    "min_ratio": "2.3083",
+    "publishers": 11
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.8015",
+    "median_ratio": "1.1023",
+    "min_ratio": "1.0199",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.7017",
+    "median_ratio": "1.0696",
+    "min_ratio": "0.4304",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1624",
+    "median_ratio": "1.0542",
+    "min_ratio": "0.9991",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "3.7353",
+    "median_ratio": "1.2303",
+    "min_ratio": "1.0323",
+    "publishers": 12
+   }
+  },
+  "J3380": {
+   "cash": {
+    "max_ratio": "9.1649",
+    "median_ratio": "6.0304",
+    "min_ratio": "0.9883",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "20.7249",
+    "median_ratio": "6.3068",
+    "min_ratio": "4.3289",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.4145",
+    "median_ratio": "1.0655",
+    "min_ratio": "1.0358",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.6185",
+    "median_ratio": "1.0517",
+    "min_ratio": "0.3958",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1115",
+    "median_ratio": "1.0800",
+    "min_ratio": "1.0000",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "4.5526",
+    "median_ratio": "1.1975",
+    "min_ratio": "1.0322",
+    "publishers": 12
+   }
+  },
+  "J9022": {
+   "cash": {
+    "max_ratio": "6.7595",
+    "median_ratio": "4.1124",
+    "min_ratio": "0.8833",
+    "publishers": 9
+   },
+   "gross": {
+    "max_ratio": "14.0002",
+    "median_ratio": "4.5715",
+    "min_ratio": "3.0010",
+    "publishers": 10
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.5333",
+    "median_ratio": "1.0328",
+    "min_ratio": "0.8341",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.4741",
+    "median_ratio": "0.9995",
+    "min_ratio": "0.6162",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0800",
+    "median_ratio": "1.0391",
+    "min_ratio": "1.0000",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "3.1946",
+    "median_ratio": "1.1904",
+    "min_ratio": "0.9692",
+    "publishers": 12
+   }
+  },
+  "J9047": {
+   "cash": {
+    "max_ratio": "23.4675",
+    "median_ratio": "3.0139",
+    "min_ratio": "0.8012",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "35.2013",
+    "median_ratio": "4.7049",
+    "min_ratio": "3.2046",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "11.7500",
+    "median_ratio": "1.0215",
+    "min_ratio": "0.7461",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "10.0000",
+    "median_ratio": "0.9895",
+    "min_ratio": "0.2728",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0937",
+    "median_ratio": "1.0249",
+    "min_ratio": "1.0000",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "15.0373",
+    "median_ratio": "1.1800",
+    "min_ratio": "0.9825",
+    "publishers": 11
+   }
+  },
+  "J9119": {
+   "cash": {
+    "max_ratio": "6.1824",
+    "median_ratio": "2.7564",
+    "min_ratio": "0.9022",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "14.8268",
+    "median_ratio": "4.8200",
+    "min_ratio": "1.9068",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.5620",
+    "median_ratio": "1.0159",
+    "min_ratio": "0.8834",
+    "publishers": 12
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5477",
+    "median_ratio": "0.9678",
+    "min_ratio": "0.3006",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0746",
+    "median_ratio": "1.0175",
+    "min_ratio": "0.9998",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "2.0502",
+    "median_ratio": "1.1810",
+    "min_ratio": "1.0003",
+    "publishers": 10
+   }
+  },
+  "J9144": {
+   "cash": {
+    "max_ratio": "14.8244",
+    "median_ratio": "4.1384",
+    "min_ratio": "1.0341",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "12.4180",
+    "median_ratio": "4.6700",
+    "min_ratio": "3.0884",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.6077",
+    "median_ratio": "1.0200",
+    "min_ratio": "0.8071",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.4604",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.5930",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0984",
+    "median_ratio": "1.0303",
+    "min_ratio": "0.9999",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "3.2884",
+    "median_ratio": "1.1690",
+    "min_ratio": "0.9930",
+    "publishers": 11
+   }
+  },
+  "J9173": {
+   "cash": {
+    "max_ratio": "13.1811",
+    "median_ratio": "4.9134",
+    "min_ratio": "0.9032",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "34.4688",
+    "median_ratio": "5.9202",
+    "min_ratio": "3.4176",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.4480",
+    "median_ratio": "1.0396",
+    "min_ratio": "0.9001",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5250",
+    "median_ratio": "1.0007",
+    "min_ratio": "0.2605",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0858",
+    "median_ratio": "1.0415",
+    "min_ratio": "1.0000",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "3.0870",
+    "median_ratio": "1.1602",
+    "min_ratio": "0.9882",
+    "publishers": 12
+   }
+  },
+  "J9177": {
+   "cash": {
+    "max_ratio": "7.8869",
+    "median_ratio": "3.1628",
+    "min_ratio": "0.7977",
+    "publishers": 6
+   },
+   "gross": {
+    "max_ratio": "13.0342",
+    "median_ratio": "4.4678",
+    "min_ratio": "2.8735",
+    "publishers": 7
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "1.4649",
+    "median_ratio": "1.0381",
+    "min_ratio": "0.8915",
+    "publishers": 12
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5623",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.7583",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0907",
+    "median_ratio": "1.0402",
+    "min_ratio": "1.0001",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "1.8438",
+    "median_ratio": "1.1380",
+    "min_ratio": "0.9984",
+    "publishers": 10
+   }
+  },
+  "J9228": {
+   "cash": {
+    "max_ratio": "6.0233",
+    "median_ratio": "3.5618",
+    "min_ratio": "0.7915",
+    "publishers": 9
+   },
+   "gross": {
+    "max_ratio": "13.1841",
+    "median_ratio": "4.5174",
+    "min_ratio": "1.7551",
+    "publishers": 10
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.1622",
+    "median_ratio": "1.0381",
+    "min_ratio": "0.8705",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.7558",
+    "median_ratio": "0.9986",
+    "min_ratio": "0.6141",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0830",
+    "median_ratio": "1.0386",
+    "min_ratio": "1.0000",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "3.3128",
+    "median_ratio": "1.1763",
+    "min_ratio": "0.9813",
+    "publishers": 11
+   }
+  },
+  "J9271": {
+   "cash": {
+    "max_ratio": "38.5463",
+    "median_ratio": "3.5368",
+    "min_ratio": "0.9159",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "38.5463",
+    "median_ratio": "4.1689",
+    "min_ratio": "2.5708",
+    "publishers": 10
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.4160",
+    "median_ratio": "1.0368",
+    "min_ratio": "0.8660",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.6459",
+    "median_ratio": "0.9922",
+    "min_ratio": "0.8660",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0985",
+    "median_ratio": "1.0240",
+    "min_ratio": "1.0000",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "4.6123",
+    "median_ratio": "1.1519",
+    "min_ratio": "0.9805",
+    "publishers": 12
+   }
+  },
+  "J9298": {
+   "cash": {
+    "max_ratio": "11.8707",
+    "median_ratio": "4.1540",
+    "min_ratio": "0.8891",
+    "publishers": 9
+   },
+   "gross": {
+    "max_ratio": "13.0196",
+    "median_ratio": "4.8275",
+    "min_ratio": "1.6935",
+    "publishers": 10
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.1825",
+    "median_ratio": "1.0244",
+    "min_ratio": "0.8780",
+    "publishers": 13
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5094",
+    "median_ratio": "0.9751",
+    "min_ratio": "0.6147",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0827",
+    "median_ratio": "1.0395",
+    "min_ratio": "1.0000",
+    "publishers": 10
+   },
+   "negotiated_other": {
+    "max_ratio": "5.9354",
+    "median_ratio": "1.2177",
+    "min_ratio": "0.9801",
+    "publishers": 11
+   }
+  },
+  "J9299": {
+   "cash": {
+    "max_ratio": "36.0159",
+    "median_ratio": "3.8020",
+    "min_ratio": "0.9050",
+    "publishers": 10
+   },
+   "gross": {
+    "max_ratio": "36.0159",
+    "median_ratio": "4.4771",
+    "min_ratio": "1.7857",
+    "publishers": 11
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.4342",
+    "median_ratio": "1.0532",
+    "min_ratio": "0.8774",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5379",
+    "median_ratio": "0.9992",
+    "min_ratio": "0.3549",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0800",
+    "median_ratio": "1.0385",
+    "min_ratio": "0.9999",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "4.3705",
+    "median_ratio": "1.1703",
+    "min_ratio": "0.9829",
+    "publishers": 12
+   }
+  },
+  "J9312": {
+   "cash": {
+    "max_ratio": "16.9957",
+    "median_ratio": "6.5070",
+    "min_ratio": "1.4304",
+    "publishers": 12
+   },
+   "gross": {
+    "max_ratio": "20.8695",
+    "median_ratio": "8.4305",
+    "min_ratio": "4.6921",
+    "publishers": 12
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "3.0891",
+    "median_ratio": "1.0990",
+    "min_ratio": "1.0300",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.6457",
+    "median_ratio": "1.0610",
+    "min_ratio": "0.4276",
+    "publishers": 13
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1216",
+    "median_ratio": "1.0550",
+    "min_ratio": "0.9999",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "3.8955",
+    "median_ratio": "1.4922",
+    "min_ratio": "1.0156",
+    "publishers": 12
+   }
+  },
+  "J9332": {
+   "cash": {
+    "max_ratio": "6.1998",
+    "median_ratio": "4.1829",
+    "min_ratio": "0.9384",
+    "publishers": 6
+   },
+   "gross": {
+    "max_ratio": "6.0019",
+    "median_ratio": "3.8362",
+    "min_ratio": "2.4575",
+    "publishers": 6
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "2.3797",
+    "median_ratio": "1.0372",
+    "min_ratio": "0.9744",
+    "publishers": 12
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "1.5928",
+    "median_ratio": "1.0000",
+    "min_ratio": "0.9744",
+    "publishers": 12
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.1005",
+    "median_ratio": "1.0550",
+    "min_ratio": "1.0001",
+    "publishers": 9
+   },
+   "negotiated_other": {
+    "max_ratio": "3.0009",
+    "median_ratio": "1.1871",
+    "min_ratio": "1.0055",
+    "publishers": 10
+   }
+  },
+  "J9358": {
+   "cash": {
+    "max_ratio": "9.6463",
+    "median_ratio": "3.9423",
+    "min_ratio": "0.8154",
+    "publishers": 8
+   },
+   "gross": {
+    "max_ratio": "13.4529",
+    "median_ratio": "4.1918",
+    "min_ratio": "2.8166",
+    "publishers": 9
+   },
+   "limit_basis": [
+    "asp"
+   ],
+   "negotiated": {
+    "max_ratio": "31.0001",
+    "median_ratio": "1.0130",
+    "min_ratio": "0.7877",
+    "publishers": 14
+   },
+   "negotiated_medicaid": {
+    "max_ratio": "30.4427",
+    "median_ratio": "1.0006",
+    "min_ratio": "0.5878",
+    "publishers": 14
+   },
+   "negotiated_medicare": {
+    "max_ratio": "1.0799",
+    "median_ratio": "1.0262",
+    "min_ratio": "0.9999",
+    "publishers": 11
+   },
+   "negotiated_other": {
+    "max_ratio": "31.0001",
+    "median_ratio": "1.1164",
+    "min_ratio": "0.9585",
+    "publishers": 12
+   }
+  }
+ },
+ "rule": {
+  "min_drugs": 3,
+  "per_unit_slope_at_most": 0.2,
+  "stated_slope_at_least": 0.8,
+  "undated_day": "2026-12-15"
+ }
+}

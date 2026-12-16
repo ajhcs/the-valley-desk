@@ -1,0 +1,4733 @@
+{
+ "about": "Drug cost-to-charge ratio (CCR) from CMS hospital cost reports, Form 2552-10, Worksheet C Part I: total cost (column 1) over total charges (column 8) for line 73, Drugs Charged to Patients, plus any subscript of line 73 whose own label names drugs. One row per regional hospital, latest two cost reports. The CCR is an average across every drug the hospital charged in the year, not the acquisition cost of any one drug.",
+ "counts": {
+  "hospitals": 75,
+  "in_region": 74,
+  "price_files": 75,
+  "price_files_mapped": 72,
+  "regional_ccns_without_reports": 2,
+  "reports": 150,
+  "reports_with_ccr": 129
+ },
+ "hospitals": [
+  {
+   "ccn": "310010",
+   "city": "PLAINSBORO",
+   "cost_report_name": "PRINCETON HEALTHCARE SYSTEM",
+   "county_fips": null,
+   "in_region": false,
+   "price_files": [
+    "6003faeadb2be3b5"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.247218",
+     "drug_charges_inpatient": "55312620",
+     "drug_charges_outpatient": "173723570",
+     "drug_charges_total": "229036190",
+     "drug_cost": "56621891",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.247218",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "825008"
+    },
+    {
+     "drug_ccr": "0.247799",
+     "drug_charges_inpatient": "59193242",
+     "drug_charges_outpatient": "146271342",
+     "drug_charges_total": "205464584",
+     "drug_cost": "50913837",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.247799",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "829712"
+    }
+   ],
+   "state": "NJ",
+   "street": "ONE PLAINSBORO ROAD"
+  },
+  {
+   "ccn": "310014",
+   "city": "CAMDEN",
+   "cost_report_name": "COOPER UNIVERSITY HOSPITAL",
+   "county_fips": "34007",
+   "in_region": true,
+   "price_files": [
+    "7654a857c1e317af"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.169614",
+     "drug_charges_inpatient": "240326533",
+     "drug_charges_outpatient": "1195320671",
+     "drug_charges_total": "1435647204",
+     "drug_cost": "243506238",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.169614",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "837768"
+    },
+    {
+     "drug_ccr": "0.173184",
+     "drug_charges_inpatient": "216448223",
+     "drug_charges_outpatient": "1050954445",
+     "drug_charges_total": "1267402668",
+     "drug_cost": "219494459",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.173184",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "825412"
+    }
+   ],
+   "state": "NJ",
+   "street": "ONE COOPER PLAZA"
+  },
+  {
+   "ccn": "310022",
+   "city": "VOORHEES",
+   "cost_report_name": "WEST JERSEY HEALTH SYSTEM",
+   "county_fips": "34007",
+   "in_region": true,
+   "price_files": [
+    "24d1344a9d0fd411",
+    "4a6d67332357a216"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.076740",
+     "drug_charges_inpatient": "301255282",
+     "drug_charges_outpatient": "329313126",
+     "drug_charges_total": "630568408",
+     "drug_cost": "48389578",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.076740",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "836398"
+    },
+    {
+     "drug_ccr": "0.070427",
+     "drug_charges_inpatient": "286949661",
+     "drug_charges_outpatient": "333445639",
+     "drug_charges_total": "620395300",
+     "drug_cost": "43692554",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.070427",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "810252"
+    }
+   ],
+   "state": "NJ",
+   "street": "100 BOWMAN DRIVE"
+  },
+  {
+   "ccn": "310029",
+   "city": "CAMDEN",
+   "cost_report_name": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+   "county_fips": "34007",
+   "in_region": true,
+   "price_files": [
+    "84147779d86f201d"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.091232",
+     "drug_charges_inpatient": "240282848",
+     "drug_charges_outpatient": "130378648",
+     "drug_charges_total": "370661496",
+     "drug_cost": "33816265",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.091232",
+     "lines_excluded": [
+      {
+       "label": "LOURDES INFUSION",
+       "line": "073.01"
+      },
+      {
+       "label": "PHARMACEUTICAL MONITORING CLINIC",
+       "line": "073.02"
+      }
+     ],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "836257"
+    },
+    {
+     "drug_ccr": "0.083991",
+     "drug_charges_inpatient": "233267591",
+     "drug_charges_outpatient": "70168035",
+     "drug_charges_total": "303435626",
+     "drug_cost": "25485782",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.083991",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "829006"
+    }
+   ],
+   "state": "NJ",
+   "street": "1600 HADDON AVENUE"
+  },
+  {
+   "ccn": "310031",
+   "city": "BROWNS MILLS",
+   "cost_report_name": "DEBORAH HEART AND LUNG CENTER",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [
+    "daf17530dbb60576"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.350464",
+     "drug_charges_inpatient": "31153828",
+     "drug_charges_outpatient": "6645394",
+     "drug_charges_total": "37799222",
+     "drug_cost": "13247281",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.350464",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "836911"
+    },
+    {
+     "drug_ccr": "0.252758",
+     "drug_charges_inpatient": "32737431",
+     "drug_charges_outpatient": "6587493",
+     "drug_charges_total": "39324924",
+     "drug_cost": "9939707",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.252758",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844120"
+    }
+   ],
+   "state": "NJ",
+   "street": "200 TRENTON ROAD"
+  },
+  {
+   "ccn": "310044",
+   "city": "HOPEWELL",
+   "cost_report_name": "CAPITAL HEALTH MED CENTER- HOPEWELL",
+   "county_fips": "34021",
+   "in_region": true,
+   "price_files": [
+    "29050e539ca38aa6"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.063469",
+     "drug_charges_inpatient": "188981135",
+     "drug_charges_outpatient": "829416412",
+     "drug_charges_total": "1018397547",
+     "drug_cost": "64636699",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.063469",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "838711"
+    },
+    {
+     "drug_ccr": "0.070615",
+     "drug_charges_inpatient": "175555738",
+     "drug_charges_outpatient": "857158272",
+     "drug_charges_total": "1032714010",
+     "drug_cost": "72924622",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.070615",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844295"
+    }
+   ],
+   "state": "NJ",
+   "street": "ONE CAPITAL WAY"
+  },
+  {
+   "ccn": "310057",
+   "city": "MT. HOLLY",
+   "cost_report_name": "VIRTUA MOUNT HOLLY HOSPITAL",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [
+    "d5aa82b7eb8c4ef1"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.115097",
+     "drug_charges_inpatient": "131220563",
+     "drug_charges_outpatient": "60098495",
+     "drug_charges_total": "191319058",
+     "drug_cost": "22020291",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.115097",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "835913"
+    },
+    {
+     "drug_ccr": "0.106756",
+     "drug_charges_inpatient": "133769878",
+     "drug_charges_outpatient": "56394395",
+     "drug_charges_total": "190164273",
+     "drug_cost": "20301118",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.106756",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "811011"
+    }
+   ],
+   "state": "NJ",
+   "street": "175 MADISON AVENUE"
+  },
+  {
+   "ccn": "310061",
+   "city": "WILLINGBORO",
+   "cost_report_name": "VIRTUA WILLINGBORO HOSPITAL",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [
+    "fc1f5e891b8ae917"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.108491",
+     "drug_charges_inpatient": "40331010",
+     "drug_charges_outpatient": "28959708",
+     "drug_charges_total": "69290718",
+     "drug_cost": "7517388",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.108491",
+     "lines_excluded": [
+      {
+       "label": "INFUSION MOORESTOWN",
+       "line": "073.01"
+      },
+      {
+       "label": "PHARMACEUTICAL MONITORING CLINIC",
+       "line": "073.02"
+      }
+     ],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "836003"
+    },
+    {
+     "drug_ccr": "0.101521",
+     "drug_charges_inpatient": "38978025",
+     "drug_charges_outpatient": "22295984",
+     "drug_charges_total": "61274009",
+     "drug_cost": "6220590",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.101521",
+     "lines_excluded": [
+      {
+       "label": "INFUSION MOORESTOWN",
+       "line": "073.01"
+      }
+     ],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844122"
+    }
+   ],
+   "state": "NJ",
+   "street": "218A SUNSET RD"
+  },
+  {
+   "ccn": "310069",
+   "city": "MULLICA HILL",
+   "cost_report_name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+   "county_fips": "34015",
+   "in_region": true,
+   "price_files": [
+    "427b31831a9a004e"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.414143",
+     "drug_charges_inpatient": "49176979",
+     "drug_charges_outpatient": "15490235",
+     "drug_charges_total": "64667214",
+     "drug_cost": "26781484",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.414143",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "838408"
+    },
+    {
+     "drug_ccr": "0.264029",
+     "drug_charges_inpatient": "48644518",
+     "drug_charges_outpatient": "119025674",
+     "drug_charges_total": "167670192",
+     "drug_cost": "44269809",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.264029",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844298"
+    }
+   ],
+   "state": "NJ",
+   "street": "700 MULLICA HILL RD"
+  },
+  {
+   "ccn": "310086",
+   "city": "CHERRY HILL",
+   "cost_report_name": "KENNEDY UNIVERSITY HOSPITAL",
+   "county_fips": "34007",
+   "in_region": true,
+   "price_files": [
+    "30bc0166a21a8b7f",
+    "7f5377ae1d354995",
+    "903654644dc79d61"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.359491",
+     "drug_charges_inpatient": "120358718",
+     "drug_charges_outpatient": "192180670",
+     "drug_charges_total": "312539388",
+     "drug_cost": "112354991",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.359491",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "843797"
+    },
+    {
+     "drug_ccr": "0.311243",
+     "drug_charges_inpatient": "111114281",
+     "drug_charges_outpatient": "163460704",
+     "drug_charges_total": "274574985",
+     "drug_cost": "85459647",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.311243",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826667"
+    }
+   ],
+   "state": "NJ",
+   "street": "500 MARLBORO AVENUE"
+  },
+  {
+   "ccn": "310092",
+   "city": "TRENTON",
+   "cost_report_name": "CAPITAL HEALTH REGIONAL MEDICAL CTR",
+   "county_fips": "34021",
+   "in_region": true,
+   "price_files": [
+    "3a9eaeecdb0113d2"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.080190",
+     "drug_charges_inpatient": "185955571",
+     "drug_charges_outpatient": "58557875",
+     "drug_charges_total": "244513446",
+     "drug_cost": "19607471",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.080190",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "839722"
+    },
+    {
+     "drug_ccr": "0.095483",
+     "drug_charges_inpatient": "166581819",
+     "drug_charges_outpatient": "57085379",
+     "drug_charges_total": "223667198",
+     "drug_cost": "21356466",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.095483",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "813666"
+    }
+   ],
+   "state": "NJ",
+   "street": "750 BRUNSWICK AVENUE"
+  },
+  {
+   "ccn": "310110",
+   "city": "HAMILTON",
+   "cost_report_name": "ROBERT WOOD JOHNSON HOSPITAL @ HAMI",
+   "county_fips": "34021",
+   "in_region": true,
+   "price_files": [
+    "ebe76bd201e02646"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.457362",
+     "drug_charges_inpatient": "14581999",
+     "drug_charges_outpatient": "88418739",
+     "drug_charges_total": "103000738",
+     "drug_cost": "47108613",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.457362",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "835747"
+    },
+    {
+     "drug_ccr": "0.539402",
+     "drug_charges_inpatient": "12327351",
+     "drug_charges_outpatient": "54938711",
+     "drug_charges_total": "67266062",
+     "drug_cost": "36283470",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.539402",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844858"
+    }
+   ],
+   "state": "NJ",
+   "street": "1 HAMILTON HEALTH PLACE"
+  },
+  {
+   "ccn": "312022",
+   "city": "WILLINGBORO",
+   "cost_report_name": "SSH WILLINGBORO",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.209401",
+     "drug_charges_inpatient": "11859492",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "11859492",
+     "drug_cost": "2483389",
+     "fiscal_year_begin": "2024-09-01",
+     "fiscal_year_end": "2025-08-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.209401",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "829007"
+    },
+    {
+     "drug_ccr": "0.210829",
+     "drug_charges_inpatient": "10778057",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "10778057",
+     "drug_cost": "2272324",
+     "fiscal_year_begin": "2023-09-01",
+     "fiscal_year_end": "2024-08-31",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.210829",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "840121"
+    }
+   ],
+   "state": "NJ",
+   "street": "218 SUNSET ROAD  3RD FLOOR"
+  },
+  {
+   "ccn": "313027",
+   "city": "LAWRENCEVILLE",
+   "cost_report_name": "LAWRENCE REHAB HOSPITAL",
+   "county_fips": "34021",
+   "in_region": true,
+   "price_files": [
+    "c01b1e8d0979f48d"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.514121",
+     "drug_charges_inpatient": "3334215",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "3334215",
+     "drug_cost": "1714189",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.514121",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "838857"
+    },
+    {
+     "drug_ccr": "0.545162",
+     "drug_charges_inpatient": "2799700",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "2799700",
+     "drug_cost": "1526289",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.545162",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "812956"
+    }
+   ],
+   "state": "NJ",
+   "street": "2381 LAWRENCEVILLE RD"
+  },
+  {
+   "ccn": "313032",
+   "city": "MARLTON",
+   "cost_report_name": "MARLTON REHAB HOSPITAL",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.389549",
+     "drug_charges_inpatient": "5021078",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "5021078",
+     "drug_cost": "1955957",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.389549",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "838517"
+    },
+    {
+     "drug_ccr": "0.414692",
+     "drug_charges_inpatient": "4628432",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "4628432",
+     "drug_cost": "1919376",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.414692",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "835108"
+    }
+   ],
+   "state": "NJ",
+   "street": "92 BRICK ROAD"
+  },
+  {
+   "ccn": "313302",
+   "city": "MARLTON",
+   "cost_report_name": "WEISMAN CHILDRENS REHAB HOSPITAL",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [
+    "89890ec16737e415"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "1.547991",
+     "drug_charges_inpatient": "107469",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "107469",
+     "drug_cost": "166361",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [
+      "ccr_above_1"
+     ],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "1.547991",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "835462"
+    },
+    {
+     "drug_ccr": "1.410797",
+     "drug_charges_inpatient": "193777",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "193777",
+     "drug_cost": "273380",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [
+      "ccr_above_1"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "1.410797",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "811742"
+    }
+   ],
+   "state": "NJ",
+   "street": "92 BRICK ROAD"
+  },
+  {
+   "ccn": "314013",
+   "city": "W. TRENTON",
+   "cost_report_name": "TRENTON PSYCHIATRIC HOSPITAL",
+   "county_fips": "34021",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824120"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "831278"
+    }
+   ],
+   "state": "NJ",
+   "street": "SULLIVAN WAY"
+  },
+  {
+   "ccn": "314018",
+   "city": "BLACKWOOD",
+   "cost_report_name": "NORTHBROOK BEHAVIORAL HEALTH HOSPITA",
+   "county_fips": "34007",
+   "in_region": true,
+   "price_files": [
+    "8147c7a5327bc38e"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.759033",
+     "drug_charges_inpatient": "1234191",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "1234191",
+     "drug_cost": "936792",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.759033",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "836403"
+    },
+    {
+     "drug_ccr": "0.843036",
+     "drug_charges_inpatient": "956026",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "956026",
+     "drug_cost": "805964",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.843036",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "811017"
+    }
+   ],
+   "state": "NJ",
+   "street": "425 WOODBURY TURNERSVILLE ROAD"
+  },
+  {
+   "ccn": "314021",
+   "city": "WESTHAMPTON",
+   "cost_report_name": "HAMPTON HOSPITAL",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [
+    "d7e47d24d8413cbf"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.190999",
+     "drug_charges_inpatient": "5240574",
+     "drug_charges_outpatient": "54502",
+     "drug_charges_total": "5295076",
+     "drug_cost": "1011355",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.190999",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "835379"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "839951"
+    }
+   ],
+   "state": "NJ",
+   "street": "RANCOCAS ROAD"
+  },
+  {
+   "ccn": "314023",
+   "city": "LISBON",
+   "cost_report_name": "ASPEN HILLS HEALTHCARE CENTER",
+   "county_fips": "34005",
+   "in_region": true,
+   "price_files": [
+    "234c5d42a7c5ea57"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.873295",
+     "drug_charges_inpatient": "518495",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "518495",
+     "drug_cost": "452799",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.873295",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "836736"
+    },
+    {
+     "drug_ccr": "0.804945",
+     "drug_charges_inpatient": "482904",
+     "drug_charges_outpatient": "13750",
+     "drug_charges_total": "496654",
+     "drug_cost": "399779",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.804945",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "840211"
+    }
+   ],
+   "state": "NJ",
+   "street": "600 PEMBERTON-BROWNS MILL ROAD"
+  },
+  {
+   "ccn": "390012",
+   "city": "LANSDALE",
+   "cost_report_name": "LANSDALE HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "d96b21fb825e05d0"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.253606",
+     "drug_charges_inpatient": "18381835",
+     "drug_charges_outpatient": "5560396",
+     "drug_charges_total": "23942231",
+     "drug_cost": "6071900",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.253606",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844520"
+    },
+    {
+     "drug_ccr": "0.251225",
+     "drug_charges_inpatient": "19586141",
+     "drug_charges_outpatient": "5658696",
+     "drug_charges_total": "25244837",
+     "drug_cost": "6342123",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.251225",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "844519"
+    }
+   ],
+   "state": "PA",
+   "street": "100 MEDICAL CAMPUS DRIVE"
+  },
+  {
+   "ccn": "390025",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "KENSINGTON HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "827292"
+    },
+    {
+     "drug_ccr": "0.391025",
+     "drug_charges_inpatient": "621075",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "621075",
+     "drug_cost": "242856",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.391025",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "796856"
+    }
+   ],
+   "state": "PA",
+   "street": "136 DIAMOND STREET"
+  },
+  {
+   "ccn": "390026",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "CHESTNUT HILL HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "3a59b7aee09e74ab"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.159066",
+     "drug_charges_inpatient": "35950733",
+     "drug_charges_outpatient": "19190682",
+     "drug_charges_total": "55141415",
+     "drug_cost": "8771108",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.159066",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "825033"
+    },
+    {
+     "drug_ccr": "0.158420",
+     "drug_charges_inpatient": "31084018",
+     "drug_charges_outpatient": "13967895",
+     "drug_charges_total": "45051913",
+     "drug_cost": "7137111",
+     "fiscal_year_begin": "2023-09-02",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.158420",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "828955"
+    }
+   ],
+   "state": "PA",
+   "street": "8835 GERMANTOWN AVENUE"
+  },
+  {
+   "ccn": "390027",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "TEMPLE UNIVERSITY HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "2ad1fe090680b011",
+    "35fdc5248144c86a",
+    "77b0325e66d55b7f",
+    "c12ce9726f8822b4",
+    "c1577d81b4bb7af9",
+    "e4dd4130812b755a"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.092554",
+     "drug_charges_inpatient": "844783153",
+     "drug_charges_outpatient": "4121850765",
+     "drug_charges_total": "4966633918",
+     "drug_cost": "459681276",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.092554",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844322"
+    },
+    {
+     "drug_ccr": "0.087117",
+     "drug_charges_inpatient": "706891968",
+     "drug_charges_outpatient": "3423365015",
+     "drug_charges_total": "4130256983",
+     "drug_cost": "359816251",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.087117",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "837078"
+    }
+   ],
+   "state": "PA",
+   "street": "3401 N. BROAD ST."
+  },
+  {
+   "ccn": "390035",
+   "city": "QUAKERTOWN",
+   "cost_report_name": "QUAKERTOWN COMMUNITY HOSPITAL",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.174694",
+     "drug_charges_inpatient": "28498214",
+     "drug_charges_outpatient": "145953953",
+     "drug_charges_total": "174452167",
+     "drug_cost": "30475713",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.174694",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "819345"
+    },
+    {
+     "drug_ccr": "0.178577",
+     "drug_charges_inpatient": "13020280",
+     "drug_charges_outpatient": "114776886",
+     "drug_charges_total": "127797166",
+     "drug_cost": "22821609",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.178577",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "823772"
+    }
+   ],
+   "state": "PA",
+   "street": "1021 PARK AVENUE"
+  },
+  {
+   "ccn": "390057",
+   "city": "SELLERSVILLE",
+   "cost_report_name": "GRAND VIEW HOSPITAL",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.493338",
+     "drug_charges_inpatient": "20996463",
+     "drug_charges_outpatient": "7023293",
+     "drug_charges_total": "28019756",
+     "drug_cost": "13823213",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.493338",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824833"
+    },
+    {
+     "drug_ccr": "0.434922",
+     "drug_charges_inpatient": "22474215",
+     "drug_charges_outpatient": "6357216",
+     "drug_charges_total": "28831431",
+     "drug_cost": "12539419",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.434922",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "842911"
+    }
+   ],
+   "state": "PA",
+   "street": "700 LAWN AVENUE"
+  },
+  {
+   "ccn": "390070",
+   "city": "BRISTOL",
+   "cost_report_name": "LOWER BUCKS HOSPITAL",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [
+    "ed6e0b1eaa26eabc"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.155220",
+     "drug_charges_inpatient": "21750620",
+     "drug_charges_outpatient": "6563352",
+     "drug_charges_total": "28313972",
+     "drug_cost": "4394898",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.155220",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "838004"
+    },
+    {
+     "drug_ccr": "0.142488",
+     "drug_charges_inpatient": "22488234",
+     "drug_charges_outpatient": "7153324",
+     "drug_charges_total": "29641558",
+     "drug_cost": "4223559",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.142488",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "813227"
+    }
+   ],
+   "state": "PA",
+   "street": "501 BATH ROAD"
+  },
+  {
+   "ccn": "390097",
+   "city": "MEADOWBROOK",
+   "cost_report_name": "HOLY REDEEMER HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "746a82c63de94aa3"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.156804",
+     "drug_charges_inpatient": "40735946",
+     "drug_charges_outpatient": "111441580",
+     "drug_charges_total": "152177526",
+     "drug_cost": "23861990",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.156804",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "843831"
+    },
+    {
+     "drug_ccr": "0.153235",
+     "drug_charges_inpatient": "43808121",
+     "drug_charges_outpatient": "106436892",
+     "drug_charges_total": "150245013",
+     "drug_cost": "23022793",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.153235",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "843246"
+    }
+   ],
+   "state": "PA",
+   "street": "1648 HUNTINGTON PIKE"
+  },
+  {
+   "ccn": "390111",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "HOSPITAL OF THE UNIV OF PENNA",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "e7c8f3b80224a039"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.269451",
+     "drug_charges_inpatient": "470927770",
+     "drug_charges_outpatient": "67890305",
+     "drug_charges_total": "538818075",
+     "drug_cost": "145185275",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.269451",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824835"
+    },
+    {
+     "drug_ccr": "0.256309",
+     "drug_charges_inpatient": "751222258",
+     "drug_charges_outpatient": "71138025",
+     "drug_charges_total": "822360283",
+     "drug_cost": "210777990",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.282629",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      },
+      {
+       "label": "DRUGS CHARGED - CART-T",
+       "line": "073.01"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "827640"
+    }
+   ],
+   "state": "PA",
+   "street": "3400 SPRUCE STREET"
+  },
+  {
+   "ccn": "390115",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "ARIA HEALTH",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "8be7c26cda03ff45",
+    "c7f222e98a391a52",
+    "e353d0e7dff8b48c"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.423961",
+     "drug_charges_inpatient": "109474729",
+     "drug_charges_outpatient": "44350135",
+     "drug_charges_total": "153824864",
+     "drug_cost": "65215812",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.423961",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826548"
+    },
+    {
+     "drug_ccr": "0.394511",
+     "drug_charges_inpatient": "94544046",
+     "drug_charges_outpatient": "28496947",
+     "drug_charges_total": "123040993",
+     "drug_cost": "48541069",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.394511",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "823484"
+    }
+   ],
+   "state": "PA",
+   "street": "KNIGHTS & RED LION ROADS"
+  },
+  {
+   "ccn": "390116",
+   "city": "NORRISTOWN",
+   "cost_report_name": "SUBURBAN COMMUNITY HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.339381",
+     "drug_charges_inpatient": "1330257",
+     "drug_charges_outpatient": "1290408",
+     "drug_charges_total": "2620665",
+     "drug_cost": "889403",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "short_period"
+     ],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.339381",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844526"
+    },
+    {
+     "drug_ccr": "0.207454",
+     "drug_charges_inpatient": "8761579",
+     "drug_charges_outpatient": "3562095",
+     "drug_charges_total": "12323674",
+     "drug_cost": "2556599",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.207454",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "813696"
+    }
+   ],
+   "state": "PA",
+   "street": "2701 DEKALB PIKE"
+  },
+  {
+   "ccn": "390123",
+   "city": "POTTSTOWN",
+   "cost_report_name": "POTTSTOWN MEMORIAL MEDICAL CENTER",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "c11393cc3336ef80"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.332563",
+     "drug_charges_inpatient": "18952731",
+     "drug_charges_outpatient": "58817063",
+     "drug_charges_total": "77769794",
+     "drug_cost": "25863352",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.332563",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "844135"
+    },
+    {
+     "drug_ccr": "0.335396",
+     "drug_charges_inpatient": "19175620",
+     "drug_charges_outpatient": "60561862",
+     "drug_charges_total": "79737482",
+     "drug_cost": "26743664",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.335396",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "826071"
+    }
+   ],
+   "state": "PA",
+   "street": "1600 EAST HIGH STREET"
+  },
+  {
+   "ccn": "390127",
+   "city": "PHOENIXVILLE",
+   "cost_report_name": "PHOENIXVILLE HOSPITAL",
+   "county_fips": "42029",
+   "in_region": true,
+   "price_files": [
+    "1a4764c07d3157a7"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.318250",
+     "drug_charges_inpatient": "18195233",
+     "drug_charges_outpatient": "59345285",
+     "drug_charges_total": "77540518",
+     "drug_cost": "24677247",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.318250",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "825442"
+    },
+    {
+     "drug_ccr": "0.317181",
+     "drug_charges_inpatient": "19792704",
+     "drug_charges_outpatient": "59261996",
+     "drug_charges_total": "79054700",
+     "drug_cost": "25074632",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.317181",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "821185"
+    }
+   ],
+   "state": "PA",
+   "street": "140 NUTT ROAD"
+  },
+  {
+   "ccn": "390139",
+   "city": "BRYN MAWR",
+   "cost_report_name": "BRYN MAWR HOSPITAL",
+   "county_fips": "42045",
+   "in_region": true,
+   "price_files": [
+    "02453e4ae051b6ac"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.113012",
+     "drug_charges_inpatient": "110840434",
+     "drug_charges_outpatient": "52086824",
+     "drug_charges_total": "162927258",
+     "drug_cost": "18412696",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.113012",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826550"
+    },
+    {
+     "drug_ccr": "0.133392",
+     "drug_charges_inpatient": "93476961",
+     "drug_charges_outpatient": "44381181",
+     "drug_charges_total": "137858142",
+     "drug_cost": "18389187",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.133392",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "836594"
+    }
+   ],
+   "state": "PA",
+   "street": "130 S. BRYN MAWR AVE."
+  },
+  {
+   "ccn": "390142",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "ALBERT EINSTEIN MEDICAL CENTER",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "8975b6382edb6a8a",
+    "c844d0ddf1cafdab"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.447365",
+     "drug_charges_inpatient": "119654475",
+     "drug_charges_outpatient": "147039028",
+     "drug_charges_total": "266693503",
+     "drug_cost": "119309229",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.447365",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826551"
+    },
+    {
+     "drug_ccr": "0.386773",
+     "drug_charges_inpatient": "113785136",
+     "drug_charges_outpatient": "141112999",
+     "drug_charges_total": "254898135",
+     "drug_cost": "98587745",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.386773",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "824663"
+    }
+   ],
+   "state": "PA",
+   "street": "5501 OLD YORK ROAD"
+  },
+  {
+   "ccn": "390153",
+   "city": "PAOLI",
+   "cost_report_name": "PAOLI HOSPITAL",
+   "county_fips": "42029",
+   "in_region": true,
+   "price_files": [
+    "7b8067094095e8ca"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.131424",
+     "drug_charges_inpatient": "133592857",
+     "drug_charges_outpatient": "25499806",
+     "drug_charges_total": "159092663",
+     "drug_cost": "20908579",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.131424",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "844527"
+    },
+    {
+     "drug_ccr": "0.148044",
+     "drug_charges_inpatient": "114776125",
+     "drug_charges_outpatient": "23398204",
+     "drug_charges_total": "138174329",
+     "drug_cost": "20455825",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.148044",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "843432"
+    }
+   ],
+   "state": "PA",
+   "street": "255 W. LANCASTER AVE."
+  },
+  {
+   "ccn": "390156",
+   "city": "DARBY",
+   "cost_report_name": "MERCY CATHOLIC MEDICAL CENTER",
+   "county_fips": "42045",
+   "in_region": true,
+   "price_files": [
+    "839a55c21b176049"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.257675",
+     "drug_charges_inpatient": "21718830",
+     "drug_charges_outpatient": "46998133",
+     "drug_charges_total": "68716963",
+     "drug_cost": "17706637",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.257675",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824153"
+    },
+    {
+     "drug_ccr": "0.239041",
+     "drug_charges_inpatient": "18348122",
+     "drug_charges_outpatient": "41720979",
+     "drug_charges_total": "60069101",
+     "drug_cost": "14358977",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.239041",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826072"
+    }
+   ],
+   "state": "PA",
+   "street": "LANSDOWNE AVE & BAILEY RD."
+  },
+  {
+   "ccn": "390174",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "THOMAS JEFFERSON UNIV. HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "6beeb5735d03d543",
+    "81c45348bb1250f0"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.288470",
+     "drug_charges_inpatient": "473360143",
+     "drug_charges_outpatient": "971684549",
+     "drug_charges_total": "1445044692",
+     "drug_cost": "416851762",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.288470",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "840233"
+    },
+    {
+     "drug_ccr": "0.261860",
+     "drug_charges_inpatient": "408460112",
+     "drug_charges_outpatient": "879955748",
+     "drug_charges_total": "1288415860",
+     "drug_cost": "337384397",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.261860",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "823350"
+    }
+   ],
+   "state": "PA",
+   "street": "111 SOUTH 11TH STREET"
+  },
+  {
+   "ccn": "390179",
+   "city": "WEST CHESTER",
+   "cost_report_name": "THE CHESTER COUNTY HOSPITAL",
+   "county_fips": "42029",
+   "in_region": true,
+   "price_files": [
+    "d2fea9073258e3f5"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.149922",
+     "drug_charges_inpatient": "56182057",
+     "drug_charges_outpatient": "36631016",
+     "drug_charges_total": "92813073",
+     "drug_cost": "13914681",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.149922",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824840"
+    },
+    {
+     "drug_ccr": "0.191301",
+     "drug_charges_inpatient": "56303048",
+     "drug_charges_outpatient": "340924888",
+     "drug_charges_total": "397227936",
+     "drug_cost": "75990061",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.191301",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "841774"
+    }
+   ],
+   "state": "PA",
+   "street": "701 E. MARSHALL STREET"
+  },
+  {
+   "ccn": "390180",
+   "city": "UPLAND",
+   "cost_report_name": "CROZER CHESTER MEDICAL CENTER",
+   "county_fips": "42045",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.097950",
+     "drug_charges_inpatient": "190070873",
+     "drug_charges_outpatient": "116885414",
+     "drug_charges_total": "306956287",
+     "drug_cost": "30066432",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.097950",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "813246"
+    },
+    {
+     "drug_ccr": "0.097178",
+     "drug_charges_inpatient": "202812255",
+     "drug_charges_outpatient": "130032181",
+     "drug_charges_total": "332844436",
+     "drug_cost": "32345096",
+     "fiscal_year_begin": "2023-01-01",
+     "fiscal_year_end": "2023-12-31",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.097178",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "822409"
+    }
+   ],
+   "state": "PA",
+   "street": "ONE MEDICAL CENTER BLVD."
+  },
+  {
+   "ccn": "390195",
+   "city": "WYNNEWOOD",
+   "cost_report_name": "LANKENAU MEDICAL CENTER",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "48cb8f66fec9d5e0"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.096619",
+     "drug_charges_inpatient": "217394838",
+     "drug_charges_outpatient": "338659867",
+     "drug_charges_total": "556054705",
+     "drug_cost": "53725610",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.096619",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "827296"
+    },
+    {
+     "drug_ccr": "0.121086",
+     "drug_charges_inpatient": "214636928",
+     "drug_charges_outpatient": "292737395",
+     "drug_charges_total": "507374323",
+     "drug_cost": "61436128",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.121086",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "837080"
+    }
+   ],
+   "state": "PA",
+   "street": "100 E LANCASTER AVE."
+  },
+  {
+   "ccn": "390196",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "AMERICAN ONCOLOGIC HOSPIAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "49e01d4904c24a68"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.129121",
+     "drug_charges_inpatient": "36656817",
+     "drug_charges_outpatient": "143700931",
+     "drug_charges_total": "180357748",
+     "drug_cost": "23288024",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.129121",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824841"
+    },
+    {
+     "drug_ccr": "0.157798",
+     "drug_charges_inpatient": "32821674",
+     "drug_charges_outpatient": "137064717",
+     "drug_charges_total": "169886391",
+     "drug_cost": "26807668",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.157798",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "794481"
+    }
+   ],
+   "state": "PA",
+   "street": "7701 BURHOLME AVENUE"
+  },
+  {
+   "ccn": "390203",
+   "city": "DOYLESTOWN",
+   "cost_report_name": "DOYLESTOWN HOSPITAL",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [
+    "326315ccc4170fef"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.183780",
+     "drug_charges_inpatient": "37687723",
+     "drug_charges_outpatient": "47897172",
+     "drug_charges_total": "85584895",
+     "drug_cost": "15728826",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.183780",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "827498"
+    },
+    {
+     "drug_ccr": "0.182677",
+     "drug_charges_inpatient": "35152778",
+     "drug_charges_outpatient": "40753969",
+     "drug_charges_total": "75906747",
+     "drug_cost": "13866384",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.182677",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "819479"
+    }
+   ],
+   "state": "PA",
+   "street": "595 WEST STATE STREET"
+  },
+  {
+   "ccn": "390204",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "NAZARETH HOSPITAL-PHILA  PA",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "db7f3bd9d0e36c93"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.418180",
+     "drug_charges_inpatient": "13365979",
+     "drug_charges_outpatient": "14730410",
+     "drug_charges_total": "28096389",
+     "drug_cost": "11749338",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.418180",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "825894"
+    },
+    {
+     "drug_ccr": "0.871497",
+     "drug_charges_inpatient": "7835790",
+     "drug_charges_outpatient": "10123805",
+     "drug_charges_total": "17959595",
+     "drug_cost": "15651728",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.871497",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824155"
+    }
+   ],
+   "state": "PA",
+   "street": "2601 HOLME AVENUE"
+  },
+  {
+   "ccn": "390222",
+   "city": "MEDIA",
+   "cost_report_name": "RIDDLE HOSPITAL",
+   "county_fips": "42045",
+   "in_region": true,
+   "price_files": [
+    "78e87b375d07d0c6"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.121245",
+     "drug_charges_inpatient": "95820417",
+     "drug_charges_outpatient": "39268183",
+     "drug_charges_total": "135088600",
+     "drug_cost": "16378863",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.121245",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "823351"
+    },
+    {
+     "drug_ccr": "0.142559",
+     "drug_charges_inpatient": "72667890",
+     "drug_charges_outpatient": "33821589",
+     "drug_charges_total": "106489479",
+     "drug_cost": "15181080",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.142559",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "843839"
+    }
+   ],
+   "state": "PA",
+   "street": "1068 W. BALTIMORE PIKE"
+  },
+  {
+   "ccn": "390223",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "PRESBYTERIAN MEDICAL CENTER",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "51f215dfea1a3186"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.155450",
+     "drug_charges_inpatient": "106562573",
+     "drug_charges_outpatient": "56870494",
+     "drug_charges_total": "163433067",
+     "drug_cost": "25405635",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.155450",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824156"
+    },
+    {
+     "drug_ccr": "0.182982",
+     "drug_charges_inpatient": "102219987",
+     "drug_charges_outpatient": "53496912",
+     "drug_charges_total": "155716899",
+     "drug_cost": "28493401",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.182982",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "842444"
+    }
+   ],
+   "state": "PA",
+   "street": "39TH & MARKET STREETS"
+  },
+  {
+   "ccn": "390226",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "PENNSYLVANIA HOSPITAL OF UPHS",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "a7ecd2dd104ee8a0"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.393039",
+     "drug_charges_inpatient": "68352657",
+     "drug_charges_outpatient": "38067129",
+     "drug_charges_total": "106419786",
+     "drug_cost": "41827126",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.393039",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826232"
+    },
+    {
+     "drug_ccr": "0.301428",
+     "drug_charges_inpatient": "62916120",
+     "drug_charges_outpatient": "36302304",
+     "drug_charges_total": "99218424",
+     "drug_cost": "29907196",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.301428",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "827728"
+    }
+   ],
+   "state": "PA",
+   "street": "7"
+  },
+  {
+   "ccn": "390231",
+   "city": "ABINGTON",
+   "cost_report_name": "ABINGTON MEMORIAL HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "5a43356e980adfe7"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.282983",
+     "drug_charges_inpatient": "135071934",
+     "drug_charges_outpatient": "23268456",
+     "drug_charges_total": "158340390",
+     "drug_cost": "44807607",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.282983",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "827297"
+    },
+    {
+     "drug_ccr": "0.305138",
+     "drug_charges_inpatient": "128573020",
+     "drug_charges_outpatient": "21868187",
+     "drug_charges_total": "150441207",
+     "drug_cost": "45905396",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.305138",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "844530"
+    }
+   ],
+   "state": "PA",
+   "street": "1200 OLD YORK ROAD"
+  },
+  {
+   "ccn": "390258",
+   "city": "LANGHORNE",
+   "cost_report_name": "ST. MARY MEDICAL CENTER",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [
+    "8fc4bf884f4de9d0"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.335736",
+     "drug_charges_inpatient": "39050693",
+     "drug_charges_outpatient": "37992955",
+     "drug_charges_total": "77043648",
+     "drug_cost": "25866316",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.335736",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824159"
+    },
+    {
+     "drug_ccr": "0.250760",
+     "drug_charges_inpatient": "41638575",
+     "drug_charges_outpatient": "34820784",
+     "drug_charges_total": "76459359",
+     "drug_cost": "19172962",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.250760",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "827729"
+    }
+   ],
+   "state": "PA",
+   "street": "1201 LANGHORNE NEWTOWN RD"
+  },
+  {
+   "ccn": "390272",
+   "city": "NORRISTOWN",
+   "cost_report_name": "VALLEY FORGE MEDICAL CENTER",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.323130",
+     "drug_charges_inpatient": "5138928",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "5138928",
+     "drug_cost": "1660544",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.323130",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "841510"
+    },
+    {
+     "drug_ccr": "0.254560",
+     "drug_charges_inpatient": "4801457",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "4801457",
+     "drug_cost": "1222261",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.254560",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "828859"
+    }
+   ],
+   "state": "PA",
+   "street": "1033 WEST GERMANTOWN PIKE"
+  },
+  {
+   "ccn": "390278",
+   "city": "EAGLEVILLE",
+   "cost_report_name": "EAGLEVILLE HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "8b96c29266a523e6"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.367710",
+     "drug_charges_inpatient": "1957422",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "1957422",
+     "drug_cost": "719763",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.367710",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "841109"
+    },
+    {
+     "drug_ccr": "0.414924",
+     "drug_charges_inpatient": "1570228",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "1570228",
+     "drug_cost": "651526",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.414924",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "840819"
+    }
+   ],
+   "state": "PA",
+   "street": "100 EAGLEVILLE ROAD"
+  },
+  {
+   "ccn": "390304",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "0e9725a982461acc"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.141027",
+     "drug_charges_inpatient": "23391645",
+     "drug_charges_outpatient": "7604362",
+     "drug_charges_total": "30996007",
+     "drug_cost": "4371276",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.141027",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "838160"
+    },
+    {
+     "drug_ccr": "0.146152",
+     "drug_charges_inpatient": "22198826",
+     "drug_charges_outpatient": "8232758",
+     "drug_charges_total": "30431584",
+     "drug_cost": "4447631",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.146152",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "813699"
+    }
+   ],
+   "state": "PA",
+   "street": "5800 RIDGE AVENUE"
+  },
+  {
+   "ccn": "390322",
+   "city": "BENSALEM",
+   "cost_report_name": "ROTHMAN ORTHOPAEDIC SPECIALTY HOSPIT",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [
+    "23550e5bf79381f2",
+    "350dc274c0d5b998",
+    "7fd33ef5956b326e",
+    "add9de075f09d0bc"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.243490",
+     "drug_charges_inpatient": "905411",
+     "drug_charges_outpatient": "5407803",
+     "drug_charges_total": "6313214",
+     "drug_cost": "1537204",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.243490",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "837857"
+    },
+    {
+     "drug_ccr": "0.253903",
+     "drug_charges_inpatient": "1273922",
+     "drug_charges_outpatient": "5070647",
+     "drug_charges_total": "6344569",
+     "drug_cost": "1610904",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.253903",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "811088"
+    }
+   ],
+   "state": "PA",
+   "street": "3300 TILLMAN DRIVE"
+  },
+  {
+   "ccn": "390324",
+   "city": "ROYERSFORD",
+   "cost_report_name": "PHYSICIANS CARE SURGICAL HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "b3bfec6a935b9ea3"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.238411",
+     "drug_charges_inpatient": "335540",
+     "drug_charges_outpatient": "3939103",
+     "drug_charges_total": "4274643",
+     "drug_cost": "1019121",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.238411",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "823928"
+    },
+    {
+     "drug_ccr": "0.237057",
+     "drug_charges_inpatient": "474280",
+     "drug_charges_outpatient": "3829105",
+     "drug_charges_total": "4303385",
+     "drug_cost": "1020149",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.237057",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "840820"
+    }
+   ],
+   "state": "PA",
+   "street": "454 ENTERPRISE DRIVE"
+  },
+  {
+   "ccn": "390329",
+   "city": "EAST NORRITON",
+   "cost_report_name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [
+    "d04458a61fabeb2d"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.292358",
+     "drug_charges_inpatient": "45085849",
+     "drug_charges_outpatient": "68954467",
+     "drug_charges_total": "114040316",
+     "drug_cost": "33340551",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.292358",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826554"
+    },
+    {
+     "drug_ccr": "0.270789",
+     "drug_charges_inpatient": "39329394",
+     "drug_charges_outpatient": "69403210",
+     "drug_charges_total": "108732604",
+     "drug_cost": "29443619",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.270789",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "827500"
+    }
+   ],
+   "state": "PA",
+   "street": "559 WEST GERMANTOWN PIKE"
+  },
+  {
+   "ccn": "390331",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "WILLS EYE HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "b38dd06063509a07"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.075099",
+     "drug_charges_inpatient": "316694",
+     "drug_charges_outpatient": "8146936",
+     "drug_charges_total": "8463630",
+     "drug_cost": "635614",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.075099",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824161"
+    },
+    {
+     "drug_ccr": "1.592639",
+     "drug_charges_inpatient": "147",
+     "drug_charges_outpatient": "57588",
+     "drug_charges_total": "57735",
+     "drug_cost": "91951",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [
+      "ccr_above_1"
+     ],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "1.592639",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "842690"
+    }
+   ],
+   "state": "PA",
+   "street": "900 WALNUT STREET"
+  },
+  {
+   "ccn": "392027",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "KINDRED HOSPITAL PHILADELPHIA",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "3aaa06ef3185c188",
+    "c5904d363681deb3"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.135802",
+     "drug_charges_inpatient": "32382378",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "32382378",
+     "drug_cost": "4397584",
+     "fiscal_year_begin": "2024-09-01",
+     "fiscal_year_end": "2025-08-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.135802",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "832760"
+    },
+    {
+     "drug_ccr": "0.120014",
+     "drug_charges_inpatient": "34578686",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "34578686",
+     "drug_cost": "4149921",
+     "fiscal_year_begin": "2023-09-01",
+     "fiscal_year_end": "2024-08-31",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.120014",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "827956"
+    }
+   ],
+   "state": "PA",
+   "street": "6129 PALMETTO STREET"
+  },
+  {
+   "ccn": "392050",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "GOOD SHEPHERD PENN PARTNERS",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "ae2b4980d9c87b77"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.502580",
+     "drug_charges_inpatient": "3799227",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "3799227",
+     "drug_cost": "1909415",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.502580",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824668"
+    },
+    {
+     "drug_ccr": "0.403512",
+     "drug_charges_inpatient": "3015943",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "3015943",
+     "drug_cost": "1216970",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.403512",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "820297"
+    }
+   ],
+   "state": "PA",
+   "street": "1800 LOMBARD STREET"
+  },
+  {
+   "ccn": "393025",
+   "city": "MALVERN",
+   "cost_report_name": "BRYN MAWR REHABILITATION HOSPITAL",
+   "county_fips": "42029",
+   "in_region": true,
+   "price_files": [
+    "ed0092bf354b793a"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.192342",
+     "drug_charges_inpatient": "18160760",
+     "drug_charges_outpatient": "37",
+     "drug_charges_total": "18160797",
+     "drug_cost": "3493075",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.192342",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826384"
+    },
+    {
+     "drug_ccr": "0.187770",
+     "drug_charges_inpatient": "16921455",
+     "drug_charges_outpatient": "74538",
+     "drug_charges_total": "16995993",
+     "drug_cost": "3191346",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.187770",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "837483"
+    }
+   ],
+   "state": "PA",
+   "street": "414 PAOLI PIKE"
+  },
+  {
+   "ccn": "393038",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "MAGEE REHABILITATION HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "9197583cc5d29faa"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.390940",
+     "drug_charges_inpatient": "10452721",
+     "drug_charges_outpatient": "6745",
+     "drug_charges_total": "10459466",
+     "drug_cost": "4089020",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.390940",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826385"
+    },
+    {
+     "drug_ccr": "0.337756",
+     "drug_charges_inpatient": "10881555",
+     "drug_charges_outpatient": "546626",
+     "drug_charges_total": "11428181",
+     "drug_cost": "3859941",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.337756",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "838295"
+    }
+   ],
+   "state": "PA",
+   "street": "1513 RACE STREET"
+  },
+  {
+   "ccn": "393055",
+   "city": "LANGHORNE",
+   "cost_report_name": "ST. MARY REHABILITATION HOSPITAL",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [
+    "c60390fc11c85652"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.309381",
+     "drug_charges_inpatient": "4434993",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "4434993",
+     "drug_cost": "1372103",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.309381",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "838296"
+    },
+    {
+     "drug_ccr": "0.273180",
+     "drug_charges_inpatient": "4694374",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "4694374",
+     "drug_cost": "1282410",
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.273180",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "813258"
+    }
+   ],
+   "state": "PA",
+   "street": "1200 LANGHORNE-NEWTOWN ROAD"
+  },
+  {
+   "ccn": "393303",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "THE CHILDRENS HOSPITAL OF PHILADELP",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "e0419c3973b508fa"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.251296",
+     "drug_charges_inpatient": "638006702",
+     "drug_charges_outpatient": "690277283",
+     "drug_charges_total": "1328283985",
+     "drug_cost": "333792910",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.251296",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "827301"
+    },
+    {
+     "drug_ccr": "0.248579",
+     "drug_charges_inpatient": "626061000",
+     "drug_charges_outpatient": "615277930",
+     "drug_charges_total": "1241338930",
+     "drug_cost": "308571135",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.248579",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "reopened",
+     "rpt_rec_num": "844328"
+    }
+   ],
+   "state": "PA",
+   "street": "34TH STREET & CIVIC CENTER BLVD"
+  },
+  {
+   "ccn": "393307",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "ST CHRISTOPHERS HOSPITAL FOR CHILDR",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "2731560d0da9b9ed"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.207608",
+     "drug_charges_inpatient": "38057288",
+     "drug_charges_outpatient": "53087466",
+     "drug_charges_total": "91144754",
+     "drug_cost": "18922343",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.207608",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "amended",
+     "rpt_rec_num": "829269"
+    },
+    {
+     "drug_ccr": "0.212495",
+     "drug_charges_inpatient": "38651364",
+     "drug_charges_outpatient": "59341477",
+     "drug_charges_total": "97992841",
+     "drug_cost": "20823005",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.212495",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "839460"
+    }
+   ],
+   "state": "PA",
+   "street": "ERIE AVENUE AT FRONT STREET"
+  },
+  {
+   "ccn": "393309",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "SHRINERS HOSPITAL FOR CHILDREN",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "841512"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "814843"
+    }
+   ],
+   "state": "PA",
+   "street": "3551 N BROAD STREET"
+  },
+  {
+   "ccn": "394001",
+   "city": "NORRISTOWN",
+   "cost_report_name": "NORRISTOWN STATE HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "amended",
+     "rpt_rec_num": "833042"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "amended",
+     "rpt_rec_num": "813700"
+    }
+   ],
+   "state": "PA",
+   "street": "1001 STERIGERE STREET"
+  },
+  {
+   "ccn": "394008",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "FRIENDS BEHAVIORAL HEALTH SYSTEM",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.136358",
+     "drug_charges_inpatient": "13750730",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "13750730",
+     "drug_cost": "1875017",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.136358",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "836417"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "831513"
+    }
+   ],
+   "state": "PA",
+   "street": "4641 ROOSEVELT BLVD"
+  },
+  {
+   "ccn": "394023",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "BELMONT BEHAVIORAL HEALTHCARE",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "552a7bcad5ca5330"
+   ],
+   "reports": [
+    {
+     "drug_ccr": "0.158015",
+     "drug_charges_inpatient": "6516139",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "6516139",
+     "drug_cost": "1029648",
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": "0.158015",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "824850"
+    },
+    {
+     "drug_ccr": "0.263817",
+     "drug_charges_inpatient": "6214143",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "6214143",
+     "drug_cost": "1639399",
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": "0.263817",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "820038"
+    }
+   ],
+   "state": "PA",
+   "street": "4200 MONUMENT ROAD"
+  },
+  {
+   "ccn": "394027",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "FAIRMOUNT HOSPITAL",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [
+    "093d5562e26509a6"
+   ],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "as submitted",
+     "rpt_rec_num": "826075"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "800026"
+    }
+   ],
+   "state": "PA",
+   "street": "361 FAIRTHORNE AVE"
+  },
+  {
+   "ccn": "394033",
+   "city": "NORRISTOWN",
+   "cost_report_name": "MONTGOMERY CNTY EMERGENCY SRV. INC.",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "828352"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "796961"
+    }
+   ],
+   "state": "PA",
+   "street": "50 BEECH DRIVE"
+  },
+  {
+   "ccn": "394034",
+   "city": "AMBLER",
+   "cost_report_name": "THE HORSHAM CLINIC",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "as submitted",
+     "rpt_rec_num": "825896"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2023-07-01",
+     "fiscal_year_end": "2024-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2023",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "819040"
+    }
+   ],
+   "state": "PA",
+   "street": "WESLH ROAD & BUTLER PIKE"
+  },
+  {
+   "ccn": "394038",
+   "city": "DOYLESTOWN",
+   "cost_report_name": "FOUNDATIONS BEHAVIORAL HEALTH",
+   "county_fips": "42017",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2025-07-01",
+     "fiscal_year_end": "2026-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "842371"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-07-01",
+     "fiscal_year_end": "2025-06-30",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "826237"
+    }
+   ],
+   "state": "PA",
+   "street": "833 E BUTLER AVE"
+  },
+  {
+   "ccn": "394049",
+   "city": "FORT WASHINGTON",
+   "cost_report_name": "BROOKE GLEN BEHAVIORAL HOSPITAL",
+   "county_fips": "42091",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.093186",
+     "drug_charges_inpatient": "12240636",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "12240636",
+     "drug_cost": "1140662",
+     "fiscal_year_begin": "2025-03-01",
+     "fiscal_year_end": "2026-02-28",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.093186",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "841110"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-03-01",
+     "fiscal_year_end": "2025-02-28",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "as submitted",
+     "rpt_rec_num": "814848"
+    }
+   ],
+   "state": "PA",
+   "street": "7170 LAFAYETTE AVENUE"
+  },
+  {
+   "ccn": "394053",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "HAVEN BEHAVIORAL HOSP- PHILADELPHIA",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "1.045055",
+     "drug_charges_inpatient": "733304",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "733304",
+     "drug_cost": "766343",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [
+      "ccr_above_1"
+     ],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "1.045055",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "837083"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "832221"
+    }
+   ],
+   "state": "PA",
+   "street": "3301 SCOTTS LANE"
+  },
+  {
+   "ccn": "394057",
+   "city": "PHILADELPHIA",
+   "cost_report_name": "MALVERN BEHAVIORAL HEALTH",
+   "county_fips": "42101",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.334778",
+     "drug_charges_inpatient": "927143",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "927143",
+     "drug_cost": "310387",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.334778",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "842445"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-01-01",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [
+      "no_line_73"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "817487"
+    }
+   ],
+   "state": "PA",
+   "street": "1930 S.BROAD STREET"
+  },
+  {
+   "ccn": "394062",
+   "city": "WEST CHESTER",
+   "cost_report_name": "HAVEN BEHAVIORAL SVCS OF W CHESTER",
+   "county_fips": "42029",
+   "in_region": true,
+   "price_files": [],
+   "reports": [
+    {
+     "drug_ccr": "0.721016",
+     "drug_charges_inpatient": "1282974",
+     "drug_charges_outpatient": null,
+     "drug_charges_total": "1282974",
+     "drug_cost": "925045",
+     "fiscal_year_begin": "2025-01-01",
+     "fiscal_year_end": "2025-12-31",
+     "flags": [],
+     "hcris_file": "FY2025",
+     "line_73_reported_ratio": "0.721016",
+     "lines_excluded": [],
+     "lines_included": [
+      {
+       "label": "DRUGS CHARGED TO PATIENTS",
+       "line": "073.00"
+      }
+     ],
+     "report_status": "as submitted",
+     "rpt_rec_num": "837181"
+    },
+    {
+     "drug_ccr": null,
+     "drug_charges_inpatient": null,
+     "drug_charges_outpatient": null,
+     "drug_charges_total": null,
+     "drug_cost": null,
+     "fiscal_year_begin": "2024-04-26",
+     "fiscal_year_end": "2024-12-31",
+     "flags": [
+      "no_line_73",
+      "short_period"
+     ],
+     "hcris_file": "FY2024",
+     "line_73_reported_ratio": null,
+     "lines_excluded": [],
+     "lines_included": [],
+     "report_status": "settled without audit",
+     "rpt_rec_num": "814850"
+    }
+   ],
+   "state": "PA",
+   "street": "400 E MARSHALL ST"
+  }
+ ],
+ "price_files": [
+  {
+   "basis": "name_address",
+   "ccn": "390139",
+   "id": "02453e4ae051b6ac",
+   "name": "The Bryn Mawr Hospital",
+   "publisher": "Main Line Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "394027",
+   "id": "093d5562e26509a6",
+   "name": "Fairmount Behavioral Health System",
+   "publisher": "Fairmount Behavioral Health System"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390304",
+   "id": "0e9725a982461acc",
+   "name": "Roxborough Memorial Hospital",
+   "publisher": "Roxborough Memorial Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390127",
+   "id": "1a4764c07d3157a7",
+   "name": "Phoenixville Hospital",
+   "publisher": "Tower Health"
+  },
+  {
+   "basis": "address_and_licence_field",
+   "ccn": "314023",
+   "id": "234c5d42a7c5ea57",
+   "name": "Buttonwood Behavioral Health Hospital",
+   "publisher": "Buttonwood Behavioral Health Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390322",
+   "id": "23550e5bf79381f2",
+   "name": "Rothman Orthopaedic Specialty Hospital — Pre-admission testing",
+   "publisher": "Rothman Orthopaedic Specialty Hospital"
+  },
+  {
+   "basis": "legal_entity",
+   "ccn": "310022",
+   "id": "24d1344a9d0fd411",
+   "name": "Virtua Marlton Hospital",
+   "publisher": "Virtua Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "393307",
+   "id": "2731560d0da9b9ed",
+   "name": "St. Christopher's Hospital for Children",
+   "publisher": "Tower Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310044",
+   "id": "29050e539ca38aa6",
+   "name": "Capital Health System Inc",
+   "publisher": "Capital Health"
+  },
+  {
+   "basis": "shared_licence",
+   "ccn": "390027",
+   "id": "2ad1fe090680b011",
+   "name": "Temple University Hospital - Jeanes Campus",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "no_cost_report",
+   "ccn": null,
+   "id": "2ce88e6e4f4b59e7",
+   "name": "ChristianaCare Hospital, West Grove / ChristianaCare Aston Campus",
+   "publisher": "ChristianaCare Hospital, West Grove"
+  },
+  {
+   "basis": "legal_entity",
+   "ccn": "310086",
+   "id": "30bc0166a21a8b7f",
+   "name": "Kennedy University Hospital, Inc",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390203",
+   "id": "326315ccc4170fef",
+   "name": "Doylestown Hospital",
+   "publisher": "Penn Medicine"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390322",
+   "id": "350dc274c0d5b998",
+   "name": "Rothman Orthopaedic Specialty Hospital",
+   "publisher": "Rothman Orthopaedic Specialty Hospital"
+  },
+  {
+   "basis": "shared_licence",
+   "ccn": "390027",
+   "id": "35fdc5248144c86a",
+   "name": "Temple University Hospital, Inc.- Main Campus",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390026",
+   "id": "3a59b7aee09e74ab",
+   "name": "Temple Health - Chestnut Hill Hospital",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310092",
+   "id": "3a9eaeecdb0113d2",
+   "name": "Capital Health System Inc",
+   "publisher": "Capital Health"
+  },
+  {
+   "basis": "shared_licence",
+   "ccn": "392027",
+   "id": "3aaa06ef3185c188",
+   "name": "Kindred Hospital Philadelphia - Havertown",
+   "publisher": "Kindred Hospital Philadelphia - Havertown"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310069",
+   "id": "427b31831a9a004e",
+   "name": "Inspira Medical Center Mullica Hill",
+   "publisher": "Inspira Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390195",
+   "id": "48cb8f66fec9d5e0",
+   "name": "Lankenau Medical Center",
+   "publisher": "Main Line Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390196",
+   "id": "49e01d4904c24a68",
+   "name": "Fox Chase Cancer Center",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "legal_entity",
+   "ccn": "310022",
+   "id": "4a6d67332357a216",
+   "name": "Virtua Voorhees Hospital",
+   "publisher": "Virtua Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390223",
+   "id": "51f215dfea1a3186",
+   "name": "Presbyterian Medical Center of the University of Pennsylvania Health System D/B/A Penn Presbyterian Medical Center",
+   "publisher": "Penn Medicine"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "394023",
+   "id": "552a7bcad5ca5330",
+   "name": "Belmont Behavioral Health Hospital",
+   "publisher": "Belmont Behavioral Health Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390231",
+   "id": "5a43356e980adfe7",
+   "name": "Abington Memorial Hospital",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "no_cost_report",
+   "ccn": null,
+   "id": "5d2f4442b090d954",
+   "name": "Inspira Health Center Woodbury",
+   "publisher": "Inspira Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310010",
+   "id": "6003faeadb2be3b5",
+   "name": "Penn Medicine Princeton Medical Center",
+   "publisher": "Penn Medicine"
+  },
+  {
+   "basis": "legal_entity",
+   "ccn": "390174",
+   "id": "6beeb5735d03d543",
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390097",
+   "id": "746a82c63de94aa3",
+   "name": "Holy Redeemer Health System",
+   "publisher": "Redeemer Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310014",
+   "id": "7654a857c1e317af",
+   "name": "Cooper University Hospital",
+   "publisher": "Cooper University Health Care"
+  },
+  {
+   "basis": "shared_licence",
+   "ccn": "390027",
+   "id": "77b0325e66d55b7f",
+   "name": "Temple University Hospital - Episcopal Campus",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390222",
+   "id": "78e87b375d07d0c6",
+   "name": "Riddle Memorial Hospital",
+   "publisher": "Main Line Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390153",
+   "id": "7b8067094095e8ca",
+   "name": "Paoli Hospital",
+   "publisher": "Main Line Health"
+  },
+  {
+   "basis": "legal_entity",
+   "ccn": "310086",
+   "id": "7f5377ae1d354995",
+   "name": "Kennedy University Hospital, Inc",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390322",
+   "id": "7fd33ef5956b326e",
+   "name": "Rothman Orthopaedic Specialty Hospital — Surgery",
+   "publisher": "Rothman Orthopaedic Specialty Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "314018",
+   "id": "8147c7a5327bc38e",
+   "name": "Northbrook Behavioral Health Hospital",
+   "publisher": "Northbrook Behavioral Health Hospital"
+  },
+  {
+   "basis": "legal_entity",
+   "ccn": "390174",
+   "id": "81c45348bb1250f0",
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390156",
+   "id": "839a55c21b176049",
+   "name": "Mercy Fitzgerald Hospital",
+   "publisher": "Trinity Health Mid-Atlantic"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310029",
+   "id": "84147779d86f201d",
+   "name": "Virtua Our Lady of Lourdes Hospital",
+   "publisher": "Virtua Health"
+  },
+  {
+   "basis": "multicampus",
+   "ccn": "390142",
+   "id": "8975b6382edb6a8a",
+   "name": "Albert Einstein Medical Center d/b/a  Moss Rehab/Einstein at Elkins Park",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "313302",
+   "id": "89890ec16737e415",
+   "name": "Weisman Children's Rehabilitation Hospital / Weisman Children's Outpatient Rehabilitation Center Marlton / Weisman Children's Outpatient Rehabilitation Center Pennsauken / Weisman Children's Outpatient Rehabilitation Center Washington Township",
+   "publisher": "Weisman Children’s"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390278",
+   "id": "8b96c29266a523e6",
+   "name": "Eagleville Hospital",
+   "publisher": "Eagleville Hospital"
+  },
+  {
+   "basis": "multicampus",
+   "ccn": "390115",
+   "id": "8be7c26cda03ff45",
+   "name": "Jefferson Health - Northeast",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390258",
+   "id": "8fc4bf884f4de9d0",
+   "name": "St Mary Medical Center",
+   "publisher": "Trinity Health Mid-Atlantic"
+  },
+  {
+   "basis": "legal_entity",
+   "ccn": "310086",
+   "id": "903654644dc79d61",
+   "name": "Kennedy University Hospital, Inc",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "393038",
+   "id": "9197583cc5d29faa",
+   "name": "Jefferson Moss-Magee Rehabilitation Hospital - Center City",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390226",
+   "id": "a7ecd2dd104ee8a0",
+   "name": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+   "publisher": "Penn Medicine"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390322",
+   "id": "add9de075f09d0bc",
+   "name": "Rothman Orthopaedic Specialty Hospital — MRI",
+   "publisher": "Rothman Orthopaedic Specialty Hospital"
+  },
+  {
+   "basis": "address_one_of_two",
+   "ccn": "392050",
+   "id": "ae2b4980d9c87b77",
+   "name": "Philadelphia Post-Acute Partners LLC",
+   "publisher": "Philadelphia Post-Acute Partners LLC"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390331",
+   "id": "b38dd06063509a07",
+   "name": "Wills Eye Hospital",
+   "publisher": "Wills Eye Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390324",
+   "id": "b3bfec6a935b9ea3",
+   "name": "Physicians Care Surgical Hospital",
+   "publisher": "Physicians Care Surgical Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "313027",
+   "id": "c01b1e8d0979f48d",
+   "name": "Lawrence Rehabilitation Hospital",
+   "publisher": "Lawrence Rehabilitation Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390123",
+   "id": "c11393cc3336ef80",
+   "name": "Pottstown Hospital",
+   "publisher": "Tower Health"
+  },
+  {
+   "basis": "shared_licence",
+   "ccn": "390027",
+   "id": "c12ce9726f8822b4",
+   "name": "Temple University Hospital - Northeastern Campus",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "shared_licence",
+   "ccn": "390027",
+   "id": "c1577d81b4bb7af9",
+   "name": "Temple Women & Families Hospital",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "392027",
+   "id": "c5904d363681deb3",
+   "name": "Kindred Hospital Philadelphia",
+   "publisher": "Kindred Hospital Philadelphia"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "393055",
+   "id": "c60390fc11c85652",
+   "name": "St. Mary Rehabilitation Hospital",
+   "publisher": "St. Mary Rehabilitation Hospital"
+  },
+  {
+   "basis": "multicampus",
+   "ccn": "390115",
+   "id": "c7f222e98a391a52",
+   "name": "Jefferson Health - Northeast",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390142",
+   "id": "c844d0ddf1cafdab",
+   "name": "Albert Einstein Medical Center",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390329",
+   "id": "d04458a61fabeb2d",
+   "name": "Einstein Medical Center Montgomery",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390179",
+   "id": "d2fea9073258e3f5",
+   "name": "The Chester County Hospital",
+   "publisher": "Penn Medicine"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310057",
+   "id": "d5aa82b7eb8c4ef1",
+   "name": "Virtua Mount Holly Hospital",
+   "publisher": "Virtua Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "314021",
+   "id": "d7e47d24d8413cbf",
+   "name": "Hampton Behavioral Health Center",
+   "publisher": "Hampton Behavioral Health Center"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390012",
+   "id": "d96b21fb825e05d0",
+   "name": "Lansdale Hospital Corp",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310031",
+   "id": "daf17530dbb60576",
+   "name": "Deborah Heart and Lung Center",
+   "publisher": "Deborah Heart and Lung Center"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390204",
+   "id": "db7f3bd9d0e36c93",
+   "name": "Nazareth Hospital",
+   "publisher": "Trinity Health Mid-Atlantic"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "393303",
+   "id": "e0419c3973b508fa",
+   "name": "Children's Hospital of Philadelphia, The",
+   "publisher": "Children’s Hospital of Philadelphia"
+  },
+  {
+   "basis": "multicampus",
+   "ccn": "390115",
+   "id": "e353d0e7dff8b48c",
+   "name": "Jefferson Health - Northeast",
+   "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "shared_licence",
+   "ccn": "390027",
+   "id": "e4dd4130812b755a",
+   "name": "Temple University Hospital - Fox Chase Campus",
+   "publisher": "Temple Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390111",
+   "id": "e7c8f3b80224a039",
+   "name": "The Trustees of the University of Pennsylvania D/B/A The Hospital of the University of Pennsylvania",
+   "publisher": "Penn Medicine"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310110",
+   "id": "ebe76bd201e02646",
+   "name": "Robert Wood Johnson University Hospital Hamilton",
+   "publisher": "RWJBarnabas Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "393025",
+   "id": "ed0092bf354b793a",
+   "name": "Bryn Mawr Rehabilitation Hospital",
+   "publisher": "Main Line Health"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "390070",
+   "id": "ed6e0b1eaa26eabc",
+   "name": "Lower Bucks Hospital",
+   "publisher": "Lower Bucks Hospital"
+  },
+  {
+   "basis": "no_cost_report",
+   "ccn": null,
+   "id": "f1eda1147bd4ed13",
+   "name": "Devereux PA Acute Care Psychiatric Hospital",
+   "publisher": "Devereux PA Acute Care Psychiatric Hospital"
+  },
+  {
+   "basis": "name_address",
+   "ccn": "310061",
+   "id": "fc1f5e891b8ae917",
+   "name": "Virtua Willingboro Hospital",
+   "publisher": "Virtua Health"
+  }
+ ],
+ "regional_ccns_without_reports": [
+  {
+   "ccn": "310021",
+   "county_fips": "34021",
+   "last_report_end": "2022-12-20",
+   "name": "ST. FRANCIS - TRENTON"
+  },
+  {
+   "ccn": "390081",
+   "county_fips": "42045",
+   "last_report_end": "2022-11-06",
+   "name": "DELAWARE COUNTY MEMORIAL HOSPITAL"
+  }
+ ],
+ "rules": {
+  "ccr": "sum of column 1 over sum of column 8, rounded half-up to 6 places. line_73_reported_ratio is the hospital's own column 9 for line 73, kept as a check.",
+  "flags": "no_line_73: the report has no drug cost center on Worksheet C. no_drug_charges: drug charges blank or zero. ccr_above_1: reported drug cost exceeds drug charges. short_period: the report covers fewer than 300 days.",
+  "lines": "Line 73 always. A subscript 73.01-73.99 only when its Worksheet A label contains DRUG. Line 74 (renal dialysis) and other subscripts are listed under lines_excluded.",
+  "region": "in_region is true when the CCN's Provider of Services county (institution-identity/provider-file-counties.csv, latest release) is one of the nine counties. Hospitals outside it appear only because an indexed price file maps to them.",
+  "reports": "Latest two reports by fiscal year end among the FY2023, FY2024 and FY2025 HCRIS files (files group reports by the federal fiscal year in which the period begins)."
+ },
+ "source": "Centers for Medicare & Medicaid Services, Healthcare Cost Report Information System (HCRIS), Hospital Form 2552-10 public use files. This use does not imply endorsement by CMS.",
+ "unmapped_price_files": [
+  {
+   "id": "2ce88e6e4f4b59e7",
+   "name": "ChristianaCare Hospital, West Grove / ChristianaCare Aston Campus",
+   "reason": "Christiana Care Emerus Neighborhood Hospital Pennsylvania LLC (West Grove and Aston, PA licence 51440101). No Form 2552-10 report with this name or address is in the FY2023-2025 HCRIS files."
+  },
+  {
+   "id": "5d2f4442b090d954",
+   "name": "Inspira Health Center Woodbury",
+   "reason": "Inspira Health Center Woodbury, 30 Oak St., Woodbury (NJ licence 1493). No Form 2552-10 report with this address is in the FY2023-2025 HCRIS files."
+  },
+  {
+   "id": "f1eda1147bd4ed13",
+   "name": "Devereux PA Acute Care Psychiatric Hospital",
+   "reason": "Devereux PA Acute Care Psychiatric Hospital (header: DCBHC, 655 Sugartown Rd, Malvern). No Form 2552-10 report with this name or address is in the FY2023-2025 HCRIS files."
+  }
+ ]
+}

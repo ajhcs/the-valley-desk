@@ -1,0 +1,4376 @@
+{
+ "about": "CMS Care Compare quality context for the hospitals behind the indexed price files, joined by CMS Certification Number (CCN). Overall star rating for every rated hospital; OP-35 admissions and ED visits for patients receiving outpatient chemotherapy (lower is better); and the PPS-exempt cancer hospital measures for Fox Chase Cancer Center. A CCN marked scope \"provider\" reports for a wider provider than the file's own site, so its figures are not campus figures.",
+ "benchmarks": {
+  "op_35": {
+   "OP_35_ADM": {
+    "measure_name": "Rate of inpatient admissions for patients receiving outpatient chemotherapy",
+    "national_hospitals": {
+     "better": 15,
+     "no_different": 1430,
+     "too_few_cases": 1881,
+     "worse": 70
+    },
+    "national_rate_per_100": 10.7,
+    "period_end": "2024-12-31",
+    "period_start": "2024-01-01",
+    "state_hospitals": {
+     "NJ": {
+      "better": 0,
+      "no_different": 31,
+      "too_few_cases": 15,
+      "worse": 7
+     },
+     "PA": {
+      "better": 0,
+      "no_different": 81,
+      "too_few_cases": 46,
+      "worse": 7
+     }
+    }
+   },
+   "OP_35_ED": {
+    "measure_name": "Rate of emergency department (ED) visits for patients receiving outpatient chemotherapy",
+    "national_hospitals": {
+     "better": 25,
+     "no_different": 1474,
+     "too_few_cases": 1881,
+     "worse": 16
+    },
+    "national_rate_per_100": 5.4,
+    "period_end": "2024-12-31",
+    "period_start": "2024-01-01",
+    "state_hospitals": {
+     "NJ": {
+      "better": 1,
+      "no_different": 37,
+      "too_few_cases": 15,
+      "worse": 0
+     },
+     "PA": {
+      "better": 2,
+      "no_different": 86,
+      "too_few_cases": 46,
+      "worse": 0
+     }
+    }
+   }
+  },
+  "pch_complications_and_visits": {
+   "PCH-30": {
+    "hospitals_better": null,
+    "hospitals_no_different": null,
+    "hospitals_too_small": null,
+    "hospitals_worse": null,
+    "measure_name": "Admissions for Patients Receiving Outpatient Chemotherapy",
+    "national_rate": null,
+    "period_end": "2025-06-30",
+    "period_start": "2024-07-01"
+   },
+   "PCH-31": {
+    "hospitals_better": null,
+    "hospitals_no_different": null,
+    "hospitals_too_small": null,
+    "hospitals_worse": null,
+    "measure_name": "Emergency Department (ED) Visits for Patients Receiving Outpatient Chemotherapy",
+    "national_rate": null,
+    "period_end": "2025-06-30",
+    "period_start": "2024-07-01"
+   },
+   "PCH-36": {
+    "hospitals_better": 1,
+    "hospitals_no_different": 8,
+    "hospitals_too_small": 0,
+    "hospitals_worse": 2,
+    "measure_name": "30-Day Unplanned Readmission for Cancer Patients",
+    "national_rate": 22.1,
+    "period_end": "2025-09-30",
+    "period_start": "2024-10-01"
+   },
+   "PCH-37": {
+    "hospitals_better": null,
+    "hospitals_no_different": null,
+    "hospitals_too_small": null,
+    "hospitals_worse": null,
+    "measure_name": "Surgical treatment complications for localized prostate cancer",
+    "national_rate": 50.1,
+    "period_end": "2024-06-30",
+    "period_start": "2023-07-01"
+   }
+  },
+  "pch_end_of_life_care": {
+   "PCH-32": {
+    "measure_name": "Proportion of patients who died from cancer receiving chemotherapy in the last 14 days of life",
+    "national_rate": 4.7,
+    "period_end": "2025-06-30",
+    "period_start": "2024-07-01"
+   },
+   "PCH-33": {
+    "measure_name": "Proportion of patients who died from cancer admitted to the ICU in the last 30 days of life",
+    "national_rate": 34.4,
+    "period_end": "2025-06-30",
+    "period_start": "2024-07-01"
+   },
+   "PCH-34": {
+    "measure_name": "Proportion of patients who died from cancer not admitted to hospice",
+    "national_rate": 36.5,
+    "period_end": "2025-06-30",
+    "period_start": "2024-07-01"
+   },
+   "PCH-35": {
+    "measure_name": "Proportion of patients who died from cancer admitted to hospice for less than 3 days",
+    "national_rate": 25.8,
+    "period_end": "2025-06-30",
+    "period_start": "2024-07-01"
+   }
+  },
+  "pch_patient_engagement": {
+   "PCH-42": {
+    "measure_name": "Essential process of documenting goals of care conversations in the electronic health record (EHR) by assessing the presence of this documentation in the medical record.",
+    "national_rate": 73,
+    "period_end": "2024-12-31",
+    "period_start": "2024-01-01"
+   }
+  }
+ },
+ "footnotes": {
+  "1": "The number of cases/patients is too few to report.",
+  "13": "Results cannot be calculated for this reporting period.",
+  "16": "There are too few measures or measure groups reported to calculate a star rating or measure group score.",
+  "19": "Data are shown only for hospitals that participate in the Inpatient Quality Reporting (IQR) and Outpatient Quality Reporting (OQR) programs.",
+  "4": "Data suppressed by CMS for one or more quarters.",
+  "5": "Results are not available for this reporting period."
+ },
+ "hospitals": [
+  {
+   "ccn": "310010",
+   "county_as_reported": "MIDDLESEX",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "UNIVERSITY MEDICAL CENTER OF PRINCETON AT PLAINSBORO",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 16.1,
+     "interval_low": 8.6,
+     "patients": 136,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 12,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 6.9,
+     "interval_low": 3,
+     "patients": 136,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.6,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "6003faeadb2be3b5"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310014",
+   "county_as_reported": "CAMDEN",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "COOPER UNIVERSITY HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "worse",
+     "footnotes": [],
+     "interval_high": 15.3,
+     "interval_low": 11.1,
+     "patients": 711,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 13.2,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 6.7,
+     "interval_low": 4.1,
+     "patients": 711,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5.3,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "7654a857c1e317af"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310022",
+   "county_as_reported": "CAMDEN",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "WEST JERSEY HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "24d1344a9d0fd411",
+    "4a6d67332357a216"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310029",
+   "county_as_reported": "CAMDEN",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Government - State",
+   "price_file_ids": [
+    "84147779d86f201d"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310031",
+   "county_as_reported": "BURLINGTON",
+   "emergency_services": "No",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "DEBORAH HEART AND LUNG CENTER",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "daf17530dbb60576"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310044",
+   "county_as_reported": "MERCER",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "CAPITAL HEALTH MEDICAL CENTER - HOPEWELL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 13.9,
+     "interval_low": 7.4,
+     "patients": 140,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.2,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 8.2,
+     "interval_low": 3.8,
+     "patients": 140,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5.6,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "29050e539ca38aa6"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310057",
+   "county_as_reported": "BURLINGTON",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "VIRTUA MOUNT HOLLY HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "d5aa82b7eb8c4ef1"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310061",
+   "county_as_reported": "BURLINGTON",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "VIRTUA WILLINGBORO HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "fc1f5e891b8ae917"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310069",
+   "county_as_reported": "SALEM",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "INSPIRA MEDICAL CENTER MULLICA HILL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 14.3,
+     "interval_low": 7.5,
+     "patients": 92,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.5,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 7.4,
+     "interval_low": 3.1,
+     "patients": 92,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.9,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "427b31831a9a004e"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310086",
+   "county_as_reported": "CAMDEN",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "JEFFERSON STRATFORD HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 16.7,
+     "interval_low": 10.3,
+     "patients": 200,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 13.1,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 6.7,
+     "interval_low": 3.3,
+     "patients": 200,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.7,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "30bc0166a21a8b7f",
+    "7f5377ae1d354995",
+    "903654644dc79d61"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310092",
+   "county_as_reported": "MERCER",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "CAPITAL HEALTH REGIONAL MEDICAL CENTER",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "3a9eaeecdb0113d2"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "310110",
+   "county_as_reported": "MERCER",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 13.8,
+     "interval_low": 7.1,
+     "patients": 46,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 8.5,
+     "interval_low": 3.7,
+     "patients": 46,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5.6,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "ebe76bd201e02646"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "313027",
+   "in_care_compare": false,
+   "op_35": {},
+   "price_file_ids": [
+    "c01b1e8d0979f48d"
+   ]
+  },
+  {
+   "ccn": "313302",
+   "county_as_reported": "BURLINGTON",
+   "emergency_services": "No",
+   "hospital_type": "Childrens",
+   "in_care_compare": true,
+   "name_as_reported": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "89890ec16737e415"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "314018",
+   "county_as_reported": "CAMDEN",
+   "emergency_services": "No",
+   "hospital_type": "Psychiatric",
+   "in_care_compare": true,
+   "name_as_reported": "NORTHBROOK BEHAVIORAL HEALTH HOSPITAL",
+   "op_35": {},
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "8147c7a5327bc38e"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "314021",
+   "county_as_reported": "BURLINGTON",
+   "emergency_services": "No",
+   "hospital_type": "Psychiatric",
+   "in_care_compare": true,
+   "name_as_reported": "HAMPTON BEHAVIORAL HEALTH CENTER",
+   "op_35": {},
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "d7e47d24d8413cbf"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "314023",
+   "county_as_reported": "BURLINGTON",
+   "emergency_services": "No",
+   "hospital_type": "Psychiatric",
+   "in_care_compare": true,
+   "name_as_reported": "ASPEN HILLS HEALTHCARE CENTER",
+   "op_35": {},
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "234c5d42a7c5ea57"
+   ],
+   "state": "NJ"
+  },
+  {
+   "ccn": "390012",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "JEFFERSON LANSDALE HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "d96b21fb825e05d0"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390026",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "3a59b7aee09e74ab"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390027",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "TEMPLE UNIVERSITY HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 11.6,
+     "interval_low": 8.9,
+     "patients": 1422,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.2,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "better",
+     "footnotes": [],
+     "interval_high": 5.3,
+     "interval_low": 3.5,
+     "patients": 1422,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.3,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "2ad1fe090680b011",
+    "35fdc5248144c86a",
+    "77b0325e66d55b7f",
+    "c12ce9726f8822b4",
+    "c1577d81b4bb7af9",
+    "e4dd4130812b755a"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390070",
+   "county_as_reported": "BUCKS",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "LOWER BUCKS HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "ed6e0b1eaa26eabc"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390097",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "HOLY REDEEMER HOSPITAL AND MEDICAL CENTER",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 17.1,
+     "interval_low": 8.8,
+     "patients": 84,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 12.4,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 6.8,
+     "interval_low": 2.9,
+     "patients": 84,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.5,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Church",
+   "price_file_ids": [
+    "746a82c63de94aa3"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390111",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "HOSPITAL OF UNIV OF PENNSYLVANIA",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 11.7,
+     "interval_low": 9.3,
+     "patients": 2803,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.4,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "better",
+     "footnotes": [],
+     "interval_high": 4.3,
+     "interval_low": 3,
+     "patients": 2803,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 3.6,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 5,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "e7c8f3b80224a039"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390115",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "JEFFERSON HEALTH- NORTHEAST",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "worse",
+     "footnotes": [],
+     "interval_high": 18.2,
+     "interval_low": 10.8,
+     "patients": 123,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 14.1,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 8.6,
+     "interval_low": 4.1,
+     "patients": 123,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 6,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "8be7c26cda03ff45",
+    "c7f222e98a391a52",
+    "e353d0e7dff8b48c"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390123",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "POTTSTOWN HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 15.4,
+     "interval_low": 8.5,
+     "patients": 94,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 11.5,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 7.7,
+     "interval_low": 3.5,
+     "patients": 94,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5.2,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "c11393cc3336ef80"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390127",
+   "county_as_reported": "CHESTER",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "PHOENIXVILLE HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 14.3,
+     "interval_low": 7,
+     "patients": 74,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.1,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 8.2,
+     "interval_low": 3.6,
+     "patients": 74,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5.4,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "1a4764c07d3157a7"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390139",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "BRYN MAWR HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 12,
+     "interval_low": 6.5,
+     "patients": 176,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 8.9,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 7.4,
+     "interval_low": 3.4,
+     "patients": 176,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 5,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "02453e4ae051b6ac"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390142",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 14.3,
+     "interval_low": 7.5,
+     "patients": 89,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.5,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 8.1,
+     "interval_low": 3.6,
+     "patients": 89,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5.4,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Other",
+   "price_file_ids": [
+    "8975b6382edb6a8a",
+    "c844d0ddf1cafdab"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390153",
+   "county_as_reported": "CHESTER",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "PAOLI HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 5,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "7b8067094095e8ca"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390156",
+   "county_as_reported": "DELAWARE",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "MERCY CATHOLIC MEDICAL CENTER- MERCY FITZGERALD",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 17.6,
+     "interval_low": 9.4,
+     "patients": 27,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 13.2,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 7.6,
+     "interval_low": 3.2,
+     "patients": 27,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "839a55c21b176049"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390174",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 13.7,
+     "interval_low": 10.2,
+     "patients": 1085,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 11.9,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 5.9,
+     "interval_low": 3.7,
+     "patients": 1085,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.7,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "6beeb5735d03d543",
+    "81c45348bb1250f0"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390179",
+   "county_as_reported": "CHESTER",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "CHESTER COUNTY HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 12.3,
+     "interval_low": 7.4,
+     "patients": 419,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 9.6,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 5.8,
+     "interval_low": 2.9,
+     "patients": 419,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.1,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 5,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "d2fea9073258e3f5"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390195",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "MAIN LINE HOSPITAL LANKENAU",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 13.7,
+     "interval_low": 8.1,
+     "patients": 237,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.7,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 7,
+     "interval_low": 3.5,
+     "patients": 237,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "48cb8f66fec9d5e0"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390196",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "No",
+   "hospital_type": "Dedicated Cancer Care",
+   "in_care_compare": true,
+   "name_as_reported": "HOSPITAL OF THE FOX CHASE CANCER CENTER",
+   "op_35": {},
+   "overall_rating": {
+    "footnotes": [
+     "5"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "pps_exempt_cancer_hospital": {
+    "complications_and_visits": {
+     "PCH-30": {
+      "cases": null,
+      "compared_to_national": "not_available",
+      "footnotes": [
+       "4"
+      ],
+      "interval_high": null,
+      "interval_low": null,
+      "measure_name": "Admissions for Patients Receiving Outpatient Chemotherapy",
+      "period_end": "2025-06-30",
+      "period_start": "2024-07-01",
+      "rate": null,
+      "status": "not_available"
+     },
+     "PCH-31": {
+      "cases": null,
+      "compared_to_national": "not_available",
+      "footnotes": [
+       "4"
+      ],
+      "interval_high": null,
+      "interval_low": null,
+      "measure_name": "Emergency Department (ED) Visits for Patients Receiving Outpatient Chemotherapy",
+      "period_end": "2025-06-30",
+      "period_start": "2024-07-01",
+      "rate": null,
+      "status": "not_available"
+     },
+     "PCH-36": {
+      "cases": 601,
+      "compared_to_national": "no_different",
+      "footnotes": [],
+      "interval_high": 26.6,
+      "interval_low": 19.5,
+      "measure_name": "30-Day Unplanned Readmission for Cancer Patients",
+      "period_end": "2025-09-30",
+      "period_start": "2024-10-01",
+      "rate": 23.1,
+      "status": "reported"
+     },
+     "PCH-37": {
+      "cases": 34,
+      "compared_to_national": "not_applicable",
+      "footnotes": [],
+      "interval_high": null,
+      "interval_low": null,
+      "measure_name": "Surgical treatment complications for localized prostate cancer",
+      "period_end": "2024-06-30",
+      "period_start": "2023-07-01",
+      "rate": 48.7,
+      "status": "reported"
+     }
+    },
+    "end_of_life_care": {
+     "PCH-32": {
+      "cases": 170,
+      "footnotes": [],
+      "measure_name": "Proportion of patients who died from cancer receiving chemotherapy in the last 14 days of life",
+      "period_end": "2025-06-30",
+      "period_start": "2024-07-01",
+      "rate": 11.2,
+      "status": "reported"
+     },
+     "PCH-33": {
+      "cases": 170,
+      "footnotes": [],
+      "measure_name": "Proportion of patients who died from cancer admitted to the ICU in the last 30 days of life",
+      "period_end": "2025-06-30",
+      "period_start": "2024-07-01",
+      "rate": 45.9,
+      "status": "reported"
+     },
+     "PCH-34": {
+      "cases": 170,
+      "footnotes": [],
+      "measure_name": "Proportion of patients who died from cancer not admitted to hospice",
+      "period_end": "2025-06-30",
+      "period_start": "2024-07-01",
+      "rate": 35.9,
+      "status": "reported"
+     },
+     "PCH-35": {
+      "cases": 109,
+      "footnotes": [],
+      "measure_name": "Proportion of patients who died from cancer admitted to hospice for less than 3 days",
+      "period_end": "2025-06-30",
+      "period_start": "2024-07-01",
+      "rate": 33,
+      "status": "reported"
+     }
+    },
+    "patient_engagement": {
+     "PCH-42": {
+      "cases": 105,
+      "footnotes": [],
+      "measure_name": "Essential process of documenting goals of care conversations in the electronic health record (EHR) by assessing the presence of this documentation in the medical record.",
+      "period_end": "2024-12-31",
+      "period_start": "2024-01-01",
+      "rate": 70,
+      "status": "reported"
+     }
+    },
+    "patient_survey_stars": {
+     "H_CLEAN_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Cleanliness - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 3,
+      "status": "reported"
+     },
+     "H_COMP_1_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Nurse communication - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 5,
+      "status": "reported"
+     },
+     "H_COMP_2_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Doctor communication - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     },
+     "H_COMP_3_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Staff responsiveness - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     },
+     "H_COMP_5_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Communication about medicines - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     },
+     "H_COMP_6_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Discharge information - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     },
+     "H_COMP_8_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Restfulness of Environment - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 1,
+      "status": "reported"
+     },
+     "H_COMP_9_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Care Coordination - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     },
+     "H_HSP_RATING_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Overall hospital rating - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     },
+     "H_RECMND_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Recommend hospital - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 5,
+      "status": "reported"
+     },
+     "H_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Summary star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     },
+     "H_SYMP_STAR_RATING": {
+      "completed_surveys": 492,
+      "footnotes": [],
+      "measure_name": "Symptoms After Stay - star rating",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "response_rate_percent": 31,
+      "stars": 4,
+      "status": "reported"
+     }
+    },
+    "safety_and_infections": {
+     "PCH_26_DOPC": {
+      "footnotes": [],
+      "measure_name": "Clostridium Difficile (C.Diff): Patient Days",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 24216
+     },
+     "PCH_26_ELIGCASES": {
+      "footnotes": [],
+      "measure_name": "Clostridium Difficile (C.Diff): Predicted Cases",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 10.526
+     },
+     "PCH_26_NUMERATOR": {
+      "footnotes": [],
+      "measure_name": "Clostridium Difficile (C.Diff): Actual Infections",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 5
+     },
+     "PCH_26_SIR": {
+      "footnotes": [],
+      "measure_name": "Clostridium Difficile (C.Diff): SIR",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 0.475
+     },
+     "PCH_27_DOPC": {
+      "footnotes": [
+       "13"
+      ],
+      "measure_name": "MRSA Bacteremia: Patient Days",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 24216
+     },
+     "PCH_27_ELIGCASES": {
+      "footnotes": [
+       "13"
+      ],
+      "measure_name": "MRSA Bacteremia: Predicted Cases",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 0.928
+     },
+     "PCH_27_NUMERATOR": {
+      "footnotes": [
+       "13"
+      ],
+      "measure_name": "MRSA Bacteremia: Actual Infections",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 0
+     },
+     "PCH_27_SIR": {
+      "footnotes": [
+       "13"
+      ],
+      "measure_name": "MRSA Bacteremia: SIR",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "not_available",
+      "value": null
+     },
+     "PCH_28_FAC_ADHPCT": {
+      "footnotes": [],
+      "measure_name": "Influenza Vaccination Coverage among Healthcare Personnel: Adherence Rate",
+      "period_end": "2026-03-31",
+      "period_start": "2025-10-01",
+      "status": "reported",
+      "value": 97
+     },
+     "PCH_28_FAC_DEN": {
+      "footnotes": [],
+      "measure_name": "Influenza Vaccination Coverage among Healthcare Personnel: Denominator",
+      "period_end": "2026-03-31",
+      "period_start": "2025-10-01",
+      "status": "reported",
+      "value": 2916
+     },
+     "PCH_38_FAC_ADHPCT": {
+      "footnotes": [],
+      "measure_name": "Percentage of healthcare personnel who are up to date with COVID-19 vaccinations: Adherence Rate",
+      "period_end": "2025-12-31",
+      "period_start": "2025-10-01",
+      "status": "reported",
+      "value": 0
+     },
+     "PCH_38_FAC_DEN": {
+      "footnotes": [],
+      "measure_name": "Percentage of healthcare personnel who are up to date with COVID-19 vaccinations: Denominator",
+      "period_end": "2025-12-31",
+      "period_start": "2025-10-01",
+      "status": "reported",
+      "value": 2571
+     },
+     "PCH_43": {
+      "footnotes": [],
+      "measure_name": "Patient Safety Structural Measure",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 5
+     },
+     "PCH_4_DOPC": {
+      "footnotes": [],
+      "measure_name": "Central Line-Associated Bloodstream Infection (CLABSI): Number of Procedures",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 13414
+     },
+     "PCH_4_ELIGCASES": {
+      "footnotes": [],
+      "measure_name": "Central Line-Associated Bloodstream Infection (CLABSI): Predicted Cases",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 11.309
+     },
+     "PCH_4_NUMERATOR": {
+      "footnotes": [],
+      "measure_name": "Central Line-Associated Bloodstream Infection (CLABSI): Actual Infections",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 4
+     },
+     "PCH_4_SIR": {
+      "footnotes": [],
+      "measure_name": "Central Line-Associated Bloodstream Infection (CLABSI): SIR",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 0.354
+     },
+     "PCH_5_DOPC": {
+      "footnotes": [],
+      "measure_name": "Catheter-Associated Urinary Tract Infections (CAUTI): Number of Procedures",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 4627
+     },
+     "PCH_5_ELIGCASES": {
+      "footnotes": [],
+      "measure_name": "Catheter-Associated Urinary Tract Infections (CAUTI): Predicted Cases",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 3.193
+     },
+     "PCH_5_NUMERATOR": {
+      "footnotes": [],
+      "measure_name": "Catheter-Associated Urinary Tract Infections (CAUTI): Actual Infections",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 8
+     },
+     "PCH_5_SIR": {
+      "footnotes": [],
+      "measure_name": "Catheter-Associated Urinary Tract Infections (CAUTI): SIR",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 2.505
+     },
+     "PCH_6_DOPC": {
+      "footnotes": [],
+      "measure_name": "SSI - Colon Surgery: Number of Procedures",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 214
+     },
+     "PCH_6_ELIGCASES": {
+      "footnotes": [],
+      "measure_name": "SSI - Colon Surgery: Predicted Cases",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 7.484
+     },
+     "PCH_6_NUMERATOR": {
+      "footnotes": [],
+      "measure_name": "SSI - Colon Surgery: Actual Infections",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 6
+     },
+     "PCH_6_SIR": {
+      "footnotes": [],
+      "measure_name": "SSI - Colon Surgery: SIR",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 0.802
+     },
+     "PCH_7_DOPC": {
+      "footnotes": [],
+      "measure_name": "SSI - Abdominal Hysterectomy: Number of Procedures",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 244
+     },
+     "PCH_7_ELIGCASES": {
+      "footnotes": [],
+      "measure_name": "SSI - Abdominal Hysterectomy: Predicted Cases",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 3.54
+     },
+     "PCH_7_NUMERATOR": {
+      "footnotes": [],
+      "measure_name": "SSI - Abdominal Hysterectomy: Actual Infections",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 2
+     },
+     "PCH_7_SIR": {
+      "footnotes": [],
+      "measure_name": "SSI - Abdominal Hysterectomy: SIR",
+      "period_end": "2025-12-31",
+      "period_start": "2025-01-01",
+      "status": "reported",
+      "value": 0.565
+     }
+    }
+   },
+   "price_file_ids": [
+    "49e01d4904c24a68"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390203",
+   "county_as_reported": "BUCKS",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "DOYLESTOWN HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 14.3,
+     "interval_low": 6.3,
+     "patients": 42,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 9.5,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 8.4,
+     "interval_low": 3.3,
+     "patients": 42,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 5.2,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "326315ccc4170fef"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390204",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "NAZARETH HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "db7f3bd9d0e36c93"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390222",
+   "county_as_reported": "DELAWARE",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "RIDDLE MEMORIAL HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "78e87b375d07d0c6"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390223",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "PENN PRESBYTERIAN MEDICAL CENTER",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "worse",
+     "footnotes": [],
+     "interval_high": 17.5,
+     "interval_low": 12.4,
+     "patients": 612,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 14.8,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 6.4,
+     "interval_low": 3.6,
+     "patients": 612,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.8,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Other",
+   "price_file_ids": [
+    "51f215dfea1a3186"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390226",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "PENNSYLVANIA HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 12.8,
+     "interval_low": 7.1,
+     "patients": 273,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 9.6,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 8.5,
+     "interval_low": 4.3,
+     "patients": 273,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 6,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "a7ecd2dd104ee8a0"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390231",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "JEFFERSON ABINGTON HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 3,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "5a43356e980adfe7"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390258",
+   "county_as_reported": "BUCKS",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "ST MARY MEDICAL CENTER",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "8fc4bf884f4de9d0"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390278",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "No",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "EAGLEVILLE HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "16"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "8b96c29266a523e6"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390304",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 2,
+    "status": "reported"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "0e9725a982461acc"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390322",
+   "county_as_reported": "BUCKS",
+   "emergency_services": "No",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "ROTHMAN ORTHOPAEDIC SPECIALTY HOSPITAL LLC",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "16"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Physician",
+   "price_file_ids": [
+    "23550e5bf79381f2",
+    "350dc274c0d5b998",
+    "7fd33ef5956b326e",
+    "add9de075f09d0bc"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390324",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "No",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "PHYSICIANS CARE SURGICAL HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "16"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Physician",
+   "price_file_ids": [
+    "b3bfec6a935b9ea3"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390329",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 14,
+     "interval_low": 7.5,
+     "patients": 98,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 10.3,
+     "status": "reported"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "no_different",
+     "footnotes": [],
+     "interval_high": 7.2,
+     "interval_low": 3.2,
+     "patients": 98,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": 4.8,
+     "status": "reported"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [],
+    "stars": 4,
+    "status": "reported"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "d04458a61fabeb2d"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390331",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "No",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "WILLS EYE HOSPITAL",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "too_few_cases",
+     "footnotes": [
+      "1"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "16"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "b38dd06063509a07"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "390431",
+   "county_as_reported": "CHESTER",
+   "emergency_services": "Yes",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "5"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "2ce88e6e4f4b59e7"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "392027",
+   "in_care_compare": false,
+   "op_35": {},
+   "price_file_ids": [
+    "3aaa06ef3185c188",
+    "c5904d363681deb3"
+   ]
+  },
+  {
+   "ccn": "392050",
+   "in_care_compare": false,
+   "op_35": {},
+   "price_file_ids": [
+    "ae2b4980d9c87b77"
+   ]
+  },
+  {
+   "ccn": "393025",
+   "in_care_compare": false,
+   "op_35": {},
+   "price_file_ids": [
+    "ed0092bf354b793a"
+   ]
+  },
+  {
+   "ccn": "393038",
+   "in_care_compare": false,
+   "op_35": {},
+   "price_file_ids": [
+    "9197583cc5d29faa"
+   ]
+  },
+  {
+   "ccn": "393055",
+   "in_care_compare": false,
+   "op_35": {},
+   "price_file_ids": [
+    "c60390fc11c85652"
+   ]
+  },
+  {
+   "ccn": "393303",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Childrens",
+   "in_care_compare": true,
+   "name_as_reported": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "e0419c3973b508fa"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "393307",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "Yes",
+   "hospital_type": "Childrens",
+   "in_care_compare": true,
+   "name_as_reported": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "2731560d0da9b9ed"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "394023",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "No",
+   "hospital_type": "Psychiatric",
+   "in_care_compare": true,
+   "name_as_reported": "BELMONT BEHAVIORAL HOSPITAL",
+   "op_35": {},
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Voluntary non-profit - Private",
+   "price_file_ids": [
+    "552a7bcad5ca5330"
+   ],
+   "state": "PA"
+  },
+  {
+   "ccn": "394027",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "No",
+   "hospital_type": "Psychiatric",
+   "in_care_compare": true,
+   "name_as_reported": "FAIRMOUNT BEHAVIORAL HEALTH SYSTEM",
+   "op_35": {},
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "093d5562e26509a6"
+   ],
+   "state": "PA"
+  }
+ ],
+ "inputs": {
+  "ccn_crosswalk_sha256": "917c0fa3dd42bf51a13c99275028afc552bbf7a131ecb15e6dcd2f340d031d36",
+  "identities_sha256": "90ed67d3d46a545ae6574526a2b348c8ef83359d5b2bf4c295976b0a8914e68e",
+  "matrix_sha256": "508ed0243126ebbbc53947bbe513ac4a4634cc0bbda7030c3a6e1d53c00db34d",
+  "price_files_sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4"
+ },
+ "price_files": [
+  {
+   "ccns": [
+    {
+     "ccn": "390139",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "02453e4ae051b6ac",
+   "name": "The Bryn Mawr Hospital",
+   "other_identifiers": [],
+   "publisher": "Main Line Health",
+   "sites": [
+    "pa:280701",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "394027",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "093d5562e26509a6",
+   "name": "Fairmount Behavioral Health System",
+   "other_identifiers": [],
+   "publisher": "Fairmount Behavioral Health System",
+   "sites": [
+    "pa:06270100",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390304",
+     "relationships": [
+      "cost-report",
+      "reporting-facility",
+      "shared-reporting-unit"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "0e9725a982461acc",
+   "name": "Roxborough Memorial Hospital",
+   "other_identifiers": [],
+   "publisher": "Roxborough Memorial Hospital",
+   "sites": [
+    "pa:910401",
+    "pa:campus-suburban-behavioral",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390127",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "1a4764c07d3157a7",
+   "name": "Phoenixville Hospital",
+   "other_identifiers": [],
+   "publisher": "Tower Health",
+   "sites": [
+    "pa:420901",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "314023",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "234c5d42a7c5ea57",
+   "name": "Buttonwood Behavioral Health Hospital",
+   "other_identifiers": [],
+   "publisher": "Buttonwood Behavioral Health Hospital",
+   "sites": [
+    "nj:NJ50311",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390322",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "23550e5bf79381f2",
+   "name": "Rothman Orthopaedic Specialty Hospital — Pre-admission testing",
+   "other_identifiers": [],
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": [
+    "pa:22620101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310022",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "24d1344a9d0fd411",
+   "name": "Virtua Marlton Hospital",
+   "other_identifiers": [],
+   "publisher": "Virtua Health",
+   "sites": [
+    "nj:NJ10302",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "393307",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "2731560d0da9b9ed",
+   "name": "St. Christopher's Hospital for Children",
+   "other_identifiers": [],
+   "publisher": "Tower Health",
+   "sites": [
+    "pa:195601",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310044",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "29050e539ca38aa6",
+   "name": "Capital Health System Inc",
+   "other_identifiers": [],
+   "publisher": "Capital Health",
+   "sites": [
+    "nj:NJ11104",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390027",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "2ad1fe090680b011",
+   "name": "Temple University Hospital - Jeanes Campus",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:campus-temple-jeanes",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390431",
+     "relationships": [
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "2ce88e6e4f4b59e7",
+   "name": "ChristianaCare Hospital, West Grove / ChristianaCare Aston Campus",
+   "other_identifiers": [],
+   "publisher": "ChristianaCare Hospital, West Grove",
+   "sites": [
+    "pa:51440101",
+    "pa:campus-christianacare-aston"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310086",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "30bc0166a21a8b7f",
+   "name": "Kennedy University Hospital, Inc",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "nj:NJ10401",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390203",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "326315ccc4170fef",
+   "name": "Doylestown Hospital",
+   "other_identifiers": [],
+   "publisher": "Penn Medicine",
+   "sites": [
+    "pa:300401",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390322",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "350dc274c0d5b998",
+   "name": "Rothman Orthopaedic Specialty Hospital",
+   "other_identifiers": [],
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": [
+    "pa:22620101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390027",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "35fdc5248144c86a",
+   "name": "Temple University Hospital, Inc.- Main Campus",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:200701",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390026",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "3a59b7aee09e74ab",
+   "name": "Temple Health - Chestnut Hill Hospital",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:036101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310092",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "3a9eaeecdb0113d2",
+   "name": "Capital Health System Inc",
+   "other_identifiers": [],
+   "publisher": "Capital Health",
+   "sites": [
+    "nj:NJ11102",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "392027",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "3aaa06ef3185c188",
+   "name": "Kindred Hospital Philadelphia - Havertown",
+   "other_identifiers": [
+    "39TA27"
+   ],
+   "publisher": "Kindred Hospital Philadelphia - Havertown",
+   "sites": [
+    "pa:campus-kindred-havertown",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310069",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "427b31831a9a004e",
+   "name": "Inspira Medical Center Mullica Hill",
+   "other_identifiers": [],
+   "publisher": "Inspira Health",
+   "sites": [
+    "nj:NJ310069",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390195",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "48cb8f66fec9d5e0",
+   "name": "Lankenau Medical Center",
+   "other_identifiers": [],
+   "publisher": "Main Line Health",
+   "sites": [
+    "pa:120401",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390196",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "49e01d4904c24a68",
+   "name": "Fox Chase Cancer Center",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:012901",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310022",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "4a6d67332357a216",
+   "name": "Virtua Voorhees Hospital",
+   "other_identifiers": [],
+   "publisher": "Virtua Health",
+   "sites": [
+    "nj:NJ310022",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390223",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "51f215dfea1a3186",
+   "name": "Presbyterian Medical Center of the University of Pennsylvania Health System D/B/A Penn Presbyterian Medical Center",
+   "other_identifiers": [],
+   "publisher": "Penn Medicine",
+   "sites": [
+    "pa:421101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "394023",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "552a7bcad5ca5330",
+   "name": "Belmont Behavioral Health Hospital",
+   "other_identifiers": [],
+   "publisher": "Belmont Behavioral Health Hospital",
+   "sites": [
+    "pa:16340100",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390231",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "5a43356e980adfe7",
+   "name": "Abington Memorial Hospital",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:270501",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [],
+   "id": "5d2f4442b090d954",
+   "name": "Inspira Health Center Woodbury",
+   "other_identifiers": [
+    "31S032A"
+   ],
+   "publisher": "Inspira Health",
+   "sites": [
+    "nj:campus-inspira-woodbury"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310010",
+     "relationships": [
+      "cost-report"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "6003faeadb2be3b5",
+   "name": "Penn Medicine Princeton Medical Center",
+   "other_identifiers": [
+    "31S010"
+   ],
+   "publisher": "Penn Medicine",
+   "sites": [
+    "nj:campus-princeton-house",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390174",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "6beeb5735d03d543",
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:campus-jefferson-methodist",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390097",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "746a82c63de94aa3",
+   "name": "Holy Redeemer Health System",
+   "other_identifiers": [],
+   "publisher": "Redeemer Health",
+   "sites": [
+    "pa:083901",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310014",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "7654a857c1e317af",
+   "name": "Cooper University Hospital",
+   "other_identifiers": [],
+   "publisher": "Cooper University Health Care",
+   "sites": [
+    "nj:NJ10402",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390027",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "77b0325e66d55b7f",
+   "name": "Temple University Hospital - Episcopal Campus",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:campus-temple-episcopal",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390222",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "78e87b375d07d0c6",
+   "name": "Riddle Memorial Hospital",
+   "other_identifiers": [],
+   "publisher": "Main Line Health",
+   "sites": [
+    "pa:440501",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390153",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "7b8067094095e8ca",
+   "name": "Paoli Hospital",
+   "other_identifiers": [],
+   "publisher": "Main Line Health",
+   "sites": [
+    "pa:161801",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310086",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "7f5377ae1d354995",
+   "name": "Kennedy University Hospital, Inc",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "nj:NJ10403",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390322",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "7fd33ef5956b326e",
+   "name": "Rothman Orthopaedic Specialty Hospital — Surgery",
+   "other_identifiers": [],
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": [
+    "pa:22620101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "314018",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "8147c7a5327bc38e",
+   "name": "Northbrook Behavioral Health Hospital",
+   "other_identifiers": [],
+   "publisher": "Northbrook Behavioral Health Hospital",
+   "sites": [
+    "nj:NJ22265",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390174",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "81c45348bb1250f0",
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:200801",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390156",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "839a55c21b176049",
+   "name": "Mercy Fitzgerald Hospital",
+   "other_identifiers": [],
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sites": [
+    "pa:391901",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310029",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "84147779d86f201d",
+   "name": "Virtua Our Lady of Lourdes Hospital",
+   "other_identifiers": [],
+   "publisher": "Virtua Health",
+   "sites": [
+    "nj:NJ10404",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390142",
+     "relationships": [
+      "cost-report"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "8975b6382edb6a8a",
+   "name": "Albert Einstein Medical Center d/b/a  Moss Rehab/Einstein at Elkins Park",
+   "other_identifiers": [
+    "39T142A"
+   ],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:campus-moss-magee-elkins-park",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "313302",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "89890ec16737e415",
+   "name": "Weisman Children's Rehabilitation Hospital / Weisman Children's Outpatient Rehabilitation Center Marlton / Weisman Children's Outpatient Rehabilitation Center Pennsauken / Weisman Children's Outpatient Rehabilitation Center Washington Township",
+   "other_identifiers": [],
+   "publisher": "Weisman Children’s",
+   "sites": [
+    "nj:NJ22345C",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390278",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "8b96c29266a523e6",
+   "name": "Eagleville Hospital",
+   "other_identifiers": [],
+   "publisher": "Eagleville Hospital",
+   "sites": [
+    "pa:051001",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390115",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "8be7c26cda03ff45",
+   "name": "Jefferson Health - Northeast",
+   "other_identifiers": [
+    "390115B"
+   ],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:campus-jefferson-frankford",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390258",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "8fc4bf884f4de9d0",
+   "name": "St Mary Medical Center",
+   "other_identifiers": [],
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sites": [
+    "pa:710201",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310086",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "903654644dc79d61",
+   "name": "Kennedy University Hospital, Inc",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "nj:NJ10802-1",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "393038",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "9197583cc5d29faa",
+   "name": "Jefferson Moss-Magee Rehabilitation Hospital - Center City",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:135301",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390226",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "a7ecd2dd104ee8a0",
+   "name": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+   "other_identifiers": [],
+   "publisher": "Penn Medicine",
+   "sites": [
+    "pa:162701",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390322",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "add9de075f09d0bc",
+   "name": "Rothman Orthopaedic Specialty Hospital — MRI",
+   "other_identifiers": [],
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": [
+    "pa:22620101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "392050",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "ae2b4980d9c87b77",
+   "name": "Philadelphia Post-Acute Partners LLC",
+   "other_identifiers": [],
+   "publisher": "Philadelphia Post-Acute Partners LLC",
+   "sites": [
+    "pa:22460101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390331",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "b38dd06063509a07",
+   "name": "Wills Eye Hospital",
+   "other_identifiers": [],
+   "publisher": "Wills Eye Hospital",
+   "sites": [
+    "pa:23700101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390324",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "b3bfec6a935b9ea3",
+   "name": "Physicians Care Surgical Hospital",
+   "other_identifiers": [],
+   "publisher": "Physicians Care Surgical Hospital",
+   "sites": [
+    "pa:22630101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "313027",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "c01b1e8d0979f48d",
+   "name": "Lawrence Rehabilitation Hospital",
+   "other_identifiers": [],
+   "publisher": "Lawrence Rehabilitation Hospital",
+   "sites": [
+    "nj:NJ21126",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390123",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "c11393cc3336ef80",
+   "name": "Pottstown Hospital",
+   "other_identifiers": [],
+   "publisher": "Tower Health",
+   "sites": [
+    "pa:163201",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390027",
+     "relationships": [
+      "cost-report"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "c12ce9726f8822b4",
+   "name": "Temple University Hospital - Northeastern Campus",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:outpatient-temple-northeastern",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390027",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "c1577d81b4bb7af9",
+   "name": "Temple Women & Families Hospital",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:campus-temple-women-families",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "392027",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "c5904d363681deb3",
+   "name": "Kindred Hospital Philadelphia",
+   "other_identifiers": [],
+   "publisher": "Kindred Hospital Philadelphia",
+   "sites": [
+    "pa:120101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "393055",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "c60390fc11c85652",
+   "name": "St. Mary Rehabilitation Hospital",
+   "other_identifiers": [],
+   "publisher": "St. Mary Rehabilitation Hospital",
+   "sites": [
+    "pa:23760101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390115",
+     "relationships": [
+      "cost-report",
+      "shared-reporting-unit"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "c7f222e98a391a52",
+   "name": "Jefferson Health - Northeast",
+   "other_identifiers": [
+    "390115A"
+   ],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:campus-jefferson-bucks",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390142",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "c844d0ddf1cafdab",
+   "name": "Albert Einstein Medical Center",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:270601",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390329",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "d04458a61fabeb2d",
+   "name": "Einstein Medical Center Montgomery",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:22710101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390179",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "d2fea9073258e3f5",
+   "name": "The Chester County Hospital",
+   "other_identifiers": [],
+   "publisher": "Penn Medicine",
+   "sites": [
+    "pa:290801",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310057",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "d5aa82b7eb8c4ef1",
+   "name": "Virtua Mount Holly Hospital",
+   "other_identifiers": [],
+   "publisher": "Virtua Health",
+   "sites": [
+    "nj:NJ10301",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "314021",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "d7e47d24d8413cbf",
+   "name": "Hampton Behavioral Health Center",
+   "other_identifiers": [],
+   "publisher": "Hampton Behavioral Health Center",
+   "sites": [
+    "nj:NJ50310",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390012",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "d96b21fb825e05d0",
+   "name": "Lansdale Hospital Corp",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:660101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310031",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "daf17530dbb60576",
+   "name": "Deborah Heart and Lung Center",
+   "other_identifiers": [],
+   "publisher": "Deborah Heart and Lung Center",
+   "sites": [
+    "nj:NJ20301",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390204",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "db7f3bd9d0e36c93",
+   "name": "Nazareth Hospital",
+   "other_identifiers": [],
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sites": [
+    "pa:400301",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "393303",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "e0419c3973b508fa",
+   "name": "Children's Hospital of Philadelphia, The",
+   "other_identifiers": [],
+   "publisher": "Children’s Hospital of Philadelphia",
+   "sites": [
+    "pa:550401",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390115",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "e353d0e7dff8b48c",
+   "name": "Jefferson Health - Northeast",
+   "other_identifiers": [],
+   "publisher": "Jefferson Health",
+   "sites": [
+    "pa:061801",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390027",
+     "relationships": [
+      "cost-report"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "e4dd4130812b755a",
+   "name": "Temple University Hospital - Fox Chase Campus",
+   "other_identifiers": [],
+   "publisher": "Temple Health",
+   "sites": [
+    "pa:outpatient-temple-fox-chase",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390111",
+     "relationships": [
+      "cost-report",
+      "reporting-facility",
+      "shared-reporting-unit"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "e7c8f3b80224a039",
+   "name": "The Trustees of the University of Pennsylvania D/B/A The Hospital of the University of Pennsylvania",
+   "other_identifiers": [
+    "39T111"
+   ],
+   "publisher": "Penn Medicine",
+   "sites": [
+    "pa:341101",
+    "pa:campus-hup-cedar",
+    "pa:campus-penn-rittenhouse",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310110",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "ebe76bd201e02646",
+   "name": "Robert Wood Johnson University Hospital Hamilton",
+   "other_identifiers": [],
+   "publisher": "RWJBarnabas Health",
+   "sites": [
+    "nj:NJ310110",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "393025",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "ed0092bf354b793a",
+   "name": "Bryn Mawr Rehabilitation Hospital",
+   "other_identifiers": [],
+   "publisher": "Main Line Health",
+   "sites": [
+    "pa:540201",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390070",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "ed6e0b1eaa26eabc",
+   "name": "Lower Bucks Hospital",
+   "other_identifiers": [],
+   "publisher": "Lower Bucks Hospital",
+   "sites": [
+    "pa:123101",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [],
+   "id": "f1eda1147bd4ed13",
+   "name": "Devereux PA Acute Care Psychiatric Hospital",
+   "other_identifiers": [],
+   "publisher": "Devereux PA Acute Care Psychiatric Hospital",
+   "sites": [
+    "pa:39520100"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "310061",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "fc1f5e891b8ae917",
+   "name": "Virtua Willingboro Hospital",
+   "other_identifiers": [],
+   "publisher": "Virtua Health",
+   "sites": [
+    "nj:NJ310061",
+    "cost-report-crosswalk"
+   ]
+  }
+ ],
+ "release": "2026-11-12",
+ "sources": [
+  "cms-footnote-crosswalk-2026-11",
+  "cms-hospital-general-information-2026-11",
+  "cms-pch-complications-visits-hospital-2026-11",
+  "cms-pch-complications-visits-national-2026-11",
+  "cms-pch-hai-hospital-2026-11",
+  "cms-pch-hcahps-hospital-2026-11",
+  "cms-pch-palliative-hospital-2026-11",
+  "cms-pch-palliative-national-2026-11",
+  "cms-pch-patient-engagement-hospital-2026-11",
+  "cms-pch-patient-engagement-national-2026-11",
+  "cms-pdc-dataset-catalog-2026-12-15",
+  "cms-unplanned-visits-hospital-2026-11",
+  "cms-unplanned-visits-national-2026-11",
+  "cms-unplanned-visits-state-2026-11",
+  "commons-hospital-quality-records"
+ ],
+ "summary": {
+  "ccns": 57,
+  "ccns_in_care_compare": 51,
+  "commons_star_rating_mismatches": 0,
+  "commons_star_ratings_compared": 50,
+  "median_star_rating": 3,
+  "not_rated": {
+   "footnote 16": 4,
+   "footnote 19": 8,
+   "footnote 5": 2,
+   "not_in_care_compare": 6
+  },
+  "op_35": {
+   "OP_35_ADM": {
+    "compared_to_national": {
+     "no_different": 19,
+     "not_available": 9,
+     "too_few_cases": 14,
+     "worse": 3
+    },
+    "highest_rate_per_100": 14.8,
+    "hospitals_with_rate": 22,
+    "lowest_rate_per_100": 8.9,
+    "median_rate_per_100": 10.5
+   },
+   "OP_35_ED": {
+    "compared_to_national": {
+     "better": 2,
+     "no_different": 20,
+     "not_available": 9,
+     "too_few_cases": 14
+    },
+    "highest_rate_per_100": 6,
+    "hospitals_with_rate": 22,
+    "lowest_rate_per_100": 3.6,
+    "median_rate_per_100": 5
+   }
+  },
+  "price_files": 75,
+  "price_files_with_ccn": 73,
+  "price_files_with_op35_rate": 33,
+  "price_files_with_pch_measures": 1,
+  "price_files_with_star_rating": 49,
+  "price_files_without_ccn": [
+   "5d2f4442b090d954",
+   "f1eda1147bd4ed13"
+  ],
+  "star_ratings": {
+   "2": 12,
+   "3": 12,
+   "4": 9,
+   "5": 4
+  }
+ }
+}

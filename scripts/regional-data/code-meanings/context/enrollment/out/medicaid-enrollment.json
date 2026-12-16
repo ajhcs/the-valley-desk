@@ -1,0 +1,892 @@
+{
+ "about": "Medicaid managed care enrollment for the nine Valley Desk counties: Pennsylvania HealthChoices Southeast by MCO and county, Community HealthChoices and LIFE by county, NJ FamilyCare by county and eligibility group, and CMS's July 2024 plan-level counts for both states. NJ does not publish FamilyCare enrollment by plan and county.",
+ "cms_2024_plans": {
+  "as_of": "2024-07-01",
+  "note": "Plan totals are statewide or for the plan's listed region, not the nine counties. Enrollees can be in more than one programme; do not add across programmes.",
+  "rows": [
+   {
+    "dual": 6747,
+    "medicaid_only": 5,
+    "parent_organization": "Aetna Better Health, Inc.",
+    "plan": "Aetna Assure Premier Plus",
+    "program": "FIDE SNP (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties",
+    "state": "NJ",
+    "total": 6752
+   },
+   {
+    "dual": 19592,
+    "medicaid_only": 4,
+    "parent_organization": "Horizon Healthcare of New Jersey, Inc.",
+    "plan": "Horizon NJ TotalCare",
+    "program": "FIDE SNP (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties",
+    "state": "NJ",
+    "total": 19596
+   },
+   {
+    "dual": 38733,
+    "medicaid_only": 10,
+    "parent_organization": "Oxford Health Plans (NJ), Inc.",
+    "plan": "UnitedHealthcare Dual Complete NJ-Y001",
+    "program": "FIDE SNP (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties except Cape May",
+    "state": "NJ",
+    "total": 38743
+   },
+   {
+    "dual": 6523,
+    "medicaid_only": 2,
+    "parent_organization": "Wellcare Health Plans of New Jersey, Inc.",
+    "plan": "Wellcare Dual Liberty",
+    "program": "FIDE SNP (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties except for Hunterdon",
+    "state": "NJ",
+    "total": 6525
+   },
+   {
+    "dual": 12372,
+    "medicaid_only": 4,
+    "parent_organization": "Wellpoint New Jersey, Inc.",
+    "plan": "Wellpoint Full Dual Advantage",
+    "program": "FIDE SNP (Comprehensive MCO + MLTSS)",
+    "region": "All New Jersey Counties except Hunterdon and Warren",
+    "state": "NJ",
+    "total": 12376
+   },
+   {
+    "dual": 8825,
+    "medicaid_only": 85047,
+    "parent_organization": "CVS Health",
+    "plan": "Aetna Better Health NJ",
+    "program": "New Jersey Family Care (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties",
+    "state": "NJ",
+    "total": 93872
+   },
+   {
+    "dual": 11146,
+    "medicaid_only": 156659,
+    "parent_organization": "Anthem",
+    "plan": "Amerigroup New Jersey, Inc.",
+    "program": "New Jersey Family Care (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties",
+    "state": "NJ",
+    "total": 167805
+   },
+   {
+    "dual": 54712,
+    "medicaid_only": 805324,
+    "parent_organization": "Horizon Blue Cross Blue Shield of New Jersey",
+    "plan": "Horizon NJ Health",
+    "program": "New Jersey Family Care (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties",
+    "state": "NJ",
+    "total": 860036
+   },
+   {
+    "dual": 21429,
+    "medicaid_only": 253635,
+    "parent_organization": "UnitedHealthcare",
+    "plan": "UnitedHealthcare Community Plan",
+    "program": "New Jersey Family Care (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties",
+    "state": "NJ",
+    "total": 275064
+   },
+   {
+    "dual": 12760,
+    "medicaid_only": 61696,
+    "parent_organization": "Wellcare Health Plans, Inc.",
+    "plan": "Wellcare of New Jersey",
+    "program": "New Jersey Family Care (Comprehensive MCO + MLTSS)",
+    "region": "All NJ Counties",
+    "state": "NJ",
+    "total": 74456
+   },
+   {
+    "dual": 136,
+    "medicaid_only": 27,
+    "parent_organization": "Atlantic Health System",
+    "plan": "Atlanticare LIFE Connection",
+    "program": "PACE (PACE)",
+    "region": "Atlantic and Cape May Counties",
+    "state": "NJ",
+    "total": 163
+   },
+   {
+    "dual": 365,
+    "medicaid_only": 54,
+    "parent_organization": "BoldAge PACE, NJ",
+    "plan": "Beacon of LIFE",
+    "program": "PACE (PACE)",
+    "region": "Monmouth County, Ocean County, and select zip codes in Burlington County",
+    "state": "NJ",
+    "total": 419
+   },
+   {
+    "dual": 200,
+    "medicaid_only": 18,
+    "parent_organization": "Capital Health",
+    "plan": "Capital Health LIFE",
+    "program": "PACE (PACE)",
+    "region": "Mercer County and select zip codes in Burlington County",
+    "state": "NJ",
+    "total": 218
+   },
+   {
+    "dual": 245,
+    "medicaid_only": 27,
+    "parent_organization": "Inspira Health Network LIFE, Inc.",
+    "plan": "Inspira LIFE - Vineland",
+    "program": "PACE (PACE)",
+    "region": "Cumberland, Gloucester, and Salem Counties",
+    "state": "NJ",
+    "total": 272
+   },
+   {
+    "dual": 0,
+    "medicaid_only": 0,
+    "parent_organization": "Inspira Health Network LIFE, Inc.",
+    "plan": "Inspira LIFE - Williamstown",
+    "program": "PACE (PACE)",
+    "region": "Cumberland, Gloucester, and Salem Counties",
+    "state": "NJ",
+    "total": 0
+   },
+   {
+    "dual": 87,
+    "medicaid_only": 8,
+    "parent_organization": "Lutheran Social Ministries of NJ",
+    "plan": "Lutheran Senior LIFE at Jersey City",
+    "program": "PACE (PACE)",
+    "region": "Hudson County",
+    "state": "NJ",
+    "total": 95
+   },
+   {
+    "dual": 156,
+    "medicaid_only": 17,
+    "parent_organization": "Trinity Health PACE",
+    "plan": "Trinity Health LIFE New Jersey",
+    "program": "PACE (PACE)",
+    "region": "Camden County and select zip codes in Burlington County",
+    "state": "NJ",
+    "total": 173
+   },
+   {
+    "dual": 31231,
+    "medicaid_only": 194065,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Allegheny County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Allegheny County",
+    "state": "PA",
+    "total": 225296
+   },
+   {
+    "dual": 4817,
+    "medicaid_only": 28236,
+    "parent_organization": "Carelon",
+    "plan": "Beaver County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Beaver County",
+    "state": "PA",
+    "total": 33053
+   },
+   {
+    "dual": 32521,
+    "medicaid_only": 187249,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Behavioral Health Alliance of Rural Pennsylvania",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Bradford, Cameron, Centre, Clarion, Clearfield, Columbia, Elk, Forest, Greene Huntingdon, Jefferson, Juniata, McKean, Mifflin, Montour, Northumberland, Potter, Schuylkill, Snyder, Sullivan, Tioga, Union, Warren, and Wayne Counties",
+    "state": "PA",
+    "total": 219770
+   },
+   {
+    "dual": 3456,
+    "medicaid_only": 20036,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Behavioral Health Services of Somerset and Bedford Counties",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Bedford and Somerset Counties",
+    "state": "PA",
+    "total": 23492
+   },
+   {
+    "dual": 11184,
+    "medicaid_only": 82361,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Berks County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Berks County",
+    "state": "PA",
+    "total": 93545
+   },
+   {
+    "dual": 4074,
+    "medicaid_only": 26203,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Blair County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Blair County",
+    "state": "PA",
+    "total": 30277
+   },
+   {
+    "dual": 11387,
+    "medicaid_only": 71448,
+    "parent_organization": "Magellan Behavioral Health",
+    "plan": "Bucks County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Bucks County",
+    "state": "PA",
+    "total": 82835
+   },
+   {
+    "dual": 4391,
+    "medicaid_only": 27123,
+    "parent_organization": "Magellan Behavioral Health",
+    "plan": "Cambria County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Cambria County",
+    "state": "PA",
+    "total": 31514
+   },
+   {
+    "dual": 27427,
+    "medicaid_only": 213263,
+    "parent_organization": "PerformCare",
+    "plan": "Capital Area Behavioral Health Collaborative",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Cumberland, Dauphin, Lancaster, Lebanon, and Perry Counties",
+    "state": "PA",
+    "total": 240690
+   },
+   {
+    "dual": 6115,
+    "medicaid_only": 52753,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Carbon-Monroe-Pike Joinder Board",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Carbon, Monroe, and Pike Counties",
+    "state": "PA",
+    "total": 58868
+   },
+   {
+    "dual": 6089,
+    "medicaid_only": 50172,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Chester County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Chester County",
+    "state": "PA",
+    "total": 56261
+   },
+   {
+    "dual": 14696,
+    "medicaid_only": 106454,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Delaware County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Delaware County",
+    "state": "PA",
+    "total": 121150
+   },
+   {
+    "dual": 9526,
+    "medicaid_only": 61539,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Erie County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Erie County",
+    "state": "PA",
+    "total": 71065
+   },
+   {
+    "dual": 5648,
+    "medicaid_only": 31620,
+    "parent_organization": "Carelon",
+    "plan": "Fayette County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Fayette County",
+    "state": "PA",
+    "total": 37268
+   },
+   {
+    "dual": 11481,
+    "medicaid_only": 77102,
+    "parent_organization": "Magellan Behavioral Health",
+    "plan": "Lehigh County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Lehigh County",
+    "state": "PA",
+    "total": 88583
+   },
+   {
+    "dual": 4594,
+    "medicaid_only": 28600,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Lycoming-Clinton Joinder Board",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Clinton and Lycoming Counties",
+    "state": "PA",
+    "total": 33194
+   },
+   {
+    "dual": 14566,
+    "medicaid_only": 98320,
+    "parent_organization": "Magellan Behavioral Health",
+    "plan": "Montgomery County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Montgomery County",
+    "state": "PA",
+    "total": 112886
+   },
+   {
+    "dual": 6751,
+    "medicaid_only": 43798,
+    "parent_organization": "Magellan Behavioral Health",
+    "plan": "Northampton County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Northampton County",
+    "state": "PA",
+    "total": 50549
+   },
+   {
+    "dual": 19628,
+    "medicaid_only": 141720,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "Northeast Behavioral Health Care Consortium",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Lackawanna, Luzerne, Susquehanna, and Wyoming Counties",
+    "state": "PA",
+    "total": 161348
+   },
+   {
+    "dual": 8405,
+    "medicaid_only": 46560,
+    "parent_organization": "Carelon",
+    "plan": "Northwest Behavioral Health Partnership",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Crawford, Mercer, and Venango Counties",
+    "state": "PA",
+    "total": 54965
+   },
+   {
+    "dual": 87568,
+    "medicaid_only": 558307,
+    "parent_organization": "Community Behavioral Health",
+    "plan": "Philadelphia County HealthChoices",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Philadelphia County",
+    "state": "PA",
+    "total": 645875
+   },
+   {
+    "dual": 25402,
+    "medicaid_only": 152022,
+    "parent_organization": "Carelon",
+    "plan": "Southwest Behavioral Health Management",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Armstrong, Butler, Indiana, Lawrence, Washington, and Westmoreland Counties",
+    "state": "PA",
+    "total": 177424
+   },
+   {
+    "dual": 3435,
+    "medicaid_only": 27348,
+    "parent_organization": "PerformCare",
+    "plan": "Tuscarora Managed Care Alliance",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "Franklin and Fulton Counties",
+    "state": "PA",
+    "total": 30783
+   },
+   {
+    "dual": 10196,
+    "medicaid_only": 91962,
+    "parent_organization": "Community Care Behavioral Health",
+    "plan": "York/Adams HealthChoices Joinder Governing Board",
+    "program": "Behavioral Health HealthChoices (BHO only (PIHP and/or PAHP))",
+    "region": "York and Adams Counties",
+    "state": "PA",
+    "total": 102158
+   },
+   {
+    "dual": 67109,
+    "medicaid_only": 5819,
+    "parent_organization": "Vista",
+    "plan": "AmeriHealth Caritas",
+    "program": "Community HealthChoices (Comprehensive MCO + MLTSS)",
+    "region": "All counties EXCEPT the following in SE PA: Bucks, Chester, Delaware, Montgomery, and Philadelphia Counties",
+    "state": "PA",
+    "total": 72928
+   },
+   {
+    "dual": 75321,
+    "medicaid_only": 20709,
+    "parent_organization": "Vista",
+    "plan": "Keystone First",
+    "program": "Community HealthChoices (Comprehensive MCO + MLTSS)",
+    "region": "Bucks, Chester, Delaware, Montgomery, and Philadelphia Counties",
+    "state": "PA",
+    "total": 96030
+   },
+   {
+    "dual": 74099,
+    "medicaid_only": 4501,
+    "parent_organization": "Centene Corporation",
+    "plan": "Pennsylvania Health & Wellness",
+    "program": "Community HealthChoices (Comprehensive MCO + MLTSS)",
+    "region": "Statewide",
+    "state": "PA",
+    "total": 78600
+   },
+   {
+    "dual": 118778,
+    "medicaid_only": 11522,
+    "parent_organization": "UPMC",
+    "plan": "UPMC Community HealthChoices",
+    "program": "Community HealthChoices (Comprehensive MCO + MLTSS)",
+    "region": "Statewide",
+    "state": "PA",
+    "total": 130300
+   },
+   {
+    "dual": 0,
+    "medicaid_only": 0,
+    "parent_organization": "Albright LIFE H- 9068",
+    "plan": "Albright LIFE H-9068",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Lancaster, Lebanon, Lycoming, Clinton, Union, Chester, Franklin, Cumberland, and Perry Counties",
+    "state": "PA",
+    "total": 220
+   },
+   {
+    "dual": 757,
+    "medicaid_only": 68,
+    "parent_organization": "Community LIFE H-3917",
+    "plan": "Community LIFE H- 3917",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Allegheny, Westmoreland, and Washington Counties",
+    "state": "PA",
+    "total": 825
+   },
+   {
+    "dual": 412,
+    "medicaid_only": 108,
+    "parent_organization": "InnovAge LIFE H- 9830",
+    "plan": "InnovAge LIFE H-9830",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Philadelphia County",
+    "state": "PA",
+    "total": 520
+   },
+   {
+    "dual": 365,
+    "medicaid_only": 35,
+    "parent_organization": "Geisinger Health Plan",
+    "plan": "LIFE Geisinger H-2064",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Luzerne, Lackawanna, Columbia, Montour, Northumberland, and Schuylkill Counties",
+    "state": "PA",
+    "total": 400
+   },
+   {
+    "dual": 656,
+    "medicaid_only": 72,
+    "parent_organization": "LIFE NWPA H- 4999",
+    "plan": "LIFE NWPA H-4999",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Erie, Mercer, Crawford, and Warren Counties",
+    "state": "PA",
+    "total": 728
+   },
+   {
+    "dual": 474,
+    "medicaid_only": 44,
+    "parent_organization": "LIFE Pittsburgh H- 3918",
+    "plan": "LIFE Pittsburgh H-3918",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Allegheny County",
+    "state": "PA",
+    "total": 518
+   },
+   {
+    "dual": 203,
+    "medicaid_only": 19,
+    "parent_organization": "LIFE St. Mary H- 6551",
+    "plan": "LIFE St. Mary H-6551",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Bucks County",
+    "state": "PA",
+    "total": 222
+   },
+   {
+    "dual": 776,
+    "medicaid_only": 40,
+    "parent_organization": "Mercy LIFE H- 3919",
+    "plan": "Mercy LIFE H-3919",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Philadelphia and Delaware Counties",
+    "state": "PA",
+    "total": 816
+   },
+   {
+    "dual": 262,
+    "medicaid_only": 30,
+    "parent_organization": "Mercy LIFE West Philadelphia H- 3908",
+    "plan": "Mercy LIFE West Philadelphia H-3908",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Philadelphia County",
+    "state": "PA",
+    "total": 292
+   },
+   {
+    "dual": 532,
+    "medicaid_only": 62,
+    "parent_organization": "Senior LIFE",
+    "plan": "Senior LIFE Altoona H- 5902",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Blair, Cambria, and Indiana Counties",
+    "state": "PA",
+    "total": 594
+   },
+   {
+    "dual": 196,
+    "medicaid_only": 22,
+    "parent_organization": "Senior LIFE",
+    "plan": "Senior LIFE Greensburg H-2937",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Westmoreland County",
+    "state": "PA",
+    "total": 218
+   },
+   {
+    "dual": 222,
+    "medicaid_only": 31,
+    "parent_organization": "Senior LIFE",
+    "plan": "Senior LIFE Johnstown H-3925",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Cambria and Somerset (partial counties)",
+    "state": "PA",
+    "total": 253
+   },
+   {
+    "dual": 550,
+    "medicaid_only": 49,
+    "parent_organization": "Senior LIFE",
+    "plan": "Senior LIFE Lehigh H- 5978",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Lehigh, Berks, and Northampton Counties",
+    "state": "PA",
+    "total": 599
+   },
+   {
+    "dual": 490,
+    "medicaid_only": 92,
+    "parent_organization": "Senior LIFE",
+    "plan": "Senior LIFE Washington H-2992",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Washington, Fayette, and Greene Counties",
+    "state": "PA",
+    "total": 582
+   },
+   {
+    "dual": 373,
+    "medicaid_only": 60,
+    "parent_organization": "Senior LIFE",
+    "plan": "Senior LIFE York H- 0819",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "York and Dauphin Counties",
+    "state": "PA",
+    "total": 433
+   },
+   {
+    "dual": 90,
+    "medicaid_only": 0,
+    "parent_organization": "VieCare Armstrong H- 6118",
+    "plan": "VieCare Armstrong H- 6118",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Armstrong County",
+    "state": "PA",
+    "total": 90
+   },
+   {
+    "dual": 388,
+    "medicaid_only": 21,
+    "parent_organization": "VieCare Beaver H- 7660",
+    "plan": "VieCare Beaver H- 7660",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Beaver and Lawrence Counties",
+    "state": "PA",
+    "total": 409
+   },
+   {
+    "dual": 155,
+    "medicaid_only": 12,
+    "parent_organization": "VieCare Butler H-3060",
+    "plan": "VieCare Butler H-3060",
+    "program": "Living Independence for the Elderly (PACE)",
+    "region": "Butler County",
+    "state": "PA",
+    "total": 167
+   },
+   {
+    "dual": 700,
+    "medicaid_only": 352703,
+    "parent_organization": "Vista",
+    "plan": "AmeriHealth Caritas/AmeriHealth Caritas Northeast",
+    "program": "Physical Health HealthChoices (Comprehensive MCO)",
+    "region": "Northwest, Northeast, Lehigh Capital, Southwest Zones",
+    "state": "PA",
+    "total": 353403
+   },
+   {
+    "dual": 745,
+    "medicaid_only": 427631,
+    "parent_organization": "Geisinger Health Plan",
+    "plan": "Geisinger Health Plan",
+    "program": "Physical Health HealthChoices (Comprehensive MCO)",
+    "region": "Northwest, Northeast, Southeast, Lehigh Capital, Southwest Zones",
+    "state": "PA",
+    "total": 428376
+   },
+   {
+    "dual": 604,
+    "medicaid_only": 309578,
+    "parent_organization": "Health Partners Plan",
+    "plan": "Health Partners Plan",
+    "program": "Physical Health HealthChoices (Comprehensive MCO)",
+    "region": "Northwest, Northeast, Southeast, Lehigh Capital, Southwest Zones",
+    "state": "PA",
+    "total": 310182
+   },
+   {
+    "dual": 257,
+    "medicaid_only": 121494,
+    "parent_organization": "Gateway Health Plan",
+    "plan": "Highmark Wholecare",
+    "program": "Physical Health HealthChoices (Comprehensive MCO)",
+    "region": "Southwest, Lehigh Capital Zones",
+    "state": "PA",
+    "total": 121751
+   },
+   {
+    "dual": 978,
+    "medicaid_only": 467225,
+    "parent_organization": "Vista",
+    "plan": "Keystone First",
+    "program": "Physical Health HealthChoices (Comprehensive MCO)",
+    "region": "Southeast Zones",
+    "state": "PA",
+    "total": 468203
+   },
+   {
+    "dual": 1218,
+    "medicaid_only": 582242,
+    "parent_organization": "UPMC",
+    "plan": "UPMC for You",
+    "program": "Physical Health HealthChoices (Comprehensive MCO)",
+    "region": "Northwest, Northeast, Southeast, Lehigh Capital, Southwest Zones",
+    "state": "PA",
+    "total": 583460
+   },
+   {
+    "dual": 207,
+    "medicaid_only": 95404,
+    "parent_organization": "UnitedHealthcare",
+    "plan": "UnitedHealthcare Community Plan, Inc.",
+    "program": "Physical Health HealthChoices (Comprehensive MCO)",
+    "region": "Southeast Zone",
+    "state": "PA",
+    "total": 95611
+   }
+  ]
+ },
+ "nj_familycare": {
+  "as_of": "2026-11",
+  "counties": [
+   {
+    "adults": 27406,
+    "aged_blind_disabled": 12035,
+    "children": 29547,
+    "county": "Burlington",
+    "fips": "34005",
+    "total": 68988
+   },
+   {
+    "adults": 54709,
+    "aged_blind_disabled": 24817,
+    "children": 56443,
+    "county": "Camden",
+    "fips": "34007",
+    "total": 135969
+   },
+   {
+    "adults": 20308,
+    "aged_blind_disabled": 8744,
+    "children": 20127,
+    "county": "Gloucester",
+    "fips": "34015",
+    "total": 49179
+   },
+   {
+    "adults": 26320,
+    "aged_blind_disabled": 14875,
+    "children": 38309,
+    "county": "Mercer",
+    "fips": "34021",
+    "total": 79504
+   }
+  ],
+  "nj_statewide_total": 1790241,
+  "note": "All NJ FamilyCare enrollees, managed care and fee-for-service. Plan shares are only published statewide (cms_2024_plans)."
+ },
+ "pa_community_healthchoices": {
+  "as_of": "2026-07/2026-09",
+  "counties": [
+   {
+    "chc_participants": 12448,
+    "county": "Bucks",
+    "fips": "42017",
+    "life_participants": 259
+   },
+   {
+    "chc_participants": 5828,
+    "county": "Chester",
+    "fips": "42029",
+    "life_participants": 153
+   },
+   {
+    "chc_participants": 17146,
+    "county": "Delaware",
+    "fips": "42045",
+    "life_participants": 363
+   },
+   {
+    "chc_participants": 16355,
+    "county": "Montgomery",
+    "fips": "42091",
+    "life_participants": 203
+   },
+   {
+    "chc_participants": 114336,
+    "county": "Philadelphia",
+    "fips": "42101",
+    "life_participants": 824
+   }
+  ],
+  "note": "Unique participants in the quarter. No public CHC count by MCO and county; plan totals are in cms_2024_plans (Keystone First, Pennsylvania Health & Wellness and UPMC Community HealthChoices serve the southeast). LIFE counts of 1-10 are suppressed (null).",
+  "pa_statewide_total": 410424
+ },
+ "pa_healthchoices_southeast": {
+  "as_of": "2026-10",
+  "counties": [
+   {
+    "county": "Bucks",
+    "fips": "42017",
+    "total": 66832
+   },
+   {
+    "county": "Chester",
+    "fips": "42029",
+    "total": 46256
+   },
+   {
+    "county": "Delaware",
+    "fips": "42045",
+    "total": 93757
+   },
+   {
+    "county": "Montgomery",
+    "fips": "42091",
+    "total": 92121
+   },
+   {
+    "county": "Philadelphia",
+    "fips": "42101",
+    "total": 493841
+   }
+  ],
+  "mcos": [
+   {
+    "by_county": {
+     "42017": 6398,
+     "42029": 11779,
+     "42045": 9096,
+     "42091": 9563,
+     "42101": 48916
+    },
+    "mco": "United",
+    "plan_code": "42",
+    "share_of_zone": "0.1082",
+    "total": 85752
+   },
+   {
+    "by_county": {
+     "42017": 15158,
+     "42029": 5001,
+     "42045": 11447,
+     "42091": 15393,
+     "42101": 190629
+    },
+    "mco": "Jefferson Health Plans EverWell",
+    "plan_code": "45",
+    "share_of_zone": "0.2997",
+    "total": 237628
+   },
+   {
+    "by_county": {
+     "42017": 41040,
+     "42029": 24971,
+     "42045": 67819,
+     "42091": 60771,
+     "42101": 227036
+    },
+    "mco": "Keystone",
+    "plan_code": "47",
+    "share_of_zone": "0.5318",
+    "total": 421637
+   },
+   {
+    "by_county": {
+     "42017": 1866,
+     "42029": 1722,
+     "42045": 2263,
+     "42091": 2539,
+     "42101": 10989
+    },
+    "mco": "Geisinger",
+    "plan_code": "3D",
+    "share_of_zone": "0.0244",
+    "total": 19379
+   },
+   {
+    "by_county": {
+     "42017": 2370,
+     "42029": 2783,
+     "42045": 3132,
+     "42091": 3855,
+     "42101": 16271
+    },
+    "mco": "UPMC",
+    "plan_code": "3E",
+    "share_of_zone": "0.0358",
+    "total": 28411
+   }
+  ],
+  "note": "Health Partners Plans became Jefferson Health Plans EverWell on 2026-06-01.",
+  "pa_statewide_total": 2226076,
+  "program": "HealthChoices Physical Health, mandatory (DHS monthly report)",
+  "zone_total": 792807
+ },
+ "sources": [
+  "pa-dhs-healthchoices-enrollment-2026-10",
+  "pa-dhs-chc-life-act54-2026-q3",
+  "nj-dmahs-enrollment-2026-11",
+  "cms-medicaid-managed-care-by-plan-2024"
+ ]
+}
