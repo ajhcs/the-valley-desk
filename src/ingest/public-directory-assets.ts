@@ -7,7 +7,7 @@ const directoryAssets = new Set([
   "commons-hospital-directory.css", "commons-340b.css",
   "commons-pricing.css",
   "webmcp.js", "directory-feedback.js", "directory-search.js", "directory-charts.js",
-  "desk-home.css", "desk-answers.css", "desk-hospitals.css", "desk-directory.css", "desk-records.css",
+  "desk-home.css", "desk-impact.css", "desk-answers.css", "desk-hospitals.css", "desk-directory.css", "desk-records.css",
   "desk-profiles.css", "desk-profiles.js", "desk-actions.js",
 ]);
 

@@ -24,6 +24,7 @@ import { handleDiscoveryPilotPage } from "./src/ingest/discovery-pilot-page.ts";
 import { handleDirectoryRoutes } from "./src/ingest/discovery-directory-runtime.ts";
 import { directoryNotificationPath, handleDirectoryNotification } from "./src/ingest/directory-notifications.ts";
 import { serveDirectoryAsset } from "./src/ingest/public-directory-assets.ts";
+import { measureLanding } from "./src/lib/ai-landings.ts";
 
 const PUBLIC_MACHINE_PATHS = new Set([
   "/feed.json",
@@ -596,9 +597,26 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     return handleReaderInbox(request, env, origin, nonce);
   }
 
-  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/support" || path === "/support/")) {
+  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && ["/impact", "/impact/report", "/impact/updates.xml"].includes(stripSlash(path))) {
+    const { handleImpact } = await import("./src/ingest/public-impact.ts");
+    return handleImpact(request, env, origin, nonce, undefined, ctx?.waitUntil?.bind(ctx));
+  }
+
+  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/impact/search" || path === "/impact/visit")) {
+    const { measure } = await import("./src/ingest/public-impact-traffic.ts");
+    return measure(request, origin);
+  }
+
+  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && ["/support", "/support/", "/support/checkout", "/support/thanks", "/support/acknowledgment"].includes(path)) {
     const { handleSupport, supportOpen } = await import("./src/ingest/public-support.ts");
-    if (supportOpen()) return handleSupport(request, origin, nonce, undefined, method === "GET" ? await publicNav(env) : {}, env.CF_VERSION_METADATA?.id);
+    if (supportOpen()) {
+      const { handleCheckout, checkoutEnabled } = await import("./src/ingest/support-checkout.ts");
+      if (stripSlash(path) !== "/support") return handleCheckout(request, env, origin, nonce);
+      const { readCoverage } = await import("./src/ingest/public-impact-data.ts");
+      const facts = method === "GET" ? await readCoverage(env, false) : undefined;
+      return handleSupport(request, origin, nonce, undefined, facts?.nav, env.CF_VERSION_METADATA?.id,
+        { totals: facts?.coverage.totals, enabled: checkoutEnabled(env), testMode: env.SUPPORT_STRIPE_KEY?.includes("_test_") });
+    }
   }
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && stripSlash(path) === "/discover/search") {
@@ -867,9 +885,12 @@ export default {
       request,
       publicOrigin: origin,
       html,
+      stripeForm: html && stripSlash(new URL(request.url).pathname) === "/support" &&
+        (await import("./src/ingest/support-checkout.ts")).checkoutEnabled(env),
       nonce: html ? nonce : undefined,
     });
     if (head) return asHeadResponse(secured);
+    measureLanding(request, secured, env, ctx);
     return secured;
   },
 };

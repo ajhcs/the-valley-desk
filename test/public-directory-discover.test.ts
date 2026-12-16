@@ -5,7 +5,8 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
-import { groupList, insightLine, similarMatch } from "../src/ingest/public-directory-discover";
+import { rankedOverview, researchQuery, matchInsight, insightCap } from "../src/ingest/public-directory-research";
+import { activeGroups, groupList, insightLine, similarMatch } from "../src/ingest/public-directory-discover";
 
 const origin = "https://thevalleydesk.org";
 
@@ -131,5 +132,74 @@ test("pages offer similar research, who works on a search, partners and recent p
     assert.doesNotMatch(home, /Publication dates run from/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("ranked overview preserves the count limit, exact facets, samples, ties and withdrawals", async () => {
+  const sqlite = new DatabaseSync(":memory:");
+  const queries: string[] = [];
+  const db = {
+    prepare(sql: string) {
+      queries.push(sql);
+      const all = async (...args: (number | string)[]) => ({ results: sqlite.prepare(sql).all(...args) });
+      return { all, bind: (...args: (number | string)[]) => ({ all: () => all(...args) }) };
+    },
+  };
+  try {
+    sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+    sqlite.exec(readFileSync("migrations/0046_research_directory.sql", "utf8"));
+    const add = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,'2026','2025-04-01','oncology',?,'',?,?)");
+    const params = new URLSearchParams("q=therapy");
+    const compare = async (p = params) => {
+      queries.length = 0;
+      const shared = await rankedOverview(db, p, []);
+      assert.ok(shared);
+      assert.equal(queries.length, 1);
+      assert.equal((queries[0].match(/research_search MATCH/g) ?? []).length, 1);
+      const base = await researchQuery(db, p, []);
+      assert.deepEqual(shared.result, { ...base, counts: base.counts.map(row => ({ ...row })) });
+      if (base.total > 2 && base.total <= insightCap) {
+        assert.deepEqual(shared.insight, await matchInsight(db, p, []));
+      } else {
+        assert.equal(shared.insight, undefined);
+        const groups = await activeGroups(db, p, []);
+        assert.equal(shared.groups.sampled, groups.sampled);
+        for (const field of ["institution", "county"] as const) {
+          const rows = [...shared.groups.counts[field]!].map(([value, n]) => ({ value, n }));
+          assert.deepEqual(rows.sort((a, b) => b.n - a.n || a.value.localeCompare(b.value)), groups[field]);
+        }
+      }
+      return base;
+    };
+    const id = (i: number) => "test-" + String(i).padStart(5, "0");
+    let n = 0;
+    for (const size of [0, 1, 2, 3, 24, 25, 400, 600, 601, 2000, 2001, 2050]) {
+      while (n < size) {
+        n++;
+        const kind = n % 7 ? "publication" : "study";
+        const record = { id: id(n), open_access: n % 5 ? null : { url: "https://example.org" } };
+        const facets = { institution: ["org" + n % 3], county: [n % 2 ? "bucks" : "camden"], topic: ["oncology"] };
+        add.run(id(n), kind, n === 2050 ? "therapy ".repeat(12) : "therapy research study",
+          id(n === 2 ? 1 : n), JSON.stringify(record), JSON.stringify(facets));
+      }
+      const page = await compare();
+      assert.equal(page.total, Math.min(size, 2000));
+      assert.equal(page.more, size > 2000);
+      if (size === 2050) assert.equal(page.items[0].record.id, id(2050));
+    }
+    sqlite.exec("ANALYZE");
+    await compare(new URLSearchParams("q=therapy&kind=publication&county=camden"));
+    await compare(new URLSearchParams("q=therapy&kind=study&sort=relevance"));
+    sqlite.prepare("INSERT INTO publication_removals(id) VALUES (?)").run(id(2050));
+    const after = await compare();
+    assert.ok(after.items.every(item => item.record.id !== id(2050)));
+    queries.length = 0;
+    for (const qs of ["", "q=++", "q=therapy&page=2", "q=therapy&sort=name", "q=therapy&sort=original"])
+      assert.equal(await rankedOverview(db, new URLSearchParams(qs), []), undefined);
+    assert.equal(queries.length, 0);
+    sqlite.exec("DROP TABLE publication_removals");
+    await assert.rejects(rankedOverview(db, params, []), /publication_removals/);
+  } finally {
+    sqlite.close();
   }
 });

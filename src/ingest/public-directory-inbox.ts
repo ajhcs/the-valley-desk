@@ -84,10 +84,11 @@ function reply(request: Request, ok: boolean, back: string, status = ok ? 200 : 
   return new Response(null, { status: 303, headers: { ...noStore, location: ok ? back : `${suggestPath}?sent=${error}` } });
 }
 
-function suggestPage(origin: string, nonce: string | undefined, state: string, nav: DirectoryNav, assetVersion?: string) {
+function suggestPage(origin: string, nonce: string | undefined, state: string, nav: DirectoryNav, assetVersion?: string, choice?: string | null) {
   const types = (Object.entries(itemTypes) as [ItemType, string][]).filter(([type]) => type !== "study" || nav.studies);
+  const selected = types.find(([type]) => type === choice)?.[0] ?? "publication";
   const options = types
-    .map(([value, label], i) => `<label class="choice"><input type="radio" name="item_type" value="${value}"${i === 0 ? " checked" : ""}> ${label}</label>`)
+    .map(([value, label]) => `<label class="choice"><input type="radio" name="item_type" value="${value}"${value === selected ? " checked" : ""}> ${label}</label>`)
     .join("");
   const hints = types.map(([type]) => `<span class="example-${type}">Example link · ${examples[type]}</span>`).join("");
   const honeypot = `<div class="inbox-trap" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>`;
@@ -180,7 +181,7 @@ export async function handleReaderInbox(request: Request, env: InboxEnv, origin:
   if (method === "GET" || method === "HEAD") {
     if (path === feedbackPath) return new Response(null, { status: 308, headers: { ...noStore, location: `${suggestPath}#feedback` } });
     const nav = method === "GET" ? await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true", Boolean(env.VALLEY_DATA_DB)) : {};
-    const body = suggestPage(origin, nonce, url.searchParams.get("sent") ?? "", nav, env.CF_VERSION_METADATA?.id);
+    const body = suggestPage(origin, nonce, url.searchParams.get("sent") ?? "", nav, env.CF_VERSION_METADATA?.id, url.searchParams.get("type"));
     return new Response(method === "HEAD" ? null : body, {
       headers: { ...noStore, "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" },
     });
