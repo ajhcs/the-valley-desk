@@ -205,8 +205,9 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.match(bandHtml, /▲ Up 14\.2% from Jan 2025/);
   assert.match(bandHtml, /▲ Up 21\.3% from Q4 2025/);
   assert.match(bandHtml, /2 in FY2025/);
-  assert.match(bandHtml, /7 with no adverse finding/);
-  assert.match(bandHtml, /2,032 ended · 55 not yet started/);
+  assert.doesNotMatch(bandHtml, /7 with no adverse finding/);
+  assert.match(c, /<details class="methods"><summary>Methods<\/summary><dl>.*?7 with no adverse finding.*?<\/dl>/s);
+  assert.match(c, /<summary>Methods<\/summary><dl>.*?2,032 ended · 55 not yet started/s);
   // Every filter in one GET form, with one Apply button.
   const form = c.slice(c.indexOf("<form"), c.indexOf("</form>"));
   assert.match(form, /class="rr-form is-row"/);

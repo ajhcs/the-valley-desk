@@ -49,7 +49,10 @@ const caution = {
   awp: "Vaccines are paid at 95% of AWP; the ASP lines do not apply.",
   coinsurance: "Coinsurance applies after the Part B deductible.",
 } as const;
-const cautionLine = (text: string) => `<p class="caution-line">${html(text)}</p>`;
+function priceMethods(caption: string, awp: boolean, coinsurance = false) {
+  const notes = [caution.bill, ...(awp ? [caution.awp] : []), ...(coinsurance ? [caution.coinsurance] : [])];
+  return `<details class="methods"><summary>Methods</summary><p>${caption}</p>${notes.map(text => `<p class="caution-line">${html(text)}</p>`).join("")}</details>`;
+}
 
 // ---- small readers: the bodies are JSON, so every field is checked before it is drawn.
 const str = (v: unknown): string => typeof v === "string" ? v : "";
@@ -230,8 +233,8 @@ function overviewBand(body: Row): string {
   const tiles: Tile[] = [];
   const below = strings(f.negotiated_below_1).length;
   const negMedian = ratio(f.negotiated_median_drug);
-  if (negMedian !== undefined) tiles.push({ label: "Median negotiated price", value: times(negMedian),
-    note: `Medicare limit · ${count(below)} of ${count(num(f.drugs_with_negotiated) ?? 0)} drugs below 1×` });
+  if (negMedian !== undefined) tiles.push({ label: "Negotiated median vs. Medicare", value: times(negMedian),
+    note: `${count(below)} of ${count(num(f.drugs_with_negotiated) ?? 0)} drugs below 1×` });
   const trend = strings(index.index).map((v) => num(v) ?? null);
   const quarters = strings(index.quarters);
   const change = num(index.change);
@@ -245,8 +248,10 @@ function overviewBand(body: Row): string {
   const share = num(f.spending_share);
   tiles.push({ label: "Drugs with a ratio", value: `${count(num(f.drugs_with_ratio) ?? 0)} of ${count(num(f.drugs) ?? 0)}`,
     note: share !== undefined ? `${count(num(f.drugs) ?? 0)} drugs cover ${Math.round(share * 100)}% of 2024 Part B drug spending` : "" });
-  tiles.push({ label: "Hospital files", value: `${count(num(f.files_with_ratios) ?? 0)} of ${count(num(f.files) ?? 0)}`, note: `${count(num(f.payer_lines) ?? 0)} payer lines` });
-  return figureBand(tiles);
+  tiles.push({ label: "Files with ratios", value: `${count(num(f.files_with_ratios) ?? 0)} of ${count(num(f.files) ?? 0)}`, note: `${count(num(f.payer_lines) ?? 0)} payer lines` });
+  const details = tiles.filter(t => t.note).map(t => `<dt>${html(t.label)}</dt><dd>${html(t.note!)}</dd>`).join("");
+  const summary = tiles.map(t => ({ ...t, note: undefined }));
+  return figureBand(summary) + `<details class="methods"><summary>Coverage</summary><dl>${details}</dl></details>`;
 }
 
 function overviewPage(body: Row, state: State): Result {
@@ -317,7 +322,7 @@ function overviewPage(body: Row, state: State): Result {
     : `${html(caution.ratio)} ${html(caution.separate)} ${html(caution.band)}`;
   const ledger = ratioLedger([{ rows }], {
     name: cost ? "Estimated hospital drug cost against Medicare's payment limit" : `${where ? where + ": " : ""}Part B drugs, hospital amounts per billing unit against Medicare's payment limit`,
-    valueHead, caption, legend: legendFor(state, true),
+    valueHead, caption: priceMethods(caption, awpShown && !cost), legend: legendFor(state, true),
     rangeNote: cost ? "Estimated cost range across hospitals" : !state.plan && !state.county ? "Negotiated range across hospitals" : undefined,
     axisName: cost ? "Estimated cost ÷ Medicare limit" : undefined, more,
   });
@@ -349,7 +354,7 @@ function overviewPage(body: Row, state: State): Result {
     content: `<div class="rr-view pricing-view">${srTitle(cost ? "Estimated hospital drug cost against Medicare" : title)}
       ${filterRow(state, drugOptions, fileOptions, drugOrders)}
       ${state.county || state.plan || cost ? `<details class="price-notes"><summary>Regional figures · all plans</summary>${overviewBand(body)}</details>` : overviewBand(body)}${costLine}
-      ${section(label, scope, `${mixed}${ledger || muted("No drug has an amount for this selection.")}${dataTable}${cautionLine(caution.bill)}${awpShown && !cost ? cautionLine(caution.awp) : ""}`, "drugs")}</div>`,
+      ${section(label, scope, `${mixed}${ledger || muted("No drug has an amount for this selection.")}${dataTable}`, "drugs")}</div>`,
   };
 }
 
@@ -427,9 +432,9 @@ function drugPage(body: Row, state: State): Result {
     name: `${name} at each hospital against Medicare's payment limit`, valueHead, legend: legendFor(state),
     rangeNote: !cost && !state.plan ? "Negotiated range, all plans" : undefined,
     axisName: cost ? "Estimated cost ÷ Medicare limit" : undefined,
-    caption: cost
+    caption: priceMethods(cost
       ? `${html(caution.estimate)} Gross charge × the hospital's drug cost-to-charge ratio, ÷ the limit; hospitals without a mapped cost report have no tick.`
-      : `${count(files.length)} hospital ${files.length === 1 ? "file lists" : "files list"} ${html(name)} within the screening range. Each mark is the median of its payer lines' medians. ${html(caution.separate)}`,
+      : `${count(files.length)} hospital ${files.length === 1 ? "file lists" : "files list"} ${html(name)} within the screening range. Each mark is the median of its payer lines' medians. ${html(caution.separate)}`, awp, Boolean(obj(drug.coinsurance).per_unit)),
   });
   const regional = obj(drug.regional), neg = obj(regional.negotiated);
   const inFiles = obj(drug.in_price_files);
@@ -450,14 +455,13 @@ function drugPage(body: Row, state: State): Result {
   const packages = ndcs.length ? `<details class="price-notes"><summary>Drug packages (${ndcs.length})</summary>${insight(ndcs)}</details>` : "";
   const scope = `${count(files.length)} hospital ${files.length === 1 ? "file" : "files"}${state.county ? ` in ${html(countyNames[state.county]!)} County` : ""} · ${a(`${api}/drug-prices/${code}?format=csv`, "CSV")} · ${a(`${api}/drug-prices/${code}`, "JSON")}`;
   const fileOptions: Option[] = named.map(({ file, label }) => [str(file.file), label] as Option).sort(([, p], [, q]) => p.localeCompare(q));
-  const cautions = [caution.bill, ...(awp ? [caution.awp] : []), ...(obj(drug.coinsurance).per_unit ? [caution.coinsurance] : [])].map(cautionLine).join("");
   return {
     status: 200, title: `${name} ${code} · ${title}`,
     content: `<div class="rr-view pricing-view"><p class="record-kind">${a(link(state, {}), "All drugs")}</p>
       <h1 class="drug-title">${html(name)} <span>${awp ? "AWP " : ""}${html(code)}</span></h1>
       ${drugHead(drug)}${line}${packages}
       ${filterRow(state, [[code, `${name} · ${code}`]], fileOptions, fileOrders)}
-      ${section("At each hospital", scope, `${ledger || muted(state.county ? `No hospital file in ${html(countyNames[state.county]!)} County lists ${html(name)} in band.` : `No hospital file lists ${html(name)} in band.`)}${cautions}`, "hospitals")}</div>`,
+      ${section("At each hospital", scope, `${ledger || muted(state.county ? `No hospital file in ${html(countyNames[state.county]!)} County lists ${html(name)} in band.` : `No hospital file lists ${html(name)} in band.`)}`, "hospitals")}</div>`,
   };
 }
 
@@ -475,11 +479,12 @@ function filePage(body: Row, state: State): Result {
   const sorted = state.order === "median" ? ordered(rows, (r) => r.sortValue, 1) : state.order === "spread" ? ordered(rows, (r) => r.spreadValue, -1)
     : state.order === "name" ? [...rows].sort((p, q) => p.label.localeCompare(q.label)) : rows;
   const cost = state.amounts === "cost";
+  const awpShown = drugs.some((d) => d.awp === true);
   const ledger = ratioLedger([{ rows: sorted }], {
     name: `${name}: each drug against Medicare's payment limit`, valueHead: cost ? "Estimated cost" : planHead[state.plan || "other"],
     legend: legendFor(state), rangeNote: !cost && !state.plan ? "Negotiated range, all plans" : undefined,
     axisName: cost ? "Estimated cost ÷ Medicare limit" : undefined,
-    caption: cost ? `${html(caution.estimate)} Gross charge × this hospital's drug cost-to-charge ratio, ÷ the limit.` : `${html(caution.ratio)} ${html(caution.separate)}`,
+    caption: priceMethods(cost ? `${html(caution.estimate)} Gross charge × this hospital's drug cost-to-charge ratio, ÷ the limit.` : `${html(caution.ratio)} ${html(caution.separate)}`, awpShown && !cost),
   });
   // Ledger lines: the file, how its amounts were read, its hospital's cost report and quality, then estimated cost and 340B.
   const convention = obj(body.convention);
@@ -505,7 +510,7 @@ function filePage(body: Row, state: State): Result {
     num(adm.rate_per_100) !== undefined ? `Chemotherapy admissions <b>${num(adm.rate_per_100)}</b> per 100${compared ? ` (${html(words(compared))}${num(adm.national_rate_per_100) !== undefined ? `; national ${num(adm.national_rate_per_100)}` : ""})` : ""}` : "",
   ]);
   const estLine = Object.keys(est).length && num(est.drugs) !== undefined
-    ? `Estimated cost below the limit for <b>${count(num(est.drugs_below_1) ?? 0)}</b> of ${count(num(est.drugs)!)} drugs, median <b>${times(ratio(est.median))}</b>. Estimate, not an acquisition cost.`
+    ? `Estimated cost below the limit for <b>${count(num(est.drugs_below_1) ?? 0)}</b> of ${count(num(est.drugs)!)} drugs, median <b>${times(ratio(est.median))}</b>.`
     : html(str(body.estimated_cost_reason) ? `No estimated cost: ${str(body.estimated_cost_reason)}` : "No cost report mapped");
   const second = insight([
     estLine,
@@ -514,13 +519,12 @@ function filePage(body: Row, state: State): Result {
   ]);
   const scope = `${count(drugs.length)} ${drugs.length === 1 ? "drug" : "drugs"} · ${a(`${api}/drug-prices?file=${file}&format=csv`, "CSV")} · ${a(`${api}/drug-prices?file=${file}`, "JSON")}`;
   const drugOptions: Option[] = drugs.map((d) => [str(d.drug), `${drugName(d)} · ${str(d.drug)}`]);
-  const awpShown = drugs.some((d) => d.awp === true);
   return {
     status: 200, title: `${name} · ${title}`,
     content: `<div class="rr-view pricing-view"><p class="record-kind">${a(link(state, {}), "All drugs")}</p>
       <h1>${html(name)}</h1>${second}<details class="price-notes"><summary>File, cost report and quality</summary>${head}</details>
       ${filterRow(state, drugOptions, [[file, name]], drugOrders)}
-      ${section("Drugs at this hospital", scope, `${ledger || muted("This file lists no drug in band.")}${cautionLine(caution.bill)}${awpShown && !cost ? cautionLine(caution.awp) : ""}`, "drugs")}</div>`,
+      ${section("Drugs at this hospital", scope, `${ledger || muted("This file lists no drug in band.")}`, "drugs")}</div>`,
   };
 }
 
@@ -565,18 +569,18 @@ function linesPage(body: Row, state: State): Result {
     name: `${drug} at ${hospital}: every payer line`, valueHead: "Median", wideLabels: true, more,
     legend: [...(state.plan ? [planMark[state.plan]] : ["other", "medicare", "medicaid"] as RatioMark[]), "cash", "gross",
       ...(groups.some((g) => g.key === "self_pay_supplemental") ? ["apart"] as RatioMark[] : [])], rangeNote: "Amounts the file lists for the line",
-    caption: `One row per payer and plan. The bar spans every amount the file lists for that line; the mark is its median. ${html(caution.ratio)}`,
+    caption: priceMethods(`One row per payer and plan. The bar spans every amount the file lists for that line; the mark is its median. ${html(caution.ratio)}`, awp),
   });
   const visible = groups.reduce((sum, group) => sum + group.rows.length, 0);
   const scope = `${state.plan ? count(visible) + " of " : ""}${count(total || all.length)} lines${payment !== undefined ? ` · limit ${usd(payment)}${dosage(limit.dosage) ? ` per ${html(dosage(limit.dosage))}` : ""}` : ""} · ${a(`${api}/drug-prices/${drugCode}/${file}?format=csv`, "CSV")} · ${a(`${api}/drug-prices/${drugCode}/${file}`, "JSON")}`;
   const est = ratio(body.estimated_cost_ratio);
-  const note = est !== undefined ? insight([`Estimated cost <b>${times(est)}</b> of the limit. Estimate, not an acquisition cost.`]) : "";
+  const note = est !== undefined ? insight([`Estimated cost <b>${times(est)}</b> of the limit.`]) : "";
   return {
     status: 200, title: `${drug} at ${hospital} · ${title}`,
     content: `<div class="rr-view pricing-view"><p class="record-kind">${a(link(state, { drug: drugCode }), drug)} · ${a(link(state, { file }), hospital)}</p>
       <h1>${html(drug)} at ${html(hospital)}</h1>${note}
       ${filterRow(state, [[drugCode, `${drug} · ${drugCode}`]], [[file, hospital]], lineOrders)}
-      ${section("Payer lines", scope, `${ledger || muted("No payer line of this plan type.")}${cautionLine(caution.bill)}${awp ? cautionLine(caution.awp) : ""}`, "lines")}</div>`,
+      ${section("Payer lines", scope, `${ledger || muted("No payer line of this plan type.")}`, "lines")}</div>`,
   };
 }
 

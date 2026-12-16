@@ -90,7 +90,8 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   assert.equal(uncoded.rows[0].n,5);assert.deepEqual(uncoded.rows[0].c,[]);
   assert.equal((await query({file:id,code:"0450",uncoded:"1"})).status,400);
   const detail = (await view({file:id,shard:"0",record:"4"})).content;
-  assert.match(detail,/Payer &lt;urgent&gt;/);assert.match(detail,/Silver/);assert.match(detail,/7\.89/);assert.match(detail,/Discounted cash price \(USD\)<\/dt><dd>0</);
+  assert.match(detail, /<table class="data-table payer-table"><thead>.*?<th scope="row">Payer &lt;urgent&gt;<\/th>/s);
+  assert.match(detail,/Payer &lt;urgent&gt;/);assert.match(detail,/Silver/);assert.match(detail,/7\.89/);assert.match(detail,/Discounted cash price \(USD\)<\/dt><dd><data value="0">\$0\.00</);
   const env = {DIRECTORY_PUBLIC_ENABLED:"true",VALLEY_DATA_DB:d1};
   const routed = await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/hospital-prices"),env,{});
   assert.equal((await routed.json()).files.length,1);assert.equal(routed.headers.get("cache-control"),"no-store");
@@ -106,7 +107,8 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const restricted = (await view({file:id})).content;
   const directory = (await view({})).content;
   assert.match(directory,/Download file directory \(JSON\)/);
-  assert.match(directory,/Hospital · Publisher lookup · Update date unavailable/);
+  assert.match(directory, /<span>Publisher lookup · /);
+  assert.doesNotMatch(directory, /Update date unavailable/);
   assert.match(directory,/patient-lookup" rel="noreferrer">Open publisher lookup/);
   assert.doesNotMatch(directory,/hospital.example\/(charges|patient-prices|index)/);
   assert.match(restricted,/patient-lookup/);assert.match(restricted,/hospital.example\/terms/);
@@ -213,7 +215,9 @@ test("JSON pricing preserves decimal text, multiple variants and all payer pages
   const text='{"billing_class":"facility","standard_charges":[{"gross_charge":"123456789.0123456789","discounted_cash":0,"payers_information":[]},{"setting":"outpatient","payers_information":'+JSON.stringify(payers)+'}]}';
   set("meta",{...meta,format:"json",columns:null});set("rows/000000",{rows:[{n:0,c:[["0450","RC"]],v:text}]});
   assert.equal((await (await query({file:id,record:"0",shard:"0"})).json()).rows[0].v,text);
-  assert.match((await view({file:id,record:"0"})).content,/123456789\.0123456789/);
+  const charges = (await view({file:id,record:"0"})).content;
+  assert.match(charges, /<data value="123456789\.0123456789">\$123,456,789\.0123456789<\/data>/);
+  assert.match(charges, /<data value="0">\$0\.00<\/data>/);
   const first = (await view({file:id,county:"34007",code:"0450",record:"0",variant:"1"})).content;
   assert.match(first, /name="code" value="0450"/);
   assert.match(first, /href="#payer-rates">Payer rates \(16\)/);
@@ -241,8 +245,8 @@ test("legacy Eagleville columns expose gross, self-pay and each named payer or c
   set("meta",{...meta,format:"csv",layout:"eagleville-charges",columns});
   set("rows/000000",{rows:[{n:2,c:[["140000","CHARGE CODE/PACKAGE"]],v:["140000","400","750","525","519.75","1032","528.00"]}]});
   const row=(await view({file:id,record:"2"})).content;
-  assert.match(row,/Gross charge \(USD\)<\/dt><dd>750</);
-  assert.match(row,/Discounted cash price \(USD\)<\/dt><dd>525</);
+  assert.match(row,/Gross charge \(USD\)<\/dt><dd><data value="750">\$750\.00</);
+  assert.match(row,/Discounted cash price \(USD\)<\/dt><dd><data value="525">\$525\.00</);
   assert.match(row,/County Program/);assert.match(row,/528.00/);
 });
 
@@ -315,9 +319,23 @@ test("facts-only price files verify projection and label conditional amounts wit
   assert.equal(result.summary.projection, "hospital-price-facts-v1");
   assert.deepEqual(result.rows[0].v, ["41.75", "yes"]);
   const page = await view({ file: id, browse: "rows" });
-  assert.match(page.content, /Negotiated \(conditional\) 41.75/);
+  assert.match(page.content, /Negotiated \(conditional\)<\/span> <b><data value="41\.75">\$41\.75<\/data><\/b>/);
+  assert.match(page.content, /<details class="methods"><summary>Sources and methods<\/summary>.*?payment terms.*?<\/details>/s);
+  assert.doesNotMatch(page.content, /Price facts only/);
   assert.doesNotMatch(page.content, /Original price file/);
   assert.match((await view({ file: id, record: "4" })).content, /Depends on a formula/);
+});
+
+test("price tables show repeated payer labels once and keep different plans distinct", async (t) => {
+  const { db, view, meta, set } = fixture();
+  t.after(() => db.close());
+  set("meta", { ...meta, columns: [
+    "standard_charge|Alpha|Alpha|negotiated_dollar", "standard_charge|Alpha|Gold|negotiated_percentage",
+  ] });
+  set("rows/000000", { rows: [{ n: 4, c: [["0450", "RC"]], v: ["1234.567", "75"] }] });
+  const { content } = await view({ file: id, record: "4" });
+  assert.match(content, /<th scope="row">Alpha<\/th><td class="num"><data value="1234\.567">\$1,234\.567<\/data><\/td><td class="num">—<\/td>/);
+  assert.match(content, /<th scope="row">Alpha · Gold<\/th><td class="num">—<\/td><td class="num">75<\/td>/);
 });
 
 test("a local label can still be searched by its original value", async (t) => {

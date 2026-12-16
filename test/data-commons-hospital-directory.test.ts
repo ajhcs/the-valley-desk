@@ -139,9 +139,9 @@ test("one page per hospital, with a campus showing its parent's prices and quali
   const main = await page("view=hospital&id=390115");
   assert.equal(main.status, 200);
   assert.match(main.html, /<h1>Jefferson Health – Northeast<\/h1>/);
-  assert.match(main.html, /2 of 5<\/span><span class="hp-tile-note">CMS stars/);
+  assert.match(main.html, /CMS stars<\/span><span class="hp-tile-value">2 of 5/);
   assert.doesNotMatch(main.html, /1\.05×/);
-  assert.match(main.html, /95<\/span><span class="hp-tile-note">Part B drugs/);
+  assert.match(main.html, /Part B drugs<\/span><span class="hp-tile-value">95/);
   assert.match(main.html, /<caption>Measures compared with the national average<\/caption>/);
   assert.match(main.html.replace(/<[^>]*>/g, ""), /Mortality070/);
   assert.match(main.html, /id="program-340b"/);

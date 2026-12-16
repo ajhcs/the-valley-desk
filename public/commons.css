@@ -1,5 +1,51 @@
 /* The tools of the workspace, on every commons page. */
-.data-page.page { padding-top: 1.15rem; }
+/* Use the directory's UI face throughout the tools. The masthead keeps its wordmark. */
+.data-page.page {
+  --serif: var(--sans);
+  --row-wash: color-mix(in srgb, var(--viz-soft) 52%, transparent);
+  padding-top: 1.15rem;
+}
+.data-page :is(input,button,select) { font-family: var(--sans); }
+.data-page :is(h1,h2,h3) { letter-spacing: -.025em; line-height: 1.23; }
+.data-page :is(.figure-band, .hp-tiles) { font-variant-numeric: tabular-nums; }
+.data-page .figure-band dt { font-size: .9rem; font-weight: 400; text-transform: none; letter-spacing: normal; }
+.data-page .figure-band strong { color: var(--text); letter-spacing: -.035em; }
+.data-page :is(.methods, .use-snippet) > summary {
+  width: fit-content; cursor: pointer; color: var(--accent); padding-block: .55rem;
+  font: 600 .9rem/1.4 var(--sans); text-decoration: none;
+}
+.data-page :is(.methods, .use-snippet) > summary:hover { text-decoration: underline; }
+.data-page .methods { max-width: 72ch; font-size: .94rem; line-height: 1.55; }
+.data-page .methods[open] { margin-bottom: 1.2rem; }
+.data-page .methods p { margin-block: .55rem; color: var(--text); font-size: inherit; }
+.data-page .methods dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: .45rem 1rem; margin: .7rem 0; }
+.data-page .methods dt { font-weight: 600; }
+.data-page .methods dd { margin: 0; }
+
+/* Use alternating rows and a common numeric edge.
+   Keep the first label in view as a wide table scrolls horizontally. */
+.data-page .table-scroll { border-radius: .55rem; }
+.data-page .data-table { font-variant-numeric: tabular-nums; border-collapse: separate; border-spacing: 0; }
+.data-page .data-table :is(td,th) { padding: .72rem .85rem; border: none; line-height: 1.42; }
+.data-page .data-table thead th { background: var(--viz-soft); color: var(--text); vertical-align: bottom; font-size: .86rem; }
+.data-page .data-table tbody th { font-weight: 600; }
+.data-page .data-table tbody tr:nth-child(even) { background: var(--row-wash); }
+.data-page .data-table tbody tr:is(:hover,:focus-within,[aria-current]) { background: var(--map-1); }
+.data-page .data-table tbody a:not(:hover,:focus-visible) { text-decoration: none; }
+.data-page .data-table :is(.is-total, tfoot) { background: var(--viz-soft); font-weight: 600; }
+.data-page .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 50rem) {
+  .data-page .data-table :is(td,th) { padding: .65rem .55rem; }
+  .data-page .table-scroll .data-table:is(.county-ledger,.payer-table,.is-compact) :is(th,td):first-child:has(~ :nth-child(4)),
+  .data-page .pricing-view .table-scroll .data-table th:first-child {
+    position: sticky; left: 0; z-index: 1; max-width: 34vw; overflow-wrap: break-word;
+    background-color: var(--paper); background-image: linear-gradient(var(--cell-wash, transparent) 0 0);
+  }
+  .data-page .data-table thead tr { --cell-wash: var(--viz-soft); }
+  .data-page .data-table tbody tr:nth-child(even) { --cell-wash: var(--row-wash); }
+  .data-page .data-table tbody tr:is(:hover,:focus-within,[aria-current]) { --cell-wash: var(--map-1); }
+}
+
 .commons-tabs { margin-bottom: 1.35rem; }
 .commons-wide { display: flex; flex-wrap: wrap; gap: .15rem clamp(.15rem, .6vw, .6rem); }
 .commons-menu, .section-choices { display: none; }

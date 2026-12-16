@@ -21,7 +21,7 @@
 .data-page .p340b-view .data-table.is-compact { font-size: .86rem; }
 .p340b-view .county-ledger tbody tr:is(:hover, :focus-within) { background: var(--viz-soft); }
 .p340b-view .county-ledger tr[aria-current] th { font-weight: 600; }
-.p340b-view .county-ledger .is-total :is(th, td) { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 600; }
+.p340b-view .county-ledger .is-total :is(th, td) { background: var(--viz-soft); font-weight: 600; }
 .p340b-view .county-ledger .spark-cell { padding-block: .15rem; }
 .data-page .p340b-view .county-ledger .spark-cell .viz-spark { display: block; width: 96px; height: 24px; }
 .p340b-view .near-line { margin-top: 0; }
@@ -33,7 +33,8 @@
 /* ---- Audit and disclosure ledgers (the house record list, ruled). */
 .p340b-view .rr-list { margin: .6rem 0 .4rem; padding: 0; list-style: none; }
 .p340b-view .rr-list > li { display: grid; grid-template-columns: minmax(8rem, 1.1fr) minmax(7rem, 1fr) minmax(5rem, .55fr); align-items: start; gap: .65rem 1.2rem; padding: .7rem 0; overflow-wrap: anywhere; }
-.p340b-view .rr-list.is-ruled > li + li { border-top: 1px solid var(--line); }
+.p340b-view .rr-list.is-ruled > li { padding: .9rem .6rem; border-radius: .4rem; }
+.p340b-view .rr-list.is-ruled > li:nth-child(odd) { background: var(--row-wash); }
 .p340b-view .rr-list > li > * { min-width: 0; margin: 0; }
 .p340b-view .rr-title { display: block; font: 600 .98rem/1.4 var(--sans); }
 .p340b-view .rr-meta, .p340b-view .rr-highlight span, .p340b-view .rr-period span { display: block; color: var(--muted); font: .84rem/1.45 var(--sans); }
@@ -107,7 +108,6 @@
 @media (max-width: 40rem) {
   .data-page .p340b-view .viz .viz-scroll { overflow-x: auto; }
   .data-page .p340b-view .viz .viz-scroll > div { min-width: 34rem; }
-  .data-page .p340b-view .county-ledger .is-wide { display: none; }
   .data-page .p340b-view .figure-band.is-traced { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (forced-colors: active) {
@@ -117,4 +117,15 @@
 .program-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .program-links details[open] { flex-basis: 100%; }
 .program-links nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .75rem 0; font-size: .93rem; }
-.program-links summary { padding-block: .25rem; }
+.data-page .program-links summary { padding-block: .4rem; font: 600 .9rem/1.4 var(--sans); }
+.program-links .price-notes { margin: 0; }
+
+.data-page .county-ledger { min-width: 43rem; }
+.data-page .county-ledger th:first-child { min-width: 7.75rem; white-space: nowrap; }
+.data-page .county-ledger :is(td,th) { padding: .6rem .5rem; vertical-align: middle; }
+.data-page .county-ledger thead th.num { white-space: normal; }
+.data-page .county-ledger .spark-cell .viz-spark { max-width: 5rem; }
+@media (min-width: 58rem) and (max-width: 76rem) {
+  .data-page .p340b-view .side-pair.is-map { grid-template-columns: minmax(0, 1fr); }
+  .p340b-view .is-map .viz { max-width: 25rem; margin-inline: auto; }
+}

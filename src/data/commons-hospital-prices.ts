@@ -311,13 +311,29 @@ const amountLabels: Record<string, string> = {
   negotiated_percentage: "Negotiated percentage", standard_charge_percentage: "Negotiated percentage",
   min: "Minimum negotiated amount (USD)", max: "Maximum negotiated amount (USD)",
   minimum: "Minimum negotiated amount (USD)", maximum: "Maximum negotiated amount (USD)",
-  formula_required: "Depends on a formula (terms omitted)", estimated_discounted_cash: "Estimated discounted cash (USD)",
+  source_payer_plan_label: "Payer and plan", formula_required: "Depends on a formula", estimated_discounted_cash: "Estimated discounted cash (USD)",
   median_amount: "Median amount (USD)", estimated_amount: "Estimated amount (USD)",
 };
 const titleFor = (key: string) => {
   const normalized = key.toLowerCase().replace(/^standard_charge\|/, "");
   return Object.hasOwn(amountLabels, normalized) ? amountLabels[normalized]! : normalized.replaceAll("_", " ").replaceAll("|", " · ").replace(/^./, (s) => s.toUpperCase());
 };
+// Preserve the exact reported decimal, including significant digits beyond cents.
+// Group the whole part as text so long amounts never pass through floating point.
+function dollars(value: unknown) {
+  const raw = scalar(value);
+  const parts = /^(-?)(\d{1,32})(?:\.(\d+))?$/.exec(raw);
+  if (!parts) return display(value);
+  const whole = parts[2]!.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const cents = (parts[3] ?? "").padEnd(2, "0");
+  return `<data value="${html(raw)}">${parts[1]}$${whole}.${cents}</data>`;
+}
+
+function payerLabel(value: unknown) {
+  const parts = scalar(value).split("|").map(v => v.trim());
+  return parts.length === 2 && parts[0] && parts[0] === parts[1] ? parts[0] : parts.join(" · ");
+}
+
 const anchor = (text: string, params: Record<string, string> = {}, json = false, fragment = "") => `<a href="${html(link(params, json) + fragment)}">${html(text)}</a>`;
 const object = (x: unknown): Values => x && typeof x === "object" && !Array.isArray(x) ? x as Values : {};
 
@@ -375,12 +391,12 @@ function itemPreview(row: Item, columns: string[] | null, layout?: string) {
   let payer = "";
   if (payers.length === 1) {
     const p = payers[0]!;
-    payer = [p.payer_name, p.plan_name, p.source_payer_plan_label].filter(Boolean).map(scalar).join(" · ");
+    payer = [p.payer_name, p.plan_name, payerLabel(p.source_payer_plan_label)].filter(Boolean).map(scalar).join(" · ");
     const conditional = p.formula_required || p["standard_charge|formula_required"]
       || p.standard_charge_percentage || p.negotiated_percentage || p["standard_charge|negotiated_percentage"];
     rates.push([conditional ? "Negotiated (conditional)" : "Negotiated", p.standard_charge_dollar ?? p.negotiated_dollar ?? p["standard_charge|negotiated_dollar"]]);
   } else if (payers.length > 1) payer = count(payers.length) + " payer entries";
-  return { rates: rates.filter(([,v]) => scalar(v).trim()).map(([label,v]) => label + " " + html(scalar(v))).join("<br>"), payer };
+  return { rates: rates.filter(([,v]) => scalar(v).trim()).map(([label,v]) => `<span class="charge"><span>${label}</span> <b>${dollars(v)}</b></span>`).join(""), payer };
 }
 
 function fileHeading(f: FileInfo) {
@@ -389,11 +405,16 @@ function fileHeading(f: FileInfo) {
   const scope = f.locations.map((s) => `<li>${html(s.location)} · ${html(countyLabel(s.county_fips))} County
     ${s.source_page ? " · " + externalLink(s.source_page, "Hospital price transparency page") : ""}</li>`).join("");
   const indexed = f.full_price_status === "indexed";
-  return `<h1>${html(f.name)}</h1><p class="rr-meta">${html(f.publisher)}${f.updated ? " · File updated " + html(f.updated) : ""}</p>
-    <p>${[...links, drugFiles.has(f.id) ? `<a href="${html(pagePath + "?" + new URLSearchParams({ view: "drug-prices", file: f.id }))}">Drug ratios for this file</a>` : ""].filter(Boolean).join(" · ")}</p>
-    ${f.price_projection ? '<p class="data-notice">Price facts only. Service descriptions, notes and formula text are omitted. Check the payment method, units and any percentage or formula before comparing amounts. A reported rate is not a patient bill.</p>' : ""}
-    ${f.file_county_fips.length ? "" : '<p class="rr-meta">County filters use named hospital locations. The full file’s geographic extent is unassigned.</p>'}
-    <details class="rr-details"${indexed ? "" : " open"}><summary>Reporting locations (${count(f.locations.length)})</summary><ul>${scope}</ul></details>`;
+  const publisher = [f.publisher !== f.name && f.publisher, f.updated && "Updated " + f.updated].filter(Boolean).join(" · ");
+  const drug = drugFiles.has(f.id) ? `<a href="${html(pagePath + "?" + new URLSearchParams({ view: "drug-prices", file: f.id }))}">Drug prices vs. Medicare</a>` : "";
+  return `<h1>${html(f.name)}</h1>${publisher ? `<p class="rr-meta">${html(publisher)}</p>` : ""}
+    ${drug}
+    <details class="methods"${indexed ? "" : " open"}><summary>Sources and methods</summary>
+      <p>${links.filter(Boolean).join(" · ")}</p>
+      ${f.price_projection ? "<p>This index includes the published amounts and codes. For service descriptions, notes and formulas, see the publisher’s file. Compare rates with matching units and payment terms. A patient’s bill depends on their coverage and care.</p>" : ""}
+      ${f.file_county_fips.length ? "" : "<p>County filters use named hospital locations. The full file’s geographic extent is unassigned.</p>"}
+      <strong>Reporting locations (${count(f.locations.length)})</strong><ul>${scope}</ul>
+    </details>`;
 }
 
 type Extract = { id: string; source_id: string; subject_id: string; county_fips: string | null; scope: string; items: number; sample_items: number; download: string; retrieved: string | null; same_file: number };
@@ -431,8 +452,7 @@ async function standardizedExtracts(db: CommonsDb, county: string, file?: FileIn
   }
   const records = rows.map((r) => `<li>
     <strong>${extractLink(r.scope || r.subject_id, { id:r.id })}</strong>
-    <span>Hospital Ledger · Standardized JSONL.gz · ${r.retrieved ? "Retrieved " + html(r.retrieved) : "Retrieval date unavailable"}</span>
-    <span>${r.county_fips ? html(countyLabel(r.county_fips)) + " County" : "County not stated"} · ${count(r.items)} standardized items</span>
+    <span>${[count(r.items) + " items", r.county_fips && html(countyLabel(r.county_fips)) + " County", r.retrieved && "Retrieved " + html(r.retrieved)].filter(Boolean).join(" · ")}</span>
     <div class="hospital-actions">${externalLink(r.download, "Download JSONL.gz")}${r.sample_items ? extractLink("Sample records", { source_id:r.source_id,subject_id:r.subject_id,record_type:"hospital-price-extract-item" }) : ""}</div></li>`).join("");
   const table = records ? `<ul class="hospital-files">${records}</ul>` : "";
   return `<section class="price-extracts"><h2>Hospital Ledger standardized prices (CC0)</h2>
@@ -462,15 +482,14 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
     </div></div>
     <div class="price-count"><h2>${count(items.length)} publisher ${items.length === 1 ? "file" : "files"}${county ? " in " + html(countyLabel(county)) + " County" : ""}</h2>
       ${extracts ? '<a href="#standardized">Standardized downloads</a>' : ""}</div>
-    ${items.length ? '<p class="rr-meta">A shared file can cover multiple locations.</p>' : `<p>No files match. ${anchor("Show all files")}</p>`}
+    ${items.length ? "" : `<p>No files match. ${anchor("Show all files")}</p>`}
     <ul class="hospital-files publisher-files">${items.map((f) => {
       const sites = f.locations.map((site) => site.location).join(" / ");
       const indexed = f.full_price_status === "indexed";
       const lookup = indexed ? "" : externalLink(f.full_price_lookup_url || f.locations.find((p) => p.source_page)?.source_page || f.index_url, "Open publisher lookup");
-      const type = f.price_projection ? "Indexed price facts" : indexed ? "Indexed standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure only";
+      const type = f.price_projection ? "Prices by code" : indexed ? "Standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure";
       const drug = drugFiles.has(f.id) ? `<a href="${pagePath}?view=drug-prices&amp;file=${f.id}">${iconUse("hospital-drugs")}Drug prices</a>` : "";
-      const meta = [f.publisher !== (sites || f.name) && f.publisher, type, f.updated ? "Updated " + f.updated : "Update date unavailable",
-        sites && sites !== f.name && f.name, f.location_counties.map(id => countyLabel(id)).join(", ")].filter(Boolean).join(" · ");
+      const meta = [type, f.updated, f.location_counties.map(id => countyLabel(id)).join(", ")].filter(Boolean).join(" · ");
       return `<li><div><strong>${anchor(sites || f.name, { file: f.id, county })}</strong>
         <span>${html(meta)}</span></div><div class="hospital-actions">${drug}${lookup}${indexed ? `<a href="${html(link({ file: f.id, county }))}">${iconUse("hospital-prices")}View prices</a>` : ""}</div></li>`;
     }).join("")}</ul></div>${extracts ? `<div id="standardized">${extracts}</div>` : ""}`;
@@ -484,7 +503,26 @@ function codeForm(base: Record<string, string>, code: string) {
 }
 
 function sourceFields(values: Values) {
-  return `<dl class="rr-fields price-fields">${Object.entries(values).map(([key, value]) => `<div><dt>${html(titleFor(key))}</dt><dd>${display(value)}</dd></div>`).join("")}</dl>`;
+  return `<dl class="rr-fields price-fields">${Object.entries(values).map(([key, value]) => {
+    const label = titleFor(key);
+    return `<div><dt>${html(label)}</dt><dd>${label.endsWith("(USD)") ? dollars(value) : display(value)}</dd></div>`;
+  }).join("")}</dl>`;
+}
+
+/** Use the union on this page. File layouts and the columns available to each plan vary. */
+function payerTable(rows: Values[]) {
+  const keys = [...new Set(rows.flatMap(row => Object.keys(row)))];
+  const identity = ["payer_name", "plan_name", "source_payer_plan_label"];
+  const columns = [...identity.filter(key => keys.includes(key)), ...keys.filter(key => !identity.includes(key))];
+  const numeric = (key: string) => titleFor(key).endsWith("(USD)") || /amount|percentage|percentile|count$/.test(key) ? ' class="num"' : "";
+  const header = columns.map(key => `<th scope="col"${numeric(key)}>${html(titleFor(key))}</th>`).join("");
+  const body = rows.map(row => `<tr>${columns.map((key, i) => {
+    const value = !Object.hasOwn(row, key) ? "—"
+      : key === "source_payer_plan_label" ? display(payerLabel(row[key]))
+      : titleFor(key).endsWith("(USD)") ? dollars(row[key]) : display(row[key]);
+    return i === 0 ? `<th scope="row">${value}</th>` : `<td${numeric(key)}>${value}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<div class="table-scroll" role="region" tabindex="0" aria-label="Published payer rates"><table class="data-table payer-table"><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Record<string, string>) {
@@ -519,7 +557,7 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
     <p>${codes || "Uncoded item"}${payers.length ? ` · <a href="#payer-rates">Payer rates (${count(payers.length)})</a>` : ""} · ${anchor("Published price fields (JSON)", position, true)}</p>
     ${itemFields}${variantForm}${variant ? sourceFields(orderedFields) : "<p>No standard-charge entries supplied for this item.</p>"}
     ${payers.length ? `<section id="payer-rates"><h3>Published payer rates</h3><p>${count(payers.length)} ${payers.length === 1 ? "entry" : "entries"} for this charge variant</p>
-      ${payers.slice(payerPage * perPage, (payerPage + 1) * perPage).map((p) => sourceFields(p)).join("")}
+      ${payerTable(payers.slice(payerPage * perPage, (payerPage + 1) * perPage))}
       <nav aria-label="Payer rate pages">${payerPage ? anchor("Previous payer rates", { ...position, variant: String(selected), payer_page: String(payerPage - 1) }, false, "#payer-rates") : ""}
       ${(payerPage + 1) * perPage < payers.length ? anchor("Next payer rates", { ...position, variant: String(selected), payer_page: String(payerPage + 1) }, false, "#payer-rates") : ""}</nav></section>` : ""}`;
 }
@@ -534,11 +572,11 @@ function filePage(data: ReadPage, params: URLSearchParams) {
   const nav = `<nav class="commons-shortcuts" aria-label="Price file contents">
     ${anchor("Service codes (" + count(summary.code_count) + ")", { ...base, browse: "codes" })}
     ${anchor("All price items (" + count(summary.row_count) + ")", { ...base, browse: "rows" })}
-    ${anchor("Uncoded items (" + count(summary.uncoded_count) + ")", { ...base, uncoded: "1" })}</nav>`;
+    ${summary.uncoded_count ? anchor("Uncoded items (" + count(summary.uncoded_count) + ")", { ...base, uncoded: "1" }) : ""}</nav>`;
   let body = "";
   if (data.mode === "codes") {
-    body = `<h2 id="price-results">Service codes</h2><div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Published code</th><th scope="col">Source items</th></tr></thead><tbody>
-      ${data.codes!.map(([value, n]) => `<tr><th scope="row">${anchor(value, { ...base, code: value })}</th><td>${count(n)}</td></tr>`).join("")}</tbody></table></div>`;
+    body = `<h2 id="price-results">Service codes</h2><div class="table-scroll code-counts"><table class="data-table"><thead><tr><th scope="col">Published code</th><th class="num" scope="col">Source items</th></tr></thead><tbody>
+      ${data.codes!.map(([value, n]) => `<tr><th scope="row">${anchor(value, { ...base, code: value })}</th><td class="num">${count(n)}</td></tr>`).join("")}</tbody></table></div>`;
   } else if (data.mode === "rows") {
     const filter = { ...(code ? { code } : {}), ...(uncoded ? { uncoded } : {}) };
     // Search the literal across systems. A publisher's service code is
@@ -547,13 +585,13 @@ function filePage(data: ReadPage, params: URLSearchParams) {
       ? ` · <a href="${pagePath}?view=codes&amp;code=${encodeURIComponent(code)}">Search billing codes</a>` : "";
     body = `<h2 id="price-results">${code ? "Service code " + html(code) : uncoded ? "Uncoded items" : "All price items"}</h2>
       <p>${count(data.matches ?? 0)} matching source ${data.matches === 1 ? "item" : "items"}${(data.rows?.length ?? 0) < (data.matches ?? 0) ? ` · ${count(data.rows?.length ?? 0)} on this page` : ""}${search}</p>
-      ${data.rows?.length ? `<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Source item</th><th scope="col">Service codes</th><th scope="col">Charges (USD)</th><th scope="col">Payer or plan</th></tr></thead>
-      <tbody>${data.rows.map((r) => {
+      ${data.rows?.length ? `<div class="table-scroll" role="region" tabindex="0" aria-labelledby="price-results"><table class="data-table charge-list" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Source item</th><th scope="col" role="columnheader">Service codes</th><th scope="col" role="columnheader">Charges (USD)</th><th scope="col" role="columnheader">Payer or plan</th></tr></thead>
+      <tbody role="rowgroup">${data.rows.map((r) => {
         const preview = itemPreview(r, data.columns || null, summary.layout);
         const label = (summary.format === "csv" ? "CSV record " : "JSON item ") + r.n;
-        return `<tr><th scope="row">${anchor(label, { ...base, ...filter, record: String(r.n), shard: String(r.shard ?? data.shard) })}</th>
-          <td>${r.c.map(([v, t]) => html([t, v].filter(Boolean).join(" "))).join(" · ") || "Uncoded"}</td>
-          <td>${preview.rates || "—"}</td><td>${html(preview.payer) || "—"}</td></tr>`;
+        return `<tr role="row"><th role="rowheader" scope="row">${anchor(label, { ...base, ...filter, record: String(r.n), shard: String(r.shard ?? data.shard) })}</th>
+          <td role="cell">${r.c.map(([v, t]) => html([t, v].filter(Boolean).join(" "))).join(" · ") || "Uncoded"}</td>
+          <td role="cell"><span class="compact-label" aria-hidden="true">Charges (USD)</span>${preview.rates || "—"}</td><td role="cell"><span class="compact-label" aria-hidden="true">Payer or plan</span>${html(preview.payer) || "—"}</td></tr>`;
       }).join("")}</tbody></table></div>` : ""}`;
   } else if (data.mode === "record") body = rowDetail(data, params, data.rows![0]!, base);
   const previous = data.mode === "codes" && Number(params.get("page")) > 0
