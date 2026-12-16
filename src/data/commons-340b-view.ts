@@ -1,6 +1,6 @@
 import type { CommonsDb } from "./commons";
 import { codeReader } from "./code-meanings";
-import { changeFrom, compact, countyMap, ratioStrips, sparkline, ticks } from "./commons-charts";
+import { changeFrom, compact, countyMap, figureBand, ratioStrips, sparkline, ticks } from "./commons-charts";
 import { countyNames, QueryError } from "./commons-query";
 import { countyParam, unifiedReader } from "./commons-unified";
 import { icon } from "../ingest/public-directory-icons";
@@ -357,10 +357,10 @@ function band(overview: Row, state: State) {
       trendName: `Audits by fiscal year, FY${first}–FY${lastYear}`, change: fy.length ? `${count(fy.at(-1)![1])} in FY${lastYear}` : undefined,
       note: `${count(num(audits.no_adverse_finding ?? b.audits_no_adverse_finding) ?? 0)} with no adverse finding` });
   }
-  return `<dl class="figure-band is-traced">${tiles.map((t) => {
-    const spark = t.trend && t.trend.length > 1 ? sparkline(t.trend, t.trendName ?? t.label) : "";
-    return `<div><dt>${html(t.label)}</dt><dd><span class="band-figure"><strong>${html(t.value)}</strong>${spark}</span>${t.change ? `<span class="band-change">${html(t.change)}</span>` : ""}<span>${html(t.note)}</span></dd></div>`;
-  }).join("")}</dl>`;
+  // Filtered totals still need their denominators. Move secondary breakdowns out of the headline figures.
+  const figures = figureBand(tiles.map(t => t.change ? { ...t, note: undefined } : t));
+  const breakdown = tiles.filter(t => t.change).map(t => `<dt>${html(t.label)}</dt><dd>${html(t.note)}</dd>`).join("");
+  return { figures, breakdown: breakdown ? `<dl>${breakdown}</dl>` : "" };
 }
 
 function countySection(overview: Row, state: State) {
@@ -375,12 +375,12 @@ function countySection(overview: Row, state: State) {
   const rows = shown.map((c) => {
     const name = str(c.county) || countyNames[str(c.county_fips)] || str(c.county_fips);
     const trend = series(obj(c.participating_by_year)).map(([, v]) => v);
-    return `<tr${c.county_fips === state.county ? ' aria-current="true"' : ""}><th scope="row">${a(pageUrl(state, { county: str(c.county_fips) }), name)}</th><td class="num">${count(num(c[siteField]) ?? 0)}</td><td class="num is-wide">${count(num(c.participating_hospital_sites) ?? 0)} · ${count(num(c.participating_other) ?? 0)}</td><td class="num">${count(num(c.contracts_active) ?? 0)}</td><td class="num is-wide">${count(num(c.contracts_ended) ?? 0)}</td><td class="num is-wide">${num(c.remedy_usd) !== undefined ? usd(num(c.remedy_usd)!) : "—"}</td><td class="spark-cell">${sparkline(trend, `${name} participating sites ${firstYear}–${lastYear}`)}</td></tr>`;
+    return `<tr${c.county_fips === state.county ? ' aria-current="true"' : ""}><th scope="row">${a(pageUrl(state, { county: str(c.county_fips) }), name)}</th><td class="num">${count(num(c[siteField]) ?? 0)}</td><td class="num">${count(num(c.contracts_active) ?? 0)}</td><td class="num">${count(num(c.participating_hospital_sites) ?? 0)} · ${count(num(c.participating_other) ?? 0)}</td><td class="num">${count(num(c.contracts_ended) ?? 0)}</td><td class="num">${num(c.remedy_usd) !== undefined ? usd(num(c.remedy_usd)!) : "—"}</td><td class="spark-cell">${sparkline(trend, `${name} participating sites ${firstYear}–${lastYear}`)}</td></tr>`;
   }).join("");
   const sum = (field: string) => counties.reduce((s, c) => s + (num(c[field]) ?? 0), 0);
-  const total = `<tr class="is-total"><th scope="row">${state.county ? a(pageUrl(state, { county: undefined }), "Nine counties") : "Nine counties"}</th><td class="num">${count(state.entity === "all" ? num(b.participating) ?? sum("participating") : sum(siteField))}</td><td class="num is-wide">${count(sum("participating_hospital_sites"))} · ${count(sum("participating_other"))}</td><td class="num">${count(num(b.contracts_active) ?? sum("contracts_active"))}</td><td class="num is-wide">${count(num(b.contracts_ended) ?? sum("contracts_ended"))}</td><td class="num is-wide">${num(remedy.total_usd) !== undefined ? usd(num(remedy.total_usd)!) : "—"}</td><td></td></tr>`;
+  const total = `<tr class="is-total"><th scope="row">${state.county ? a(pageUrl(state, { county: undefined }), "Nine counties") : "Nine counties"}</th><td class="num">${count(state.entity === "all" ? num(b.participating) ?? sum("participating") : sum(siteField))}</td><td class="num">${count(num(b.contracts_active) ?? sum("contracts_active"))}</td><td class="num">${count(sum("participating_hospital_sites"))} · ${count(sum("participating_other"))}</td><td class="num">${count(num(b.contracts_ended) ?? sum("contracts_ended"))}</td><td class="num">${num(remedy.total_usd) !== undefined ? usd(num(remedy.total_usd)!) : "—"}</td><td></td></tr>`;
   const sitesHead = state.entity === "hospital" ? "Hospital sites" : state.entity === "other" ? "Other sites" : "Sites";
-  const ledger = `<div class="table-scroll"><table class="data-table county-ledger"><caption class="sr-only">Participating 340B sites, contract pharmacies and the Medicare remedy by county</caption><thead><tr><th scope="col">County</th><th class="num" scope="col">${sitesHead}</th><th class="num is-wide" scope="col">Hospital · other</th><th class="num" scope="col">Active contracts</th><th class="num is-wide" scope="col">Ended</th><th class="num is-wide" scope="col">Medicare remedy</th><th scope="col">${html(firstYear)}–${html(lastYear)}</th></tr></thead><tbody>${rows}${total}</tbody></table></div>`;
+  const ledger = `<div class="table-scroll" tabindex="0" role="region" aria-label="340B by county"><table class="data-table county-ledger"><caption class="sr-only">Participating 340B sites, contract pharmacies and the Medicare remedy by county</caption><thead><tr><th scope="col">County</th><th class="num" scope="col">${sitesHead}</th><th class="num" scope="col">Active contracts</th><th class="num" scope="col">Hospital · other</th><th class="num" scope="col">Ended</th><th class="num" scope="col">Medicare remedy</th><th scope="col">${html(firstYear)}–${html(lastYear)}</th></tr></thead><tbody>${rows}${total}</tbody></table></div>`;
   // One ledger line: where pharmacies serve mostly entities from outside the region.
   const pick = state.county ? shown[0] : [...counties].sort((p, q) => (num(q.outside_contracts_active_here) ?? 0) - (num(p.outside_contracts_active_here) ?? 0))[0];
   const line = pick ? `<p class="p340b-line">${html(str(pick.county))} entities hold <strong>${count(num(pick.contracts_active) ?? 0)}</strong> active contracts; <strong>${count(num(pick.outside_contracts_active_here) ?? 0)}</strong> active contracts from entities registered outside the region use pharmacies there${!state.county && num(region.outside_active) !== undefined ? ` (${count(num(region.outside_active)!)} across the nine counties)` : ""}.</p>` : "";
@@ -388,7 +388,7 @@ function countySection(overview: Row, state: State) {
   return section("Covered entities by county", scope, `<div class="side-pair is-map">${map}${ledger}</div>${line}`, "counties");
 }
 
-function yearSection(overview: Row, take: (pattern: RegExp) => string) {
+function yearSection(overview: Row) {
   const y = obj(overview.by_year);
   const years = numbers(y.years);
   if (years.length < 2) return "";
@@ -416,14 +416,14 @@ function yearSection(overview: Row, take: (pattern: RegExp) => string) {
     years.map((year, i) => [String(year) + (year === partial ? " (partial)" : ""), count(contracts[i]!.up), count(contracts[i]!.down), count(registrations[i]!.up), count(registrations[i]!.down)]), [1, 2, 3, 4])
     + table("Why registrations ended, all reasons", ["Reason", "Registrations"], reasons.map(([k, v]) => [html(k), count(v)]), [1]);
   return section("Contracts and registrations by year", `Nine-county entities · ${years[0]}–${years.at(-1)}`,
-    `<div class="side-pair"><div>${c}${r}</div>${side}</div>${data}${take(/latest start|rebuilt from the current/i)}`, "by-year");
+    `<div class="side-pair"><div>${c}${r}</div>${side}</div>${data}`, "by-year");
 }
 
 const milestoneLabels: [RegExp, string][] = [
   [/lilly-2020/, "Lilly"], [/hrsa-2021-enforcement/, "HRSA letters"], [/sanofi-v-hhs-2023/, "3rd Cir."], [/pa-act-77/, "PA Act 77"], [/jnj-2026-hospitals/, "J&J"],
 ];
 
-function networkSection(overview: Row, state: State, entity: { status: number; body: Row } | undefined, take: (pattern: RegExp) => string) {
+function networkSection(overview: Row, state: State, entity: { status: number; body: Row } | undefined) {
   const asOf = str(overview.as_of).slice(0, 7);
   const milestones = list(overview.policy_milestones).map((m) => ({
     key: str(m.date).slice(0, 7), title: `${when(str(m.date))}: ${str(m.title)}`,
@@ -431,7 +431,6 @@ function networkSection(overview: Row, state: State, entity: { status: number; b
   })).filter((m) => m.key && m.label);
   const policyTable = table("Policy dates", ["Date", "Policy", "Where"], list(overview.policy_milestones).map((m) =>
     [html(when(str(m.date))), a(str(m.record_id) ? recordHref(str(m.record_id)) : undefined, str(m.title)), html(str(m.jurisdiction))]));
-  const cautions = take(/registry alone cannot tie/i) + take(/termination date precedes/i);
   const e = entity?.status === 200 ? entity.body : undefined;
   if (state.subject && !e) {
     const message = entity?.status === 300 ? "This identifier names more than one covered entity; choose a hospital in the filter row."
@@ -466,7 +465,7 @@ function networkSection(overview: Row, state: State, entity: { status: number; b
     const outside = list(cp.by_county).find((c) => c.county_fips === null || c.county_fips === undefined);
     const home = list(cp.by_county).find((c) => c.county_fips === e.county_fips);
     const line = `<p class="p340b-line"><strong>${count(num(cp.active) ?? 0)}</strong> active · <strong>${count(num(cp.ended) ?? 0)}</strong> ended · <strong>${count(num(cp.future) ?? 0)}</strong> not yet started${home ? ` · ${count(num(home.active) ?? 0)} in ${html(str(home.county))}` : ""}${outside ? `, ${count(num(outside.active) ?? 0)} outside the nine counties` : ""}${num(cp.dates_out_of_order) ? ` · ${count(num(cp.dates_out_of_order)!)} with dates out of order, left out of the series` : ""}${biggest && biggest[1] >= 10 ? ` · most in one month: <strong>${count(biggest[1])}</strong> of ${count(num(cp.ended) ?? 0)} ended in ${html(monthLabel(biggest[0]))}` : ""}</p>`;
-    return section(`Contract pharmacies · ${name}`, scope, `<div class="side-pair"><div>${chart}</div>${side}</div>${line}${regLine}${policyTable}${cautions}`, "network");
+    return section(`Contract pharmacies · ${name}`, scope, `<div class="side-pair"><div>${chart}</div>${side}</div>${line}${regLine}${policyTable}`, "network");
   }
   // No entity chosen: the nine-county series held in the overview row.
   const monthly = obj(overview.monthly_active_contracts);
@@ -482,12 +481,12 @@ function networkSection(overview: Row, state: State, entity: { status: number; b
   const side = `<div class="side-col"><p class="side-label">Active contracts by entity county</p>${meters(counties, "Active contracts by the county of the covered entity")}</div>`;
   const b = obj(overview.band), region = obj(overview.region);
   const line = `<p class="p340b-line"><strong>${count(num(b.contracts_active) ?? 0)}</strong> active · <strong>${count(num(b.contracts_ended) ?? 0)}</strong> ended · <strong>${count(num(b.contracts_future) ?? 0)}</strong> not yet started${num(region.outside_active) !== undefined ? ` · ${count(num(region.outside_active)!)} more active contracts from entities registered outside the region use pharmacies here` : ""}</p>`;
-  return section("Contract pharmacies by month", `Nine counties · ${html(who)}`, `<div class="side-pair"><div>${chart}</div>${side}</div>${line}${policyTable}${cautions}`, "network");
+  return section("Contract pharmacies by month", `Nine counties · ${html(who)}`, `<div class="side-pair"><div>${chart}</div>${side}</div>${line}${policyTable}`, "network");
 }
 
 const laneNames: Record<string, string> = { participating: "Participating", ended: "Registration ended", none: "No registration" };
 
-function dshSection(dsh: { status: number; body: Row } | undefined, state: State, take: (pattern: RegExp) => string) {
+function dshSection(dsh: { status: number; body: Row } | undefined, state: State) {
   if (state.entity === "other") return "";
   const body = dsh?.status === 200 ? dsh.body : undefined;
   if (!body) return "";
@@ -518,7 +517,7 @@ function dshSection(dsh: { status: number; body: Row } | undefined, state: State
   const counts = obj(body.counts);
   const scope = `Latest cost report · Wkst E-A line 33 · ${a(`${api}/340b/dsh`, "JSON")}`;
   if (!drawn) {
-    return section("DSH adjustment and the 340B threshold", scope, `<p class="p340b-empty">No hospital with a line 33 value for this selection.</p>${take(/DSH percentage is one/i)}${take(/12\.00%/)}`, "dsh");
+    return section("DSH adjustment and the 340B threshold", scope, `<p class="p340b-empty">No hospital with a line 33 value for this selection.</p>`, "dsh");
   }
   const chart = figure("dots", dotStrip(strip, {
     min: 0, max: 40, ticks: [0, 5, 10, 15, 20, 25, 30, 35, 40], name: "Medicare DSH adjustment percentage by hospital against the 340B thresholds",
@@ -532,10 +531,10 @@ function dshSection(dsh: { status: number; body: Row } | undefined, state: State
   const data = table("Same data as a table", ["Hospital", "County", "DSH %", "340B registration", "Cost report ending"], all.map(({ r, lane }) => [
     a(hospitalHref(str(r.id)), display(str(r.name))), html(str(r.county) || countyNames[str(r.county_fips)] || ""), `${num(r.dsh_pct)!.toFixed(2)}`,
     html(statusText(r, lane) + (r.rrc_or_sch ? " · RRC/SCH" : "")), html(str(r.period_end))]), [2]);
-  return section("DSH adjustment and the 340B threshold", scope, `<div class="side-pair">${chart}${nearTable}</div>${data}${take(/DSH percentage is one/i)}${take(/12\.00%/)}`, "dsh");
+  return section("DSH adjustment and the 340B threshold", scope, `<div class="side-pair">${chart}${nearTable}</div>${data}`, "dsh");
 }
 
-function auditSection(overview: Row, events: { status: number; body: Row } | undefined, state: State, take: (pattern: RegExp) => string) {
+function auditSection(overview: Row, events: { status: number; body: Row } | undefined, state: State) {
   const audits = obj(overview.audits);
   const all = events?.status === 200 ? list(events.body.events) : [];
   const shown = all.filter((e) => state.entity === "all" || (state.entity === "hospital") === str(e.subject_id).startsWith("facility:")).slice(0, 6);
@@ -559,12 +558,12 @@ function auditSection(overview: Row, events: { status: number; body: Row } | und
   const body = shown.length ? `<ol class="rr-list is-ruled">${items}</ol>${more}` : `<p class="p340b-empty">No HRSA audit published for this ${state.county ? "county" : "selection"}.</p>`;
   const findings = pairs(audits.findings);
   const side = findings.length ? `<div class="side-col"><p class="side-label">Findings${state.county ? " · nine counties" : ""}</p>${meters(findings.slice(0, 7), "Audit findings")}</div>` : "";
-  return section("HRSA audits", scope, `<div class="side-pair"><div>${body}</div>${side}</div>${take(/missing audit/i)}`, "audits");
+  return section("HRSA audits", scope, `<div class="side-pair"><div>${body}</div>${side}</div>`, "audits");
 }
 
 const disclosureKind = (kind: string) => { const t = kind.replaceAll("_", " ").replace(/340b/gi, "340B"); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-function disclosureSection(events: { status: number; body: Row } | undefined, state: State, take: (pattern: RegExp) => string) {
+function disclosureSection(events: { status: number; body: Row } | undefined, state: State) {
   const all = events?.status === 200 ? list(events.body.events) : [];
   const withAmount = all.filter((e) => num(e.amount_usd) !== undefined);
   const shown = withAmount.slice(0, 6);
@@ -580,7 +579,7 @@ function disclosureSection(events: { status: number; body: Row } | undefined, st
   const scope = `IRS returns and publisher statements · ${a(`${api}/340b/events?kind=disclosure&format=csv${state.county ? `&county=${state.county}` : ""}`, "CSV")}`;
   const more = all.length > shown.length ? `<p class="p340b-more">${a(trackHref, `All ${count(all.length)} disclosures`)} · ${count(all.length - shown.length)} more, ${count(all.length - withAmount.length)} without an amount</p>` : "";
   const body = shown.length ? `<ol class="rr-list is-ruled">${items}</ol>${more}` : `<p class="p340b-empty">No disclosed amount for this ${state.county ? "county" : "selection"}.</p>`;
-  return section("Amounts hospitals disclosed", scope, `${body}${take(/never add them together|Medicare remedy/i)}`, "disclosures");
+  return section("Amounts hospitals disclosed", scope, `${body}`, "disclosures");
 }
 
 // ---- B4: drug prices and the 340B line (code-meanings rows, generation with page rows)
@@ -655,7 +654,7 @@ function drugSection(data: DrugData, state: State) {
   for (const f of files) byStatus.set(str(f.program_340b), (byStatus.get(str(f.program_340b)) ?? 0) + 1);
   const rest = statusWords.filter(([k]) => byStatus.get(k)).map(([k, words]) => `${count(byStatus.get(k)!)} ${words}`);
   const line = files.length ? `<p class="p340b-line"><strong>${count(byStatus.get("participating") ?? 0)}</strong> of ${count(files.length)} price files with drug ratios${where ? ` in ${html(where)}` : ""} map to participating 340B hospitals${rest.length ? ` · ${rest.join(" · ")}` : ""}</p>` : "";
-  const caution = `<p class="caution-line">${html(drugCaution)}</p>`;
+  const caution = `<details class="methods"><summary>Drug price methods</summary><p class="caution-line">${html(drugCaution)}</p></details>`;
   if (!rows.length) {
     const message = state.drug && !data.codes.length ? "No price file reports negotiated rates for this drug."
       : `No price file${where ? ` in ${html(where)}` : ""} reports negotiated rates for ${state.drug ? "this drug" : "these drugs"}.`;
@@ -728,38 +727,36 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
     loadDrugs(db, state, origin),
   ]);
   const body = overview.body;
-  // Each caution in the data is shown once, beside the part it qualifies; any left over close the page.
+  // Keep source notes once per page. The drug panel has its own explanation of ceiling prices.
   const cautions = [...new Set([...(Array.isArray(body.caution) ? body.caution : []), ...(dsh?.status === 200 && Array.isArray(dsh.body.caution) ? dsh.body.caution : [])]
     .filter((c): c is string => typeof c === "string"))];
-  const used = new Set<string>();
-  const take = (pattern: RegExp) => cautions.filter((c) => !used.has(c) && pattern.test(c)).map((c) => { used.add(c); return `<p class="caution-line">${html(c)}</p>`; }).join("");
   const subjectName = entity?.status === 200 ? display(str(entity.body.name)) : undefined;
   const where = state.county ? `${countyNames[state.county]} County` : "the nine counties";
   // B4 states the ceiling-price caution beside the drug prices, so the data's own line moves there with it.
   const drugPart = drugs ? drugSection(drugs, state) : "";
-  if (drugPart) take(/ceiling prices/i);
-  const top = take(/ceiling prices/i) + take(/Medicaid Exclusion File listing/i);
+  const { figures, breakdown } = band(body, state);
+  const notes = cautions.filter(c => !(drugPart && /ceiling prices/i.test(c)))
+    .map(c => `<p class="caution-line">${html(c)}</p>`).join("");
   const parts = [
     ["counties", "Counties", countySection(body, state)],
-    ["by-year", "Annual trends", yearSection(body, take)],
-    ["network", "Contract pharmacies", networkSection(body, state, entity, take)],
-    ["dsh", "DSH threshold", dshSection(dsh, state, take)],
+    ["by-year", "Annual trends", yearSection(body)],
+    ["network", "Contract pharmacies", networkSection(body, state, entity)],
+    ["dsh", "DSH threshold", dshSection(dsh, state)],
     ["drug-prices", "Drug prices", drugPart],
-    ["audits", "HRSA audits", auditSection(body, audits, state, take)],
-    ["disclosures", "Hospital disclosures", disclosureSection(disclosures, state, take)],
+    ["audits", "HRSA audits", auditSection(body, audits, state)],
+    ["disclosures", "Hospital disclosures", disclosureSection(disclosures, state)],
   ].filter(([, , content]) => content);
   const jump = parts.map(([id, label]) => a("#" + id, label)).join("");
-  const rest = cautions.filter((c) => !used.has(c)).map((c) => `<p class="caution-line">${html(c)}</p>`).join("");
   return {
     status: 200,
     title: state.county ? `${title} · ${countyNames[state.county]} County` : title,
     content: `<div class="rr-view p340b-view"><h1 class="sr-only">340B drug pricing program in ${html(where)}</h1>
       ${filterRow(body, state, subjectName, drugs?.list)}
-      ${band(body, state)}
+      ${figures}
       <div class="program-links">
         <details class="price-notes"><summary>On this page</summary><nav aria-label="340B sections">${jump}</nav></details>
-        ${top ? `<details class="price-notes"><summary>Registration and billing notes</summary>${top}</details>` : ""}
+        ${breakdown || notes ? `<details class="methods"><summary>Methods</summary>${breakdown}${notes}</details>` : ""}
       </div>
-      ${parts.map(([, , content]) => content).join("")}${rest}${sources(body)}</div>`,
+      ${parts.map(([, , content]) => content).join("")}${sources(body)}</div>`,
   };
 }

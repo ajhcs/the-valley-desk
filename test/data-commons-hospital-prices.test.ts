@@ -90,6 +90,7 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   assert.equal(uncoded.rows[0].n,5);assert.deepEqual(uncoded.rows[0].c,[]);
   assert.equal((await query({file:id,code:"0450",uncoded:"1"})).status,400);
   const detail = (await view({file:id,shard:"0",record:"4"})).content;
+  assert.match(detail, /<table class="data-table payer-table"><thead>.*?<th scope="row">Payer &lt;urgent&gt;<\/th>/s);
   assert.match(detail,/Payer &lt;urgent&gt;/);assert.match(detail,/Silver/);assert.match(detail,/7\.89/);assert.match(detail,/Discounted cash price \(USD\)<\/dt><dd>0</);
   const env = {DIRECTORY_PUBLIC_ENABLED:"true",VALLEY_DATA_DB:d1};
   const routed = await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/hospital-prices"),env,{});
@@ -106,7 +107,8 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const restricted = (await view({file:id})).content;
   const directory = (await view({})).content;
   assert.match(directory,/Download file directory \(JSON\)/);
-  assert.match(directory,/Hospital · Publisher lookup · Update date unavailable/);
+  assert.match(directory, /<span>Publisher lookup · /);
+  assert.doesNotMatch(directory, /Update date unavailable/);
   assert.match(directory,/patient-lookup" rel="noreferrer">Open publisher lookup/);
   assert.doesNotMatch(directory,/hospital.example\/(charges|patient-prices|index)/);
   assert.match(restricted,/patient-lookup/);assert.match(restricted,/hospital.example\/terms/);
@@ -315,7 +317,9 @@ test("facts-only price files verify projection and label conditional amounts wit
   assert.equal(result.summary.projection, "hospital-price-facts-v1");
   assert.deepEqual(result.rows[0].v, ["41.75", "yes"]);
   const page = await view({ file: id, browse: "rows" });
-  assert.match(page.content, /Negotiated \(conditional\) 41.75/);
+  assert.match(page.content, /Negotiated \(conditional\)<\/span> <b>41.75<\/b>/);
+  assert.match(page.content, /<details class="methods"><summary>Sources and methods<\/summary>.*?payment terms.*?<\/details>/s);
+  assert.doesNotMatch(page.content, /Price facts only/);
   assert.doesNotMatch(page.content, /Original price file/);
   assert.match((await view({ file: id, record: "4" })).content, /Depends on a formula/);
 });

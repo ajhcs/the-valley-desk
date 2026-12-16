@@ -125,7 +125,7 @@ test("D1 draws the figure band and the drug ledger from the overview row in two 
   assertFilterRow(page.content);
   assert.match(page.content, /<h1 class="sr-only">/);
   assert.match(page.content, /<dl class="figure-band is-traced">/);
-  assert.match(page.content, /Median negotiated price<\/dt><dd><span class="band-figure"><strong>1\.04×<\/strong>/);
+  assert.match(page.content, /Negotiated median vs\. Medicare<\/dt><dd><span class="band-figure"><strong>1\.04×<\/strong>/);
   assert.match(page.content, /3 of 95 drugs below 1×/);
   assert.match(page.content, /<strong>\+6\.4%<\/strong><svg class="viz-spark"/);
   assert.match(page.content, /Since Jan 2025/);
@@ -140,7 +140,7 @@ test("D1 draws the figure band and the drug ledger from the overview row in two 
   // AWP-based limits: the tag, the class that drops the ASP rules, and the caution.
   assert.match(page.content, /<li class="is-awp"[^>]*><span class="rl-name">.*?<b class="rl-awp">AWP<\/b> 90662/s);
   assert.match(page.content, /<p class="caution-line">Vaccines are paid at 95% of AWP; the ASP lines do not apply\.<\/p>/);
-  assert.match(page.content, /<figcaption>Each amount per HCPCS billing unit ÷ Medicare&#39;s Part B limit for its quarter\. Charges, cash prices and negotiated rates are separate marks, never added together\. To screen for possible unit errors, we include gross charges from 0\.8–40× and other amounts from 0\.25–40×/);
+  assert.match(page.content, /<figcaption><details class="methods"><summary>Methods<\/summary><p>Each amount per HCPCS billing unit ÷ Medicare&#39;s Part B limit for its quarter\. Charges, cash prices and negotiated rates are separate marks, never added together\. To screen for possible unit errors, we include gross charges from 0\.8–40× and other amounts from 0\.25–40×/);
   assert.match(page.content, /<p class="caution-line">A reported rate is not a patient bill, and a ratio is not an acquisition cost\.<\/p>/);
   assert.match(page.content, /<details class="use-snippet"><summary>Same data as a table<\/summary>/);
   assert.match(page.content, /Top 3 by 2024 spending · <a href="\/api\/data\/v1\/drug-prices\?format=csv">CSV<\/a>/);
@@ -177,7 +177,7 @@ test("D5 is the overview with Amounts = Estimated cost: grey marks, the estimate
   assert.match(page.content, /<span class="rl-axisname">Estimated cost ÷ Medicare limit<\/span>/);
   assert.match(page.content, /<i class="rl-range is-cost"[^>]*><\/i><b class="rl-m rl-cost"/);
   assert.doesNotMatch(page.content, /<b class="rl-m rl-(neg|cash|gross)"/);
-  assert.match(page.content, /<figcaption>ESTIMATE\. Not an acquisition cost\./);
+  assert.match(page.content, /<figcaption><details class="methods"><summary>Methods<\/summary><p>ESTIMATE\. Not an acquisition cost\./);
   assert.match(page.content, /<span class="rl-value">0\.96× <small>27<\/small><\/span>/);
   assert.match(page.content, /Drug cost-to-charge, <b>43<\/b> hospitals: median <b>0\.208<\/b> \(0\.063–0\.514\)/);
   assert.match(page.content, /1 drug with an estimate/);

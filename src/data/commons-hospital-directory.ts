@@ -109,8 +109,8 @@ export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchPara
     const match = matched.get(String(r.id));
     const extra = match && match.toLowerCase() !== name.toLowerCase() ? `Matched “${displayName(match)}”` : "";
     const meta = [r.status === "unit" && r.parent_name ? `Campus of ${displayName(String(r.parent_name))}` : typeLabels[String(r.type)] ?? "",
-      [r.city, r.county ? r.county + " County" : ""].filter(Boolean).join(", "),
-      `CCN\u00a0${r.ccn}`, Number(r.sites) > 1 ? `${r.sites} campuses` : "", stars(r.stars),
+      [r.city, r.county && (!county || r.status === "unit") ? r.county + " County" : ""].filter(Boolean).join(", "),
+      q && `CCN\u00a0${r.ccn}`, Number(r.sites) > 1 ? `${r.sites} campuses` : "", stars(r.stars),
       r.status === "closed" ? "Closed" : "", extra].filter(Boolean).map(v => html(String(v))).join(" · ");
     return `<li class="hd-row"><div><a class="hd-name" href="${html(hospitalPath(String(r.id)))}">${html(name)}</a><p class="hd-meta">${meta}</p></div>${marks(r, name)}</li>`;
   }).join("");
@@ -164,9 +164,9 @@ export function displayName(name: string) {
   }).join("");
 }
 
-function tile(label: string, value: string, note: string, href?: string) {
-  const body = `<span class="hp-tile-label">${html(label)}</span><span class="hp-tile-value">${value}</span><span class="hp-tile-note">${html(note)}</span>`;
-  return href ? `<a class="hp-tile" href="${html(href)}">${body}</a>` : `<div class="hp-tile">${body}</div>`;
+function tile(label: string, value: string, href: string) {
+  const body = `<span class="hp-tile-label">${html(label)}</span><span class="hp-tile-value">${html(value)}</span>`;
+  return `<a class="hp-tile" href="${html(href)}">${body}</a>`;
 }
 
 function section(id: string, glyph: IconName, title: string, body: string) {
@@ -231,16 +231,17 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
   const l: Row = { ...((src.links as Row) ?? {}), contract_pharmacies: (c.links as Row)?.contract_pharmacies, program_340b: (c.links as Row)?.program_340b };
   const contracts = (p340?.contract_pharmacies as Row | undefined) ?? undefined;
   const status = c.status === "closed" ? `Closed${c.terminated_on ? " " + c.terminated_on : ""}` : c.status === "program" ? "Transplant program" : "";
-  const facts = [typeLabels[String(c.type)] ?? "", status, q?.ownership ? String(q.ownership) : "", q?.emergency_services === true || q?.emergency_services === "Yes" ? "Emergency services" : "",
-    c.beds ? `${c.beds} beds` : "", `CCN\u00a0${c.ccn}`, ...((ids.ein as string[]) ?? []).map((e) => `EIN ${e.slice(0, 2)}-${e.slice(2)}`)].filter(Boolean);
+  const facts = [typeLabels[String(c.type)] ?? "", status, c.beds ? `${c.beds} beds` : "",
+    q?.emergency_services === true || q?.emergency_services === "Yes" ? "Emergency services" : ""].filter(Boolean);
+  const identifiers = [q?.ownership, `CCN\u00a0${c.ccn}`, ...((ids.ein as string[]) ?? []).map((e) => `EIN ${e.slice(0, 2)}-${e.slice(2)}`)].filter(Boolean);
   const parentName = displayName(String(c.parent_name ?? via?.name ?? String(c.parent ?? "").replace("facility:", "CCN ")));
   const parent = c.parent ? `<p class="hp-parent">Campus of <a href="${html(hospitalPath(String(c.parent)))}">${html(parentName)}</a>${via ? ", which reports its prices, finances and quality" : ""}.</p>`
     : c.successor ? `<p class="hp-parent">CMS lists <a href="${html(hospitalPath(String(c.successor)))}">${html(String(c.successor).replace("facility:", "CCN "))}</a> as its successor.</p>` : "";
   const tiles = [
-    q && typeof q.stars === "number" ? tile("Overall rating", `${q.stars} of 5`, "CMS stars", "#quality") : q ? tile("Overall rating", "Not rated", "by CMS", "#quality") : "",
-    files.length && drugs?.drugs != null ? tile("Drug prices", count(Number(drugs.drugs)), "Part B drugs", "#drugs") : files.length ? tile("Price files", count(files.length), "standard charges", "#prices") : "",
-    contracts?.active != null && p340?.status !== "none" ? tile("340B pharmacies", count(Number(contracts.active)), "active contracts", "#program-340b") : "",
-    typeof p340?.dsh_pct === "number" ? tile("DSH percentage", `${p340.dsh_pct.toFixed(2)}%`, p340.dsh_period_end ? "Period ending " + p340.dsh_period_end : "Disproportionate share", "#program-340b") : "",
+    q ? tile("CMS stars", typeof q.stars === "number" ? `${q.stars} of 5` : "Not rated", "#quality") : "",
+    files.length && drugs?.drugs != null ? tile("Part B drugs", count(Number(drugs.drugs)), "#drugs") : files.length ? tile("Price files", count(files.length), "#prices") : "",
+    contracts?.active != null && p340?.status !== "none" ? tile("Active 340B contracts", count(Number(contracts.active)), "#program-340b") : "",
+    typeof p340?.dsh_pct === "number" ? tile("DSH percentage", `${p340.dsh_pct.toFixed(2)}%`, "#program-340b") : "",
   ].filter(Boolean).join("");
 
   const recordCounts = ((c.records as Row)?.by_track as Record<string, number>) ?? {};
@@ -263,6 +264,7 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
   const program = section("program-340b", "hospital-340b", "340B drug pricing", registered ? `
     <p>${html([({ participating: "Participating", ended: "Registration ended", future: "Registration pending" } as Record<string,string>)[String(p340.status)] ?? String(p340.status),
       ...(p340.registrations as Row[] ?? []).map(r => r.id_340b), p340.as_of ? "as of " + p340.as_of : ""].filter(Boolean).join(" · "))}</p>
+    ${typeof p340.dsh_pct === "number" && p340.dsh_period_end ? `<p>DSH period ending ${html(String(p340.dsh_period_end))}</p>` : ""}
     ${links([["Contract pharmacies", `${base}?view=340b&subject=${encodeURIComponent(String(p340.entity_id ?? c.id))}#network`],
       ["DSH comparison", typeof p340.dsh_pct === "number" ? `${base}?view=340b#dsh` : null]])}
     ${Array.isArray(p340.audits) && p340.audits.length ? `<details><summary>HRSA audits (${p340.audits.length})</summary><ul>${(p340.audits as Row[]).map(audit =>
@@ -285,6 +287,7 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
     ${aliases.length ? `<details><summary>Other names (${aliases.length})</summary><ul>${aliases.map(n => `<li>${html(n)}</li>`).join("")}</ul></details>` : ""}`
     : none("No state licence history linked."));
   const sources = section("sources", "source", "Source records", `
+    <p>${identifiers.map(v => html(String(v))).join(" · ")}</p>
     ${tracks.length ? `<ul class="hp-tracks">${tracks.map(([track, n]) => `<li><a href="${html(recordsPath(c.id, track))}">${html(recordTrackLabel(track))}</a><span>${count(n)}</span></li>`).join("")}</ul>` : ""}
     ${links([["Profile JSON", `${api}/hospitals/${encodeURIComponent(String(c.id))}`],
       ["340B JSON", registered ? relative(l.program_340b, origin) : null], ["Pharmacies JSON", registered ? relative(l.contract_pharmacies, origin) : null],
@@ -293,7 +296,7 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
   return { status: 200, title: name, content: `<div class="hospital-profile">
     <p class="hp-crumbs"><a href="${base}?view=hospital-index">Hospitals</a> › <a href="${base}?view=hospital-index&amp;county=${html(String(c.county_fips))}">${html(String(c.county))} County</a></p>
     <h1>${html(name)}</h1>
-    <p class="hp-facts">${facts.map(f => html(f)).join(" · ")}</p>${parent}
+    ${facts.length ? `<p class="hp-facts">${facts.map(f => html(f)).join(" · ")}</p>` : ""}${parent}
     ${tiles ? `<div class="hp-tiles">${tiles}</div>` : ""}
     <div class="hp-body"><div>${quality}${prices}${finances}</div><div>${program}${history}${sources}</div></div>
   </div>` };
