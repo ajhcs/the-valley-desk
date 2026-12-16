@@ -185,7 +185,7 @@ export async function hospitalCoverageApi(db: CommonsDb, params: URLSearchParams
   const matrix = await coverage(db, params);
   const headers = { "access-control-allow-origin": "*", "cache-control": "no-store" };
   if (matrix.filters.site && !matrix.sites.length)
-    return Response.json({ error: "site_not_found" }, { status: 404, headers });
+    return Response.json({ error: "site_not_found", message: "No roster site has this id." }, { status: 404, headers });
   return format === "csv"
     ? new Response(layout === "sites" ? siteCsv(matrix) : csv(matrix), { headers: { ...headers, "content-type": "text/csv; charset=utf-8",
         "content-disposition": layout === "sites" ? 'attachment; filename="inpatient-hospital-sites.csv"' : 'attachment; filename="hospital-coverage.csv"'  } })

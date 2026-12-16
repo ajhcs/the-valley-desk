@@ -1,0 +1,6588 @@
+{
+ "about": "Labelled indications of the 113 Phase 2 drugs, reduced to condition categories by fixed phrase rules over each FDA label's Indications and Usage section (DailyMed SPL).",
+ "categories": {
+  "acromegaly": {
+   "group": "endocrine",
+   "label": "Acromegaly",
+   "patterns": [
+    "acromegaly"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "acute_radiation_syndrome": {
+   "group": "blood",
+   "label": "Acute radiation syndrome (bone marrow)",
+   "patterns": [
+    "acute radiation syndrome"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "ahus": {
+   "group": "blood",
+   "label": "Atypical hemolytic uremic syndrome",
+   "patterns": [
+    "atypical hemolytic uremic syndrome"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "al_amyloidosis": {
+   "group": "blood",
+   "label": "Light chain amyloidosis",
+   "patterns": [
+    "light chain \\(al\\) amyloidosis",
+    "light chain amyloidosis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "alpha1_antitrypsin_emphysema": {
+   "group": "respiratory",
+   "label": "Emphysema from alpha-1 antitrypsin deficiency",
+   "patterns": [
+    "antitrypsin deficiency",
+    "\\ba1-pi deficiency"
+   ],
+   "places_measures": [
+    "COPD"
+   ],
+   "uscs_sites": []
+  },
+  "anemia_ckd": {
+   "group": "blood",
+   "label": "Anemia of chronic kidney disease",
+   "patterns": [
+    "anemia due to:? chronic kidney disease"
+   ],
+   "places_measures": [
+    "KIDNEY"
+   ],
+   "uscs_sites": []
+  },
+  "asthma": {
+   "group": "respiratory",
+   "label": "Asthma",
+   "patterns": [
+    "asthma"
+   ],
+   "places_measures": [
+    "CASTHMA"
+   ],
+   "uscs_sites": []
+  },
+  "attr_cardiomyopathy": {
+   "group": "cardiovascular",
+   "label": "Transthyretin amyloid cardiomyopathy",
+   "patterns": [
+    "cardiomyopathy of (?:wild-type or hereditary )?transthyretin"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "attr_polyneuropathy": {
+   "group": "neurology",
+   "label": "Hereditary transthyretin amyloidosis with polyneuropathy",
+   "patterns": [
+    "polyneuropathy of hereditary transthyretin"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "axial_spondyloarthritis": {
+   "group": "rheumatology",
+   "label": "Ankylosing spondylitis and axial spondyloarthritis",
+   "patterns": [
+    "ankylosing spondylitis",
+    "axial spondyloarthritis"
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "uscs_sites": []
+  },
+  "bladder_urothelial_cancer": {
+   "group": "cancer",
+   "label": "Bladder and urothelial cancer",
+   "patterns": [
+    "urothelial",
+    "bladder cancer"
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "uscs_sites": [
+    "bladder"
+   ]
+  },
+  "breast_cancer": {
+   "group": "cancer",
+   "label": "Breast cancer",
+   "patterns": [
+    "breast cancer"
+   ],
+   "places_measures": [
+    "CANCER",
+    "MAMMOUSE"
+   ],
+   "uscs_sites": [
+    "female_breast"
+   ]
+  },
+  "cancer_bone_complications": {
+   "group": "cancer",
+   "label": "Bone complications of cancer",
+   "patterns": [
+    "skeletal-related events",
+    "hypercalcemia of malignancy",
+    "giant cell tumor of bone"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "cervical_cancer": {
+   "group": "cancer",
+   "label": "Cervical cancer",
+   "patterns": [
+    "cervical cancer"
+   ],
+   "places_measures": [
+    "CANCER",
+    "CERVICAL"
+   ],
+   "uscs_sites": [
+    "cervix"
+   ]
+  },
+  "chemotherapy_myelosuppression": {
+   "group": "cancer",
+   "label": "Low blood counts from cancer chemotherapy",
+   "patterns": [
+    "febrile neutropenia",
+    "concomitant myelosuppressive chemotherapy"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "chronic_migraine": {
+   "group": "neurology",
+   "label": "Chronic migraine",
+   "patterns": [
+    "chronic migraine"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "chronic_urticaria": {
+   "group": "dermatology",
+   "label": "Chronic spontaneous urticaria",
+   "patterns": [
+    "urticaria"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "chronic_wounds": {
+   "group": "wound",
+   "label": "Chronic wounds (skin substitute)",
+   "patterns": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "uscs_sites": []
+  },
+  "cidp_mmn": {
+   "group": "neurology",
+   "label": "CIDP and multifocal motor neuropathy",
+   "patterns": [
+    "chronic inflammatory demyelinating polyneuropathy",
+    "multifocal motor neuropathy"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "colorectal_cancer": {
+   "group": "cancer",
+   "label": "Colorectal cancer",
+   "patterns": [
+    "colorectal"
+   ],
+   "places_measures": [
+    "CANCER",
+    "COLON_SCREEN"
+   ],
+   "uscs_sites": [
+    "colorectal"
+   ]
+  },
+  "copd": {
+   "group": "respiratory",
+   "label": "COPD",
+   "patterns": [
+    "chronic obstructive pulmonary disease"
+   ],
+   "places_measures": [
+    "COPD",
+    "CSMOKING"
+   ],
+   "uscs_sites": []
+  },
+  "covid19": {
+   "group": "infection",
+   "label": "COVID-19",
+   "patterns": [
+    "covid-19",
+    "sars-cov-2"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "crohns_disease": {
+   "group": "gastroenterology",
+   "label": "Crohn's disease",
+   "patterns": [
+    "crohn"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "cytokine_release_syndrome": {
+   "group": "immunology",
+   "label": "Cytokine release syndrome",
+   "patterns": [
+    "cytokine release syndrome"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "dermatomyositis": {
+   "group": "rheumatology",
+   "label": "Dermatomyositis",
+   "patterns": [
+    "dermatomyositis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "diabetic_eye_disease": {
+   "group": "eye",
+   "label": "Diabetic macular edema and retinopathy",
+   "patterns": [
+    "diabetic macular edema",
+    "diabetic retinopathy"
+   ],
+   "places_measures": [
+    "VISION",
+    "DIABETES"
+   ],
+   "uscs_sites": []
+  },
+  "endometrial_cancer": {
+   "group": "cancer",
+   "label": "Endometrial cancer",
+   "patterns": [
+    "endometrial"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "corpus_uterus"
+   ]
+  },
+  "esophageal_gastric_cancer": {
+   "group": "cancer",
+   "label": "Esophageal and gastric cancer",
+   "patterns": [
+    "esophag",
+    "gastric (?:cancer|or|adenocarcinoma)"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "esophagus",
+    "stomach"
+   ]
+  },
+  "food_allergy": {
+   "group": "allergy",
+   "label": "IgE-mediated food allergy",
+   "patterns": [
+    "food allerg"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "geographic_atrophy": {
+   "group": "eye",
+   "label": "Geographic atrophy (dry AMD)",
+   "patterns": [
+    "geographic atrophy"
+   ],
+   "places_measures": [
+    "VISION"
+   ],
+   "uscs_sites": []
+  },
+  "giant_cell_arteritis": {
+   "group": "rheumatology",
+   "label": "Giant cell arteritis",
+   "patterns": [
+    "giant cell arteritis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "glioblastoma": {
+   "group": "cancer",
+   "label": "Glioblastoma",
+   "patterns": [
+    "glioblastoma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": []
+  },
+  "gout": {
+   "group": "rheumatology",
+   "label": "Chronic gout",
+   "patterns": [
+    "\\bgout\\b"
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "uscs_sites": []
+  },
+  "gvhd_prevention": {
+   "group": "immunology",
+   "label": "Graft-versus-host disease prevention",
+   "patterns": [
+    "graft[- ]versus[- ]host"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "head_neck_cancer": {
+   "group": "cancer",
+   "label": "Head and neck cancer",
+   "patterns": [
+    "head and neck"
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "uscs_sites": [
+    "oral_cavity_pharynx"
+   ]
+  },
+  "hemophilia": {
+   "group": "blood",
+   "label": "Hemophilia",
+   "patterns": [
+    "hemophilia"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "hodgkin_lymphoma": {
+   "group": "cancer",
+   "label": "Hodgkin lymphoma",
+   "patterns": [
+    "(?<!non-)(?<!non )hodgkin lymphoma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "hodgkin_lymphoma"
+   ]
+  },
+  "hypercholesterolemia": {
+   "group": "cardiovascular",
+   "label": "High LDL cholesterol",
+   "patterns": [
+    "hypercholesterolemia"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "hyperhidrosis": {
+   "group": "dermatology",
+   "label": "Severe underarm sweating",
+   "patterns": [
+    "hyperhidrosis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "immune_thrombocytopenia": {
+   "group": "blood",
+   "label": "Immune thrombocytopenia",
+   "patterns": [
+    "immune thrombocytopeni",
+    "thrombocytopenic purpura"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "influenza": {
+   "group": "infection",
+   "label": "Influenza",
+   "patterns": [
+    "influenza"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "iron_deficiency": {
+   "group": "blood",
+   "label": "Iron deficiency and iron deficiency anemia",
+   "patterns": [
+    "iron deficiency"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "juvenile_idiopathic_arthritis": {
+   "group": "rheumatology",
+   "label": "Juvenile idiopathic arthritis",
+   "patterns": [
+    "juvenile idiopathic arthritis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "kidney_cancer": {
+   "group": "cancer",
+   "label": "Kidney cancer",
+   "patterns": [
+    "renal cell carcinoma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "kidney"
+   ]
+  },
+  "leukemia": {
+   "group": "cancer",
+   "label": "Leukemia",
+   "patterns": [
+    "leukemia"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "leukemias"
+   ]
+  },
+  "liver_biliary_cancer": {
+   "group": "cancer",
+   "label": "Liver and biliary cancer",
+   "patterns": [
+    "hepatocellular",
+    "biliary tract"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "liver"
+   ]
+  },
+  "lung_cancer": {
+   "group": "cancer",
+   "label": "Lung cancer",
+   "patterns": [
+    "lung cancer",
+    "\\bnsclc\\b",
+    "\\bsclc\\b"
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "uscs_sites": [
+    "lung"
+   ]
+  },
+  "lupus": {
+   "group": "rheumatology",
+   "label": "Lupus and lupus nephritis",
+   "patterns": [
+    "systemic lupus erythematosus",
+    "lupus nephritis"
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "uscs_sites": []
+  },
+  "melanoma": {
+   "group": "cancer",
+   "label": "Melanoma",
+   "patterns": [
+    "melanoma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "melanoma"
+   ]
+  },
+  "mesothelioma": {
+   "group": "cancer",
+   "label": "Mesothelioma",
+   "patterns": [
+    "mesothelioma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "mesothelioma"
+   ]
+  },
+  "multiple_myeloma": {
+   "group": "cancer",
+   "label": "Multiple myeloma",
+   "patterns": [
+    "multiple myeloma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "myeloma"
+   ]
+  },
+  "multiple_sclerosis": {
+   "group": "neurology",
+   "label": "Multiple sclerosis",
+   "patterns": [
+    "(?:relapsing|progressive)[^.;]{0,40}multiple sclerosis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "myasthenia_gravis": {
+   "group": "neurology",
+   "label": "Myasthenia gravis",
+   "patterns": [
+    "myasthenia gravis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "myelodysplastic_syndromes": {
+   "group": "blood",
+   "label": "Myelodysplastic syndromes",
+   "patterns": [
+    "myelodysplastic"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "nasal_polyps": {
+   "group": "respiratory",
+   "label": "Chronic sinusitis with nasal polyps",
+   "patterns": [
+    "nasal polyps"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "neovascular_amd": {
+   "group": "eye",
+   "label": "Wet age-related macular degeneration",
+   "patterns": [
+    "neovascular \\(wet\\) age-related macular",
+    "neovascular age-related macular",
+    "wet age-related macular"
+   ],
+   "places_measures": [
+    "VISION"
+   ],
+   "uscs_sites": []
+  },
+  "neuroendocrine_tumors": {
+   "group": "cancer",
+   "label": "Neuroendocrine tumours",
+   "patterns": [
+    "neuroendocrine",
+    "carcinoid",
+    "vipoma"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "nmosd": {
+   "group": "neurology",
+   "label": "Neuromyelitis optica spectrum disorder",
+   "patterns": [
+    "neuromyelitis optica"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "non_hodgkin_lymphoma": {
+   "group": "cancer",
+   "label": "Non-Hodgkin lymphoma",
+   "patterns": [
+    "non-hodgkin",
+    "large b-cell lymphoma",
+    "follicular lymphoma",
+    "mantle cell lymphoma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "non_hodgkin_lymphoma"
+   ]
+  },
+  "osteoporosis": {
+   "group": "bone",
+   "label": "Osteoporosis and bone loss",
+   "patterns": [
+    "osteoporosis",
+    "bone mass"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "ovarian_cancer": {
+   "group": "cancer",
+   "label": "Ovarian cancer",
+   "patterns": [
+    "ovarian"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "ovary"
+   ]
+  },
+  "overactive_bladder": {
+   "group": "urology",
+   "label": "Overactive bladder and detrusor overactivity",
+   "patterns": [
+    "overactive bladder",
+    "detrusor overactivity"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "pancreatic_cancer": {
+   "group": "cancer",
+   "label": "Pancreatic cancer",
+   "patterns": [
+    "adenocarcinoma of the pancreas",
+    "pancreatic (?:adeno)?(?:carcinoma|cancer)"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": []
+  },
+  "pemphigus": {
+   "group": "dermatology",
+   "label": "Pemphigus vulgaris",
+   "patterns": [
+    "pemphigus"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "plaque_psoriasis": {
+   "group": "dermatology",
+   "label": "Plaque psoriasis",
+   "patterns": [
+    "plaque psoriasis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "pneumococcal_disease": {
+   "group": "infection",
+   "label": "Pneumococcal disease",
+   "patterns": [
+    "pneumococcal",
+    "streptococcus pneumoniae"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "pnh": {
+   "group": "blood",
+   "label": "Paroxysmal nocturnal hemoglobinuria",
+   "patterns": [
+    "paroxysmal nocturnal hemoglobinuria"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "primary_immunodeficiency": {
+   "group": "immunology",
+   "label": "Primary immunodeficiency",
+   "patterns": [
+    "primary humoral immunodeficiency",
+    "primary immunodeficiency"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "prostate_cancer": {
+   "group": "cancer",
+   "label": "Prostate cancer",
+   "patterns": [
+    "prostate cancer"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "prostate"
+   ]
+  },
+  "psoriatic_arthritis": {
+   "group": "rheumatology",
+   "label": "Psoriatic arthritis",
+   "patterns": [
+    "psoriatic arthritis"
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "uscs_sites": []
+  },
+  "pulmonary_hypertension": {
+   "group": "cardiovascular",
+   "label": "Pulmonary hypertension",
+   "patterns": [
+    "pulmonary arterial hypertension",
+    "pulmonary hypertension"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "retinal_vein_occlusion": {
+   "group": "eye",
+   "label": "Retinal vein occlusion",
+   "patterns": [
+    "retinal vein occlusion"
+   ],
+   "places_measures": [
+    "VISION"
+   ],
+   "uscs_sites": []
+  },
+  "retinopathy_of_prematurity": {
+   "group": "eye",
+   "label": "Retinopathy of prematurity",
+   "patterns": [
+    "retinopathy of prematurity"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "rheumatoid_arthritis": {
+   "group": "rheumatology",
+   "label": "Rheumatoid arthritis",
+   "patterns": [
+    "rheumatoid arthritis"
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "uscs_sites": []
+  },
+  "sarcoma": {
+   "group": "cancer",
+   "label": "Sarcoma",
+   "patterns": [
+    "sarcoma"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": []
+  },
+  "skin_cancer_nonmelanoma": {
+   "group": "cancer",
+   "label": "Non-melanoma skin cancer",
+   "patterns": [
+    "cutaneous squamous cell",
+    "basal cell carcinoma",
+    "merkel cell"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "spasticity_dystonia": {
+   "group": "neurology",
+   "label": "Spasticity, dystonia and eye muscle disorders",
+   "patterns": [
+    "spasticity",
+    "cervical dystonia",
+    "blepharospasm",
+    "strabismus"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "systemic_sclerosis_ild": {
+   "group": "rheumatology",
+   "label": "Systemic sclerosis lung disease",
+   "patterns": [
+    "systemic sclerosis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "thalassemia_anemia": {
+   "group": "blood",
+   "label": "Anemia in beta thalassemia",
+   "patterns": [
+    "thalassemia"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "thyroid_eye_disease": {
+   "group": "eye",
+   "label": "Thyroid eye disease",
+   "patterns": [
+    "thyroid eye disease"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "transplant_rejection": {
+   "group": "immunology",
+   "label": "Organ transplant rejection prevention",
+   "patterns": [
+    "organ rejection"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "tumor_agnostic_solid": {
+   "group": "cancer",
+   "label": "Solid tumours (any site)",
+   "patterns": [
+    "solid tumou?rs"
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "uscs_sites": [
+    "all_sites"
+   ]
+  },
+  "ulcerative_colitis": {
+   "group": "gastroenterology",
+   "label": "Ulcerative colitis",
+   "patterns": [
+    "ulcerative colitis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  },
+  "vasculitis_anca": {
+   "group": "rheumatology",
+   "label": "ANCA vasculitis (GPA, MPA and EGPA)",
+   "patterns": [
+    "granulomatosis with polyangiitis",
+    "microscopic polyangiitis"
+   ],
+   "places_measures": [],
+   "uscs_sites": []
+  }
+ },
+ "drugs": [
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9271"
+   ],
+   "brand": "Keytruda",
+   "categories": [
+    "bladder_urothelial_cancer",
+    "breast_cancer",
+    "cervical_cancer",
+    "colorectal_cancer",
+    "endometrial_cancer",
+    "esophageal_gastric_cancer",
+    "head_neck_cancer",
+    "hodgkin_lymphoma",
+    "kidney_cancer",
+    "liver_biliary_cancer",
+    "lung_cancer",
+    "melanoma",
+    "mesothelioma",
+    "non_hodgkin_lymphoma",
+    "ovarian_cancer",
+    "skin_cancer_nonmelanoma",
+    "tumor_agnostic_solid"
+   ],
+   "code": "J9271",
+   "evidence": {
+    "bladder_urothelial_cancer": [
+     "bladder cancer",
+     "urothelial"
+    ],
+    "breast_cancer": [
+     "breast cancer"
+    ],
+    "cervical_cancer": [
+     "cervical cancer"
+    ],
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "endometrial_cancer": [
+     "endometrial"
+    ],
+    "esophageal_gastric_cancer": [
+     "esophag",
+     "gastric cancer",
+     "gastric or"
+    ],
+    "head_neck_cancer": [
+     "head and neck"
+    ],
+    "hodgkin_lymphoma": [
+     "hodgkin lymphoma"
+    ],
+    "kidney_cancer": [
+     "renal cell carcinoma"
+    ],
+    "liver_biliary_cancer": [
+     "biliary tract",
+     "hepatocellular"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "melanoma": [
+     "melanoma"
+    ],
+    "mesothelioma": [
+     "mesothelioma"
+    ],
+    "non_hodgkin_lymphoma": [
+     "large b-cell lymphoma"
+    ],
+    "ovarian_cancer": [
+     "ovarian"
+    ],
+    "skin_cancer_nonmelanoma": [
+     "cutaneous squamous cell",
+     "merkel cell"
+    ],
+    "tumor_agnostic_solid": [
+     "solid tumors"
+    ]
+   },
+   "generic": "Pembrolizumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9333c79b-d487-4538-a9f0-71b91a02b287",
+     "effective_date": "20261016",
+     "name": "KEYTRUDA",
+     "set_id": "9333c79b-d487-4538-a9f0-71b91a02b287",
+     "spl_version": 229
+    }
+   ],
+   "note": "KEYTRUDA QLEX (subcutaneous) bills under its own code and is not read.",
+   "places_measures": [
+    "CANCER",
+    "CERVICAL",
+    "COLON_SCREEN",
+    "CSMOKING",
+    "MAMMOUSE"
+   ],
+   "rank": 1,
+   "spending_2024": "5988521233",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "all_sites",
+    "bladder",
+    "cervix",
+    "colorectal",
+    "corpus_uterus",
+    "esophagus",
+    "female_breast",
+    "hodgkin_lymphoma",
+    "kidney",
+    "liver",
+    "lung",
+    "melanoma",
+    "mesothelioma",
+    "non_hodgkin_lymphoma",
+    "oral_cavity_pharynx",
+    "ovary",
+    "stomach"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9144"
+   ],
+   "brand": "Darzalex Faspro",
+   "categories": [
+    "al_amyloidosis",
+    "multiple_myeloma"
+   ],
+   "code": "J9144",
+   "evidence": {
+    "al_amyloidosis": [
+     "light chain (al) amyloidosis",
+     "light chain amyloidosis"
+    ],
+    "multiple_myeloma": [
+     "multiple myeloma"
+    ]
+   },
+   "generic": "Daratumumab-Hyaluronidase-Fihj",
+   "groups": [
+    "blood",
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=4bb241af-4299-4373-8762-2d6709515db0",
+     "effective_date": "20261012",
+     "name": "DARZALEX FASPRO",
+     "set_id": "4bb241af-4299-4373-8762-2d6709515db0",
+     "spl_version": 34
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 2,
+   "spending_2024": "2530411475",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "myeloma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0897"
+   ],
+   "brand": "Prolia*",
+   "categories": [
+    "cancer_bone_complications",
+    "osteoporosis"
+   ],
+   "code": "J0897",
+   "evidence": {
+    "breast_cancer": [
+     "breast cancer"
+    ],
+    "cancer_bone_complications": [
+     "androgen deprivation therapy (adt) for nonmetastatic prostate cancer",
+     "androgen deprivation therapy for nonmetastatic prostate cancer",
+     "androgen deprivation therapy for prostate cancer",
+     "aromatase inhibitor therapy for breast cancer",
+     "giant cell tumor of bone",
+     "hypercalcemia of malignancy",
+     "multiple myeloma and bone metastasis from solid tumors",
+     "multiple myeloma and in patients with bone metastases from solid tumors",
+     "skeletal-related events"
+    ],
+    "multiple_myeloma": [
+     "multiple myeloma"
+    ],
+    "osteoporosis": [
+     "bone mass",
+     "osteoporosis"
+    ],
+    "prostate_cancer": [
+     "prostate cancer"
+    ],
+    "tumor_agnostic_solid": [
+     "solid tumors"
+    ]
+   },
+   "generic": "Denosumab*",
+   "groups": [
+    "bone",
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=49e5afe9-a0c7-40c4-af9f-f287a80c5c88",
+     "effective_date": "20260626",
+     "name": "PROLIA",
+     "set_id": "49e5afe9-a0c7-40c4-af9f-f287a80c5c88",
+     "spl_version": 186
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=628f0998-1206-4001-aeee-18133aa9f3bf",
+     "effective_date": "20260623",
+     "name": "XGEVA",
+     "set_id": "628f0998-1206-4001-aeee-18133aa9f3bf",
+     "spl_version": 177
+    }
+   ],
+   "note": "J0897 bills both Amgen denosumab products, Prolia and Xgeva; both labels are read.",
+   "places_measures": [],
+   "rank": 3,
+   "spending_2024": "2430935308",
+   "supportive_categories": [
+    "breast_cancer",
+    "multiple_myeloma",
+    "prostate_cancer",
+    "tumor_agnostic_solid"
+   ],
+   "uscs_sites": [],
+   "uscs_sites_supportive": [
+    "all_sites",
+    "female_breast",
+    "myeloma",
+    "prostate"
+   ]
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0178"
+   ],
+   "brand": "Eylea",
+   "categories": [
+    "diabetic_eye_disease",
+    "neovascular_amd",
+    "retinal_vein_occlusion",
+    "retinopathy_of_prematurity"
+   ],
+   "code": "J0178",
+   "evidence": {
+    "diabetic_eye_disease": [
+     "diabetic macular edema",
+     "diabetic retinopathy"
+    ],
+    "neovascular_amd": [
+     "neovascular (wet) age-related macular"
+    ],
+    "retinal_vein_occlusion": [
+     "retinal vein occlusion"
+    ],
+    "retinopathy_of_prematurity": [
+     "retinopathy of prematurity"
+    ]
+   },
+   "generic": "Aflibercept",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=f96cfd69-da34-41ee-90a9-610a4655cd1c",
+     "effective_date": "20260707",
+     "name": "EYLEA",
+     "set_id": "f96cfd69-da34-41ee-90a9-610a4655cd1c",
+     "spl_version": 41
+    }
+   ],
+   "places_measures": [
+    "DIABETES",
+    "VISION"
+   ],
+   "rank": 4,
+   "spending_2024": "2365369089",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9299"
+   ],
+   "brand": "Opdivo",
+   "categories": [
+    "bladder_urothelial_cancer",
+    "colorectal_cancer",
+    "esophageal_gastric_cancer",
+    "head_neck_cancer",
+    "hodgkin_lymphoma",
+    "kidney_cancer",
+    "liver_biliary_cancer",
+    "lung_cancer",
+    "melanoma",
+    "mesothelioma"
+   ],
+   "code": "J9299",
+   "evidence": {
+    "bladder_urothelial_cancer": [
+     "urothelial"
+    ],
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "esophageal_gastric_cancer": [
+     "esophag",
+     "gastric cancer"
+    ],
+    "head_neck_cancer": [
+     "head and neck"
+    ],
+    "hodgkin_lymphoma": [
+     "hodgkin lymphoma"
+    ],
+    "kidney_cancer": [
+     "renal cell carcinoma"
+    ],
+    "liver_biliary_cancer": [
+     "hepatocellular"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "melanoma": [
+     "melanoma"
+    ],
+    "mesothelioma": [
+     "mesothelioma"
+    ]
+   },
+   "generic": "Nivolumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=f570b9c4-6846-4de2-abfa-4d0a4ae4e394",
+     "effective_date": "20260812",
+     "name": "OPDIVO",
+     "set_id": "f570b9c4-6846-4de2-abfa-4d0a4ae4e394",
+     "spl_version": 68
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 5,
+   "spending_2024": "1933800338",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "bladder",
+    "colorectal",
+    "esophagus",
+    "hodgkin_lymphoma",
+    "kidney",
+    "liver",
+    "lung",
+    "melanoma",
+    "mesothelioma",
+    "oral_cavity_pharynx",
+    "stomach"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2777"
+   ],
+   "brand": "Vabysmo",
+   "categories": [
+    "diabetic_eye_disease",
+    "neovascular_amd",
+    "retinal_vein_occlusion"
+   ],
+   "code": "J2777",
+   "evidence": {
+    "diabetic_eye_disease": [
+     "diabetic macular edema"
+    ],
+    "neovascular_amd": [
+     "neovascular (wet) age-related macular"
+    ],
+    "retinal_vein_occlusion": [
+     "retinal vein occlusion"
+    ]
+   },
+   "generic": "Faricimab-Svoa",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=04cc9ef7-c02a-4e92-a655-0062674e8487",
+     "effective_date": "20261113",
+     "name": "VABYSMO",
+     "set_id": "04cc9ef7-c02a-4e92-a655-0062674e8487",
+     "spl_version": 12
+    }
+   ],
+   "places_measures": [
+    "DIABETES",
+    "VISION"
+   ],
+   "rank": 6,
+   "spending_2024": "1918151107",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4205"
+   ],
+   "brand": "Membrane graft or membrane wrap, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4205",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 7,
+   "spending_2024": "1442222387",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4271"
+   ],
+   "brand": "Complete ft, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4271",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 8,
+   "spending_2024": "1168304316",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0129"
+   ],
+   "brand": "Orencia*",
+   "categories": [
+    "gvhd_prevention",
+    "juvenile_idiopathic_arthritis",
+    "psoriatic_arthritis",
+    "rheumatoid_arthritis"
+   ],
+   "code": "J0129",
+   "evidence": {
+    "gvhd_prevention": [
+     "graft versus host"
+    ],
+    "juvenile_idiopathic_arthritis": [
+     "juvenile idiopathic arthritis"
+    ],
+    "psoriatic_arthritis": [
+     "psoriatic arthritis"
+    ],
+    "rheumatoid_arthritis": [
+     "rheumatoid arthritis"
+    ]
+   },
+   "generic": "Abatacept*",
+   "groups": [
+    "immunology",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0836c6ac-ee37-5640-2fed-a3185a0b16eb",
+     "effective_date": "20251113",
+     "name": "ORENCIA",
+     "set_id": "0836c6ac-ee37-5640-2fed-a3185a0b16eb",
+     "spl_version": 35
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 9,
+   "spending_2024": "930380810.7",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9173"
+   ],
+   "brand": "Imfinzi",
+   "categories": [
+    "bladder_urothelial_cancer",
+    "endometrial_cancer",
+    "esophageal_gastric_cancer",
+    "liver_biliary_cancer",
+    "lung_cancer"
+   ],
+   "code": "J9173",
+   "evidence": {
+    "bladder_urothelial_cancer": [
+     "bladder cancer"
+    ],
+    "endometrial_cancer": [
+     "endometrial"
+    ],
+    "esophageal_gastric_cancer": [
+     "esophag",
+     "gastric or"
+    ],
+    "liver_biliary_cancer": [
+     "biliary tract",
+     "hepatocellular"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc",
+     "sclc"
+    ]
+   },
+   "generic": "Durvalumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=8baba4ea-2855-42fa-9bd9-5a7548d4cec3",
+     "effective_date": "20261113",
+     "name": "IMFINZI",
+     "set_id": "8baba4ea-2855-42fa-9bd9-5a7548d4cec3",
+     "spl_version": 35
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "rank": 10,
+   "spending_2024": "843071958.2",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "bladder",
+    "corpus_uterus",
+    "esophagus",
+    "liver",
+    "lung",
+    "stomach"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J3380"
+   ],
+   "brand": "Entyvio",
+   "categories": [
+    "crohns_disease",
+    "ulcerative_colitis"
+   ],
+   "code": "J3380",
+   "evidence": {
+    "crohns_disease": [
+     "crohn"
+    ],
+    "ulcerative_colitis": [
+     "ulcerative colitis"
+    ]
+   },
+   "generic": "Vedolizumab",
+   "groups": [
+    "gastroenterology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6e94621c-1a95-4af9-98d1-52b9e6f1949c",
+     "effective_date": "20260429",
+     "name": "ENTYVIO",
+     "set_id": "6e94621c-1a95-4af9-98d1-52b9e6f1949c",
+     "spl_version": 26
+    }
+   ],
+   "places_measures": [],
+   "rank": 11,
+   "spending_2024": "769418664.2",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1569"
+   ],
+   "brand": "Gammagard Liquid",
+   "categories": [
+    "cidp_mmn",
+    "primary_immunodeficiency"
+   ],
+   "code": "J1569",
+   "evidence": {
+    "cidp_mmn": [
+     "chronic inflammatory demyelinating polyneuropathy",
+     "multifocal motor neuropathy"
+    ],
+    "primary_immunodeficiency": [
+     "primary humoral immunodeficiency",
+     "primary immunodeficiency"
+    ]
+   },
+   "generic": "Immun Glob G(Igg)/Gly/Iga Ov50",
+   "groups": [
+    "immunology",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9d42adca-0dd7-4df7-864d-5a7feee52130",
+     "effective_date": "20251210",
+     "name": "GAMMAGARD LIQUID",
+     "set_id": "9d42adca-0dd7-4df7-864d-5a7feee52130",
+     "spl_version": 22
+    }
+   ],
+   "places_measures": [],
+   "rank": 12,
+   "spending_2024": "765054524.5",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0896"
+   ],
+   "brand": "Reblozyl",
+   "categories": [
+    "myelodysplastic_syndromes",
+    "thalassemia_anemia"
+   ],
+   "code": "J0896",
+   "evidence": {
+    "myelodysplastic_syndromes": [
+     "myelodysplastic"
+    ],
+    "thalassemia_anemia": [
+     "thalassemia"
+    ]
+   },
+   "generic": "Luspatercept-Aamt",
+   "groups": [
+    "blood"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=82f4d266-3f52-41eb-86ba-0abf3cf468e8",
+     "effective_date": "20261020",
+     "name": "REBLOZYL",
+     "set_id": "82f4d266-3f52-41eb-86ba-0abf3cf468e8",
+     "spl_version": 21
+    }
+   ],
+   "places_measures": [],
+   "rank": 13,
+   "spending_2024": "755278436.8",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4191"
+   ],
+   "brand": "Restorigin, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4191",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 14,
+   "spending_2024": "731657089",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "91320"
+   ],
+   "brand": "Comirnaty *",
+   "categories": [
+    "covid19"
+   ],
+   "code": "91320",
+   "evidence": {
+    "covid19": [
+     "covid-19",
+     "sars-cov-2"
+    ]
+   },
+   "generic": "Covid Vac (12up)(Raxt)/PF*",
+   "groups": [
+    "infection"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=48c86164-de07-4041-b9dc-f2b5744714e5",
+     "effective_date": "20260902",
+     "name": "COMIRNATY",
+     "set_id": "48c86164-de07-4041-b9dc-f2b5744714e5",
+     "spl_version": 22
+    }
+   ],
+   "places_measures": [],
+   "rank": 15,
+   "spending_2024": "696321610.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9022"
+   ],
+   "brand": "Tecentriq",
+   "categories": [
+    "bladder_urothelial_cancer",
+    "liver_biliary_cancer",
+    "lung_cancer",
+    "melanoma",
+    "sarcoma"
+   ],
+   "code": "J9022",
+   "evidence": {
+    "bladder_urothelial_cancer": [
+     "bladder cancer"
+    ],
+    "liver_biliary_cancer": [
+     "hepatocellular"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc",
+     "sclc"
+    ],
+    "melanoma": [
+     "melanoma"
+    ],
+    "sarcoma": [
+     "sarcoma"
+    ]
+   },
+   "generic": "Atezolizumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6fa682c9-a312-4932-9831-f286908660ee",
+     "effective_date": "20261113",
+     "name": "TECENTRIQ",
+     "set_id": "6fa682c9-a312-4932-9831-f286908660ee",
+     "spl_version": 47
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "rank": 16,
+   "spending_2024": "677665952",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "bladder",
+    "liver",
+    "lung",
+    "melanoma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2350"
+   ],
+   "brand": "Ocrevus",
+   "categories": [
+    "multiple_sclerosis"
+   ],
+   "code": "J2350",
+   "evidence": {
+    "multiple_sclerosis": [
+     "relapsing forms of multiple sclerosis"
+    ]
+   },
+   "generic": "Ocrelizumab",
+   "groups": [
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9da42362-3bb5-4b83-b4bb-b59fd4e55f0d",
+     "effective_date": "20260514",
+     "name": "OCREVUS",
+     "set_id": "9da42362-3bb5-4b83-b4bb-b59fd4e55f0d",
+     "spl_version": 24
+    }
+   ],
+   "places_measures": [],
+   "rank": 17,
+   "spending_2024": "668719044.2",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0177"
+   ],
+   "brand": "Eylea Hd",
+   "categories": [
+    "diabetic_eye_disease",
+    "neovascular_amd",
+    "retinal_vein_occlusion"
+   ],
+   "code": "J0177",
+   "evidence": {
+    "diabetic_eye_disease": [
+     "diabetic macular edema",
+     "diabetic retinopathy"
+    ],
+    "neovascular_amd": [
+     "neovascular (wet) age-related macular"
+    ],
+    "retinal_vein_occlusion": [
+     "retinal vein occlusion"
+    ]
+   },
+   "generic": "Aflibercept",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=86d8848b-111b-4da9-8957-7cccef1b8f66",
+     "effective_date": "20260406",
+     "name": "EYLEA HD",
+     "set_id": "86d8848b-111b-4da9-8957-7cccef1b8f66",
+     "spl_version": 12
+    }
+   ],
+   "places_measures": [
+    "DIABETES",
+    "VISION"
+   ],
+   "rank": 18,
+   "spending_2024": "665780687.8",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9177"
+   ],
+   "brand": "Padcev",
+   "categories": [
+    "bladder_urothelial_cancer"
+   ],
+   "code": "J9177",
+   "evidence": {
+    "bladder_urothelial_cancer": [
+     "bladder cancer",
+     "urothelial"
+    ]
+   },
+   "generic": "Enfortumab Vedotin-Ejfv",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b5631d3e-4604-4363-8f20-11dfc5a4a8ed",
+     "effective_date": "20260804",
+     "name": "PADCEV",
+     "set_id": "b5631d3e-4604-4363-8f20-11dfc5a4a8ed",
+     "spl_version": 18
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "rank": 19,
+   "spending_2024": "641224461.7",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "bladder"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J3111"
+   ],
+   "brand": "Evenity (2 Syringes)",
+   "categories": [
+    "osteoporosis"
+   ],
+   "code": "J3111",
+   "evidence": {
+    "osteoporosis": [
+     "osteoporosis"
+    ]
+   },
+   "generic": "Romosozumab-Aqqg",
+   "groups": [
+    "bone"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=471baba2-7154-4488-9891-0db2f46791e7",
+     "effective_date": "20260716",
+     "name": "EVENITY",
+     "set_id": "471baba2-7154-4488-9891-0db2f46791e7",
+     "spl_version": 21
+    }
+   ],
+   "places_measures": [],
+   "rank": 20,
+   "spending_2024": "639373585.4",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4164"
+   ],
+   "brand": "Helicoll, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4164",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 21,
+   "spending_2024": "637329040.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1303"
+   ],
+   "brand": "Ultomiris",
+   "categories": [
+    "ahus",
+    "myasthenia_gravis",
+    "nmosd",
+    "pnh"
+   ],
+   "code": "J1303",
+   "evidence": {
+    "ahus": [
+     "atypical hemolytic uremic syndrome"
+    ],
+    "myasthenia_gravis": [
+     "myasthenia gravis"
+    ],
+    "nmosd": [
+     "neuromyelitis optica"
+    ],
+    "pnh": [
+     "paroxysmal nocturnal hemoglobinuria"
+    ]
+   },
+   "generic": "Ravulizumab-Cwvz",
+   "groups": [
+    "blood",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=a9a590d9-0217-43c7-908d-e62a71279791",
+     "effective_date": "20261029",
+     "name": "ULTOMIRIS",
+     "set_id": "a9a590d9-0217-43c7-908d-e62a71279791",
+     "spl_version": 20
+    }
+   ],
+   "places_measures": [],
+   "rank": 22,
+   "spending_2024": "609346340",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "91322"
+   ],
+   "brand": "Spikevax",
+   "categories": [
+    "covid19"
+   ],
+   "code": "91322",
+   "evidence": {
+    "covid19": [
+     "covid-19",
+     "sars-cov-2"
+    ]
+   },
+   "generic": "Covid Vac (12up)(Andu)/PF",
+   "groups": [
+    "infection"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=f96b315c-fa57-4876-a7e5-a9b584d8e6e6",
+     "effective_date": "20260817",
+     "name": "SPIKEVAX",
+     "set_id": "f96b315c-fa57-4876-a7e5-a9b584d8e6e6",
+     "spl_version": 11
+    }
+   ],
+   "places_measures": [],
+   "rank": 23,
+   "spending_2024": "596768492.1",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9358"
+   ],
+   "brand": "Enhertu",
+   "categories": [
+    "breast_cancer",
+    "esophageal_gastric_cancer",
+    "lung_cancer",
+    "tumor_agnostic_solid"
+   ],
+   "code": "J9358",
+   "evidence": {
+    "breast_cancer": [
+     "breast cancer"
+    ],
+    "esophageal_gastric_cancer": [
+     "esophag",
+     "gastric cancer",
+     "gastric or"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "tumor_agnostic_solid": [
+     "solid tumors"
+    ]
+   },
+   "generic": "Fam-Trastuzumab Deruxtecn-Nxki",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=7e67e73e-ddf4-4e4d-8b50-09d7514910b6",
+     "effective_date": "20260515",
+     "name": "ENHERTU",
+     "set_id": "7e67e73e-ddf4-4e4d-8b50-09d7514910b6",
+     "spl_version": 28
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING",
+    "MAMMOUSE"
+   ],
+   "rank": 24,
+   "spending_2024": "581465185",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "all_sites",
+    "esophagus",
+    "female_breast",
+    "lung",
+    "stomach"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "90662"
+   ],
+   "brand": "Fluzone High-Dose *",
+   "categories": [
+    "influenza"
+   ],
+   "code": "90662",
+   "evidence": {
+    "influenza": [
+     "influenza"
+    ]
+   },
+   "generic": "Flu Vacc TS(65yr Up)/PF*",
+   "groups": [
+    "infection"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=de0e2089-f781-4d47-99f5-c2a1b7b0f1eb",
+     "effective_date": "20260626",
+     "name": "FLUZONE HIGH-DOSE",
+     "set_id": "de0e2089-f781-4d47-99f5-c2a1b7b0f1eb",
+     "spl_version": 8
+    }
+   ],
+   "places_measures": [],
+   "rank": 25,
+   "spending_2024": "560437409.2",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1561"
+   ],
+   "brand": "Gammaked*",
+   "categories": [
+    "cidp_mmn",
+    "immune_thrombocytopenia",
+    "primary_immunodeficiency"
+   ],
+   "code": "J1561",
+   "evidence": {
+    "cidp_mmn": [
+     "chronic inflammatory demyelinating polyneuropathy"
+    ],
+    "immune_thrombocytopenia": [
+     "thrombocytopenic purpura"
+    ],
+    "primary_immunodeficiency": [
+     "primary humoral immunodeficiency"
+    ]
+   },
+   "generic": "Immune Globul G/Gly/Iga Avg 46*",
+   "groups": [
+    "blood",
+    "immunology",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=8c004331-7a91-8046-7510-9b9b7d33ced7",
+     "effective_date": "20261101",
+     "name": "GAMMAKED",
+     "set_id": "8c004331-7a91-8046-7510-9b9b7d33ced7",
+     "spl_version": 35
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=ade6b84a-e95b-0a49-3296-f56208fdf35b",
+     "effective_date": "20261101",
+     "name": "GAMUNEX-C",
+     "set_id": "ade6b84a-e95b-0a49-3296-f56208fdf35b",
+     "spl_version": 38
+    }
+   ],
+   "note": "J1561 bills Gamunex-C and Gammaked, the same immune globulin under two names; both labels are read.",
+   "places_measures": [],
+   "rank": 26,
+   "spending_2024": "544950372.4",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "90677"
+   ],
+   "brand": "Prevnar 20",
+   "categories": [
+    "pneumococcal_disease"
+   ],
+   "code": "90677",
+   "evidence": {
+    "pneumococcal_disease": [
+     "streptococcus pneumoniae"
+    ]
+   },
+   "generic": "Pneumoc 20-Val Conj-Dip Crm/PF",
+   "groups": [
+    "infection"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=d4e2cf51-e6a8-4103-bb1d-6120c6474ff8",
+     "effective_date": "20260724",
+     "name": "PREVNAR 20",
+     "set_id": "d4e2cf51-e6a8-4103-bb1d-6120c6474ff8",
+     "spl_version": 12
+    }
+   ],
+   "places_measures": [],
+   "rank": 27,
+   "spending_2024": "524656641.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9228"
+   ],
+   "brand": "Yervoy",
+   "categories": [
+    "colorectal_cancer",
+    "esophageal_gastric_cancer",
+    "kidney_cancer",
+    "liver_biliary_cancer",
+    "lung_cancer",
+    "melanoma",
+    "mesothelioma"
+   ],
+   "code": "J9228",
+   "evidence": {
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "esophageal_gastric_cancer": [
+     "esophag"
+    ],
+    "kidney_cancer": [
+     "renal cell carcinoma"
+    ],
+    "liver_biliary_cancer": [
+     "hepatocellular"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "melanoma": [
+     "melanoma"
+    ],
+    "mesothelioma": [
+     "mesothelioma"
+    ]
+   },
+   "generic": "Ipilimumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=2265ef30-253e-11df-8a39-0800200c9a66",
+     "effective_date": "20260820",
+     "name": "YERVOY",
+     "set_id": "2265ef30-253e-11df-8a39-0800200c9a66",
+     "spl_version": 47
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 28,
+   "spending_2024": "508639689.9",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "colorectal",
+    "esophagus",
+    "kidney",
+    "liver",
+    "lung",
+    "melanoma",
+    "mesothelioma",
+    "stomach"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0585"
+   ],
+   "brand": "Botox*",
+   "categories": [
+    "chronic_migraine",
+    "hyperhidrosis",
+    "overactive_bladder",
+    "spasticity_dystonia"
+   ],
+   "code": "J0585",
+   "evidence": {
+    "chronic_migraine": [
+     "chronic migraine"
+    ],
+    "hyperhidrosis": [
+     "hyperhidrosis"
+    ],
+    "overactive_bladder": [
+     "detrusor overactivity",
+     "overactive bladder"
+    ],
+    "spasticity_dystonia": [
+     "blepharospasm",
+     "cervical dystonia",
+     "spasticity",
+     "strabismus"
+    ]
+   },
+   "generic": "Onabotulinumtoxina*",
+   "groups": [
+    "dermatology",
+    "neurology",
+    "urology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=33d066a9-34ff-4a1a-b38b-d10983df3300",
+     "effective_date": "20231118",
+     "name": "BOTOX",
+     "set_id": "33d066a9-34ff-4a1a-b38b-d10983df3300",
+     "spl_version": 62
+    }
+   ],
+   "note": "Only the therapeutic BOTOX label is read; BOTOX Cosmetic indications are cosmetic and outside Medicare coverage.",
+   "places_measures": [],
+   "rank": 29,
+   "spending_2024": "478583956.3",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J3262"
+   ],
+   "brand": "Actemra (J3262)",
+   "categories": [
+    "covid19",
+    "cytokine_release_syndrome",
+    "giant_cell_arteritis",
+    "juvenile_idiopathic_arthritis",
+    "rheumatoid_arthritis",
+    "systemic_sclerosis_ild"
+   ],
+   "code": "J3262",
+   "evidence": {
+    "covid19": [
+     "covid-19"
+    ],
+    "cytokine_release_syndrome": [
+     "cytokine release syndrome"
+    ],
+    "giant_cell_arteritis": [
+     "giant cell arteritis"
+    ],
+    "juvenile_idiopathic_arthritis": [
+     "juvenile idiopathic arthritis"
+    ],
+    "rheumatoid_arthritis": [
+     "rheumatoid arthritis"
+    ],
+    "systemic_sclerosis_ild": [
+     "systemic sclerosis"
+    ]
+   },
+   "generic": "Tocilizumab",
+   "groups": [
+    "immunology",
+    "infection",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=2e5365ff-cb2a-4b16-b2c7-e35c6bf2de13",
+     "effective_date": "20251216",
+     "name": "ACTEMRA",
+     "set_id": "2e5365ff-cb2a-4b16-b2c7-e35c6bf2de13",
+     "spl_version": 53
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 30,
+   "spending_2024": "463211739",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2353"
+   ],
+   "brand": "Sandostatin Lar Depot",
+   "categories": [
+    "acromegaly",
+    "neuroendocrine_tumors"
+   ],
+   "code": "J2353",
+   "evidence": {
+    "acromegaly": [
+     "acromegaly"
+    ],
+    "neuroendocrine_tumors": [
+     "carcinoid",
+     "vipoma"
+    ]
+   },
+   "generic": "Octreotide Acetate,mi-Spheres",
+   "groups": [
+    "cancer",
+    "endocrine"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=d0b7fe9e-7000-4b79-ba3b-291ce92c14f9",
+     "effective_date": "20251222",
+     "name": "SANDOSTATIN LAR DEPOT",
+     "set_id": "d0b7fe9e-7000-4b79-ba3b-291ce92c14f9",
+     "spl_version": 29
+    }
+   ],
+   "note": "J2353 is the depot product only; plain Sandostatin injection bills under J2354.",
+   "places_measures": [],
+   "rank": 31,
+   "spending_2024": "450480009.4",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1459"
+   ],
+   "brand": "Privigen",
+   "categories": [
+    "cidp_mmn",
+    "immune_thrombocytopenia",
+    "primary_immunodeficiency"
+   ],
+   "code": "J1459",
+   "evidence": {
+    "cidp_mmn": [
+     "chronic inflammatory demyelinating polyneuropathy"
+    ],
+    "immune_thrombocytopenia": [
+     "immune thrombocytopeni",
+     "thrombocytopenic purpura"
+    ],
+    "primary_immunodeficiency": [
+     "primary humoral immunodeficiency"
+    ]
+   },
+   "generic": "Immun Glob G(Igg)/Pro/Iga 0-50",
+   "groups": [
+    "blood",
+    "immunology",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=7e5649da-75be-4a42-8eeb-4aeba562c401",
+     "effective_date": "20260504",
+     "name": "PRIVIGEN",
+     "set_id": "7e5649da-75be-4a42-8eeb-4aeba562c401",
+     "spl_version": 29
+    }
+   ],
+   "places_measures": [],
+   "rank": 32,
+   "spending_2024": "440232102.4",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9312"
+   ],
+   "brand": "Rituxan",
+   "categories": [
+    "leukemia",
+    "non_hodgkin_lymphoma",
+    "pemphigus",
+    "rheumatoid_arthritis",
+    "vasculitis_anca"
+   ],
+   "code": "J9312",
+   "evidence": {
+    "leukemia": [
+     "leukemia"
+    ],
+    "non_hodgkin_lymphoma": [
+     "large b-cell lymphoma",
+     "non-hodgkin"
+    ],
+    "pemphigus": [
+     "pemphigus"
+    ],
+    "rheumatoid_arthritis": [
+     "rheumatoid arthritis"
+    ],
+    "vasculitis_anca": [
+     "granulomatosis with polyangiitis",
+     "microscopic polyangiitis"
+    ]
+   },
+   "generic": "Rituximab",
+   "groups": [
+    "cancer",
+    "dermatology",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b172773b-3905-4a1c-ad95-bab4b6126563",
+     "effective_date": "20250106",
+     "name": "RITUXAN",
+     "set_id": "b172773b-3905-4a1c-ad95-bab4b6126563",
+     "spl_version": 36
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS",
+    "CANCER"
+   ],
+   "rank": 33,
+   "spending_2024": "436980635.1",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "leukemias",
+    "non_hodgkin_lymphoma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9332"
+   ],
+   "brand": "Vyvgart",
+   "categories": [
+    "myasthenia_gravis"
+   ],
+   "code": "J9332",
+   "evidence": {
+    "myasthenia_gravis": [
+     "myasthenia gravis"
+    ]
+   },
+   "generic": "Efgartigimod Alfa-Fcab",
+   "groups": [
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=8aefc8e3-26d6-4ff6-aab9-a7542927e084",
+     "effective_date": "20261117",
+     "name": "VYVGART",
+     "set_id": "8aefc8e3-26d6-4ff6-aab9-a7542927e084",
+     "spl_version": 16
+    }
+   ],
+   "places_measures": [],
+   "rank": 34,
+   "spending_2024": "416589120.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2357"
+   ],
+   "brand": "Xolair",
+   "categories": [
+    "asthma",
+    "chronic_urticaria",
+    "food_allergy",
+    "nasal_polyps"
+   ],
+   "code": "J2357",
+   "evidence": {
+    "asthma": [
+     "asthma"
+    ],
+    "chronic_urticaria": [
+     "urticaria"
+    ],
+    "food_allergy": [
+     "food allerg"
+    ],
+    "nasal_polyps": [
+     "nasal polyps"
+    ]
+   },
+   "generic": "Omalizumab",
+   "groups": [
+    "allergy",
+    "dermatology",
+    "respiratory"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=7f6a2191-adfb-48b9-9bfa-0d9920479f0d",
+     "effective_date": "20261113",
+     "name": "XOLAIR",
+     "set_id": "7f6a2191-adfb-48b9-9bfa-0d9920479f0d",
+     "spl_version": 33
+    }
+   ],
+   "places_measures": [
+    "CASTHMA"
+   ],
+   "rank": 35,
+   "spending_2024": "414887259.8",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J3245"
+   ],
+   "brand": "Ilumya",
+   "categories": [
+    "plaque_psoriasis",
+    "psoriatic_arthritis"
+   ],
+   "code": "J3245",
+   "evidence": {
+    "plaque_psoriasis": [
+     "plaque psoriasis"
+    ],
+    "psoriatic_arthritis": [
+     "psoriatic arthritis"
+    ]
+   },
+   "generic": "Tildrakizumab-Asmn",
+   "groups": [
+    "dermatology",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=c6a322bb-51b9-4f0e-8642-62a9682ffcde",
+     "effective_date": "20261102",
+     "name": "ILUMYA",
+     "set_id": "c6a322bb-51b9-4f0e-8642-62a9682ffcde",
+     "spl_version": 21
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 36,
+   "spending_2024": "413395381.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2781"
+   ],
+   "brand": "Syfovre",
+   "categories": [
+    "geographic_atrophy"
+   ],
+   "code": "J2781",
+   "evidence": {
+    "geographic_atrophy": [
+     "geographic atrophy"
+    ]
+   },
+   "generic": "Pegcetacoplan/PF",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b4434e61-9ec9-4e0e-bd60-45aaa0a87e64",
+     "effective_date": "20250916",
+     "name": "SYFOVRE",
+     "set_id": "b4434e61-9ec9-4e0e-bd60-45aaa0a87e64",
+     "spl_version": 12
+    }
+   ],
+   "places_measures": [
+    "VISION"
+   ],
+   "rank": 37,
+   "spending_2024": "403855394.8",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0717"
+   ],
+   "brand": "Cimzia*",
+   "categories": [
+    "axial_spondyloarthritis",
+    "crohns_disease",
+    "juvenile_idiopathic_arthritis",
+    "plaque_psoriasis",
+    "psoriatic_arthritis",
+    "rheumatoid_arthritis"
+   ],
+   "code": "J0717",
+   "evidence": {
+    "axial_spondyloarthritis": [
+     "ankylosing spondylitis",
+     "axial spondyloarthritis"
+    ],
+    "crohns_disease": [
+     "crohn"
+    ],
+    "juvenile_idiopathic_arthritis": [
+     "juvenile idiopathic arthritis"
+    ],
+    "plaque_psoriasis": [
+     "plaque psoriasis"
+    ],
+    "psoriatic_arthritis": [
+     "psoriatic arthritis"
+    ],
+    "rheumatoid_arthritis": [
+     "rheumatoid arthritis"
+    ]
+   },
+   "generic": "Certolizumab Pegol*",
+   "groups": [
+    "dermatology",
+    "gastroenterology",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b4c2c9dc-a0bb-4d64-a667-a67ebe88392d",
+     "effective_date": "20261029",
+     "name": "CIMZIA",
+     "set_id": "b4c2c9dc-a0bb-4d64-a667-a67ebe88392d",
+     "spl_version": 48
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 38,
+   "spending_2024": "397650916.3",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9047"
+   ],
+   "brand": "Kyprolis",
+   "categories": [
+    "multiple_myeloma"
+   ],
+   "code": "J9047",
+   "evidence": {
+    "multiple_myeloma": [
+     "multiple myeloma"
+    ]
+   },
+   "generic": "Carfilzomib",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=ea66eb30-e665-4693-99a1-a9d3b4bbe2d6",
+     "effective_date": "20250618",
+     "name": "KYPROLIS",
+     "set_id": "ea66eb30-e665-4693-99a1-a9d3b4bbe2d6",
+     "spl_version": 59
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 39,
+   "spending_2024": "396705754.3",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "myeloma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1745"
+   ],
+   "brand": "Infliximab*",
+   "categories": [
+    "axial_spondyloarthritis",
+    "crohns_disease",
+    "plaque_psoriasis",
+    "psoriatic_arthritis",
+    "rheumatoid_arthritis",
+    "ulcerative_colitis"
+   ],
+   "code": "J1745",
+   "evidence": {
+    "axial_spondyloarthritis": [
+     "ankylosing spondylitis"
+    ],
+    "crohns_disease": [
+     "crohn"
+    ],
+    "plaque_psoriasis": [
+     "plaque psoriasis"
+    ],
+    "psoriatic_arthritis": [
+     "psoriatic arthritis"
+    ],
+    "rheumatoid_arthritis": [
+     "rheumatoid arthritis"
+    ],
+    "ulcerative_colitis": [
+     "ulcerative colitis"
+    ]
+   },
+   "generic": "Infliximab*",
+   "groups": [
+    "dermatology",
+    "gastroenterology",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=a0a046c1-056d-45a9-bfd9-13b47c24f257",
+     "effective_date": "20250603",
+     "name": "REMICADE",
+     "set_id": "a0a046c1-056d-45a9-bfd9-13b47c24f257",
+     "spl_version": 37
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b05c174f-832c-4321-b34f-2c4ad3742269",
+     "effective_date": "20260211",
+     "name": "INFLIXIMAB (JANSSEN)",
+     "set_id": "b05c174f-832c-4321-b34f-2c4ad3742269",
+     "spl_version": 5
+    }
+   ],
+   "note": "J1745 bills innovator infliximab: Remicade and Janssen's unbranded infliximab. Biosimilars bill under their own Q-codes.",
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 40,
+   "spending_2024": "366670413.5",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2796",
+    "J2802"
+   ],
+   "brand": "NPlate",
+   "categories": [
+    "acute_radiation_syndrome",
+    "immune_thrombocytopenia"
+   ],
+   "code": "J2796",
+   "evidence": {
+    "acute_radiation_syndrome": [
+     "acute radiation syndrome"
+    ],
+    "immune_thrombocytopenia": [
+     "immune thrombocytopeni"
+    ]
+   },
+   "generic": "Romiplostim",
+   "groups": [
+    "blood"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=c45f9a58-37c1-4f76-8e36-97d38c577037",
+     "effective_date": "20260623",
+     "name": "NPLATE",
+     "set_id": "c45f9a58-37c1-4f76-8e36-97d38c577037",
+     "spl_version": 162
+    }
+   ],
+   "places_measures": [],
+   "rank": 41,
+   "spending_2024": "362499336.2",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9298"
+   ],
+   "brand": "Opdualag",
+   "categories": [
+    "melanoma"
+   ],
+   "code": "J9298",
+   "evidence": {
+    "melanoma": [
+     "melanoma"
+    ]
+   },
+   "generic": "Nivolumab-Relatlimab-Rmbw",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b22c9d83-3256-4e17-85f7-f331a504adc6",
+     "effective_date": "20260608",
+     "name": "OPDUALAG",
+     "set_id": "b22c9d83-3256-4e17-85f7-f331a504adc6",
+     "spl_version": 3
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 42,
+   "spending_2024": "362121215",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "melanoma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1930"
+   ],
+   "brand": "Lanreotide Acetate (J1930)*",
+   "categories": [
+    "acromegaly",
+    "neuroendocrine_tumors"
+   ],
+   "code": "J1930",
+   "evidence": {
+    "acromegaly": [
+     "acromegaly"
+    ],
+    "neuroendocrine_tumors": [
+     "carcinoid",
+     "neuroendocrine"
+    ]
+   },
+   "generic": "Lanreotide Acetate*",
+   "groups": [
+    "cancer",
+    "endocrine"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6e4a41fd-a753-4362-87ee-8cc56ed3660d",
+     "effective_date": "20241011",
+     "name": "SOMATULINE DEPOT",
+     "set_id": "6e4a41fd-a753-4362-87ee-8cc56ed3660d",
+     "spl_version": 16
+    }
+   ],
+   "note": "J1930 is read as Somatuline Depot; Cipla's lanreotide bills under J1932.",
+   "places_measures": [],
+   "rank": 43,
+   "spending_2024": "353743567.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9119"
+   ],
+   "brand": "Libtayo",
+   "categories": [
+    "lung_cancer",
+    "skin_cancer_nonmelanoma"
+   ],
+   "code": "J9119",
+   "evidence": {
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "skin_cancer_nonmelanoma": [
+     "basal cell carcinoma",
+     "cutaneous squamous cell"
+    ]
+   },
+   "generic": "Cemiplimab-Rwlc",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=4347ae1f-d397-4f18-8b70-03897e1c054a",
+     "effective_date": "20260831",
+     "name": "LIBTAYO",
+     "set_id": "4347ae1f-d397-4f18-8b70-03897e1c054a",
+     "spl_version": 24
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "rank": 44,
+   "spending_2024": "348106558.5",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "lung"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1300",
+    "J1299"
+   ],
+   "brand": "Soliris",
+   "categories": [
+    "ahus",
+    "myasthenia_gravis",
+    "nmosd",
+    "pnh"
+   ],
+   "code": "J1300",
+   "evidence": {
+    "ahus": [
+     "atypical hemolytic uremic syndrome"
+    ],
+    "myasthenia_gravis": [
+     "myasthenia gravis"
+    ],
+    "nmosd": [
+     "neuromyelitis optica"
+    ],
+    "pnh": [
+     "paroxysmal nocturnal hemoglobinuria"
+    ]
+   },
+   "generic": "Eculizumab",
+   "groups": [
+    "blood",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=ebcd67fa-b4d1-4a22-b33d-ee8bf6b9c722",
+     "effective_date": "20260708",
+     "name": "SOLIRIS",
+     "set_id": "ebcd67fa-b4d1-4a22-b33d-ee8bf6b9c722",
+     "spl_version": 44
+    }
+   ],
+   "places_measures": [],
+   "rank": 45,
+   "spending_2024": "337421792",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1602"
+   ],
+   "brand": "Simponi Aria",
+   "categories": [
+    "axial_spondyloarthritis",
+    "juvenile_idiopathic_arthritis",
+    "psoriatic_arthritis",
+    "rheumatoid_arthritis"
+   ],
+   "code": "J1602",
+   "evidence": {
+    "axial_spondyloarthritis": [
+     "ankylosing spondylitis"
+    ],
+    "juvenile_idiopathic_arthritis": [
+     "juvenile idiopathic arthritis"
+    ],
+    "psoriatic_arthritis": [
+     "psoriatic arthritis"
+    ],
+    "rheumatoid_arthritis": [
+     "rheumatoid arthritis"
+    ]
+   },
+   "generic": "Golimumab",
+   "groups": [
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9e260a47-55af-4c92-8d88-a86ccc767fff",
+     "effective_date": "20250909",
+     "name": "SIMPONI ARIA",
+     "set_id": "9e260a47-55af-4c92-8d88-a86ccc767fff",
+     "spl_version": 28
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 46,
+   "spending_2024": "329994822.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4262"
+   ],
+   "brand": "Dual layer impax membrane, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4262",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 47,
+   "spending_2024": "318193133.4",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1559"
+   ],
+   "brand": "Hizentra",
+   "categories": [
+    "cidp_mmn",
+    "primary_immunodeficiency"
+   ],
+   "code": "J1559",
+   "evidence": {
+    "cidp_mmn": [
+     "chronic inflammatory demyelinating polyneuropathy"
+    ],
+    "primary_immunodeficiency": [
+     "primary humoral immunodeficiency",
+     "primary immunodeficiency"
+    ]
+   },
+   "generic": "Immun Glob G(Igg)/Pro/Iga 0-50",
+   "groups": [
+    "immunology",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=7b58f5ff-0316-49a3-b585-1f6003ddb953",
+     "effective_date": "20230420",
+     "name": "HIZENTRA",
+     "set_id": "7b58f5ff-0316-49a3-b585-1f6003ddb953",
+     "spl_version": 26
+    }
+   ],
+   "places_measures": [],
+   "rank": 48,
+   "spending_2024": "317850494.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4290"
+   ],
+   "brand": "Membrane wrap-hydro, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4290",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 49,
+   "spending_2024": "309718502.4",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "90653"
+   ],
+   "brand": "Fluad *",
+   "categories": [
+    "influenza"
+   ],
+   "code": "90653",
+   "evidence": {
+    "influenza": [
+     "influenza"
+    ]
+   },
+   "generic": "Flu Vacc TS(65up)/Mf59c/PF*",
+   "groups": [
+    "infection"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9dbbf304-7be3-4417-8285-a8f5fd20f977",
+     "effective_date": "20260706",
+     "name": "FLUAD",
+     "set_id": "9dbbf304-7be3-4417-8285-a8f5fd20f977",
+     "spl_version": 17
+    }
+   ],
+   "places_measures": [],
+   "rank": 50,
+   "spending_2024": "302904588",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9306"
+   ],
+   "brand": "Perjeta",
+   "categories": [
+    "breast_cancer"
+   ],
+   "code": "J9306",
+   "evidence": {
+    "breast_cancer": [
+     "breast cancer"
+    ]
+   },
+   "generic": "Pertuzumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=17f85d17-ab71-4f5b-9fe3-0b8c822f69ff",
+     "effective_date": "20260430",
+     "name": "PERJETA",
+     "set_id": "17f85d17-ab71-4f5b-9fe3-0b8c822f69ff",
+     "spl_version": 27
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "MAMMOUSE"
+   ],
+   "rank": 51,
+   "spending_2024": "297110320",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "female_breast"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1306"
+   ],
+   "brand": "Leqvio",
+   "categories": [
+    "hypercholesterolemia"
+   ],
+   "code": "J1306",
+   "evidence": {
+    "hypercholesterolemia": [
+     "hypercholesterolemia"
+    ]
+   },
+   "generic": "Inclisiran Sodium",
+   "groups": [
+    "cardiovascular"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6fc0afca-4513-4c35-b594-6544aee29a44",
+     "effective_date": "20260819",
+     "name": "LEQVIO",
+     "set_id": "6fc0afca-4513-4c35-b594-6544aee29a44",
+     "spl_version": 13
+    }
+   ],
+   "places_measures": [],
+   "rank": 52,
+   "spending_2024": "296288761.4",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2507"
+   ],
+   "brand": "Krystexxa",
+   "categories": [
+    "gout"
+   ],
+   "code": "J2507",
+   "evidence": {
+    "gout": [
+     "gout"
+    ]
+   },
+   "generic": "Pegloticase",
+   "groups": [
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6e566303-d93a-4130-b764-25749829aa95",
+     "effective_date": "20261102",
+     "name": "KRYSTEXXA",
+     "set_id": "6e566303-d93a-4130-b764-25749829aa95",
+     "spl_version": 1150
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 53,
+   "spending_2024": "282830139.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4299"
+   ],
+   "brand": "Amnicore pro+, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4299",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 54,
+   "spending_2024": "281359410.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4265"
+   ],
+   "brand": "Neostim tl, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4265",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 55,
+   "spending_2024": "274164180.8",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9317"
+   ],
+   "brand": "Trodelvy",
+   "categories": [
+    "breast_cancer"
+   ],
+   "code": "J9317",
+   "evidence": {
+    "breast_cancer": [
+     "breast cancer"
+    ]
+   },
+   "generic": "Sacituzumab Govitecan-Hziy",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=57a597d2-03f0-472e-b148-016d7169169d",
+     "effective_date": "20260624",
+     "name": "TRODELVY",
+     "set_id": "57a597d2-03f0-472e-b148-016d7169169d",
+     "spl_version": 20
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "MAMMOUSE"
+   ],
+   "rank": 56,
+   "spending_2024": "272318588.4",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "female_breast"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2182"
+   ],
+   "brand": "Nucala",
+   "categories": [
+    "asthma",
+    "copd",
+    "nasal_polyps",
+    "vasculitis_anca"
+   ],
+   "code": "J2182",
+   "evidence": {
+    "asthma": [
+     "asthma"
+    ],
+    "copd": [
+     "chronic obstructive pulmonary disease"
+    ],
+    "nasal_polyps": [
+     "nasal polyps"
+    ],
+    "vasculitis_anca": [
+     "granulomatosis with polyangiitis"
+    ]
+   },
+   "generic": "Mepolizumab",
+   "groups": [
+    "respiratory",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=fefb887c-e4ac-431e-8893-e9d1a5a63fea",
+     "effective_date": "20250806",
+     "name": "NUCALA",
+     "set_id": "fefb887c-e4ac-431e-8893-e9d1a5a63fea",
+     "spl_version": 25
+    }
+   ],
+   "places_measures": [
+    "CASTHMA",
+    "COPD",
+    "CSMOKING"
+   ],
+   "rank": 57,
+   "spending_2024": "267320860.2",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9264"
+   ],
+   "brand": "Abraxane*",
+   "categories": [
+    "breast_cancer",
+    "lung_cancer",
+    "pancreatic_cancer"
+   ],
+   "code": "J9264",
+   "evidence": {
+    "breast_cancer": [
+     "breast cancer"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "pancreatic_cancer": [
+     "adenocarcinoma of the pancreas"
+    ]
+   },
+   "generic": "Paclitaxel Protein-Bound*",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=24d10449-2936-4cd3-b7db-a7683db721e4",
+     "effective_date": "20221031",
+     "name": "ABRAXANE",
+     "set_id": "24d10449-2936-4cd3-b7db-a7683db721e4",
+     "spl_version": 37
+    }
+   ],
+   "note": "J9264 also bills generic paclitaxel protein-bound particles from several labelers; only the Abraxane label is read.",
+   "places_measures": [
+    "CANCER",
+    "CSMOKING",
+    "MAMMOUSE"
+   ],
+   "rank": 58,
+   "spending_2024": "263102491.1",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "female_breast",
+    "lung"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4294"
+   ],
+   "brand": "Amnio quad-core, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4294",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 59,
+   "spending_2024": "247672030.5",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J3241"
+   ],
+   "brand": "Tepezza",
+   "categories": [
+    "thyroid_eye_disease"
+   ],
+   "code": "J3241",
+   "evidence": {
+    "thyroid_eye_disease": [
+     "thyroid eye disease"
+    ]
+   },
+   "generic": "Teprotumumab-Trbw",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=3e6c54a1-cefd-4a5b-a855-ab9f268b6cce",
+     "effective_date": "20260928",
+     "name": "TEPEZZA",
+     "set_id": "3e6c54a1-cefd-4a5b-a855-ab9f268b6cce",
+     "spl_version": 20
+    }
+   ],
+   "places_measures": [],
+   "rank": 60,
+   "spending_2024": "246465794.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0517"
+   ],
+   "brand": "Fasenra*",
+   "categories": [
+    "asthma",
+    "vasculitis_anca"
+   ],
+   "code": "J0517",
+   "evidence": {
+    "asthma": [
+     "asthma"
+    ],
+    "vasculitis_anca": [
+     "granulomatosis with polyangiitis"
+    ]
+   },
+   "generic": "Benralizumab*",
+   "groups": [
+    "respiratory",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=da6aca1a-19ed-44a4-abb7-696c7d58b784",
+     "effective_date": "20260513",
+     "name": "FASENRA",
+     "set_id": "da6aca1a-19ed-44a4-abb7-696c7d58b784",
+     "spl_version": 27
+    }
+   ],
+   "places_measures": [
+    "CASTHMA"
+   ],
+   "rank": 61,
+   "spending_2024": "241276553.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4276"
+   ],
+   "brand": "Orion, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4276",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 62,
+   "spending_2024": "235011956.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4303"
+   ],
+   "brand": "Complete aa, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4303",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 63,
+   "spending_2024": "232898702.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4239"
+   ],
+   "brand": "Amnio-maxx or amnio-maxx lite, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4239",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 64,
+   "spending_2024": "231657755.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J7170"
+   ],
+   "brand": "Hemlibra",
+   "categories": [
+    "hemophilia"
+   ],
+   "code": "J7170",
+   "evidence": {
+    "hemophilia": [
+     "hemophilia"
+    ]
+   },
+   "generic": "Emicizumab-Kxwh",
+   "groups": [
+    "blood"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=2483adba-fab6-4d1b-96c5-c195577ed071",
+     "effective_date": "20250711",
+     "name": "HEMLIBRA",
+     "set_id": "2483adba-fab6-4d1b-96c5-c195577ed071",
+     "spl_version": 17
+    }
+   ],
+   "places_measures": [],
+   "rank": 65,
+   "spending_2024": "230046953",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1568"
+   ],
+   "brand": "Octagam",
+   "categories": [
+    "dermatomyositis",
+    "immune_thrombocytopenia",
+    "primary_immunodeficiency"
+   ],
+   "code": "J1568",
+   "evidence": {
+    "dermatomyositis": [
+     "dermatomyositis"
+    ],
+    "immune_thrombocytopenia": [
+     "immune thrombocytopeni",
+     "thrombocytopenic purpura"
+    ],
+    "primary_immunodeficiency": [
+     "primary humoral immunodeficiency"
+    ]
+   },
+   "generic": "Immun Globg(Igg)/Malt/Iga Ov50",
+   "groups": [
+    "blood",
+    "immunology",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=de00abeb-d635-eddc-b603-10708ecef5aa",
+     "effective_date": "20220419",
+     "name": "OCTAGAM 5%",
+     "set_id": "de00abeb-d635-eddc-b603-10708ecef5aa",
+     "spl_version": 11
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=a36a12dc-16be-b135-466f-393954f428a7",
+     "effective_date": "20220408",
+     "name": "OCTAGAM 10%",
+     "set_id": "a36a12dc-16be-b135-466f-393954f428a7",
+     "spl_version": 21
+    }
+   ],
+   "note": "J1568 bills Octagam 5% and Octagam 10%, which have separate labels; both are read. Pfizer's listings of the same products are not.",
+   "places_measures": [],
+   "rank": 66,
+   "spending_2024": "229671942.7",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0225"
+   ],
+   "brand": "Amvuttra",
+   "categories": [
+    "attr_cardiomyopathy",
+    "attr_polyneuropathy"
+   ],
+   "code": "J0225",
+   "evidence": {
+    "attr_cardiomyopathy": [
+     "cardiomyopathy of wild-type or hereditary transthyretin"
+    ],
+    "attr_polyneuropathy": [
+     "polyneuropathy of hereditary transthyretin"
+    ]
+   },
+   "generic": "Vutrisiran Sodium",
+   "groups": [
+    "cardiovascular",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=8db0facb-81b6-4006-9239-27dc6409c5d3",
+     "effective_date": "20251106",
+     "name": "AMVUTTRA",
+     "set_id": "8db0facb-81b6-4006-9239-27dc6409c5d3",
+     "spl_version": 8
+    }
+   ],
+   "places_measures": [],
+   "rank": 67,
+   "spending_2024": "229033878.8",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2356"
+   ],
+   "brand": "Tezspire",
+   "categories": [
+    "asthma",
+    "nasal_polyps"
+   ],
+   "code": "J2356",
+   "evidence": {
+    "asthma": [
+     "asthma"
+    ],
+    "nasal_polyps": [
+     "nasal polyps"
+    ]
+   },
+   "generic": "Tezepelumab-Ekko",
+   "groups": [
+    "respiratory"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=60f0aa03-ad25-4d48-80ce-7fcfa76f325f",
+     "effective_date": "20251017",
+     "name": "TEZSPIRE",
+     "set_id": "60f0aa03-ad25-4d48-80ce-7fcfa76f325f",
+     "spl_version": 16
+    }
+   ],
+   "places_measures": [
+    "CASTHMA"
+   ],
+   "rank": 68,
+   "spending_2024": "218453020.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q5128"
+   ],
+   "brand": "Cimerli",
+   "categories": [
+    "diabetic_eye_disease",
+    "neovascular_amd",
+    "retinal_vein_occlusion"
+   ],
+   "code": "Q5128",
+   "evidence": {
+    "diabetic_eye_disease": [
+     "diabetic macular edema",
+     "diabetic retinopathy"
+    ],
+    "neovascular_amd": [
+     "neovascular (wet) age-related macular"
+    ],
+    "retinal_vein_occlusion": [
+     "retinal vein occlusion"
+    ]
+   },
+   "generic": "Ranibizumab-Eqrn",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=4b383d74-4830-4587-95f7-c32a39268df7",
+     "effective_date": "20240617",
+     "name": "CIMERLI",
+     "set_id": "4b383d74-4830-4587-95f7-c32a39268df7",
+     "spl_version": 3
+    }
+   ],
+   "places_measures": [
+    "DIABETES",
+    "VISION"
+   ],
+   "rank": 69,
+   "spending_2024": "216885671.1",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9217"
+   ],
+   "brand": "Eligard*",
+   "categories": [
+    "prostate_cancer"
+   ],
+   "code": "J9217",
+   "evidence": {
+    "prostate_cancer": [
+     "prostate cancer"
+    ]
+   },
+   "generic": "Leuprolide Acetate*",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b7b679a9-6823-4ef8-8d31-3ab5058ffcfc",
+     "effective_date": "20260430",
+     "name": "ELIGARD",
+     "set_id": "b7b679a9-6823-4ef8-8d31-3ab5058ffcfc",
+     "spl_version": 19
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=b78d1919-9dee-44fa-90f9-e0a26d32481d",
+     "effective_date": "20190429",
+     "name": "ELIGARD (KIT)",
+     "set_id": "b78d1919-9dee-44fa-90f9-e0a26d32481d",
+     "spl_version": 51
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=cbc8f94e-7330-4465-05ad-16d64493a5dd",
+     "effective_date": "20260315",
+     "name": "LUPRON DEPOT",
+     "set_id": "cbc8f94e-7330-4465-05ad-16d64493a5dd",
+     "spl_version": 1543
+    }
+   ],
+   "note": "J9217 bills Eligard (kit and newer single-syringe listing) and the prostate-cancer strengths of Lupron Depot; all three labels are read. Lupron Depot 3.75 mg and 11.25 mg bill under J1950.",
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 70,
+   "spending_2024": "213221138.5",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "prostate"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9063"
+   ],
+   "brand": "Elahere",
+   "categories": [
+    "ovarian_cancer"
+   ],
+   "code": "J9063",
+   "evidence": {
+    "ovarian_cancer": [
+     "ovarian"
+    ]
+   },
+   "generic": "Mirvetuximab Soravtansine-Gynx",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=00c424b5-6ccd-48ab-9e88-1986451120e2",
+     "effective_date": "20261124",
+     "name": "ELAHERE",
+     "set_id": "00c424b5-6ccd-48ab-9e88-1986451120e2",
+     "spl_version": 16
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 71,
+   "spending_2024": "212956169.5",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "ovary"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4238"
+   ],
+   "brand": "Derm-maxx, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4238",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 72,
+   "spending_2024": "204486907.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9309"
+   ],
+   "brand": "Polivy",
+   "categories": [
+    "non_hodgkin_lymphoma"
+   ],
+   "code": "J9309",
+   "evidence": {
+    "non_hodgkin_lymphoma": [
+     "large b-cell lymphoma"
+    ]
+   },
+   "generic": "Polatuzumab Vedotin-Piiq",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=20a16ab2-f338-4abb-9dcd-254bd949a2bc",
+     "effective_date": "20260824",
+     "name": "POLIVY",
+     "set_id": "20a16ab2-f338-4abb-9dcd-254bd949a2bc",
+     "spl_version": 15
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 73,
+   "spending_2024": "201503836.4",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "non_hodgkin_lymphoma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9380"
+   ],
+   "brand": "Tecvayli",
+   "categories": [
+    "multiple_myeloma"
+   ],
+   "code": "J9380",
+   "evidence": {
+    "multiple_myeloma": [
+     "multiple myeloma"
+    ]
+   },
+   "generic": "Teclistamab-Cqyv",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=54e0f974-ccee-44ea-9254-40e9883cee1e",
+     "effective_date": "20260310",
+     "name": "TECVAYLI",
+     "set_id": "54e0f974-ccee-44ea-9254-40e9883cee1e",
+     "spl_version": 17
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 74,
+   "spending_2024": "199895745.7",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "myeloma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2782"
+   ],
+   "brand": "Izervay",
+   "categories": [
+    "geographic_atrophy"
+   ],
+   "code": "J2782",
+   "evidence": {
+    "geographic_atrophy": [
+     "geographic atrophy"
+    ]
+   },
+   "generic": "Avacincaptad Pegol Sodium/PF",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=1642fe6a-dc26-4d20-ae6e-654af744e3bd",
+     "effective_date": "20260903",
+     "name": "IZERVAY",
+     "set_id": "1642fe6a-dc26-4d20-ae6e-654af744e3bd",
+     "spl_version": 10
+    }
+   ],
+   "places_measures": [
+    "VISION"
+   ],
+   "rank": 75,
+   "spending_2024": "190365232.8",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9042"
+   ],
+   "brand": "Adcetris",
+   "categories": [
+    "hodgkin_lymphoma",
+    "non_hodgkin_lymphoma"
+   ],
+   "code": "J9042",
+   "evidence": {
+    "hodgkin_lymphoma": [
+     "hodgkin lymphoma"
+    ],
+    "non_hodgkin_lymphoma": [
+     "large b-cell lymphoma"
+    ]
+   },
+   "generic": "Brentuximab Vedotin",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=3904f8dd-1aef-3490-e48f-bd55f32ed67f",
+     "effective_date": "20251111",
+     "name": "ADCETRIS",
+     "set_id": "3904f8dd-1aef-3490-e48f-bd55f32ed67f",
+     "spl_version": 38
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 76,
+   "spending_2024": "186976535.4",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "hodgkin_lymphoma",
+    "non_hodgkin_lymphoma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4221"
+   ],
+   "brand": "Amniowrap2, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4221",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 77,
+   "spending_2024": "184217168.5",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9301"
+   ],
+   "brand": "Gazyva",
+   "categories": [
+    "leukemia",
+    "lupus",
+    "non_hodgkin_lymphoma"
+   ],
+   "code": "J9301",
+   "evidence": {
+    "leukemia": [
+     "leukemia"
+    ],
+    "lupus": [
+     "lupus nephritis"
+    ],
+    "non_hodgkin_lymphoma": [
+     "follicular lymphoma"
+    ]
+   },
+   "generic": "Obinutuzumab",
+   "groups": [
+    "cancer",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=df12ceb2-5b4b-4ab5-a317-2a36bf2a3cda",
+     "effective_date": "20261118",
+     "name": "GAZYVA",
+     "set_id": "df12ceb2-5b4b-4ab5-a317-2a36bf2a3cda",
+     "spl_version": 24
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS",
+    "CANCER"
+   ],
+   "rank": 78,
+   "spending_2024": "183518021.5",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "leukemias",
+    "non_hodgkin_lymphoma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J7686"
+   ],
+   "brand": "Tyvaso*",
+   "categories": [
+    "pulmonary_hypertension"
+   ],
+   "code": "J7686",
+   "evidence": {
+    "pulmonary_hypertension": [
+     "pulmonary arterial hypertension",
+     "pulmonary hypertension"
+    ]
+   },
+   "generic": "Treprostinil*",
+   "groups": [
+    "cardiovascular"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=cbc31ab1-a80f-4b50-a3b1-39910b0fb609",
+     "effective_date": "20260414",
+     "name": "TYVASO",
+     "set_id": "cbc31ab1-a80f-4b50-a3b1-39910b0fb609",
+     "spl_version": 32
+    }
+   ],
+   "note": "J7686 is the Tyvaso inhalation solution; Tyvaso DPI (inhalation powder) has its own label and is not read.",
+   "places_measures": [],
+   "rank": 79,
+   "spending_2024": "183021609.3",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J7677"
+   ],
+   "brand": "Yupelri",
+   "categories": [
+    "copd"
+   ],
+   "code": "J7677",
+   "evidence": {
+    "copd": [
+     "chronic obstructive pulmonary disease"
+    ]
+   },
+   "generic": "Revefenacin",
+   "groups": [
+    "respiratory"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6dfebf04-7c90-436a-9b16-750d3c1ee0a6",
+     "effective_date": "20220503",
+     "name": "YUPELRI",
+     "set_id": "6dfebf04-7c90-436a-9b16-750d3c1ee0a6",
+     "spl_version": 15
+    }
+   ],
+   "places_measures": [
+    "COPD",
+    "CSMOKING"
+   ],
+   "rank": 80,
+   "spending_2024": "175048323.3",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4204"
+   ],
+   "brand": "Xwrap, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4204",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 81,
+   "spending_2024": "164112934.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9035"
+   ],
+   "brand": "Avastin",
+   "categories": [
+    "cervical_cancer",
+    "colorectal_cancer",
+    "glioblastoma",
+    "kidney_cancer",
+    "liver_biliary_cancer",
+    "lung_cancer",
+    "ovarian_cancer"
+   ],
+   "code": "J9035",
+   "evidence": {
+    "cervical_cancer": [
+     "cervical cancer"
+    ],
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "glioblastoma": [
+     "glioblastoma"
+    ],
+    "kidney_cancer": [
+     "renal cell carcinoma"
+    ],
+    "liver_biliary_cancer": [
+     "hepatocellular"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "ovarian_cancer": [
+     "ovarian"
+    ]
+   },
+   "generic": "Bevacizumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=939b5d1f-9fb2-4499-80ef-0607aa6b114e",
+     "effective_date": "20261006",
+     "name": "AVASTIN",
+     "set_id": "939b5d1f-9fb2-4499-80ef-0607aa6b114e",
+     "spl_version": 41
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CERVICAL",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 82,
+   "spending_2024": "161538584.4",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "cervix",
+    "colorectal",
+    "kidney",
+    "liver",
+    "lung",
+    "ovary"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2323"
+   ],
+   "brand": "Tysabri",
+   "categories": [
+    "crohns_disease",
+    "multiple_sclerosis"
+   ],
+   "code": "J2323",
+   "evidence": {
+    "crohns_disease": [
+     "crohn"
+    ],
+    "multiple_sclerosis": [
+     "relapsing forms of multiple sclerosis"
+    ]
+   },
+   "generic": "Natalizumab",
+   "groups": [
+    "gastroenterology",
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=c5fdde91-1989-4dd2-9129-4f3323ea2962",
+     "effective_date": "20261009",
+     "name": "TYSABRI",
+     "set_id": "c5fdde91-1989-4dd2-9129-4f3323ea2962",
+     "spl_version": 48
+    }
+   ],
+   "places_measures": [],
+   "rank": 83,
+   "spending_2024": "158815402",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4282"
+   ],
+   "brand": "Cygnus dual, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4282",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 84,
+   "spending_2024": "158045687.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4295"
+   ],
+   "brand": "Amnio tri-core amniotic, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4295",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 85,
+   "spending_2024": "157885019.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9055"
+   ],
+   "brand": "Erbitux",
+   "categories": [
+    "colorectal_cancer",
+    "head_neck_cancer"
+   ],
+   "code": "J9055",
+   "evidence": {
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "head_neck_cancer": [
+     "head and neck"
+    ]
+   },
+   "generic": "Cetuximab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=8bc6397e-4bd8-4d37-a007-a327e4da34d9",
+     "effective_date": "20260416",
+     "name": "ERBITUX",
+     "set_id": "8bc6397e-4bd8-4d37-a007-a327e4da34d9",
+     "spl_version": 58
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 86,
+   "spending_2024": "157636300.7",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "colorectal",
+    "oral_cavity_pharynx"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0881"
+   ],
+   "brand": "Aranesp (J0881)",
+   "categories": [
+    "anemia_ckd",
+    "chemotherapy_myelosuppression"
+   ],
+   "code": "J0881",
+   "evidence": {
+    "anemia_ckd": [
+     "anemia due to chronic kidney disease",
+     "anemia due to: chronic kidney disease"
+    ],
+    "chemotherapy_myelosuppression": [
+     "concomitant myelosuppressive chemotherapy"
+    ]
+   },
+   "generic": "Darbepoetin Alfa In Polysorbat",
+   "groups": [
+    "blood",
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0fd36cb9-c4f6-4167-93c9-8530865db3f9",
+     "effective_date": "20260707",
+     "name": "ARANESP",
+     "set_id": "0fd36cb9-c4f6-4167-93c9-8530865db3f9",
+     "spl_version": 161
+    }
+   ],
+   "note": "J0881 is Aranesp for non-dialysis use; dialysis use bills under J0882. One label covers both.",
+   "places_measures": [
+    "KIDNEY"
+   ],
+   "rank": 87,
+   "spending_2024": "151811090.1",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9334"
+   ],
+   "brand": "Vyvgart Hytrulo",
+   "categories": [
+    "cidp_mmn",
+    "myasthenia_gravis"
+   ],
+   "code": "J9334",
+   "evidence": {
+    "cidp_mmn": [
+     "chronic inflammatory demyelinating polyneuropathy"
+    ],
+    "myasthenia_gravis": [
+     "myasthenia gravis"
+    ]
+   },
+   "generic": "Efgartigimod-Hyaluronidas-Qvfc",
+   "groups": [
+    "neurology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=7104d9e5-9910-47f5-9a93-741ac50f43b6",
+     "effective_date": "20261117",
+     "name": "VYVGART HYTRULO",
+     "set_id": "7104d9e5-9910-47f5-9a93-741ac50f43b6",
+     "spl_version": 14
+    }
+   ],
+   "places_measures": [],
+   "rank": 88,
+   "spending_2024": "150829226",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9145"
+   ],
+   "brand": "Darzalex",
+   "categories": [
+    "multiple_myeloma"
+   ],
+   "code": "J9145",
+   "evidence": {
+    "multiple_myeloma": [
+     "multiple myeloma"
+    ]
+   },
+   "generic": "Daratumumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=a4d0efe9-5e54-467e-9eb4-56fa7d53b60b",
+     "effective_date": "20261110",
+     "name": "DARZALEX",
+     "set_id": "a4d0efe9-5e54-467e-9eb4-56fa7d53b60b",
+     "spl_version": 47
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 89,
+   "spending_2024": "149876829.3",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "myeloma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9272"
+   ],
+   "brand": "Jemperli",
+   "categories": [
+    "endometrial_cancer",
+    "tumor_agnostic_solid"
+   ],
+   "code": "J9272",
+   "evidence": {
+    "endometrial_cancer": [
+     "endometrial"
+    ],
+    "tumor_agnostic_solid": [
+     "solid tumors"
+    ]
+   },
+   "generic": "Dostarlimab-Gxly",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=095eab9f-545a-4f12-bfb7-19477fb901a5",
+     "effective_date": "20261019",
+     "name": "JEMPERLI",
+     "set_id": "095eab9f-545a-4f12-bfb7-19477fb901a5",
+     "spl_version": 15
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 90,
+   "spending_2024": "142196684.4",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "all_sites",
+    "corpus_uterus"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9354"
+   ],
+   "brand": "Kadcyla",
+   "categories": [
+    "breast_cancer"
+   ],
+   "code": "J9354",
+   "evidence": {
+    "breast_cancer": [
+     "breast cancer"
+    ]
+   },
+   "generic": "Ado-Trastuzumab Emtansine",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=23f3c1f4-0fc8-4804-a9e3-04cf25dd302e",
+     "effective_date": "20261015",
+     "name": "KADCYLA",
+     "set_id": "23f3c1f4-0fc8-4804-a9e3-04cf25dd302e",
+     "spl_version": 36
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "MAMMOUSE"
+   ],
+   "rank": 91,
+   "spending_2024": "142171218.2",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "female_breast"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q5107"
+   ],
+   "brand": "Mvasi",
+   "categories": [
+    "cervical_cancer",
+    "colorectal_cancer",
+    "glioblastoma",
+    "kidney_cancer",
+    "lung_cancer",
+    "ovarian_cancer"
+   ],
+   "code": "Q5107",
+   "evidence": {
+    "cervical_cancer": [
+     "cervical cancer"
+    ],
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "glioblastoma": [
+     "glioblastoma"
+    ],
+    "kidney_cancer": [
+     "renal cell carcinoma"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "ovarian_cancer": [
+     "ovarian"
+    ]
+   },
+   "generic": "Bevacizumab-Awwb",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0a562b4e-67ce-4bab-852c-d9ee71e55fb8",
+     "effective_date": "20260623",
+     "name": "MVASI",
+     "set_id": "0a562b4e-67ce-4bab-852c-d9ee71e55fb8",
+     "spl_version": 23
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CERVICAL",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 92,
+   "spending_2024": "141325402.3",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "cervix",
+    "colorectal",
+    "kidney",
+    "lung",
+    "ovary"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9308"
+   ],
+   "brand": "Cyramza",
+   "categories": [
+    "colorectal_cancer",
+    "esophageal_gastric_cancer",
+    "liver_biliary_cancer",
+    "lung_cancer"
+   ],
+   "code": "J9308",
+   "evidence": {
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "esophageal_gastric_cancer": [
+     "esophag",
+     "gastric cancer",
+     "gastric or"
+    ],
+    "liver_biliary_cancer": [
+     "hepatocellular"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ]
+   },
+   "generic": "Ramucirumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=c6080942-dee6-423e-b688-1272c2ae90d4",
+     "effective_date": "20260609",
+     "name": "CYRAMZA",
+     "set_id": "c6080942-dee6-423e-b688-1272c2ae90d4",
+     "spl_version": 48
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 93,
+   "spending_2024": "137755155.7",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "colorectal",
+    "esophagus",
+    "liver",
+    "lung",
+    "stomach"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9303"
+   ],
+   "brand": "Vectibix",
+   "categories": [
+    "colorectal_cancer"
+   ],
+   "code": "J9303",
+   "evidence": {
+    "colorectal_cancer": [
+     "colorectal"
+    ]
+   },
+   "generic": "Panitumumab",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=e0fa4bca-f245-4d92-ae29-b0c630a315c2",
+     "effective_date": "20260623",
+     "name": "VECTIBIX",
+     "set_id": "e0fa4bca-f245-4d92-ae29-b0c630a315c2",
+     "spl_version": 161
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "COLON_SCREEN"
+   ],
+   "rank": 94,
+   "spending_2024": "136930118.6",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "colorectal"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0256"
+   ],
+   "brand": "Aralast NP*",
+   "categories": [
+    "alpha1_antitrypsin_emphysema"
+   ],
+   "code": "J0256",
+   "evidence": {
+    "alpha1_antitrypsin_emphysema": [
+     "a1-pi deficiency",
+     "antitrypsin deficiency"
+    ]
+   },
+   "generic": "Alpha-1-Proteinase Inhibitor*",
+   "groups": [
+    "respiratory"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=a9a5b46e-04da-41bd-bb5f-c4936b664fef",
+     "effective_date": "20251125",
+     "name": "ARALAST NP",
+     "set_id": "a9a5b46e-04da-41bd-bb5f-c4936b664fef",
+     "spl_version": 20
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=2b620e6b-6a24-0957-1288-ae529c4cc3a2",
+     "effective_date": "20261101",
+     "name": "PROLASTIN-C LIQUID",
+     "set_id": "2b620e6b-6a24-0957-1288-ae529c4cc3a2",
+     "spl_version": 15
+    },
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0c3354b5-a1d8-4f98-ad55-2eafe4265c4e",
+     "effective_date": "20240923",
+     "name": "ZEMAIRA",
+     "set_id": "0c3354b5-a1d8-4f98-ad55-2eafe4265c4e",
+     "spl_version": 27
+    }
+   ],
+   "note": "J0256 bills Aralast NP, Prolastin-C Liquid and Zemaira; all three labels are read. Glassia bills under J0257.",
+   "places_measures": [
+    "COPD"
+   ],
+   "rank": 95,
+   "spending_2024": "131269252.9",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1439"
+   ],
+   "brand": "Injectafer",
+   "categories": [
+    "iron_deficiency"
+   ],
+   "code": "J1439",
+   "evidence": {
+    "iron_deficiency": [
+     "iron deficiency"
+    ]
+   },
+   "generic": "Ferric Carboxymaltose",
+   "groups": [
+    "blood"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=517b4a19-45b3-4286-9f6a-ced4e10447de",
+     "effective_date": "20260819",
+     "name": "INJECTAFER",
+     "set_id": "517b4a19-45b3-4286-9f6a-ced4e10447de",
+     "spl_version": 30
+    }
+   ],
+   "places_measures": [],
+   "rank": 96,
+   "spending_2024": "131249160.7",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J2778"
+   ],
+   "brand": "Lucentis",
+   "categories": [
+    "diabetic_eye_disease",
+    "neovascular_amd",
+    "retinal_vein_occlusion"
+   ],
+   "code": "J2778",
+   "evidence": {
+    "diabetic_eye_disease": [
+     "diabetic macular edema",
+     "diabetic retinopathy"
+    ],
+    "neovascular_amd": [
+     "neovascular (wet) age-related macular"
+    ],
+    "retinal_vein_occlusion": [
+     "retinal vein occlusion"
+    ]
+   },
+   "generic": "Ranibizumab",
+   "groups": [
+    "eye"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=de4e66cc-ca05-4dc9-8262-e00e9b41c36d",
+     "effective_date": "20251121",
+     "name": "LUCENTIS",
+     "set_id": "de4e66cc-ca05-4dc9-8262-e00e9b41c36d",
+     "spl_version": 27
+    }
+   ],
+   "places_measures": [
+    "DIABETES",
+    "VISION"
+   ],
+   "rank": 97,
+   "spending_2024": "128919304.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q5115"
+   ],
+   "brand": "Truxima",
+   "categories": [
+    "leukemia",
+    "non_hodgkin_lymphoma",
+    "pemphigus",
+    "rheumatoid_arthritis",
+    "vasculitis_anca"
+   ],
+   "code": "Q5115",
+   "evidence": {
+    "leukemia": [
+     "leukemia"
+    ],
+    "non_hodgkin_lymphoma": [
+     "non-hodgkin"
+    ],
+    "pemphigus": [
+     "pemphigus"
+    ],
+    "rheumatoid_arthritis": [
+     "rheumatoid arthritis"
+    ],
+    "vasculitis_anca": [
+     "granulomatosis with polyangiitis",
+     "microscopic polyangiitis"
+    ]
+   },
+   "generic": "Rituximab-Abbs",
+   "groups": [
+    "cancer",
+    "dermatology",
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9af3ddc7-4217-417a-ac89-8704edc5bc44",
+     "effective_date": "20260713",
+     "name": "TRUXIMA",
+     "set_id": "9af3ddc7-4217-417a-ac89-8704edc5bc44",
+     "spl_version": 16
+    }
+   ],
+   "places_measures": [
+    "ARTHRITIS",
+    "CANCER"
+   ],
+   "rank": 98,
+   "spending_2024": "126751026.8",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "leukemias",
+    "non_hodgkin_lymphoma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0490"
+   ],
+   "brand": "Benlysta",
+   "categories": [
+    "lupus"
+   ],
+   "code": "J0490",
+   "evidence": {
+    "lupus": [
+     "lupus nephritis",
+     "systemic lupus erythematosus"
+    ]
+   },
+   "generic": "Belimumab",
+   "groups": [
+    "rheumatology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=2fa3c528-1777-4628-8a55-a69dae2381a3",
+     "effective_date": "20261030",
+     "name": "BENLYSTA",
+     "set_id": "2fa3c528-1777-4628-8a55-a69dae2381a3",
+     "spl_version": 39
+    }
+   ],
+   "note": "One BENLYSTA label covers the intravenous form billed under J0490 and the subcutaneous form; it is read once.",
+   "places_measures": [
+    "ARTHRITIS"
+   ],
+   "rank": 99,
+   "spending_2024": "125525138.6",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9316"
+   ],
+   "brand": "Phesgo",
+   "categories": [
+    "breast_cancer"
+   ],
+   "code": "J9316",
+   "evidence": {
+    "breast_cancer": [
+     "breast cancer"
+    ]
+   },
+   "generic": "Pertuzumab-Trastuzumab-Hy-Zzxf",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=27dd5e6b-72cd-458d-a015-cf4dab5800da",
+     "effective_date": "20261113",
+     "name": "PHESGO",
+     "set_id": "27dd5e6b-72cd-458d-a015-cf4dab5800da",
+     "spl_version": 19
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "MAMMOUSE"
+   ],
+   "rank": 100,
+   "spending_2024": "124792586.1",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "female_breast"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "skin_substitute_no_label",
+   "billing_codes": [
+    "Q4281"
+   ],
+   "brand": "Barrera sl or barrera dl, per square centimeter",
+   "categories": [
+    "chronic_wounds"
+   ],
+   "code": "Q4281",
+   "evidence": {
+    "chronic_wounds": [
+     "HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"
+    ]
+   },
+   "generic": null,
+   "groups": [
+    "wound"
+   ],
+   "labels": [],
+   "places_measures": [
+    "DIABETES"
+   ],
+   "rank": 101,
+   "spending_2024": "124692859.2",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J0485"
+   ],
+   "brand": "Nulojix",
+   "categories": [
+    "transplant_rejection"
+   ],
+   "code": "J0485",
+   "evidence": {
+    "transplant_rejection": [
+     "organ rejection"
+    ]
+   },
+   "generic": "Belatacept",
+   "groups": [
+    "immunology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=c16ac648-d5d2-9f7d-8637-e2328572754e",
+     "effective_date": "20210728",
+     "name": "NULOJIX",
+     "set_id": "c16ac648-d5d2-9f7d-8637-e2328572754e",
+     "spl_version": 15
+    }
+   ],
+   "places_measures": [],
+   "rank": 102,
+   "spending_2024": "122265211.3",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J3285"
+   ],
+   "brand": "Remodulin*",
+   "categories": [
+    "pulmonary_hypertension"
+   ],
+   "code": "J3285",
+   "evidence": {
+    "pulmonary_hypertension": [
+     "pulmonary arterial hypertension"
+    ]
+   },
+   "generic": "Treprostinil Sodium*",
+   "groups": [
+    "cardiovascular"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6c80bb38-e8db-4138-9f0d-dbbf9c673185",
+     "effective_date": "20260702",
+     "name": "REMODULIN",
+     "set_id": "6c80bb38-e8db-4138-9f0d-dbbf9c673185",
+     "spl_version": 35
+    }
+   ],
+   "note": "J3285 also bills generic treprostinil injection (Teva, Sandoz, Dr. Reddy's); only the Remodulin label is read.",
+   "places_measures": [],
+   "rank": 103,
+   "spending_2024": "121601005.7",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J7503"
+   ],
+   "brand": "Envarsus Xr",
+   "categories": [
+    "transplant_rejection"
+   ],
+   "code": "J7503",
+   "evidence": {
+    "transplant_rejection": [
+     "organ rejection"
+    ]
+   },
+   "generic": "Tacrolimus",
+   "groups": [
+    "immunology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=de2315b0-6344-43ac-9aea-3e3b68d828e7",
+     "effective_date": "20250226",
+     "name": "ENVARSUS XR",
+     "set_id": "de2315b0-6344-43ac-9aea-3e3b68d828e7",
+     "spl_version": 16
+    }
+   ],
+   "places_measures": [],
+   "rank": 104,
+   "spending_2024": "120049348.3",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1555"
+   ],
+   "brand": "Cuvitru",
+   "categories": [
+    "primary_immunodeficiency"
+   ],
+   "code": "J1555",
+   "evidence": {
+    "primary_immunodeficiency": [
+     "primary humoral immunodeficiency"
+    ]
+   },
+   "generic": "Immun Glob G(Igg)/Gly/Iga Ov50",
+   "groups": [
+    "immunology"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9aad7ec9-6097-4805-8f1b-898bec35f218",
+     "effective_date": "20261204",
+     "name": "CUVITRU",
+     "set_id": "9aad7ec9-6097-4805-8f1b-898bec35f218",
+     "spl_version": 20
+    }
+   ],
+   "places_measures": [],
+   "rank": 105,
+   "spending_2024": "119333398",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9223"
+   ],
+   "brand": "Zepzelca",
+   "categories": [
+    "lung_cancer"
+   ],
+   "code": "J9223",
+   "evidence": {
+    "lung_cancer": [
+     "lung cancer",
+     "sclc"
+    ]
+   },
+   "generic": "Lurbinectedin",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=632bb50c-3bcb-4c85-9056-fc33410550ae",
+     "effective_date": "20260930",
+     "name": "ZEPZELCA",
+     "set_id": "632bb50c-3bcb-4c85-9056-fc33410550ae",
+     "spl_version": 10
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CSMOKING"
+   ],
+   "rank": 106,
+   "spending_2024": "114942755.8",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "lung"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J9043"
+   ],
+   "brand": "Jevtana",
+   "categories": [
+    "prostate_cancer"
+   ],
+   "code": "J9043",
+   "evidence": {
+    "prostate_cancer": [
+     "prostate cancer"
+    ]
+   },
+   "generic": "Cabazitaxel",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=de3d9c26-572b-4ea4-9b2d-dd58a2b3e8fa",
+     "effective_date": "20251007",
+     "name": "JEVTANA",
+     "set_id": "de3d9c26-572b-4ea4-9b2d-dd58a2b3e8fa",
+     "spl_version": 27
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 107,
+   "spending_2024": "112620292.1",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "prostate"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q2043"
+   ],
+   "brand": "Provenge",
+   "categories": [
+    "prostate_cancer"
+   ],
+   "code": "Q2043",
+   "evidence": {
+    "prostate_cancer": [
+     "prostate cancer"
+    ]
+   },
+   "generic": "Sipuleucel-T/Lactated Ringers",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=8309b497-5d4e-4408-ac0c-2452c11c8a35",
+     "effective_date": "20251003",
+     "name": "PROVENGE",
+     "set_id": "8309b497-5d4e-4408-ac0c-2452c11c8a35",
+     "spl_version": 19
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 108,
+   "spending_2024": "111679073.4",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "prostate"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q5126"
+   ],
+   "brand": "Alymsys",
+   "categories": [
+    "cervical_cancer",
+    "colorectal_cancer",
+    "glioblastoma",
+    "kidney_cancer",
+    "lung_cancer",
+    "ovarian_cancer"
+   ],
+   "code": "Q5126",
+   "evidence": {
+    "cervical_cancer": [
+     "cervical cancer"
+    ],
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "glioblastoma": [
+     "glioblastoma"
+    ],
+    "kidney_cancer": [
+     "renal cell carcinoma"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "ovarian_cancer": [
+     "ovarian"
+    ]
+   },
+   "generic": "Bevacizumab-Maly",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=6b4040a2-a5c5-4ff0-ab45-935d7e49cf78",
+     "effective_date": "20260323",
+     "name": "ALYMSYS",
+     "set_id": "6b4040a2-a5c5-4ff0-ab45-935d7e49cf78",
+     "spl_version": 9
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CERVICAL",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 109,
+   "spending_2024": "108437929.8",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "cervix",
+    "colorectal",
+    "kidney",
+    "lung",
+    "ovary"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "J1437"
+   ],
+   "brand": "Monoferric",
+   "categories": [
+    "iron_deficiency"
+   ],
+   "code": "J1437",
+   "evidence": {
+    "iron_deficiency": [
+     "iron deficiency"
+    ]
+   },
+   "generic": "Ferric DerIsomaltose",
+   "groups": [
+    "blood"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=55859d2d-0456-4fa9-b41f-f535accc97db",
+     "effective_date": "20261029",
+     "name": "MONOFERRIC",
+     "set_id": "55859d2d-0456-4fa9-b41f-f535accc97db",
+     "spl_version": 15
+    }
+   ],
+   "places_measures": [],
+   "rank": 110,
+   "spending_2024": "107960138.7",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q5108"
+   ],
+   "brand": "Fulphila",
+   "categories": [
+    "chemotherapy_myelosuppression"
+   ],
+   "code": "Q5108",
+   "evidence": {
+    "chemotherapy_myelosuppression": [
+     "febrile neutropenia"
+    ]
+   },
+   "generic": "Pegfilgrastim-Jmdb",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=9bfc4d3e-6120-7fec-f1d6-0b3743752034",
+     "effective_date": "20260130",
+     "name": "FULPHILA",
+     "set_id": "9bfc4d3e-6120-7fec-f1d6-0b3743752034",
+     "spl_version": 11
+    }
+   ],
+   "places_measures": [],
+   "rank": 111,
+   "spending_2024": "105480640",
+   "supportive_categories": [],
+   "uscs_sites": [],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q2056"
+   ],
+   "brand": "Carvykti",
+   "categories": [
+    "multiple_myeloma"
+   ],
+   "code": "Q2056",
+   "evidence": {
+    "multiple_myeloma": [
+     "multiple myeloma"
+    ]
+   },
+   "generic": "Ciltacabtagene Autoleucel",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=7d040b91-3fb8-41db-ba7f-60a36f06e2c2",
+     "effective_date": "20251016",
+     "name": "CARVYKTI",
+     "set_id": "7d040b91-3fb8-41db-ba7f-60a36f06e2c2",
+     "spl_version": 19
+    }
+   ],
+   "places_measures": [
+    "CANCER"
+   ],
+   "rank": 112,
+   "spending_2024": "101838075.2",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "myeloma"
+   ],
+   "uscs_sites_supportive": []
+  },
+  {
+   "basis": "fda_label",
+   "billing_codes": [
+    "Q5129"
+   ],
+   "brand": "Vegzelma",
+   "categories": [
+    "cervical_cancer",
+    "colorectal_cancer",
+    "glioblastoma",
+    "kidney_cancer",
+    "lung_cancer",
+    "ovarian_cancer"
+   ],
+   "code": "Q5129",
+   "evidence": {
+    "cervical_cancer": [
+     "cervical cancer"
+    ],
+    "colorectal_cancer": [
+     "colorectal"
+    ],
+    "glioblastoma": [
+     "glioblastoma"
+    ],
+    "kidney_cancer": [
+     "renal cell carcinoma"
+    ],
+    "lung_cancer": [
+     "lung cancer",
+     "nsclc"
+    ],
+    "ovarian_cancer": [
+     "ovarian"
+    ]
+   },
+   "generic": "Bevacizumab-Adcd",
+   "groups": [
+    "cancer"
+   ],
+   "labels": [
+    {
+     "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=4cdcccda-7b9a-49d0-ac50-f4605a3c0ebe",
+     "effective_date": "20260821",
+     "name": "VEGZELMA",
+     "set_id": "4cdcccda-7b9a-49d0-ac50-f4605a3c0ebe",
+     "spl_version": 6
+    }
+   ],
+   "places_measures": [
+    "CANCER",
+    "CERVICAL",
+    "COLON_SCREEN",
+    "CSMOKING"
+   ],
+   "rank": 113,
+   "spending_2024": "98273819.47",
+   "supportive_categories": [],
+   "uscs_sites": [
+    "cervix",
+    "colorectal",
+    "kidney",
+    "lung",
+    "ovary"
+   ],
+   "uscs_sites_supportive": []
+  }
+ ],
+ "inputs": {
+  "drug_set": "../../drugs/drug-set.json",
+  "drug_set_sha256": "3c72274a097c519e8ed02af3632a465742d7a142b9c1aaa37bba126812009f8e"
+ },
+ "license": "FDA-approved labeling (structured product labeling) as published by NLM DailyMed for public use; openFDA republishes the same labels as public domain (CC0). Only the Indications and Usage section is read, and only derived category ids and short matched phrases are published. This use does not imply endorsement by FDA or NLM.",
+ "rule": "Case-insensitive phrase patterns per category, matched after removing 'Limitations of Use' sentences. A category marks a condition named in an indication. Cancers named only as the setting of a bone-protection indication (Prolia and Xgeva) are listed under supportive_categories and do not count toward groups. Evidence lists the matched phrases only.",
+ "summary": {
+  "by_category": {
+   "acromegaly": [
+    "J2353",
+    "J1930"
+   ],
+   "acute_radiation_syndrome": [
+    "J2796"
+   ],
+   "ahus": [
+    "J1303",
+    "J1300"
+   ],
+   "al_amyloidosis": [
+    "J9144"
+   ],
+   "alpha1_antitrypsin_emphysema": [
+    "J0256"
+   ],
+   "anemia_ckd": [
+    "J0881"
+   ],
+   "asthma": [
+    "J2357",
+    "J2182",
+    "J0517",
+    "J2356"
+   ],
+   "attr_cardiomyopathy": [
+    "J0225"
+   ],
+   "attr_polyneuropathy": [
+    "J0225"
+   ],
+   "axial_spondyloarthritis": [
+    "J0717",
+    "J1745",
+    "J1602"
+   ],
+   "bladder_urothelial_cancer": [
+    "J9271",
+    "J9299",
+    "J9173",
+    "J9022",
+    "J9177"
+   ],
+   "breast_cancer": [
+    "J9271",
+    "J9358",
+    "J9306",
+    "J9317",
+    "J9264",
+    "J9354",
+    "J9316"
+   ],
+   "cancer_bone_complications": [
+    "J0897"
+   ],
+   "cervical_cancer": [
+    "J9271",
+    "J9035",
+    "Q5107",
+    "Q5126",
+    "Q5129"
+   ],
+   "chemotherapy_myelosuppression": [
+    "J0881",
+    "Q5108"
+   ],
+   "chronic_migraine": [
+    "J0585"
+   ],
+   "chronic_urticaria": [
+    "J2357"
+   ],
+   "chronic_wounds": [
+    "Q4205",
+    "Q4271",
+    "Q4191",
+    "Q4164",
+    "Q4262",
+    "Q4290",
+    "Q4299",
+    "Q4265",
+    "Q4294",
+    "Q4276",
+    "Q4303",
+    "Q4239",
+    "Q4238",
+    "Q4221",
+    "Q4204",
+    "Q4282",
+    "Q4295",
+    "Q4281"
+   ],
+   "cidp_mmn": [
+    "J1569",
+    "J1561",
+    "J1459",
+    "J1559",
+    "J9334"
+   ],
+   "colorectal_cancer": [
+    "J9271",
+    "J9299",
+    "J9228",
+    "J9035",
+    "J9055",
+    "Q5107",
+    "J9308",
+    "J9303",
+    "Q5126",
+    "Q5129"
+   ],
+   "copd": [
+    "J2182",
+    "J7677"
+   ],
+   "covid19": [
+    "91320",
+    "91322",
+    "J3262"
+   ],
+   "crohns_disease": [
+    "J3380",
+    "J0717",
+    "J1745",
+    "J2323"
+   ],
+   "cytokine_release_syndrome": [
+    "J3262"
+   ],
+   "dermatomyositis": [
+    "J1568"
+   ],
+   "diabetic_eye_disease": [
+    "J0178",
+    "J2777",
+    "J0177",
+    "Q5128",
+    "J2778"
+   ],
+   "endometrial_cancer": [
+    "J9271",
+    "J9173",
+    "J9272"
+   ],
+   "esophageal_gastric_cancer": [
+    "J9271",
+    "J9299",
+    "J9173",
+    "J9358",
+    "J9228",
+    "J9308"
+   ],
+   "food_allergy": [
+    "J2357"
+   ],
+   "geographic_atrophy": [
+    "J2781",
+    "J2782"
+   ],
+   "giant_cell_arteritis": [
+    "J3262"
+   ],
+   "glioblastoma": [
+    "J9035",
+    "Q5107",
+    "Q5126",
+    "Q5129"
+   ],
+   "gout": [
+    "J2507"
+   ],
+   "gvhd_prevention": [
+    "J0129"
+   ],
+   "head_neck_cancer": [
+    "J9271",
+    "J9299",
+    "J9055"
+   ],
+   "hemophilia": [
+    "J7170"
+   ],
+   "hodgkin_lymphoma": [
+    "J9271",
+    "J9299",
+    "J9042"
+   ],
+   "hypercholesterolemia": [
+    "J1306"
+   ],
+   "hyperhidrosis": [
+    "J0585"
+   ],
+   "immune_thrombocytopenia": [
+    "J1561",
+    "J1459",
+    "J2796",
+    "J1568"
+   ],
+   "influenza": [
+    "90662",
+    "90653"
+   ],
+   "iron_deficiency": [
+    "J1439",
+    "J1437"
+   ],
+   "juvenile_idiopathic_arthritis": [
+    "J0129",
+    "J3262",
+    "J0717",
+    "J1602"
+   ],
+   "kidney_cancer": [
+    "J9271",
+    "J9299",
+    "J9228",
+    "J9035",
+    "Q5107",
+    "Q5126",
+    "Q5129"
+   ],
+   "leukemia": [
+    "J9312",
+    "J9301",
+    "Q5115"
+   ],
+   "liver_biliary_cancer": [
+    "J9271",
+    "J9299",
+    "J9173",
+    "J9022",
+    "J9228",
+    "J9035",
+    "J9308"
+   ],
+   "lung_cancer": [
+    "J9271",
+    "J9299",
+    "J9173",
+    "J9022",
+    "J9358",
+    "J9228",
+    "J9119",
+    "J9264",
+    "J9035",
+    "Q5107",
+    "J9308",
+    "J9223",
+    "Q5126",
+    "Q5129"
+   ],
+   "lupus": [
+    "J9301",
+    "J0490"
+   ],
+   "melanoma": [
+    "J9271",
+    "J9299",
+    "J9022",
+    "J9228",
+    "J9298"
+   ],
+   "mesothelioma": [
+    "J9271",
+    "J9299",
+    "J9228"
+   ],
+   "multiple_myeloma": [
+    "J9144",
+    "J9047",
+    "J9380",
+    "J9145",
+    "Q2056"
+   ],
+   "multiple_sclerosis": [
+    "J2350",
+    "J2323"
+   ],
+   "myasthenia_gravis": [
+    "J1303",
+    "J9332",
+    "J1300",
+    "J9334"
+   ],
+   "myelodysplastic_syndromes": [
+    "J0896"
+   ],
+   "nasal_polyps": [
+    "J2357",
+    "J2182",
+    "J2356"
+   ],
+   "neovascular_amd": [
+    "J0178",
+    "J2777",
+    "J0177",
+    "Q5128",
+    "J2778"
+   ],
+   "neuroendocrine_tumors": [
+    "J2353",
+    "J1930"
+   ],
+   "nmosd": [
+    "J1303",
+    "J1300"
+   ],
+   "non_hodgkin_lymphoma": [
+    "J9271",
+    "J9312",
+    "J9309",
+    "J9042",
+    "J9301",
+    "Q5115"
+   ],
+   "osteoporosis": [
+    "J0897",
+    "J3111"
+   ],
+   "ovarian_cancer": [
+    "J9271",
+    "J9063",
+    "J9035",
+    "Q5107",
+    "Q5126",
+    "Q5129"
+   ],
+   "overactive_bladder": [
+    "J0585"
+   ],
+   "pancreatic_cancer": [
+    "J9264"
+   ],
+   "pemphigus": [
+    "J9312",
+    "Q5115"
+   ],
+   "plaque_psoriasis": [
+    "J3245",
+    "J0717",
+    "J1745"
+   ],
+   "pneumococcal_disease": [
+    "90677"
+   ],
+   "pnh": [
+    "J1303",
+    "J1300"
+   ],
+   "primary_immunodeficiency": [
+    "J1569",
+    "J1561",
+    "J1459",
+    "J1559",
+    "J1568",
+    "J1555"
+   ],
+   "prostate_cancer": [
+    "J9217",
+    "J9043",
+    "Q2043"
+   ],
+   "psoriatic_arthritis": [
+    "J0129",
+    "J3245",
+    "J0717",
+    "J1745",
+    "J1602"
+   ],
+   "pulmonary_hypertension": [
+    "J7686",
+    "J3285"
+   ],
+   "retinal_vein_occlusion": [
+    "J0178",
+    "J2777",
+    "J0177",
+    "Q5128",
+    "J2778"
+   ],
+   "retinopathy_of_prematurity": [
+    "J0178"
+   ],
+   "rheumatoid_arthritis": [
+    "J0129",
+    "J3262",
+    "J9312",
+    "J0717",
+    "J1745",
+    "J1602",
+    "Q5115"
+   ],
+   "sarcoma": [
+    "J9022"
+   ],
+   "skin_cancer_nonmelanoma": [
+    "J9271",
+    "J9119"
+   ],
+   "spasticity_dystonia": [
+    "J0585"
+   ],
+   "systemic_sclerosis_ild": [
+    "J3262"
+   ],
+   "thalassemia_anemia": [
+    "J0896"
+   ],
+   "thyroid_eye_disease": [
+    "J3241"
+   ],
+   "transplant_rejection": [
+    "J0485",
+    "J7503"
+   ],
+   "tumor_agnostic_solid": [
+    "J9271",
+    "J9358",
+    "J9272"
+   ],
+   "ulcerative_colitis": [
+    "J3380",
+    "J1745"
+   ],
+   "vasculitis_anca": [
+    "J9312",
+    "J2182",
+    "J0517",
+    "Q5115"
+   ]
+  },
+  "by_group": {
+   "allergy": {
+    "codes": [
+     "J2357"
+    ],
+    "drugs": 1,
+    "share_of_set_spending": "0.0079",
+    "spending_2024": "414887259.8"
+   },
+   "blood": {
+    "codes": [
+     "J9144",
+     "J0896",
+     "J1303",
+     "J1561",
+     "J1459",
+     "J2796",
+     "J1300",
+     "J7170",
+     "J1568",
+     "J0881",
+     "J1439",
+     "J1437"
+    ],
+    "drugs": 12,
+    "share_of_set_spending": "0.1217",
+    "spending_2024": "6430879140.0"
+   },
+   "bone": {
+    "codes": [
+     "J0897",
+     "J3111"
+    ],
+    "drugs": 2,
+    "share_of_set_spending": "0.0581",
+    "spending_2024": "3070308893.4"
+   },
+   "cancer": {
+    "codes": [
+     "J9271",
+     "J9144",
+     "J0897",
+     "J9299",
+     "J9173",
+     "J9022",
+     "J9177",
+     "J9358",
+     "J9228",
+     "J2353",
+     "J9312",
+     "J9047",
+     "J9298",
+     "J1930",
+     "J9119",
+     "J9306",
+     "J9317",
+     "J9264",
+     "J9217",
+     "J9063",
+     "J9309",
+     "J9380",
+     "J9042",
+     "J9301",
+     "J9035",
+     "J9055",
+     "J0881",
+     "J9145",
+     "J9272",
+     "J9354",
+     "Q5107",
+     "J9308",
+     "J9303",
+     "Q5115",
+     "J9316",
+     "J9223",
+     "J9043",
+     "Q2043",
+     "Q5126",
+     "Q5108",
+     "Q2056",
+     "Q5129"
+    ],
+    "drugs": 42,
+    "share_of_set_spending": "0.4324",
+    "spending_2024": "22840533769.87"
+   },
+   "cardiovascular": {
+    "codes": [
+     "J1306",
+     "J0225",
+     "J7686",
+     "J3285"
+    ],
+    "drugs": 4,
+    "share_of_set_spending": "0.0157",
+    "spending_2024": "829945255.2"
+   },
+   "dermatology": {
+    "codes": [
+     "J0585",
+     "J9312",
+     "J2357",
+     "J3245",
+     "J0717",
+     "J1745",
+     "Q5115"
+    ],
+    "drugs": 7,
+    "share_of_set_spending": "0.0499",
+    "spending_2024": "2634919589.7"
+   },
+   "endocrine": {
+    "codes": [
+     "J2353",
+     "J1930"
+    ],
+    "drugs": 2,
+    "share_of_set_spending": "0.0152",
+    "spending_2024": "804223577.3"
+   },
+   "eye": {
+    "codes": [
+     "J0178",
+     "J2777",
+     "J0177",
+     "J2781",
+     "J3241",
+     "Q5128",
+     "J2782",
+     "J2778"
+    ],
+    "drugs": 8,
+    "share_of_set_spending": "0.1162",
+    "spending_2024": "6135792282.0"
+   },
+   "gastroenterology": {
+    "codes": [
+     "J3380",
+     "J0717",
+     "J1745",
+     "J2323"
+    ],
+    "drugs": 4,
+    "share_of_set_spending": "0.0320",
+    "spending_2024": "1692555396.0"
+   },
+   "immunology": {
+    "codes": [
+     "J0129",
+     "J1569",
+     "J1561",
+     "J3262",
+     "J1459",
+     "J1559",
+     "J1568",
+     "J0485",
+     "J7503",
+     "J1555"
+    ],
+    "drugs": 10,
+    "share_of_set_spending": "0.0767",
+    "spending_2024": "4052999943.9"
+   },
+   "infection": {
+    "codes": [
+     "91320",
+     "91322",
+     "90662",
+     "90677",
+     "J3262",
+     "90653"
+    ],
+    "drugs": 6,
+    "share_of_set_spending": "0.0595",
+    "spending_2024": "3144300480.5"
+   },
+   "neurology": {
+    "codes": [
+     "J1569",
+     "J2350",
+     "J1303",
+     "J1561",
+     "J0585",
+     "J1459",
+     "J9332",
+     "J1300",
+     "J1559",
+     "J0225",
+     "J2323",
+     "J9334"
+    ],
+    "drugs": 12,
+    "share_of_set_spending": "0.0969",
+    "spending_2024": "5117426254.1"
+   },
+   "respiratory": {
+    "codes": [
+     "J2357",
+     "J2182",
+     "J0517",
+     "J2356",
+     "J7677",
+     "J0256"
+    ],
+    "drugs": 6,
+    "share_of_set_spending": "0.0274",
+    "spending_2024": "1448255270.7"
+   },
+   "rheumatology": {
+    "codes": [
+     "J0129",
+     "J3262",
+     "J9312",
+     "J3245",
+     "J0717",
+     "J1745",
+     "J1602",
+     "J2507",
+     "J2182",
+     "J0517",
+     "J1568",
+     "J9301",
+     "Q5115",
+     "J0490"
+    ],
+    "drugs": 14,
+    "share_of_set_spending": "0.0908",
+    "spending_2024": "4795178402.1"
+   },
+   "urology": {
+    "codes": [
+     "J0585"
+    ],
+    "drugs": 1,
+    "share_of_set_spending": "0.0091",
+    "spending_2024": "478583956.3"
+   },
+   "wound": {
+    "codes": [
+     "Q4205",
+     "Q4271",
+     "Q4191",
+     "Q4164",
+     "Q4262",
+     "Q4290",
+     "Q4299",
+     "Q4265",
+     "Q4294",
+     "Q4276",
+     "Q4303",
+     "Q4239",
+     "Q4238",
+     "Q4221",
+     "Q4204",
+     "Q4282",
+     "Q4295",
+     "Q4281"
+    ],
+    "drugs": 18,
+    "share_of_set_spending": "0.1345",
+    "spending_2024": "7103629083.4"
+   }
+  },
+  "drugs": 113,
+  "labels_read": 103,
+  "set_spending_2024": "52824442315.47"
+ },
+ "supportive_patterns": [
+  "(?:aromatase inhibitor|androgen deprivation) therapy (?:\\(adt\\) )?for (?:non-?metastatic )?(?:breast|prostate) cancer",
+  "multiple myeloma and (?:in patients with )?bone metasta\\w* from solid tumou?rs"
+ ]
+}

@@ -1,8 +1,12 @@
 import { cachedProjection } from "../ingest/public-projection-cache";
-import { count, externalLink, html } from "../ingest/public-directory-ui";
+import { iconSymbols, iconUse } from "../ingest/public-directory-icons";
+import { count, externalLink, html, searchInput } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countyLabel, countyNames } from "./commons-query";
 import { getHospitalPriceObject } from "./hospital-price-store";
+import drugFileStatus from "../../scripts/regional-data/code-meanings/context/program_340b/out/file-status.json";
+
+const drugFiles = new Set(drugFileStatus.files.filter((file) => file.drug_lines).map((file) => file.file));
 
 type ReadObject = (key: string) => Promise<Uint8Array | null>;
 type Site = { location: string; county_fips: string; source_page?: string };
@@ -11,6 +15,7 @@ type FileInfo = {
   index_url: string | null; sha256: string | null; updated: string | null; original_status: string;
   source_id: string; record_id: string; unavailable_reason: string | null;
   price_projection?: string; full_price_status: string; full_price_reason: string | null; full_price_evidence_url: string | null; full_price_lookup_url: string | null;
+  links?: { hospital: string; drug_prices: string };
 };
 type Meta = { sha256: string; projection: string; layout?: string; format: "csv" | "json"; row_count: number; shard_count: number; uncoded_count: number;
   rate_guidance?: string; local_label_rows?: number; code_count: number; code_page_count: number; columns: string[] | null; index_buckets: string[]; metadata: unknown };
@@ -73,14 +78,17 @@ async function readFiles(db: CommonsDb) {
     const counties = fileCounties.length ? [...new Set(fileCounties)] : locationCounties;
     // Preserve links to a previously listed disclosure when a hospital rotates its file URL.
     const prior = f.full_price_status === "indexed" && f.prior_index_file_url;
-    return { id: (await sha(f.mrf_url)).slice(0, 16), publisher: row.publisher,
+    const id = (await sha(f.mrf_url)).slice(0, 16);
+    return { id, publisher: row.publisher,
       ...(prior ? { prior_file_id: (await sha(prior)).slice(0, 16) } : {}),
       ...(facts ? { price_projection: f.price_projection } : {}),
       name: f.hospital_name_as_reported || locations.map((site) => site.location).join(" / "),
       locations, counties, location_counties: locationCounties, file_county_fips: fileCounties, mrf_url: lookup || facts ? null : f.mrf_url, index_url: lookup ? null : f.index_url,
       sha256: f.sha256, updated: f.last_updated_on ?? null, original_status: row.status,
       source_id: row.source_id, record_id: row.id, unavailable_reason: f.reason ?? null,
-      full_price_status: f.full_price_status || "pending", full_price_reason: f.full_price_reason ?? null, full_price_evidence_url: f.full_price_evidence_url ?? null, full_price_lookup_url: lookup };
+      full_price_status: f.full_price_status || "pending", full_price_reason: f.full_price_reason ?? null, full_price_evidence_url: f.full_price_evidence_url ?? null, full_price_lookup_url: lookup,
+      // The unified card resolves this file id to its hospital where the CCN crosswalk links them (404 otherwise).
+      links: { hospital: "/api/data/v1/hospitals/" + id, drug_prices: "/api/data/v1/drug-prices?file=" + id } };
   }));
 }
 
@@ -142,7 +150,22 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
     if (["browse", "code", "uncoded", "record", "shard", "offset", "page", "sha256"].some((key) => params.has(key))) {
       throw new PriceRequestError(400, "Select a price file.");
     }
-    return { mode: "files", files: selected };
+    // The same small file catalog powers both the directory and its JSON.
+    // Never fetch a row shard to search the publisher and campus names.
+    const q = (params.get("q") || "").trim();
+    if (q.length > 160) throw new PriceRequestError(400, "Use up to 160 characters to search files.");
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const access = params.get("access") || "";
+    if (!["", "indexed", "publisher", "drugs"].includes(access)) throw new PriceRequestError(400, "Choose a file type from the list.");
+    const matches = !words.length && !access ? selected : selected.filter(f => {
+      if (access === "indexed" && f.full_price_status !== "indexed") return false;
+      if (access === "publisher" && f.full_price_status === "indexed") return false;
+      if (access === "drugs" && !drugFiles.has(f.id)) return false;
+      if (!words.length) return true;
+      const text = [f.name, f.publisher, f.id, ...f.locations.map(site => site.location)].join(" ").toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+    return { mode: "files", files: matches };
   }
   const file = selected.find((f) => f.id === id) ?? selected.find((f) => f.prior_file_id === id);
   if (!file) throw new PriceRequestError(404, "This price file is unavailable for this selection.");
@@ -273,7 +296,8 @@ export async function hospitalPricesApi(db: CommonsDb, params: URLSearchParams, 
     return Response.json({ ...data, next: data.next ? link(data.next, true) : null }, { headers });
   } catch (e) {
     const { status, message } = failure(e);
-    return Response.json({ error: message }, { status, headers });
+    // `error` keeps the text it always carried; `message` matches the other Commons routes.
+    return Response.json({ error: message, message }, { status, headers });
   }
 }
 
@@ -366,7 +390,7 @@ function fileHeading(f: FileInfo) {
     ${s.source_page ? " · " + externalLink(s.source_page, "Hospital price transparency page") : ""}</li>`).join("");
   const indexed = f.full_price_status === "indexed";
   return `<h1>${html(f.name)}</h1><p class="rr-meta">${html(f.publisher)}${f.updated ? " · File updated " + html(f.updated) : ""}</p>
-    <p>${links.filter(Boolean).join(" · ")}</p>
+    <p>${[...links, drugFiles.has(f.id) ? `<a href="${html(pagePath + "?" + new URLSearchParams({ view: "drug-prices", file: f.id }))}">Drug ratios for this file</a>` : ""].filter(Boolean).join(" · ")}</p>
     ${f.price_projection ? '<p class="data-notice">Price facts only. Service descriptions, notes and formula text are omitted. Check the payment method, units and any percentage or formula before comparing amounts. A reported rate is not a patient bill.</p>' : ""}
     ${f.file_county_fips.length ? "" : '<p class="rr-meta">County filters use named hospital locations. The full file’s geographic extent is unassigned.</p>'}
     <details class="rr-details"${indexed ? "" : " open"}><summary>Reporting locations (${count(f.locations.length)})</summary><ul>${scope}</ul></details>`;
@@ -421,27 +445,41 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
   const items = data.files || [];
   const options = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1])).map(([fips, name]) =>
     `<option value="${fips}"${county === fips ? " selected" : ""}>${html(name)}</option>`).join("");
-  return `<h1>Hospital standard charges</h1>
-    <form class="data-filters price-selection" action="${pagePath}"><input type="hidden" name="view" value="prices"><label>Hospital location
-      <select name="county"><option value="">All counties</option>${options}</select></label><button class="button primary">Show files</button></form>
-    ${extracts}${extracts ? "<h2>Hospital-published files</h2>" : ""}<p>${count(items.length)} publisher files${county ? " with a reviewed location in " + html(countyLabel(county)) + " County" : " for the nine-county region"}. A shared file can cover multiple locations.</p>
-    <p class="rr-meta">${anchor("Download file directory (JSON)", { county }, true)}</p>
-    <ul class="hospital-files">${items.map((f) => {
+  const q = (params.get("q") || "").trim();
+  const access = params.get("access") || "";
+  const types = [["", "All files"], ["indexed", "Indexed prices"], ["drugs", "Drug prices"], ["publisher", "Publisher only"]] as const;
+  const clear = county || q || access ? anchor("Clear") : "";
+  return `<div class="price-catalog">${iconSymbols(["hospital-drugs", "hospital-prices"])}<h1 class="sr-only">Hospital standard charges</h1>
+    <form id="research-form" class="research-search" action="${pagePath}" method="get" role="search">
+      <input type="hidden" name="view" value="prices">
+      ${searchInput(q, "Hospital, publisher or file ID", { accessibleLabel: "Find a hospital, campus, publisher or file ID", maxLength: 160 })}
+    </form>
+    <div class="filter-row"><div class="filter-controls">
+      <label${county ? ' class="is-set"' : ""}><span class="sr-only">Hospital location</span><select name="county" form="research-form"><option value="">All counties</option>${options}</select></label>
+      <label${access ? ' class="is-set"' : ""}><span class="sr-only">File type</span><select name="access" form="research-form">${types.map(([key, label]) => `<option value="${key}"${key === access ? " selected" : ""}>${label}</option>`).join("")}</select></label>
+      <button class="button secondary filter-submit" type="submit" form="research-form">Apply</button>
+      ${clear}<span class="price-directory-json"><a href="${html(link({ county, q, access }, true))}" aria-label="Download file directory (JSON)">JSON</a></span>
+    </div></div>
+    <div class="price-count"><h2>${count(items.length)} publisher ${items.length === 1 ? "file" : "files"}${county ? " in " + html(countyLabel(county)) + " County" : ""}</h2>
+      ${extracts ? '<a href="#standardized">Standardized downloads</a>' : ""}</div>
+    ${items.length ? '<p class="rr-meta">A shared file can cover multiple locations.</p>' : `<p>No files match. ${anchor("Show all files")}</p>`}
+    <ul class="hospital-files publisher-files">${items.map((f) => {
       const sites = f.locations.map((site) => site.location).join(" / ");
       const indexed = f.full_price_status === "indexed";
       const lookup = indexed ? "" : externalLink(f.full_price_lookup_url || f.locations.find((p) => p.source_page)?.source_page || f.index_url, "Open publisher lookup");
       const type = f.price_projection ? "Indexed price facts" : indexed ? "Indexed standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure only";
-      return `<li><strong>${anchor(sites || f.name, { file: f.id, county })}</strong>
-        <span>${f.publisher === (sites || f.name) ? "" : html(f.publisher) + " · "}${type} · ${f.updated ? "Updated " + html(f.updated) : "Update date unavailable"}</span>
-        <span>${sites && sites !== f.name ? html(f.name) + " · " : ""}${f.location_counties.map((id) => html(countyLabel(id))).join(", ")}</span>
-        <div class="hospital-actions">${lookup}${anchor(indexed ? "Explore indexed prices" : "View file details", { file: f.id, county })}</div></li>`;
-    }).join("")}</ul>`;
+      const drug = drugFiles.has(f.id) ? `<a href="${pagePath}?view=drug-prices&amp;file=${f.id}">${iconUse("hospital-drugs")}Drug prices</a>` : "";
+      const meta = [f.publisher !== (sites || f.name) && f.publisher, type, f.updated ? "Updated " + f.updated : "Update date unavailable",
+        sites && sites !== f.name && f.name, f.location_counties.map(id => countyLabel(id)).join(", ")].filter(Boolean).join(" · ");
+      return `<li><div><strong>${anchor(sites || f.name, { file: f.id, county })}</strong>
+        <span>${html(meta)}</span></div><div class="hospital-actions">${drug}${lookup}${indexed ? `<a href="${html(link({ file: f.id, county }))}">${iconUse("hospital-prices")}View prices</a>` : ""}</div></li>`;
+    }).join("")}</ul></div>${extracts ? `<div id="standardized">${extracts}</div>` : ""}`;
 }
 
 function codeForm(base: Record<string, string>, code: string) {
-  return `<form class="data-filters" action="${pagePath}"><input type="hidden" name="view" value="prices">
+  return `<form class="rr-form is-row file-search" action="${pagePath}"><input type="hidden" name="view" value="prices">
     ${Object.entries(base).map(([key, v]) => `<input type="hidden" name="${key}" value="${html(v)}">`).join("")}
-    <label>Exact service code<input type="search" name="code" value="${html(code)}" maxlength="500" required></label>
+    <label><span>Exact service code</span><input type="search" name="code" value="${html(code)}" maxlength="500" required></label>
     <button class="button primary">Find code</button></form>`;
 }
 
@@ -503,8 +541,12 @@ function filePage(data: ReadPage, params: URLSearchParams) {
       ${data.codes!.map(([value, n]) => `<tr><th scope="row">${anchor(value, { ...base, code: value })}</th><td>${count(n)}</td></tr>`).join("")}</tbody></table></div>`;
   } else if (data.mode === "rows") {
     const filter = { ...(code ? { code } : {}), ...(uncoded ? { uncoded } : {}) };
+    // Search the literal across systems. A publisher's service code is
+    // not enough to infer the vocabulary, even when it looks like CPT.
+    const search = /^[a-z0-9][a-z0-9.-]{0,15}$/i.test(code) && /\d/.test(code)
+      ? ` · <a href="${pagePath}?view=codes&amp;code=${encodeURIComponent(code)}">Search billing codes</a>` : "";
     body = `<h2 id="price-results">${code ? "Service code " + html(code) : uncoded ? "Uncoded items" : "All price items"}</h2>
-      <p>${count(data.matches ?? 0)} matching source ${data.matches === 1 ? "item" : "items"}${(data.rows?.length ?? 0) < (data.matches ?? 0) ? ` · ${count(data.rows?.length ?? 0)} on this page` : ""}</p>
+      <p>${count(data.matches ?? 0)} matching source ${data.matches === 1 ? "item" : "items"}${(data.rows?.length ?? 0) < (data.matches ?? 0) ? ` · ${count(data.rows?.length ?? 0)} on this page` : ""}${search}</p>
       ${data.rows?.length ? `<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Source item</th><th scope="col">Service codes</th><th scope="col">Charges (USD)</th><th scope="col">Payer or plan</th></tr></thead>
       <tbody>${data.rows.map((r) => {
         const preview = itemPreview(r, data.columns || null, summary.layout);
@@ -528,7 +570,7 @@ export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams,
     if (db.prices?.trace) db.prices.trace.stage = "price_render";
     const extracts = data.mode === "files" || data.mode === "file" ? await standardizedExtracts(db, params.get("county") || "", data.file) : "";
     const content = data.mode === "files" ? fileDirectory(data, params, extracts) : filePage(data, params) + extracts;
-    return { status: 200, title: data.file?.name || "Hospital standard charges", content: `<div class="rr-view">${crumb}${content}</div>` };
+    return { status: 200, title: data.file?.name || "Hospital standard charges", content: `<div class="rr-view${data.file ? " price-detail" : ""}">${crumb}${content}</div>` };
   } catch (e) {
     const { status, message } = failure(e);
     const file = status === 503 && params.has("file") ? (await files(db).catch(() => [])).find((f) => f.id === params.get("file")) : undefined;

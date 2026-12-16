@@ -2,6 +2,9 @@ import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type Comm
 import { reviewedRecords, reviewSources } from "../data/commons-records";
 import { categoryLabels, historyEvent, historyEvents, historyFilters, serviceLabels, stageLabels } from "../data/commons-history";
 import { provenance } from "../data/commons-provenance";
+import { codeMeaningsData } from "../data/code-meanings";
+import { unifiedData } from "../data/commons-unified";
+import { hospitalPricesApi } from "../data/commons-hospital-prices";
 import { countyNames as commonsCounties, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
@@ -411,11 +414,11 @@ const dataTools: Tool[] = [
   {
     name: "query_records",
     title: "Read source records from the Data Commons",
-    description: "Read a publisher's reviewed records, fields, reporting periods, source URLs and locators. Use find_record_sources to select a source. Preserve the reporting unit, status and attribution. Continue with next_after using the same filters.",
+    description: "Read a publisher's reviewed records, fields, reporting periods, source URLs and locators. Give source_id (from find_record_sources) for one publisher, or subject_id alone (such as facility:390174 from get_hospital) for one hospital across every source. Preserve the reporting unit, status and attribution. Continue with next_after using the same filters.",
     inputSchema: {
-      type: "object", additionalProperties: false, required: ["source_id"],
+      type: "object", additionalProperties: false,
       properties: {
-        source_id: text("Exact source ID from find_record_sources."),
+        source_id: text("Exact source ID from find_record_sources. Optional when subject_id or id is given."),
         id: text("Exact record ID.", 300),
         subject_id: text("Exact reporting entity ID.", 300),
         measure_id: text("Exact publisher measure ID within this source.", 300),
@@ -600,6 +603,211 @@ const dataTools: Tool[] = [
     invoking: "Reading hospital history",
     invoked: "Read hospital history",
   },
+  {
+    name: "lookup_codes",
+    title: "Look up billing codes from the region's hospital price files",
+    description: "What a billing code in a Delaware Valley hospital price file means and whether it was valid when the file was published: HCPCS Level II, CPT (Restructured BETOS category only; CPT text is never given), MS-DRG, NDC with FDA product and RxNorm ingredient names, ICD10CM and ICD10PCS (CMS titles), APC, HIPPS and CMG (CMS rates and weights), TRIS-DRG (TRICARE CY2025 titles), and APR-DRG, RC and CDT (our own category labels only). Gives the outcome counts across files, validity dates, crosswalks and Medicare Part B payment limits. Give system and code for one code, or system with prefix to page through codes (continue with next_after).",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["system"],
+      properties: {
+        system: text("Code system, such as HCPCS, CPT, MS-DRG or NDC (11 digits, no hyphens).", 16),
+        code: text("Exact code. Other filters are ignored.", 16),
+        prefix: text("Only codes starting with this, such as J92.", 16),
+        after: text("next_after from the previous page.", 16),
+        size: { type: "integer", description: "Codes per page, 1 to 20.", minimum: 1, maximum: 20 },
+      },
+    },
+    outputSchema: { type: "object", properties: { system: { type: "string" }, codes: { type: "array", items: { type: "object" } }, next_after: { type: ["string", "null"] } }, required: ["system", "codes"] },
+    run: (args, context) => guarded(async () => {
+      const system = encodeURIComponent(String(args.system));
+      if (args.code !== undefined) {
+        const one = await codeMeanings(context, `/codes/${system}/${encodeURIComponent(String(args.code))}`);
+        const { system: found, ...meaning } = one;
+        return { system: String(found), codes: [meaning], next_after: null };
+      }
+      const params = new URLSearchParams({ system: String(args.system), size: String(args.size ?? 10) });
+      for (const key of ["prefix", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
+      const page = await codeMeanings(context, "/codes?" + params) as { system: string; codes: Record<string, unknown>[]; next_after: string | null };
+      const before = page.codes.length;
+      const kept = capped({ system: page.system, codes: page.codes, next_after: page.next_after }, "codes");
+      if (kept.codes.length < before) kept.next_after = String(kept.codes.at(-1)!.code);
+      return kept;
+    }),
+    invoking: "Looking up codes",
+    invoked: "Looked up codes",
+  },
+  {
+    name: "query_drug_prices",
+    title: "Compare hospital drug prices with Medicare's payment",
+    description: "Hospital prices for the most-billed Medicare Part B drugs in the Delaware Valley, as ratios to Medicare's Part B payment limit for the same billing unit and quarter (1 = Medicare's limit, ASP plus 6% or 95% of AWP for vaccines; 0.9434 = ASP; 0.7311 = ASP minus 22.5%, Medicare's 2018-2022 340B rate). No arguments: the overview figures and the drug set with regional medians by kind (gross charge, cash, negotiated by Medicare, Medicaid and commercial and other plans; self-pay, Medigap and military lines are never part of a negotiated median). drug: that drug at each hospital, with its Part B limits, coinsurance, estimated cost and each hospital's 340B status. drugs: up to 10 drugs at once, each at every hospital. drug and file: the payer lines behind one hospital's figures. file alone: one price file's header and every drug in it. Never add charges and negotiated rates together; an estimated cost is not an acquisition cost.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        drug: text("HCPCS code of a drug in the set, such as J9271.", 16),
+        file: text("Price file ID (16 hex characters), from a previous result.", 16),
+        drugs: text("Up to 10 HCPCS codes separated by commas, such as J9271,J9299. Not with drug or file.", 120),
+      },
+    },
+    outputSchema: { type: "object", properties: { drugs: { type: "array", items: { type: "object" } }, files: { type: "array", items: { type: "object" } }, lines: { type: "array", items: { type: "object" } } } },
+    run: (args, context) => guarded(async () => {
+      if (args.drugs !== undefined && (args.drug !== undefined || args.file !== undefined)) throw new ToolError("Give drugs alone, or drug and file.");
+      const drug = args.drug === undefined ? undefined : encodeURIComponent(String(args.drug));
+      const file = args.file === undefined ? undefined : String(args.file);
+      const path = args.drugs !== undefined ? "/drug-prices?drugs=" + encodeURIComponent(String(args.drugs))
+        : drug ? `/drug-prices/${drug}${file ? "/" + file : ""}` : `/drug-prices${file ? "?file=" + file : ""}`;
+      const body = await codeMeanings(context, path);
+      // The overview's county medians and file index serve the page's filters; the drug list is the answer here.
+      if (path === "/drug-prices") { delete body.by_county; delete body.files; }
+      const list = (["lines", "files", "drugs"] as const).find((key) => Array.isArray(body[key]));
+      return list ? capped(body, list) : body;
+    }),
+    invoking: "Comparing drug prices",
+    invoked: "Compared drug prices",
+  },
+  {
+    name: "query_code_context",
+    title: "Read public context for the region's drug prices",
+    description: "Public context around the hospital drug prices: county population and Medicare enrollment, cancer burden, Medicare Geographic Variation, hospital drug cost-to-charge ratios, Medicare Advantage and Medicaid enrollment, the payer map, Medicare coinsurance and Medicare Advantage Part B drug cost-sharing, hospital quality, price-file listings and code outcome summaries. No section: the list of sections and their collections. section: its description. section and collection: a page of items (continue with next_after). Add key for one item.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        section: text("Section name from the list, such as county-population.", 64),
+        collection: text("Collection name within the section, such as counties.", 200),
+        key: text("Item key within the collection, such as 42101.", 200),
+        after: text("next_after from the previous page.", 200),
+        size: { type: "integer", description: "Items per page, 1 to 20.", minimum: 1, maximum: 20 },
+      },
+    },
+    outputSchema: { type: "object" },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams();
+      for (const key of ["section", "collection", "key", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
+      if (args.collection !== undefined && args.key === undefined) params.set("size", String(args.size ?? 10));
+      const body = await codeMeanings(context, "/code-context" + (params.size ? "?" + params : ""));
+      if (Array.isArray(body.items)) {
+        const before = (body.items as unknown[]).length;
+        const kept = capped(body, "items");
+        const items = kept.items as { key: string }[];
+        if (items.length < before) kept.next_after = items.at(-1)!.key;
+        return kept;
+      }
+      return body;
+    }),
+    invoking: "Reading price context",
+    invoked: "Read price context",
+  },
+  {
+    name: "search_commons",
+    title: "Find anything in the Data Commons by name",
+    description: "Search the Data Commons by name: hospitals and their campuses, price files, counties, 340B covered entities, drugs (brand, generic or HCPCS) and the public titles of billing codes (ICD-10, HCPCS, MS-DRG, HIPPS, CMG, TRICARE DRG, NDC products; never CPT text). Each result has an id and an href for the next tool: get_hospital for hospitals, query_340b for covered entities, query_drug_prices for drugs, lookup_codes for codes.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["q"],
+      properties: {
+        q: text("Words to find, such as 'jefferson abington', 'keytruda' or 'heart failure'.", 200),
+        kind: { type: "string", description: "Limit to one kind.", enum: ["hospital", "price-file", "county", "340b-entity", "drug", "code"] },
+        county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
+        size: { type: "integer", description: "Results, 1 to 20.", minimum: 1, maximum: 20 },
+      },
+    },
+    outputSchema: { type: "object", properties: { results: { type: "array", items: { type: "object" } } }, required: ["results"] },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams({ q: String(args.q), size: String(args.size ?? 10) });
+      for (const key of ["kind", "county"]) if (args[key] !== undefined) params.set(key, String(args[key]));
+      return unified(context, "/search?" + params);
+    }),
+    invoking: "Searching the Data Commons",
+    invoked: "Searched the Data Commons",
+  },
+  {
+    name: "get_hospital",
+    title: "Read everything the Data Commons holds for one hospital",
+    description: "One hospital's card from any identifier: CCN (390174), facility:<CCN>, a price-file id, a campus id, a 340B id or a name found with search_commons. The card gives identity and campuses, price files with drug-price ratios, 340B status (registrations, contract pharmacies, DSH percentage, audits, remedy), quality, the record count for every source, and links to every related route. list=contract-pharmacies pages its 340B contract pharmacies instead.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["id"],
+      properties: {
+        id: text("Any identifier for the hospital.", 120),
+        list: { type: "string", description: "contract-pharmacies to page its 340B contract pharmacies.", enum: ["contract-pharmacies"] },
+        status: { type: "string", description: "With list: active, ended or future contracts.", enum: ["active", "ended", "future"] },
+        after: text("next_after from the previous page.", 200),
+        size: { type: "integer", description: "With list: rows per page, 1 to 20.", minimum: 1, maximum: 20 },
+      },
+    },
+    outputSchema: { type: "object" },
+    run: (args, context) => guarded(async () => {
+      const path = "/hospitals/" + encodeURIComponent(String(args.id)) + (args.list ? "/" + args.list : "");
+      const params = new URLSearchParams();
+      if (args.list) params.set("size", String(args.size ?? 10));
+      for (const key of ["status", "after"]) if (args.list && args[key] !== undefined) params.set(key, String(args[key]));
+      return unified(context, path + (params.size ? "?" + params : ""));
+    }),
+    invoking: "Reading the hospital",
+    invoked: "Read the hospital",
+  },
+  {
+    name: "query_340b",
+    title: "Read 340B drug pricing program data for the region",
+    description: "The 340B program in the nine-county region. view=overview: registrations, contract pharmacies, Medicaid carve-in and audits with trends, by county and by year. view=dsh: hospitals against the 11.75% DSH threshold. view=events: HRSA audits, hospital disclosures, Medicare remedy payments and policy items, newest first (kind, county). view=entity with id: one covered entity (hospital CCN or 340B id). 340B ceiling prices are confidential and never available.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["view"],
+      properties: {
+        view: { type: "string", description: "What to read.", enum: ["overview", "dsh", "events", "entity"] },
+        id: text("With view=entity: a CCN, facility:<CCN>, a 340B id or hrsa-340b:<id>.", 120),
+        kind: { type: "string", description: "With view=events: one kind.", enum: ["audit", "disclosure", "remedy", "policy"] },
+        county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
+        after: text("next_after from the previous page.", 200),
+        size: { type: "integer", description: "With view=events: rows per page, 1 to 20.", minimum: 1, maximum: 20 },
+      },
+    },
+    outputSchema: { type: "object" },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams();
+      if (args.county !== undefined) params.set("county", String(args.county));
+      if (args.view === "entity") {
+        if (args.id === undefined) throw new ToolError("Give id with view=entity.");
+        return unified(context, "/340b/entities/" + encodeURIComponent(String(args.id)));
+      }
+      if (args.view === "events") {
+        params.set("size", String(args.size ?? 10));
+        for (const key of ["kind", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
+        return unified(context, "/340b/events?" + params);
+      }
+      return unified(context, (args.view === "dsh" ? "/340b/dsh" : "/340b") + (params.size ? "?" + params : ""));
+    }),
+    invoking: "Reading 340B data",
+    invoked: "Read 340B data",
+  },
+  {
+    name: "query_hospital_prices",
+    title: "Read hospital standard charge files",
+    description: "The region's hospital price transparency files (machine-readable files). No arguments, or county: the file directory with publisher, update date and links (each file links to its hospital card and drug ratios). file: one file's summary; with browse=codes its billing codes page by page; with code: the published rows for that exact code in that file. Rows are the publisher's own cells. Drug prices as ratios to Medicare's limit are in query_drug_prices.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
+        file: text("Price file ID (16 hex characters) from the directory.", 16),
+        browse: { type: "string", description: "With file: codes to list its billing codes.", enum: ["codes"] },
+        code: text("With file: an exact billing code as the file writes it, such as 99213 or J9271.", 64),
+        page: { type: "integer", description: "With browse=codes: 0-based page.", minimum: 0, maximum: 10000 },
+      },
+    },
+    outputSchema: { type: "object" },
+    run: (args, context) => guarded(async () => {
+      const params = new URLSearchParams();
+      for (const key of ["file", "browse", "code", "page"]) if (args[key] !== undefined) params.set(key, String(args[key]));
+      if (args.county !== undefined) {
+        const fips = Object.keys(commonsCounties).find((f) => commonsCounties[f] === args.county);
+        if (fips) params.set("county", fips);
+      }
+      if (args.code !== undefined) params.set("size", "10");
+      const response = await hospitalPricesApi(data(context), params);
+      const body = await response.json() as Record<string, unknown>;
+      if (response.status !== 200) throw new ToolError(String(body.message ?? body.error ?? "No answer."));
+      const list = (["rows", "files", "codes"] as const).find((key) => Array.isArray(body[key]));
+      return list ? capped(body, list) : body;
+    }),
+    invoking: "Reading hospital price files",
+    invoked: "Read hospital price files",
+  },
 ];
 const dataDefinitions = definitions(dataTools);
 
@@ -750,6 +958,23 @@ function summarize(item: ApiListing, context: ToolContext, refs: Institution[]) 
 }
 
 const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+/** Code meanings, drug prices and context: the same answers as /api/data/v1, as tool results. */
+async function codeMeanings(context: ToolContext, path: string) {
+  const { status, body } = await codeMeaningsData(data(context), path, context.origin);
+  if (status === 400 || status === 404 || status === 503) throw new ToolError(String(body.message ?? "No answer."));
+  if (status !== 200) throw new ToolError("The data commons could not answer. Try again shortly.");
+  return body;
+}
+
+/** The unified layer: an identifier that names several entities comes back as the choices, not an error. */
+async function unified(context: ToolContext, path: string) {
+  const { status, body } = await unifiedData(data(context), path, context.origin);
+  if (status === 300) return body;
+  if (status === 400 || status === 404 || status === 503) throw new ToolError(String(body.message ?? "No answer."));
+  if (status !== 200) throw new ToolError("The data commons could not answer. Try again shortly.");
+  return body;
+}
+
 function capped<T extends Record<string, unknown>>(result: T, list: keyof T): T {
   const entries = result[list] as unknown[];
   let truncated = false;

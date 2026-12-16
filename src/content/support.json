@@ -1,23 +1,23 @@
 {
-  "$comment": "Reader support. The /support page, the home-page supporters band and the footer link stay off until a checkout link is set. Checkout links are Stripe Payment Links at the matching price, each collecting: name to show, website (optional), and given by (optional). List supporters only with their consent, after review, exactly as they asked: {\"name\", \"kind\": \"person\" | \"institution\", \"tier\": \"founder\" | \"year\" | \"in-kind\", \"since\": \"YYYY-MM-DD\", \"url\"?, \"givenBy\"?}. A \"year\" listing ends twelve months after \"since\".",
+  "$comment": "Stripe Payment Links checked in live mode on 2026-12-15. Prices are in USD cents. Verify each URL, amount and billing interval against Stripe before publishing. The recognition period is independent of billing. List only reviewed public names and websites with permission.",
   "checkout": {
-    "personYear": "https://buy.stripe.com/4gM9AS5eP7IS5pgbZf3F603",
-    "personFounder": "https://buy.stripe.com/6oU3cubDdaV46tkfbr3F601",
-    "institutionYear": "https://buy.stripe.com/fZu9AS4aL0gqcRIe7n3F600",
-    "institutionFounder": "https://buy.stripe.com/fZuaEWbDdbZ8cRI9R73F602"
-  },
-  "prices": {
-    "personYear": 50,
-    "personFounder": 250,
-    "institutionYear": 500,
-    "institutionFounder": 2500
-  },
-  "$billing": "Confirm each Stripe price independently. Set billing to \"one-time\" or a recurring interval such as {\"interval\": \"month\", \"count\": 1}. Leave unverified offers null and clear the entry whenever its price or checkout link changes.",
-  "billing": {
-    "personYear": null,
-    "personFounder": null,
-    "institutionYear": null,
-    "institutionFounder": null
+    "friend-month": {"interval": "month", "cents": 300, "url": "https://buy.stripe.com/bJefZg36Hd3c04Wfbr3F604"},
+    "friend-year": {"interval": "year", "cents": 3000, "url": "https://buy.stripe.com/aFa00iaz93sC5pg2oF3F605"},
+    "supporter-month": {"interval": "month", "cents": 500, "url": "https://buy.stripe.com/eVqbJ0cHhd3c3h82oF3F606"},
+    "supporter-year": {"interval": "year", "cents": 5000, "url": "https://buy.stripe.com/7sY7sKgXxe7gdVM8N33F607"},
+    "sustaining-month": {"interval": "month", "cents": 1000, "url": "https://buy.stripe.com/aFa14m6iT8MWcRIaVb3F608"},
+    "sustaining-year": {"interval": "year", "cents": 10000, "url": "https://buy.stripe.com/28EeVc5ePbZ8eZQaVb3F609"},
+    "founder": {"interval": "once", "cents": 25000, "url": "https://buy.stripe.com/6oU3cubDdaV46tkfbr3F601"},
+    "once-5": {"interval": "once", "cents": 500, "url": "https://buy.stripe.com/cNi7sKePpe7gg3UbZf3F60e"},
+    "once-10": {"interval": "once", "cents": 1000, "url": "https://buy.stripe.com/aFa7sK7mX0gqdVM1kB3F60f"},
+    "once-25": {"interval": "once", "cents": 2500, "url": "https://buy.stripe.com/5kQ14mfTtd3c8Bs9R73F60g"},
+    "once-50": {"interval": "once", "cents": 5000, "url": "https://buy.stripe.com/4gM9AS5eP7IS5pgbZf3F603"},
+    "once-custom": {"interval": "once", "cents": null, "minCents": 50, "maxCents": 1000000, "url": "https://buy.stripe.com/8x2eVc8r17ISaJA8N33F60d"},
+    "community": {"interval": "year", "cents": 10000, "url": "https://buy.stripe.com/6oU00idLl2oy4lcbZf3F60a"},
+    "supporting-institution": {"interval": "year", "cents": 25000, "url": "https://buy.stripe.com/00w6oGcHhd3caJA4wN3F60b"},
+    "sustaining-institution": {"interval": "year", "cents": 50000, "url": "https://buy.stripe.com/bJe28q4aL1ku3h84wN3F60c"},
+    "founding-institution": {"interval": "once", "cents": 250000, "url": "https://buy.stripe.com/fZuaEWbDdbZ8cRI9R73F602"},
+    "once-500": {"interval": "once", "cents": 50000, "url": "https://buy.stripe.com/fZu9AS4aL0gqcRIe7n3F600"}
   },
   "inKindEmail": "clyons@ajhcs.org",
   "supporters": [],

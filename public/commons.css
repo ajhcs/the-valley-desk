@@ -1,7 +1,7 @@
 /* The tools of the workspace, on every commons page. */
 .data-page.page { padding-top: 1.15rem; }
 .commons-tabs { margin-bottom: 1.35rem; }
-.commons-wide { display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 1.85vw, 1.6rem); }
+.commons-wide { display: flex; flex-wrap: wrap; gap: .15rem clamp(.15rem, .6vw, .6rem); }
 .commons-menu, .section-choices { display: none; }
 @media (max-width: 48rem) {
   .section-choices { display: block; width: 100%; }
@@ -10,19 +10,22 @@
   .section-choices summary span { float: right; color: var(--text); font-weight: 600; }
   .section-choices div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
 }
-@media (max-width: 65rem) {
+@media (max-width: 75rem) {
   .commons-wide { display: none; }
   .commons-menu { display: block; }
   .commons-tabs { margin-bottom: 1rem; }
-  .commons-menu summary { cursor: pointer; padding: .65rem 0; font-size: .94rem; color: var(--accent); }
+  .commons-menu summary { list-style: none; cursor: pointer; padding: .65rem 0; font-size: .94rem; color: var(--accent); }
+  .commons-menu summary::-webkit-details-marker { display: none; }
+  .commons-menu summary .glyph { vertical-align: middle; }
   .commons-menu summary span { float: right; color: var(--text); font-weight: 600; }
   .commons-menu div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .5rem; padding-block: .25rem .8rem; }
-  .directory-site .commons-tabs .commons-menu a { white-space: normal; }
+  .directory-site .commons-tabs .commons-menu a { white-space: normal; font-size: .9rem; padding-inline: .35rem; }
+  .commons-menu .glyph { flex: none; width: 17px; }
   .data-page.page { padding-top: .35rem; }
 }
-.directory-site .commons-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-size: .95rem; text-decoration: none; white-space: nowrap; }
-.directory-site .commons-tabs a:is(:hover, :focus-visible) { color: var(--text); border-color: var(--field); }
-.directory-site .commons-tabs a[aria-current] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.directory-site .commons-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; gap: .4rem; padding-inline: .56rem; border-radius: .45rem; color: var(--text); font-size: .95rem; text-decoration: none; white-space: nowrap; }
+.directory-site .commons-tabs a:is(:hover, :focus-visible) { color: var(--accent); background: var(--viz-soft); }
+.directory-site .commons-tabs a[aria-current] { background: var(--map-1); color: var(--accent); font-weight: 600; }
 .commons-tabs a:focus-visible { outline-offset: -3px; }
 .commons-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; margin-bottom: 1.1rem; }
 .commons-title .lede { max-width: 62ch; margin-top: .55rem; }

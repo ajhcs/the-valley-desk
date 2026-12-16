@@ -120,6 +120,14 @@
     "format": "csv"
   },
   {
+    "id": "6d14acacf8f23d57",
+    "sha256": "9470c5dd8a9b8f4bc612807e4391722c0cf2a0325463f14b729b87214a350366",
+    "updated": "2026-10-22",
+    "row_count": 443,
+    "numeric_charge_rows": 443,
+    "format": "csv"
+  },
+  {
     "id": "77b0325e66d55b7f",
     "sha256": "96a655cb84a86110d48429c2a51a29a5b7ea56c0d17f7d61a95a1d820bf965a8",
     "updated": "2026-04-13",
@@ -205,6 +213,14 @@
     "updated": "2026-04-13",
     "row_count": 408405,
     "numeric_charge_rows": 408256,
+    "format": "csv"
+  },
+  {
+    "id": "d18d31c68197d82a",
+    "sha256": "a7ef01295307c20ad07e2cb5eaa2b189146b3931f9d9fa7d59496d35eb10c00c",
+    "updated": "2026-03-19",
+    "row_count": 35600,
+    "numeric_charge_rows": 35600,
     "format": "csv"
   },
   {

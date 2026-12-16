@@ -1,0 +1,1628 @@
+{
+ "AA000N": {
+  "category": "Anesthesia",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Anesthesia"
+ },
+ "DA000N": {
+  "category": "DME",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Medical/Surgical Supplies"
+ },
+ "DA018N": {
+  "category": "DME",
+  "family": "Skin Allograft",
+  "major": false,
+  "subcategory": "Medical/Surgical Supplies"
+ },
+ "DA023N": {
+  "category": "DME",
+  "family": "Wound Care Directed Dressings",
+  "major": false,
+  "subcategory": "Medical/Surgical Supplies"
+ },
+ "DB000N": {
+  "category": "DME",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Hospital Beds"
+ },
+ "DC000N": {
+  "category": "DME",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Oxygen and Supplies"
+ },
+ "DC002N": {
+  "category": "DME",
+  "family": "Oxygen Concentrator",
+  "major": false,
+  "subcategory": "Oxygen and Supplies"
+ },
+ "DD000N": {
+  "category": "DME",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Wheelchairs"
+ },
+ "DD009N": {
+  "category": "DME",
+  "family": "Power Wheelchairs and Accessories",
+  "major": false,
+  "subcategory": "Wheelchairs"
+ },
+ "DD021N": {
+  "category": "DME",
+  "family": "Wheelchair Accessories",
+  "major": false,
+  "subcategory": "Wheelchairs"
+ },
+ "DE000N": {
+  "category": "DME",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE001N": {
+  "category": "DME",
+  "family": "CPAP (sleep apnea)",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE005N": {
+  "category": "DME",
+  "family": "Home Ventilator",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE013N": {
+  "category": "DME",
+  "family": "Cardioverter - Defibrillator",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE014N": {
+  "category": "DME",
+  "family": "Cardiac Catheter",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE015N": {
+  "category": "DME",
+  "family": "Implantable Neurostimulator",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE016N": {
+  "category": "DME",
+  "family": "Pacemaker",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE017N": {
+  "category": "DME",
+  "family": "Diabetic Supplies and Monitoring",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE020N": {
+  "category": "DME",
+  "family": "Cardiac Stent",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DE022N": {
+  "category": "DME",
+  "family": "Orthopedic Screw",
+  "major": false,
+  "subcategory": "Other DME"
+ },
+ "DF000N": {
+  "category": "DME",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Orthotic Devices"
+ },
+ "DF003N": {
+  "category": "DME",
+  "family": "Below Knee Orthotic",
+  "major": false,
+  "subcategory": "Orthotic Devices"
+ },
+ "DF007N": {
+  "category": "DME",
+  "family": "Lumbar Sacral Orthosis Brace",
+  "major": false,
+  "subcategory": "Orthotic Devices"
+ },
+ "DF008N": {
+  "category": "DME",
+  "family": "Intermittent Urinary Catheter",
+  "major": false,
+  "subcategory": "Orthotic Devices"
+ },
+ "DF010N": {
+  "category": "DME",
+  "family": "Ostomy",
+  "major": false,
+  "subcategory": "Orthotic Devices"
+ },
+ "DF011N": {
+  "category": "DME",
+  "family": "Knee Orthosis",
+  "major": false,
+  "subcategory": "Orthotic Devices"
+ },
+ "DF019N": {
+  "category": "DME",
+  "family": "Implantable Joint Device",
+  "major": false,
+  "subcategory": "Orthotic Devices"
+ },
+ "DG000N": {
+  "category": "DME",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Drugs Administered Through DME"
+ },
+ "DG004N": {
+  "category": "DME",
+  "family": "Vasodilator",
+  "major": false,
+  "subcategory": "Drugs Administered Through DME"
+ },
+ "DG006N": {
+  "category": "DME",
+  "family": "Bronchodilator",
+  "major": false,
+  "subcategory": "Drugs Administered Through DME"
+ },
+ "EB000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Behavioral Health Services"
+ },
+ "EB009N": {
+  "category": "E&M",
+  "family": "Psychotherapy - Nongroup",
+  "major": false,
+  "subcategory": "Behavioral Health Services"
+ },
+ "EB015N": {
+  "category": "E&M",
+  "family": "Psychotherapy - Group",
+  "major": false,
+  "subcategory": "Behavioral Health Services"
+ },
+ "EC010N": {
+  "category": "E&M",
+  "family": "Critical Care E&M",
+  "major": false,
+  "subcategory": "Critical Care Services"
+ },
+ "EE000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Ophthalmological Services"
+ },
+ "EE007N": {
+  "category": "E&M",
+  "family": "Ophthalmological E&M",
+  "major": false,
+  "subcategory": "Ophthalmological Services"
+ },
+ "EH000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Home Services"
+ },
+ "EH017N": {
+  "category": "E&M",
+  "family": "Home E&M - New and Established",
+  "major": false,
+  "subcategory": "Home Services"
+ },
+ "EH018N": {
+  "category": "E&M",
+  "family": "Home Health Skilled Services",
+  "major": false,
+  "subcategory": "Home Services"
+ },
+ "EI000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Hospital Inpatient Services"
+ },
+ "EI003N": {
+  "category": "E&M",
+  "family": "Hospital E&M - Subsequent",
+  "major": false,
+  "subcategory": "Hospital Inpatient Services"
+ },
+ "EI005N": {
+  "category": "E&M",
+  "family": "Hospital E&M - Initial",
+  "major": false,
+  "subcategory": "Hospital Inpatient Services"
+ },
+ "EI014N": {
+  "category": "E&M",
+  "family": "Hospital Discharge Management",
+  "major": false,
+  "subcategory": "Hospital Inpatient Services"
+ },
+ "EM000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Care Management/Coordination"
+ },
+ "EM021N": {
+  "category": "E&M",
+  "family": "Chronic, Principal, and Transitional Care Management",
+  "major": false,
+  "subcategory": "Care Management/Coordination"
+ },
+ "EN000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Nursing Facility Services"
+ },
+ "EN008N": {
+  "category": "E&M",
+  "family": "SNF E&M",
+  "major": false,
+  "subcategory": "Nursing Facility Services"
+ },
+ "EN016N": {
+  "category": "E&M",
+  "family": "Rest Home E&M",
+  "major": false,
+  "subcategory": "Nursing Facility Services"
+ },
+ "EO012N": {
+  "category": "E&M",
+  "family": "Observation Care",
+  "major": false,
+  "subcategory": "Observation Care Services"
+ },
+ "EP000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Hospice"
+ },
+ "ER002N": {
+  "category": "E&M",
+  "family": "Emergency Department E&M",
+  "major": false,
+  "subcategory": "Emergency Department Services"
+ },
+ "EV000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Office/Outpatient Services"
+ },
+ "EV001N": {
+  "category": "E&M",
+  "family": "Office E&M - Established",
+  "major": false,
+  "subcategory": "Office/Outpatient Services"
+ },
+ "EV004N": {
+  "category": "E&M",
+  "family": "Office E&M - New",
+  "major": false,
+  "subcategory": "Office/Outpatient Services"
+ },
+ "EV006N": {
+  "category": "E&M",
+  "family": "Hospital Outpatient E&M - Facility Fee",
+  "major": false,
+  "subcategory": "Office/Outpatient Services"
+ },
+ "EV011N": {
+  "category": "E&M",
+  "family": "Annual Wellness Visits",
+  "major": false,
+  "subcategory": "Office/Outpatient Services"
+ },
+ "EV013N": {
+  "category": "E&M",
+  "family": "FQHC E&M - Facility Fee",
+  "major": false,
+  "subcategory": "Office/Outpatient Services"
+ },
+ "EV020N": {
+  "category": "E&M",
+  "family": "Telephone Services",
+  "major": false,
+  "subcategory": "Office/Outpatient Services"
+ },
+ "EX000N": {
+  "category": "E&M",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "E&M - Miscellaneous"
+ },
+ "IC000N": {
+  "category": "Imaging",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "CT Scan"
+ },
+ "IC003N": {
+  "category": "Imaging",
+  "family": "CT/CTA - Abdomen and Pelvis",
+  "major": false,
+  "subcategory": "CT Scan"
+ },
+ "IC006N": {
+  "category": "Imaging",
+  "family": "CT/CTA - Head and Neck",
+  "major": false,
+  "subcategory": "CT Scan"
+ },
+ "IC007N": {
+  "category": "Imaging",
+  "family": "CT/CTA - Chest",
+  "major": false,
+  "subcategory": "CT Scan"
+ },
+ "IC021N": {
+  "category": "Imaging",
+  "family": "CT/CTA - Spine",
+  "major": false,
+  "subcategory": "CT Scan"
+ },
+ "IM000N": {
+  "category": "Imaging",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Magnetic Resonance"
+ },
+ "IM009N": {
+  "category": "Imaging",
+  "family": "MRI/MRA - Head and Neck",
+  "major": false,
+  "subcategory": "Magnetic Resonance"
+ },
+ "IM010N": {
+  "category": "Imaging",
+  "family": "MRI/MRA - Spine",
+  "major": false,
+  "subcategory": "Magnetic Resonance"
+ },
+ "IM020N": {
+  "category": "Imaging",
+  "family": "MRI/MRA - Lower Extremity",
+  "major": false,
+  "subcategory": "Magnetic Resonance"
+ },
+ "IM022N": {
+  "category": "Imaging",
+  "family": "MRI/MRA - Abdomen and Pelvis",
+  "major": false,
+  "subcategory": "Magnetic Resonance"
+ },
+ "IM023N": {
+  "category": "Imaging",
+  "family": "MRI/MRA - Other",
+  "major": false,
+  "subcategory": "Magnetic Resonance"
+ },
+ "IN000N": {
+  "category": "Imaging",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Nuclear"
+ },
+ "IN002N": {
+  "category": "Imaging",
+  "family": "Myocardial Perfusion Scan",
+  "major": false,
+  "subcategory": "Nuclear"
+ },
+ "IN008N": {
+  "category": "Imaging",
+  "family": "PET- Oncology",
+  "major": false,
+  "subcategory": "Nuclear"
+ },
+ "IS000N": {
+  "category": "Imaging",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IS004N": {
+  "category": "Imaging",
+  "family": "X-ray - Chest",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IS005N": {
+  "category": "Imaging",
+  "family": "Mammography",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IS012N": {
+  "category": "Imaging",
+  "family": "Angiography",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IS013N": {
+  "category": "Imaging",
+  "family": "X-ray - Lower Extremity",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IS019N": {
+  "category": "Imaging",
+  "family": "X-ray - Spine and Pelvis",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IS024N": {
+  "category": "Imaging",
+  "family": "X-ray - Upper Extremity",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IS025N": {
+  "category": "Imaging",
+  "family": "Contrast Agent",
+  "major": false,
+  "subcategory": "Standard X-ray"
+ },
+ "IU000N": {
+  "category": "Imaging",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Ultrasound"
+ },
+ "IU001N": {
+  "category": "Imaging",
+  "family": "Echocardiography (TTE/TEE)",
+  "major": false,
+  "subcategory": "Ultrasound"
+ },
+ "IU011N": {
+  "category": "Imaging",
+  "family": "Ultrasound - Abdomen and Pelvis",
+  "major": false,
+  "subcategory": "Ultrasound"
+ },
+ "IU014N": {
+  "category": "Imaging",
+  "family": "Duplex Scan - Extremity Arteries",
+  "major": false,
+  "subcategory": "Ultrasound"
+ },
+ "IU015N": {
+  "category": "Imaging",
+  "family": "Duplex Scan - Extracranial Arteries",
+  "major": false,
+  "subcategory": "Ultrasound"
+ },
+ "IU016N": {
+  "category": "Imaging",
+  "family": "Duplex Scan - Extremity Veins",
+  "major": false,
+  "subcategory": "Ultrasound"
+ },
+ "IU018N": {
+  "category": "Imaging",
+  "family": "Ultrasound - Nonspecific",
+  "major": false,
+  "subcategory": "Ultrasound"
+ },
+ "IX000N": {
+  "category": "Imaging",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Imaging - Miscellaneous"
+ },
+ "IX017N": {
+  "category": "Imaging",
+  "family": "Computerized Ophthalmic Imaging",
+  "major": false,
+  "subcategory": "Imaging - Miscellaneous"
+ },
+ "OA000N": {
+  "category": "Other",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Ambulance"
+ },
+ "OA001N": {
+  "category": "Other",
+  "family": "Medical Transport - Ground Emergency",
+  "major": false,
+  "subcategory": "Ambulance"
+ },
+ "OA002N": {
+  "category": "Other",
+  "family": "Medical Transport - Ground",
+  "major": false,
+  "subcategory": "Ambulance"
+ },
+ "OA003N": {
+  "category": "Other",
+  "family": "Medical Transport - Mileage",
+  "major": false,
+  "subcategory": "Ambulance"
+ },
+ "OA004N": {
+  "category": "Other",
+  "family": "Medical Transport - Air",
+  "major": false,
+  "subcategory": "Ambulance"
+ },
+ "OB000N": {
+  "category": "Other",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Enteral and Parenteral"
+ },
+ "OB005N": {
+  "category": "Other",
+  "family": "Parenteral Feeding and Formula",
+  "major": false,
+  "subcategory": "Enteral and Parenteral"
+ },
+ "OC000N": {
+  "category": "Other",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Vision, Hearing, and Speech Services"
+ },
+ "PB000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Breast"
+ },
+ "PB033M": {
+  "category": "Procedure",
+  "family": "Mastectomy",
+  "major": false,
+  "subcategory": "Breast"
+ },
+ "PB033O": {
+  "category": "Procedure",
+  "family": "Mastectomy",
+  "major": false,
+  "subcategory": "Breast"
+ },
+ "PB052O": {
+  "category": "Procedure",
+  "family": "Breast Biopsy",
+  "major": false,
+  "subcategory": "Breast"
+ },
+ "PC000M": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC002M": {
+  "category": "Procedure",
+  "family": "Percutaneous Transcatheterization",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC002O": {
+  "category": "Procedure",
+  "family": "Percutaneous Transcatheterization",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC003M": {
+  "category": "Procedure",
+  "family": "Insertion/Removal/Replacement ICD",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC003O": {
+  "category": "Procedure",
+  "family": "Insertion/Removal/Replacement ICD",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC008M": {
+  "category": "Procedure",
+  "family": "Comprehensive Electrophysiologic Evaluation",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC008O": {
+  "category": "Procedure",
+  "family": "Comprehensive Electrophysiologic Evaluation",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC018M": {
+  "category": "Procedure",
+  "family": "Pacemaker Insertion or Repair",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC018O": {
+  "category": "Procedure",
+  "family": "Pacemaker Insertion or Repair",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC025M": {
+  "category": "Procedure",
+  "family": "Pacemaker Removal",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC025O": {
+  "category": "Procedure",
+  "family": "Pacemaker Removal",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC031M": {
+  "category": "Procedure",
+  "family": "Percutaneous Coronary Artery Angioplasty and Stenting",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PC031O": {
+  "category": "Procedure",
+  "family": "Percutaneous Coronary Artery Angioplasty and Stenting",
+  "major": false,
+  "subcategory": "Cardiovascular"
+ },
+ "PE000M": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE001M": {
+  "category": "Procedure",
+  "family": "Cataract Surgery",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE001O": {
+  "category": "Procedure",
+  "family": "Cataract Surgery",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE035O": {
+  "category": "Procedure",
+  "family": "Intravitreal Injection",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE046M": {
+  "category": "Procedure",
+  "family": "Vitrectomy - Mechanical",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE046O": {
+  "category": "Procedure",
+  "family": "Vitrectomy - Mechanical",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE053M": {
+  "category": "Procedure",
+  "family": "Fluid Flow and Drainage of Eye (Any Method)",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PE053O": {
+  "category": "Procedure",
+  "family": "Fluid Flow and Drainage of Eye (Any Method)",
+  "major": false,
+  "subcategory": "Eye"
+ },
+ "PG000M": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG004M": {
+  "category": "Procedure",
+  "family": "Lower GI Endoscopy - Other",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG004O": {
+  "category": "Procedure",
+  "family": "Lower GI Endoscopy - Other",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG006M": {
+  "category": "Procedure",
+  "family": "Upper GI Endoscopy",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG006O": {
+  "category": "Procedure",
+  "family": "Upper GI Endoscopy",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG012O": {
+  "category": "Procedure",
+  "family": "Colonoscopy - Lesion Removal",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG026M": {
+  "category": "Procedure",
+  "family": "Cholecystectomy - Laparoscopic",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG026O": {
+  "category": "Procedure",
+  "family": "Cholecystectomy - Laparoscopic",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG043M": {
+  "category": "Procedure",
+  "family": "Hernia Repair - Laparoscopic (any site)",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG043O": {
+  "category": "Procedure",
+  "family": "Hernia Repair - Laparoscopic (any site)",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG047M": {
+  "category": "Procedure",
+  "family": "Hernia Repair - Open (inguinal)",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PG047O": {
+  "category": "Procedure",
+  "family": "Hernia Repair - Open (inguinal)",
+  "major": false,
+  "subcategory": "Digestive/Gastrointestinal"
+ },
+ "PH000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Hematology"
+ },
+ "PH034M": {
+  "category": "Procedure",
+  "family": "Red Blood Cell Transfusion",
+  "major": false,
+  "subcategory": "Hematology"
+ },
+ "PH034O": {
+  "category": "Procedure",
+  "family": "Red Blood Cell Transfusion",
+  "major": false,
+  "subcategory": "Hematology"
+ },
+ "PM000M": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM007O": {
+  "category": "Procedure",
+  "family": "Nerve Block Injection - Back",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM011M": {
+  "category": "Procedure",
+  "family": "Neurostimulator - Back",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM011O": {
+  "category": "Procedure",
+  "family": "Neurostimulator - Back",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM014M": {
+  "category": "Procedure",
+  "family": "Arthroplasty - Knee",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM015O": {
+  "category": "Procedure",
+  "family": "Joint Injection",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM020M": {
+  "category": "Procedure",
+  "family": "Arthrodesis - Spine",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM020O": {
+  "category": "Procedure",
+  "family": "Arthrodesis - Spine",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM021M": {
+  "category": "Procedure",
+  "family": "Arthroscopy - Upper Extremity",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM021O": {
+  "category": "Procedure",
+  "family": "Arthroscopy - Upper Extremity",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM024M": {
+  "category": "Procedure",
+  "family": "Laminotomy or Laminectomy - Lumbar",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM024O": {
+  "category": "Procedure",
+  "family": "Laminotomy or Laminectomy - Lumbar",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM036O": {
+  "category": "Procedure",
+  "family": "Destruction by Neurolytic Agent - Back",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM039M": {
+  "category": "Procedure",
+  "family": "Arthroscopy - Lower Extremity",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM039O": {
+  "category": "Procedure",
+  "family": "Arthroscopy - Lower Extremity",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM041M": {
+  "category": "Procedure",
+  "family": "Percutaneous Vertebroplasty",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM041O": {
+  "category": "Procedure",
+  "family": "Percutaneous Vertebroplasty",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM044M": {
+  "category": "Procedure",
+  "family": "Arthroplasty - Hip",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM054M": {
+  "category": "Procedure",
+  "family": "Shoulder Repair or Replacement - Open",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PM054O": {
+  "category": "Procedure",
+  "family": "Shoulder Repair or Replacement - Open",
+  "major": false,
+  "subcategory": "Musculoskeletal"
+ },
+ "PO000M": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO010M": {
+  "category": "Procedure",
+  "family": "Cystourethroscopy",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO010O": {
+  "category": "Procedure",
+  "family": "Cystourethroscopy",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO022M": {
+  "category": "Procedure",
+  "family": "Calculus Removal - Urinary",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO022O": {
+  "category": "Procedure",
+  "family": "Calculus Removal - Urinary",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO027M": {
+  "category": "Procedure",
+  "family": "Nasal/Sinus Endoscopy",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO027O": {
+  "category": "Procedure",
+  "family": "Nasal/Sinus Endoscopy",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO040M": {
+  "category": "Procedure",
+  "family": "Prostate Resection",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO040O": {
+  "category": "Procedure",
+  "family": "Prostate Resection",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO045M": {
+  "category": "Procedure",
+  "family": "Lymph Node Biopsy",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO045O": {
+  "category": "Procedure",
+  "family": "Lymph Node Biopsy",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PO050O": {
+  "category": "Procedure",
+  "family": "Bronchoscopy",
+  "major": false,
+  "subcategory": "Other Organ Systems"
+ },
+ "PS000M": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS009O": {
+  "category": "Procedure",
+  "family": "Destruction Skin Lesion",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS013M": {
+  "category": "Procedure",
+  "family": "Debridement",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS013O": {
+  "category": "Procedure",
+  "family": "Debridement",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS016M": {
+  "category": "Procedure",
+  "family": "Skin Grafting",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS016O": {
+  "category": "Procedure",
+  "family": "Skin Grafting",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS017O": {
+  "category": "Procedure",
+  "family": "Mohs Surgery",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS023O": {
+  "category": "Procedure",
+  "family": "Nail Procedure",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS028M": {
+  "category": "Procedure",
+  "family": "Wound Repair - All Levels",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS028O": {
+  "category": "Procedure",
+  "family": "Wound Repair - All Levels",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS032O": {
+  "category": "Procedure",
+  "family": "Skin Biopsy",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS038O": {
+  "category": "Procedure",
+  "family": "Skin Lesion Excision",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PS051O": {
+  "category": "Procedure",
+  "family": "Removal or Shaving of Skin Growth",
+  "major": false,
+  "subcategory": "Skin"
+ },
+ "PV000M": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV000O": {
+  "category": "Procedure",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV005M": {
+  "category": "Procedure",
+  "family": "Transluminal Angioplasty - Arterial",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV005O": {
+  "category": "Procedure",
+  "family": "Transluminal Angioplasty - Arterial",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV019M": {
+  "category": "Procedure",
+  "family": "Venous Catheter Insertion",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV019O": {
+  "category": "Procedure",
+  "family": "Venous Catheter Insertion",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV029M": {
+  "category": "Procedure",
+  "family": "A-V Fistula PCI",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV029O": {
+  "category": "Procedure",
+  "family": "A-V Fistula PCI",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV030M": {
+  "category": "Procedure",
+  "family": "Transluminal Angioplasty - Venous",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV030O": {
+  "category": "Procedure",
+  "family": "Transluminal Angioplasty - Venous",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV037M": {
+  "category": "Procedure",
+  "family": "A-V Fistula Creation",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV037O": {
+  "category": "Procedure",
+  "family": "A-V Fistula Creation",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV042O": {
+  "category": "Procedure",
+  "family": "Varicose Vein Ablation",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV048M": {
+  "category": "Procedure",
+  "family": "Vascular Embolization",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "PV048O": {
+  "category": "Procedure",
+  "family": "Vascular Embolization",
+  "major": false,
+  "subcategory": "Vascular"
+ },
+ "RB000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Spinal Manipulation"
+ },
+ "RB017N": {
+  "category": "Treatment",
+  "family": "Chiropractic",
+  "major": false,
+  "subcategory": "Spinal Manipulation"
+ },
+ "RD000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Dialysis"
+ },
+ "RD001N": {
+  "category": "Treatment",
+  "family": "ESRD Related Services (not dialysis)",
+  "major": false,
+  "subcategory": "Dialysis"
+ },
+ "RD028N": {
+  "category": "Treatment",
+  "family": "Peritoneal Dialysis",
+  "major": false,
+  "subcategory": "Dialysis"
+ },
+ "RD032N": {
+  "category": "Treatment",
+  "family": "Hemodialysis",
+  "major": false,
+  "subcategory": "Dialysis"
+ },
+ "RH000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Chemotherapy"
+ },
+ "RH002N": {
+  "category": "Treatment",
+  "family": "Chemotherapeutic Agent",
+  "major": false,
+  "subcategory": "Chemotherapy"
+ },
+ "RH012N": {
+  "category": "Treatment",
+  "family": "Chemotherapy Administration",
+  "major": false,
+  "subcategory": "Chemotherapy"
+ },
+ "RI000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI004N": {
+  "category": "Treatment",
+  "family": "Injection - Monoclonal Antibodies",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI005N": {
+  "category": "Treatment",
+  "family": "Injection - Macular Degeneration",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI006N": {
+  "category": "Treatment",
+  "family": "Injection - Colony Stimulating Factors",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI008N": {
+  "category": "Treatment",
+  "family": "Injection - Immune Globulin",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI013N": {
+  "category": "Treatment",
+  "family": "Injection - Growth/Hormone Factor",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI014N": {
+  "category": "Treatment",
+  "family": "Injection Administration",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI015N": {
+  "category": "Treatment",
+  "family": "Intravenous Infusion, Hydration",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI016N": {
+  "category": "Treatment",
+  "family": "Erythropoiesis - Stimulating Agent",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI018N": {
+  "category": "Treatment",
+  "family": "Injection - Clotting Factors",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI019N": {
+  "category": "Treatment",
+  "family": "Injection - Immunomodulator",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI022N": {
+  "category": "Treatment",
+  "family": "Injection - Somatostatin",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI024N": {
+  "category": "Treatment",
+  "family": "Injection - Tumor Necrosis Factor Blocker",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI025N": {
+  "category": "Treatment",
+  "family": "Injection - Hyaluronan or Derivative",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI026N": {
+  "category": "Treatment",
+  "family": "Injection - Vasodilator",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI030N": {
+  "category": "Treatment",
+  "family": "Injection - Anticoagulant",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI031N": {
+  "category": "Treatment",
+  "family": "Injection - Enzymes",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI036N": {
+  "category": "Treatment",
+  "family": "Platelet Stimulating Agent",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI038N": {
+  "category": "Treatment",
+  "family": "Vaccine Product",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RI039N": {
+  "category": "Treatment",
+  "family": "Vaccine Administration",
+  "major": false,
+  "subcategory": "Injections and Infusions (nononcologic)"
+ },
+ "RR000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Radiation Oncology"
+ },
+ "RR007N": {
+  "category": "Treatment",
+  "family": "Intensity Modulated Radiation Therapy",
+  "major": false,
+  "subcategory": "Radiation Oncology"
+ },
+ "RR009N": {
+  "category": "Treatment",
+  "family": "Conventional Radiation Treatment",
+  "major": false,
+  "subcategory": "Radiation Oncology"
+ },
+ "RR010N": {
+  "category": "Treatment",
+  "family": "Radiation Treatment Planning",
+  "major": false,
+  "subcategory": "Radiation Oncology"
+ },
+ "RS000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Skin and Soft Tissue Substitutes"
+ },
+ "RS037N": {
+  "category": "Treatment",
+  "family": "Skin Substitute Products",
+  "major": false,
+  "subcategory": "Skin and Soft Tissue Substitutes"
+ },
+ "RT000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Physical, Occupational, and Speech Therapy"
+ },
+ "RT003N": {
+  "category": "Treatment",
+  "family": "PT Treatment",
+  "major": false,
+  "subcategory": "Physical, Occupational, and Speech Therapy"
+ },
+ "RT020N": {
+  "category": "Treatment",
+  "family": "Speech Therapy",
+  "major": false,
+  "subcategory": "Physical, Occupational, and Speech Therapy"
+ },
+ "RT021N": {
+  "category": "Treatment",
+  "family": "Occupational Therapy",
+  "major": false,
+  "subcategory": "Physical, Occupational, and Speech Therapy"
+ },
+ "RT033N": {
+  "category": "Treatment",
+  "family": "PT/OT Evaluation",
+  "major": false,
+  "subcategory": "Physical, Occupational, and Speech Therapy"
+ },
+ "RX000N": {
+  "category": "Treatment",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Treatment - Miscellaneous"
+ },
+ "RX027N": {
+  "category": "Treatment",
+  "family": "Cardiac Rehabilitation",
+  "major": false,
+  "subcategory": "Treatment - Miscellaneous"
+ },
+ "RX029N": {
+  "category": "Treatment",
+  "family": "Immunosuppressive Drugs - Non-injectable",
+  "major": false,
+  "subcategory": "Treatment - Miscellaneous"
+ },
+ "RX034N": {
+  "category": "Treatment",
+  "family": "Hyperbaric Oxygen",
+  "major": false,
+  "subcategory": "Treatment - Miscellaneous"
+ },
+ "TA000N": {
+  "category": "Test",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Anatomic Pathology"
+ },
+ "TA002N": {
+  "category": "Test",
+  "family": "Surgical Pathology Examination",
+  "major": false,
+  "subcategory": "Anatomic Pathology"
+ },
+ "TA009N": {
+  "category": "Test",
+  "family": "Immunohistochemistry",
+  "major": false,
+  "subcategory": "Anatomic Pathology"
+ },
+ "TC000N": {
+  "category": "Test",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Cardiography"
+ },
+ "TC003N": {
+  "category": "Test",
+  "family": "Electrocardiogram",
+  "major": false,
+  "subcategory": "Cardiography"
+ },
+ "TC010N": {
+  "category": "Test",
+  "family": "External Electrocardiographic Monitoring",
+  "major": false,
+  "subcategory": "Cardiography"
+ },
+ "TF000N": {
+  "category": "Test",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Pulmonary"
+ },
+ "TF015N": {
+  "category": "Test",
+  "family": "Pulmonary Function Testing",
+  "major": false,
+  "subcategory": "Pulmonary"
+ },
+ "TL000N": {
+  "category": "Test",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "General Laboratory"
+ },
+ "TL001N": {
+  "category": "Test",
+  "family": "Clinical Chemistry",
+  "major": false,
+  "subcategory": "General Laboratory"
+ },
+ "TL004N": {
+  "category": "Test",
+  "family": "Blood Count",
+  "major": false,
+  "subcategory": "General Laboratory"
+ },
+ "TL005N": {
+  "category": "Test",
+  "family": "Drug Tests",
+  "major": false,
+  "subcategory": "General Laboratory"
+ },
+ "TL006N": {
+  "category": "Test",
+  "family": "Immunoassay",
+  "major": false,
+  "subcategory": "General Laboratory"
+ },
+ "TL012N": {
+  "category": "Test",
+  "family": "Venipuncture Blood Collection",
+  "major": false,
+  "subcategory": "General Laboratory"
+ },
+ "TL013N": {
+  "category": "Test",
+  "family": "Bacterial Culture",
+  "major": false,
+  "subcategory": "General Laboratory"
+ },
+ "TM000N": {
+  "category": "Test",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Molecular Testing"
+ },
+ "TM011N": {
+  "category": "Test",
+  "family": "Infectious Agent Detection by DNA/RNA",
+  "major": false,
+  "subcategory": "Molecular Testing"
+ },
+ "TM014N": {
+  "category": "Test",
+  "family": "Genetic Analysis",
+  "major": false,
+  "subcategory": "Molecular Testing"
+ },
+ "TM016N": {
+  "category": "Test",
+  "family": "COVID Specific",
+  "major": false,
+  "subcategory": "Molecular Testing"
+ },
+ "TN000N": {
+  "category": "Test",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Neurologic"
+ },
+ "TN007N": {
+  "category": "Test",
+  "family": "Sleep Study",
+  "major": false,
+  "subcategory": "Neurologic"
+ },
+ "TN008N": {
+  "category": "Test",
+  "family": "Electrical Nerve Conductivity",
+  "major": false,
+  "subcategory": "Neurologic"
+ },
+ "TX000N": {
+  "category": "Test",
+  "family": "No RBCS Family",
+  "major": false,
+  "subcategory": "Test - Miscellaneous"
+ }
+}

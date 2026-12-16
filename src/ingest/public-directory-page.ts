@@ -14,7 +14,8 @@ import {
   projectPlace, recordDetails, regionalLabel, timestamp,
 } from "./public-directory-ui";
 import { icon } from "./public-directory-icons";
-import { supportOpen, supportPath } from "./public-support-data";
+import { impactPath, supportOpen, supportPath } from "./public-support-data";
+import { measurementAttributes } from "./public-impact-traffic";
 import { supportersBand } from "./public-support-band";
 import { directoryAssetPath } from "./public-directory-assets";
 import { countyGlyphShapes } from "./public-directory-glyph";
@@ -104,7 +105,7 @@ function header(view: DirectoryView, nav: DirectoryNav) {
             <summary${here === "about" ? ' class="is-current"' : ""}>More</summary>
             <div class="desk-options">
               ${link(about)}<a href="/discover/new">What’s new</a><a href="/discover/connect">Connect an assistant</a>
-              <a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
+              <a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a><a href="${impactPath}">Impact</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
               ${themeControl("menu-theme")}
             </div>
           </details>
@@ -125,7 +126,7 @@ function footer(view: DirectoryView, nav: DirectoryNav) {
     <div class="desk-footer-river">
     <div class="desk-frame desk-footer-inner">
       <nav class="desk-footer-links" aria-label="Footer">
-        <a href="/discover/new">What’s new</a><a href="${browsePath}">Search</a><a href="/discover/updates.xml">RSS</a>${nav.commons ? `<a href="${dataCommonsPath}">Data commons</a>` : ""}<a href="${methodPath}#data">API and feeds</a><a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
+        <a href="/discover/new">What’s new</a><a href="${browsePath}">Search</a><a href="/discover/updates.xml">RSS</a>${nav.commons ? `<a href="${dataCommonsPath}">Data commons</a>` : ""}<a href="${methodPath}#data">API and feeds</a><a href="/discover/suggest">Suggest research</a><a href="/discover/suggest#feedback">Feedback</a><a href="${impactPath}">Impact</a>${supportOpen() ? `<a href="${supportPath}">Support</a>` : ""}
       </nav>
       ${themeControl("directory-theme")}
       <p class="desk-footer-copy"><a class="desk-footer-brand" href="/">The Valley Desk</a> · Built by <a href="https://colelyons.com/">Cole Lyons</a></p>
@@ -259,6 +260,7 @@ function methodology(publications = false, studies = false, datasets = false, re
       </ul>
       <p>A label describes the evidence for the regional connection. Follow the project’s regional source for the specific claim. Placement in the directory does not establish ownership, employment, a worksite or clinical validation.</p>
     </section>
+    <p><a href="${impactPath}">Impact &amp; Sustainability</a> shows what the directory covers and how the work is funded.</p>
     <section id="coverage">
       <h2>Regional and repository coverage</h2>
       <p><strong>Pennsylvania</strong> ${places("PA")}.</p>
@@ -472,6 +474,7 @@ function pageAssets(view: DirectoryView) {
   const stylesheets = new Set(view.kind === "research" ? view.stylesheets : undefined);
   const scripts = new Set(["desk-actions.js", ...(view.kind === "research" ? view.scripts ?? [] : [])]);
   stylesheets.add("desk-home.css");
+  if (view.kind === "home") stylesheets.add("desk-impact.css");
   if (view.kind === "results") stylesheets.add("desk-directory.css");
   if (view.kind === "project") stylesheets.add("desk-records.css");
   if (view.kind === "research") {
@@ -546,7 +549,7 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   </head>
-  <body class="directory-site">
+  <body class="directory-site"${measurementAttributes()}>
     ${header(view, nav)}
     ${content.includes('class="county-glyph"') || view.kind === "research" || view.kind === "home" ? countyGlyphShapes : ""}
     <main id="main" tabindex="-1">${content}</main>

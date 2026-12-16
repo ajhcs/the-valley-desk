@@ -1,26 +1,38 @@
-/* Hospital views use the Commons paper, type and rules in both editions. */
-.hospital-nav, .hospital-actions {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 1.15rem;
-  font: 600 .92rem/1.35 var(--sans);
+.hospital-actions { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.15rem; font: 600 .92rem/1.35 var(--sans); }
+.hospital-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: .35rem; }
+
+/* Keep the current tool in view even when the menu is closed. Expand in
+   normal flow so keyboard focus never moves behind a floating panel. */
+.hospital-tools { display: flex; gap: .5rem 1.4rem; margin-bottom: 1.55rem; }
+.hospital-nav, .tools-links { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem clamp(.25rem, 1vw, 1rem); }
+.hospital-nav a, .tools-switch summary, .tools-links a {
+  display: inline-flex; gap: .55rem; align-items: center; min-height: 2.6rem;
+  padding: .4rem .8rem; border-radius: .45rem; color: var(--text); font: 400 1rem/1.3 var(--sans); text-decoration: none;
 }
-.hospital-nav { margin-bottom: 1rem; }
-@media (max-width: 48rem) {
-  .commons-tabs:has(+ .hospital-nav) .commons-menu summary span,
-  .commons-tabs + .hospital-nav .section-choices summary span { display: none; }
-  .commons-tabs:has(+ .hospital-nav):not(:has([open])), .commons-tabs + .hospital-nav:not(:has([open])) { display: inline-block; margin: 0 1.35rem .75rem 0; }
-  .commons-tabs + .hospital-nav .section-choices summary { font-weight: 400; }
+.hospital-nav a[aria-current], .tools-links a[aria-current] { background: var(--map-1); color: var(--accent); font-weight: 600; }
+.hospital-nav a:hover, .tools-switch summary:hover, .tools-links a:hover { background: var(--viz-soft); color: var(--accent); }
+.tools-switch summary { list-style: none; font-weight: 600; padding-left: 0; cursor: pointer; }
+.tools-switch summary::-webkit-details-marker { display: none; }
+.tools-switch summary::after { content: ""; width: .4rem; height: .4rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.1rem) rotate(45deg); }
+.tools-switch[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.tools-switch summary span { display: none; }
+.tools-switch[open] { width: 100%; }
+.hospital-tools:has([open]) { flex-direction: column; }
+.tools-links { padding-block: .4rem; }
+@media (max-width: 72rem) {
+  .hospital-tools { display: block; margin-bottom: .9rem; }
+  .hospital-tools > .hospital-nav { display: none; }
+  .tools-switch summary { width: 100%; padding-right: .25rem; font-size: .94rem; color: var(--accent); min-height: 44px; }
+  .tools-switch summary span { display: block; margin-left: auto; color: var(--text); }
+  .tools-links, .tools-switch[open] + .hospital-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.25rem, 100%), 1fr)); gap: .15rem; }
+  .tools-links { border-bottom: 1px solid var(--line); margin-bottom: .4rem; }
+  .tools-links a, .hospital-tools .hospital-nav a { gap: .35rem; font-size: .9rem; padding: .4rem; min-height: 44px; }
+  .hospital-tools .glyph { flex: none; width: 17px; }
+  .tools-links [aria-current] { display: none; }
 }
-.hospital-nav a, .hospital-actions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding-block: .35rem;
+@media (max-width: 22rem) {
+  .tools-links, .tools-switch[open] + .hospital-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-.hospital-nav a:not(:hover) { text-decoration: none; }
-.hospital-nav a[aria-current] { color: var(--text); box-shadow: inset 0 -3px var(--rule); }
 .hospital-picker {
   display: flex;
   align-items: end;
@@ -71,7 +83,31 @@
 
 .hospital-files > li { padding-block: 1rem; }
 .hospital-files a:not(:hover,:focus-visible) { text-decoration: none; }
-.data-page .price-selection { border: 0; padding-inline: 0; background: transparent; }
+.price-catalog .research-search, .price-catalog .filter-controls { max-width: none; }
+.price-catalog .filter-row { border: 0; margin-block: 1.25rem; }
+.price-directory-json { margin-left: auto; }
+.price-catalog .filter-controls a, .price-count a { font-size: .93rem; }
+.price-count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.data-page .price-count h2 { margin: 0; font: 600 1.55rem/1.2 var(--serif); }
+.price-catalog .rr-meta, .publisher-files li span { color: var(--muted); font-size: .89rem; }
+.publisher-files > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1.4rem; padding: .8rem 0; }
+.publisher-files > li + li { border-top: 1px solid color-mix(in srgb, var(--line) 68%, transparent); }
+.publisher-files strong a { font: 600 1.15rem/1.3 var(--serif); color: var(--text); }
+.publisher-files .hospital-actions { align-self: center; font-weight: 400; }
+.publisher-files .hospital-actions a { gap: .35rem; }
+@media (max-width: 47rem) {
+  .price-catalog .filter-controls { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; }
+  .price-catalog .filter-controls :is(label,select) { min-width: 0; max-width: 100%; }
+  .price-catalog .filter-row { margin-block: .75rem; }
+  .publisher-files > li { display: block; }
+  .publisher-files .hospital-actions { font-size: .86rem; flex-wrap: wrap; }
+}
+.data-page .price-detail h1 { max-width: 58ch; font-size: clamp(1.55rem,2.2vw,2rem); }
+.data-page .price-detail .data-notice { padding: 0; border: 0; max-width: 92ch; color: var(--muted); font-size: .91rem; }
+.price-detail .file-search { max-width: 36rem; }
+.price-detail .commons-shortcuts { margin-block: .85rem; }
+.price-detail .rr-details { margin-block: .6rem; }
+.price-detail .price-extracts h2 { font-size: 1.2rem; }
 .rr-view .price-fields { border: 0; }
 .rr-view .price-fields > div { padding: .3rem .45rem; border: 0; }
 .rr-view .price-fields > div:nth-child(odd) { background: var(--viz-soft); }
@@ -170,3 +206,45 @@
 .hospital-identity .identity-ids span { color: var(--muted); }
 .hospital-identity .identity-reports, .hospital-identity .identity-api { margin: .9rem 0 .2rem; font-size: .88rem; }
 .finance-matrix th small .identity-flag { display: inline; color: var(--text); font: 650 .72rem/1.3 var(--sans); }
+
+/* Price and 340B views share the directory's form and figure treatment. */
+.data-page .rr-form.is-row { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: 1rem 0 .4rem; }
+.data-page .rr-form.is-row > label { display: grid; flex: 1 1 8rem; gap: .25rem; min-width: 0; color: var(--muted); font: 400 .86rem/1.3 var(--sans); }
+.data-page .rr-form.is-row :is(select, input[type="text"], input[type="search"]) {
+  width: 100%; min-width: 0; min-height: 2.5rem; padding: .35rem .55rem;
+  color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: .5rem; font: 400 .92rem/1.3 var(--sans);
+}
+.data-page .rr-form.is-row select:has(:checked:not(:first-child)) { background: var(--viz-soft); color: var(--accent); border-color: var(--map-3); }
+.data-page .rr-form.is-row .button { flex: none; min-height: 2.5rem; border-radius: .5rem; }
+.data-page .pricing-filters { border: 0; }
+.data-page .pricing-filters summary, .price-notes summary { color: var(--accent); font-size: .92rem; cursor: pointer; }
+.price-notes { margin: .6rem 0; }
+.data-page .rr-view .record-section > h2.label-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem;
+  margin: 0 0 .75rem; padding: 0; border: 0; text-transform: none; letter-spacing: -.01em;
+  color: var(--text); font: 600 1.35rem/1.3 var(--serif);
+}
+.data-page .label-row .section-scope { color: var(--muted); font: 400 .85rem/1.4 var(--sans); letter-spacing: 0; }
+.data-page .label-row .section-scope a { color: var(--accent); }
+.data-page .rr-view .figure-band dt { font-size: .88rem; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.data-page .rr-view .figure-band dd .band-figure { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .2rem .6rem; margin: 0; color: var(--text); }
+.data-page .rr-view .figure-band .viz-spark { flex: 0 1 5rem; min-width: 0; height: 1.6rem; margin-bottom: .35rem; }
+.data-page .rr-view .figure-band dd .band-change { font-size: .85rem; color: var(--text); }
+.data-page .caution-line { max-width: 65ch; margin: .6rem 0 0; color: var(--muted); font-size: .86rem; }
+@media (max-width: 48rem) {
+  .data-page .rr-form.is-row > label { flex-basis: calc(50% - .65rem); }
+  .data-page .rr-form.is-row :is(select, input[type="text"], input[type="search"], .button) { min-height: 2.75rem; }
+  .data-page .rr-view .figure-band { row-gap: 1.1rem; padding-block: .35rem; }
+}
+@media (max-width: 33rem) {
+  .data-page .pricing-filters { margin: 0; }
+  .data-page .pricing-filters > summary { padding-block: .5rem; }
+  .data-page .rr-view .figure-band .viz-spark { flex-basis: 3.65rem; height: 1.25rem; }
+  .data-page .rr-view .figure-band strong { font-size: 1.4rem; }
+}
+
+@media (max-width: 23rem) {
+  :is(.hospital-directory,.price-catalog) .search-box .search-icon { display: none; }
+  :is(.hospital-directory,.price-catalog) .search-box { grid-template-columns: minmax(0,1fr) auto; padding-left: .5rem; gap: .25rem; }
+  :is(.hospital-directory,.price-catalog) .search-box input::placeholder { font-size: .86rem; }
+}

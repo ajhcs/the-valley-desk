@@ -166,7 +166,7 @@ ${publications ? `- [Publication JSON](${origin}/api/directory/publications): 24
 ` : ""}${studies ? `- [Clinical study JSON](${origin}/api/directory/studies): 24 records per page with the search filters. Append an NCT number for one record.
 ` : ""}- [Directory JSON](${origin}/api/directory/projects): public project catalog. Use /api/directory/projects/{id} for one repository.
 - [RSS](${origin}/discover/updates.xml): additions, filterable by institution, topic, county or kind.
-- [MCP server](${origin}/mcp): read-only Model Context Protocol endpoint (Streamable HTTP, no sign-in) with search, fetch, whats_new, list_institutions and list_topics_and_counties tools. [Setup for Claude, ChatGPT and other assistants](${origin}/discover/connect).
+- [MCP server](${origin}/mcp): read-only Model Context Protocol endpoint (Streamable HTTP, no sign-in) with search, fetch, whats_new, list_institutions and list_topics_and_counties tools${regional ? " for the directory, and search_commons, get_hospital, query_340b, query_hospital_prices, query_drug_prices, lookup_codes, query_code_context, find_measures, query_data, query_places, trace_value, find_record_sources, query_records and query_history for the Data Commons" : ""}. [Setup for Claude, ChatGPT and other assistants](${origin}/discover/connect).
 - [Sitemap](${origin}/sitemap.xml)
 `;
 }

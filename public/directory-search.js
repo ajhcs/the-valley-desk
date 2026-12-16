@@ -1,5 +1,34 @@
 (() => {
   const searchId = 'directory-search';
+  // Optional anonymous counts. Keep the search text, referring path and cookies off
+  // the signal. The only local value is the calendar month, never a unique ID.
+  if (navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
+    const signal = path => fetch('/impact/' + path, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'origin', keepalive: true, mode: 'same-origin',
+    }).catch(() => {});
+    if (document.body.hasAttribute('data-count-searches')) {
+      document.addEventListener('submit', event => {
+        if (event.isTrusted && event.submitter?.matches('.search-go') &&
+            event.target.querySelector('#directory-search')?.value.trim()) signal('search');
+      }, true);
+    }
+    if (document.body.hasAttribute('data-count-visitors')) {
+      const visit = event => {
+        if (!event.isTrusted || document.hidden) return;
+        removeEventListener('pointerdown', visit);
+        removeEventListener('keydown', visit);
+        try {
+          const month = new Date().toISOString().slice(0, 7);
+          const key = 'valley-desk:visit-month';
+          if (localStorage.getItem(key) === month) return;
+          localStorage.setItem(key, month);
+          signal('visit');
+        } catch { /* Without storage the visit cannot be deduplicated. */ }
+      };
+      addEventListener('pointerdown', visit);
+      addEventListener('keydown', visit);
+    }
+  }
   const filterId = 'directory-filters';
   const jumpId = 'directory-jump';
   const regionId = 'directory-results';

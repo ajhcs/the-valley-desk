@@ -86,7 +86,7 @@
   },
   "Malvern Behavioral Health": {
     "status": "lookup_only",
-    "reason": "Malvern requires prior written permission to publish or distribute any materials on its site. Its source is a legacy XLSX workbook.",
+    "reason": "Malvern requires prior written permission to publish or distribute any materials on its site.",
     "terms_url": "https://www.malvernbh.com/terms-of-use/"
   },
   "Penn Medicine": {
@@ -157,5 +157,15 @@
   "Wills Eye Hospital": {
     "status": "indexed",
     "terms_url": "https://www.willseye.org/patients-visitors/current-standard-charges/"
+  },
+  "Valley Forge Medical Center": {
+    "status": "lookup_only",
+    "reason": "The Valley Forge site publishes no terms of use, and its disclosure page and file state no restriction on indexing reported price facts. The file was added after the full-field release. The Commons serves its verified price facts and links the hospital file.",
+    "terms_url": "https://www.vfmc.net/price-transparency"
+  },
+  "Kensington Hospital": {
+    "status": "lookup_only",
+    "reason": "The posted 2023 spreadsheet is not a CMS-template machine-readable file and carries no hospital identification. The Commons links the hospital disclosure.",
+    "terms_url": "https://www.kensingtonhospital.org/"
   }
 }

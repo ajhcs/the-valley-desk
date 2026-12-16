@@ -128,6 +128,13 @@
   .map-switch { gap: 0 .45rem; }
   .home-search .search-box { grid-template-columns: 1fr auto; }
 }
+@media (max-width: 18rem) {
+  .home { overflow-wrap: anywhere; }
+  .home-doors { grid-template-columns: minmax(0, 1fr); }
+  .home-search .search-box { grid-template-columns: minmax(0, 1fr); padding: .32rem; }
+  .home-matrix-wrap { position: relative; overflow-x: auto; }
+  .home-matrix { min-width: 18rem; }
+}
 @media (forced-colors: active) {
   .home-map .county-layer use { fill: Canvas; stroke: CanvasText; }
   .home-map .county-layer text, .home-map .county-layer text[data-tone="4"] { fill: CanvasText; }
@@ -163,7 +170,3 @@
 .inbox-form:has([value="dataset"]:checked) .example-dataset,
 .inbox-form:has([value="tool"]:checked) .example-tool,
 .inbox-form:has([value="other"]:checked) .example-other { display: inline; }
-.support-page .offer-row { grid-template-columns: minmax(0, 1fr) auto; }
-.support-page .offer-who small { display: block; color: var(--muted); font-weight: 400; }
-.support-page .offer-row .button { min-width: 7.75rem; font-variant-numeric: tabular-nums; }
-.support-page .offers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }

@@ -1,0 +1,222 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { serveCommonsApi } from "../src/data/commons";
+import { ftsQuery } from "../src/data/commons-unified";
+
+const body = (value: unknown) => JSON.stringify(value);
+const origin = "https://thevalleydesk.org";
+
+function fixture(t: test.TestContext, loaded = true) {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  for (const file of readdirSync("migrations-data").sort()) {
+    if (file.endsWith(".sql")) sql.exec(readFileSync("migrations-data/" + file, "utf8"));
+  }
+  const insert = (table: string, columns: string, ...values: unknown[]) =>
+    sql.prepare(`INSERT INTO ${table}(${columns}) VALUES(${values.map(() => "?").join(",")})`).run(...values as never[]);
+  for (const generation of [1, 2]) {
+    // Generation 1 is an older load still being pruned; only generation 2 may be served.
+    const tag = generation === 1 ? "stale" : "current";
+    const e = (kind: string, id: string, b: object) => insert("commons_entities", "generation,kind,id,body", generation, kind, id, body({ ...b, tag }));
+    const item = (kind: string, id: string, collection: string, key: string, b: object) =>
+      insert("commons_entity_items", "generation,kind,id,collection,key,body", generation, kind, id, collection, key, body({ ...b, tag }));
+    const alias = (a: string, kind: string, id: string) => insert("commons_aliases", "generation,alias,kind,id", generation, a, kind, id);
+    const name = (table: string, n: string, terms: string, kind: string, id: string, county: string | null, weight: number) =>
+      insert(table, "name,terms,generation,kind,id,county_fips,weight", n, terms, generation, kind, id, county, weight);
+    e("hospital", "facility:390174", { id: "facility:390174", ccn: "390174", name: "Thomas Jefferson University Hospital",
+      links: { records: "/api/data/v1/records?subject_id=facility:390174", contract_pharmacies: "/api/data/v1/hospitals/facility:390174/contract-pharmacies" } });
+    e("hospital", "facility:310014", { id: "facility:310014", ccn: "310014", name: "Cooper University Hospital" });
+    e("hospital", "facility:390111", { id: "facility:390111", ccn: "390111", name: "Hospital of the University of Pennsylvania" });
+    e("340b-entity", "facility:390174", { id: "facility:390174", registrations: [{ id_340b: "DSH390174" }] });
+    e("340b-entity", "hrsa-340b:CH020070", { id: "hrsa-340b:CH020070", name: "A health center" });
+    e("340b", "", { as_of: "2026-12-10", counties: [{ county_fips: "42101", sites: 571 }, { county_fips: "34007", sites: 60 }] });
+    e("340b", "dsh", { lanes: { participating: 21 } });
+    e("county", "42101", { fips: "42101", name: "Philadelphia" });
+    for (const [key, n, status, type, prices] of [["34007:cooper university hospital:310014", "Cooper University Hospital", "open", "acute", true], ["42101:hahnemann university hospital:390290", "Hahnemann University Hospital", "closed", "acute", false], ["42101:hospital of the university of pennsylvania:390111", "Hospital of the University of Pennsylvania", "open", "acute", true], ["42101:thomas jefferson university hospital:390174", "Thomas Jefferson University Hospital", "open", "acute", false], ["42101:wills eye hospital:390331", "Wills Eye Hospital", "open", "other", true]] as const) {
+      const ccn = key.split(":")[2];
+      item("list", "hospitals", "rows", key, { id: "facility:" + ccn, ccn, name: n, county_fips: key.slice(0, 5), status, type, data: { prices } });
+    }
+    // Filed in Camden, with a campus in Gloucester.
+    item("list", "hospitals", "rows", "34007:jefferson stratford hospital:310086", { id: "facility:310086", ccn: "310086", name: "Jefferson Stratford Hospital",
+      county_fips: "34007", counties: ["34007", "34015"], status: "open", type: "acute", data: { prices: true } });
+    for (const [status, pharmacy] of [["active", "a"], ["active", "b"], ["active", "c"], ["ended", "d"], ["future", "e"]]) {
+      item("340b-entity", "facility:390174", "contract-pharmacies", `${status}:${pharmacy}:r${pharmacy}`, { pharmacy, status });
+    }
+    for (const [key, county] of [["audit:2025-03-01:a1", "42101"], ["audit:2024-05-01:a2", "34007"], ["audit:2023-01-01:a3", "42101"], ["remedy:2023-01-15:r1", "42101"]]) {
+      item("340b", "", "events", key, { kind: key.split(":")[0], date: key.split(":")[1], county_fips: county, record_id: key });
+    }
+    alias("390174", "hospital", "facility:390174");
+    alias("390174", "340b-entity", "facility:390174");
+    alias("dsh390174", "hospital", "facility:390174");
+    alias("dsh390174", "340b-entity", "facility:390174");
+    alias("aaaaaaaaaaaaaaaa", "hospital", "facility:390174");
+    alias("aaaaaaaaaaaaaaaa", "price-file", "aaaaaaaaaaaaaaaa");
+    alias("231352685", "hospital", "facility:390174");
+    alias("231352685", "hospital", "facility:390111");
+    alias("ch020070", "340b-entity", "hrsa-340b:CH020070");
+    name("commons_search", "Thomas Jefferson University Hospital", "390174 Philadelphia", "hospital", "facility:390174", "42101", 1);
+    name("commons_search", "Cooper University Hospital", "310014 Camden", "hospital", "facility:310014", "34007", 1);
+    name("commons_search", "Keytruda pembrolizumab", "J9271", "drug", "J9271", null, 0.9);
+    name("commons_code_search", "Heart failure, unspecified", "I50.9", "code", "ICD10CM:I50.9", null, 0.4);
+    name("commons_code_search", "Heart failure and shock with MCC", "291", "code", "MS-DRG:291", null, 0.4);
+  }
+  if (loaded) insert("commons_unified_release", "id,generation,revision,loaded,about", 1, 2, "e".repeat(64), "2026-12-16", body({ counts: {} }));
+  const statements: { text: string; args: unknown[] }[] = [];
+  const db = {
+    prepare(text: string) {
+      const all = async <T>(...args: unknown[]) => {
+        statements.push({ text, args });
+        return { results: sql.prepare(text).all(...args as never[]) as T[] };
+      };
+      return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
+    },
+  };
+  const kept = new Map<string, string>();
+  const store = {
+    async match(key: Request) {
+      const cached = kept.get(key.url);
+      return cached ? new Response(cached, { headers: { "content-type": "application/json" } }) : undefined;
+    },
+    async put(key: Request, value: Response) { kept.set(key.url, await value.text()); },
+  };
+  const api = async (path: string, cached = false) => serveCommonsApi(new Request(origin + "/api/data/v1" + path),
+    { VALLEY_DATA_DB: db as never, ...(cached ? { CF_VERSION_METADATA: { id: "build" } } : {}) }, origin, cached ? { store } : {});
+  return { api, statements };
+}
+
+test("search reads names first, codes only to fill, and serves the current generation", async t => {
+  const { api } = fixture(t);
+  const jeff = await (await api("/search?q=jefferson")).json();
+  assert.deepEqual(jeff.results.map((r: { id: string }) => r.id), ["facility:390174"]);
+  assert.equal(jeff.results[0].href, origin + "/api/data/v1/hospitals/facility:390174");
+  assert.equal(jeff.results[0].county, "Philadelphia");
+  const heart = await (await api("/search?q=heart%20failure")).json();
+  assert.deepEqual(heart.results.map((r: { id: string }) => r.id).sort(), ["ICD10CM:I50.9", "MS-DRG:291"]);
+  assert.equal(heart.results.find((r: { id: string }) => r.id === "MS-DRG:291").href, origin + "/api/data/v1/codes/MS-DRG/291");
+  const camden = await (await api("/search?q=university&county=camden")).json();
+  assert.deepEqual(camden.results.map((r: { id: string }) => r.id), ["facility:310014"]);
+  const drug = await (await api("/search?q=pembro&kind=drug")).json();
+  assert.deepEqual(drug.results.map((r: { id: string }) => r.id), ["J9271"]);
+  const csv = await (await api("/search?q=university&format=csv")).text();
+  assert.match(csv.split("\r\n")[0], /^kind,id,name,county_fips,county,href/);
+  assert.equal((await api("/search?q=a")).status, 400);
+  assert.equal((await api("/search?q=x&kind=planet")).status, 400);
+});
+
+test("search terms are quoted prefixes, so FTS syntax in q cannot change the query", () => {
+  assert.equal(ftsQuery('heart AND "failure" NOT x*'), '"heart"* "and"* "failure"* "not"*');
+  assert.equal(ftsQuery("J9271"), '"j9271"*');
+  assert.equal(ftsQuery("Hôpital"), '"hopital"*');
+  assert.equal(ftsQuery("!!"), undefined);
+});
+
+test("any identifier resolves to the hospital card, with absolute links", async t => {
+  const { api } = fixture(t);
+  for (const id of ["facility:390174", "390174", "DSH390174", "aaaaaaaaaaaaaaaa"]) {
+    const card = await (await api("/hospitals/" + id)).json();
+    assert.equal(card.id, "facility:390174", id);
+    assert.equal(card.tag, "current");
+    assert.equal(card.links.records, origin + "/api/data/v1/records?subject_id=facility:390174");
+  }
+  const both = await api("/hospitals/231352685");
+  assert.equal(both.status, 300);
+  const choices = (await both.json()).choices.map((c: { id: string }) => c.id).sort();
+  assert.deepEqual(choices, ["facility:390111", "facility:390174"]);
+  assert.equal((await api("/hospitals/999999")).status, 404);
+  const resolved = await (await api("/resolve?id=DSH390174")).json();
+  assert.deepEqual(resolved.matches.map((m: { kind: string }) => m.kind).sort(), ["340b-entity", "hospital"]);
+});
+
+test("hospital list pages by key and narrows by county name or FIPS", async t => {
+  const { api } = fixture(t);
+  const first = await (await api("/hospitals?size=2")).json();
+  assert.deepEqual(first.hospitals.map((h: { ccn: string }) => h.ccn), ["310014", "310086"]);
+  assert.ok(first.next.startsWith(origin + "/api/data/v1/hospitals?"));
+  const rest = await (await api("/hospitals?size=3&after=" + encodeURIComponent(first.next_after))).json();
+  assert.deepEqual(rest.hospitals.map((h: { ccn: string }) => h.ccn), ["390111", "390174", "390331"]);
+  assert.equal(rest.next, null);
+  for (const county of ["Philadelphia", "42101", "philadelphia county"]) {
+    const phl = await (await api("/hospitals?county=" + encodeURIComponent(county))).json();
+    assert.deepEqual(phl.hospitals.map((h: { ccn: string }) => h.ccn), ["390111", "390174", "390331"], county);
+  }
+  assert.equal((await api("/hospitals?county=Kent")).status, 400);
+  const gloucester = await (await api("/hospitals?county=Gloucester")).json();
+  assert.deepEqual(gloucester.hospitals.map((h: { ccn: string }) => h.ccn), ["310086"]); // a campus lists in its own county
+  const csv = await (await api("/hospitals?format=csv")).text();
+  assert.equal(csv.split("\r\n").length, 7);
+  assert.ok(csv.startsWith("id,ccn,name,type,status,"));
+});
+
+test("hospital list shows open hospitals unless asked, and filters by type and data", async t => {
+  const { api } = fixture(t);
+  const ccns = async (q: string) => (await (await api("/hospitals?" + q)).json()).hospitals.map((h: { ccn: string }) => h.ccn);
+  assert.deepEqual(await ccns("status=closed"), ["390290"]);
+  assert.deepEqual(await ccns("status=all&county=42101"), ["390290", "390111", "390174", "390331"]);
+  assert.deepEqual(await ccns("type=acute&has=prices"), ["310014", "310086", "390111"]);
+  const paged = await (await api("/hospitals?type=acute&size=1")).json();
+  assert.ok(paged.next.includes("type=acute"));
+  assert.deepEqual(await ccns("type=acute&size=1&after=" + encodeURIComponent(paged.next_after)), ["310086"]);
+  assert.equal((await api("/hospitals?type=spa")).status, 400);
+  assert.equal((await api("/hospitals?has=parking")).status, 400);
+});
+
+test("contract pharmacies page by status", async t => {
+  const { api } = fixture(t);
+  const active = await (await api("/hospitals/390174/contract-pharmacies?status=active&size=2")).json();
+  assert.deepEqual(active.contract_pharmacies.map((c: { pharmacy: string }) => c.pharmacy), ["a", "b"]);
+  const more = await (await api("/hospitals/390174/contract-pharmacies?status=active&size=2&after=" + encodeURIComponent(active.next_after))).json();
+  assert.deepEqual(more.contract_pharmacies.map((c: { pharmacy: string }) => c.pharmacy), ["c"]);
+  const all = await (await api("/340b/entities/DSH390174/contract-pharmacies")).json();
+  assert.equal(all.contract_pharmacies.length, 5);
+});
+
+test("340B overview, DSH, entities and events", async t => {
+  const { api } = fixture(t);
+  const overview = await (await api("/340b?county=Camden")).json();
+  assert.deepEqual(overview.counties.map((c: { county_fips: string }) => c.county_fips), ["34007"]);
+  assert.equal((await (await api("/340b/dsh")).json()).lanes.participating, 21);
+  assert.equal((await (await api("/340b/entities/CH020070")).json()).name, "A health center");
+  const audits = await (await api("/340b/events?kind=audit&size=2")).json();
+  assert.deepEqual(audits.events.map((e: { date: string }) => e.date), ["2025-03-01", "2024-05-01"]);
+  const older = await (await api("/340b/events?kind=audit&size=2&after=" + encodeURIComponent(audits.next_after))).json();
+  assert.deepEqual(older.events.map((e: { date: string }) => e.date), ["2023-01-01"]);
+  const phl = await (await api("/340b/events?county=Philadelphia")).json();
+  assert.deepEqual(phl.events.map((e: { record_id: string }) => e.record_id), ["remedy:2023-01-15:r1", "audit:2025-03-01:a1", "audit:2023-01-01:a3"]);
+  assert.equal((await api("/340b/events?kind=ceiling")).status, 400);
+});
+
+test("counties take a name or FIPS", async t => {
+  const { api } = fixture(t);
+  assert.equal((await (await api("/counties/philadelphia")).json()).fips, "42101");
+  assert.equal((await (await api("/counties/42101")).json()).tag, "current");
+  assert.equal((await (await api("/counties")).json()).counties.length, 9);
+});
+
+test("each answer reads about the rows it returns, and a cache hit reads the release row only", async t => {
+  const { api, statements } = fixture(t);
+  await api("/hospitals/390174");
+  assert.equal(statements.length, 4); // release, direct miss, alias, card
+  statements.length = 0;
+  await api("/hospitals/facility:390174", true);
+  assert.equal(statements.length, 2); // release, card
+  statements.length = 0;
+  await api("/hospitals/facility:390174", true);
+  assert.equal(statements.length, 1);
+  assert.match(statements[0].text, /commons_unified_release/);
+  statements.length = 0;
+  await api("/search?q=jefferson&size=1");
+  assert.equal(statements.length, 2); // release and the name index: a full page of names skips the code index
+  statements.length = 0;
+  await api("/search?q=jefferson");
+  assert.equal(statements.length, 3); // fewer names than asked for, so the code index fills the rest
+  assert.match(statements[2].text, /commons_code_search/);
+});
+
+test("the unified layer answers 503 before it is loaded", async t => {
+  const { api } = fixture(t, false);
+  const response = await api("/hospitals/390174");
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "commons_unified_unavailable");
+});

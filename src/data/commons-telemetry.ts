@@ -22,7 +22,7 @@ export type CommonsTrace = {
 };
 
 const views = new Set(["prices", "coverage", "records", "hospital-coverage", "hospital-index", "hospitals",
-  "history", "comparisons", "infections", "explore", "finances", "sites", "measures", "start"]);
+  "history", "comparisons", "infections", "explore", "finances", "sites", "measures", "start", "340b", "drug-prices", "codes"]);
 const routes = new Set(["hospital-prices", "records", "coverage", "hospital-coverage", "observations",
   "places", "datasets", "geographies", "history", "explorer", "provenance", "hospital-finances"]);
 

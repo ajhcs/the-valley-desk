@@ -1,0 +1,1657 @@
+{
+  "about": "County denominators for the nine-county Philadelphia region. ACS figures are 2020-2024 5-year estimates with 90% margins of error (moe_90; sums use the Census root-sum-of-squares approximation; 0 means a controlled estimate). Coverage figures count the civilian noninstitutionalized population and a person can hold more than one type. Medicare enrollment is CMS Medicare Monthly Enrollment for the latest month and the same month a year earlier; medicare_advantage_and_other includes other health plans as CMS reports them.",
+  "counties": [
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 151,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 83811
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 731,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 454327
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 1743,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 85705
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 467805
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1170,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 17661
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 2030,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 61850
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 810,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 87239
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 471,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 79556
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 2067,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 141370
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 18.3,
+        "uninsured_pct": 3.9,
+        "with_medicaid_means_tested_pct": 13.6,
+        "with_medicare_pct": 19.2,
+        "with_public_coverage_pct": 31.1
+      },
+      "county": "Burlington",
+      "fips": "34005",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": 0.4,
+          "medicare_advantage_and_other": 3.53,
+          "original_medicare": 2.31,
+          "original_medicare_part_b": 3.11,
+          "total_beneficiaries": 2.82
+        },
+        "latest": {
+          "dual_eligible": 8977,
+          "medicare_advantage_and_other": 44279,
+          "medicare_advantage_and_other_pct": 42.3,
+          "month": "August",
+          "original_medicare": 60441,
+          "original_medicare_part_b": 50019,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 104720,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 8941,
+          "medicare_advantage_and_other": 42768,
+          "medicare_advantage_and_other_pct": 42.0,
+          "month": "August",
+          "original_medicare": 59076,
+          "original_medicare_part_b": 48512,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 101844,
+          "year": 2025
+        }
+      },
+      "state": "NJ"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 184,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 84926
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 379,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 522446
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 1879,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 87194
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 527257
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1737,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 33189
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 2820,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 120359
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 1166,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 93678
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 602,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 80171
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 2742,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 196202
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 16.5,
+        "uninsured_pct": 6.4,
+        "with_medicaid_means_tested_pct": 23.0,
+        "with_medicare_pct": 17.9,
+        "with_public_coverage_pct": 37.6
+      },
+      "county": "Camden",
+      "fips": "34007",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": -4.92,
+          "medicare_advantage_and_other": 2.63,
+          "original_medicare": 0.42,
+          "original_medicare_part_b": 1.07,
+          "total_beneficiaries": 1.42
+        },
+        "latest": {
+          "dual_eligible": 16558,
+          "medicare_advantage_and_other": 48842,
+          "medicare_advantage_and_other_pct": 45.7,
+          "month": "August",
+          "original_medicare": 58141,
+          "original_medicare_part_b": 47331,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 106983,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 17414,
+          "medicare_advantage_and_other": 47590,
+          "medicare_advantage_and_other_pct": 45.1,
+          "month": "August",
+          "original_medicare": 57896,
+          "original_medicare_part_b": 46829,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 105486,
+          "year": 2025
+        }
+      },
+      "state": "NJ"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 94,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 51197
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 166,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 305642
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 1325,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 51867
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 306954
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1161,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 12128
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 2002,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 49050
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 772,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 56226
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 328,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 49105
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 1931,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 98582
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 16.9,
+        "uninsured_pct": 4.0,
+        "with_medicaid_means_tested_pct": 16.0,
+        "with_medicare_pct": 18.4,
+        "with_public_coverage_pct": 32.3
+      },
+      "county": "Gloucester",
+      "fips": "34015",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": 0.52,
+          "medicare_advantage_and_other": 3.39,
+          "original_medicare": 1.5,
+          "original_medicare_part_b": 2.21,
+          "total_beneficiaries": 2.31
+        },
+        "latest": {
+          "dual_eligible": 6200,
+          "medicare_advantage_and_other": 28385,
+          "medicare_advantage_and_other_pct": 43.3,
+          "month": "August",
+          "original_medicare": 37236,
+          "original_medicare_part_b": 31095,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 65621,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 6168,
+          "medicare_advantage_and_other": 27455,
+          "medicare_advantage_and_other_pct": 42.8,
+          "month": "August",
+          "original_medicare": 36686,
+          "original_medicare_part_b": 30424,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 64141,
+          "year": 2025
+        }
+      },
+      "state": "NJ"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 128,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 59942
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 206,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 381448
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 1704,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 61557
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 385864
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1813,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 30077
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 2469,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 68952
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 1046,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 62656
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 564,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 55373
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 2373,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 121427
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 16.0,
+        "uninsured_pct": 7.9,
+        "with_medicaid_means_tested_pct": 18.1,
+        "with_medicare_pct": 16.4,
+        "with_public_coverage_pct": 31.8
+      },
+      "county": "Mercer",
+      "fips": "34021",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": -4.18,
+          "medicare_advantage_and_other": 1.73,
+          "original_medicare": 0.48,
+          "original_medicare_part_b": 1.47,
+          "total_beneficiaries": 1.05
+        },
+        "latest": {
+          "dual_eligible": 10483,
+          "medicare_advantage_and_other": 33259,
+          "medicare_advantage_and_other_pct": 45.7,
+          "month": "August",
+          "original_medicare": 39537,
+          "original_medicare_part_b": 32187,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 72796,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 10940,
+          "medicare_advantage_and_other": 32695,
+          "medicare_advantage_and_other_pct": 45.4,
+          "month": "August",
+          "original_medicare": 39348,
+          "original_medicare_part_b": 31722,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 72043,
+          "year": 2025
+        }
+      },
+      "state": "NJ"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 166,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 129272
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 170,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 641469
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 2318,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 132986
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 647461
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1620,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 25315
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 2626,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 85988
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 1107,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 134149
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 688,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 122805
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 2470,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 205167
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 20.5,
+        "uninsured_pct": 3.9,
+        "with_medicaid_means_tested_pct": 13.4,
+        "with_medicare_pct": 20.9,
+        "with_public_coverage_pct": 32.0
+      },
+      "county": "Bucks",
+      "fips": "42017",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": 0.44,
+          "medicare_advantage_and_other": 0.91,
+          "original_medicare": 2.81,
+          "original_medicare_part_b": 3.9,
+          "total_beneficiaries": 2.03
+        },
+        "latest": {
+          "dual_eligible": 14673,
+          "medicare_advantage_and_other": 65410,
+          "medicare_advantage_and_other_pct": 40.8,
+          "month": "August",
+          "original_medicare": 94984,
+          "original_medicare_part_b": 80176,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 160394,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 14608,
+          "medicare_advantage_and_other": 64822,
+          "medicare_advantage_and_other_pct": 41.2,
+          "month": "August",
+          "original_medicare": 92386,
+          "original_medicare_part_b": 77170,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 157208,
+          "year": 2025
+        }
+      },
+      "state": "PA"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 56,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 94160
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 119,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 543332
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 1741,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 97116
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 547840
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1702,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 23941
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 1925,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 59340
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 890,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 95399
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 633,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 88565
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 2029,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 147566
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 17.7,
+        "uninsured_pct": 4.4,
+        "with_medicaid_means_tested_pct": 10.9,
+        "with_medicare_pct": 17.6,
+        "with_public_coverage_pct": 27.2
+      },
+      "county": "Chester",
+      "fips": "42029",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": 0.95,
+          "medicare_advantage_and_other": 0.85,
+          "original_medicare": 3.72,
+          "original_medicare_part_b": 5.09,
+          "total_beneficiaries": 2.77
+        },
+        "latest": {
+          "dual_eligible": 8251,
+          "medicare_advantage_and_other": 37468,
+          "medicare_advantage_and_other_pct": 32.4,
+          "month": "August",
+          "original_medicare": 78272,
+          "original_medicare_part_b": 67843,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 115740,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 8173,
+          "medicare_advantage_and_other": 37154,
+          "medicare_advantage_and_other_pct": 33.0,
+          "month": "August",
+          "original_medicare": 75462,
+          "original_medicare_part_b": 64557,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 112616,
+          "year": 2025
+        }
+      },
+      "state": "PA"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 175,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 97822
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 233,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 572607
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 1976,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 100966
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 579222
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1904,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 26354
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 2847,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 112499
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 1135,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 105305
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 635,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 92577
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 2844,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 200729
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 17.4,
+        "uninsured_pct": 4.6,
+        "with_medicaid_means_tested_pct": 19.6,
+        "with_medicare_pct": 18.4,
+        "with_public_coverage_pct": 35.1
+      },
+      "county": "Delaware",
+      "fips": "42045",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": -0.96,
+          "medicare_advantage_and_other": 0.96,
+          "original_medicare": 1.04,
+          "original_medicare_part_b": 1.97,
+          "total_beneficiaries": 1.01
+        },
+        "latest": {
+          "dual_eligible": 18244,
+          "medicare_advantage_and_other": 49638,
+          "medicare_advantage_and_other_pct": 40.5,
+          "month": "August",
+          "original_medicare": 72996,
+          "original_medicare_part_b": 60998,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 122634,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 18420,
+          "medicare_advantage_and_other": 49167,
+          "medicare_advantage_and_other_pct": 40.5,
+          "month": "August",
+          "original_medicare": 72246,
+          "original_medicare_part_b": 59818,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 121413,
+          "year": 2025
+        }
+      },
+      "state": "PA"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 235,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 156670
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 402,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 854204
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 2262,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 163106
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 867573
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 1806,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 33124
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 2738,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 105470
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 1229,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 159830
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 864,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 147505
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 2770,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 249693
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 18.8,
+        "uninsured_pct": 3.9,
+        "with_medicaid_means_tested_pct": 12.3,
+        "with_medicare_pct": 18.7,
+        "with_public_coverage_pct": 29.2
+      },
+      "county": "Montgomery",
+      "fips": "42091",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": 5.31,
+          "medicare_advantage_and_other": 2.75,
+          "original_medicare": 3.07,
+          "original_medicare_part_b": 4.09,
+          "total_beneficiaries": 2.95
+        },
+        "latest": {
+          "dual_eligible": 18670,
+          "medicare_advantage_and_other": 71873,
+          "medicare_advantage_and_other_pct": 36.9,
+          "month": "August",
+          "original_medicare": 122861,
+          "original_medicare_part_b": 103987,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 194734,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 17728,
+          "medicare_advantage_and_other": 69946,
+          "medicare_advantage_and_other_pct": 37.0,
+          "month": "August",
+          "original_medicare": 119204,
+          "original_medicare_part_b": 99899,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 189150,
+          "year": 2025
+        }
+      },
+      "state": "PA"
+    },
+    {
+      "acs_2020_2024": {
+        "civilian_noninstitutionalized_65_and_over": {
+          "lines": [
+            "B27010_051"
+          ],
+          "moe_90": 273,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 226423
+        },
+        "civilian_noninstitutionalized_population": {
+          "lines": [
+            "B27010_001"
+          ],
+          "moe_90": 332,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 1567591
+        },
+        "population_65_and_over": {
+          "lines": [
+            "B01001_020",
+            "B01001_021",
+            "B01001_022",
+            "B01001_023",
+            "B01001_024",
+            "B01001_025",
+            "B01001_044",
+            "B01001_045",
+            "B01001_046",
+            "B01001_047",
+            "B01001_048",
+            "B01001_049"
+          ],
+          "moe_90": 3681,
+          "source": "acs-2024-b01001",
+          "universe": "Total population",
+          "value": 232118
+        },
+        "total_population": {
+          "lines": [
+            "B01003_001"
+          ],
+          "moe_90": null,
+          "source": "acs-2024-b01003",
+          "universe": "Total population",
+          "value": 1579706
+        },
+        "uninsured": {
+          "lines": [
+            "B27010_017",
+            "B27010_033",
+            "B27010_050",
+            "B27010_066"
+          ],
+          "moe_90": 3816,
+          "source": "acs-2024-b27010",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 111385
+        },
+        "with_medicaid_means_tested": {
+          "lines": [
+            "C27007_004",
+            "C27007_007",
+            "C27007_010",
+            "C27007_014",
+            "C27007_017",
+            "C27007_020"
+          ],
+          "moe_90": 7242,
+          "source": "acs-2024-c27007",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 536983
+        },
+        "with_medicare": {
+          "lines": [
+            "C27006_004",
+            "C27006_007",
+            "C27006_010",
+            "C27006_014",
+            "C27006_017",
+            "C27006_020"
+          ],
+          "moe_90": 2884,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 261381
+        },
+        "with_medicare_65_and_over": {
+          "lines": [
+            "C27006_010",
+            "C27006_020"
+          ],
+          "moe_90": 1201,
+          "source": "acs-2024-c27006",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 214629
+        },
+        "with_public_coverage": {
+          "lines": [
+            "B27003_004",
+            "B27003_007",
+            "B27003_010",
+            "B27003_013",
+            "B27003_016",
+            "B27003_019",
+            "B27003_022",
+            "B27003_025",
+            "B27003_028",
+            "B27003_032",
+            "B27003_035",
+            "B27003_038",
+            "B27003_041",
+            "B27003_044",
+            "B27003_047",
+            "B27003_050",
+            "B27003_053",
+            "B27003_056"
+          ],
+          "moe_90": 7144,
+          "source": "acs-2024-b27003",
+          "universe": "Civilian noninstitutionalized population",
+          "value": 716138
+        }
+      },
+      "acs_shares_pct": {
+        "population_65_and_over_pct": 14.7,
+        "uninsured_pct": 7.1,
+        "with_medicaid_means_tested_pct": 34.3,
+        "with_medicare_pct": 16.7,
+        "with_public_coverage_pct": 45.7
+      },
+      "county": "Philadelphia",
+      "fips": "42101",
+      "medicare_enrollment": {
+        "change_pct": {
+          "dual_eligible": 0.35,
+          "medicare_advantage_and_other": 1.15,
+          "original_medicare": -0.99,
+          "original_medicare_part_b": -0.05,
+          "total_beneficiaries": 0.29
+        },
+        "latest": {
+          "dual_eligible": 101116,
+          "medicare_advantage_and_other": 160760,
+          "medicare_advantage_and_other_pct": 60.2,
+          "month": "August",
+          "original_medicare": 106090,
+          "original_medicare_part_b": 84808,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 266850,
+          "year": 2026
+        },
+        "year_earlier": {
+          "dual_eligible": 100762,
+          "medicare_advantage_and_other": 158925,
+          "medicare_advantage_and_other_pct": 59.7,
+          "month": "August",
+          "original_medicare": 107148,
+          "original_medicare_part_b": 84854,
+          "source": "cms-medicare-monthly-enrollment-2026-08",
+          "total_beneficiaries": 266073,
+          "year": 2025
+        }
+      },
+      "state": "PA"
+    }
+  ],
+  "medicare_months": {
+    "latest": "2026-08",
+    "year_earlier": "2025-08"
+  },
+  "notices": [
+    "Source: Centers for Medicare & Medicaid Services, Medicare Monthly Enrollment, data.cms.gov.",
+    "Source: U.S. Census Bureau, American Community Survey 5-year estimates (2020-2024), from the Census Bureau summary files. This product is not endorsed or certified by the Census Bureau."
+  ],
+  "region": {
+    "acs_2020_2024": {
+      "civilian_noninstitutionalized_65_and_over": {
+        "moe_90": 522,
+        "source": "acs-2024-b27010",
+        "value": 984223
+      },
+      "civilian_noninstitutionalized_population": {
+        "moe_90": 1057,
+        "source": "acs-2024-b27010",
+        "value": 5843066
+      },
+      "population_65_and_over": {
+        "moe_90": 6496,
+        "source": "acs-2024-b01001",
+        "value": 1012615
+      },
+      "total_population": {
+        "moe_90": null,
+        "source": "acs-2024-b01003",
+        "value": 5909682
+      },
+      "uninsured": {
+        "moe_90": 5999,
+        "source": "acs-2024-b27010",
+        "value": 313174
+      },
+      "with_medicaid_means_tested": {
+        "moe_90": 10041,
+        "source": "acs-2024-c27007",
+        "value": 1200491
+      },
+      "with_medicare": {
+        "moe_90": 4104,
+        "source": "acs-2024-c27006",
+        "value": 1055863
+      },
+      "with_medicare_65_and_over": {
+        "moe_90": 2116,
+        "source": "acs-2024-c27006",
+        "value": 930286
+      },
+      "with_public_coverage": {
+        "moe_90": 9908,
+        "source": "acs-2024-b27003",
+        "value": 2076874
+      }
+    },
+    "acs_shares_pct": {
+      "population_65_and_over_pct": 17.1,
+      "uninsured_pct": 5.4,
+      "with_medicaid_means_tested_pct": 20.5,
+      "with_medicare_pct": 18.1,
+      "with_public_coverage_pct": 35.5
+    },
+    "medicare_enrollment": {
+      "change_pct": {
+        "dual_eligible": 0.01,
+        "medicare_advantage_and_other": 1.77,
+        "original_medicare": 1.68,
+        "original_medicare_part_b": 2.7,
+        "total_beneficiaries": 1.72
+      },
+      "latest": {
+        "dual_eligible": 203172,
+        "medicare_advantage_and_other": 539914,
+        "medicare_advantage_and_other_pct": 44.6,
+        "month": "August",
+        "original_medicare": 670558,
+        "original_medicare_part_b": 558444,
+        "source": "cms-medicare-monthly-enrollment-2026-08",
+        "total_beneficiaries": 1210472,
+        "year": 2026
+      },
+      "year_earlier": {
+        "dual_eligible": 203154,
+        "medicare_advantage_and_other": 530522,
+        "medicare_advantage_and_other_pct": 44.6,
+        "month": "August",
+        "original_medicare": 659452,
+        "original_medicare_part_b": 543785,
+        "source": "cms-medicare-monthly-enrollment-2026-08",
+        "total_beneficiaries": 1189974,
+        "year": 2025
+      }
+    }
+  },
+  "sources": {
+    "acs-2024-b01001": {
+      "data_year": "2020-2024 5-year estimates",
+      "publisher": "U.S. Census Bureau",
+      "sha256": "1637b18a96881b81e050df1cd3d5ac38a33208b9b69b40e1dbeb3c4e13718f0e",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01001.dat"
+    },
+    "acs-2024-b01003": {
+      "data_year": "2020-2024 5-year estimates",
+      "publisher": "U.S. Census Bureau",
+      "sha256": "38d1a992bb058d184009b10b9b34987279aee575e4323165cfb5706c69b6ca90",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat"
+    },
+    "acs-2024-b27003": {
+      "data_year": "2020-2024 5-year estimates",
+      "publisher": "U.S. Census Bureau",
+      "sha256": "3b30f5356a7e4fe43499c2e3ee0ed8a86c761b44b81371d9d42ac05aa72db6bf",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b27003.dat"
+    },
+    "acs-2024-b27010": {
+      "data_year": "2020-2024 5-year estimates",
+      "publisher": "U.S. Census Bureau",
+      "sha256": "2ceba99dada3ec1042310e1dc1f00bcc819de765c3143028aa000df025012a69",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b27010.dat"
+    },
+    "acs-2024-c27006": {
+      "data_year": "2020-2024 5-year estimates",
+      "publisher": "U.S. Census Bureau",
+      "sha256": "e537a1619a8d740ca7c2010e577486b5ef69c16e3e83be55e9b392db4cd73728",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c27006.dat"
+    },
+    "acs-2024-c27007": {
+      "data_year": "2020-2024 5-year estimates",
+      "publisher": "U.S. Census Bureau",
+      "sha256": "1a133a2250d020e7f37fb4bba1262bb44fc2e87394297cfb854a7e32bc74ec38",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c27007.dat"
+    },
+    "cms-medicare-monthly-enrollment-2026-08": {
+      "data_year": "January 2013 to August 2026 (monthly rows from 2013; latest month August 2026)",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "sha256": "d838710e40aae5a56d8de9c831a53bc9f619104f3db1eb1a5a00389329374689",
+      "url": "https://data.cms.gov/sites/default/files/2026-11/8c142282-f324-449e-8002-cd9ee6fadc95/Medicare%20Monthly%20Enrollment%20Data_August%202026.csv"
+    }
+  },
+  "version": 1
+}

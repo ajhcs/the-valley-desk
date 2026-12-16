@@ -1,0 +1,765 @@
+import type { CommonsDb } from "./commons";
+import { codeReader } from "./code-meanings";
+import { changeFrom, compact, countyMap, ratioStrips, sparkline, ticks } from "./commons-charts";
+import { countyNames, QueryError } from "./commons-query";
+import { countyParam, unifiedReader } from "./commons-unified";
+import { icon } from "../ingest/public-directory-icons";
+import { count, externalLink, html } from "../ingest/public-directory-ui";
+
+// The 340B overview page (B1–B5 of the Commons pricing and 340B design): the figure band, covered
+// entities by county, contracts and registrations by year, the contract-pharmacy network by month
+// (regional, or one covered entity), hospitals against the DSH threshold, and the audit and
+// disclosure ledgers. Every figure comes from the unified Commons routes (/340b, /340b/dsh,
+// /340b/events, /340b/entities); the page draws what the loader computed and adds no totals of its own
+// beyond the nine-county sums named below. B4, drug prices and the 340B line, reads the code-meanings
+// drug-overview row and one /drug-prices?drugs= answer (at most 8 drug rows); its per-drug medians of
+// the files' negotiated medians are the one figure computed here, because no row holds them. It needs no script: filters are one GET form, and the
+// charts carry <title>s and data-tip readouts for public/directory-charts.js.
+
+type Row = Record<string, unknown>;
+type Result = { status: number; title: string; content: string };
+type Entity = "all" | "hospital" | "other";
+type Registration = "all" | "participating" | "future" | "ended" | "none";
+type State = { county?: string; entity: Entity; registration: Registration; subject?: string; drug?: string };
+
+const base = "/discover/data";
+const api = "/api/data/v1";
+const title = "340B drug pricing program";
+const idPattern = /^[A-Za-z0-9][A-Za-z0-9:._ -]{0,119}$/;
+const drugPattern = /^[A-Za-z0-9]{1,16}$/;
+/** How many drugs B4 draws by default: the first in Part B rank with negotiated rates. */
+const drugsShown = 8;
+const entityLabels: Record<Entity, string> = { all: "All covered entities", hospital: "Hospitals", other: "Health centers and grantees" };
+const registrationLabels: Record<Registration, string> = {
+  all: "All registrations", participating: "Participating", future: "Not yet started", ended: "Ended", none: "No registration",
+};
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// ---- small readers: the bodies are JSON, so every field is checked before it is drawn.
+const num = (v: unknown): number | undefined => typeof v === "number" && Number.isFinite(v) ? v : undefined;
+const str = (v: unknown): string => typeof v === "string" ? v : "";
+const obj = (v: unknown): Row => v && typeof v === "object" && !Array.isArray(v) ? v as Row : {};
+const list = (v: unknown): Row[] => Array.isArray(v) ? v.filter((x): x is Row => Boolean(x) && typeof x === "object" && !Array.isArray(x)) : [];
+const pairs = (v: unknown): [string, number][] => Array.isArray(v)
+  ? v.filter((p): p is [string, number] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "number") : [];
+const numbers = (v: unknown): number[] => Array.isArray(v) ? v.map((x) => typeof x === "number" ? x : 0) : [];
+const series = (v: unknown): [string, number][] => Object.entries(obj(v)).filter((e): e is [string, number] => typeof e[1] === "number").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+const n1 = (v: number) => String(Math.round(v * 10) / 10);
+
+const acronyms = new Set(["CVS", "UMC", "LLC", "PA", "NJ", "HUP", "CHOP", "MHD", "JHN", "II", "III", "IV", "US", "USA", "RWJ", "AIDS", "HIV", "PC", "LP", "PBM", "ESRD", "SNF", "DSH", "RRC", "SCH"]);
+const smallWords = new Set(["of", "the", "and", "at", "for", "in", "on", "a", "an", "to", "by"]);
+/** Publisher capitals become title case; names that already mix cases are kept. 340b is always 340B. */
+function display(name: string) {
+  const fixed = name.replace(/340b/gi, "340B");
+  if (/[a-z]/.test(fixed.replace(/340B/g, ""))) return fixed;
+  return fixed.toLowerCase().split(/(\s+|-|\/)/).map((word, i) => {
+    const bare = word.replace(/[^A-Za-z]/g, "").toUpperCase();
+    if (acronyms.has(bare)) return word.toUpperCase();
+    if (i > 0 && smallWords.has(word)) return word;
+    return word.replace(/^([^a-z]*)([a-z])/, (_, lead: string, c: string) => lead + c.toUpperCase());
+  }).join("").replace(/\b(\d+)B\b/g, "$1B");
+}
+/** A short label for a strip note: the place name without the system prefix or the word Hospital. */
+function shortName(name: string) {
+  return display(name)
+    .replace(/^(Jefferson Health - |Jefferson |Temple Health - |Virtua |Penn Medicine )/, "")
+    .replace(/(, The|, Inc\.?|,? Hospitals?| Medical Center| Memorial Hospital| Hospital| Campus)+$/g, "")
+    .trim() || display(name);
+}
+const when = (date: string) => {
+  const [y, m, d] = date.split("-");
+  if (!y) return "";
+  if (!m) return y;
+  return d ? `${months[Number(m) - 1]} ${Number(d)}, ${y}` : `${months[Number(m) - 1]} ${y}`;
+};
+const quarterName = (key: string) => {
+  const m = /^(\d{4})-(?:Q([1-4])|(\d{2}))$/.exec(key);
+  if (!m) return key;
+  return `Q${m[2] ?? Math.ceil(Number(m[3]) / 3)} ${m[1]}`;
+};
+const usd = (v: number) => compact(v, "USD");
+const ccnOf = (id: string) => /^facility:([A-Za-z0-9]{6,10})$/.exec(id)?.[1];
+/** Hospital links go to the one-page hospital profile. */
+const hospitalHref = (id: string) => { const ccn = ccnOf(id); return ccn ? `${base}?view=hospital&id=facility:${ccn}` : undefined; };
+const recordHref = (id: string) => `${base}?view=records&id=${encodeURIComponent(id)}`;
+const a = (href: string | undefined, label: string, attrs = "") => href ? `<a href="${html(href)}"${attrs}>${html(label)}</a>` : html(label);
+
+function pageUrl(state: State, changes: Partial<State> = {}) {
+  const s = { ...state, ...changes };
+  const p = new URLSearchParams({ view: "340b" });
+  if (s.county) p.set("county", s.county);
+  if (s.entity !== "all") p.set("entity", s.entity);
+  if (s.registration !== "all") p.set("registration", s.registration);
+  if (s.subject) p.set("subject", s.subject);
+  if (s.drug) p.set("drug", s.drug);
+  return `${base}?${p}`;
+}
+
+function readState(params: URLSearchParams): State {
+  const pick = <T extends string>(name: string, allowed: readonly T[], fallback: T): T => {
+    const v = params.get(name);
+    if (v === null || v === "") return fallback;
+    if (!(allowed as readonly string[]).includes(v)) throw new QueryError(`${name} must be one of ${allowed.join(", ")}.`);
+    return v as T;
+  };
+  const rawCounty = params.get("county");
+  const county = rawCounty ? countyParam(params) : undefined;
+  const subject = params.get("subject") || undefined;
+  if (subject !== undefined && !idPattern.test(subject)) throw new QueryError("Invalid subject.");
+  const drug = params.get("drug") || undefined;
+  if (drug !== undefined && !drugPattern.test(drug)) throw new QueryError("Invalid drug.");
+  return {
+    county,
+    entity: pick("entity", ["all", "hospital", "other"] as const, "all"),
+    registration: pick("registration", ["all", "participating", "future", "ended", "none"] as const, "all"),
+    subject,
+    drug: drug?.toUpperCase(),
+  };
+}
+
+// ---- house pieces
+const section = (label: string, scope: string, body: string, id = "") =>
+  `<section class="record-section"${id ? ` id="${id}"` : ""}><h2 class="label-row">${html(label)}${scope ? `<span class="section-scope">${scope}</span>` : ""}</h2>${body}</section>`;
+const figure = (kind: string, body: string, caption: string, extra = "") =>
+  `<figure class="viz viz-${kind}${extra ? " " + extra : ""}">${body}${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
+
+function meters(rows: [string, number][], name: string) {
+  const shown = rows.filter(([, v]) => v > 0);
+  if (!shown.length) return "";
+  const most = Math.max(...shown.map(([, v]) => v));
+  return `<ul class="viz-meters" aria-label="${html(name)}">${shown.map(([label, v]) =>
+    `<li><span>${html(label)}</span><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><line class="viz-meter-track" x1="0" x2="100" y1="3" y2="3"/><line class="viz-meter" x1="0" x2="${n1((v / most) * 100)}" y1="3" y2="3"/></svg><b>${count(v)}</b></li>`).join("")}</ul>`;
+}
+
+function table(caption: string, head: string[], rows: string[][], numeric: number[] = []) {
+  if (!rows.length) return "";
+  const cell = (v: string, i: number, tag: "th" | "td") => `<${tag}${numeric.includes(i) ? ' class="num"' : ""}${tag === "th" && i === 0 ? ' scope="row"' : ""}>${v}</${tag}>`;
+  return `<details class="use-snippet p340b-table"><summary>${html(caption)}</summary><div class="table-scroll"><table class="data-table is-compact"><thead><tr>${head.map((h, i) => `<th${numeric.includes(i) ? ' class="num"' : ""} scope="col">${html(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => cell(v, i, i === 0 ? "th" : "td")).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+}
+
+// ---- charts drawn here; they follow the signatures proposed for commons-charts.ts (design §4).
+
+/** Paired columns per period around one axis: began above (--viz-1), ended below (--viz-2), the partial period hatched. */
+function divergingColumns(rows: { key: string; label: string; up: number; down: number; partial?: boolean }[], options: {
+  name: string; id: string; upName: string; downName: string; valueKeys?: string[]; height?: number;
+}) {
+  if (rows.length < 2) return "";
+  const width = 680, height = options.height ?? 250, left = 44, right = 6, top = 18, bottom = 26;
+  const most = Math.max(1, ...rows.map((r) => Math.max(r.up, r.down)));
+  const marks = ticks(0, most, 3).filter((v) => v > 0);
+  const top_ = Math.max(most, marks.at(-1) ?? most);
+  const half = (height - top - bottom) / 2, mid = top + half;
+  const up = (v: number) => (v / top_) * half;
+  const band = (width - left - right) / rows.length, col = band * 0.66;
+  const grid = marks.map((v) => `<line class="viz-grid" x1="${left}" x2="${width - right}" y1="${n1(mid - up(v))}" y2="${n1(mid - up(v))}"/><text class="viz-tick" x="${left - 6}" y="${n1(mid - up(v))}" dy=".35em" text-anchor="end">${count(v)}</text><line class="viz-grid" x1="${left}" x2="${width - right}" y1="${n1(mid + up(v))}" y2="${n1(mid + up(v))}"/><text class="viz-tick" x="${left - 6}" y="${n1(mid + up(v))}" dy=".35em" text-anchor="end">${count(v)}</text>`).join("");
+  const label = (key: string) => rows.find((r) => r.key === key)?.label ?? key;
+  const cols = rows.map((r, i) => {
+    const x = left + i * band + (band - col) / 2, cx = x + col / 2;
+    const tip = `${label(r.key)}${r.partial ? " (partial year)" : ""}\n${options.upName}: ${count(r.up)}\n${options.downName}: ${count(r.down)}`;
+    const show = options.valueKeys?.includes(r.key);
+    const fillUp = r.partial ? ` fill="url(#hatch-up-${options.id})"` : "", fillDown = r.partial ? ` fill="url(#hatch-dn-${options.id})"` : "";
+    const upClass = r.partial ? "viz-partial-up" : "viz-up", downClass = r.partial ? "viz-partial-down" : "viz-down";
+    return `<g class="viz-row" tabindex="0" role="img" aria-label="${html(tip.replaceAll("\n", ", "))}" data-tip="${html(tip)}"><title>${html(tip.replaceAll("\n", " · "))}</title><rect class="viz-hit" x="${n1(left + i * band)}" y="${top}" width="${n1(band)}" height="${n1(half * 2)}"/><rect class="${upClass}" x="${n1(x)}" y="${n1(mid - up(r.up))}" width="${n1(col)}" height="${n1(up(r.up))}"${fillUp}/><rect class="${downClass}" x="${n1(x)}" y="${n1(mid)}" width="${n1(col)}" height="${n1(up(r.down))}"${fillDown}/>${show ? `<text class="viz-value" x="${n1(cx)}" y="${n1(mid - up(r.up) - 5)}" text-anchor="middle">${count(r.up)}</text><text class="viz-value" x="${n1(cx)}" y="${n1(mid + up(r.down) + 13)}" text-anchor="middle">${count(r.down)}</text>` : ""}</g><text class="viz-tick" x="${n1(cx)}" y="${height - 6}" text-anchor="middle">${html(r.label)}</text>`;
+  }).join("");
+  const hatch = (kind: "up" | "dn", line: string) => `<pattern id="hatch-${kind}-${options.id}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="viz-hatch-bg" width="4" height="4"/><line class="${line}" x1="0" y1="0" x2="0" y2="4"/></pattern>`;
+  const svg = `<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${html(options.name)}"><defs>${hatch("up", "viz-hatch-up")}${hatch("dn", "viz-hatch-down")}</defs>${grid}<text class="viz-tick" x="${left - 6}" y="10" text-anchor="end">▲ ${html(options.upName)}</text><text class="viz-tick" x="${left - 6}" y="${height - bottom + 4}" text-anchor="end">▼ ${html(options.downName)}</text><line class="viz-axis" x1="${left}" x2="${width - right}" y1="${n1(mid)}" y2="${n1(mid)}"/>${cols}</svg>`;
+  return `<div class="viz-scroll"><div>${svg}</div></div>`;
+}
+
+const monthKeys = (from: string, to: string) => {
+  const out: string[] = [];
+  let [y, m] = from.split("-").map(Number) as [number, number];
+  const [ty, tm] = to.split("-").map(Number) as [number, number];
+  while (y < ty || (y === ty && m <= tm)) { out.push(`${y}-${String(m).padStart(2, "0")}`); m++; if (m > 12) { m = 1; y++; } }
+  return out;
+};
+const monthLabel = (key: string) => `${months[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
+
+/** A count by month as a step line from change points, ended-per-month ticks under the axis and dotted policy rules. */
+function stepChart(points: [string, number][], options: {
+  name: string; from: string; to: string; drops?: [string, number][]; marks?: { key: string; label?: string; title: string }[]; height?: number;
+}) {
+  const keys = monthKeys(options.from, options.to);
+  if (keys.length < 3) return "";
+  const sorted = [...points].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  let at = 0, current = 0;
+  const values = keys.map((key) => { while (at < sorted.length && sorted[at]![0] <= key) current = sorted[at++]![1]; return current; });
+  const width = 680, height = options.height ?? 250, left = 40, right = 46, top = 34, bottom = 42;
+  const plotH = height - top - bottom, plotW = width - left - right, axisY = top + plotH;
+  const most = Math.max(1, ...values);
+  const marks = ticks(0, most, 4);
+  const yMax = Math.max(most, marks.at(-1) ?? most);
+  const x = (i: number) => left + (i / (keys.length - 1)) * plotW;
+  const y = (v: number) => top + (1 - v / yMax) * plotH;
+  const grid = marks.map((v) => `<line class="${v === 0 ? "viz-axis" : "viz-grid"}" x1="${left}" x2="${left + plotW}" y1="${n1(y(v))}" y2="${n1(y(v))}"/><text class="viz-tick" x="${left - 6}" y="${n1(y(v))}" dy=".35em" text-anchor="end">${count(v)}</text>`).join("");
+  const years = keys.map((k, i) => [k, i] as const).filter(([k]) => k.endsWith("-01"));
+  const every = Math.max(1, Math.ceil(years.length / 7));
+  const yearTicks = years.filter((_, i) => i % every === 0).map(([k, i]) => `<text class="viz-tick" x="${n1(x(i))}" y="${height - 4}" text-anchor="middle">${k.slice(0, 4)}</text>`).join("");
+  let path = `M${n1(x(0))},${n1(y(values[0]!))}`;
+  for (let i = 1; i < keys.length; i++) path += `H${n1(x(i))}V${n1(y(values[i]!))}`;
+  const area = `<path class="viz-area" d="${path}V${n1(axisY)}H${n1(x(0))}Z"/>`;
+  const index = new Map(keys.map((k, i) => [k, i]));
+  const drops = (options.drops ?? []).filter(([k, v]) => index.has(k) && v > 0);
+  const mostDrop = Math.max(1, ...drops.map(([, v]) => v));
+  const dropMarks = drops.map(([k, v]) => {
+    const i = index.get(k)!, len = 4 + 18 * Math.sqrt(v / mostDrop);
+    return `<line class="viz-drop" x1="${n1(x(i))}" x2="${n1(x(i))}" y1="${n1(axisY + 3)}" y2="${n1(axisY + 3 + len)}"><title>${html(`${monthLabel(k)}: ${count(v)} ended`)}</title></line>`;
+  }).join("");
+  // Milestone labels sit in two tiers so neighbours do not collide.
+  let lastX = -Infinity, tier = 0;
+  const rules = (options.marks ?? []).filter((m) => index.has(m.key)).map((m) => {
+    const mx = x(index.get(m.key)!);
+    if (m.label) { tier = mx - lastX < 70 ? 1 - tier : 0; lastX = mx; }
+    const ly = tier ? 24 : 12;
+    return `<g><title>${html(m.title)}</title><line class="viz-milestone" x1="${n1(mx)}" x2="${n1(mx)}" y1="${m.label ? ly + 3 : top}" y2="${n1(axisY)}"/>${m.label ? `<text class="viz-tick viz-ref-name" x="${n1(mx)}" y="${ly}" text-anchor="middle">${html(m.label)}</text>` : ""}</g>`;
+  }).join("");
+  const last = values.length - 1;
+  const end = `<circle class="viz-end" cx="${n1(x(last))}" cy="${n1(y(values[last]!))}" r="4.5"/><text class="viz-value" x="${n1(x(last) + 9)}" y="${n1(y(values[last]!))}" dy=".35em">${count(values[last]!)}</text>`;
+  const dropAt = new Map(drops);
+  const step = plotW / (keys.length - 1);
+  const hits = keys.map((k, i) => {
+    if (i % 3 !== 0 && i !== last) return "";
+    const ended = [0, 1, 2].reduce((s, d) => s + (dropAt.get(keys[i - d] ?? "") ?? 0), 0);
+    const tip = `${monthLabel(k)}\nActive: ${count(values[i]!)}${options.drops ? `\nEnded in the 3 months to here: ${count(ended)}` : ""}`;
+    return `<rect class="viz-hit" tabindex="0" role="img" aria-label="${html(tip.replaceAll("\n", ", "))}" x="${n1(x(i) - step * 1.5)}" y="${top}" width="${n1(step * 3)}" height="${n1(plotH)}" data-tip="${html(tip)}" data-cross="${n1(x(i))}"><title>${html(tip.replaceAll("\n", " · "))}</title></rect>`;
+  }).join("");
+  return `<div class="viz-scroll"><div><svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${html(options.name)}">${grid}${yearTicks}${rules}<g class="viz-series viz-s1">${area}<path class="viz-line viz-step" d="${path}"/>${end}</g>${dropMarks}<line class="viz-cross" x1="0" x2="0" y1="${top}" y2="${n1(axisY)}" hidden/>${hits}</svg></div></div>`;
+}
+
+type StripDot = { id: string; value: number; tip: string; tone: "a" | "b" | "c"; diamond?: boolean; open?: boolean; href?: string; note?: string };
+
+/** Values on one linear scale in labelled lanes; dots stack upward where they collide; only the notes given are written. */
+function dotStrip(lanes: { name: string; note: string; dots: StripDot[] }[], options: {
+  min: number; max: number; name: string; ticks: number[]; refs: { value: number; label: string; main: boolean }[];
+}) {
+  const shown = lanes.filter((l) => l.dots.length);
+  if (!shown.length) return "";
+  const width = 680, left = 150, right = 8, top = 34, r = 4.2, gap = 2 * r + 1.5, laneMin = 46;
+  const x = (v: number) => left + ((Math.min(Math.max(v, options.min), options.max) - options.min) / (options.max - options.min)) * (width - left - right);
+  let y0 = top;
+  const parts: string[] = [];
+  for (const lane of shown) {
+    const placed: { x: number; level: number }[] = [];
+    const dots = [...lane.dots].sort((p, q) => p.value - q.value).map((d) => {
+      const dx = x(d.value);
+      let level = 0;
+      while (placed.some((p) => p.level === level && Math.abs(p.x - dx) < gap)) level++;
+      placed.push({ x: dx, level });
+      return { d, dx, level };
+    });
+    const levels = Math.max(1, ...dots.map((d) => d.level + 1));
+    const laneH = Math.max(laneMin, 26 + levels * gap);
+    const base = y0 + laneH - 9;
+    // Notes merge when they would overlap, and sit at the top of the lane.
+    const notes: { x: number; text: string }[] = [];
+    for (const { d, dx } of dots.filter((p) => p.d.note)) {
+      const prev = notes.at(-1);
+      if (prev && dx - prev.x < (prev.text.length * 5.6) / 2 + (d.note!.length * 5.6) / 2 + 6) { prev.text += " · " + d.note; prev.x = (prev.x + dx) / 2; }
+      else notes.push({ x: dx, text: d.note! });
+    }
+    const noteMarks = notes.map((note) => {
+      const room = note.text.length * 5.6 / 2;
+      const nx = Math.min(Math.max(note.x, left + room), width - right - room);
+      return `<text class="viz-note" x="${n1(nx)}" y="${n1(y0 + 13)}" text-anchor="middle">${html(note.text)}</text>`;
+    }).join("");
+    const marks = dots.map(({ d, dx, level }) => {
+      const cy = base - level * gap;
+      const shape = d.diamond
+        ? `<path class="viz-sdot viz-dot-${d.tone}${d.open ? " is-open" : ""}" d="M${n1(dx)},${n1(cy - r - 1)}l${r + 1},${r + 1}l${-(r + 1)},${r + 1}l${-(r + 1)},${-(r + 1)}Z"/>`
+        : `<circle class="viz-sdot viz-dot-${d.tone}${d.open ? " is-open" : ""}" cx="${n1(dx)}" cy="${n1(cy)}" r="${r}"/>`;
+      const inner = `<title>${html(d.tip.replaceAll("\n", " · "))}</title>${shape}`;
+      return d.href ? `<a href="${html(d.href)}" data-tip="${html(d.tip)}" aria-label="${html(d.tip.replaceAll("\n", ", "))}">${inner}</a>`
+        : `<g tabindex="0" role="img" aria-label="${html(d.tip.replaceAll("\n", ", "))}" data-tip="${html(d.tip)}">${inner}</g>`;
+    }).join("");
+    parts.push(`<line class="viz-lane${y0 === top ? " is-top" : ""}" x1="0" x2="${width}" y1="${n1(y0)}" y2="${n1(y0)}"/><text class="viz-lane-name" x="0" y="${n1(y0 + 15)}">${html(lane.name)}</text><text class="viz-tick" x="0" y="${n1(y0 + 29)}">${html(lane.note)}</text>${noteMarks}${marks}`);
+    y0 += laneH;
+  }
+  const height = y0 + 26;
+  const grid = options.ticks.map((v) => `<line class="viz-grid" x1="${n1(x(v))}" x2="${n1(x(v))}" y1="${top}" y2="${n1(y0)}"/><text class="viz-tick" x="${n1(x(v))}" y="${n1(y0 + 16)}" text-anchor="middle">${v}%</text>`).join("");
+  const refs = options.refs.map((ref) => `<line class="viz-ref${ref.main ? " is-main" : " is-alt"}" x1="${n1(x(ref.value))}" x2="${n1(x(ref.value))}" y1="${top - 6}" y2="${n1(y0)}"/><text class="viz-tick viz-ref-name" x="${n1(x(ref.value) + (ref.main ? 4 : -4))}" y="${top - 10}" text-anchor="${ref.main ? "start" : "end"}">${html(ref.label)}</text>`).join("");
+  return `<div class="viz-scroll"><div><svg viewBox="0 0 ${width} ${n1(height)}" role="group" aria-label="${html(options.name)}">${grid}${refs}${parts.join("")}</svg></div></div>`;
+}
+
+// ---- the sections
+
+function band(overview: Row, state: State) {
+  const b = obj(overview.band);
+  const counties = list(overview.counties);
+  const c = state.county ? counties.find((x) => x.county_fips === state.county) : undefined;
+  const monthly = obj(overview.monthly_active_contracts);
+  const all = pairs(monthly.all), hosp = new Map(pairs(monthly.hospitals));
+  const bySplit = (key: string, v: number) => state.entity === "hospital" ? hosp.get(key) ?? 0 : state.entity === "other" ? v - (hosp.get(key) ?? 0) : v;
+  const sum = (field: string) => counties.reduce((s, x) => s + (num(x[field]) ?? 0), 0);
+  const tiles: { label: string; value: string; trend?: (number | null)[]; trendName?: string; change?: string; note: string }[] = [];
+
+  // Participating registrations.
+  const byYear = series(obj((c ?? b).participating_by_year));
+  if (state.entity === "all") {
+    const value = num(c ? c.participating : b.participating) ?? 0;
+    const last = byYear.at(-1), prior = byYear.at(-2);
+    tiles.push({ label: "Participating registrations", value: count(value), trend: byYear.map(([, v]) => v),
+      trendName: `Participating sites by year, ${byYear[0]?.[0] ?? ""}–${last?.[0] ?? ""}`,
+      change: prior ? changeFrom(value, prior[1], `end of ${prior[0]}`) : undefined,
+      note: `${count(num(c ? c.registrations : b.registrations) ?? 0)} registrations in OPAIS` });
+  } else {
+    const field = state.entity === "hospital" ? "participating_hospital_sites" : "participating_other";
+    const value = c ? num(c[field]) ?? 0 : sum(field);
+    tiles.push({ label: state.entity === "hospital" ? "Participating hospital sites" : "Participating health centers and grantees",
+      value: count(value), note: `of ${count(num(c ? c.participating : b.participating) ?? 0)} participating registrations` });
+  }
+
+  // Active contract pharmacies.
+  if (c) {
+    tiles.push({ label: "Active contract pharmacies", value: count(num(c.contracts_active) ?? 0),
+      note: `${count(num(c.contracts_ended) ?? 0)} ended · ${count(num(c.contracts_future) ?? 0)} not yet started${state.entity !== "all" ? " · all covered entities" : ""}` });
+  } else if (state.entity === "all") {
+    const jan = series(b.contracts_active_each_january);
+    const value = num(b.contracts_active) ?? 0;
+    tiles.push({ label: "Active contract pharmacies", value: count(value), trend: jan.map(([, v]) => v),
+      trendName: `Active contracts each January, ${jan[0]?.[0] ?? ""}–${jan.at(-1)?.[0] ?? ""}`,
+      change: changeFrom(value, num(b.contracts_jan2025), "Jan 2025"),
+      note: `${count(num(b.contracts_ended) ?? 0)} ended · ${count(num(b.contracts_future) ?? 0)} not yet started` });
+  } else {
+    const jan = all.filter(([k]) => k.endsWith("-01") && k >= "2014-01").map(([k, v]) => [k, bySplit(k, v)] as const);
+    const lastKey = all.at(-1)?.[0] ?? "";
+    const value = bySplit(lastKey, all.at(-1)?.[1] ?? 0);
+    const before = jan.find(([k]) => k === "2025-01");
+    tiles.push({ label: state.entity === "hospital" ? "Active contracts, hospitals" : "Active contracts, health centers and grantees",
+      value: count(value), trend: jan.map(([, v]) => v), trendName: "Active contracts each January",
+      change: before ? changeFrom(value, before[1], "Jan 2025") : undefined,
+      note: `of ${count(num(b.contracts_active) ?? 0)} active contracts` });
+  }
+
+  // Medicaid carve-in listings.
+  const carve = series(b.medicaid_carve_in_by_quarter);
+  if (c) {
+    const latest = obj(c.medicaid_carve_in_latest);
+    tiles.push({ label: "Medicaid carve-in listings", value: count(num(latest.registrations) ?? 0), note: `${quarterName(str(latest.quarter))} file` });
+  } else if (carve.length) {
+    const [lastKey, lastValue] = carve.at(-1)!;
+    const yearAgo = `${Number(lastKey.slice(0, 4)) - 1}${lastKey.slice(4)}`;
+    const prior = carve.find(([k]) => k === yearAgo);
+    tiles.push({ label: "Medicaid carve-in listings", value: count(num(b.medicaid_carve_in_latest) ?? lastValue), trend: carve.map(([, v]) => v),
+      trendName: "Medicaid Exclusion File listings by quarter", change: prior ? changeFrom(lastValue, prior[1], quarterName(yearAgo)) : undefined,
+      note: `${when(lastKey)} file` });
+  }
+
+  // HRSA audits.
+  const audits = obj(overview.audits);
+  const fy = series(audits.by_fy ?? b.audit_by_fy);
+  if (c) {
+    tiles.push({ label: "HRSA audits linked", value: count(num(c.audits) ?? 0), note: `of ${count(num(audits.count ?? b.audits) ?? 0)} in the nine counties` });
+  } else {
+    const first = Number(fy[0]?.[0] ?? 0), lastYear = Number(fy.at(-1)?.[0] ?? 0);
+    const filled: number[] = [];
+    for (let y = first; y && y <= lastYear; y++) filled.push(fy.find(([k]) => Number(k) === y)?.[1] ?? 0);
+    tiles.push({ label: "HRSA audits linked", value: count(num(audits.count ?? b.audits) ?? 0), trend: filled,
+      trendName: `Audits by fiscal year, FY${first}–FY${lastYear}`, change: fy.length ? `${count(fy.at(-1)![1])} in FY${lastYear}` : undefined,
+      note: `${count(num(audits.no_adverse_finding ?? b.audits_no_adverse_finding) ?? 0)} with no adverse finding` });
+  }
+  return `<dl class="figure-band is-traced">${tiles.map((t) => {
+    const spark = t.trend && t.trend.length > 1 ? sparkline(t.trend, t.trendName ?? t.label) : "";
+    return `<div><dt>${html(t.label)}</dt><dd><span class="band-figure"><strong>${html(t.value)}</strong>${spark}</span>${t.change ? `<span class="band-change">${html(t.change)}</span>` : ""}<span>${html(t.note)}</span></dd></div>`;
+  }).join("")}</dl>`;
+}
+
+function countySection(overview: Row, state: State) {
+  const b = obj(overview.band), remedy = obj(overview.remedy), region = obj(overview.region);
+  const counties = list(overview.counties).sort((p, q) => (num(q.participating) ?? 0) - (num(p.participating) ?? 0));
+  if (!counties.length) return "";
+  const shown = state.county ? counties.filter((c) => c.county_fips === state.county) : counties;
+  const siteField = state.entity === "hospital" ? "participating_hospital_sites" : state.entity === "other" ? "participating_other" : "participating";
+  const map = countyMap(counties.map((c) => ({ fips: str(c.county_fips), name: str(c.county), value: num(c.per_100k) ?? null, href: pageUrl(state, { county: str(c.county_fips) }) })),
+    { name: "Participating 340B sites per 100K residents by county", caption: "Participating 340B sites per 100K residents." });
+  const firstYear = series(obj(counties[0]!.participating_by_year))[0]?.[0] ?? "", lastYear = series(obj(counties[0]!.participating_by_year)).at(-1)?.[0] ?? "";
+  const rows = shown.map((c) => {
+    const name = str(c.county) || countyNames[str(c.county_fips)] || str(c.county_fips);
+    const trend = series(obj(c.participating_by_year)).map(([, v]) => v);
+    return `<tr${c.county_fips === state.county ? ' aria-current="true"' : ""}><th scope="row">${a(pageUrl(state, { county: str(c.county_fips) }), name)}</th><td class="num">${count(num(c[siteField]) ?? 0)}</td><td class="num is-wide">${count(num(c.participating_hospital_sites) ?? 0)} · ${count(num(c.participating_other) ?? 0)}</td><td class="num">${count(num(c.contracts_active) ?? 0)}</td><td class="num is-wide">${count(num(c.contracts_ended) ?? 0)}</td><td class="num is-wide">${num(c.remedy_usd) !== undefined ? usd(num(c.remedy_usd)!) : "—"}</td><td class="spark-cell">${sparkline(trend, `${name} participating sites ${firstYear}–${lastYear}`)}</td></tr>`;
+  }).join("");
+  const sum = (field: string) => counties.reduce((s, c) => s + (num(c[field]) ?? 0), 0);
+  const total = `<tr class="is-total"><th scope="row">${state.county ? a(pageUrl(state, { county: undefined }), "Nine counties") : "Nine counties"}</th><td class="num">${count(state.entity === "all" ? num(b.participating) ?? sum("participating") : sum(siteField))}</td><td class="num is-wide">${count(sum("participating_hospital_sites"))} · ${count(sum("participating_other"))}</td><td class="num">${count(num(b.contracts_active) ?? sum("contracts_active"))}</td><td class="num is-wide">${count(num(b.contracts_ended) ?? sum("contracts_ended"))}</td><td class="num is-wide">${num(remedy.total_usd) !== undefined ? usd(num(remedy.total_usd)!) : "—"}</td><td></td></tr>`;
+  const sitesHead = state.entity === "hospital" ? "Hospital sites" : state.entity === "other" ? "Other sites" : "Sites";
+  const ledger = `<div class="table-scroll"><table class="data-table county-ledger"><caption class="sr-only">Participating 340B sites, contract pharmacies and the Medicare remedy by county</caption><thead><tr><th scope="col">County</th><th class="num" scope="col">${sitesHead}</th><th class="num is-wide" scope="col">Hospital · other</th><th class="num" scope="col">Active contracts</th><th class="num is-wide" scope="col">Ended</th><th class="num is-wide" scope="col">Medicare remedy</th><th scope="col">${html(firstYear)}–${html(lastYear)}</th></tr></thead><tbody>${rows}${total}</tbody></table></div>`;
+  // One ledger line: where pharmacies serve mostly entities from outside the region.
+  const pick = state.county ? shown[0] : [...counties].sort((p, q) => (num(q.outside_contracts_active_here) ?? 0) - (num(p.outside_contracts_active_here) ?? 0))[0];
+  const line = pick ? `<p class="p340b-line">${html(str(pick.county))} entities hold <strong>${count(num(pick.contracts_active) ?? 0)}</strong> active contracts; <strong>${count(num(pick.outside_contracts_active_here) ?? 0)}</strong> active contracts from entities registered outside the region use pharmacies there${!state.county && num(region.outside_active) !== undefined ? ` (${count(num(region.outside_active)!)} across the nine counties)` : ""}.</p>` : "";
+  const scope = `OPAIS export of ${html(when(str(overview.as_of)))} · ${a(`${api}/340b${state.county ? `?county=${state.county}` : ""}`, "JSON")}`;
+  return section("Covered entities by county", scope, `<div class="side-pair is-map">${map}${ledger}</div>${line}`, "counties");
+}
+
+function yearSection(overview: Row, take: (pattern: RegExp) => string) {
+  const y = obj(overview.by_year);
+  const years = numbers(y.years);
+  if (years.length < 2) return "";
+  const partial = num(y.partial_year);
+  const asOf = str(overview.as_of);
+  const label = (year: number, i: number) => i === 0 || i === years.length - 1 || year % 5 === 0 ? String(year) : "’" + String(year).slice(2);
+  const rowsFor = (up: number[], down: number[]) => years.map((year, i) => ({ key: String(year), label: label(year, i), up: up[i] ?? 0, down: down[i] ?? 0, partial: year === partial }));
+  const valueKeys = (rows: { key: string; up: number; partial?: boolean }[]) => {
+    const complete = rows.filter((r) => !r.partial);
+    const latest = complete.at(-1);
+    const peak = complete.filter((r) => r !== latest).sort((p, q) => q.up - p.up)[0];
+    return [latest?.key, peak && latest && peak.up > latest.up * 0.8 ? peak.key : undefined].filter((k): k is string => Boolean(k));
+  };
+  const contracts = rowsFor(numbers(y.contracts_begun), numbers(y.contracts_ended));
+  const registrations = rowsFor(numbers(y.registrations_started), numbers(y.registrations_ended));
+  const partialNote = partial ? ` ${partial} (hatched) runs through ${when(asOf).replace(/, \d{4}$/, "")}.` : "";
+  const future = num(y.future_contracts);
+  const c = figure("columns", divergingColumns(contracts, { name: "Contract pharmacies begun and ended by year", id: "contracts", upName: "began", downName: "ended", valueKeys: valueKeys(contracts) }),
+    `Contract pharmacies.${partialNote}${future ? ` ${count(future)} contracts not yet started are not drawn.` : ""}`, "viz-end-first");
+  const r = figure("columns", divergingColumns(registrations, { name: "Registrations started and ended by year", id: "registrations", upName: "started", downName: "ended", valueKeys: valueKeys(registrations).slice(0, 1), height: 170 }),
+    `Registrations.${partialNote}`, "viz-end-first");
+  const reasons = pairs(overview.termination_reasons);
+  const side = reasons.length ? `<div class="side-col"><p class="side-label">Why registrations ended</p>${meters(reasons.slice(0, 7), "Why registrations ended")}${reasons.length > 7 ? `<p class="side-note">${reasons.length - 7} more reasons, ${count(reasons.slice(7).reduce((s, [, v]) => s + v, 0))} registrations; all in the table below.</p>` : ""}</div>` : "";
+  const data = table("Same data as a table", ["Year", "Contracts began", "Contracts ended", "Registrations started", "Registrations ended"],
+    years.map((year, i) => [String(year) + (year === partial ? " (partial)" : ""), count(contracts[i]!.up), count(contracts[i]!.down), count(registrations[i]!.up), count(registrations[i]!.down)]), [1, 2, 3, 4])
+    + table("Why registrations ended, all reasons", ["Reason", "Registrations"], reasons.map(([k, v]) => [html(k), count(v)]), [1]);
+  return section("Contracts and registrations by year", `Nine-county entities · ${years[0]}–${years.at(-1)}`,
+    `<div class="side-pair"><div>${c}${r}</div>${side}</div>${data}${take(/latest start|rebuilt from the current/i)}`, "by-year");
+}
+
+const milestoneLabels: [RegExp, string][] = [
+  [/lilly-2020/, "Lilly"], [/hrsa-2021-enforcement/, "HRSA letters"], [/sanofi-v-hhs-2023/, "3rd Cir."], [/pa-act-77/, "PA Act 77"], [/jnj-2026-hospitals/, "J&J"],
+];
+
+function networkSection(overview: Row, state: State, entity: { status: number; body: Row } | undefined, take: (pattern: RegExp) => string) {
+  const asOf = str(overview.as_of).slice(0, 7);
+  const milestones = list(overview.policy_milestones).map((m) => ({
+    key: str(m.date).slice(0, 7), title: `${when(str(m.date))}: ${str(m.title)}`,
+    label: milestoneLabels.find(([p]) => p.test(str(m.record_id)))?.[1],
+  })).filter((m) => m.key && m.label);
+  const policyTable = table("Policy dates", ["Date", "Policy", "Where"], list(overview.policy_milestones).map((m) =>
+    [html(when(str(m.date))), a(str(m.record_id) ? recordHref(str(m.record_id)) : undefined, str(m.title)), html(str(m.jurisdiction))]));
+  const cautions = take(/registry alone cannot tie/i) + take(/termination date precedes/i);
+  const e = entity?.status === 200 ? entity.body : undefined;
+  if (state.subject && !e) {
+    const message = entity?.status === 300 ? "This identifier names more than one covered entity; choose a hospital in the filter row."
+      : "No 340B covered entity has this identifier.";
+    return section("Contract pharmacies", "", `<p class="p340b-empty">${html(message)} ${a(pageUrl(state, { subject: undefined }), "Show the nine-county series")}</p>`, "network");
+  }
+  if (e) {
+    const cp = obj(e.contract_pharmacies);
+    const name = display(str(e.name) || str(e.id));
+    const id = str(e.id);
+    const changes = pairs(cp.series_monthly);
+    const firstKey = changes.find(([, v]) => v > 0)?.[0];
+    const from = firstKey ? `${Math.max(2010, Number(firstKey.slice(0, 4)))}-01` : "";
+    const profile = hospitalHref(id);
+    const scope = [str(e.ccn) ? `CCN ${html(str(e.ccn))}` : "", "active by month",
+      a(`${api}/340b/entities/${encodeURIComponent(id).replaceAll("%3A", ":")}/contract-pharmacies?format=csv`, "CSV"),
+      a(`${api}/340b/entities/${encodeURIComponent(id).replaceAll("%3A", ":")}`, "JSON")].filter(Boolean).join(" · ");
+    const total = num(cp.total) ?? 0;
+    const sites = obj(e.sites);
+    const regLine = `<p class="p340b-line">${icon("hospital-340b")} ${html(str(e.entity_type_label) || str(e.entity_type))} · registration ${html(registrationLabels[(str(e.status) === "participating" ? "participating" : str(e.status) === "future" ? "future" : "ended") as Registration].toLowerCase())}${num(sites.total) ? ` · ${count(num(sites.participating) ?? 0)} participating sites, ${count(num(sites.ended) ?? 0)} ended` : ""}${num(e.dsh_pct) !== undefined ? ` · DSH ${num(e.dsh_pct)!.toFixed(2)}%` : ""}${profile ? ` · ${a(profile, "Hospital profile")}` : ""}</p>`;
+    if (!total || !from) {
+      return section(`Contract pharmacies · ${name}`, scope, `<p class="p340b-empty">No contract pharmacies on record.</p>${regLine}`, "network");
+    }
+    const chart = figure("step", stepChart(changes, { name: `Active contract pharmacies by month, ${name}`, from, to: asOf, drops: series(cp.ends_by_month), marks: milestones }),
+      "Active contracts by month. Rust ticks under the axis: contracts ended that month. Dotted rules: policy dates.", "viz-end-first");
+    const byCounty = list(cp.by_county).map((c) => [str(c.county) || "Unknown", num(c.active) ?? 0] as [string, number]);
+    const chains = pairs(cp.top_chains).map(([k, v]) => [display(k), v] as [string, number]);
+    const rest = (rows: [string, number][], shown: number, what: string) => rows.length > shown
+      ? `<p class="side-note">${rows.length - shown} more ${what}, ${count(rows.slice(shown).reduce((t, [, v]) => t + v, 0))} active contracts.</p>` : "";
+    const side = `<div class="side-col">${byCounty.length ? `<p class="side-label">Active pharmacies by county</p>${meters(byCounty.slice(0, 7), "Active pharmacies by county")}${rest(byCounty, 7, "counties")}` : ""}${chains.length ? `<p class="side-label">Largest chains</p>${meters(chains.slice(0, 5), "Largest pharmacy chains")}` : ""}</div>`;
+    const biggest = series(cp.ends_by_month).sort((p, q) => q[1] - p[1])[0];
+    const outside = list(cp.by_county).find((c) => c.county_fips === null || c.county_fips === undefined);
+    const home = list(cp.by_county).find((c) => c.county_fips === e.county_fips);
+    const line = `<p class="p340b-line"><strong>${count(num(cp.active) ?? 0)}</strong> active · <strong>${count(num(cp.ended) ?? 0)}</strong> ended · <strong>${count(num(cp.future) ?? 0)}</strong> not yet started${home ? ` · ${count(num(home.active) ?? 0)} in ${html(str(home.county))}` : ""}${outside ? `, ${count(num(outside.active) ?? 0)} outside the nine counties` : ""}${num(cp.dates_out_of_order) ? ` · ${count(num(cp.dates_out_of_order)!)} with dates out of order, left out of the series` : ""}${biggest && biggest[1] >= 10 ? ` · most in one month: <strong>${count(biggest[1])}</strong> of ${count(num(cp.ended) ?? 0)} ended in ${html(monthLabel(biggest[0]))}` : ""}</p>`;
+    return section(`Contract pharmacies · ${name}`, scope, `<div class="side-pair"><div>${chart}</div>${side}</div>${line}${regLine}${policyTable}${cautions}`, "network");
+  }
+  // No entity chosen: the nine-county series held in the overview row.
+  const monthly = obj(overview.monthly_active_contracts);
+  const all = pairs(monthly.all), hosp = new Map(pairs(monthly.hospitals));
+  const points = all.map(([k, v]) => [k, state.entity === "hospital" ? hosp.get(k) ?? 0 : state.entity === "other" ? v - (hosp.get(k) ?? 0) : v] as [string, number]);
+  const firstKey = points.find(([, v]) => v > 0)?.[0];
+  if (!firstKey || !asOf) return "";
+  const from = `${Math.max(2010, Number(firstKey.slice(0, 4)))}-01`;
+  const who = state.entity === "hospital" ? "hospitals" : state.entity === "other" ? "health centers and grantees" : "all covered entities";
+  const chart = figure("step", stepChart(points, { name: `Active contract pharmacies by month, nine-county ${who}`, from, to: asOf, marks: milestones }),
+    `Active contracts on the first of each month, ${who} registered in the nine counties. Dotted rules: policy dates. Choose a hospital in the filter row for its network.`, "viz-end-first");
+  const counties = list(overview.counties).map((c) => [str(c.county), num(c.contracts_active) ?? 0] as [string, number]).sort((p, q) => q[1] - p[1]);
+  const side = `<div class="side-col"><p class="side-label">Active contracts by entity county</p>${meters(counties, "Active contracts by the county of the covered entity")}</div>`;
+  const b = obj(overview.band), region = obj(overview.region);
+  const line = `<p class="p340b-line"><strong>${count(num(b.contracts_active) ?? 0)}</strong> active · <strong>${count(num(b.contracts_ended) ?? 0)}</strong> ended · <strong>${count(num(b.contracts_future) ?? 0)}</strong> not yet started${num(region.outside_active) !== undefined ? ` · ${count(num(region.outside_active)!)} more active contracts from entities registered outside the region use pharmacies here` : ""}</p>`;
+  return section("Contract pharmacies by month", `Nine counties · ${html(who)}`, `<div class="side-pair"><div>${chart}</div>${side}</div>${line}${policyTable}${cautions}`, "network");
+}
+
+const laneNames: Record<string, string> = { participating: "Participating", ended: "Registration ended", none: "No registration" };
+
+function dshSection(dsh: { status: number; body: Row } | undefined, state: State, take: (pattern: RegExp) => string) {
+  if (state.entity === "other") return "";
+  const body = dsh?.status === 200 ? dsh.body : undefined;
+  if (!body) return "";
+  const lanes = obj(body.lanes);
+  const rules = list(body.rules);
+  const main = rules.map((r) => num(r.threshold_pct)).find((v) => v !== undefined && v > 10) ?? 11.75;
+  const alt = rules.map((r) => num(r.threshold_pct)).find((v) => v !== undefined && v < 10) ?? 8;
+  const inCounty = (r: Row) => !state.county || r.county_fips === state.county;
+  const statusOf = (r: Row, lane: string) => lane === "participating" && r.status === "future" ? "future" : lane;
+  const wanted = (r: Row, lane: string) => state.registration === "all" || statusOf(r, lane) === state.registration;
+  const rows = (lane: string) => [...list(lanes[lane]), ...(lane === "participating" ? list(lanes.future) : [])].filter((r) => inCounty(r) && wanted(r, lane) && num(r.dsh_pct) !== undefined);
+  const statusText = (r: Row, lane: string) => {
+    const s = statusOf(r, lane);
+    return s === "future" ? `not yet started (starts ${when(str(r.start))})` : s === "ended" ? `ended${str(r.termination_reason) ? ` (${str(r.termination_reason)})` : ""}` : s === "none" ? "no registration" : "participating";
+  };
+  const dotsFor = (lane: string) => rows(lane).map((r) => {
+    const v = num(r.dsh_pct)!, s = statusOf(r, lane), rrc = r.rrc_or_sch === true, name = display(str(r.name));
+    const noteworthy = (lane !== "none" && rrc && v < main) || lane === "ended" || (lane === "none" && v > main && r.at_cap !== true);
+    return {
+      id: str(r.id), value: v, diamond: rrc, open: s === "future", tone: lane === "ended" ? "b" : lane === "none" ? "c" : "a",
+      href: hospitalHref(str(r.id)), note: noteworthy ? `${shortName(str(r.name))} ${v.toFixed(2)}` : undefined,
+      tip: `${name}\nDSH ${v.toFixed(2)}% · cost report ending ${str(r.period_end)}\n340B: ${statusText(r, lane)}${rrc ? " · rural referral or sole community hospital" : ""}`,
+    } satisfies StripDot;
+  });
+  const laneOrder = ["participating", "ended", "none"];
+  const strip = laneOrder.map((lane) => { const dots = dotsFor(lane); return { name: laneNames[lane]!, note: `${dots.length} ${dots.length === 1 ? "hospital" : "hospitals"}`, dots }; });
+  const drawn = strip.reduce((s, l) => s + l.dots.length, 0);
+  const counts = obj(body.counts);
+  const scope = `Latest cost report · Wkst E-A line 33 · ${a(`${api}/340b/dsh`, "JSON")}`;
+  if (!drawn) {
+    return section("DSH adjustment and the 340B threshold", scope, `<p class="p340b-empty">No hospital with a line 33 value for this selection.</p>${take(/DSH percentage is one/i)}${take(/12\.00%/)}`, "dsh");
+  }
+  const chart = figure("dots", dotStrip(strip, {
+    min: 0, max: 40, ticks: [0, 5, 10, 15, 20, 25, 30, 35, 40], name: "Medicare DSH adjustment percentage by hospital against the 340B thresholds",
+    refs: [{ value: alt, label: `${alt}% RRC, SCH`, main: false }, { value: main, label: `${main}% DSH`, main: true }],
+  }), `Latest cost report, Worksheet E-A line 33. Diamond: rural referral or sole community hospital (${alt}% test). Open: registration not yet started. ${count(num(counts.ccns_with_line33) ?? drawn)} of ${count(num(counts.ccns) ?? drawn)} roster CCNs report a percentage; ${count(num(body.at_cap) ?? 0)} report exactly ${n1(num(body.cap_pct) ?? 12).replace(/^(\d+)$/, "$1.00")}%, Medicare's cap.`);
+  const range = numbers(body.near_range_pct);
+  const near = list(body.near_threshold).filter((r) => inCounty(r) && (state.registration === "all" || r.status === state.registration));
+  const nearTable = near.length ? `<div class="side-col"><p class="side-label">Near the line${range.length === 2 ? ` · ${range[0]}–${range[1]}%` : ""}</p><table class="data-table is-compact near-line"><caption class="sr-only">Hospitals near the DSH threshold</caption><tbody>${near.map((r) =>
+    `<tr><th scope="row">${a(hospitalHref(`facility:${str(r.ccn)}`), display(str(r.name)))}</th><td class="num">${num(r.dsh_pct)!.toFixed(2)}%</td><td>${html(registrationLabels[(["participating", "future", "ended", "none"].includes(str(r.status)) ? str(r.status) : "none") as Registration].toLowerCase())}${r.rrc_or_sch ? " · RRC/SCH" : ""}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const all = laneOrder.flatMap((lane) => rows(lane).map((r) => ({ r, lane }))).sort((p, q) => num(p.r.dsh_pct)! - num(q.r.dsh_pct)!);
+  const data = table("Same data as a table", ["Hospital", "County", "DSH %", "340B registration", "Cost report ending"], all.map(({ r, lane }) => [
+    a(hospitalHref(str(r.id)), display(str(r.name))), html(str(r.county) || countyNames[str(r.county_fips)] || ""), `${num(r.dsh_pct)!.toFixed(2)}`,
+    html(statusText(r, lane) + (r.rrc_or_sch ? " · RRC/SCH" : "")), html(str(r.period_end))]), [2]);
+  return section("DSH adjustment and the 340B threshold", scope, `<div class="side-pair">${chart}${nearTable}</div>${data}${take(/DSH percentage is one/i)}${take(/12\.00%/)}`, "dsh");
+}
+
+function auditSection(overview: Row, events: { status: number; body: Row } | undefined, state: State, take: (pattern: RegExp) => string) {
+  const audits = obj(overview.audits);
+  const all = events?.status === 200 ? list(events.body.events) : [];
+  const shown = all.filter((e) => state.entity === "all" || (state.entity === "hospital") === str(e.subject_id).startsWith("facility:")).slice(0, 6);
+  const c = state.county ? list(overview.counties).find((x) => x.county_fips === state.county) : undefined;
+  const total = c ? num(c.audits) ?? shown.length : num(audits.count) ?? shown.length;
+  const fy = series(audits.by_fy);
+  const trackHref = `${base}?view=records&track=drug-pricing-340b-integrity${state.county ? `&county_fips=${state.county}` : ""}`;
+  const scope = `${count(total)} ${state.county ? `in ${html(countyNames[state.county] ?? "")}` : "in the nine counties"}${fy.length ? ` · FY${fy[0]![0]}–FY${fy.at(-1)![0]}` : ""} · ${a(`${api}/340b/events?kind=audit&format=csv${state.county ? `&county=${state.county}` : ""}`, "CSV")}`;
+  const items = shown.map((e) => {
+    const name = display(str(e.entity));
+    const subject = str(e.subject_id);
+    const county = countyNames[str(e.county_fips)] ?? "";
+    const findings = Array.isArray(e.findings) ? (e.findings as unknown[]).map(String) : [];
+    const sanctions = Array.isArray(e.sanctions) ? (e.sanctions as unknown[]).map(String) : [];
+    const meta = [county, findings.join("; "), sanctions.join("; ")].filter(Boolean).join(" · ");
+    const profile = hospitalHref(subject);
+    const record = str(e.record_id) ? recordHref(str(e.record_id)) : undefined;
+    return `<li><div>${profile ? a(profile, name, ' class="rr-title"') : record ? a(record, name, ' class="rr-title"') : `<span class="rr-title">${html(name)}</span>`}<span class="rr-meta">${html(meta)}</span></div><p class="rr-highlight"><b>${html(str(e.corrective_action_status) || "Not stated")}</b><span>corrective action</span></p><p class="rr-period"><strong>${record ? a(record, `FY${num(e.fiscal_year) ?? str(e.date)}`) : html(`FY${num(e.fiscal_year) ?? str(e.date)}`)}</strong><span>audit year</span></p></li>`;
+  }).join("");
+  const more = total > shown.length && state.entity === "all" ? `<p class="p340b-more">${a(trackHref, `All ${count(total)} audits`)} · ${count(total - shown.length)} more</p>` : `<p class="p340b-more">${a(trackHref, "Audit records")}</p>`;
+  const body = shown.length ? `<ol class="rr-list is-ruled">${items}</ol>${more}` : `<p class="p340b-empty">No HRSA audit published for this ${state.county ? "county" : "selection"}.</p>`;
+  const findings = pairs(audits.findings);
+  const side = findings.length ? `<div class="side-col"><p class="side-label">Findings${state.county ? " · nine counties" : ""}</p>${meters(findings.slice(0, 7), "Audit findings")}</div>` : "";
+  return section("HRSA audits", scope, `<div class="side-pair"><div>${body}</div>${side}</div>${take(/missing audit/i)}`, "audits");
+}
+
+const disclosureKind = (kind: string) => { const t = kind.replaceAll("_", " ").replace(/340b/gi, "340B"); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+function disclosureSection(events: { status: number; body: Row } | undefined, state: State, take: (pattern: RegExp) => string) {
+  const all = events?.status === 200 ? list(events.body.events) : [];
+  const withAmount = all.filter((e) => num(e.amount_usd) !== undefined);
+  const shown = withAmount.slice(0, 6);
+  const trackHref = `${base}?view=records&track=drug-pricing-340b-disclosures${state.county ? `&county_fips=${state.county}` : ""}`;
+  const items = shown.map((e) => {
+    const ids = Array.isArray(e.entity_ids) ? (e.entity_ids as unknown[]).map(String) : [];
+    const profile = ids.length === 1 ? hospitalHref(ids[0]!) : undefined;
+    const name = display(str(e.entity));
+    const period = str(e.period_end) || str(e.date);
+    const record = str(e.record_id) ? recordHref(str(e.record_id)) : undefined;
+    return `<li><div>${profile ? a(profile, name, ' class="rr-title"') : `<span class="rr-title">${html(name)}</span>`}<span class="rr-meta">${html(disclosureKind(str(e.disclosure_kind)))} · ${html(str(e.scope).replaceAll("_", " "))}</span></div><p class="rr-highlight"><b>${usd(num(e.amount_usd)!)}</b></p><p class="rr-period"><strong>${record ? a(record, period.slice(0, 7) || "Undated") : html(period.slice(0, 7) || "Undated")}</strong><span>period end</span></p></li>`;
+  }).join("");
+  const scope = `IRS returns and publisher statements · ${a(`${api}/340b/events?kind=disclosure&format=csv${state.county ? `&county=${state.county}` : ""}`, "CSV")}`;
+  const more = all.length > shown.length ? `<p class="p340b-more">${a(trackHref, `All ${count(all.length)} disclosures`)} · ${count(all.length - shown.length)} more, ${count(all.length - withAmount.length)} without an amount</p>` : "";
+  const body = shown.length ? `<ol class="rr-list is-ruled">${items}</ol>${more}` : `<p class="p340b-empty">No disclosed amount for this ${state.county ? "county" : "selection"}.</p>`;
+  return section("Amounts hospitals disclosed", scope, `${body}${take(/never add them together|Medicare remedy/i)}`, "disclosures");
+}
+
+// ---- B4: drug prices and the 340B line (code-meanings rows, generation with page rows)
+
+type Drug = { code: string; brand: string; rank: number };
+type DrugData = { list: Drug[]; overview: Row; shown?: { status: number; body: Row }; codes: string[] };
+
+const drugCaution = "340B ceiling prices are confidential by statute; these are what payers pay, not what the hospital paid.";
+/** program_340b values other than participating, in ledger order. Unmapped is never "no registration". */
+const statusWords: [string, string][] = [
+  ["ended", "to ended registrations"], ["future", "to registrations not yet started"], ["none", "to none"],
+  ["outside_region", "to hospitals outside the region"], ["unmapped", "not mapped to a hospital"],
+];
+const drugHref = (code: string) => `${base}?view=drug-prices&drug=${encodeURIComponent(code)}`;
+const ratio = (v: number) => `${v.toFixed(2)}×`;
+const middle = (values: number[]) => {
+  const sorted = [...values].sort((p, q) => p - q), half = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[half]! : (sorted[half - 1]! + sorted[half]!) / 2;
+};
+
+/** The drugs with negotiated rates, in Part B rank order, from the overview row (stored as columns and rows). */
+function drugsWithRates(overview: Row): Drug[] {
+  const table = obj(overview.drugs);
+  const columns = Array.isArray(table.columns) ? table.columns.map(String) : [];
+  const rows = Array.isArray(table.rows) ? table.rows.filter((r): r is unknown[] => Array.isArray(r)) : [];
+  const at = (name: string) => columns.indexOf(name);
+  const [code, brand, generic, rank, negotiated] = ["code", "brand", "generic", "rank", "neg_median"].map(at) as [number, number, number, number, number];
+  if (code < 0 || rank < 0 || negotiated < 0) return [];
+  return rows.map((r) => ({ code: str(r[code]), brand: str(r[brand]) || str(r[generic]) || str(r[code]), rank: num(r[rank]) ?? Infinity, has: r[negotiated] !== null && r[negotiated] !== undefined }))
+    .filter((d) => d.has && drugPattern.test(d.code)).sort((p, q) => p.rank - q.rank).map(({ code, brand, rank }) => ({ code, brand, rank }));
+}
+
+/** The rows B4 reads: the drug-overview row (2 rows with the release), then one keyed read of at most 8 drugs (n). */
+async function loadDrugs(db: CommonsDb, state: State, origin: string): Promise<DrugData | undefined> {
+  if (state.entity === "other") return undefined; // hospital price files only
+  // The context route answers 404 from the release row alone when the generation has no page rows.
+  const read = codeReader(db, origin);
+  const overview = await read("/code-context?section=drug-overview");
+  if (overview.status !== 200) return undefined;
+  const list = drugsWithRates(overview.body);
+  if (!list.length) return undefined;
+  const codes = state.drug ? list.filter((d) => d.code === state.drug).map((d) => d.code) : list.slice(0, drugsShown).map((d) => d.code);
+  const shown = codes.length ? await read(`/drug-prices?drugs=${codes.join(",")}`) : undefined;
+  return { list, overview: overview.body, shown, codes };
+}
+
+/** The file's negotiated median (commercial and other, Medicare and Medicaid plans; never self-pay, Medigap or TRICARE). */
+const negotiatedMedian = (file: Row) => {
+  const v = Number(str(obj(obj(file.kinds).negotiated).median_of_line_medians) || NaN);
+  return Number.isFinite(v) && v > 0 ? v : undefined;
+};
+
+function drugSection(data: DrugData, state: State) {
+  const inCounty = (f: Row) => !state.county || f.county_fips === state.county;
+  const brandOf = new Map(data.list.map((d) => [d.code, d.brand]));
+  const drugs = data.shown?.status === 200 ? list(data.shown.body.drugs) : [];
+  const rows = drugs.map((d) => {
+    const code = str(d.code);
+    const files = list(d.files).filter(inCounty).map((f) => ({ v: negotiatedMedian(f), participating: f.program_340b === "participating" }))
+      .filter((f): f is { v: number; participating: boolean } => f.v !== undefined);
+    const on = files.filter((f) => f.participating).map((f) => f.v), off = files.filter((f) => !f.participating).map((f) => f.v);
+    return { name: brandOf.get(code) ?? (str(d.brand) || code), code, href: drugHref(code), a: on, c: off,
+      aMedian: on.length ? middle(on) : null, cMedian: off.length ? middle(off) : null };
+  }).filter((r) => r.a.length + r.c.length > 0);
+  const where = state.county ? `${countyNames[state.county]} County` : "";
+  const query = data.codes.join(",");
+  const scope = [`Negotiated ÷ Part B limit · median per file${where ? ` · ${html(where)}` : ""}`,
+    ...(query ? [a(`${api}/drug-prices?drugs=${query}&format=csv`, "CSV"), a(`${api}/drug-prices?drugs=${query}`, "JSON")] : [])].join(" · ");
+  // The ledger line: the price files with drug ratios, by the 340B status of the hospital their CCN maps to.
+  const files = list(data.overview.files).filter(inCounty);
+  const byStatus = new Map<string, number>();
+  for (const f of files) byStatus.set(str(f.program_340b), (byStatus.get(str(f.program_340b)) ?? 0) + 1);
+  const rest = statusWords.filter(([k]) => byStatus.get(k)).map(([k, words]) => `${count(byStatus.get(k)!)} ${words}`);
+  const line = files.length ? `<p class="p340b-line"><strong>${count(byStatus.get("participating") ?? 0)}</strong> of ${count(files.length)} price files with drug ratios${where ? ` in ${html(where)}` : ""} map to participating 340B hospitals${rest.length ? ` · ${rest.join(" · ")}` : ""}</p>` : "";
+  const caution = `<p class="caution-line">${html(drugCaution)}</p>`;
+  if (!rows.length) {
+    const message = state.drug && !data.codes.length ? "No price file reports negotiated rates for this drug."
+      : `No price file${where ? ` in ${html(where)}` : ""} reports negotiated rates for ${state.drug ? "this drug" : "these drugs"}.`;
+    return section("Drug prices and the 340B line", scope, `<p class="p340b-empty">${message} ${state.drug ? a(pageUrl(state, { drug: undefined }), "Show the top drugs") : ""}</p>${line}${caution}`, "drug-prices");
+  }
+  const [low, high] = [0.5, 2];
+  const all = rows.flatMap((r) => [...r.a, ...r.c]);
+  const below = rows.map((r) => ({ name: r.name, n: [...r.a, ...r.c].filter((v) => v < 0.7311).length })).filter((r) => r.n > 0);
+  const outside = all.some((v) => v < low || v > high);
+  const caption = `One tick per hospital price file: the median of its negotiated lines ÷ the Part B limit. Files below ASP −22.5%: ${count(below.reduce((s, r) => s + r.n, 0))} of ${count(all.length)}${below.length ? ` (${below.map((r) => html(r.name)).join(", ")})` : ""}.${outside ? ` Files beyond ${low}–${high}× sit at the edge.` : ""}`;
+  const chart = ratioStrips(rows, { name: "Median negotiated rate per hospital price file ÷ Medicare limit: files of participating 340B hospitals against other files", domain: [low, high], aName: "340B", cName: "Other", caption });
+  const counted = (values: number[]) => ({ below: values.filter((v) => v < 0.7311).length, above: values.filter((v) => v > high).length });
+  const dataTable = table("Same data as a table", ["Drug", "Code", "340B files", "Median", "Other files", "Median", "Below 0.7311×", `Above ${high}×`], rows.map((r) => {
+    const n = counted([...r.a, ...r.c]);
+    return [a(r.href, r.name), html(r.code), count(r.a.length), r.aMedian === null ? "—" : ratio(r.aMedian), count(r.c.length), r.cMedian === null ? "—" : ratio(r.cMedian), count(n.below), count(n.above)];
+  }), [2, 3, 4, 5, 6, 7]);
+  return section("Drug prices and the 340B line", scope, `${chart}${dataTable}${line}${caution}`, "drug-prices");
+}
+
+function sources(overview: Row) {
+  const rows = list(overview.sources);
+  if (!rows.length) return "";
+  return `<details class="figure-source"><summary>Sources · ${rows.length}</summary><dl>${rows.map((s) =>
+    `<dt>${html(str(s.publisher))}</dt><dd>${externalLink(str(s.url), str(s.title)) || html(str(s.title))}${num(s.records) !== undefined ? ` · ${count(num(s.records)!)} records` : ""}</dd>`).join("")}</dl></details>`;
+}
+
+function filterRow(overview: Row, state: State, subjectName?: string, drugs?: Drug[]) {
+  const option = (value: string, label: string, current?: string) => `<option value="${html(value)}"${value === (current ?? "") ? " selected" : ""}>${html(label)}</option>`;
+  const hospitals = list(overview.hospitals).filter((h) => (!state.county || h.county_fips === state.county)
+    && (state.registration === "all" || h.status === state.registration));
+  const choices = hospitals.map((h) => [str(h.id), display(str(h.name))] as const).sort(([, p], [, q]) => p.localeCompare(q));
+  if (state.subject && !choices.some(([id]) => id === state.subject)) choices.unshift([state.subject, subjectName ?? state.subject] as const);
+  const summary = [state.county && countyNames[state.county], state.entity !== "all" && entityLabels[state.entity],
+    state.registration !== "all" && registrationLabels[state.registration], subjectName, state.drug].filter(Boolean).join(" · ");
+  return `<details class="filter-row pricing-filters" id="research-filters" open><summary>Filters${summary ? " · " + html(summary) : ""}</summary>
+    <form class="rr-form is-row" action="${base}" method="get"><input type="hidden" name="view" value="340b">
+    <label><span>County</span><select name="county">${option("", "All nine counties", state.county)}${Object.entries(countyNames).map(([f, n]) => option(f, n, state.county)).join("")}</select></label>
+    <label><span>Covered entity</span><select name="entity">${(Object.keys(entityLabels) as Entity[]).map((k) => option(k === "all" ? "" : k, entityLabels[k], state.entity === "all" ? "" : state.entity)).join("")}</select></label>
+    <label><span>Registration</span><select name="registration">${(Object.keys(registrationLabels) as Registration[]).map((k) => option(k === "all" ? "" : k, registrationLabels[k], state.registration === "all" ? "" : state.registration)).join("")}</select></label>
+    <label><span>Hospital</span><select name="subject">${option("", "Nine-county series", state.subject)}${choices.map(([id, name]) => option(id, name, state.subject)).join("")}</select></label>
+    ${drugs?.length ? `<label><span>Drug</span><select name="drug">${option("", `Top ${drugsShown} drugs`, state.drug)}${drugs.map((d) => option(d.code, `${d.brand} · ${d.code}`, state.drug)).join("")}</select></label>` : ""}
+    <button class="button primary" type="submit">Apply</button></form></details>`;
+}
+
+const notLoaded = (status: number) => ({
+  status, title,
+  content: `<div class="rr-view p340b-view"><h1 class="sr-only">${title}</h1><p class="p340b-empty">${icon("hospital-340b")} 340B data is not loaded right now. Try again shortly, or browse the ${a(`${base}?view=records&track=drug-pricing-340b`, "340B source records")}.</p></div>`,
+});
+
+/** /discover/data?view=340b[&county=][&entity=][&registration=][&subject=] */
+export async function program340bView(db: CommonsDb, params: URLSearchParams, origin: string): Promise<Result> {
+  let state: State;
+  try {
+    state = readState(params);
+  } catch (error) {
+    if (!(error instanceof QueryError)) throw error;
+    return { status: 400, title, content: `<div class="rr-view p340b-view"><h1 class="sr-only">${title}</h1><p class="p340b-empty">${html(error.message)} ${a(`${base}?view=340b`, "Clear filters")}</p></div>` };
+  }
+  const read = unifiedReader(db, origin);
+  const overview = await read("/340b");
+  // The release row is missing, or the 340B row is (mid-switch): a short message, never a partial page.
+  if (overview.status !== 200) return notLoaded(503);
+  const countyQuery = state.county ? `&county=${state.county}` : "";
+  const subjectPath = state.subject ? `/340b/entities/${encodeURIComponent(state.subject).replaceAll("%3A", ":")}` : "";
+  const [dsh, audits, disclosures, entity, drugs] = await Promise.all([
+    state.entity === "other" ? undefined : read("/340b/dsh"),
+    read(`/340b/events?kind=audit&size=${state.entity === "all" ? 6 : 50}${countyQuery}`),
+    read(`/340b/events?kind=disclosure&size=50${countyQuery}`),
+    subjectPath ? read(subjectPath) : undefined,
+    loadDrugs(db, state, origin),
+  ]);
+  const body = overview.body;
+  // Each caution in the data is shown once, beside the part it qualifies; any left over close the page.
+  const cautions = [...new Set([...(Array.isArray(body.caution) ? body.caution : []), ...(dsh?.status === 200 && Array.isArray(dsh.body.caution) ? dsh.body.caution : [])]
+    .filter((c): c is string => typeof c === "string"))];
+  const used = new Set<string>();
+  const take = (pattern: RegExp) => cautions.filter((c) => !used.has(c) && pattern.test(c)).map((c) => { used.add(c); return `<p class="caution-line">${html(c)}</p>`; }).join("");
+  const subjectName = entity?.status === 200 ? display(str(entity.body.name)) : undefined;
+  const where = state.county ? `${countyNames[state.county]} County` : "the nine counties";
+  // B4 states the ceiling-price caution beside the drug prices, so the data's own line moves there with it.
+  const drugPart = drugs ? drugSection(drugs, state) : "";
+  if (drugPart) take(/ceiling prices/i);
+  const top = take(/ceiling prices/i) + take(/Medicaid Exclusion File listing/i);
+  const parts = [
+    ["counties", "Counties", countySection(body, state)],
+    ["by-year", "Annual trends", yearSection(body, take)],
+    ["network", "Contract pharmacies", networkSection(body, state, entity, take)],
+    ["dsh", "DSH threshold", dshSection(dsh, state, take)],
+    ["drug-prices", "Drug prices", drugPart],
+    ["audits", "HRSA audits", auditSection(body, audits, state, take)],
+    ["disclosures", "Hospital disclosures", disclosureSection(disclosures, state, take)],
+  ].filter(([, , content]) => content);
+  const jump = parts.map(([id, label]) => a("#" + id, label)).join("");
+  const rest = cautions.filter((c) => !used.has(c)).map((c) => `<p class="caution-line">${html(c)}</p>`).join("");
+  return {
+    status: 200,
+    title: state.county ? `${title} · ${countyNames[state.county]} County` : title,
+    content: `<div class="rr-view p340b-view"><h1 class="sr-only">340B drug pricing program in ${html(where)}</h1>
+      ${filterRow(body, state, subjectName, drugs?.list)}
+      ${band(body, state)}
+      <div class="program-links">
+        <details class="price-notes"><summary>On this page</summary><nav aria-label="340B sections">${jump}</nav></details>
+        ${top ? `<details class="price-notes"><summary>Registration and billing notes</summary>${top}</details>` : ""}
+      </div>
+      ${parts.map(([, , content]) => content).join("")}${rest}${sources(body)}</div>`,
+  };
+}

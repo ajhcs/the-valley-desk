@@ -114,14 +114,14 @@ export async function hospitalIndexView(db: CommonsDb, params: URLSearchParams, 
       return `<li><a href="${base}?${html(target.toString())}#site-checklist">${html(s.name)}</a>
         <small>${html([s.city, countyNames[s.county_fips] + " County"].filter(Boolean).join(" · "))} · ${s.in_hospital_denominator ? "Inpatient site" : "Outside the inpatient hospital count"}</small></li>`;
     }).join("")}</ul>` : "<p>Try a shorter name or search across all counties.</p>"}
-    <a href="${base}?view=hospital-index">Clear search</a></section>` : "";
+    <a href="${base}?view=hospital-sites">Clear search</a></section>` : "";
   const related = companionLinks(datasets, sources, county, await hasPublishedRateSchedules(db, sources));
   const inpatient = sites.filter((s) => s.in_hospital_denominator).length;
-  return { status: 200, title: "Hospitals", content: `<div class="rr-view hospital-index">
-    <h1>Hospitals</h1>
+  return { status: 200, title: "Licensed hospital sites", content: `<div class="rr-view hospital-index">
+    <h1>Licensed hospital sites</h1>
     <p><strong>${count(inpatient)} inpatient hospital ${inpatient === 1 ? "site" : "sites"}</strong> among ${count(sites.length)} roster ${sites.length === 1 ? "entry" : "entries"} ${county ? "in " + html(countyNames[county]!) + " County" : "across nine counties"}.</p>
     <form class="hospital-picker" action="${base}" method="get">
-      <input type="hidden" name="view" value="hospital-index">
+      <input type="hidden" name="view" value="hospital-sites">
       <label>Facility name or city<input type="search" name="q" maxlength="160" value="${html(search)}" list="hospital-names"></label>
       <datalist id="hospital-names">${sites.map((s) => `<option value="${html(s.name)}"></option>`).join("")}</datalist>
       <label>County<select name="county"><option value="">All counties</option>${options}</select></label>

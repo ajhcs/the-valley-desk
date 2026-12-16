@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "retrieved": "2026-12-16",
+  "root": "The private build folder that holds raw/ and runs/ (tvd-code-meanings-20261215); pass it to drug_names.py as --ndc-extra.",
+  "sources": [
+    {
+      "id": "fda-ndc-unfinished-2026-12-15",
+      "kind": "fda_ndc_unfinished",
+      "listing": "unfinished",
+      "release": "2026-12-15",
+      "url": "https://www.accessdata.fda.gov/cder/ndc_unfinished.zip",
+      "path": "raw/fda-extra/unfinished/ndc_unfinished.zip",
+      "license_basis": "FDA National Drug Code Directory public data (unfinished drugs: bulk ingredients and drugs for further processing).",
+      "notice": "Inclusion in the NDC Directory does not denote FDA approval.",
+      "bytes": 3461700,
+      "sha256": "70da5c12dbed8e48baaf418edfec39c812cc637e3dedefe927065649c03f8409"
+    },
+    {
+      "id": "fda-ndc-unfinished-excluded-2026-12-15",
+      "kind": "fda_ndc_unfinished",
+      "listing": "unfinished_excluded",
+      "release": "2026-12-15",
+      "url": "https://www.accessdata.fda.gov/cder/ndc_unfinished_excluded.zip",
+      "path": "raw/fda-extra/unfinished-excluded/ndc_unfinished_excluded.zip",
+      "license_basis": "FDA National Drug Code Directory public data (unfinished drugs excluded from the directory).",
+      "notice": "Inclusion in the NDC Directory does not denote FDA approval.",
+      "bytes": 1068500,
+      "sha256": "870d97875176af9e012784ed70778c08832a22c40bf7f03382b66a32af6f0fc7"
+    },
+    {
+      "id": "rxnav-ndcstatus-2026-12-16",
+      "kind": "rxnav_ndcstatus",
+      "retrieved": "2026-12-16",
+      "url": "https://rxnav.nlm.nih.gov/REST/ndcstatus.json?ndc={ndc11}&history=1 and https://rxnav.nlm.nih.gov/REST/rxcui/{rxcui}/historystatus.json",
+      "path": "runs/drug-names/rxnav",
+      "scope": "Every 11-digit reading of the NDCs that build.py calls unlisted (bare 10-digit codes: all three readings; 7-9 digit codes: the zero-filled reading), then each RxCUI those answers name.",
+      "license_basis": "NLM RxNav REST API, a public service without a licence. ACTIVE and OBSOLETE answers are RxNorm content. ALIEN answers also carry concept names from the vocabularies that list the NDC, some of them proprietary drug compendia (GS, MMSL, MMX, NDDF). All answers are cached privately. ndc_history.resolve() passes on a concept name only when the answer's source list includes RXNORM, VANDF, MTHSPL or MTHFDA; otherwise it gives only RxCUIs, status and RxNorm ingredient RxCUIs and names from historystatus. No concept name from an RxNav answer is published.",
+      "notice": "This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.",
+      "answers": 24652,
+      "manifest_sha256": "93bd5de4a66f22644c535bed498d105b8f66b3f6c839184a15cfd88cbd0b65c8"
+    }
+  ]
+}

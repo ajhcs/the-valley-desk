@@ -1,0 +1,40 @@
+{
+  "estimate": {
+    "asOf": "2026-12-15",
+    "hostingPerDayCents": 360
+  },
+  "funding": null,
+  "searchesFrom": null,
+  "visitorsFrom": null,
+  "traffic": {
+    "from": "2026-11-15",
+    "through": "2026-12-14",
+    "api": 1153650,
+    "crawlers": 2185990,
+    "overlap": 741960,
+    "searches": null
+  },
+  "updates": [
+    {
+      "id": "research-and-data-search",
+      "date": "2026-12-15",
+      "title": "Search across research and public data",
+      "text": "A search can now lead to a county comparison, a map of health services or a research listing. You can also look up hospital prices by billing code and compare rates across payers.",
+      "path": "/discover/search?q=Diabetes%20in%20Camden%20County"
+    },
+    {
+      "id": "hospital-evidence",
+      "date": "2026-12-13",
+      "title": "Check the evidence behind hospital records",
+      "text": "The Data Commons shows which sources cover each hospital site, where a record applies to several sites and where a match is still missing.",
+      "path": "/discover/data?view=hospital-coverage"
+    },
+    {
+      "id": "government-datasets",
+      "date": "2026-12-08",
+      "title": "Four new government datasets",
+      "text": "The Data Commons added Pennsylvania nursing homes, a CMS directory of opioid treatment programs and two CDC datasets on injury, overdose and violence by county and census tract.",
+      "path": "/discover/datasets?kind=regional-data&added_from=2026-12-08&added_to=2026-12-08"
+    }
+  ]
+}

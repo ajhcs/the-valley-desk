@@ -1,120 +1,149 @@
-/**
- * Reader support: a short letter, two ways to give (a lifetime founder gift or a 12-month gift, each
- * priced for individuals and institutions) and an invitation to give in kind. Supporters are thanked
- * by name in the home page footer (public-support-band.ts). The page stays unpublished (404, no footer
- * link, no sitemap entry) until a checkout link is set in src/content/support.json.
- */
 import { directoryCatalog } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { html } from "./public-directory-ui";
-import { httpsUrl, supportData, supportPath, type Billing, type SupportData } from "./public-support-data";
+import { paymentLink, impactPath, supportData, supportPath, type SupportData } from "./public-support-data";
+import { compactImpact, supportCosts } from "./public-impact-funding";
+import type { Totals } from "./public-impact-data";
+import { charge, contactLink, founder, hostedRange, individual, institutional, money, suggested, type Offer } from "./support-offers";
 
 export { supportOpen, supportPath } from "./public-support-data";
 
-const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+type Options = { enabled?: boolean; testMode?: boolean; totals?: Totals };
+const title = "Keep The Valley Desk open to everyone";
+const summary = "Help us index regional research, check public datasets and process hospital price files.";
+const action = "/support/checkout";
 
-type Card = { tier: "founder" | "year"; eyebrow: string; title: string; text: string; action: string };
-const cards: Card[] = [
-  {
-    tier: "founder", eyebrow: "Permanent recognition", title: "Founding supporter", action: "founding supporter",
-    text: "Listed among the founders at the foot of the home page for as long as The Valley Desk runs.",
-  },
-  {
-    tier: "year", eyebrow: "Twelve months of recognition", title: "Supporter", action: "supporter for twelve months",
-    text: "Listed with the year’s supporters at the foot of the home page for twelve months from your gift.",
-  },
-];
-
-function billingLabel(billing?: Billing | null) {
-  if (billing === "one-time") return "One-time payment";
-  if (!billing || !["day", "week", "month", "year"].includes(billing.interval)
-    || !Number.isSafeInteger(billing.count) || billing.count < 1) return "";
-  return `Billed every ${billing.count === 1 ? billing.interval : `${billing.count} ${billing.interval}s`}`;
+function hidden(plan: string) {
+  return `<input type="hidden" name="ref" value="${crypto.randomUUID()}"><input type="hidden" name="plan" value="${plan}">`;
 }
 
-function offer(data: SupportData, card: Card, who: "person" | "institution") {
-  const key = `${who}${card.tier === "founder" ? "Founder" : "Year"}` as keyof SupportData["checkout"];
-  const link = httpsUrl(data.checkout[key]);
-  if (!link) return "";
-  const price = usd(data.prices[key]);
-  const label = who === "person" ? "Individual" : "Institution";
-  const billing = billingLabel(data.billing?.[key]);
-  return `<li class="offer-row">
-          <span class="offer-who">${label}${billing ? `<small id="billing-${key}">${html(billing)}</small>` : ""}</span>
-          <a class="button ${card.tier === "founder" ? "primary" : "secondary"}" href="${html(link)}" rel="noopener" aria-label="Give ${html(price)} as ${who === "person" ? "an individual" : "an institution"} ${card.action}" aria-describedby="billing-${billing ? key : "checkout"}">Give ${html(price)}</a>
-        </li>`;
+function choice(offer: Offer, data: SupportData, enabled: boolean) {
+  const recurring = offer.interval !== "once";
+  const classes = offer.id === "friend-month" ? "button primary" : "button secondary";
+  const amount = money(offer.cents);
+  const label = recurring ? amount + (offer.who === "institution" ? "/year" : "") : amount + " once";
+  const terms = charge(offer);
+  const period = recurring && offer.who === "person" ? `<span class="plan-period"> per ${offer.interval}</span>` : "";
+  const anchor = offer.id === "friend-month" ? ' id="friend"' : "";
+  if (!enabled) {
+    const link = paymentLink(data, offer.id);
+    return link ? `<a href="${html(link)}" class="${classes}" rel="noopener" aria-label="${offer.name} · ${terms} on Stripe"${anchor}>${label}${period}</a>` :
+      `<span class="impact-note">Unavailable</span>`;
+  }
+  return `<form method="post" action="${action}">${hidden(offer.id)}
+      <button class="${classes}" type="submit" aria-label="${offer.name} · ${terms} · Continue to Stripe"${anchor}>${label}${period}</button></form>`;
 }
 
-function ways(data: SupportData) {
-  return cards.map((card) => {
-    const rows = offer(data, card, "person") + offer(data, card, "institution");
-    if (!rows) return "";
-    return `<section class="offer offer-${card.tier}" aria-labelledby="offer-${card.tier}-title">
-        <p class="offer-eyebrow">${card.eyebrow}</p>
-        <h3 id="offer-${card.tier}-title">${card.title}</h3>
-        <p class="offer-text">${card.text}</p>
-        <ul class="offer-rows">${rows}</ul>
-      </section>`;
+function oneTime(data: SupportData, enabled: boolean) {
+  const buttons = suggested.map(dollars => {
+    const amount = money(dollars * 100);
+    if (enabled) return `<button type="submit" class="button secondary" name="amount" value="${dollars}" aria-label="Give ${amount} once">${amount}</button>`;
+    const link = paymentLink(data, "once-" + dollars);
+    return link ? `<a class="button secondary" href="${html(link)}" rel="noopener" aria-label="Give ${amount} once on Stripe">${amount}</a>` : "";
   }).join("");
+  const custom = !enabled && paymentLink(data, "once-custom");
+  const controls = enabled ? `<form method="post" action="${action}" class="once-picks">${hidden("once")}${buttons}</form>
+      <form method="post" action="${action}" class="once-custom">${hidden("once")}
+        <label><span aria-hidden="true">$</span><span class="sr-only">Other amount in US dollars</span>
+          <input type="text" name="amount" inputmode="decimal" placeholder="Other amount" required maxlength="9" pattern="([0-9]{1,6}([.][0-9]{1,2})?|[.][0-9]{1,2})" title="Enter dollars and up to two decimal places" aria-describedby="amount-help"></label>
+        <button type="submit" class="button primary">Continue</button>
+      </form>` :
+    `<div class="once-picks">${buttons}</div>
+      ${custom ? `<a class="button primary" href="${html(custom)}" rel="noopener" aria-label="Give another amount once on Stripe">Other amount</a>` : ""}`;
+  return `<section id="once" aria-labelledby="once-title">
+    <h3 id="once-title">Give once</h3>
+    <p class="impact-note">One-time gifts never renew.</p>
+    <div class="once-options">${controls}</div>
+    ${enabled || custom ? `<p class="impact-note" id="amount-help">${enabled ? "Minimum $0.50." : `Choose “Other amount” to enter ${money(hostedRange.minCents)} to ${money(hostedRange.maxCents)} on Stripe.`}</p>` : ""}
+  </section>`;
 }
 
-export function supportContent(data: SupportData = supportData) {
-  const email = data.inKindEmail.trim();
-  const mailto = `mailto:${email}?subject=${encodeURIComponent("Gift in kind for The Valley Desk")}`;
-  return `<article class="frame page prose-page support-page">
-    <header class="support-head">
-      <p class="eyebrow">Support</p>
-      <h1>Keep The Valley Desk free and independent</h1>
-      <p class="lede">The directory has no advertising, no paywall and no sponsored listings, and it doesn’t sell reader data. Readers and institutions who find it useful pay for what it costs to run.</p>
-    </header>
+function personal(data: SupportData, enabled: boolean) {
+  const rows = individual.map(([monthly, annual]) => `<tr>
+    <th scope="row">${monthly.name}</th>
+    <td>${choice(monthly, data, enabled)}</td><td>${choice(annual, data, enabled)}</td>
+  </tr>`).join("");
+  return `<section id="individuals" aria-labelledby="individual-title">
+    <h2 id="individual-title">Individual support</h2>
+    <p>Monthly and annual gifts renew automatically. Stripe shows AJHCS as the merchant.</p>
+    <table class="support-levels" aria-labelledby="individual-title">
+      <thead><tr><th scope="col">Level</th><th scope="col">Monthly</th><th scope="col">Annual</th></tr></thead>
+      <tbody>${rows}<tr><th scope="row">Founding supporter</th><td colspan="2">${choice(founder, data, enabled)}</td></tr></tbody>
+    </table>
+    ${oneTime(data, enabled)}
+  </section>`;
+}
 
-    <section class="support-letter" aria-label="A note from the founder">
-      <p>I started The Valley Desk because good healthcare research in this region was hard to find in one place: the papers, the code, the datasets, the trials. Keeping it accurate takes steady work, and the servers and data sources cost money each month.</p>
-      <p>If the directory has saved you time, I’d be grateful for your support. If you’d like, I’ll thank you by name at the foot of the home page.</p>
+function organizations(data: SupportData, enabled: boolean) {
+  const rows = institutional.map(offer => `<tr>
+    <th scope="row">${offer.name}</th><td>${choice(offer, data, enabled)}</td>
+  </tr>`).join("");
+  const invoice = contactLink(data.inKindEmail, "The Valley Desk · institutional invoice request",
+    "Please send an invoice for institutional support.\n\nOrganization:\nSupport level:\nBilling contact:\nPurchase order (if required):");
+  const acknowledgment = contactLink(data.inKindEmail, "The Valley Desk · acknowledgment request",
+    "Please provide an acknowledgment of support for our organization.\n\nOrganization:\nPayment date:\nInvoice or receipt reference:");
+  const once = !enabled && paymentLink(data, "once-500");
+  return `<section id="institutions" aria-labelledby="institution-title">
+    <h2 id="institution-title">Institutional support</h2>
+    <p>Annual gifts renew automatically on Stripe. Your organization can also request an invoice.</p>
+    <table class="support-levels" aria-labelledby="institution-title">
+      <thead><tr><th scope="col">Level</th><th scope="col">Contribution</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="support-actions"><a href="${html(invoice)}">Request an invoice</a>
+      ${once ? `<a href="${html(once)}" rel="noopener">Give $500 once on Stripe</a>` : ""}</div>
+    <p>We can thank your organization by name and link to its website, with your permission.</p>
+    <p>${enabled ? "Download an acknowledgment after payment." : "Save or print your Stripe confirmation for your records."}
+      You can also <a href="${html(acknowledgment)}">request an acknowledgment</a>.</p>
+    <p>Anyone can <a href="${impactPath}/report" download>download the annual impact report</a>,
+      <a href="${impactPath}#updates">follow quarterly updates</a> or <a href="/discover/suggest?type=dataset#suggest">suggest a public dataset</a>.</p>
+  </section>`;
+}
+
+export function supportContent(data: SupportData = supportData, { enabled = false, testMode = false, totals = {} }: Options = {}) {
+  const email = data.inKindEmail.trim();
+  const kind = contactLink(email, "Gift in kind for The Valley Desk");
+  const change = contactLink(email, "Change or cancel Valley Desk support");
+  return `<article class="frame support-page">
+    <header class="impact-head">
+      <h1>${title}</h1>
+      ${enabled && testMode ? '<p><strong>Test checkout only.</strong> No funds will transfer. Use Stripe test details only.</p>' : ""}
+      <p class="lede">${summary} <span>${supportCosts()}</span></p>
+    </header>
+    ${compactImpact(totals, true)}
+    <div class="impact-pair impact-columns">
+      ${personal(data, enabled)}
+      ${organizations(data, enabled)}
+    </div>
+    <section class="support-in-kind" aria-labelledby="support-kind-title">
+      <h2 id="support-kind-title">Gifts in kind</h2>
+      <p>Compute or API credits, data access and technical expertise help keep public tools running. We can credit these contributions on the homepage. <a href="${html(kind)}">Discuss a gift in kind</a>.</p>
+    </section>
+    <section class="support-letter" aria-labelledby="support-letter-title">
+      <h2 id="support-letter-title">A note from Cole Lyons</h2>
+      <p>I started The Valley Desk because it was hard to find this region’s papers, code, datasets and trials in one place. Keeping it accurate takes steady work, and the servers and data sources cost money each month.</p>
+      <p>If the directory has saved you time, I’d be grateful for your support.</p>
       <p class="support-signature">Cole Lyons</p>
     </section>
-
-    <section class="support-give" aria-labelledby="support-give-title">
-      <h2 id="support-give-title">Ways to give</h2>
-      <p><strong>Prefer to give privately?</strong> Leave the display name blank at checkout.</p>
-      <p class="muted support-fine" id="billing-checkout">The periods below describe how long your name appears. Check the amount and whether the payment repeats on Stripe’s checkout page before you confirm.</p>
-      <div class="offers">${ways(data)}</div>
-      <p class="muted support-fine">You can list your name, your institution’s name or someone you’d like to honor. You can add a website and, for a gift in someone else’s name, who it’s from. Stripe handles payment. Your card details never reach this site.</p>
+    <section class="impact-policy" aria-label="Support terms">
+      <p><strong>Independence.</strong> Everyone has the same access, with no advertising, paywall or sponsored listings. Support never affects research inclusion, ranking or coverage. Every listing follows the same <a href="/discover/methodology">evidence rules</a>.</p>
+      <p><strong>Privacy and recognition.</strong> We don’t sell reader data. Leave the public name blank to give privately. With permission, we list names and optional websites on the homepage. You can also give in someone else’s honor. Founders stay listed for as long as the site runs. Other financial gifts receive twelve months of recognition from the most recent payment.</p>
+      <p><strong>Payment.</strong> Stripe handles payment details for AJHCS. Check the amount and renewal terms before confirming. To <a href="${html(change)}">change or cancel recurring support</a>, contact ${html(email)}. Never send payment details by email.</p>
     </section>
-
-    ${email ? `<section class="support-in-kind" aria-labelledby="support-in-kind-title">
-      <h2 id="support-in-kind-title">Gifts in kind</h2>
-      <p>Organizations can also support the directory with what they already have: data access, compute or API credits, research expertise, or help reaching the people who would use it. In-kind partners are thanked at the foot of the home page alongside supporters.</p>
-      <p><a class="button secondary" href="${html(mailto)}">Email ${html(email)}</a></p>
-    </section>` : ""}
-
-    <p class="muted support-fine support-closing">Support never affects what the directory lists. Every listing meets the same published <a href="/discover/methodology">evidence rules</a>.</p>
   </article>`;
 }
 
-export function supportPage(origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}, assetVersion?: string) {
-  return renderDirectoryPage(
-    {
-      kind: "research",
-      title: "Support The Valley Desk",
-      summary: "The Valley Desk is free, with no advertising or sponsored listings. Become a founding supporter or support it for a year, as a person or an institution, or give in kind.",
-      path: supportPath,
-      content: supportContent(data),
-      schema: { "@type": "WebPage", name: "Support The Valley Desk", url: origin + supportPath, isPartOf: { "@id": origin + "/#website" } },
-    },
-    directoryCatalog,
-    origin,
-    nonce,
-    nav,
-    assetVersion,
-  );
+export function supportPage(origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}, assetVersion?: string, options: Options = {}) {
+  return renderDirectoryPage({
+    kind: "research", title: "Support The Valley Desk", summary, path: supportPath,
+    content: supportContent(data, options), stylesheets: ["desk-impact.css"],
+    schema: { "@type": "WebPage", name: "Support The Valley Desk", url: origin + supportPath, isPartOf: { "@id": origin + "/#website" } },
+  }, directoryCatalog, origin, nonce, nav, assetVersion);
 }
 
-export function handleSupport(request: Request, origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}, assetVersion?: string) {
-  const method = request.method.toUpperCase();
-  if (method !== "GET" && method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-  const body = supportPage(origin, nonce, data, nav, assetVersion);
-  return new Response(method === "HEAD" ? null : body, {
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
+export function handleSupport(request: Request, origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}, assetVersion?: string, options: Options = {}) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+  return new Response(request.method === "HEAD" ? null : supportPage(origin, nonce, data, nav, assetVersion, options), {
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
   });
 }
