@@ -821,6 +821,9 @@ export const groupSample = 400;
  * Page one needs at most 24 records, a sample of 400 listings or exact facets for up to 600.
  * Keep the original count cutoff in index order. Below it we already have all matches.
  * At overflow, rank the full set separately so a better match beyond 2,001 can still win.
+ * Compute the sample size and position over at most 601 ranked IDs. Repeated
+ * scalar counts of ranked inside each facet can exceed SQLite's subquery
+ * limit when a search also filters by site, county and registry status.
  * Never put record JSON into the intermediate result.
  */
 export async function rankedOverview(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
@@ -843,12 +846,12 @@ export async function rankedOverview(db: ResearchDb, params: URLSearchParams, re
       ORDER BY score,id LIMIT ${insightCap + 1}),
     page AS MATERIALIZED (SELECT id,score FROM ranked ORDER BY score,id LIMIT 24),
     selected AS MATERIALIZED (
-      SELECT id,group_id FROM ranked ORDER BY score,id
-      LIMIT (SELECT CASE WHEN count(*)>${insightCap} THEN ${groupSample} ELSE count(*) END FROM ranked)),
+      SELECT id,group_id,count(*) OVER () n,row_number() OVER (ORDER BY score,id) pos FROM ranked),
     m AS MATERIALIZED (
       SELECT t.id,t.group_id,l.kind,substr(l.activity,1,4) year,
         (l.kind='publication' AND json_extract(l.record,'$.open_access.url') IS NOT NULL) open
-      FROM selected t LEFT JOIN research_listings l ON l.id=t.id AND (SELECT count(*) FROM ranked) BETWEEN 3 AND ${insightCap}),
+      FROM selected t LEFT JOIN research_listings l ON l.id=t.id AND t.n BETWEEN 3 AND ${insightCap}
+      WHERE t.n<=${insightCap} OR t.pos<=${groupSample}),
     facets AS (${insightSql})
     SELECT 'record' field,p.id value,NULL n,l.kind,l.record,p.score,NULL works
       FROM page p JOIN research_listings l ON l.id=p.id

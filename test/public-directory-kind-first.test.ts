@@ -232,6 +232,11 @@ test("registry status and local site filters agree across text search, county, f
     assert.equal((await researchQuery(db(true), new URLSearchParams("kind=study&site=River&county=camden"), [])).total, 0);
     assert.equal((await researchQuery(db(true), new URLSearchParams("kind=study&site=River&county=camden&county=philadelphia"), [])).total, 1);
     const page = await read(selection + "&q=Alpha");
+    const combined = selection + "&q=Alpha&institution=upenn&topic=clinical-care";
+    assert.match(await read(combined), /Alpha study 0/);
+    const otherCounty = await read(combined.replace("site=Bay", "site=River"));
+    assert.match(otherCounty, /<option value="RECRUITING" selected>Recruiting/);
+    assert.doesNotMatch(otherCounty, /Alpha study 0/);
     assert.match(page, /<option value="RECRUITING" selected>Recruiting/);
     assert.match(page, /Registry status <strong>Recruiting<\/strong>/);
     assert.match(page, /Registry status covers the whole study\. Recruitment can vary by site\./);
