@@ -3,6 +3,9 @@ import { count, externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countyLabel, countyNames } from "./commons-query";
 import { getHospitalPriceObject } from "./hospital-price-store";
+import drugFileStatus from "../../scripts/regional-data/code-meanings/context/program_340b/out/file-status.json";
+
+const drugFiles = new Set(drugFileStatus.files.filter((file) => file.drug_lines).map((file) => file.file));
 
 type ReadObject = (key: string) => Promise<Uint8Array | null>;
 type Site = { location: string; county_fips: string; source_page?: string };
@@ -371,7 +374,7 @@ function fileHeading(f: FileInfo) {
     ${s.source_page ? " · " + externalLink(s.source_page, "Hospital price transparency page") : ""}</li>`).join("");
   const indexed = f.full_price_status === "indexed";
   return `<h1>${html(f.name)}</h1><p class="rr-meta">${html(f.publisher)}${f.updated ? " · File updated " + html(f.updated) : ""}</p>
-    <p>${links.filter(Boolean).join(" · ")}</p>
+    <p>${[...links, drugFiles.has(f.id) ? `<a href="${html(pagePath + "?" + new URLSearchParams({ view: "drug-prices", file: f.id }))}">Drug ratios for this file</a>` : ""].filter(Boolean).join(" · ")}</p>
     ${f.price_projection ? '<p class="data-notice">Price facts only. Service descriptions, notes and formula text are omitted. Check the payment method, units and any percentage or formula before comparing amounts. A reported rate is not a patient bill.</p>' : ""}
     ${f.file_county_fips.length ? "" : '<p class="rr-meta">County filters use named hospital locations. The full file’s geographic extent is unassigned.</p>'}
     <details class="rr-details"${indexed ? "" : " open"}><summary>Reporting locations (${count(f.locations.length)})</summary><ul>${scope}</ul></details>`;

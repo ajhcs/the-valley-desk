@@ -98,7 +98,39 @@ const entity = {
   },
 };
 
-type Fixture = { overview?: boolean; loaded?: boolean };
+// Code-meanings page rows (generation with about.page_rows = 1) as ops/code_meanings_d1.py stages them: the
+// drug-overview row (drug list as columns and rows, the file index with program_340b) and drug rows that carry
+// every file with its rollups packed as arrays. Q4205 and Q4271 have no negotiated rates, so the top 8 drugs
+// with rates are ranks 1–6, 9 and 10; J3380 is not drawn by default but is a Drug choice.
+const drugList: [number, string, string, string | null][] = [
+  [1, "J9271", "Keytruda", "1.0456"], [2, "J9144", "Darzalex Faspro", "1.0377"], [3, "J0897", "Prolia", "1.0323"], [4, "J0178", "Eylea", "1.1707"],
+  [5, "J9299", "Opdivo", "1.0532"], [6, "J2777", "Vabysmo", "1.1153"], [7, "Q4205", "Membrane graft or membrane wrap, per square centimeter", null],
+  [8, "Q4271", "Complete ft, per square centimeter", null], [9, "J0129", "Orencia", "1.0513"], [10, "J9173", "Imfinzi", "1.0407"], [11, "J3380", "Entyvio", "1.0655"],
+];
+// Six price files: two of participating hospitals (Philadelphia), then ended, not yet started, none and outside the region.
+const priceFiles: [string, string, string | null, string][] = [
+  ["a".repeat(16), "Temple University Hospital", "42101", "participating"], ["b".repeat(16), "Thomas Jefferson University Hospital", "42101", "participating"],
+  ["c".repeat(16), "Doylestown Hospital", "42017", "none"], ["d".repeat(16), "Jefferson Stratford Hospital", "34007", "ended"],
+  ["e".repeat(16), "Chestnut Hill Hospital", "42101", "future"], ["f".repeat(16), "Princeton Medical Center", null, "outside_region"],
+];
+const kindColumns = ["lines", "amounts", "min_ratio", "median_of_line_medians", "max_ratio"];
+// Negotiated medians per file, in priceFiles order. Keytruda: 340B 1.05, 1.07 → 1.06×; other 1.03, 1.01, 1.10, 1.00 → 1.02×.
+const medians: Record<string, number[]> = { J0178: [2.6, 1.3, 1.1, 1.2, 1.2, 1.1], J0129: [1.05, 1.03, 0.7, 1.06, 1.02, 1.08] };
+const drugRow = (code: string, rank: number, brand: string) => ({
+  rank, code, brand, generic: brand, system: "HCPCS", kind_columns: kindColumns,
+  files: priceFiles.map(([file, name, fips, status], i) => {
+    const v = (medians[code] ?? [1.05, 1.07, 1.03, 1.01, 1.10, 1.00])[i]!.toFixed(4);
+    return { file, name, display_name: name, publisher: "Publisher", ccn: "390000", county_fips: fips, in_region: fips !== null, program_340b: status,
+      contact_phone: "215-555-0100", kinds: { negotiated: [3, 4, v, v, v], negotiated_self_pay: [1, 1, "3.5000", "3.5000", "3.5000"], gross: [1, 1, "4.1000", "4.1000", "4.1000"] } };
+  }),
+});
+const drugOverview = {
+  about: "The drug-price overview page", collections: {}, figures: { drugs: drugList.length, files: 75, files_with_ratios: priceFiles.length },
+  drugs: { columns: ["rank", "code", "brand", "generic", "neg_median", "neg_publishers"], rows: drugList.map(([rank, code, brand, neg]) => [rank, code, brand, brand, neg, neg ? 12 : null]) },
+  files: priceFiles.map(([file, name, fips, status]) => ({ file, display_name: name, ccn: "390000", county_fips: fips, program_340b: status })),
+};
+
+type Fixture = { overview?: boolean; loaded?: boolean; drugs?: boolean; pageRows?: boolean };
 function fixture(t: test.TestContext, options: Fixture = {}) {
   const sql = new DatabaseSync(":memory:");
   t.after(() => sql.close());
@@ -112,19 +144,38 @@ function fixture(t: test.TestContext, options: Fixture = {}) {
   insert("commons_aliases", "generation,alias,kind,id", g, "390174", "340b-entity", "facility:390174");
   for (const [key, b] of events) insert("commons_entity_items", "generation,kind,id,collection,key,body", g, "340b", "", "events", key, body(b));
   if (options.loaded !== false) insert("commons_unified_release", "id,generation,revision,loaded,about", 1, g, "f".repeat(64), "2026-12-16", body({ counts: {} }));
+  if (options.drugs !== false) {
+    const cg = 3;
+    if (options.pageRows !== false) insert("code_meaning_context", "generation,section,collection,key,body", cg, "drug-overview", "", "", body(drugOverview));
+    for (const [rank, code, brand, neg] of drugList) insert("drug_price_drugs", "generation,drug,rank,body", cg, code, rank, body(neg ? drugRow(code, rank, brand) : { rank, code, brand, kind_columns: kindColumns, files: [] }));
+    insert("code_meaning_release", "id,generation,revision,loaded,about", 1, cg, "e".repeat(64), "2026-12-16", body(options.pageRows === false
+      ? { context_sections: {}, references: [], band: ["0.25", "40"] }
+      : { page_rows: 1, context_sections: { "drug-overview": { collections: {} } }, references: [], band: ["0.25", "40"], bands: { default: ["0.25", "40"], gross: ["0.8", "40"] } }));
+  }
   return database(sql);
 }
 
 function database(sql: DatabaseSync) {
   const statements: string[] = [];
+  const reads: { text: string; rows: number }[] = [];
   const db = {
     prepare(text: string) {
-      const all = async <T>(...args: unknown[]) => { statements.push(text); return { results: sql.prepare(text).all(...args as never[]) as T[] }; };
+      const all = async <T>(...args: unknown[]) => {
+        statements.push(text);
+        const results = sql.prepare(text).all(...args as never[]) as T[];
+        reads.push({ text, rows: results.length });
+        return { results };
+      };
       return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
     },
   };
   const view = (query = "") => program340bView(db as never, new URLSearchParams(query), origin);
-  return { view, statements };
+  /** Statements and rows returned on the code-meanings tables (each keyed read returns the rows it reads). */
+  const drugReads = () => {
+    const mine = reads.filter((r) => /code_meaning|drug_price/.test(r.text));
+    return { statements: mine.length, rows: mine.reduce((s, r) => s + r.rows, 0) };
+  };
+  return { view, statements, reads, drugReads };
 }
 
 const sectionOf = (content: string, id: string) => {
@@ -154,7 +205,7 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   // Every filter in one GET form, with one Apply button.
   const form = c.slice(c.indexOf("<form"), c.indexOf("</form>"));
   assert.match(form, /class="rr-form is-row"/);
-  assert.deepEqual([...form.matchAll(/<select name="(\w+)"/g)].map((m) => m[1]), ["county", "entity", "registration", "subject"]);
+  assert.deepEqual([...form.matchAll(/<select name="(\w+)"/g)].map((m) => m[1]), ["county", "entity", "registration", "subject", "drug"]);
   assert.equal(occurrences(form, "<button"), 1);
   // County ledger: rows by participating sites, the nine-county total and the remedy.
   const counties = sectionOf(c, "counties");
@@ -192,14 +243,19 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.match(disclosed, /Reported 340B program service revenue/);
   assert.match(disclosed, /\$3,725/);
   assert.doesNotMatch(disclosed, /University of Pennsylvania Health System/); // no amount: counted, not listed
-  // Every caution in the data shows exactly once, including one with no section of its own.
-  for (const caution of [...overview.caution, ...dsh.caution]) assert.equal(occurrences(c, caution.replaceAll("'", "&#39;")), 1, caution);
+  // Every caution in the data shows exactly once, including one with no section of its own. The data's
+  // ceiling-price line is restated by B4's own caution, so it gives way there.
+  for (const caution of [...overview.caution, ...dsh.caution]) {
+    assert.equal(occurrences(c, caution.replaceAll("'", "&#39;")), /ceiling prices/.test(caution) ? 0 : 1, caution);
+  }
+  assert.equal(occurrences(c, "340B ceiling prices are confidential by statute; these are what payers pay, not what the hospital paid."), 1);
   // No contact names or phone numbers from any body.
   assert.doesNotMatch(c, /Pat Contact|555-0100|phone|authorizing/i);
   // No script is needed: no inline scripts or event handlers.
   assert.doesNotMatch(c, /<script|\son\w+=/i);
-  // One release read per unified call, then overview, DSH, audits and disclosures.
-  assert.equal(statements.length, 8);
+  // One release read per unified call, then overview, DSH, audits and disclosures; B4 adds four code-meanings statements.
+  assert.equal(statements.filter((s) => !/code_meaning|drug_price/.test(s)).length, 8);
+  assert.equal(statements.length, 12);
 });
 
 test("a county narrows the band, the ledger, the hospitals and the audits", async t => {
@@ -277,6 +333,115 @@ test("a chosen hospital draws its own contract-pharmacy network", async t => {
   assert.equal((await view("subject=" + encodeURIComponent("<script>"))).status, 400);
 });
 
+const ceilingLine = "340B ceiling prices are confidential by statute; these are what payers pay, not what the hospital paid.";
+const rowsOf = (part: string) => [...part.matchAll(/<g class="viz-row"[^>]*data-tip="([^"]*)"/g)].map((m) => m[1]!);
+
+test("B4 draws 340B and other price files for the top 8 drugs with negotiated rates", async t => {
+  const { view, drugReads } = fixture(t);
+  const c = (await view()).content;
+  const b4 = sectionOf(c, "drug-prices");
+  assert.match(b4, /Drug prices and the 340B line<span class="section-scope">Negotiated ÷ Part B limit · median per file/);
+  // It sits after the DSH strip and before the audits.
+  assert.ok(c.indexOf('id="dsh"') < c.indexOf('id="drug-prices"') && c.indexOf('id="drug-prices"') < c.indexOf('id="audits"'));
+  // Rug strips on 0.5–2×: one labelled SVG, one focusable row per drug in Part B rank order, a legend above.
+  assert.match(b4, /<figure class="viz viz-rugs"><ul class="viz-legend rl-legend">.*340B files.*Other files.*Median<\/li><\/ul>/s);
+  assert.match(b4, /<svg viewBox="0 0 680 \d+" role="group" aria-label="Median negotiated rate per hospital price file ÷ Medicare limit: files of participating 340B hospitals against other files">/);
+  const rows = rowsOf(b4);
+  assert.deepEqual(rows.map((r) => r.split("\n")[0]), ["Keytruda J9271", "Darzalex Faspro J9144", "Prolia J0897", "Eylea J0178", "Opdivo J9299", "Vabysmo J2777", "Orencia J0129", "Imfinzi J9173"]);
+  assert.doesNotMatch(b4, /Membrane graft|Entyvio/);
+  for (const tick of ["0.5×", "1×", "2×"]) assert.ok(b4.includes(`>${tick}</text>`), tick);
+  assert.match(b4, />ASP −22\.5%<\/text>/);
+  // Each rug holds its files; both medians are printed at the right (the 340B one first, the other muted).
+  const keytruda = b4.slice(b4.indexOf("Keytruda J9271"), b4.indexOf("</g>", b4.indexOf('class="viz-value is-muted"', b4.indexOf("Keytruda J9271"))));
+  assert.match(keytruda, /340B: 2 files, median 1\.06×, 0 below ASP −22\.5%, 0 above 2×/);
+  assert.match(keytruda, /Other: 4 files, median 1\.02×/);
+  assert.match(keytruda, /<text class="viz-value"[^>]*>1\.06×<\/text><text class="viz-value is-muted"[^>]*>1\.02×<\/text>/);
+  assert.equal((keytruda.match(/<g class="viz-rug viz-rug-a"[^>]*>(.*?)<\/g>/)![1]!.match(/<line/g) ?? []).length, 2);
+  assert.equal((keytruda.match(/<g class="viz-rug viz-rug-c"[^>]*>(.*?)<\/g>/)![1]!.match(/<line/g) ?? []).length, 4);
+  assert.match(b4, /href="\/discover\/data\?view=drug-prices&amp;drug=J9271"/);
+  // Self-pay, Medigap and TRICARE lines and gross charges never enter the drawn medians.
+  assert.doesNotMatch(b4, /3\.50×|4\.10×/);
+  // Caption: files below ASP −22.5% across the drugs drawn, naming the drug; files beyond 2× pinned at the edge.
+  assert.match(b4, /<figcaption>One tick per hospital price file: the median of its negotiated lines ÷ the Part B limit\. Files below ASP −22\.5%: 1 of 48 \(Orencia\)\. Files beyond 0\.5–2× sit at the edge\.<\/figcaption>/);
+  // The same figures as a table.
+  assert.match(b4, /<details class="use-snippet p340b-table"><summary>Same data as a table<\/summary>/);
+  assert.match(b4, /<th scope="row"><a href="[^"]*drug=J0129">Orencia<\/a><\/th><td>J0129<\/td><td class="num">2<\/td><td class="num">1\.04×<\/td><td class="num">4<\/td><td class="num">1\.04×<\/td><td class="num">1<\/td><td class="num">0<\/td>/);
+  assert.match(b4, /Eylea<\/a><\/th><td>J0178<\/td><td class="num">2<\/td><td class="num">1\.95×<\/td><td class="num">4<\/td><td class="num">1\.15×<\/td><td class="num">0<\/td><td class="num">1<\/td>/);
+  // The ledger line comes from the program_340b of each file; unmapped files would never read "no registration".
+  assert.match(b4, /<p class="p340b-line"><strong>2<\/strong> of 6 price files with drug ratios map to participating 340B hospitals · 1 to ended registrations · 1 to registrations not yet started · 1 to none · 1 to hospitals outside the region<\/p>/);
+  assert.equal(occurrences(b4, `<p class="caution-line">${ceilingLine}</p>`), 1);
+  assert.match(b4, /drug-prices\?drugs=J9271,J9144,J0897,J0178,J9299,J2777,J0129,J9173&amp;format=csv">CSV/);
+  // The Drug choices are the drugs with negotiated rates, from the overview row already read.
+  const select = c.slice(c.indexOf('name="drug"'), c.indexOf("</select>", c.indexOf('name="drug"')));
+  assert.match(select, /<option value="" selected>Top 8 drugs<\/option><option value="J9271">Keytruda · J9271<\/option>/);
+  assert.match(select, /Entyvio · J3380/);
+  assert.doesNotMatch(select, /Q4205/);
+  assert.doesNotMatch(c, /555-0100|contact/i);
+  // Row budget: release + overview row, then release + one keyed read of the 8 drug rows = 11 rows.
+  assert.deepEqual(drugReads(), { statements: 4, rows: 11 });
+});
+
+test("the Drug filter narrows B4 to one drug and reads one drug row", async t => {
+  const { view, drugReads } = fixture(t);
+  for (const drug of ["J0129", "j0129"]) {
+    const before = drugReads();
+    const page = await view("drug=" + drug);
+    assert.equal(page.status, 200);
+    const b4 = sectionOf(page.content, "drug-prices");
+    assert.equal(rowsOf(b4).length, 1);
+    assert.match(b4, /Files below ASP −22\.5%: 1 of 6 \(Orencia\)/);
+    assert.match(page.content, /<option value="J0129" selected>Orencia · J0129<\/option>/);
+    const after = drugReads();
+    assert.deepEqual({ statements: after.statements - before.statements, rows: after.rows - before.rows }, { statements: 4, rows: 4 });
+  }
+  // A drug in the list that is not in the top 8 is drawn when chosen.
+  assert.deepEqual(rowsOf(sectionOf((await view("drug=J3380")).content, "drug-prices")).map((r) => r.split("\n")[0]), ["Entyvio J3380"]);
+  // A drug with no negotiated rates: one line, no drug rows read.
+  const before = drugReads();
+  const none = sectionOf((await view("drug=Q4205")).content, "drug-prices");
+  assert.match(none, /No price file reports negotiated rates for this drug\. <a href="\/discover\/data\?view=340b">Show the top drugs<\/a>/);
+  assert.equal(occurrences(none, ceilingLine), 1);
+  assert.equal(drugReads().rows - before.rows, 2);
+  // The drug carries into the other links; a malformed code is refused.
+  assert.match((await view("drug=J9271&county=42101")).content, /href="\/discover\/data\?view=340b&amp;county=34007&amp;drug=J9271"/);
+  assert.equal((await view("drug=" + encodeURIComponent("J92<71"))).status, 400);
+});
+
+test("the County filter narrows B4's files and ledger line; health centers and grantees leave it out", async t => {
+  const { view, drugReads } = fixture(t);
+  const b4 = sectionOf((await view("county=42101")).content, "drug-prices");
+  assert.match(b4, /median per file · Philadelphia County/);
+  assert.match(b4, /340B: 2 files, median 1\.06×.*\nOther: 1 file, median 1\.10×/);
+  assert.match(b4, /<strong>2<\/strong> of 3 price files with drug ratios in Philadelphia County map to participating 340B hospitals · 1 to registrations not yet started<\/p>/);
+  assert.match(b4, /Files below ASP −22\.5%: 0 of 24\./);
+  const nj = sectionOf((await view("county=34005")).content, "drug-prices");
+  assert.match(nj, /No price file in Burlington County reports negotiated rates for these drugs\./);
+  // Covered entity = health centers and grantees: hospital price files do not apply, and nothing is read.
+  const before = drugReads();
+  const other = (await view("entity=other")).content;
+  assert.equal(sectionOf(other, "drug-prices"), "");
+  assert.doesNotMatch(other, /name="drug"/);
+  assert.equal(occurrences(other, overview.caution[0]!), 1, "the data's ceiling-price caution returns to the top");
+  assert.deepEqual(drugReads(), before);
+});
+
+test("without code-meanings page rows the page draws no B4 and reads only the release row", async t => {
+  const { view, drugReads } = fixture(t, { drugs: false });
+  const page = await view();
+  assert.equal(page.status, 200);
+  assert.equal(sectionOf(page.content, "drug-prices"), "");
+  assert.doesNotMatch(page.content, /name="drug"/);
+  assert.equal(occurrences(page.content, overview.caution[0]!), 1);
+  assert.doesNotMatch(page.content, /these are what payers pay/);
+  assert.deepEqual(drugReads(), { statements: 1, rows: 0 });
+  // A generation staged before page rows (production's generation 2) has no drug-overview section: the release
+  // row answers, and the 113 drug rows the old /drug-prices overview would read are never touched.
+  const old = fixture(t, { pageRows: false });
+  const before = await old.view();
+  assert.equal(sectionOf(before.content, "drug-prices"), "");
+  assert.deepEqual(old.drugReads(), { statements: 1, rows: 1 });
+});
+
 test("before the unified layer or its 340B row is loaded, the page is one short line", async t => {
   for (const options of [{ loaded: false }, { overview: false }]) {
     const { view } = fixture(t, options);
@@ -316,4 +481,35 @@ test("the real staged unified tables render, and the page shows what the loader 
   const one = await view(`subject=${encodeURIComponent(first.id)}&county=${first.county_fips}`);
   assert.equal(one.status, 200);
   assert.match(sectionOf(one.content, "network"), /Contract pharmacies · /);
+  assert.equal(sectionOf(c, "drug-prices"), "", "no B4 before code meanings are loaded");
+
+  // B4 from the real staged code-meanings generation (page rows): the top 8 drugs with negotiated rates, with
+  // the 340B split and ledger line re-derived here from the stored rows.
+  execFileSync("python3", ["-B", "ops/code_meanings_d1.py", join(dir, "cm"), "--generation", "3", "--loaded", "2026-12-16"], { stdio: "ignore" });
+  const cm = JSON.parse(readFileSync(join(dir, "cm", "receipt.json"), "utf8")) as { order: string[] };
+  for (const file of cm.order) if (file !== "prune.sql") sql.exec(readFileSync(join(dir, "cm", file), "utf8"));
+  const ov = JSON.parse((sql.prepare("SELECT body FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='' AND key=''").get() as { body: string }).body);
+  const col = (name: string) => (ov.drugs.columns as string[]).indexOf(name);
+  const withRates = (ov.drugs.rows as unknown[][]).filter((r) => r[col("neg_median")] !== null).sort((p, q) => (p[col("rank")] as number) - (q[col("rank")] as number));
+  const top = withRates.slice(0, 8).map((r) => r[col("code")] as string);
+  const { view: view2, drugReads } = database(sql);
+  const drawn = (await view2()).content;
+  const b4 = sectionOf(drawn, "drug-prices");
+  assert.deepEqual(rowsOf(b4).map((r) => r.split("\n")[0]!.split(" ").at(-1)), top);
+  let below = 0, files = 0;
+  for (const code of top) {
+    const d = JSON.parse((sql.prepare("SELECT body FROM drug_price_drugs WHERE generation=3 AND drug=?").get(code) as { body: string }).body);
+    const at = (d.kind_columns as string[]).indexOf("median_of_line_medians");
+    const values = (d.files as { kinds: Record<string, unknown[]> }[]).map((f) => Number(f.kinds.negotiated?.[at])).filter((v) => v > 0);
+    files += values.length;
+    below += values.filter((v) => v < 0.7311).length;
+  }
+  assert.match(b4, new RegExp(`Files below ASP −22\\.5%: ${below} of ${files.toLocaleString("en-US")}[ .]`));
+  const statuses = (ov.files as { program_340b: string }[]).map((f) => f.program_340b);
+  assert.match(b4, new RegExp(`<strong>${statuses.filter((s) => s === "participating").length}</strong> of ${statuses.length} price files with drug ratios map to participating 340B hospitals`));
+  assert.equal(occurrences(drawn, ceilingLine), 1);
+  for (const caution of stored.caution as string[]) assert.equal(occurrences(drawn, caution.replaceAll("'", "&#39;")), /ceiling prices/.test(caution) ? 0 : 1, caution);
+  assert.equal((drawn.match(/<select name="drug">[\s\S]*?<\/select>/)![0].match(/<option/g) ?? []).length, withRates.length + 1);
+  assert.doesNotMatch(b4, /phone|street|contact/i);
+  assert.deepEqual(drugReads(), { statements: 4, rows: 11 });
 });

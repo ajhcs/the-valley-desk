@@ -45,7 +45,8 @@ Hospitals do not mark up drugs evenly. A cheap generic may be charged at 20 time
 - **Estimate (113-drug set, December 16):** 57 of the 58 files with gross ratios have an estimate (Inspira Woodbury is unmapped), covering 43 in-region hospitals and 1,981 hospital–drug pairs.
   - The median of the hospital medians is **1.01**, about Medicare's payment.
   - 20 of 43 hospitals have a median below 1.0.
-  - 50 of 95 drugs have a regional median below 1.0.
+  - 50 of 95 drugs have a regional median below 1.0 (45 below ASP, 0.94); `region.drugs` holds these counts and the spread of the drug medians (median 0.97).
+  - Rebuilt on December 16 after the payer-map fix changed the ratio file's bytes (gross ratios unchanged, so every estimate is unchanged). The 95 drugs are all the drugs of the 113-drug set that have a gross ratio; the 18 skin substitutes have no Medicare limit.
   - Hospital medians run from 0.39 (Capital Health Hopewell, 64 drugs) to 2.16 (Chestnut Hill, 71 drugs); Wills Eye and Deborah have one drug each. That spread mostly reflects how unevenly hospitals mark up these drugs compared with their other drugs, not real cost differences of that size.
 
 Key figures were checked against the raw archives by a separate read (busybox `unzip -p` and `awk`, no shared code): the line-73 cost and charges of Cooper, Capital Hopewell, Temple, HUP (both lines, FY2024), Einstein, Chestnut Hill and Wills Eye, and the report-to-CCN links in the RPT files.
@@ -61,7 +62,7 @@ python3 -B -m unittest test_hcris
 ## Known limits
 
 - The CCR is an all-drug average. The estimate inherits every unevenness in markups (see above). It should be shown only as a labelled estimate beside, never instead of, the price ratios.
-- Gross ratios exist only inside Phase 2's 0.8–40 band. Very high estimates (up to 16× at Jefferson Northeast) come from gross ratios near the band's top and may reflect unit readings, not markups.
+- Gross ratios exist only inside Phase 2's gross band, 0.8–40. That is not a contradiction of `drugs/summary.json`'s `band` (0.25–40): Phase 2 uses 0.8–40 for gross charges and 0.25–40 for every other amount kind, and `summary.json` now lists both under `bands`. Estimates therefore start at 0.8 × CCR. Very high estimates (up to 16× at Jefferson Northeast) come from gross ratios near the band's top and may reflect unit readings, not markups.
 - Line 73 can be incomplete. Some hospitals carry drug cost in clinic or infusion lines. HUP's FY2025 drug charges ($539 million) are well below FY2024's ($822 million, with CAR-T on its own line). Subscripts are counted only when their label says drugs.
 - Cost reports lag. The latest reports end between December 2024 and June 2026. Price files are from 2025–2026. Reports marked "as submitted" can still be amended.
 - Shared-CCN files get one CCR for several campuses: Temple's six files, Jefferson Northeast's three and Kennedy's three. Kindred Havertown shares Kindred Philadelphia's licence and CCN. The Good Shepherd file lists an Allentown address too; it is mapped to the Philadelphia report at 1800 Lombard Street, where the Commons places it.

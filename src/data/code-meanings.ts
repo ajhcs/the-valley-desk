@@ -22,6 +22,7 @@ const filePattern = /^[a-f0-9]{16}$/;
 const slugPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const textLimit = 200;
 const lineLimit = 500;
+const drugsLimit = 10;
 const headers = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -120,18 +121,92 @@ async function codes(db: CommonsDb, generation: number, about: Record<string, un
     next: next ? origin + "/api/data/v1/codes?" + query(next) : null });
 }
 
+type Json = Record<string, unknown>;
+const kindColumns = ["lines", "amounts", "min_ratio", "median_of_line_medians", "max_ratio"];
+/** Page rows store each rollup as [lines, amounts, min, median, max]; the API serves the drug_price_files object shape. */
+function kindsOf(kinds: unknown, columns: unknown) {
+  const names = Array.isArray(columns) ? columns as string[] : kindColumns;
+  return Object.fromEntries(Object.entries((kinds ?? {}) as Json).map(([kind, value]) =>
+    [kind, Array.isArray(value) ? Object.fromEntries(names.map((name, i) => [name, value[i]])) : value]));
+}
+const withKinds = (list: unknown, columns: unknown): Json[] => ((list ?? []) as Json[]).map((entry) => ({ ...entry, kinds: kindsOf(entry.kinds, columns) }));
+/** A drug row of a page-row generation: the head, and each hospital file with its rollup and links. */
+function drugPage(body: Json, origin: string): { drug: Json; files: Json[] } {
+  const { files, kind_columns: columns, ...drug } = body;
+  const code = String(drug.code);
+  return { drug, files: withKinds(files, columns).map((f) => ({ drug: code, ...f, ...fileLinks(origin, code, f.file) })) };
+}
+/** The overview row stores its drug list as columns and rows (null = no value) and county medians as arrays. */
+function overviewPage(body: Json) {
+  const { drugs, by_county: byCounty, county_columns: countyColumns, collections: _c, source_path: _s, ...rest } = body;
+  const table = (drugs ?? { columns: [], rows: [] }) as { columns: string[]; rows: unknown[][] };
+  const list = table.rows.map((row) => Object.fromEntries(table.columns.map((c, i) => [c, row[i]]).filter(([, v]) => v !== null && v !== undefined)));
+  const columns = (countyColumns ?? ["median", "publishers"]) as string[];
+  const counties = Object.fromEntries(Object.entries((byCounty ?? {}) as Record<string, Json>).map(([fips, county]) => [fips, {
+    ...county, negotiated: Object.fromEntries(Object.entries((county.negotiated ?? {}) as Record<string, unknown[]>).map(([drug, v]) =>
+      [drug, Object.fromEntries(columns.map((c, i) => [c, v[i]]))])),
+  }]));
+  return { ...rest, drugs: list, by_county: counties };
+}
+/** drugs=a,b,…: at most ten distinct drug codes, upper-cased, in the order given. */
+function drugList(raw: string) {
+  const list = [...new Set(raw.split(",").map((d) => d.trim().toUpperCase()).filter(Boolean))];
+  if (!list.length || list.length > drugsLimit || !list.every((d) => codePattern.test(d))) {
+    throw new QueryError(`drugs must list 1 to ${drugsLimit} drug codes separated by commas.`);
+  }
+  return list;
+}
+const contextRow = async (db: CommonsDb, generation: number, section: string, collection: string, key: string) =>
+  (await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? AND key=?", generation, section, collection, key))[0];
+
 async function drugPrices(db: CommonsDb, generation: number, about: Record<string, unknown>, route: string, params: URLSearchParams, origin: string) {
   const parts = route.split("/").slice(2).map(decodeURIComponent);
-  const { references, rule, band } = about;
+  const { references, rule, band, bands, plan_groups } = about;
+  // A generation staged with page rows serves each drug page from one row; an older one is read row by row.
+  const pages = about.page_rows === 1;
   if (!parts.length) {
     const file = text(params, "file", filePattern);
+    const several = text(params, "drugs");
+    if (file && several) throw new QueryError("Use file or drugs, not both.");
+    if (several) {
+      const wanted = drugList(several);
+      // One keyed read per drug, in a single statement on the primary key.
+      const found = await rows<Body & { drug: string }>(db,
+        `SELECT drug,body FROM drug_price_drugs WHERE generation=? AND drug IN (${wanted.map(() => "?").join(",")})`, generation, ...wanted);
+      const byCode = new Map(found.map((r) => [r.drug, parse(r)]));
+      const list = wanted.filter((d) => byCode.has(d)).map((d) => {
+        const page = drugPage(byCode.get(d)!, origin);
+        return { ...page.drug, files: page.files } as Json & { files: Json[] };
+      });
+      if (!list.length) return notFound("None of these drugs is in the drug set.");
+      const missing = wanted.filter((d) => !byCode.has(d));
+      if (wantsCsv(params)) {
+        return csvOf(list.flatMap(({ files, ...drug }) => files.map((f) => ({ ...f, brand: drug.brand, rank: drug.rank }))),
+          ["drug", "brand", "file", "display_name", "program_340b"], "drug-prices-" + list.map((d) => d.code).join("-"));
+      }
+      return answer({ drugs: list, missing, references, band, bands });
+    }
     if (file) {
+      if (pages) {
+        const row = await contextRow(db, generation, "price-file", "files", file);
+        if (!row) return notFound("No ratios for this price file.");
+        const { drugs: fileDrugs, kind_columns: columns, ...head } = parse(row);
+        const list = withKinds(fileDrugs, columns);
+        if (wantsCsv(params)) return csvOf(list.map((d) => ({ ...d, file })), ["drug", "file", "rank", "brand"], `drug-prices-${file}`);
+        return answer({ ...head, file, drugs: list, references, band, bands, links: fileLinks(origin, undefined, file).links });
+      }
       // Named index: without statistics the planner may otherwise walk the whole generation.
       const found = await rows<Body>(db, "SELECT body FROM drug_price_files INDEXED BY drug_price_files_file WHERE generation=? AND file=? ORDER BY drug", generation, file);
       if (!found.length) return notFound("No ratios for this price file.");
       const list = found.map(parse);
       if (wantsCsv(params)) return csvOf(list, ["drug", "file"], `drug-prices-${file}`);
       return answer({ file, drugs: list, references, links: fileLinks(origin, undefined, file).links });
+    }
+    const overview = pages ? await contextRow(db, generation, "drug-overview", "", "") : undefined;
+    if (overview) {
+      const page = overviewPage(parse(overview));
+      if (wantsCsv(params)) return csvOf(page.drugs, ["rank", "code", "brand", "generic"], "drug-prices");
+      return answer({ ...page, references, rule, band, bands, plan_groups });
     }
     // Key order, then rank order here: sorting fifty rows in SQL doubles the rows read.
     const drugs = await rows<Body & { rank: number }>(db, "SELECT rank,body FROM drug_price_drugs WHERE generation=? ORDER BY drug", generation);
@@ -145,10 +220,15 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
   if (parts.length === 1) {
     const [head] = await rows<Body>(db, "SELECT body FROM drug_price_drugs WHERE generation=? AND drug=?", generation, code);
     if (!head) return notFound("This drug is not in the drug set.");
-    const files = await rows<Body>(db, "SELECT body FROM drug_price_files WHERE generation=? AND drug=? ORDER BY file", generation, code);
-    const list = files.map(parse).map((f) => ({ ...f, ...fileLinks(origin, code, f.file) }));
-    if (wantsCsv(params)) return csvOf(list, ["drug", "file", "name"], `drug-prices-${code}`);
-    return answer({ drug: parse(head), files: list, references });
+    let page: { drug: Json; files: Json[] };
+    if (pages) {
+      page = drugPage(parse(head), origin);
+    } else {
+      const files = await rows<Body>(db, "SELECT body FROM drug_price_files WHERE generation=? AND drug=? ORDER BY file", generation, code);
+      page = { drug: parse(head), files: files.map(parse).map((f) => ({ ...f, ...fileLinks(origin, code, f.file) })) };
+    }
+    if (wantsCsv(params)) return csvOf(page.files, ["drug", "file", "name"], `drug-prices-${code}`);
+    return answer({ drug: page.drug, files: page.files, references, ...(pages ? { band, bands } : {}) });
   }
   if (!filePattern.test(file)) throw new QueryError("Invalid file.");
   const [head] = await rows<Body>(db, "SELECT body FROM drug_price_files WHERE generation=? AND drug=? AND file=?", generation, code, file);
@@ -200,6 +280,7 @@ export async function codeMeaningsApi(request: Request, db: CommonsDb, route: st
         code: origin + "/api/data/v1/codes/HCPCS/J9271",
         drug_prices: origin + "/api/data/v1/drug-prices",
         drug: origin + "/api/data/v1/drug-prices/J9271",
+        drugs: origin + "/api/data/v1/drug-prices?drugs=J9271,J9299",
         context: origin + "/api/data/v1/code-context",
       } });
     }
@@ -237,11 +318,15 @@ export function codeMeaningsMapping() {
       "/code-meanings": "Release, counts, loaded systems, context sections, reference ratios and notices.",
       "/codes?system=&prefix=&after=&size=": "Codes of one system in key order (size at most 100; continue with next_after). prefix narrows to codes starting with it.",
       "/codes/{system}/{code}": "One code: outcomes across files, validity dates, public descriptor where licensing allows (never CPT text), RBCS category, crosswalks, FDA and RxNorm names, ASP payment limits.",
-      "/drug-prices": "The drug set (top Part B drugs by 2024 spending) with regional median ratios by kind of amount and plan type. file=<price file id> lists one hospital's drugs instead.",
-      "/drug-prices/{drug}": "One drug at each hospital, rolled up by kind (gross, cash, negotiated by Medicare, Medicaid and other plans).",
+      "/drug-prices": "The overview page in one row: band figures (negotiated median drug, drugs below 1x, files and payer lines), the Part B limit index by quarter, the drug set (top Part B drugs by 2024 spending) with regional medians by kind and plan type and the estimated-cost range, negotiated medians by county, and the price files for a filter. format=csv lists the drugs.",
+      "/drug-prices?file=": "One hospital price file in one row: publisher, file date, how amounts were read, CCN, drug cost-to-charge, quality, estimated-cost summary, 340B status from the OPAIS CCN mapping (never inferred from a missing DSH value), and every drug it lists in rank order with its rollup.",
+      "/drug-prices?drugs=a,b,…": "Up to 10 drugs, each with every hospital file (the same body as /drug-prices/{drug}), in one keyed read. missing names codes not in the drug set.",
+      "/drug-prices/{drug}": "One drug's page in one row: descriptor (HCPCS only, never CPT text), RBCS category, Part B limits by quarter, latest coinsurance, NDCs, and each hospital file rolled up by kind (gross, cash, negotiated by Medicare, Medicaid and commercial and other plans) with its estimated cost and 340B status.",
       "/drug-prices/{drug}/{file}": "The payer lines behind one hospital's figures for one drug.",
       "/code-context?section=&collection=&key=&after=&size=": "Context sections (population, disease burden, Medicare spending, cost-to-charge, enrollment, patient cost, quality). No section lists them; section alone describes one; collection pages its items; key reads one.",
     },
     ratio: "Amount per HCPCS billing unit divided by the Medicare Part B payment limit for the file's quarter (ASP plus 6%, or 95% of AWP for vaccines). 1 is Medicare's limit, 0.9434 is ASP, 0.7311 is ASP minus 22.5%.",
+    kinds: "Rollups by kind: gross, cash, negotiated (plan contracts only: commercial and other, Medicare plans, Medicaid plans), negotiated_other, negotiated_medicare, negotiated_medicaid, and negotiated_self_pay, negotiated_supplement and negotiated_military, which are never part of a negotiated median. Each is {lines, amounts, min_ratio, median_of_line_medians, max_ratio}.",
+    estimated_cost: "ESTIMATE. Not an acquisition cost: a hospital's median gross charge ratio times its drug cost-to-charge ratio from its latest Medicare cost report.",
   };
 }

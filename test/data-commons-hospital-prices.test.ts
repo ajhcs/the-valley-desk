@@ -316,3 +316,9 @@ test("a local label can still be searched by its original value", async (t) => {
   assert.equal(r.rows[0].c[0][0], code);
   assert.doesNotMatch(JSON.stringify(r), /Example local service/);
 });
+
+test("a price file without drug lines does not link to an empty drug-ratio page", async (t) => {
+  const {db,view}=fixture();t.after(()=>db.close());
+  const content=(await view({file:id})).content;
+  assert.match(content,/<h1>/);assert.doesNotMatch(content,/Drug ratios for this file/);
+});

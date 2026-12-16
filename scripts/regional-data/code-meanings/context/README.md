@@ -1,6 +1,6 @@
 # Context around the drug prices
 
-These eight folders hold public sources that place the drug-price ratios in `../drugs/` in context: who lives in the region, what illness it carries, what Medicare spends, what hospitals' drugs cost them, who pays, what patients owe and how the hospitals perform. Eight agents built them in parallel on December 15–16, 2026. An independent audit then rebuilt each folder, re-derived at least three key figures from the raw files with its own code, and checked for stray writes. Its fixes are applied below.
+These folders hold public sources that place the drug-price ratios in `../drugs/` in context: who lives in the region, what illness it carries, what Medicare spends, what hospitals' drugs cost them, who pays, what patients owe and how the hospitals perform. Eight agents built them in parallel on December 15–16, 2026. An independent audit then rebuilt each folder, re-derived at least three key figures from the raw files with its own code, and checked for stray writes. Its fixes are applied below.
 
 Each folder has its own `sources.json`, a `build_<name>.py` with a `--check` mode, `test_<name>.py` and a README with rules and limits. Downloads sit in the private folder `/workspace/build/builderbob/tvd-code-meanings-20261215/raw/context/<name>/`. Published outputs total about 5.6 MB.
 
@@ -15,6 +15,7 @@ Each folder has its own `sources.json`, a `build_<name>.py` with a `--check` mod
 | `patient_cost` | Medicare coinsurance per drug, unit and quarter; Medicare Advantage Part B drug cost-sharing and out-of-pocket limits | 135 of 136 individual MA plans charge 0–20%. Median in-network out-of-pocket limit $7,100 |
 | `quality` | Star ratings, OP-35 chemotherapy ED visits and admissions, cancer-hospital measures | 73 of 75 files map to a CCN; 49 carry a star rating; median 3 stars |
 | `hospital_status` | Current CMS name, hospital type, Medicare status and overall rating for every hospital in the nine counties | 77 open hospitals (46 acute or cancer), 6 transplant programs; ratings for every rated open hospital, VA included |
+| `program_340b` | The 340B status of the hospital behind each of the 75 price files, from the OPAIS registrations of its CCN in the committed 340B waves (no download) | 29 files participating, 3 ended (Kennedy), 1 not yet started (Chestnut Hill), 40 none, 1 outside the region (Princeton), 1 unmapped (Devereux) |
 
 ## Rules shared across folders
 
@@ -59,7 +60,8 @@ python3 -I build_hcris.py RAW --check
 python3 -I build_patient_cost.py RAW --check
 python3 -I build_quality.py --check
 python3 -I build_hospital_prices.py --raw RAW --archive /workspace/build/builderbob/tvd-code-meanings-20261215/prices-extra/hospital-prices/v1 --check
+python3 -B build_program_340b.py --check    # reads only committed files, through ops/unified_hospitals.py and ops/unified_340b.py
 python3 -B -m unittest test_<name>
 ```
 
-`hcris` and `enrollment` read `../drugs/hospital-drug-ratios.jsonl`, so rebuild them after Phase 2 changes.
+`hcris`, `enrollment` and `program_340b` read `../drugs/hospital-drug-ratios.jsonl`, so rebuild them after Phase 2 changes (`hcris` pins the ratio file's hash in its `sources.json`). Rebuild `program_340b` after a 340B wave refresh or a change to the file-to-CCN links.

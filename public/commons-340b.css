@@ -101,6 +101,21 @@
 .data-page .p340b-view .viz .viz-drop { stroke: var(--viz-2); stroke-width: 1.5; }
 .data-page .p340b-view .viz .viz-step { stroke-linejoin: miter; stroke-linecap: butt; }
 
+/* ---- B4 rug strips (ratioStrips): 340B files in --viz-1, other files in --field, a 2px --text median tick.
+   The same rules live in commons-pricing.css for the drug views; scoped here so this page needs one sheet. */
+.data-page .p340b-view .viz-rugs { max-width: 46rem; }
+.data-page .p340b-view .rl-legend .rl-key { position: relative; display: inline-block; flex: none; width: 1.1rem; height: .9rem; }
+.data-page .p340b-view .rl-legend .rug-key { position: absolute; top: 50%; left: 50%; width: 1.5px; height: .7rem; translate: -50% -50%; }
+.data-page .p340b-view .rl-legend .rug-key.is-a { background: var(--viz-1); }
+.data-page .p340b-view .rl-legend .rug-key.is-c { background: var(--field); }
+.data-page .p340b-view .rl-legend .rug-key.is-median { width: 2px; height: .9rem; background: var(--text); }
+.data-page .p340b-view .viz .viz-ref { pointer-events: none; }
+.data-page .p340b-view .viz .viz-col-head { font-weight: 600; }
+.data-page .p340b-view .viz .viz-rug line { stroke-width: 1.5; stroke-opacity: .55; }
+.data-page .p340b-view .viz .viz-rug-a line { stroke: var(--viz-1); }
+.data-page .p340b-view .viz .viz-rug-c line { stroke: var(--field); }
+.data-page .p340b-view .viz .viz-value.is-muted { fill: var(--muted); }
+
 /* Time charts open on the latest years when they scroll (a pure CSS right-to-left container). */
 .data-page .p340b-view .viz-end-first .viz-scroll { direction: rtl; }
 .data-page .p340b-view .viz-end-first .viz-scroll > div { direction: ltr; }
@@ -122,5 +137,5 @@
   .data-page .p340b-view .figure-band.is-traced { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (forced-colors: active) {
-  .data-page .p340b-view .viz :is(.viz-sdot, .viz-up, .viz-down, .viz-partial-up, .viz-partial-down, .viz-drop, .viz-milestone, .viz-ref) { forced-color-adjust: none; }
+  .data-page .p340b-view .viz :is(.viz-sdot, .viz-up, .viz-down, .viz-partial-up, .viz-partial-down, .viz-drop, .viz-milestone, .viz-ref, .viz-rug, .viz-median), .data-page .p340b-view .rug-key { forced-color-adjust: none; }
 }

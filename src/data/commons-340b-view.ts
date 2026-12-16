@@ -1,5 +1,6 @@
 import type { CommonsDb } from "./commons";
-import { changeFrom, compact, countyMap, sparkline, ticks } from "./commons-charts";
+import { codeMeaningsData } from "./code-meanings";
+import { changeFrom, compact, countyMap, ratioStrips, sparkline, ticks } from "./commons-charts";
 import { countyNames, QueryError } from "./commons-query";
 import { countyParam, unifiedData } from "./commons-unified";
 import { icon } from "../ingest/public-directory-icons";
@@ -10,19 +11,24 @@ import { count, externalLink, html } from "../ingest/public-directory-ui";
 // (regional, or one covered entity), hospitals against the DSH threshold, and the audit and
 // disclosure ledgers. Every figure comes from the unified Commons routes (/340b, /340b/dsh,
 // /340b/events, /340b/entities); the page draws what the loader computed and adds no totals of its own
-// beyond the nine-county sums named below. It needs no script: filters are one GET form, and the
+// beyond the nine-county sums named below. B4, drug prices and the 340B line, reads the code-meanings
+// drug-overview row and one /drug-prices?drugs= answer (at most 8 drug rows); its per-drug medians of
+// the files' negotiated medians are the one figure computed here, because no row holds them. It needs no script: filters are one GET form, and the
 // charts carry <title>s and data-tip readouts for public/directory-charts.js.
 
 type Row = Record<string, unknown>;
 type Result = { status: number; title: string; content: string };
 type Entity = "all" | "hospital" | "other";
 type Registration = "all" | "participating" | "future" | "ended" | "none";
-type State = { county?: string; entity: Entity; registration: Registration; subject?: string };
+type State = { county?: string; entity: Entity; registration: Registration; subject?: string; drug?: string };
 
 const base = "/discover/data";
 const api = "/api/data/v1";
 const title = "340B drug pricing program";
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9:._ -]{0,119}$/;
+const drugPattern = /^[A-Za-z0-9]{1,16}$/;
+/** How many drugs B4 draws by default: the first in Part B rank with negotiated rates. */
+const drugsShown = 8;
 const entityLabels: Record<Entity, string> = { all: "All covered entities", hospital: "Hospitals", other: "Health centers and grantees" };
 const registrationLabels: Record<Registration, string> = {
   all: "All registrations", participating: "Participating", future: "Not yet started", ended: "Ended", none: "No registration",
@@ -85,6 +91,7 @@ function pageUrl(state: State, changes: Partial<State> = {}) {
   if (s.entity !== "all") p.set("entity", s.entity);
   if (s.registration !== "all") p.set("registration", s.registration);
   if (s.subject) p.set("subject", s.subject);
+  if (s.drug) p.set("drug", s.drug);
   return `${base}?${p}`;
 }
 
@@ -99,11 +106,14 @@ function readState(params: URLSearchParams): State {
   const county = rawCounty ? countyParam(params) : undefined;
   const subject = params.get("subject") || undefined;
   if (subject !== undefined && !idPattern.test(subject)) throw new QueryError("Invalid subject.");
+  const drug = params.get("drug") || undefined;
+  if (drug !== undefined && !drugPattern.test(drug)) throw new QueryError("Invalid drug.");
   return {
     county,
     entity: pick("entity", ["all", "hospital", "other"] as const, "all"),
     registration: pick("registration", ["all", "participating", "future", "ended", "none"] as const, "all"),
     subject,
+    drug: drug?.toUpperCase(),
   };
 }
 
@@ -573,6 +583,97 @@ function disclosureSection(events: { status: number; body: Row } | undefined, st
   return section("Amounts hospitals disclosed", scope, `${body}${take(/never add them together|Medicare remedy/i)}`, "disclosures");
 }
 
+// ---- B4: drug prices and the 340B line (code-meanings rows, generation with page rows)
+
+type Drug = { code: string; brand: string; rank: number };
+type DrugData = { list: Drug[]; overview: Row; shown?: { status: number; body: Row }; codes: string[] };
+
+const drugCaution = "340B ceiling prices are confidential by statute; these are what payers pay, not what the hospital paid.";
+/** program_340b values other than participating, in ledger order. Unmapped is never "no registration". */
+const statusWords: [string, string][] = [
+  ["ended", "to ended registrations"], ["future", "to registrations not yet started"], ["none", "to none"],
+  ["outside_region", "to hospitals outside the region"], ["unmapped", "not mapped to a hospital"],
+];
+const drugHref = (code: string) => `${base}?view=drug-prices&drug=${encodeURIComponent(code)}`;
+const ratio = (v: number) => `${v.toFixed(2)}×`;
+const middle = (values: number[]) => {
+  const sorted = [...values].sort((p, q) => p - q), half = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[half]! : (sorted[half - 1]! + sorted[half]!) / 2;
+};
+
+/** The drugs with negotiated rates, in Part B rank order, from the overview row (stored as columns and rows). */
+function drugsWithRates(overview: Row): Drug[] {
+  const table = obj(overview.drugs);
+  const columns = Array.isArray(table.columns) ? table.columns.map(String) : [];
+  const rows = Array.isArray(table.rows) ? table.rows.filter((r): r is unknown[] => Array.isArray(r)) : [];
+  const at = (name: string) => columns.indexOf(name);
+  const [code, brand, generic, rank, negotiated] = ["code", "brand", "generic", "rank", "neg_median"].map(at) as [number, number, number, number, number];
+  if (code < 0 || rank < 0 || negotiated < 0) return [];
+  return rows.map((r) => ({ code: str(r[code]), brand: str(r[brand]) || str(r[generic]) || str(r[code]), rank: num(r[rank]) ?? Infinity, has: r[negotiated] !== null && r[negotiated] !== undefined }))
+    .filter((d) => d.has && drugPattern.test(d.code)).sort((p, q) => p.rank - q.rank).map(({ code, brand, rank }) => ({ code, brand, rank }));
+}
+
+/** The rows B4 reads: the drug-overview row (2 rows with the release), then one keyed read of at most 8 drugs (1 + n). */
+async function loadDrugs(db: CommonsDb, state: State, origin: string): Promise<DrugData | undefined> {
+  if (state.entity === "other") return undefined; // hospital price files only
+  // The context route answers 404 from the release row alone when the generation has no page rows.
+  const overview = await codeMeaningsData(db, "/code-context?section=drug-overview", origin);
+  if (overview.status !== 200) return undefined;
+  const list = drugsWithRates(overview.body);
+  if (!list.length) return undefined;
+  const codes = state.drug ? list.filter((d) => d.code === state.drug).map((d) => d.code) : list.slice(0, drugsShown).map((d) => d.code);
+  const shown = codes.length ? await codeMeaningsData(db, `/drug-prices?drugs=${codes.join(",")}`, origin) : undefined;
+  return { list, overview: overview.body, shown, codes };
+}
+
+/** The file's negotiated median (commercial and other, Medicare and Medicaid plans; never self-pay, Medigap or TRICARE). */
+const negotiatedMedian = (file: Row) => {
+  const v = Number(str(obj(obj(file.kinds).negotiated).median_of_line_medians) || NaN);
+  return Number.isFinite(v) && v > 0 ? v : undefined;
+};
+
+function drugSection(data: DrugData, state: State) {
+  const inCounty = (f: Row) => !state.county || f.county_fips === state.county;
+  const brandOf = new Map(data.list.map((d) => [d.code, d.brand]));
+  const drugs = data.shown?.status === 200 ? list(data.shown.body.drugs) : [];
+  const rows = drugs.map((d) => {
+    const code = str(d.code);
+    const files = list(d.files).filter(inCounty).map((f) => ({ v: negotiatedMedian(f), participating: f.program_340b === "participating" }))
+      .filter((f): f is { v: number; participating: boolean } => f.v !== undefined);
+    const on = files.filter((f) => f.participating).map((f) => f.v), off = files.filter((f) => !f.participating).map((f) => f.v);
+    return { name: brandOf.get(code) ?? (str(d.brand) || code), code, href: drugHref(code), a: on, c: off,
+      aMedian: on.length ? middle(on) : null, cMedian: off.length ? middle(off) : null };
+  }).filter((r) => r.a.length + r.c.length > 0);
+  const where = state.county ? `${countyNames[state.county]} County` : "";
+  const query = data.codes.join(",");
+  const scope = [`Negotiated ÷ Part B limit · median per file${where ? ` · ${html(where)}` : ""}`,
+    ...(query ? [a(`${api}/drug-prices?drugs=${query}&format=csv`, "CSV"), a(`${api}/drug-prices?drugs=${query}`, "JSON")] : [])].join(" · ");
+  // The ledger line: the price files with drug ratios, by the 340B status of the hospital their CCN maps to.
+  const files = list(data.overview.files).filter(inCounty);
+  const byStatus = new Map<string, number>();
+  for (const f of files) byStatus.set(str(f.program_340b), (byStatus.get(str(f.program_340b)) ?? 0) + 1);
+  const rest = statusWords.filter(([k]) => byStatus.get(k)).map(([k, words]) => `${count(byStatus.get(k)!)} ${words}`);
+  const line = files.length ? `<p class="p340b-line"><strong>${count(byStatus.get("participating") ?? 0)}</strong> of ${count(files.length)} price files with drug ratios${where ? ` in ${html(where)}` : ""} map to participating 340B hospitals${rest.length ? ` · ${rest.join(" · ")}` : ""}</p>` : "";
+  const caution = `<p class="caution-line">${html(drugCaution)}</p>`;
+  if (!rows.length) {
+    const message = state.drug && !data.codes.length ? "No price file reports negotiated rates for this drug."
+      : `No price file${where ? ` in ${html(where)}` : ""} reports negotiated rates for ${state.drug ? "this drug" : "these drugs"}.`;
+    return section("Drug prices and the 340B line", scope, `<p class="p340b-empty">${message} ${state.drug ? a(pageUrl(state, { drug: undefined }), "Show the top drugs") : ""}</p>${line}${caution}`, "drug-prices");
+  }
+  const [low, high] = [0.5, 2];
+  const all = rows.flatMap((r) => [...r.a, ...r.c]);
+  const below = rows.map((r) => ({ name: r.name, n: [...r.a, ...r.c].filter((v) => v < 0.7311).length })).filter((r) => r.n > 0);
+  const outside = all.some((v) => v < low || v > high);
+  const caption = `One tick per hospital price file: the median of its negotiated lines ÷ the Part B limit. Files below ASP −22.5%: ${count(below.reduce((s, r) => s + r.n, 0))} of ${count(all.length)}${below.length ? ` (${below.map((r) => html(r.name)).join(", ")})` : ""}.${outside ? ` Files beyond ${low}–${high}× sit at the edge.` : ""}`;
+  const chart = ratioStrips(rows, { name: "Median negotiated rate per hospital price file ÷ Medicare limit: files of participating 340B hospitals against other files", domain: [low, high], aName: "340B", cName: "Other", caption });
+  const counted = (values: number[]) => ({ below: values.filter((v) => v < 0.7311).length, above: values.filter((v) => v > high).length });
+  const dataTable = table("Same data as a table", ["Drug", "Code", "340B files", "Median", "Other files", "Median", "Below 0.7311×", `Above ${high}×`], rows.map((r) => {
+    const n = counted([...r.a, ...r.c]);
+    return [a(r.href, r.name), html(r.code), count(r.a.length), r.aMedian === null ? "—" : ratio(r.aMedian), count(r.c.length), r.cMedian === null ? "—" : ratio(r.cMedian), count(n.below), count(n.above)];
+  }), [2, 3, 4, 5, 6, 7]);
+  return section("Drug prices and the 340B line", scope, `${chart}${dataTable}${line}${caution}`, "drug-prices");
+}
+
 function sources(overview: Row) {
   const rows = list(overview.sources);
   if (!rows.length) return "";
@@ -580,7 +681,7 @@ function sources(overview: Row) {
     `<dt>${html(str(s.publisher))}</dt><dd>${externalLink(str(s.url), str(s.title)) || html(str(s.title))}${num(s.records) !== undefined ? ` · ${count(num(s.records)!)} records` : ""}</dd>`).join("")}</dl></details>`;
 }
 
-function filterRow(overview: Row, state: State, subjectName?: string) {
+function filterRow(overview: Row, state: State, subjectName?: string, drugs?: Drug[]) {
   const option = (value: string, label: string, current?: string) => `<option value="${html(value)}"${value === (current ?? "") ? " selected" : ""}>${html(label)}</option>`;
   const hospitals = list(overview.hospitals).filter((h) => (!state.county || h.county_fips === state.county)
     && (state.registration === "all" || h.status === state.registration));
@@ -591,6 +692,7 @@ function filterRow(overview: Row, state: State, subjectName?: string) {
     <label><span>Covered entity</span><select name="entity">${(Object.keys(entityLabels) as Entity[]).map((k) => option(k === "all" ? "" : k, entityLabels[k], state.entity === "all" ? "" : state.entity)).join("")}</select></label>
     <label><span>Registration</span><select name="registration">${(Object.keys(registrationLabels) as Registration[]).map((k) => option(k === "all" ? "" : k, registrationLabels[k], state.registration === "all" ? "" : state.registration)).join("")}</select></label>
     <label><span>Hospital</span><select name="subject">${option("", "Nine-county series", state.subject)}${choices.map(([id, name]) => option(id, name, state.subject)).join("")}</select></label>
+    ${drugs?.length ? `<label><span>Drug</span><select name="drug">${option("", `Top ${drugsShown} drugs`, state.drug)}${drugs.map((d) => option(d.code, `${d.brand} · ${d.code}`, state.drug)).join("")}</select></label>` : ""}
     <button class="button primary" type="submit">Apply</button></form>`;
 }
 
@@ -613,11 +715,12 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
   if (overview.status !== 200) return notLoaded(503);
   const countyQuery = state.county ? `&county=${state.county}` : "";
   const subjectPath = state.subject ? `/340b/entities/${encodeURIComponent(state.subject).replaceAll("%3A", ":")}` : "";
-  const [dsh, audits, disclosures, entity] = await Promise.all([
+  const [dsh, audits, disclosures, entity, drugs] = await Promise.all([
     state.entity === "other" ? undefined : unifiedData(db, "/340b/dsh", origin),
     unifiedData(db, `/340b/events?kind=audit&size=${state.entity === "all" ? 6 : 50}${countyQuery}`, origin),
     unifiedData(db, `/340b/events?kind=disclosure&size=50${countyQuery}`, origin),
     subjectPath ? unifiedData(db, subjectPath, origin) : undefined,
+    loadDrugs(db, state, origin),
   ]);
   const body = overview.body;
   // Each caution in the data is shown once, beside the part it qualifies; any left over close the page.
@@ -627,12 +730,16 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
   const take = (pattern: RegExp) => cautions.filter((c) => !used.has(c) && pattern.test(c)).map((c) => { used.add(c); return `<p class="caution-line">${html(c)}</p>`; }).join("");
   const subjectName = entity?.status === 200 ? display(str(entity.body.name)) : undefined;
   const where = state.county ? `${countyNames[state.county]} County` : "the nine counties";
+  // B4 states the ceiling-price caution beside the drug prices, so the data's own line moves there with it.
+  const drugPart = drugs ? drugSection(drugs, state) : "";
+  if (drugPart) take(/ceiling prices/i);
   const top = take(/ceiling prices/i) + take(/Medicaid Exclusion File listing/i);
   const parts = [
     countySection(body, state),
     yearSection(body, take),
     networkSection(body, state, entity, take),
     dshSection(dsh, state, take),
+    drugPart,
     auditSection(body, audits, state, take),
     disclosureSection(disclosures, state, take),
   ];
@@ -641,7 +748,7 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
     status: 200,
     title: state.county ? `${title} · ${countyNames[state.county]} County` : title,
     content: `<div class="rr-view p340b-view"><h1 class="sr-only">340B drug pricing program in ${html(where)}</h1>
-      ${filterRow(body, state, subjectName)}
+      ${filterRow(body, state, subjectName, drugs?.list)}
       ${band(body, state)}${top}
       ${parts.join("")}${rest}${sources(body)}</div>`,
   };

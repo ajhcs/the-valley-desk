@@ -53,7 +53,7 @@
     "sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4"
   },
   {
-    "bytes": 32316816,
+    "bytes": 36433918,
     "effective_period": "Price files dated 2025-2026",
     "id": "hospital-drug-ratios",
     "kind": "reused",
@@ -61,7 +61,7 @@
     "publisher": "Valley Desk code meanings, Phase 2",
     "retrieved": "2026-12-16",
     "reused_from": "code-meanings/drugs/hospital-drug-ratios.jsonl",
-    "sha256": "bc8f6d18932f8b4cce765661c9e34bdb52aa53222fbe38412c430f41fb27ba24"
+    "sha256": "790021c0b94a3fbed2206c405387fca8efdf4bbde8b0daaf77e777e17af037bb"
   },
   {
     "bytes": 49030,

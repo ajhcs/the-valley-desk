@@ -48,9 +48,10 @@ Only counts, names and percentages are reused. No CPT or other AMA or AHA text a
 - **NJ FamilyCare and CHC.** Rows must add to their totals. The three NJ eligibility groups must add to the statewide total on page 1. CHC county rows must add to the grand total.
 - **Payer names.** Matching uses names only.
   - The payer name decides the insurer first. The plan name is used only when the payer name is generic, or when it marks workers' compensation or a transplant network.
-  - The line of business comes from words in the names: Medicare words first, then commercial, then Medicaid. Otherwise the ratio file's `plan_type` decides.
+  - A line in the ratio file's `self_pay_supplemental` plan group (self-pay, Medigap, military) is the line `self_pay_supplemental`, whatever the insurer.
+  - Otherwise the line of business comes from words in the names: Medicare words first, then commercial, then Medicaid. Otherwise the ratio file's `plan_type` decides.
   - A name is `clear` when both the insurer and the line are named and a public count exists for them in the region. Medicaid names also need the state to be clear.
-  - `line_differs_from_ratios` flags names where this line disagrees with the ratio file's `plan_type`.
+  - `line_differs_from_ratios` flags names where this line's plan group disagrees with the ratio file's `plan_group`.
 
 ## Results
 
@@ -109,9 +110,9 @@ By plan type: HMO 179,978, PPO 125,689, employer group PPO 103,579, D-SNP 105,23
 
 | Status | Rows | Share of rows | Names |
 | --- | ---: | ---: | ---: |
-| `clear` | 95,003 | 67.0% | 616 |
-| `no_public_enrollment` | 39,968 | 28.2% | 301 |
-| `unclear` | 6,774 | 4.8% | 49 |
+| `clear` | 94,811 | 66.9% | 614 |
+| `no_public_enrollment` | 40,252 | 28.4% | 304 |
+| `unclear` | 6,682 | 4.7% | 48 |
 
 `no_public_enrollment` covers names such as rental networks, TRICARE and VA, workers' compensation, CHIP, and Aetna or Cigna commercial business. The `unclear` names include:
 - generic labels such as "Managed Medicare Other";
@@ -120,7 +121,9 @@ By plan type: HMO 179,978, PPO 125,689, employer group PPO 103,579, D-SNP 105,23
 - names split across the payer and plan fields, such as "Health" and "Partners";
 - unknown names such as St Agnes, Sunrise and Vibra.
 
-53 names fall in a different line from the ratio file's `plan_type`, which since December 16 also separates `military` (TRICARE, CHAMPUS, VA programs), `supplement` (Medigap) and `self_pay` (self-pay, charity care). For example, eleven Pennsylvania Health and Wellness commercial and exchange names are labelled Medicaid there. They are Ambetter exchange plans.
+**Self-pay, Medigap and military lines.** The ratio file's `plan_type` separates `military` (TRICARE, CHAMPUS, the US Family Health Plan, VA programs), `supplement` (Medigap) and `self_pay` (self-pay, charity care, undiscounted "Not Adjusted" charges), and its `plan_group` puts all three in `self_pay_supplemental`. Those 27 names (3,997 rows) get the line `self_pay_supplemental` and the status `no_public_enrollment`, whoever runs the network: United Healthcare's VA CCN and VA Community Care lines are no longer read as commercial. They are not negotiated plan contracts and are left out of negotiated medians. Each name also carries `ratios_plan_group`.
+
+29 names fall in a different plan group from the ratio file's (`line_differs_from_ratios`). For example, eleven Pennsylvania Health and Wellness commercial and exchange names are labelled Medicaid there. They are Ambetter exchange plans.
 
 Key figures were checked by a second, independent read of the raw files:
 - An awk pass over the extracted CMS CSVs, covering the MA totals, the parent totals, the suppressed cells and the eligibles.

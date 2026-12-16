@@ -442,6 +442,8 @@ def build(raw):
             for drug, v in sorted(region_drug.items())
         ],
     }
+    # The figures the drug overview prints: how many drugs' regional median estimate is below the limit and ASP.
+    region["drugs"] = spread([Decimal(d["median"]) for d in region["by_drug"]])
 
     estimates = {
         "label": "ESTIMATE. Not an acquisition cost.",
@@ -449,8 +451,8 @@ def build(raw):
         "rules": {
             "estimate": "estimated_cost_ratio = round(gross_median_ratio x drug_ccr, 4), with drug_ccr from the latest report and estimated_cost_ratio_prior_year from the one before.",
             "hospital_summary": "Per CCN, each drug's gross ratio is the median of that CCN's files (copies of one file count once per file), rounded to 4 places, times the latest CCR. Summaries give the median, range and count of drugs below 1.0 and below 0.94.",
-            "region": "In-region hospitals only (Provider of Services county among the nine). by_drug: median across hospitals (each CCN once). median_of_hospital_medians: median of the hospital summary medians.",
-            "band": "Gross ratios exist only inside the Phase 2 band (0.8-40), so estimates inherit that window.",
+            "region": "In-region hospitals only (Provider of Services county among the nine). by_drug: median across hospitals (each CCN once). median_of_hospital_medians: median of the hospital summary medians. drugs: the spread of the by_drug medians, with the drugs below 1.0 and below 0.94.",
+            "band": "Phase 2 chooses a gross charge's divisor only when its ratio falls inside 0.8-40 (every other amount kind uses 0.25-40; drugs/summary.json 'bands'), so gross ratios, and estimates built on them, start at 0.8 x CCR. Charts draw every kind on one 0.25-40 axis.",
         },
         "counts": {
             "ratio_files_with_gross": len(gross),

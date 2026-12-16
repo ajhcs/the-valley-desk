@@ -130,6 +130,20 @@ class PlanTypeTests(unittest.TestCase):
         self.assertEqual(plan_type("JMR001", "Dual SNP"), "medicare")
         self.assertEqual(plan_type("Highmark", "Medicare Advantage PPO"), "medicare")
         self.assertEqual(plan_type(None, None), "other")
+        # US Family Health Plan is TRICARE Prime; one file splits the name into payer and plan.
+        self.assertEqual(plan_type("US Family Health Plan", "US Family Health Plan"), "military")
+        self.assertEqual(plan_type("US", "Family"), "military")
+        self.assertEqual(plan_type("United Healthcare", "VA Community Care"), "military")
+        self.assertEqual(plan_type("Not Adjusted", "Not Adjusted"), "self_pay")
+        self.assertEqual(plan_type("Aetna", "Medicare Supplement"), "supplement")
+        self.assertEqual(plan_type("Uninsured", ""), "self_pay")
+
+    def test_plan_group(self):
+        self.assertEqual(drug_prices.plan_group("other"), "commercial_other")
+        self.assertEqual(drug_prices.plan_group("medicare"), "medicare")
+        self.assertEqual(drug_prices.plan_group("medicaid"), "medicaid")
+        for ptype in ("self_pay", "supplement", "military"):
+            self.assertEqual(drug_prices.plan_group(ptype), drug_prices.NOT_NEGOTIATED_GROUP)
 
 
 class DivisorTests(unittest.TestCase):
@@ -245,6 +259,56 @@ class VettedRules(unittest.TestCase):
             self.assertEqual(extract_drugs.match([("55513002101", "NDC")])[:2], ("J0881", "ndc"))
         finally:
             extract_drugs.STATE.clear(); extract_drugs.STATE.update(saved)
+
+class PayerLineOutputs(unittest.TestCase):
+    """The committed ratio rows and summary keep self-pay, Medigap and military lines out of negotiated medians."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(drug_prices.OUT / "hospital-drug-ratios.jsonl", encoding="utf-8") as fh:
+            cls.rows = [json.loads(line) for line in fh]
+        cls.summary = json.loads((drug_prices.OUT / "summary.json").read_text())
+
+    def test_every_negotiated_row_has_its_group(self):
+        for r in self.rows:
+            if r["kind"] == "negotiated":
+                self.assertEqual(r["plan_type"], plan_type(r["payer"], r["plan"]))
+                self.assertEqual(r["plan_group"], drug_prices.plan_group(r["plan_type"]))
+            else:
+                self.assertIsNone(r["plan_type"])
+                self.assertIsNone(r["plan_group"])
+
+    def test_no_self_pay_medigap_or_tricare_line_is_commercial(self):
+        words = r"self[- _]?pay|uninsured|charity|medigap|medicare supplement|tricare|champus|us family health|not adjusted"
+        import re
+        files = set()
+        for r in self.rows:
+            files.add(r["file"])
+            if r["kind"] == "negotiated" and re.search(words, f"{r['payer']} {r['plan']}", re.I):
+                self.assertEqual(r["plan_group"], "self_pay_supplemental", (r["file"], r["payer"], r["plan"]))
+        self.assertEqual(len(files), 58)
+
+    def test_regional_negotiated_median_leaves_the_group_out(self):
+        from collections import defaultdict
+        from statistics import median
+        files = {f["id"]: f["publisher"] for f in json.loads((drug_prices.HERE / "price-files.json").read_text())["files"]}
+        pubs = defaultdict(lambda: defaultdict(list))
+        for r in self.rows:
+            if r["kind"] == "negotiated" and r["plan_group"] != "self_pay_supplemental":
+                pubs[r["drug"]][files[r["file"]]].append(D(r["median_ratio"]))
+        self.assertEqual(self.summary["plan_groups"]["excluded_from_negotiated"], ["self_pay_supplemental"])
+        for drug, by_pub in pubs.items():
+            want = D(median([D(median(v)) for v in by_pub.values()])).quantize(drug_prices.RATIO_PLACES)
+            got = self.summary["regional_by_drug"][drug]["negotiated"]
+            # The build takes medians of unrounded ratios; the rows hold them rounded to 4 places.
+            self.assertLessEqual(abs(D(got["median_ratio"]) - want), D("0.0002"), drug)
+            self.assertEqual(got["publishers"], len(by_pub), drug)
+
+    def test_bands_are_stated_per_kind(self):
+        self.assertEqual(self.summary["band"], ["0.25", "40"])
+        self.assertEqual(self.summary["bands"]["default"], ["0.25", "40"])
+        self.assertEqual(self.summary["bands"]["gross"], ["0.8", "40"])
+
 
 if __name__ == "__main__":
     unittest.main()

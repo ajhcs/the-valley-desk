@@ -226,6 +226,30 @@ class MapOne(unittest.TestCase):
         self.assertEqual(self.run_map("Cigna", "PPO", "other")["status"], "no_public_enrollment")
         self.assertIn("split", self.run_map("Health", "Partners", "medicaid")["reason"])
 
+    def test_self_pay_supplemental_lines(self):
+        # Self-pay, Medigap and military lines are never commercial, whoever runs the network.
+        for payer, plan, ptype in (("SELF-PAY", "SELF-PAY", "self_pay"), ("MEDIGAP", "MEDIGAP", "supplement"),
+                                   ("TRICARE", "TRICARE", "military"), ("United Healthcare", "VA CCN", "military"),
+                                   ("US", "Family", "military")):
+            e = self.run_map(payer, plan, ptype)
+            self.assertEqual((e["line"], e["status"]), ("self_pay_supplemental", "no_public_enrollment"), payer)
+            self.assertEqual(e["ratios_plan_group"], "self_pay_supplemental")
+            self.assertFalse(e["line_differs_from_ratios"])
+        self.assertEqual(r.line_of_business("unitedhealthcare", "United Healthcare", "VA CCN", "military"),
+                         "self_pay_supplemental")
+        self.assertEqual(r.ratios_group_for("medicare_advantage"), "medicare")
+        self.assertEqual(r.ratios_group_for("other"), "commercial_other")
+
+
+class PayerMapOutput(unittest.TestCase):
+    def test_committed_map_matches_ratio_groups(self):
+        import json
+        data = json.loads((Path(__file__).resolve().parent / "out" / "payer-map.json").read_text())
+        for e in data["names"]:
+            group = r.RATIOS_PLAN_GROUPS[e["ratios_plan_type"]]
+            self.assertEqual(e["ratios_plan_group"], group)
+            self.assertEqual(e["line"] == "self_pay_supplemental", group == "self_pay_supplemental", e["payer"])
+
 
 if __name__ == "__main__":
     unittest.main()

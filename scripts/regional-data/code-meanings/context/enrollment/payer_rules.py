@@ -193,10 +193,27 @@ def payer_id(payer, plan):
     return None
 
 
-def line_of_business(pid, payer, plan, ratios_plan_type):
-    """'medicare_advantage', 'medicare_ffs', 'medicaid', 'commercial' or 'other'.
+# The ratio file's plan groups (drug_prices.PLAN_GROUPS). Self-pay, charity, unadjusted-charge, Medigap and
+# military lines are one group, never part of a negotiated median and never a commercial line here.
+RATIOS_PLAN_GROUPS = {"other": "commercial_other", "medicare": "medicare", "medicaid": "medicaid",
+                      "self_pay": "self_pay_supplemental", "supplement": "self_pay_supplemental",
+                      "military": "self_pay_supplemental"}
+SELF_PAY_SUPPLEMENTAL = "self_pay_supplemental"
+SELF_PAY_SUPPLEMENTAL_REASONS = {
+    "self_pay": "Self-pay, charity care or undiscounted charges: not a plan contract",
+    "supplement": "Medicare supplement (Medigap): pays after Original Medicare; no plan enrollment in these public files",
+    "military": "TRICARE, VA and other military programs: no plan enrollment in these public files",
+}
 
-    Words in the payer and plan names decide first; the ratio file's plan_type decides otherwise."""
+
+def line_of_business(pid, payer, plan, ratios_plan_type):
+    """'medicare_advantage', 'medicare_ffs', 'medicaid', 'commercial', 'pace', 'self_pay_supplemental' or 'other'.
+
+    The ratio file's self-pay, Medigap and military lines are 'self_pay_supplemental' whatever insurer runs
+    them (United Healthcare's VA CCN is not a commercial line). Otherwise words in the payer and plan names
+    decide first, and the ratio file's plan_type decides last."""
+    if RATIOS_PLAN_GROUPS.get(ratios_plan_type) == SELF_PAY_SUPPLEMENTAL:
+        return SELF_PAY_SUPPLEMENTAL
     payer_text, plan_text = norm(payer), norm(plan)
     text = payer_text + " | " + plan_text
     if pid in NO_PUBLIC_ENROLLMENT:
@@ -226,3 +243,10 @@ def state_hint(payer, plan):
 def ratios_type_for(line):
     return {"medicare_advantage": "medicare", "medicare_ffs": "medicare", "pace": "medicare",
             "medicaid": "medicaid"}.get(line, "other")
+
+
+def ratios_group_for(line):
+    """The ratio file's plan group that a line of business belongs to."""
+    if line == SELF_PAY_SUPPLEMENTAL:
+        return SELF_PAY_SUPPLEMENTAL
+    return RATIOS_PLAN_GROUPS[ratios_type_for(line)]

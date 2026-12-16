@@ -59,7 +59,7 @@ test("only facility views inherit the county and never a source or filer identit
   const nav = hospitalNavigation("finances", "34007");
   assert.match(nav, /view=compare&amp;county=34007" aria-current="page">Compare/);
   assert.match(nav, /view=hospital-index&amp;county=34007">Hospitals/);
-  assert.match(nav, /view=prices&amp;county=34007">Prices/);
+  assert.match(nav, /view=drug-prices&amp;county=34007">Prices/);
   assert.match(nav, /view=340b&amp;county=34007">340B/);
   assert.match(hospitalNavigation("hospital", "34007"), /aria-current="page">Hospitals/);
   assert.doesNotMatch(hospitalNavigation("hospital-index", "bad"), /county=/);

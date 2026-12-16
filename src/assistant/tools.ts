@@ -639,20 +639,25 @@ const dataTools: Tool[] = [
   {
     name: "query_drug_prices",
     title: "Compare hospital drug prices with Medicare's payment",
-    description: "Hospital prices for the most-billed Medicare Part B drugs in the Delaware Valley, as ratios to Medicare's Part B payment limit for the same billing unit and quarter (1 = Medicare's limit, ASP plus 6% or 95% of AWP for vaccines; 0.9434 = ASP; 0.7311 = ASP minus 22.5%, Medicare's 2018-2022 340B rate). No arguments: the drug set with regional medians by kind (gross charge, cash, negotiated by Medicare, Medicaid and other plans). drug: that drug at each hospital. drug and file: the payer lines behind one hospital's figures. file alone: every drug in one price file. Never add charges and negotiated rates together.",
+    description: "Hospital prices for the most-billed Medicare Part B drugs in the Delaware Valley, as ratios to Medicare's Part B payment limit for the same billing unit and quarter (1 = Medicare's limit, ASP plus 6% or 95% of AWP for vaccines; 0.9434 = ASP; 0.7311 = ASP minus 22.5%, Medicare's 2018-2022 340B rate). No arguments: the overview figures and the drug set with regional medians by kind (gross charge, cash, negotiated by Medicare, Medicaid and commercial and other plans; self-pay, Medigap and military lines are never part of a negotiated median). drug: that drug at each hospital, with its Part B limits, coinsurance, estimated cost and each hospital's 340B status. drugs: up to 10 drugs at once, each at every hospital. drug and file: the payer lines behind one hospital's figures. file alone: one price file's header and every drug in it. Never add charges and negotiated rates together; an estimated cost is not an acquisition cost.",
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
         drug: text("HCPCS code of a drug in the set, such as J9271.", 16),
         file: text("Price file ID (16 hex characters), from a previous result.", 16),
+        drugs: text("Up to 10 HCPCS codes separated by commas, such as J9271,J9299. Not with drug or file.", 120),
       },
     },
     outputSchema: { type: "object", properties: { drugs: { type: "array", items: { type: "object" } }, files: { type: "array", items: { type: "object" } }, lines: { type: "array", items: { type: "object" } } } },
     run: (args, context) => guarded(async () => {
+      if (args.drugs !== undefined && (args.drug !== undefined || args.file !== undefined)) throw new ToolError("Give drugs alone, or drug and file.");
       const drug = args.drug === undefined ? undefined : encodeURIComponent(String(args.drug));
       const file = args.file === undefined ? undefined : String(args.file);
-      const path = drug ? `/drug-prices/${drug}${file ? "/" + file : ""}` : `/drug-prices${file ? "?file=" + file : ""}`;
+      const path = args.drugs !== undefined ? "/drug-prices?drugs=" + encodeURIComponent(String(args.drugs))
+        : drug ? `/drug-prices/${drug}${file ? "/" + file : ""}` : `/drug-prices${file ? "?file=" + file : ""}`;
       const body = await codeMeanings(context, path);
+      // The overview's county medians and file index serve the page's filters; the drug list is the answer here.
+      if (path === "/drug-prices") { delete body.by_county; delete body.files; }
       const list = (["lines", "files", "drugs"] as const).find((key) => Array.isArray(body[key]));
       return list ? capped(body, list) : body;
     }),

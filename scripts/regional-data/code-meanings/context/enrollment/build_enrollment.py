@@ -641,7 +641,10 @@ def build_payer_map(ma, medicaid, commercial, ratios_bytes):
                   "drugs/hospital-drug-ratios.jsonl, mapped to a public enrollment group where the name makes "
                   "the match clear. Matching uses names only. 'clear' means the insurer and line of business "
                   "are named and a public count exists; 'no_public_enrollment' means the insurer is clear "
-                  "but no public file counts that business; 'unclear' lists names that cannot be placed."),
+                  "but no public file counts that business; 'unclear' lists names that cannot be placed. "
+                  "Self-pay, charity, unadjusted-charge, Medigap and military lines (ratio plan group "
+                  "'self_pay_supplemental') get line 'self_pay_supplemental': they are not negotiated plan "
+                  "contracts and are left out of negotiated medians."),
         "ratios_sha256": hashlib.sha256(ratios_bytes).hexdigest(),
         "summary": {
             "names": len(entries), "negotiated_rows": total_rows,
@@ -661,8 +664,9 @@ def map_one(payer, plan, ptype, parents, se, cms_plans, pa_comm, nj_comm, origin
     pid = rules.payer_id(payer, plan)
     line = rules.line_of_business(pid, payer, plan, ptype)
     text = rules.norm(payer) + " | " + rules.norm(plan)
-    out = {"payer_id": pid, "line": line,
-           "line_differs_from_ratios": rules.ratios_type_for(line) != (ptype or "other"),
+    ratios_group = rules.RATIOS_PLAN_GROUPS[ptype or "other"]
+    out = {"payer_id": pid, "line": line, "ratios_plan_group": ratios_group,
+           "line_differs_from_ratios": rules.ratios_group_for(line) != ratios_group,
            "status": "unclear", "group": None, "reason": None}
 
     def clear(group, reason=None):
@@ -677,6 +681,8 @@ def map_one(payer, plan, ptype, parents, se, cms_plans, pa_comm, nj_comm, origin
         out.update(status="unclear", reason=reason)
         return out
 
+    if line == rules.SELF_PAY_SUPPLEMENTAL:
+        return no_public(rules.SELF_PAY_SUPPLEMENTAL_REASONS[ptype])
     if pid is None:
         if re.fullmatch(r"[a-z]+ \| [a-z]+", text):
             return unclear("Payer and plan look like one name split in two; not matched")

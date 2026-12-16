@@ -20,6 +20,7 @@ import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-co
 import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
 import { hospitalCompareView, hospitalDirectoryView, hospitalProfileView } from "./commons-hospital-directory";
 import { program340bView } from "./commons-340b-view";
+import { codePanelPage, codesView, drugPricesPage, drugPricesView, pricesMenu } from "./commons-drug-prices";
 import { hospitalNavigation } from "./commons-hospital-nav";
 import { historyApi, historyMapping, historyRoute } from "./commons-history";
 import { codeMeaningsApi, codeMeaningsMapping, isCodeMeaningRoute } from "./code-meanings";
@@ -914,6 +915,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     if (view === "hospital") return hospitalProfileView(db, params, origin);
     if (view === "compare") return hospitalCompareView(params);
     if (view === "340b") return program340bView(db, params, origin);
+    if (view === drugPricesView) return drugPricesPage(db, params, origin);
+    if (view === codesView) return codePanelPage(db, params, origin);
     if (view === "hospitals") return hospitalReportingView(db, params, await datasets(db));
     if (view === "comparisons") return comparisonView(db, url);
     if (view === "infections") return infectionView(db, params);
@@ -1270,19 +1273,22 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   }
   const p = url.searchParams;
   const section = p.get("measure") ? "measure" : p.get("places") ? "sites"
-    : ["coverage", "records", "hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "explore", "history", "research"].includes(view) ? view
+    : ["coverage", "records", "hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, drugPricesView, codesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "explore", "history", "research"].includes(view) ? view
     : view === "measures" || ["q", "topic", "dataset", "geo_type"].some((key) => p.get(key)) ? "catalog" : "explore";
   const sectionSheets: Record<string, string> = {
     coverage: "commons-coverage.css", catalog: "commons-catalog.css", finances: "commons-finance.css", infections: "commons-infections.css",
-    measure: "commons-measure.css", explore: "commons-explorer.css", records: "commons-reviewed-records.css", "hospital-index": "commons-hospital-directory.css", "hospital-sites": "commons-reviewed-records.css", hospital: "commons-hospital-directory.css", compare: "commons-hospital-directory.css", prices: "commons-reviewed-records.css", "hospital-coverage": "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css", history: "commons-reviewed-records.css",
+    measure: "commons-measure.css", explore: "commons-explorer.css", records: "commons-reviewed-records.css", "hospital-index": "commons-hospital-directory.css", "hospital-sites": "commons-reviewed-records.css", hospital: "commons-hospital-directory.css", compare: "commons-hospital-directory.css", prices: "commons-reviewed-records.css", [drugPricesView]: "commons-reviewed-records.css", [codesView]: "commons-reviewed-records.css", "hospital-coverage": "commons-reviewed-records.css", hospitals: "commons-reviewed-records.css", sites: "commons-sites.css", history: "commons-reviewed-records.css",
   };
   const stylesheets = ["commons.css"];
   if (sectionSheets[section]) stylesheets.push(sectionSheets[section]);
   if (section === "history" || (section === "hospital-coverage" && p.has("site"))) stylesheets.push("commons-history.css");
-  const hospitalSection = ["hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "finances", "infections", "history"].includes(section);
+  const hospitalSection = ["hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, drugPricesView, codesView, "hospital-coverage", "finances", "infections", "history"].includes(section);
   const costReport = section === "measure" && /^cms-hospital-cost-report-\d{4}\//.test(p.get("measure") ?? "");
   if (hospitalSection || costReport || (section === "records" && p.has("id"))) stylesheets.push("desk-hospitals.css");
   if (section === "340b") stylesheets.push("commons-340b.css"); // after desk-hospitals.css, which it refines
+  if (section === drugPricesView || section === codesView) stylesheets.push("commons-pricing.css"); // likewise
+  // The Prices tab has its own sub-row: Drugs · Price files · Rate schedules · Codes.
+  if (["prices", rateSchedulesView, drugPricesView, codesView].includes(section)) content = pricesMenu(section, p.get("county") || "") + content;
   if (hospitalSection) content = hospitalNavigation(section, p.get(section === "finances" ? "cms_county" : "county") || "") + content;
   content = commonsNavigation(section, hospitalSection || costReport, researchActivityEnabled(env)) + content;
   const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history"].includes(section);

@@ -46,7 +46,8 @@ function barPath(from: number, to: number, y: number, height: number) {
   return `M${n(from)},${n(y)}H${n(to - d * r)}Q${n(to)},${n(y)} ${n(to)},${n(y + r)}V${n(y + height - r)}Q${n(to)},${n(y + height)} ${n(to - d * r)},${n(y + height)}H${n(from)}Z`;
 }
 
-const figure = (kind: string, body: string, caption: string) =>
+/** The house chart wrapper: figure.viz.viz-{kind} around the drawing, with its caption (trusted HTML) when given. */
+export const figure = (kind: string, body: string, caption: string) =>
   `<figure class="viz viz-${kind}">${body}${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
 
 export type Bar = { label: string; value: number; low?: number | null; high?: number | null; href?: string; note?: string };
@@ -310,4 +311,215 @@ export function yearStrip(years: string[], cells: Record<string, GridCell>, name
     return `<rect class="viz-file viz-${cell.state}" x="${x}" y="0" width="${size}" height="${size}" rx="2.5" data-tip="${html(cell.tip)}"><title>${html(cell.tip)}</title></rect>${cell.amended ? `<circle class="viz-amended" cx="${x + size - 1}" cy="1" r="2.4"/>` : ""}`;
   }).join("");
   return `<svg class="viz-strip" viewBox="0 -3 ${years.length * step} ${height}" width="${years.length * step}" height="${height}" role="img" aria-label="${html(name)}">${marks}<text class="viz-tick" x="0" y="${height - 5}">${html(years[0]!)}</text><text class="viz-tick" x="${(years.length - 1) * step + size}" y="${height - 5}" text-anchor="end">${html(years.at(-1)!)}</text></svg>`;
+}
+
+// ---- Ratio grammar: hospital amounts per HCPCS billing unit ÷ Medicare's Part B payment limit for the
+// quarter, on one log axis. The ledger is an HTML grid in the .county-plot idiom (it reflows on phones);
+// the reference rules are drawn by each strip's CSS background at the --ref-* positions. The helpers only
+// place figures the loader computed: kinds of amount are separate marks, never summed or stacked.
+
+/** The three reference rules, the same on every ratio chart: 1× solid --text, ASP dotted, ASP −22.5% dashed. */
+export const ratioReferences = [
+  { ratio: 1, name: "Medicare limit", key: "limit" },
+  { ratio: 0.9434, name: "ASP", key: "asp" },
+  { ratio: 0.7311, name: "ASP −22.5%", key: "340b" },
+] as const;
+
+const defaultRatioDomain: [number, number] = [0.25, 40];
+
+/** Log position 0–100 (%) on the domain, clamped to its ends. */
+export function ratioScale(domain: [number, number] = defaultRatioDomain): (ratio: number) => number {
+  const [low, high] = domain[0] > 0 && domain[1] > domain[0] ? domain : defaultRatioDomain;
+  const from = Math.log(low), span = Math.log(high) - from;
+  return (ratio: number) => {
+    if (Number.isNaN(ratio)) return 0;
+    const at = (Math.log(Math.min(high, Math.max(low, ratio))) - from) / span;
+    return Math.round(at * 10000) / 100;
+  };
+}
+
+/** Axis ticks: 0.25 0.5 1 2 5 10 20 40 on a wide domain (its ends always stated), or the sparse set for narrow strips. */
+function ratioTicks([low, high]: [number, number], sparse: boolean) {
+  const set = sparse ? [0.5, 1, 2, 5, 10, 40] : high / low >= 10 ? [0.25, 0.5, 1, 2, 5, 10, 20, 40] : [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+  const inside = set.filter((t) => t >= low && t <= high);
+  if (!sparse) {
+    if (!inside.includes(low)) inside.unshift(low);
+    if (!inside.includes(high)) inside.push(high);
+  }
+  return inside;
+}
+
+const times = (ratio: number) => `${ratio.toFixed(2)}×`;
+
+export type RatioMark = "negotiated" | "other" | "medicare" | "medicaid" | "cash" | "gross" | "cost" | "apart";
+export type RatioRow = {
+  label: string; href?: string; rank?: number; code?: string; awp?: boolean;   // awp: draw only the 1× rule
+  range?: [number, number]; rangeKind?: "negotiated" | "cost";
+  marks: { kind: RatioMark; value: number }[];                                  // never summed; one mark per kind
+  value: string; count?: number; empty?: string;                                // empty → "No amount in band"
+  tip: string;                                                                   // "Name code\nKind: 1.04× (0.87–2.42×, 14 publishers)…"
+};
+
+// Shape carries the kind (and the plan type, in one hue): ● negotiated or commercial, ▲ Medicare plans,
+// ■ Medicaid plans, ○ cash, ◆ gross charge, | estimated cost, and a small grey dot for lines filed as negotiated
+// that are in no median (self-pay, Medigap, TRICARE). Listed in drawing order, quietest first.
+const ratioMarkKinds: Record<RatioMark, { className: string; name: string; layer: number }> = {
+  cost: { className: "rl-cost", name: "Estimated cost", layer: 0 },
+  apart: { className: "rl-apart", name: "Self-pay, Medigap or TRICARE (in no median)", layer: 0 },
+  gross: { className: "rl-gross", name: "Gross charge", layer: 1 },
+  cash: { className: "rl-cash", name: "Cash price", layer: 2 },
+  medicaid: { className: "rl-medicaid", name: "Medicaid plans", layer: 3 },
+  medicare: { className: "rl-medicare", name: "Medicare plans", layer: 4 },
+  other: { className: "rl-neg", name: "Commercial and other plans", layer: 5 },
+  negotiated: { className: "rl-neg", name: "Negotiated median", layer: 6 },
+};
+const awpNote = "Limit from 95% of AWP; ASP lines do not apply";
+/** The most rows one ledger draws; past it the footer reads "First 500 of n rows" unless the view gives its own. */
+const ledgerMost = 500;
+
+function ratioRow(row: RatioRow, x: (ratio: number) => number) {
+  const seen = new Set<RatioMark>();
+  const marks: { kind: RatioMark; value: number }[] = [];
+  for (const mark of row.marks) {
+    if (seen.has(mark.kind) || !ratioMarkKinds[mark.kind] || !Number.isFinite(mark.value) || mark.value <= 0) continue;
+    seen.add(mark.kind);
+    marks.push(mark);
+  }
+  marks.sort((a, b) => ratioMarkKinds[a.kind].layer - ratioMarkKinds[b.kind].layer);
+  const range = row.range && row.range.every((v) => Number.isFinite(v) && v > 0) ? [Math.min(...row.range), Math.max(...row.range)] as const : null;
+  const drawn = [
+    range ? `<i class="rl-range${row.rangeKind === "cost" ? " is-cost" : ""}" style="left:${x(range[0])}%;width:${Math.max(.4, Math.round((x(range[1]) - x(range[0])) * 100) / 100)}%"></i>` : "",
+    ...marks.map((m) => `<b class="rl-m ${ratioMarkKinds[m.kind].className}" style="left:${x(m.value)}%"></b>`),
+  ].join("");
+  const strip = drawn || `<span class="rl-empty">${html(row.empty || "No amount in band")}</span>`;
+  const tip = row.awp && !/AWP/.test(row.tip) ? `${row.tip}\n${awpNote}` : row.tip;
+  const label = row.href ? `<a href="${html(row.href)}">${html(row.label)}</a>` : `<span class="rl-label">${html(row.label)}</span>`;
+  const rank = typeof row.rank === "number" ? `<span class="rl-rank">${row.rank}</span>` : "";
+  const code = row.code || row.awp ? `<span class="rl-code">${row.awp ? `<b class="rl-awp">AWP</b>${row.code ? " " : ""}` : ""}${html(row.code ?? "")}</span>` : "";
+  const counted = typeof row.count === "number" && Number.isFinite(row.count) ? ` <small>${row.count.toLocaleString("en-US")}</small>` : "";
+  return `<li${row.awp ? ` class="is-awp"` : ""} data-tip="${html(tip)}"${row.href ? "" : ` tabindex="0"`}><span class="rl-name">${rank}${label}${code}</span><span class="rl-strip" aria-hidden="true">${strip}</span><span class="rl-value">${html(row.value || "—")}${counted}</span></li>`;
+}
+
+/** Ruled ledger: figure.viz.viz-ratio > [legend] .rl-head > (p.rl-group + ol.rl)* > .rl-foot, figcaption. */
+export function ratioLedger(groups: { label?: string; rows: RatioRow[] }[], options: {
+  name: string; valueHead: string; caption: string; legend?: RatioMark[]; rangeNote?: string;
+  axisName?: string; domain?: [number, number]; wideLabels?: boolean; more?: string;
+}): string {
+  const total = groups.reduce((sum, group) => sum + group.rows.length, 0);
+  if (!total) return "";
+  const domain = options.domain ?? defaultRatioDomain;
+  const x = ratioScale(domain);
+  // A reference outside the domain is parked off the strip (a no-repeat background beyond the box is not painted).
+  const refs = ratioReferences.map((r) => ({ ...r, inside: r.ratio >= domain[0] && r.ratio <= domain[1], at: x(r.ratio) }));
+  const style = refs.map((r) => `--ref-${r.key}:${r.inside ? `${r.at}%` : "-9px"}`).join(";");
+  const tickMarks = ratioTicks(domain, Boolean(options.wideLabels)).map((t) => {
+    const at = x(t);
+    return `<i${at <= 0 ? ` class="is-start"` : at >= 100 ? ` class="is-end"` : ""} style="left:${at}%">${t}×</i>`;
+  }).join("");
+  const refNames = refs.filter((r) => r.inside).map((r) => `<i class="is-${r.key}" style="left:${r.at}%">${html(r.name)}</i>`).join("");
+  const head = `<div class="rl-head" aria-hidden="true"><span class="rl-axisname">${html(options.axisName ?? "Per billing unit ÷ Medicare limit")}</span><span class="rl-axis"><span class="rl-refnames">${refNames}</span><span class="rl-ticks">${tickMarks}</span></span><span class="rl-valuehead">${html(options.valueHead)}</span></div>`;
+  const foot = `<div class="rl-head rl-foot" aria-hidden="true"><span></span><span class="rl-axis"><span class="rl-ticks">${tickMarks}</span></span><span></span></div>`;
+  let room = ledgerMost;
+  const body = groups.map((group) => {
+    const rows = group.rows.slice(0, Math.max(0, room));
+    room -= rows.length;
+    if (!rows.length) return "";
+    return `${group.label ? `<p class="rl-group">${html(group.label)}</p>` : ""}<ol class="rl">${rows.map((row) => ratioRow(row, x)).join("")}</ol>`;
+  }).join("");
+  const more = options.more ?? (total > ledgerMost ? html(`First ${ledgerMost} of ${total.toLocaleString("en-US")} rows`) : "");
+  const legend = options.legend?.length ? ratioLegend(options.legend, options.rangeNote) : "";
+  return `<figure class="viz viz-ratio${options.wideLabels ? " is-wide-labels" : ""}" style="${style}" aria-label="${html(options.name)}">${legend}${head}${body}${foot}${more ? `<p class="rl-more">${more}</p>` : ""}${options.caption ? `<figcaption>${options.caption}</figcaption>` : ""}</figure>`;
+}
+
+/** ul.viz-legend.rl-legend with the real mark shapes. */
+export function ratioLegend(marks: RatioMark[], rangeNote?: string): string {
+  const kinds = [...new Set(marks)].filter((kind) => ratioMarkKinds[kind]);
+  const items = kinds.map((kind) => `<li><span class="rl-key" aria-hidden="true"><b class="rl-m ${ratioMarkKinds[kind].className}"></b></span>${html(ratioMarkKinds[kind].name)}</li>`);
+  const costOnly = kinds.length > 0 && kinds.every((kind) => kind === "cost");
+  if (rangeNote) items.push(`<li><span class="rl-key" aria-hidden="true"><i class="rl-range${costOnly ? " is-cost" : ""}"></i></span>${html(rangeNote)}</li>`);
+  return items.length ? `<ul class="viz-legend rl-legend">${items.join("")}</ul>` : "";
+}
+
+const middle = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b), half = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[half]! : (sorted[half - 1]! + sorted[half]!) / 2;
+};
+
+/**
+ * Rug strips (SVG): per row, files of group a (blue) and c (grey) with median ticks and both medians at the right.
+ * Files beyond the axis are pinned at its edge and counted in the row's readout. Pass aMedian/cMedian when the
+ * loader computed them; otherwise the median of the drawn values is used. At most 40 rows.
+ */
+export function ratioStrips(rows: { name: string; code: string; href?: string; a: number[]; c: number[]; aMedian?: number | null; cMedian?: number | null }[], options: {
+  name: string; domain?: [number, number]; aName?: string; cName?: string; caption?: string;                     // default 0.5–2, "340B", "Other"
+}): string {
+  const shown = rows.slice(0, 40);
+  if (!shown.length) return "";
+  const domain = options.domain ?? [0.5, 2];
+  const aName = options.aName ?? "340B", cName = options.cName ?? "Other";
+  const scale = ratioScale(domain);
+  const width = 680, labelWidth = 150, valueWidth = 128, top = 40, rowHeight = 38;
+  const right = width - valueWidth - 10;
+  const pos = (v: number) => labelWidth + (scale(v) / 100) * (right - labelWidth);
+  const bottom = top + rowHeight * shown.length;
+  const aAt = width - valueWidth / 2 - 30;
+  const grid = ratioTicks(domain, false).map((t) => `<line class="viz-grid" x1="${n(pos(t))}" x2="${n(pos(t))}" y1="${top}" y2="${bottom}"/><text class="viz-tick" x="${n(pos(t))}" y="${bottom + 16}" text-anchor="middle">${t}×</text>`).join("");
+  const heads = `<text class="viz-tick viz-col-head" x="${n(aAt)}" y="${top - 8}" text-anchor="end">${html(aName)}</text><text class="viz-tick viz-col-head" x="${width}" y="${top - 8}" text-anchor="end">${html(cName)}</text>`;
+  const inside = ratioReferences.filter((r) => r.ratio >= domain[0] && r.ratio <= domain[1]);
+  const tight = pos(0.9434) - pos(0.7311) < 70;
+  const refs = inside.map((r) => {
+    const style = r.key === "limit" ? " is-main" : r.key === "340b" ? " is-alt" : "";
+    const start = r.key === "limit";
+    const y = r.key === "340b" && tight ? top - 22 : top - 10;
+    return `<line class="viz-ref${style}" x1="${n(pos(r.ratio))}" x2="${n(pos(r.ratio))}" y1="${y + 4}" y2="${bottom}"/><text class="viz-tick viz-ref-name" x="${n(pos(r.ratio) + (start ? 4 : -4))}" y="${y}" text-anchor="${start ? "start" : "end"}">${html(r.name)}</text>`;
+  }).join("");
+  const body = shown.map((row, i) => {
+    const y = top + i * rowHeight;
+    let tip = `${row.name} ${row.code}`;
+    const medians: string[] = [];
+    const tracks = ([["a", aName, row.a, row.aMedian, y + 9], ["c", cName, row.c, row.cMedian, y + 22]] as const).map(([key, name, raw, given, at]) => {
+      const values = raw.filter((v) => Number.isFinite(v) && v > 0);
+      if (!values.length) { medians.push("—"); return ""; }
+      const median = typeof given === "number" && Number.isFinite(given) ? given : middle(values);
+      medians.push(times(median));
+      const below = values.filter((v) => v < 0.7311).length, under = values.filter((v) => v < domain[0]).length, over = values.filter((v) => v > domain[1]).length;
+      tip += `\n${name}: ${values.length} ${values.length === 1 ? "file" : "files"}, median ${times(median)}, ${below} below ASP −22.5%${under ? `, ${under} below ${domain[0]}×` : ""}, ${over} above ${domain[1]}×`;
+      const rug = values.map((v) => `<line x1="${n(pos(v))}" x2="${n(pos(v))}" y1="${n(at - 4)}" y2="${n(at + 4)}"/>`).join("");
+      return `<g class="viz-rug viz-rug-${key}" aria-hidden="true">${rug}</g><line class="viz-median" x1="${n(pos(median))}" x2="${n(pos(median))}" y1="${n(at - 6.5)}" y2="${n(at + 6.5)}"/>`;
+    }).join("");
+    const files = row.a.length + row.c.length;
+    const name = `<text class="viz-lane-name" x="0" y="${y + 15}">${html(clip(row.name, labelWidth - 10, 6.6))}</text>`;
+    return `<g class="viz-row"${row.href ? "" : ` tabindex="0"`} data-tip="${html(tip)}"><title>${html(tip.replaceAll("\n", " · "))}</title><rect class="viz-hit" x="0" y="${y}" width="${width}" height="${rowHeight}"/>${tracks}${row.href ? `<a href="${html(row.href)}" aria-label="${html(tip.replaceAll("\n", " · "))}">${name}</a>` : name}<text class="viz-tick" x="0" y="${y + 29}">${html(row.code)} · ${files} ${files === 1 ? "file" : "files"}</text><text class="viz-value" x="${n(aAt)}" y="${y + 19}" dy=".35em" text-anchor="end">${medians[0]}</text><text class="viz-value is-muted" x="${width}" y="${y + 19}" dy=".35em" text-anchor="end">${medians[1]}</text><line class="viz-lane" x1="0" x2="${width}" y1="${y + rowHeight}" y2="${y + rowHeight}"/></g>`;
+  }).join("");
+  const legend = `<ul class="viz-legend rl-legend"><li><span class="rl-key" aria-hidden="true"><i class="rug-key is-a"></i></span>${html(aName)} files</li><li><span class="rl-key" aria-hidden="true"><i class="rug-key is-c"></i></span>${html(cName)} files</li><li><span class="rl-key" aria-hidden="true"><i class="rug-key is-median"></i></span>Median</li></ul>`;
+  const svg = `<svg viewBox="0 0 ${width} ${bottom + 24}" role="group" aria-label="${html(options.name)}"><line class="viz-lane is-top" x1="0" x2="${width}" y1="${top}" y2="${top}"/>${heads}${grid}${body}${refs}</svg>`;
+  return figure("rugs", `${legend}<div class="viz-scroll"><div>${svg}</div></div>`, options.caption ?? "");
+}
+
+// ---- Figure band and code panel
+
+/** statTiles() content in the unboxed band: dl.figure-band.is-traced > div > dt + dd(.band-figure strong + sparkline, .band-change, span). */
+export function figureBand(tiles: Tile[]): string {
+  if (!tiles.length) return "";
+  return `<dl class="figure-band is-traced">${tiles.map((t) => {
+    const path = t.trend ? sparkline(t.trend, t.trendName ?? `${t.label} over time`) : "";
+    return `<div><dt>${html(t.label)}</dt><dd><span class="band-figure"><strong>${html(t.value)}</strong>${path}</span>${t.change ? `<span class="band-change">${html(t.change)}</span>` : ""}${t.note ? `<span>${html(t.note)}</span>` : ""}</dd></div>`;
+  }).join("")}</dl>`;
+}
+
+/** Quarters a code was in effect, in yearStrip marks: filled .viz-efile squares, a .viz-none dot otherwise; first/last labels.
+ *  noLimit marks a quarter in effect without a Part B payment limit: an open square. */
+export function quarterStrip(quarters: { key: string; label: string; inEffect: boolean; noLimit?: boolean }[], name: string): string {
+  if (!quarters.length) return "";
+  const size = 11, step = 15, height = 26;
+  const marks = quarters.map((q, i) => {
+    const x = i * step, tip = `${q.label}: ${q.inEffect ? q.noLimit ? "in effect, no Part B limit this quarter" : "in effect" : "not in effect"}`;
+    if (q.inEffect && q.noLimit) return `<rect class="viz-file viz-unverified viz-nolimit" x="${x + .75}" y=".75" width="${size - 1.5}" height="${size - 1.5}" rx="2" data-tip="${html(tip)}"><title>${html(tip)}</title></rect>`;
+    return q.inEffect
+      ? `<rect class="viz-file viz-efile" x="${x}" y="0" width="${size}" height="${size}" rx="2.5" data-tip="${html(tip)}"><title>${html(tip)}</title></rect>`
+      : `<circle class="viz-none" cx="${x + size / 2}" cy="${size / 2}" r="1.2" data-tip="${html(tip)}"><title>${html(tip)}</title></circle>`;
+  }).join("");
+  const last = (quarters.length - 1) * step + size;
+  const labels = `<text class="viz-tick" x="0" y="${height - 5}">${html(quarters[0]!.label)}</text>${quarters.length > 1 ? `<text class="viz-tick" x="${last}" y="${height - 5}" text-anchor="end">${html(quarters.at(-1)!.label)}</text>` : ""}`;
+  return `<svg class="viz-strip viz-quarters" viewBox="0 -3 ${quarters.length * step} ${height}" width="${quarters.length * step}" height="${height}" role="img" aria-label="${html(name)}">${marks}${labels}</svg>`;
 }

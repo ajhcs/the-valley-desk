@@ -167,7 +167,11 @@ Negotiated rates are split by plan type using words in the payer and plan names.
 - `self_pay`: self-pay, uninsured and charity care lines listed among the payers.
 - `other`: everything else, mostly commercial plans.
 
-The first three are checked before the Medicare words, so a Medigap line is not read as Medicare.
+The first three are checked before the Medicare words, so a Medigap line is not read as Medicare. `military` includes the US Family Health Plan (a TRICARE Prime plan, also split into payer "US" and plan "Family"); `self_pay` includes Penn Medicine's "Not Adjusted" line, an undiscounted charge.
+
+Each negotiated row also carries `plan_group`: `commercial_other` (plan type `other`), `medicare`, `medicaid`, or `self_pay_supplemental` (`self_pay`, `supplement` and `military`). A negotiated median never includes the `self_pay_supplemental` group: `summary.json` leaves it out, and loaders that take per-file medians filter on `plan_group`.
+
+The band in step 3 depends on the amount kind: gross charges 0.8–40, every other amount 0.25–40. `summary.json` states both under `bands` (`band` keeps the default). Charts draw every kind on one 0.25–40 axis.
 
 ### Files
 
@@ -175,8 +179,8 @@ The first three are checked before the Medicare words, so a Medigap line is not 
 | --- | --- |
 | `drugs/drug-set.json` | The 113 drugs, their 2024 spending and cumulative share |
 | `drugs/conventions.json` | The per-file slope test: slope, drugs tested, points and decision |
-| `drugs/hospital-drug-ratios.jsonl` | One row per file, drug, amount kind, payer and plan: amount count and the median, lowest and highest ratio |
-| `drugs/summary.json` | Inputs, rule constants, reference lines, counts by basis, method and reason, and regional medians per drug. Each publisher counts once (the median of its files) |
+| `drugs/hospital-drug-ratios.jsonl` | One row per file, drug, amount kind, payer and plan: plan type and plan group (negotiated rows), amount count and the median, lowest and highest ratio |
+| `drugs/summary.json` | Inputs, rule constants, bands by amount kind, plan groups, reference lines, counts by basis, method and reason, and regional medians per drug. Each publisher counts once (the median of its files) |
 
 ### Rebuild
 
@@ -217,7 +221,7 @@ The drug set grew from 50 to 113 drugs: those with the most 2024 Part B spending
 | Negotiated, Medicaid plans | 1.00 | 0.88–3.71 |
 | Negotiated, other plans (mostly commercial) | 1.20 | 0.89–2.73 |
 
-Self-pay and charity lines, Medigap lines and military plans (TRICARE, CHAMPUS and the VA's community care networks) are split out of "other" by name. Military plans sit at Medicare's level (median of drug medians 1.00); self-pay (2.08) and Medigap (3.75) lines mostly repeat charges and are not counted as plan rates.
+Self-pay, charity and unadjusted-charge lines, Medigap lines and military plans (TRICARE, CHAMPUS, the US Family Health Plan and the VA's community care networks) are split out of "other" by name. Together they form the plan group `self_pay_supplemental`, which is never part of a negotiated median: the regional `negotiated` figure in `summary.json` pools commercial and other, Medicare and Medicaid plans only, and the group keeps its own `negotiated_self_pay`, `negotiated_supplement` and `negotiated_military` keys. Military plans sit at Medicare's level (median of drug medians 1.00); self-pay (3.75) and Medigap (3.75) lines repeat charges (Doylestown lists its gross charge for SELF-PAY, MEDIGAP and TRICARE) and are not plan rates. Across the 58 files with drug rows, 3,997 negotiated rows fall in the group (3,661 military, 252 self-pay, 84 Medigap).
 
 Commercial and other plans pay most above Medicare for infliximab (2.73×), protein-bound paclitaxel (2.09×), the bevacizumab biosimilar Mvasi (2.05×), ranibizumab (2.02×) and the ranibizumab biosimilar Cimerli (1.92×). The highest gross markups are infliximab (19.3×), ranibizumab (17.8×) and golimumab (17.2×).
 

@@ -166,7 +166,9 @@ def drug_ratios(root):
     drugs, negotiated = defaultdict(set), defaultdict(list)
     for line in read_lines(code / "drugs/hospital-drug-ratios.jsonl"):
         drugs[line["file"]].add(line["drug"])
-        if line["kind"] == "negotiated":
+        # Self-pay, Medigap and military lines are filed as negotiated but are never part of a negotiated median
+        # (drug_prices.py plan_group), the same rule as the drug pages.
+        if line["kind"] == "negotiated" and line.get("plan_group") != "self_pay_supplemental":
             negotiated[line["file"]].append(Decimal(line["median_ratio"]))
     out = {}
     for fid in sorted(set(drugs) | set(conventions)):

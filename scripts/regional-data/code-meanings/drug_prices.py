@@ -285,19 +285,33 @@ MEDICAID_WORDS = (r"medicaid|\bcaid\b|\bchip\b|medical assistance|\bchc\b|commun
 
 # Lines listed among payers that are not health-plan contracts, or are government plans of another kind.
 # Hospitals often list the gross charge for these, so they must not count as commercial rates.
-SELF_PAY_WORDS = r"self[- _]?pay|uninsured|charity"
+# 'Not Adjusted' (Penn Medicine) is the undiscounted charge listed as a payer line.
+SELF_PAY_WORDS = r"self[- _]?pay|uninsured|charity|\bnot adjusted\b"
 SUPPLEMENT_WORDS = r"medigap|medicare supplement|med supp"
-# 'VA' alone also abbreviates Virginia (BLUE CROSS - VA), so only the VA's own programs count.
-MILITARY_WORDS = r"tricare|champus|champva|veterans|\bva (?:ccn|community care|medical center)\b"
+# 'VA' alone also abbreviates Virginia (BLUE CROSS - VA), so only the VA's own programs count. The US Family
+# Health Plan is a TRICARE Prime plan; one file splits its name into payer 'US' and plan 'Family'.
+MILITARY_WORDS = r"tricare|champus|champva|veterans|\bva (?:ccn|community care|medical center)\b|\bus family\b"
+
+# Plan groups for medians. Self-pay, charity, Medigap and military lines form one group that is never part
+# of a negotiated median: they are not commercial contracts, and hospitals often list the gross charge there.
+PLAN_GROUPS = {"other": "commercial_other", "medicare": "medicare", "medicaid": "medicaid",
+               "self_pay": "self_pay_supplemental", "supplement": "self_pay_supplemental",
+               "military": "self_pay_supplemental"}
+NOT_NEGOTIATED_GROUP = "self_pay_supplemental"
+
+
+def plan_group(plan_type_value):
+    """'commercial_other', 'medicare', 'medicaid' or 'self_pay_supplemental' for a negotiated line's plan_type."""
+    return PLAN_GROUPS[plan_type_value]
 
 
 def plan_type(payer, plan):
     """'medicare', 'medicaid', 'military', 'supplement', 'self_pay' or 'other', from words in the payer
     and plan names. Names only; no roster.
 
-    Self-pay and charity lines, Medicare supplement (Medigap) lines and military plans (TRICARE,
-    CHAMPUS, VA) come first. Then Medicare words win (dual-eligible plans are Medicare Advantage
-    plans), then Medicaid words, then 'advantage' alone counts as Medicare.
+    Self-pay, charity and unadjusted-charge lines, Medicare supplement (Medigap) lines and military plans
+    (TRICARE, CHAMPUS, US Family Health Plan, VA) come first. Then Medicare words win (dual-eligible plans
+    are Medicare Advantage plans), then Medicaid words, then 'advantage' alone counts as Medicare.
     """
     text = f" {payer or ''} {plan or ''} ".lower().replace("_", " ")
     if re.search(SELF_PAY_WORDS, text):
@@ -502,18 +516,25 @@ def build(v, lines, listing):
 
     ratio_lines = []
     for (fid, drug, kind, payer, plan), ratios in sorted(groups.items(), key=lambda kv: tuple(x or "" for x in kv[0])):
+        ptype = plan_type(payer, plan) if kind == "negotiated" else None
         ratio_lines.append(dumps({"file": fid, "drug": drug, "kind": kind, "payer": payer, "plan": plan,
-                                  "plan_type": plan_type(payer, plan) if kind == "negotiated" else None,
+                                  "plan_type": ptype, "plan_group": plan_group(ptype) if ptype else None,
                                   "amounts": len(ratios), "median_ratio": mid(ratios),
                                   "min_ratio": str(min(ratios).quantize(RATIO_PLACES)),
                                   "max_ratio": str(max(ratios).quantize(RATIO_PLACES))}))
 
     # Regional view: each publisher counts once per drug and amount kind (median of its files' medians).
+    # 'negotiated' pools plan contracts only: self-pay, charity, Medigap and military lines keep their own keys.
     by_publisher = defaultdict(lambda: defaultdict(list))
     for (fid, drug, kind, payer, plan), ratios in groups.items():
-        by_publisher[(drug, kind)][files[fid]["publisher"]].append(Decimal(median(ratios)))
-        if kind == "negotiated":
-            by_publisher[(drug, "negotiated_" + plan_type(payer, plan))][files[fid]["publisher"]].append(Decimal(median(ratios)))
+        value = Decimal(median(ratios))
+        if kind != "negotiated":
+            by_publisher[(drug, kind)][files[fid]["publisher"]].append(value)
+            continue
+        ptype = plan_type(payer, plan)
+        if plan_group(ptype) != NOT_NEGOTIATED_GROUP:
+            by_publisher[(drug, kind)][files[fid]["publisher"]].append(value)
+        by_publisher[(drug, "negotiated_" + ptype)][files[fid]["publisher"]].append(value)
     limit_bases = defaultdict(set)
     for line, quarter, code, limit, limit_basis, *_ in prepared:
         if limit:
@@ -529,6 +550,13 @@ def build(v, lines, listing):
         "rule": {"stated_slope_at_least": STATED_SLOPE, "per_unit_slope_at_most": PER_UNIT_SLOPE,
                  "min_drugs": MIN_DRUGS, "undated_day": UNDATED_DAY},
         "band": [str(x) for x in BAND],
+        "bands": {"default": [str(x) for x in BAND], **{k: [str(x) for x in v] for k, v in sorted(BANDS.items())},
+                  "about": "A divisor is chosen only when the ratio falls inside the band for its amount kind: "
+                           "gross charges 0.8-40, every other amount 0.25-40. Charts draw 0.25-40."},
+        "plan_groups": {"groups": PLAN_GROUPS, "excluded_from_negotiated": [NOT_NEGOTIATED_GROUP],
+                        "about": "regional_by_drug.negotiated pools plan contracts only (commercial_other, medicare, "
+                                 "medicaid). Self-pay, charity, unadjusted-charge, Medigap and military lines keep "
+                                 "their negotiated_<plan_type> keys and are never part of a negotiated median."},
         "amounts": sum(bases.values()) + sum(reasons.values()),
         "amounts_by_basis": dict(sorted(bases.items())),
         "amounts_by_method": dict(sorted(methods.items())),

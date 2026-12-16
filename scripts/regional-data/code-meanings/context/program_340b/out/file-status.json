@@ -1,0 +1,1605 @@
+{
+ "about": "340B status of the hospital behind each indexed price file, from the OPAIS registrations of the CCN the file maps to. The file-to-CCN link and the CCN status are the unified Commons loader's (ops/unified_hospitals.py, ops/unified_340b.py).",
+ "as_of": "2026-12-10",
+ "counts": {
+  "by_status": {
+   "ended": 3,
+   "future": 1,
+   "none": 40,
+   "outside_region": 1,
+   "participating": 29,
+   "unmapped": 1
+  },
+  "drug_files_by_status": {
+   "ended": 3,
+   "future": 1,
+   "none": 24,
+   "outside_region": 1,
+   "participating": 29,
+   "unmapped": 0
+  },
+  "files": 75,
+  "files_with_drug_lines": 58
+ },
+ "files": [
+  {
+   "ccn": "390139",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "02453e4ae051b6ac",
+   "id_340b": [],
+   "in_region": true,
+   "name": "The Bryn Mawr Hospital",
+   "program_340b": "none",
+   "publisher": "Main Line Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "394027",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "093d5562e26509a6",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Fairmount Behavioral Health System",
+   "program_340b": "none",
+   "publisher": "Fairmount Behavioral Health System",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390304",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": 12.0,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": null,
+   "file": "0e9725a982461acc",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Roxborough Memorial Hospital",
+   "program_340b": "none",
+   "publisher": "Roxborough Memorial Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390127",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 5.12,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": null,
+   "file": "1a4764c07d3157a7",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Phoenixville Hospital",
+   "program_340b": "none",
+   "publisher": "Tower Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "314023",
+   "ccn_basis": "address_and_licence_field",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "234c5d42a7c5ea57",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Buttonwood Behavioral Health Hospital",
+   "program_340b": "none",
+   "publisher": "Buttonwood Behavioral Health Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390322",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "23550e5bf79381f2",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Rothman Orthopaedic Specialty Hospital — Pre-admission testing",
+   "program_340b": "none",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310022",
+   "ccn_basis": "legal_entity",
+   "drug_lines": true,
+   "dsh_pct": 5.36,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": null,
+   "file": "24d1344a9d0fd411",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Virtua Marlton Hospital",
+   "program_340b": "none",
+   "publisher": "Virtua Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "393307",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": "facility:393307",
+   "file": "2731560d0da9b9ed",
+   "id_340b": [
+    "PED393307-00"
+   ],
+   "in_region": true,
+   "name": "St. Christopher's Hospital for Children",
+   "program_340b": "participating",
+   "publisher": "Tower Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 1,
+    "total": 1
+   }
+  },
+  {
+   "ccn": "310044",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 14.86,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": "facility:310044",
+   "file": "29050e539ca38aa6",
+   "id_340b": [
+    "DSH310044"
+   ],
+   "in_region": true,
+   "name": "Capital Health System Inc",
+   "program_340b": "participating",
+   "publisher": "Capital Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 2,
+    "total": 2
+   }
+  },
+  {
+   "ccn": "390027",
+   "ccn_basis": "shared_licence",
+   "drug_lines": true,
+   "dsh_pct": 39.11,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390027",
+   "file": "2ad1fe090680b011",
+   "id_340b": [
+    "DSH390027"
+   ],
+   "in_region": true,
+   "name": "Temple University Hospital - Jeanes Campus",
+   "program_340b": "participating",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 7,
+    "future": 0,
+    "participating": 98,
+    "total": 105
+   }
+  },
+  {
+   "ccn": "390431",
+   "ccn_basis": "new_ccn_no_cost_report",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "2ce88e6e4f4b59e7",
+   "id_340b": [],
+   "in_region": true,
+   "name": "ChristianaCare Hospital, West Grove / ChristianaCare Aston Campus",
+   "program_340b": "none",
+   "publisher": "ChristianaCare Hospital, West Grove",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310086",
+   "ccn_basis": "legal_entity",
+   "drug_lines": true,
+   "dsh_pct": 9.93,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:310086",
+   "file": "30bc0166a21a8b7f",
+   "id_340b": [
+    "DSH310086"
+   ],
+   "in_region": true,
+   "name": "Kennedy University Hospital, Inc",
+   "program_340b": "ended",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 69,
+    "future": 0,
+    "participating": 0,
+    "total": 69
+   }
+  },
+  {
+   "ccn": "390203",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "326315ccc4170fef",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Doylestown Hospital",
+   "program_340b": "none",
+   "publisher": "Penn Medicine",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390322",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "350dc274c0d5b998",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Rothman Orthopaedic Specialty Hospital",
+   "program_340b": "none",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390027",
+   "ccn_basis": "shared_licence",
+   "drug_lines": true,
+   "dsh_pct": 39.11,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390027",
+   "file": "35fdc5248144c86a",
+   "id_340b": [
+    "DSH390027"
+   ],
+   "in_region": true,
+   "name": "Temple University Hospital, Inc.- Main Campus",
+   "program_340b": "participating",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 7,
+    "future": 0,
+    "participating": 98,
+    "total": 105
+   }
+  },
+  {
+   "ccn": "390026",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 8.98,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390026",
+   "file": "3a59b7aee09e74ab",
+   "id_340b": [
+    "RRC390026-00"
+   ],
+   "in_region": true,
+   "name": "Temple Health - Chestnut Hill Hospital",
+   "program_340b": "future",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 0,
+    "future": 1,
+    "participating": 0,
+    "total": 1
+   }
+  },
+  {
+   "ccn": "310092",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 22.98,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": "facility:310092",
+   "file": "3a9eaeecdb0113d2",
+   "id_340b": [
+    "DSH310092"
+   ],
+   "in_region": true,
+   "name": "Capital Health System Inc",
+   "program_340b": "participating",
+   "publisher": "Capital Health",
+   "sites": {
+    "ended": 3,
+    "future": 0,
+    "participating": 4,
+    "total": 7
+   }
+  },
+  {
+   "ccn": "392027",
+   "ccn_basis": "shared_licence",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "3aaa06ef3185c188",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Kindred Hospital Philadelphia - Havertown",
+   "program_340b": "none",
+   "publisher": "Kindred Hospital Philadelphia - Havertown",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310069",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 5.76,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": null,
+   "file": "427b31831a9a004e",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Inspira Medical Center Mullica Hill",
+   "program_340b": "none",
+   "publisher": "Inspira Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390195",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 12.12,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390195",
+   "file": "48cb8f66fec9d5e0",
+   "id_340b": [
+    "DSH390195",
+    "RRC390195-00"
+   ],
+   "in_region": true,
+   "name": "Lankenau Medical Center",
+   "program_340b": "participating",
+   "publisher": "Main Line Health",
+   "sites": {
+    "ended": 3,
+    "future": 0,
+    "participating": 12,
+    "total": 15
+   }
+  },
+  {
+   "ccn": "390196",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "49e01d4904c24a68",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Fox Chase Cancer Center",
+   "program_340b": "none",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310022",
+   "ccn_basis": "legal_entity",
+   "drug_lines": true,
+   "dsh_pct": 5.36,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": null,
+   "file": "4a6d67332357a216",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Virtua Voorhees Hospital",
+   "program_340b": "none",
+   "publisher": "Virtua Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390223",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 23.44,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390223",
+   "file": "51f215dfea1a3186",
+   "id_340b": [
+    "DSH390223"
+   ],
+   "in_region": true,
+   "name": "Presbyterian Medical Center of the University of Pennsylvania Health System D/B/A Penn Presbyterian Medical Center",
+   "program_340b": "participating",
+   "publisher": "Penn Medicine",
+   "sites": {
+    "ended": 3,
+    "future": 0,
+    "participating": 34,
+    "total": 37
+   }
+  },
+  {
+   "ccn": "394023",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "552a7bcad5ca5330",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Belmont Behavioral Health Hospital",
+   "program_340b": "none",
+   "publisher": "Belmont Behavioral Health Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390231",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 8.78,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390231",
+   "file": "5a43356e980adfe7",
+   "id_340b": [
+    "RRC390231-00"
+   ],
+   "in_region": true,
+   "name": "Abington Memorial Hospital",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 30,
+    "total": 30
+   }
+  },
+  {
+   "ccn": "31S032A",
+   "ccn_basis": "roster_identity",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "5d2f4442b090d954",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Inspira Health Center Woodbury",
+   "program_340b": "none",
+   "publisher": "Inspira Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310010",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "6003faeadb2be3b5",
+   "id_340b": [],
+   "in_region": false,
+   "name": "Penn Medicine Princeton Medical Center",
+   "program_340b": "outside_region",
+   "publisher": "Penn Medicine",
+   "sites": null
+  },
+  {
+   "ccn": "390174",
+   "ccn_basis": "legal_entity",
+   "drug_lines": true,
+   "dsh_pct": 22.73,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390174",
+   "file": "6beeb5735d03d543",
+   "id_340b": [
+    "DSH390174"
+   ],
+   "in_region": true,
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 11,
+    "future": 0,
+    "participating": 150,
+    "total": 161
+   }
+  },
+  {
+   "ccn": "390097",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 25.06,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390097",
+   "file": "746a82c63de94aa3",
+   "id_340b": [
+    "DSH390097"
+   ],
+   "in_region": true,
+   "name": "Holy Redeemer Health System",
+   "program_340b": "participating",
+   "publisher": "Redeemer Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 1,
+    "total": 1
+   }
+  },
+  {
+   "ccn": "310014",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 22.11,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": "facility:310014",
+   "file": "7654a857c1e317af",
+   "id_340b": [
+    "DSH310014"
+   ],
+   "in_region": true,
+   "name": "Cooper University Hospital",
+   "program_340b": "participating",
+   "publisher": "Cooper University Health Care",
+   "sites": {
+    "ended": 0,
+    "future": 3,
+    "participating": 12,
+    "total": 15
+   }
+  },
+  {
+   "ccn": "390027",
+   "ccn_basis": "shared_licence",
+   "drug_lines": true,
+   "dsh_pct": 39.11,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390027",
+   "file": "77b0325e66d55b7f",
+   "id_340b": [
+    "DSH390027"
+   ],
+   "in_region": true,
+   "name": "Temple University Hospital - Episcopal Campus",
+   "program_340b": "participating",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 7,
+    "future": 0,
+    "participating": 98,
+    "total": 105
+   }
+  },
+  {
+   "ccn": "390222",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 3.18,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": null,
+   "file": "78e87b375d07d0c6",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Riddle Memorial Hospital",
+   "program_340b": "none",
+   "publisher": "Main Line Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390153",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "7b8067094095e8ca",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Paoli Hospital",
+   "program_340b": "none",
+   "publisher": "Main Line Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310086",
+   "ccn_basis": "legal_entity",
+   "drug_lines": true,
+   "dsh_pct": 9.93,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:310086",
+   "file": "7f5377ae1d354995",
+   "id_340b": [
+    "DSH310086"
+   ],
+   "in_region": true,
+   "name": "Kennedy University Hospital, Inc",
+   "program_340b": "ended",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 69,
+    "future": 0,
+    "participating": 0,
+    "total": 69
+   }
+  },
+  {
+   "ccn": "390322",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "7fd33ef5956b326e",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Rothman Orthopaedic Specialty Hospital — Surgery",
+   "program_340b": "none",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "314018",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "8147c7a5327bc38e",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Northbrook Behavioral Health Hospital",
+   "program_340b": "none",
+   "publisher": "Northbrook Behavioral Health Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390174",
+   "ccn_basis": "legal_entity",
+   "drug_lines": true,
+   "dsh_pct": 22.73,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390174",
+   "file": "81c45348bb1250f0",
+   "id_340b": [
+    "DSH390174"
+   ],
+   "in_region": true,
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 11,
+    "future": 0,
+    "participating": 150,
+    "total": 161
+   }
+  },
+  {
+   "ccn": "390156",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 22.4,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390156",
+   "file": "839a55c21b176049",
+   "id_340b": [
+    "DSH390156"
+   ],
+   "in_region": true,
+   "name": "Mercy Fitzgerald Hospital",
+   "program_340b": "participating",
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sites": {
+    "ended": 17,
+    "future": 0,
+    "participating": 3,
+    "total": 20
+   }
+  },
+  {
+   "ccn": "310029",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 14.68,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": "facility:310029",
+   "file": "84147779d86f201d",
+   "id_340b": [
+    "DSH310029"
+   ],
+   "in_region": true,
+   "name": "Virtua Our Lady of Lourdes Hospital",
+   "program_340b": "participating",
+   "publisher": "Virtua Health",
+   "sites": {
+    "ended": 1,
+    "future": 0,
+    "participating": 7,
+    "total": 8
+   }
+  },
+  {
+   "ccn": "390142",
+   "ccn_basis": "multicampus",
+   "drug_lines": true,
+   "dsh_pct": 36.59,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390142",
+   "file": "8975b6382edb6a8a",
+   "id_340b": [
+    "DSH390142"
+   ],
+   "in_region": true,
+   "name": "Albert Einstein Medical Center d/b/a  Moss Rehab/Einstein at Elkins Park",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 15,
+    "future": 0,
+    "participating": 19,
+    "total": 34
+   }
+  },
+  {
+   "ccn": "313302",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "89890ec16737e415",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Weisman Children's Rehabilitation Hospital / Weisman Children's Outpatient Rehabilitation Center Marlton / Weisman Children's Outpatient Rehabilitation Center Pennsauken / Weisman Children's Outpatient Rehabilitation Center Washington Township",
+   "program_340b": "none",
+   "publisher": "Weisman Children’s",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390278",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": 12.0,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": null,
+   "file": "8b96c29266a523e6",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Eagleville Hospital",
+   "program_340b": "none",
+   "publisher": "Eagleville Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390115",
+   "ccn_basis": "multicampus",
+   "drug_lines": true,
+   "dsh_pct": 18.4,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390115",
+   "file": "8be7c26cda03ff45",
+   "id_340b": [
+    "DSH390115"
+   ],
+   "in_region": true,
+   "name": "Jefferson Health - Northeast",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 2,
+    "future": 0,
+    "participating": 56,
+    "total": 58
+   }
+  },
+  {
+   "ccn": "390258",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 3.49,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": null,
+   "file": "8fc4bf884f4de9d0",
+   "id_340b": [],
+   "in_region": true,
+   "name": "St Mary Medical Center",
+   "program_340b": "none",
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310086",
+   "ccn_basis": "legal_entity",
+   "drug_lines": true,
+   "dsh_pct": 9.93,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:310086",
+   "file": "903654644dc79d61",
+   "id_340b": [
+    "DSH310086"
+   ],
+   "in_region": true,
+   "name": "Kennedy University Hospital, Inc",
+   "program_340b": "ended",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 69,
+    "future": 0,
+    "participating": 0,
+    "total": 69
+   }
+  },
+  {
+   "ccn": "393038",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "9197583cc5d29faa",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Jefferson Moss-Magee Rehabilitation Hospital - Center City",
+   "program_340b": "none",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390226",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 26.2,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390226",
+   "file": "a7ecd2dd104ee8a0",
+   "id_340b": [
+    "DSH390226"
+   ],
+   "in_region": true,
+   "name": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+   "program_340b": "participating",
+   "publisher": "Penn Medicine",
+   "sites": {
+    "ended": 4,
+    "future": 0,
+    "participating": 45,
+    "total": 49
+   }
+  },
+  {
+   "ccn": "390322",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "add9de075f09d0bc",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Rothman Orthopaedic Specialty Hospital — MRI",
+   "program_340b": "none",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "392050",
+   "ccn_basis": "address_one_of_two",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "ae2b4980d9c87b77",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Philadelphia Post-Acute Partners LLC",
+   "program_340b": "none",
+   "publisher": "Philadelphia Post-Acute Partners LLC",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390331",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "b38dd06063509a07",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Wills Eye Hospital",
+   "program_340b": "none",
+   "publisher": "Wills Eye Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390324",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "b3bfec6a935b9ea3",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Physicians Care Surgical Hospital",
+   "program_340b": "none",
+   "publisher": "Physicians Care Surgical Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "313027",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "c01b1e8d0979f48d",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Lawrence Rehabilitation Hospital",
+   "program_340b": "none",
+   "publisher": "Lawrence Rehabilitation Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390123",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 4.62,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": null,
+   "file": "c11393cc3336ef80",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Pottstown Hospital",
+   "program_340b": "none",
+   "publisher": "Tower Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390027",
+   "ccn_basis": "shared_licence",
+   "drug_lines": true,
+   "dsh_pct": 39.11,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390027",
+   "file": "c12ce9726f8822b4",
+   "id_340b": [
+    "DSH390027"
+   ],
+   "in_region": true,
+   "name": "Temple University Hospital - Northeastern Campus",
+   "program_340b": "participating",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 7,
+    "future": 0,
+    "participating": 98,
+    "total": 105
+   }
+  },
+  {
+   "ccn": "390027",
+   "ccn_basis": "shared_licence",
+   "drug_lines": true,
+   "dsh_pct": 39.11,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390027",
+   "file": "c1577d81b4bb7af9",
+   "id_340b": [
+    "DSH390027"
+   ],
+   "in_region": true,
+   "name": "Temple Women & Families Hospital",
+   "program_340b": "participating",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 7,
+    "future": 0,
+    "participating": 98,
+    "total": 105
+   }
+  },
+  {
+   "ccn": "392027",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "c5904d363681deb3",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Kindred Hospital Philadelphia",
+   "program_340b": "none",
+   "publisher": "Kindred Hospital Philadelphia",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "393055",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "c60390fc11c85652",
+   "id_340b": [],
+   "in_region": true,
+   "name": "St. Mary Rehabilitation Hospital",
+   "program_340b": "none",
+   "publisher": "St. Mary Rehabilitation Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390115",
+   "ccn_basis": "multicampus",
+   "drug_lines": true,
+   "dsh_pct": 18.4,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390115",
+   "file": "c7f222e98a391a52",
+   "id_340b": [
+    "DSH390115"
+   ],
+   "in_region": true,
+   "name": "Jefferson Health - Northeast",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 2,
+    "future": 0,
+    "participating": 56,
+    "total": 58
+   }
+  },
+  {
+   "ccn": "390142",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 36.59,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390142",
+   "file": "c844d0ddf1cafdab",
+   "id_340b": [
+    "DSH390142"
+   ],
+   "in_region": true,
+   "name": "Albert Einstein Medical Center",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 15,
+    "future": 0,
+    "participating": 19,
+    "total": 34
+   }
+  },
+  {
+   "ccn": "390329",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 12.13,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390329",
+   "file": "d04458a61fabeb2d",
+   "id_340b": [
+    "DSH390329"
+   ],
+   "in_region": true,
+   "name": "Einstein Medical Center Montgomery",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 1,
+    "future": 0,
+    "participating": 11,
+    "total": 12
+   }
+  },
+  {
+   "ccn": "390179",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 3.69,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": null,
+   "file": "d2fea9073258e3f5",
+   "id_340b": [],
+   "in_region": true,
+   "name": "The Chester County Hospital",
+   "program_340b": "none",
+   "publisher": "Penn Medicine",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310057",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 7.53,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": null,
+   "file": "d5aa82b7eb8c4ef1",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Virtua Mount Holly Hospital",
+   "program_340b": "none",
+   "publisher": "Virtua Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "314021",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "d7e47d24d8413cbf",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Hampton Behavioral Health Center",
+   "program_340b": "none",
+   "publisher": "Hampton Behavioral Health Center",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390012",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "d96b21fb825e05d0",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Lansdale Hospital Corp",
+   "program_340b": "none",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "310031",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "daf17530dbb60576",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Deborah Heart and Lung Center",
+   "program_340b": "none",
+   "publisher": "Deborah Heart and Lung Center",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390204",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 24.13,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390204",
+   "file": "db7f3bd9d0e36c93",
+   "id_340b": [
+    "DSH390204"
+   ],
+   "in_region": true,
+   "name": "Nazareth Hospital",
+   "program_340b": "participating",
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 1,
+    "total": 1
+   }
+  },
+  {
+   "ccn": "393303",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": "facility:393303",
+   "file": "e0419c3973b508fa",
+   "id_340b": [
+    "PED393303-00"
+   ],
+   "in_region": true,
+   "name": "Children's Hospital of Philadelphia, The",
+   "program_340b": "participating",
+   "publisher": "Children’s Hospital of Philadelphia",
+   "sites": {
+    "ended": 2,
+    "future": 1,
+    "participating": 31,
+    "total": 34
+   }
+  },
+  {
+   "ccn": "390115",
+   "ccn_basis": "multicampus",
+   "drug_lines": true,
+   "dsh_pct": 18.4,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390115",
+   "file": "e353d0e7dff8b48c",
+   "id_340b": [
+    "DSH390115"
+   ],
+   "in_region": true,
+   "name": "Jefferson Health - Northeast",
+   "program_340b": "participating",
+   "publisher": "Jefferson Health",
+   "sites": {
+    "ended": 2,
+    "future": 0,
+    "participating": 56,
+    "total": 58
+   }
+  },
+  {
+   "ccn": "390027",
+   "ccn_basis": "shared_licence",
+   "drug_lines": true,
+   "dsh_pct": 39.11,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390027",
+   "file": "e4dd4130812b755a",
+   "id_340b": [
+    "DSH390027"
+   ],
+   "in_region": true,
+   "name": "Temple University Hospital - Fox Chase Campus",
+   "program_340b": "participating",
+   "publisher": "Temple Health",
+   "sites": {
+    "ended": 7,
+    "future": 0,
+    "participating": 98,
+    "total": 105
+   }
+  },
+  {
+   "ccn": "390111",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 18.5,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": "facility:390111",
+   "file": "e7c8f3b80224a039",
+   "id_340b": [
+    "DSH390111"
+   ],
+   "in_region": true,
+   "name": "The Trustees of the University of Pennsylvania D/B/A The Hospital of the University of Pennsylvania",
+   "program_340b": "participating",
+   "publisher": "Penn Medicine",
+   "sites": {
+    "ended": 14,
+    "future": 2,
+    "participating": 102,
+    "total": 118
+   }
+  },
+  {
+   "ccn": "310110",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 4.79,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": null,
+   "file": "ebe76bd201e02646",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Robert Wood Johnson University Hospital Hamilton",
+   "program_340b": "none",
+   "publisher": "RWJBarnabas Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "393025",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "ed0092bf354b793a",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Bryn Mawr Rehabilitation Hospital",
+   "program_340b": "none",
+   "publisher": "Main Line Health",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": "390070",
+   "ccn_basis": "name_address",
+   "drug_lines": false,
+   "dsh_pct": 17.53,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": null,
+   "file": "ed6e0b1eaa26eabc",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Lower Bucks Hospital",
+   "program_340b": "none",
+   "publisher": "Lower Bucks Hospital",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
+   }
+  },
+  {
+   "ccn": null,
+   "ccn_basis": "no_cost_report",
+   "drug_lines": false,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "f1eda1147bd4ed13",
+   "id_340b": [],
+   "in_region": null,
+   "name": "Devereux PA Acute Care Psychiatric Hospital",
+   "program_340b": "unmapped",
+   "publisher": "Devereux PA Acute Care Psychiatric Hospital",
+   "sites": null
+  },
+  {
+   "ccn": "310061",
+   "ccn_basis": "name_address",
+   "drug_lines": true,
+   "dsh_pct": 20.43,
+   "dsh_period_end": "2025-12-31",
+   "entity_id": "facility:310061",
+   "file": "fc1f5e891b8ae917",
+   "id_340b": [
+    "DSH310061"
+   ],
+   "in_region": true,
+   "name": "Virtua Willingboro Hospital",
+   "program_340b": "participating",
+   "publisher": "Virtua Health",
+   "sites": {
+    "ended": 0,
+    "future": 1,
+    "participating": 3,
+    "total": 4
+   }
+  }
+ ],
+ "inputs": {
+  "ops/unified_340b.py": "b28ce94a2a54eb00120a8cc49e5b391a1a7a68a4484392e31dc2353d40f62bfe",
+  "ops/unified_hospitals.py": "226950bbd0d1d438f5c97c4f7c25822eb2987d494a7f8524c3bcf918b940c7fc",
+  "scripts/regional-data/code-meanings/context/hcris/ccn-crosswalk.json": "917c0fa3dd42bf51a13c99275028afc552bbf7a131ecb15e6dcd2f340d031d36",
+  "scripts/regional-data/code-meanings/price-files.json": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4",
+  "scripts/regional-data/hospital-coverage/roster/identities.jsonl": "90ed67d3d46a545ae6574526a2b348c8ef83359d5b2bf4c295976b0a8914e68e",
+  "scripts/regional-data/waves/drug-pricing-340b-dsh/records.jsonl": "8d844ecee02a3eb1669332d167bbd6183dcafa10529595e6656750266920fe50",
+  "scripts/regional-data/waves/drug-pricing-340b/records.jsonl": "1450fa03d49965c5a9f32db69ea454e068d5084cc9aec57887f9efbfe9ec9c32"
+ },
+ "rules": [
+  "Status comes only from OPAIS registrations. A missing DSH percentage never decides it; dsh_pct is carried for the record.",
+  "Several files can share one CCN (campuses and department files); each takes the CCN's status.",
+  "No contact names, telephone numbers or street addresses are read or written."
+ ],
+ "statuses": {
+  "ended": "Every OPAIS registration under the CCN has ended",
+  "future": "No participating registration; one starts after the export date (not yet started)",
+  "none": "In the nine counties, with no OPAIS registration under the CCN in the export",
+  "outside_region": "CCN outside the nine counties; the 340B waves hold only regional registrations, so no status is claimed",
+  "participating": "At least one participating OPAIS registration under the CCN on the export date",
+  "unmapped": "The price file has no CCN"
+ }
+}

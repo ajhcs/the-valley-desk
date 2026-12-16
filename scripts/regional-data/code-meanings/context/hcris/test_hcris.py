@@ -145,6 +145,35 @@ class Outputs(unittest.TestCase):
                 if len(r["lines_included"]) == 1 and r["line_73_reported_ratio"] is not None:
                     self.assertEqual(r["drug_ccr"], r["line_73_reported_ratio"])
 
+    def test_estimates_cover_the_current_drug_set(self):
+        if "estimated-cost-ratios.json" not in self.out:
+            self.skipTest("outputs not built")
+        est = json.loads(self.out["estimated-cost-ratios.json"])
+        here = os.path.dirname(os.path.abspath(__file__))
+        drugs_dir = os.path.join(here, "..", "..", "drugs")
+        with open(os.path.join(drugs_dir, "drug-set.json"), encoding="utf-8") as f:
+            drug_set = {d["code"] for d in json.load(f)["drugs"]}
+        with open(os.path.join(drugs_dir, "summary.json"), encoding="utf-8") as f:
+            summary = json.load(f)
+        gross = set()
+        with open(os.path.join(drugs_dir, "hospital-drug-ratios.jsonl"), encoding="utf-8") as f:
+            for line in f:
+                row = json.loads(line)
+                if row["kind"] == "gross":
+                    gross.add((row["file"], row["drug"]))
+        estimated = {(f["id"], d["drug"]) for f in est["files"] for d in f["drugs"]}
+        skipped = {s["id"] for s in est["files_skipped"]}
+        self.assertEqual(estimated, {(fid, drug) for fid, drug in gross if fid not in skipped})
+        self.assertLessEqual({drug for _, drug in estimated}, drug_set)
+        self.assertEqual(est["counts"]["ratio_files_with_gross"], len({fid for fid, _ in gross}))
+        # The band text names both bands the ratio build uses, and they match drugs/summary.json.
+        low, high = summary["bands"]["gross"]
+        self.assertIn(f"{low}-{high}", est["rules"]["band"])
+        self.assertIn("-".join(summary["bands"]["default"]), est["rules"]["band"])
+        region = est["region"]
+        self.assertEqual(region["drugs"]["drugs"], len(region["by_drug"]))
+        self.assertEqual(region["drugs"]["drugs_below_1"], sum(1 for d in region["by_drug"] if D(d["median"]) < 1))
+
     def test_every_price_file_accounted_for(self):
         if "drug-ccr.json" not in self.out:
             self.skipTest("outputs not built")
