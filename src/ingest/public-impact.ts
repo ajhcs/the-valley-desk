@@ -179,6 +179,8 @@ export async function handleImpact(
   const headers = new Headers({ "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
   if (path === feedPath) headers.set("content-type", "application/rss+xml; charset=utf-8");
   if (report) {
+    // Keep Cloudflare's automatic analytics script out of the saved HTML.
+    headers.set("cache-control", "no-store, no-transform");
     headers.set("content-disposition", `attachment; filename="valley-desk-impact-${utcDay(now)}.html"`);
     headers.set("x-robots-tag", "noindex");
   }
@@ -189,6 +191,7 @@ export async function handleImpact(
   if (report) {
     const body = content.replaceAll('href="/', `href="${html(origin)}/`).replaceAll("<details ", "<details open ");
     return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
       <title>The Valley Desk · ${now.getUTCFullYear()} impact report</title><style>${reportStyles}</style></head>
       <body>${body}<p><a href="${html(origin + impactPath)}">Current figures and methods at thevalleydesk.org/impact</a></p></body></html>`, { headers });
   }

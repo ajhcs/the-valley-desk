@@ -120,17 +120,20 @@ test("the Worker publishes a linked, no-store impact page, a stand-alone report 
   for (const path of ["/impact", "/impact/report", "/impact/updates.xml"]) {
     const head = await worker.fetch(request(path, "HEAD"), env, {});
     assert.equal(head.status, 200);
+    assert.equal(head.headers.get("cache-control"), path === "/impact/report" ? "no-store, no-transform" : "no-store");
     assert.equal(await head.text(), "");
     assert.equal((await worker.fetch(request(path, "POST"), env, {})).status, 405);
     assert.notEqual((await worker.fetch(request(path), { ...env, DIRECTORY_PUBLIC_ENABLED: "false", ASSETS: { fetch: async () => new Response(null, { status: 404 }) } }, {})).status, 200);
   }
   const report = await handleImpact(request("/impact/report"), env, origin, undefined, now);
   assert.match(report.headers.get("content-disposition")!, /attachment; filename="valley-desk-impact-2026-12-15.html"/);
+  assert.equal(report.headers.get("cache-control"), "no-store, no-transform");
   const doc = await report.text();
+  assert.match(doc, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">/);
   assert.match(doc, /2026 impact report/);
   assert.match(doc, /<details open/);
   assert.match(doc, /https:\/\/thevalleydesk\.org\/discover/);
-  assert.doesNotMatch(doc, /<script|href="\/|Private fixture text|<form/i);
+  assert.doesNotMatch(doc, /<script|href="\/|Private fixture text|<form|\bsrc=|<link\b|url\(/i);
   const rss = await handleImpact(request("/impact/updates.xml"), env, origin, undefined, now);
   assert.match(rss.headers.get("content-type")!, /^application\/rss\+xml/);
   const feed = await rss.text();
