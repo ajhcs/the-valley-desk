@@ -318,6 +318,22 @@ const titleFor = (key: string) => {
   const normalized = key.toLowerCase().replace(/^standard_charge\|/, "");
   return Object.hasOwn(amountLabels, normalized) ? amountLabels[normalized]! : normalized.replaceAll("_", " ").replaceAll("|", " · ").replace(/^./, (s) => s.toUpperCase());
 };
+// Preserve the exact reported decimal, including significant digits beyond cents.
+// Group the whole part as text so long amounts never pass through floating point.
+function dollars(value: unknown) {
+  const raw = scalar(value);
+  const parts = /^(-?)(\d{1,32})(?:\.(\d+))?$/.exec(raw);
+  if (!parts) return display(value);
+  const whole = parts[2]!.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const cents = (parts[3] ?? "").padEnd(2, "0");
+  return `<data value="${html(raw)}">${parts[1]}$${whole}.${cents}</data>`;
+}
+
+function payerLabel(value: unknown) {
+  const parts = scalar(value).split("|").map(v => v.trim());
+  return parts.length === 2 && parts[0] && parts[0] === parts[1] ? parts[0] : parts.join(" · ");
+}
+
 const anchor = (text: string, params: Record<string, string> = {}, json = false, fragment = "") => `<a href="${html(link(params, json) + fragment)}">${html(text)}</a>`;
 const object = (x: unknown): Values => x && typeof x === "object" && !Array.isArray(x) ? x as Values : {};
 
@@ -375,12 +391,12 @@ function itemPreview(row: Item, columns: string[] | null, layout?: string) {
   let payer = "";
   if (payers.length === 1) {
     const p = payers[0]!;
-    payer = [p.payer_name, p.plan_name, p.source_payer_plan_label].filter(Boolean).map(scalar).join(" · ");
+    payer = [p.payer_name, p.plan_name, payerLabel(p.source_payer_plan_label)].filter(Boolean).map(scalar).join(" · ");
     const conditional = p.formula_required || p["standard_charge|formula_required"]
       || p.standard_charge_percentage || p.negotiated_percentage || p["standard_charge|negotiated_percentage"];
     rates.push([conditional ? "Negotiated (conditional)" : "Negotiated", p.standard_charge_dollar ?? p.negotiated_dollar ?? p["standard_charge|negotiated_dollar"]]);
   } else if (payers.length > 1) payer = count(payers.length) + " payer entries";
-  return { rates: rates.filter(([,v]) => scalar(v).trim()).map(([label,v]) => `<span class="charge"><span>${label}</span> <b>${html(scalar(v))}</b></span>`).join(""), payer };
+  return { rates: rates.filter(([,v]) => scalar(v).trim()).map(([label,v]) => `<span class="charge"><span>${label}</span> <b>${dollars(v)}</b></span>`).join(""), payer };
 }
 
 function fileHeading(f: FileInfo) {
@@ -487,7 +503,10 @@ function codeForm(base: Record<string, string>, code: string) {
 }
 
 function sourceFields(values: Values) {
-  return `<dl class="rr-fields price-fields">${Object.entries(values).map(([key, value]) => `<div><dt>${html(titleFor(key))}</dt><dd>${display(value)}</dd></div>`).join("")}</dl>`;
+  return `<dl class="rr-fields price-fields">${Object.entries(values).map(([key, value]) => {
+    const label = titleFor(key);
+    return `<div><dt>${html(label)}</dt><dd>${label.endsWith("(USD)") ? dollars(value) : display(value)}</dd></div>`;
+  }).join("")}</dl>`;
 }
 
 /** Use the union on this page. File layouts and the columns available to each plan vary. */
@@ -495,11 +514,12 @@ function payerTable(rows: Values[]) {
   const keys = [...new Set(rows.flatMap(row => Object.keys(row)))];
   const identity = ["payer_name", "plan_name", "source_payer_plan_label"];
   const columns = [...identity.filter(key => keys.includes(key)), ...keys.filter(key => !identity.includes(key))];
-  const numeric = (key: string) => /dollar|amount|percentage|percentile|count$/.test(key) ? ' class="num"' : "";
+  const numeric = (key: string) => titleFor(key).endsWith("(USD)") || /amount|percentage|percentile|count$/.test(key) ? ' class="num"' : "";
   const header = columns.map(key => `<th scope="col"${numeric(key)}>${html(titleFor(key))}</th>`).join("");
   const body = rows.map(row => `<tr>${columns.map((key, i) => {
-    const field = Object.hasOwn(row, key) ? display(row[key]) : "—";
-    const value = key === "source_payer_plan_label" ? field.replaceAll("|", " · ") : field;
+    const value = !Object.hasOwn(row, key) ? "—"
+      : key === "source_payer_plan_label" ? display(payerLabel(row[key]))
+      : titleFor(key).endsWith("(USD)") ? dollars(row[key]) : display(row[key]);
     return i === 0 ? `<th scope="row">${value}</th>` : `<td${numeric(key)}>${value}</td>`;
   }).join("")}</tr>`).join("");
   return `<div class="table-scroll" role="region" tabindex="0" aria-label="Published payer rates"><table class="data-table payer-table"><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></div>`;
