@@ -223,3 +223,32 @@ It confirmed seven defects, all fixed in this build:
 ## Context: the public sources around the prices
 
 `context/` holds eight folders that eight agents built in parallel on December 15–16, 2026. Each folder has its own sources, build, tests and README. An independent audit checked each against its raw files; the fixes it asked for are applied. See [context/README.md](context/README.md).
+
+## Serving from D1
+
+The outputs above load into the Commons database `valley-desk-data` (`migrations-data/0009_code_meanings.sql`). The Worker serves them read-only at `/api/data/v1/code-meanings`, `/codes`, `/drug-prices` and `/code-context`.
+
+| Route | What it returns | Rows read in production, December 16, 2026 |
+| --- | --- | --- |
+| `/codes/{system}/{code}` | one code's meaning, validity, crosswalk and payment limits | 1 |
+| `/codes?system=&prefix=&after=&size=` | a page of codes in key order (at most 100) | page size + 1 |
+| `/drug-prices` | the 50 drugs and their regional medians | 50 |
+| `/drug-prices/{drug}` | that drug at each hospital, rolled up by kind and plan type | hospitals + 1 (at most 55) |
+| `/drug-prices?file=` | every drug in one price file | drugs + 1 (at most 45) |
+| `/drug-prices/{drug}/{file}` | the payer lines behind one hospital's figures | lines + 1 (at most 102) |
+| `/code-context?section=&collection=&key=` | a context section, a page of a collection, or one item | 1, or page size + 1 |
+
+Each response also reads the one `code_meaning_release` row. Its revision is the edge-cache version, so a cached response costs that one row. Nothing is aggregated at request time: `ops/code_meanings_d1.py` precomputes every row, and each table is keyed by the page that reads it. The drug-by-file list names its index (`INDEXED BY`), because without statistics the planner may walk the whole generation instead. Code listings give the planner a single lower bound, because with two bounds D1 can seek on the weaker one: a prefix page once read 4,806 rows for 51.
+
+### Loading
+
+1. Read the served generation: `SELECT generation FROM code_meaning_release` (none before the first load).
+2. Stage a new generation into an empty folder: `python3 -B ops/code_meanings_d1.py OUT --generation N` (N = served + 1).
+3. Record a `wrangler d1 time-travel info valley-desk-data` bookmark.
+4. Apply `OUT/NNN-insert.sql` in order with `wrangler d1 execute valley-desk-data --remote --file`. Each file is idempotent, so a failed file can be rerun.
+5. Apply `flip.sql`. It switches the release only if every table holds the staged count for generation N. It reads each new row once to count it.
+6. Check that `code_meaning_release` shows generation N and the receipt's revision. Then apply `prune.sql`, which deletes the other generations by key range. It does nothing unless generation N is the one being served.
+
+Until the flip, readers keep the old generation and its cached responses. Tests: `python3 -B -m unittest discover -s ops -p 'test_regional_code_meanings_d1.py'` and `test/data-commons-code-meanings.test.ts`, which fails if any route's statement plans a table scan or a temporary sort.
+
+First load: generation 1 on December 16, 2026, revision `071432f0…`. It has 149,144 rows: 70,836 codes, 50 drugs, 1,911 drug–hospital rollups, 68,899 payer lines and 7,448 context items. Bookmark taken beforehand: `00000156-00000000-00005142-a579d4eeb89b34f0f2d8ee99afaf212b`.

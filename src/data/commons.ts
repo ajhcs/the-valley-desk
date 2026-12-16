@@ -20,6 +20,7 @@ import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-co
 import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
 import { hospitalNavigation } from "./commons-hospital-nav";
 import { historyApi, historyMapping, historyRoute } from "./commons-history";
+import { codeMeaningsApi, isCodeMeaningRoute } from "./code-meanings";
 import { historyView } from "./commons-history-view";
 import { infectionView } from "./commons-infections";
 import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance";
@@ -328,6 +329,10 @@ function index(origin: string) {
       record_sources: origin + commonsApi + "/record-sources",
       irs_filings: origin + commonsApi + irsFilingsRoute,
       institutions: origin + commonsApi + institutionsRoute,
+      code_meanings: origin + commonsApi + "/code-meanings",
+      codes: origin + commonsApi + "/codes?system=HCPCS&prefix=J92",
+      drug_prices: origin + commonsApi + "/drug-prices",
+      code_context: origin + commonsApi + "/code-context",
       hospital_finances: origin + commonsApi + "/hospital-finances",
       history: origin + commonsApi + historyRoute,
       history_event: origin + commonsApi + historyRoute + "/{event_id}",
@@ -347,11 +352,15 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
-  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/coverage" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/"))) {
+  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/coverage" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/") || isCodeMeaningRoute(route))) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
   try {
+    if (isCodeMeaningRoute(route)) {
+      const answer = await codeMeaningsApi(request, db, route, origin, env.CF_VERSION_METADATA?.id ?? "", cache);
+      return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
+    }
     if (route === historyRoute || route.startsWith(historyRoute + "/")) {
       const answer = await historyApi(db, route, url.searchParams, origin);
       return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
