@@ -42,6 +42,23 @@ function fixture() {
   return { db, d1, query, view, calls, set, meta, objects };
 }
 
+test("file search matches the JSON directory without reading any price shards", async t => {
+  const { db, query, view, calls } = fixture();
+  t.after(() => db.close());
+  const params = { county: "34007", q: "B campus", access: "indexed" };
+  const listing = await view(params);
+  assert.equal(listing.status, 200);
+  assert.match(listing.content, /1 publisher file in Camden County/);
+  assert.match(listing.content, /hospital-prices\?county=34007&amp;q=B\+campus&amp;access=indexed/);
+  assert.equal((await (await query(params)).json()).files.length, 1);
+  assert.equal((await (await query({ ...params, access: "publisher" })).json()).files.length, 0);
+  assert.equal((await query({ access: "unknown" })).status, 400);
+  const empty = await view({ q: "<script>" });
+  assert.match(empty.content, /No files match/);
+  assert.doesNotMatch(empty.content, /<script>/);
+  assert.equal(calls.length, 0);
+});
+
 test("full price files preserve shared scopes, all codes, sparse shard pagination, published price fields and active holds", async (t) => {
   const { db, d1, query, view, calls } = fixture(); t.after(() => db.close());
   assert.equal((await (await query({county:"34007"})).json()).files[0].locations.length,2);
@@ -56,6 +73,7 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const listing = (await view({file:id,code:"0450"})).content;
   assert.match(listing, /id="price-results"/);
   assert.match(listing, /2 matching source items/);
+  assert.match(listing, /view=codes&amp;code=0450">Search billing codes/);
   assert.match(listing, /code=0450&amp;record=6&amp;shard=2">CSV record 6/);
   assert.doesNotMatch(listing, /Next price items/);
   assert.equal(page.matches,2);assert.equal(page.rows[0].n,4);assert.equal(page.rows[0].c[1][0],"0450");
@@ -77,7 +95,7 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const routed = await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/hospital-prices"),env,{});
   assert.equal((await routed.json()).files.length,1);assert.equal(routed.headers.get("cache-control"),"no-store");
   const html = await worker.fetch(new Request("https://thevalleydesk.org/discover/data?view=prices"),env,{});
-  assert.equal(html.status,200);assert.match(await html.text(),/Hospital standard charges/);
+  assert.equal(html.status,200);assert.match(await html.text(),/<h1 class="sr-only">Hospital standard charges/);
   db.exec("UPDATE commons_records SET fields=json_set(fields,'$.full_price_status','lookup_only','$.full_price_reason','Use publisher lookup','$.full_price_evidence_url','https://hospital.example/terms','$.file_county_fips','42101')");calls.length=0;
   const held = await view({file:id});
   assert.match(held.content,/Use publisher lookup/);assert.match(held.content,/hospital.example\/terms/);

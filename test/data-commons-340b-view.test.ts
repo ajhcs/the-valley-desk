@@ -193,6 +193,11 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.equal(page.title, "340B drug pricing program");
   const c = page.content;
   assert.match(c, /<h1 class="sr-only">340B drug pricing program in the nine counties<\/h1>/);
+  const jump = c.match(/<nav aria-label="340B sections">([\s\S]+?)<\/nav>/)?.[1] ?? "";
+  for (const id of ["counties", "by-year", "network", "dsh", "drug-prices", "audits", "disclosures"]) {
+    assert.ok(jump.includes(`href="#${id}"`), id);
+    assert.ok(c.includes(`id="${id}"`), id);
+  }
   // The band: 948 participating, 2,494 active contracts, 779 listings, 32 audits, with their changes.
   const bandHtml = c.slice(c.indexOf('<dl class="figure-band is-traced">'), c.indexOf("</dl>", c.indexOf("figure-band")));
   for (const figure of ["<strong>948</strong>", "<strong>2,494</strong>", "<strong>779</strong>", "<strong>32</strong>"]) assert.ok(bandHtml.includes(figure), figure);
@@ -253,9 +258,12 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.doesNotMatch(c, /Pat Contact|555-0100|phone|authorizing/i);
   // No script is needed: no inline scripts or event handlers.
   assert.doesNotMatch(c, /<script|\son\w+=/i);
-  // One release read per unified call, then overview, DSH, audits and disclosures; B4 adds four code-meanings statements.
-  assert.equal(statements.filter((s) => !/code_meaning|drug_price/.test(s)).length, 8);
-  assert.equal(statements.length, 12);
+  // Read each release once across all panels, including the drug comparison.
+  assert.equal(statements.filter((s) => !/code_meaning|drug_price/.test(s)).length, 5);
+  assert.equal(statements.length, 8);
+  for (const table of ["commons_unified_release", "code_meaning_release"]) {
+    assert.equal(statements.filter(s => s.includes(table)).length, 1, table);
+  }
 });
 
 test("a county narrows the band, the ledger, the hospitals and the audits", async t => {
@@ -378,7 +386,7 @@ test("B4 draws 340B and other price files for the top 8 drugs with negotiated ra
   assert.doesNotMatch(select, /Q4205/);
   assert.doesNotMatch(c, /555-0100|contact/i);
   // Row budget: release + overview row, then release + one keyed read of the 8 drug rows = 11 rows.
-  assert.deepEqual(drugReads(), { statements: 4, rows: 11 });
+  assert.deepEqual(drugReads(), { statements: 3, rows: 10 });
 });
 
 test("the Drug filter narrows B4 to one drug and reads one drug row", async t => {
@@ -392,7 +400,7 @@ test("the Drug filter narrows B4 to one drug and reads one drug row", async t =>
     assert.match(b4, /Files below ASP −22\.5%: 1 of 6 \(Orencia\)/);
     assert.match(page.content, /<option value="J0129" selected>Orencia · J0129<\/option>/);
     const after = drugReads();
-    assert.deepEqual({ statements: after.statements - before.statements, rows: after.rows - before.rows }, { statements: 4, rows: 4 });
+    assert.deepEqual({ statements: after.statements - before.statements, rows: after.rows - before.rows }, { statements: 3, rows: 3 });
   }
   // A drug in the list that is not in the top 8 is drawn when chosen.
   assert.deepEqual(rowsOf(sectionOf((await view("drug=J3380")).content, "drug-prices")).map((r) => r.split("\n")[0]), ["Entyvio J3380"]);
@@ -511,5 +519,5 @@ test("the real staged unified tables render, and the page shows what the loader 
   for (const caution of stored.caution as string[]) assert.equal(occurrences(drawn, caution.replaceAll("'", "&#39;")), /ceiling prices/.test(caution) ? 0 : 1, caution);
   assert.equal((drawn.match(/<select name="drug">[\s\S]*?<\/select>/)![0].match(/<option/g) ?? []).length, withRates.length + 1);
   assert.doesNotMatch(b4, /phone|street|contact/i);
-  assert.deepEqual(drugReads(), { statements: 4, rows: 11 });
+  assert.deepEqual(drugReads(), { statements: 3, rows: 10 });
 });

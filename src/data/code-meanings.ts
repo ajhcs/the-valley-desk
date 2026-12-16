@@ -91,6 +91,21 @@ function system(value: string | undefined, about: Record<string, unknown>) {
   return found;
 }
 
+/** An unqualified billing code can occur in more than one vocabulary.
+ * Seek the full primary key for each loaded system, including codes
+ * that cannot be found through the public name index. */
+export async function exactCodeMatches(db: CommonsDb, code: string) {
+  if (!codePattern.test(code)) return [];
+  const current = await release(db);
+  if (!current) return [];
+  const systems = JSON.parse(current.about).systems ?? defaultSystems;
+  const found = await rows<Body & { system: string; code: string }>(db,
+    `SELECT system,code,body FROM code_meanings WHERE generation=?
+     AND system IN (SELECT value FROM json_each(?)) AND code=? ORDER BY system`,
+    current.generation, JSON.stringify(systems), code.toUpperCase());
+  return found.map(r => ({ ...parse(r), system: r.system, code: r.code }));
+}
+
 /** The smallest string greater than every string starting with prefix (codes are ASCII). */
 const after = (prefix: string) => prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1);
 
@@ -99,8 +114,22 @@ async function codes(db: CommonsDb, generation: number, about: Record<string, un
   if (parts.length === 2) {
     const [sys, code] = [system(parts[0], about), parts[1]];
     if (!codePattern.test(code)) throw new QueryError("Invalid code.");
-    const [row] = await rows<Body>(db, "SELECT body FROM code_meanings WHERE generation=? AND system=? AND code=?", generation, sys, code.toUpperCase());
-    return row ? answer({ system: sys, code: code.toUpperCase(), ...parse(row) }) : notFound("No hospital price file lists this code.");
+    // A payment limit alone says nothing about inclusion in the comparison set.
+    const [row] = await rows<Body & { priced: number }>(db,
+      `SELECT c.body, CASE WHEN c.system IN ('HCPCS','CPT') THEN EXISTS(
+        SELECT 1 FROM drug_price_drugs d WHERE d.generation=c.generation AND d.drug=c.code
+      ) END AS priced FROM code_meanings c WHERE c.generation=? AND c.system=? AND c.code=?`, generation, sys, code.toUpperCase());
+    if (!row) return notFound("No hospital price file lists this code.");
+    const body = parse(row);
+    // Crosswalks also reference codes outside the hospital files. Only offer
+    // drill-downs for codes present in this release, in one bounded query.
+    if (sys === "NDC" && Array.isArray(body.asp_hcpcs) && body.asp_hcpcs.length) {
+      const found = await rows<{ code: string }>(db,
+        "SELECT code FROM code_meanings WHERE generation=? AND system='HCPCS' AND code IN (SELECT value FROM json_each(?))",
+        generation, JSON.stringify(body.asp_hcpcs));
+      body.listed_hcpcs = found.map(r => r.code);
+    }
+    return answer({ system: sys, code: code.toUpperCase(), ...body, ...(row.priced ? { has_drug_prices: true } : {}) });
   }
   if (parts.length) return notFound("Use /codes?system=… or /codes/{system}/{code}.");
   const sys = system(text(params, "system"), about);
@@ -267,28 +296,32 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
     next: next ? origin + "/api/data/v1/code-context?" + new URLSearchParams({ section, collection, after: next, size: String(n) }) : null });
 }
 
+const unavailable = () => answer({ error: "code_meanings_unavailable", message: "The code meanings are not loaded yet." }, 503);
+
+async function dispatch(db: CommonsDb, current: Release, route: string, url: URL, origin: string) {
+  const about = JSON.parse(current.about) as Record<string, unknown>;
+  if (route === "/code-meanings") {
+    return answer({ revision: current.revision, loaded: current.loaded, ...about, endpoints: {
+      codes: origin + "/api/data/v1/codes?system=HCPCS&prefix=J92",
+      code: origin + "/api/data/v1/codes/HCPCS/J9271",
+      drug_prices: origin + "/api/data/v1/drug-prices",
+      drug: origin + "/api/data/v1/drug-prices/J9271",
+      drugs: origin + "/api/data/v1/drug-prices?drugs=J9271,J9299",
+      context: origin + "/api/data/v1/code-context",
+    } });
+  }
+  if (route === "/codes" || route.startsWith("/codes/")) return codes(db, current.generation, about, route, url.searchParams, origin);
+  if (route === "/drug-prices" || route.startsWith("/drug-prices/")) return drugPrices(db, current.generation, about, route, url.searchParams, origin);
+  if (route === "/code-context") return context(db, current.generation, about, url.searchParams, origin);
+  return notFound("Unknown code meaning route.");
+}
+
 /** /api/data/v1/code-meanings, /codes, /drug-prices and /code-context. */
 export async function codeMeaningsApi(request: Request, db: CommonsDb, route: string, origin: string, build: string, cache: Cache = {}) {
   const url = new URL(request.url);
   const current = await release(db);
-  if (!current) return answer({ error: "code_meanings_unavailable", message: "The code meanings are not loaded yet." }, 503);
-  const make = async () => {
-    const about = JSON.parse(current.about) as Record<string, unknown>;
-    if (route === "/code-meanings") {
-      return answer({ revision: current.revision, loaded: current.loaded, ...about, endpoints: {
-        codes: origin + "/api/data/v1/codes?system=HCPCS&prefix=J92",
-        code: origin + "/api/data/v1/codes/HCPCS/J9271",
-        drug_prices: origin + "/api/data/v1/drug-prices",
-        drug: origin + "/api/data/v1/drug-prices/J9271",
-        drugs: origin + "/api/data/v1/drug-prices?drugs=J9271,J9299",
-        context: origin + "/api/data/v1/code-context",
-      } });
-    }
-    if (route === "/codes" || route.startsWith("/codes/")) return codes(db, current.generation, about, route, url.searchParams, origin);
-    if (route === "/drug-prices" || route.startsWith("/drug-prices/")) return drugPrices(db, current.generation, about, route, url.searchParams, origin);
-    if (route === "/code-context") return context(db, current.generation, about, url.searchParams, origin);
-    return notFound("Unknown code meaning route.");
-  };
+  if (!current) return unavailable();
+  const make = () => dispatch(db, current, route, url, origin);
   const store = cache.store ?? defaultCache();
   if (!store || !build || request.method.toUpperCase() !== "GET") return make();
   const key = cacheKey(new Request(url.origin + url.pathname + url.search), current.revision.slice(0, 32) + "." + build, "codes");
@@ -304,10 +337,19 @@ export async function codeMeaningsApi(request: Request, db: CommonsDb, route: st
 
 /** The same answers as the routes, as data, for MCP tools: { status, body }. */
 export async function codeMeaningsData(db: CommonsDb, path: string, origin: string) {
-  const url = new URL(origin + "/api/data/v1" + path);
-  const route = url.pathname.slice("/api/data/v1".length);
-  const response = await codeMeaningsApi(new Request(url), db, route, origin, "", {});
-  return { status: response.status, body: await response.json() as Record<string, unknown> };
+  return codeReader(db, origin)(path);
+}
+
+/** One release lookup per rendered page, even when its sections read concurrently. */
+export function codeReader(db: CommonsDb, origin: string) {
+  const snapshot = release(db);
+  return async (path: string) => {
+    const current = await snapshot;
+    const url = new URL(origin + "/api/data/v1" + path);
+    const route = url.pathname.slice("/api/data/v1".length);
+    const response = current ? await dispatch(db, current, route, url, origin) : unavailable();
+    return { status: response.status, body: await response.json() as Record<string, unknown> };
+  };
 }
 
 /** What `_mapping` says about these routes. */

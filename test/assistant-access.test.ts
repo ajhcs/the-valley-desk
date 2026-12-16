@@ -824,8 +824,15 @@ test("the directory JSON API allows any origin and answers preflight", async () 
   }
 });
 
-test("static llms.txt describes every kind and the OpenAPI document", () => {
+test("static llms.txt and the regional directory generator expose the unified Commons entry points", async () => {
+  const { llmsTxt } = await import("../src/lib/canonical");
+  const { regionalDataLlms } = await import("../src/ingest/regional-data-surfaces");
   const llms = readFileSync("public/llms.txt", "utf8");
+  const origin = "https://thevalleydesk.org";
+  assert.equal(llms, llmsTxt(origin, true, true, true, true, true) + regionalDataLlms(origin));
+  assert.doesNotMatch(llmsTxt(origin), /search_commons/);
+  assert.match(llms, /search_commons, get_hospital, query_340b, query_hospital_prices/);
+  assert.match(llms, /api\/data\/v1\/resolve\?id=/);
   assert.match(llms, /kind \(one of publication, project, study, dataset, regional-data\)/);
   assert.match(llms, /\/api\/openapi\.json/);
   assert.match(llms, /\/api\/directory\/regional-data/);

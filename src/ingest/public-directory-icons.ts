@@ -30,8 +30,11 @@ const paths = {
   place: '<path d="M10 17.5s5.25-4.5 5.25-8.75a5.25 5.25 0 0 0-10.5 0C4.75 13 10 17.5 10 17.5z"/><circle cx="10" cy="8.75" r="1.75"/>',
   account: '<circle cx="10" cy="7" r="3.25"/><path d="M3.75 17c.75-3 3.25-4.75 6.25-4.75s5.5 1.75 6.25 4.75"/>',
   source: '<path d="M11.5 3.25h5.25V8.5M16.75 3.25 9.5 10.5M14.25 11.75v4.5a.5.5 0 0 1-.5.5h-9.5a.5.5 0 0 1-.5-.5v-9.5a.5.5 0 0 1 .5-.5h4.5"/>',
+  "compare-counties": '<path d="M3 3h5.5v14H3zM11.5 3H17v14h-5.5zM3 12.5h5.5M11.5 7.5H17"/>',
   // Hospital data: a price receipt, a pill bottle for 340B drug pricing, a bar chart for finances,
   // a star for quality ratings, a clock for history
+  tools: '<rect x="2.75" y="2.75" width="5.5" height="5.5" rx=".75"/><rect x="11.75" y="2.75" width="5.5" height="5.5" rx=".75"/><rect x="2.75" y="11.75" width="5.5" height="5.5" rx=".75"/><rect x="11.75" y="11.75" width="5.5" height="5.5" rx=".75"/>',
+  schedules: '<path d="m10 2.5 7.75 4L10 10.5l-7.75-4L10 2.5ZM2.25 10 10 14l7.75-4M2.25 13.5l7.75 4 7.75-4"/>',
   "hospital-prices": '<path d="M5 2.75h10v14.5l-1.65-1.1-1.65 1.1-1.7-1.1-1.65 1.1-1.7-1.1L5 17.25z"/><path d="M7.75 6.5h4.5M7.75 9.5h4.5M7.75 12.5h2.5"/>',
   "hospital-340b": '<rect x="6" y="2.75" width="8" height="3" rx=".5"/><path d="M6.75 5.75h6.5v10.5a1 1 0 0 1-1 1h-4.5a1 1 0 0 1-1-1z"/><path d="M10 9v4.5M7.75 11.25h4.5"/>',
   "hospital-finances": '<path d="M3 16.75h14M5.25 16.75v-5M9 16.75V8.25M12.75 16.75v-6.5M16.5 16.75V4.75"/>',
@@ -58,6 +61,17 @@ const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<",
 export function icon(name: IconName, label?: string, className = "") {
   const a11y = label ? `role="img" aria-label="${escape(label)}"` : 'aria-hidden="true"';
   return `<svg class="glyph glyph-${name}${className ? " " + className : ""}" ${a11y} viewBox="0 0 20 20" width="20" height="20" focusable="false">${paths[name]}</svg>`;
+}
+
+/** A directory may repeat the same action hundreds of times. Emit the
+ * paths once, then reference them from links that carry their own names. */
+export function iconSymbols(names: readonly IconName[]) {
+  return `<svg aria-hidden="true" hidden>${names.map(name =>
+    `<symbol id="hd-${name}" viewBox="0 0 20 20">${paths[name]}</symbol>`).join("")}</svg>`;
+}
+
+export function iconUse(name: IconName) {
+  return `<svg class="glyph" aria-hidden="true" width="20" height="20"><use href="#hd-${name}"/></svg>`;
 }
 
 /** The icon for a topic label, falling back to the general science glyph. */

@@ -38,7 +38,7 @@ test("hospital tab opens an addressable facility search with roster and inpatien
   assert.match((await search("q=regional&county=34007")).content, /0 matching sites/);
   assert.doesNotMatch((await search("q=<img>")).content, /<img>/);
   await assert.rejects(search("county=constructor"), /regional counties/);
-  assert.doesNotMatch(index, /view=rate-schedules/);
+  assert.match(index, /view=rate-schedules/);
   db.exec(`INSERT INTO datasets VALUES
     ('regional:pa-hospitals-2025','PA sites','PA','https://example.org/pa',NULL,'PA','','places','2026-12-01',NULL,1,'r1'),
     ('regional:nj-acute-care-facilities','NJ sites','NJ','https://example.org/nj',NULL,'NJ','','places','2026-12-01',NULL,1,'r1')`);
@@ -55,13 +55,15 @@ test("hospital tab opens an addressable facility search with roster and inpatien
 });
 
 test("only facility views inherit the county and never a source or filer identity", () => {
-  // Four tabs; finances, quality, reporting, history and coverage are comparisons under Compare.
-  const nav = hospitalNavigation("finances", "34007");
+  // Finances, quality, reporting, history and coverage are comparisons under Compare.
+  const nav = hospitalNavigation("finances", "34007").replace(/<svg\b[\s\S]*?<\/svg>/g, "");
+  assert.match(nav, /view=rate-schedules">Rate schedules/);
+  assert.match(nav, /view=codes">Codes/);
   assert.match(nav, /view=compare&amp;county=34007" aria-current="page">Compare/);
   assert.match(nav, /view=hospital-index&amp;county=34007">Hospitals/);
-  assert.match(nav, /view=drug-prices&amp;county=34007">Prices/);
+  assert.match(nav, /view=drug-prices&amp;county=34007">Drug prices/);
   assert.match(nav, /view=340b&amp;county=34007">340B/);
-  assert.match(hospitalNavigation("hospital", "34007"), /aria-current="page">Hospitals/);
+  assert.match(hospitalNavigation("hospital", "34007"), /aria-current="page"><svg.*?<\/svg>Hospitals/);
   assert.doesNotMatch(hospitalNavigation("hospital-index", "bad"), /county=/);
 });
 
@@ -73,7 +75,7 @@ test("inventory actions are HTTPS and appear next to the count before technical 
     .run(JSON.stringify({ file_scope_name:"B & C", standardized_item_count:6734, full_extract_url:"https://example.org/extract", hospital_source_url:"https://example.org/source" }));
   const read = async () => (await recordsView(d1, new URLSearchParams("id=inv"))).content;
   const direct = await read();
-  assert.match(direct, /6,734[\s\S]*?Download full extract[\s\S]*?aria-label="Hospital data"[\s\S]*?>Hospitals<.*>Prices<.*>340B<.*>Compare</);
+  assert.match(direct, /6,734[\s\S]*?Download full extract[\s\S]*?aria-label="Hospital data"[\s\S]*?>Hospitals<.*>Drug prices<.*>340B<.*>Compare</);
   assert.equal((direct.match(/class="hospital-nav"/g) ?? []).length, 1);
   const tracked = (await recordsView(d1, new URLSearchParams("id=inv&track=hospital-price-extracts&county_fips=34007"))).content;
   assert.match(tracked, /view=compare&amp;county=34007/);

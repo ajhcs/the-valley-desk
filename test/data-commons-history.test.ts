@@ -238,7 +238,7 @@ test("the hospital profile shows its history section and the county views link t
   assert.match(profile, /Receiving site · /);
   assert.match(profile, /view=history&amp;site=nj%3ANJ310069">Timeline for this site/);
   assert.doesNotMatch((await hospitalCoverageView(d1, new URLSearchParams({ site: "pa:999999" }))).content, /id="history"/);
-  assert.match(hospitalNavigation("history", "42045"), /view=compare&amp;county=42045" aria-current="page">Compare/);
+  assert.match(hospitalNavigation("history", "42045"), /view=compare&amp;county=42045" aria-current="page"><svg.*?<\/svg>Compare/);
   const response = await serveCommonsPage(new Request(origin + "/discover/data?view=history&county=42045"), env as never, origin);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");

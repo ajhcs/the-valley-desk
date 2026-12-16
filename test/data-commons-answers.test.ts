@@ -142,7 +142,7 @@ test("facility details lead with the exact amount and fiscal period and preserve
   });
   assert.match(page, /href="\/discover\/data\?view=finances&amp;cms_metric=net-patient-revenue&amp;cms_county=42101&amp;cms_rows=all#facilities">Back to comparison/);
   assert.match(page, /Example Medical Center[\s\S]*\$3,364,264,152[\s\S]*Fiscal period 2022-07-01 to 2023-06-30[\s\S]*CMS notice[\s\S]*793539/);
-  assert.match(page, /\$3,364,264,152[\s\S]*aria-label="Hospital data"[\s\S]*view=hospital-index&amp;county=42101/);
+  assert.match(page, /aria-label="Hospital data"[\s\S]*view=hospital-index&amp;county=42101[\s\S]*\$3,364,264,152/);
   assert.match(page, /desk-hospitals\.css/);
 });
 

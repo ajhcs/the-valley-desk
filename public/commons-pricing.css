@@ -1,42 +1,12 @@
-/* Commons pricing views (view=drug-prices, view=codes) and the ratio charts in commons-charts.ts:
-   ratioLedger, ratioLegend, ratioStrips, figureBand, quarterStrip. Loaded after directory-chrome.css,
-   directory.css, commons.css and desk-hospitals.css (and commons-reviewed-records.css where a view uses it).
-   Tokens only, no hex values, so data-theme dark mode follows. Ruled, not boxed: no cards, fills, stripes,
-   pills, italics or radius above 2px. The 340B page's own marks (dot strip, step and column charts, side
-   columns) stay in commons-340b.css. */
-
-/* ---- Filter row: every filter visible, one GET form, one Apply button inline; two columns on phones. */
-.data-page .rr-form.is-row { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: 1.1rem 0 .4rem; }
-.data-page .rr-form.is-row > label { display: grid; flex: 1 1 9rem; gap: .2rem; min-width: 0; font: 600 .86rem/1.3 var(--sans); }
-.data-page .rr-form.is-row select {
-  width: 100%; min-width: 0; min-height: 2.75rem; padding: .35rem .5rem;
-  color: var(--text); background: var(--card); border: 1px solid var(--field); border-radius: 2px; font: 400 .92rem/1.3 var(--sans);
-}
-.data-page .rr-form.is-row .button { flex: none; min-height: 44px; }
-/* The code panel's filter row has one text field; it matches the selects. */
-.data-page .rr-form.is-row input[type="text"] {
-  width: 100%; min-width: 0; min-height: 2.75rem; padding: .35rem .5rem;
-  color: var(--text); background: var(--card); border: 1px solid var(--field); border-radius: 2px; font: 400 .92rem/1.3 var(--sans);
-}
-
-/* ---- Section label with its scope and downloads at the far end. */
-.data-page .record-section > h2.label-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; }
-.data-page .label-row .section-scope { color: var(--muted); font: 400 .8rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; }
-.data-page .label-row .section-scope a { color: inherit; }
-
-/* ---- Figure band with a trace (figureBand): the statTiles content in the unboxed .figure-band chrome. */
-.data-page .figure-band dd .band-figure { display: flex; align-items: flex-end; gap: .7rem; margin: 0; color: var(--text); }
-.data-page .figure-band .band-figure strong { margin-top: .1rem; }
+/* Drug and billing code comparisons. Shared controls are in desk-hospitals.css. */
 .data-page .figure-band strong.code-word { font-size: 1.3rem; }
-.data-page .figure-band .viz-spark { flex: none; width: 96px; height: 28px; margin-bottom: .35rem; }
-.data-page .figure-band dd .band-change { color: var(--text); font-size: .84rem; font-weight: 600; }
 .data-page .figure-band .viz-strip { margin-top: .5rem; }
 .data-page h1.drug-title span { color: var(--muted); font: 400 .62em/1 var(--sans); letter-spacing: .02em; }
 
 /* ---- Ratio ledger (ratioLedger): rows on one log axis; reference rules are drawn by each strip's background
    at the --ref-limit, --ref-asp and --ref-340b positions the figure sets. */
-.data-page .viz-ratio { --rl-cols: minmax(9rem, 14rem) minmax(0, 1fr) 6.2rem; }
-.data-page .viz-ratio.is-wide-labels { --rl-cols: minmax(12rem, 19rem) minmax(0, 1fr) 6.2rem; }
+.data-page .viz-ratio { max-width: none; --rl-cols: minmax(12rem, 32%) minmax(0, 1fr) 6.2rem; }
+.data-page .viz-ratio.is-wide-labels { --rl-cols: minmax(12rem, 38%) minmax(0, 1fr) 6.2rem; }
 .viz-ratio .rl-head, .viz-ratio .rl > li { display: grid; grid-template-columns: var(--rl-cols); column-gap: .8rem; }
 .viz-ratio .rl-head { align-items: end; padding-bottom: .3rem; color: var(--muted); font-size: .74rem; line-height: 1.2; }
 .viz-ratio .rl-foot { padding: .3rem 0 0; }
@@ -50,13 +20,13 @@
 .viz-ratio .rl-refnames .is-limit { translate: .3rem 0; color: var(--text); }
 .viz-ratio .rl-refnames .is-340b { top: 0; }
 .viz-ratio .rl-valuehead { text-align: right; }
-.viz-ratio .rl { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
-.viz-ratio .rl > li { min-height: 1.75rem; box-shadow: inset 0 -1px var(--line); font-size: .88rem; }
+.viz-ratio .rl { margin: 0; padding: 0; list-style: none; }
+.viz-ratio .rl > li { min-height: 2.35rem; font-size: .94rem; }
 .viz-ratio .rl > li:is(:hover, :focus-within, :focus-visible) { background: var(--viz-soft); }
 .viz-ratio .rl > li:focus { outline: none; }
 .viz-ratio .rl > li:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.viz-ratio .rl-name { display: flex; align-items: center; gap: .45rem; min-width: 0; white-space: nowrap; }
-.viz-ratio .rl-name > :is(a, .rl-label) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.viz-ratio .rl-name { display: flex; align-items: center; gap: .45rem; min-width: 0; line-height: 1.35; }
+.viz-ratio .rl-name > :is(a, .rl-label) { min-width: 0; padding-block: .35rem; overflow-wrap: anywhere; }
 .viz-ratio .rl-rank { flex: none; width: 1.6rem; color: var(--muted); font-size: .74rem; text-align: right; font-variant-numeric: tabular-nums; }
 .viz-ratio .rl-code { flex: none; margin-left: auto; color: var(--muted); font-size: .76rem; }
 .viz-ratio .rl-awp { color: var(--text); font-size: .68rem; font-weight: 600; letter-spacing: .04em; }
@@ -66,12 +36,12 @@
   position: relative; min-height: 1.75rem;
   background:
     linear-gradient(var(--text), var(--text)) var(--ref-limit) 0 / 1px 100% no-repeat,
-    repeating-linear-gradient(var(--muted) 0 2px, transparent 2px 4px) var(--ref-asp) 0 / 1px 100% no-repeat,
-    repeating-linear-gradient(var(--muted) 0 6px, transparent 6px 9px) var(--ref-340b) 0 / 1px 100% no-repeat;
+    repeating-linear-gradient(var(--field) 0 2px, transparent 2px 4px) var(--ref-asp) 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(var(--field) 0 6px, transparent 6px 9px) var(--ref-340b) 0 / 1px 100% no-repeat;
 }
 /* AWP-based limits (vaccines): the ASP rules do not apply, so only the 1× rule runs through the row. */
 .viz-ratio .rl > li.is-awp .rl-strip { background: linear-gradient(var(--text), var(--text)) var(--ref-limit) 0 / 1px 100% no-repeat; }
-.viz-ratio .rl-group { margin: 1.1rem 0 .3rem; color: var(--muted); font: 600 .72rem/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; }
+.viz-ratio .rl-group { margin: 1.1rem 0 .3rem; color: var(--text); font: 600 1.07rem/1.4 var(--serif); }
 .viz-ratio .rl-empty { position: absolute; top: 50%; left: calc(var(--ref-limit) + .6rem); translate: 0 -50%; color: var(--muted); font-size: .8rem; white-space: nowrap; }
 .viz-ratio .rl-more { margin: .45rem 0 0; color: var(--muted); font-size: .86rem; }
 
@@ -115,20 +85,51 @@
 /* Charts inside a scroll box keep their text size on phones. */
 .data-page .viz .viz-scroll > div > svg { display: block; width: 100%; height: auto; overflow: visible; font: 11.5px var(--sans); }
 
-/* ---- Caution: one line, a 3px accent rule, muted (the .data-notice idiom without a box). */
-.data-page .caution-line { max-width: 46rem; margin: .7rem 0 0; padding-left: .7rem; border-left: 3px solid var(--accent); color: var(--muted); font-size: .84rem; }
-
-@media (max-width: 40rem) {
-  .data-page .rr-form.is-row > label { flex-basis: calc(50% - .65rem); }
+@media (max-width: 50rem) {
   .viz-ratio .rl > li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name value" "strip strip"; padding-top: .3rem; }
   .viz-ratio .rl-name { grid-area: name; }
   .viz-ratio .rl-value { grid-area: value; }
   .viz-ratio .rl-strip { grid-area: strip; min-height: 1.3rem; }
-  .viz-ratio .rl-head { grid-template-columns: minmax(0, 1fr); }
-  .viz-ratio .rl-valuehead, .viz-ratio .rl-foot > span:empty, .viz-ratio .rl-axisname:empty { display: none; }
+  .viz-ratio .rl-head { grid-template-columns: minmax(0, 1fr) auto; row-gap: .25rem; }
+  .viz-ratio .rl-axis { grid-column: 1 / -1; grid-row: 2; }
+  .viz-ratio .rl-valuehead { text-align: right; max-width: 8rem; font-weight: 600; }
+  .viz-ratio .rl-foot > span:empty, .viz-ratio .rl-axisname:empty { display: none; }
   .data-page .viz .viz-scroll { overflow-x: auto; }
   .data-page .viz .viz-scroll > div { min-width: 34rem; }
 }
 @media (forced-colors: active) {
   :is(.viz-ratio, .rl-legend) :is(.rl-strip, .rl-m, .rl-range, .rug-key), .data-page .viz :is(.viz-rug, .viz-median, .viz-ref) { forced-color-adjust: none; }
+}
+.viz-ratio .rl-name a:not(:hover) { text-decoration: none; }
+.viz-ratio .rl-strip::before { content: ""; position: absolute; top: 50%; width: 100%; height: 1px; background: var(--viz-grid); }
+.viz-ratio .rl-strip:has(.rl-empty)::before { display: none; }
+.data-page .pricing-view .rr-form.is-row label:has([name="code"]) { flex-grow: 3; }
+.pricing-view .figure-band.code-columns { grid-template-columns: repeat(auto-fit, minmax(min(100%,13rem),1fr)); }
+.pricing-view .code-columns dd, .pricing-view .insight span { overflow-wrap: anywhere; }
+.code-index { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 1rem 5vw; }
+.code-systems { display: grid; column-gap: .7rem; grid-template-columns: repeat(auto-fit,minmax(min(7rem,100%),1fr)); }
+.code-systems a { padding-block: .7rem; font-size: .95rem; }
+.code-outcomes, .code-list { padding: 0; margin: 1rem 0; list-style: none; }
+.code-outcomes { max-width: 42rem; }
+.code-outcomes li, .code-list li, .code-list a { display: flex; align-items: center; gap: .8rem; padding-block: .45rem; font-size: .95rem; }
+.code-outcomes li { display: grid; grid-template-columns: 7rem minmax(0,1fr) 5rem; }
+.code-outcomes svg { width: 100%; height: .65rem; fill: var(--map-4); }
+.code-outcomes b { text-align: right; font-variant-numeric: tabular-nums; }
+.code-list a { flex: 1; text-decoration: none; overflow-wrap: anywhere; }
+.code-list a:hover b { text-decoration: underline; }
+.code-list b { flex: 0 0 12rem; }
+.code-list span { color: var(--text); }
+.code-list small { color: var(--muted); }
+@media (max-width: 45rem) {
+  .code-index { display: block; }
+  .code-outcomes li { grid-template-columns: 6rem minmax(0,1fr) 4.25rem; font-size: .86rem; }
+  .code-systems a { font-size: .85rem; }
+  .code-list a { display: grid; gap: .15rem; }
+  .viz-ratio .rl-empty { font-size: .75rem; }
+}
+
+@media (max-width: 24rem) {
+  .viz-ratio .rl-ticks i:nth-child(2) { display: none; }
+  .viz-ratio .rl-refnames .is-340b { translate: -85% 0; }
+  .data-page .pricing-view .rr-form label:has([name="code"]) { flex-basis: 100%; }
 }

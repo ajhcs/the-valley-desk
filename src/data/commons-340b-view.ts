@@ -1,8 +1,8 @@
 import type { CommonsDb } from "./commons";
-import { codeMeaningsData } from "./code-meanings";
+import { codeReader } from "./code-meanings";
 import { changeFrom, compact, countyMap, ratioStrips, sparkline, ticks } from "./commons-charts";
 import { countyNames, QueryError } from "./commons-query";
-import { countyParam, unifiedData } from "./commons-unified";
+import { countyParam, unifiedReader } from "./commons-unified";
 import { icon } from "../ingest/public-directory-icons";
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 
@@ -613,16 +613,17 @@ function drugsWithRates(overview: Row): Drug[] {
     .filter((d) => d.has && drugPattern.test(d.code)).sort((p, q) => p.rank - q.rank).map(({ code, brand, rank }) => ({ code, brand, rank }));
 }
 
-/** The rows B4 reads: the drug-overview row (2 rows with the release), then one keyed read of at most 8 drugs (1 + n). */
+/** The rows B4 reads: the drug-overview row (2 rows with the release), then one keyed read of at most 8 drugs (n). */
 async function loadDrugs(db: CommonsDb, state: State, origin: string): Promise<DrugData | undefined> {
   if (state.entity === "other") return undefined; // hospital price files only
   // The context route answers 404 from the release row alone when the generation has no page rows.
-  const overview = await codeMeaningsData(db, "/code-context?section=drug-overview", origin);
+  const read = codeReader(db, origin);
+  const overview = await read("/code-context?section=drug-overview");
   if (overview.status !== 200) return undefined;
   const list = drugsWithRates(overview.body);
   if (!list.length) return undefined;
   const codes = state.drug ? list.filter((d) => d.code === state.drug).map((d) => d.code) : list.slice(0, drugsShown).map((d) => d.code);
-  const shown = codes.length ? await codeMeaningsData(db, `/drug-prices?drugs=${codes.join(",")}`, origin) : undefined;
+  const shown = codes.length ? await read(`/drug-prices?drugs=${codes.join(",")}`) : undefined;
   return { list, overview: overview.body, shown, codes };
 }
 
@@ -687,13 +688,16 @@ function filterRow(overview: Row, state: State, subjectName?: string, drugs?: Dr
     && (state.registration === "all" || h.status === state.registration));
   const choices = hospitals.map((h) => [str(h.id), display(str(h.name))] as const).sort(([, p], [, q]) => p.localeCompare(q));
   if (state.subject && !choices.some(([id]) => id === state.subject)) choices.unshift([state.subject, subjectName ?? state.subject] as const);
-  return `<form class="rr-form is-row" action="${base}" method="get"><input type="hidden" name="view" value="340b">
+  const summary = [state.county && countyNames[state.county], state.entity !== "all" && entityLabels[state.entity],
+    state.registration !== "all" && registrationLabels[state.registration], subjectName, state.drug].filter(Boolean).join(" · ");
+  return `<details class="filter-row pricing-filters" id="research-filters" open><summary>Filters${summary ? " · " + html(summary) : ""}</summary>
+    <form class="rr-form is-row" action="${base}" method="get"><input type="hidden" name="view" value="340b">
     <label><span>County</span><select name="county">${option("", "All nine counties", state.county)}${Object.entries(countyNames).map(([f, n]) => option(f, n, state.county)).join("")}</select></label>
     <label><span>Covered entity</span><select name="entity">${(Object.keys(entityLabels) as Entity[]).map((k) => option(k === "all" ? "" : k, entityLabels[k], state.entity === "all" ? "" : state.entity)).join("")}</select></label>
     <label><span>Registration</span><select name="registration">${(Object.keys(registrationLabels) as Registration[]).map((k) => option(k === "all" ? "" : k, registrationLabels[k], state.registration === "all" ? "" : state.registration)).join("")}</select></label>
     <label><span>Hospital</span><select name="subject">${option("", "Nine-county series", state.subject)}${choices.map(([id, name]) => option(id, name, state.subject)).join("")}</select></label>
     ${drugs?.length ? `<label><span>Drug</span><select name="drug">${option("", `Top ${drugsShown} drugs`, state.drug)}${drugs.map((d) => option(d.code, `${d.brand} · ${d.code}`, state.drug)).join("")}</select></label>` : ""}
-    <button class="button primary" type="submit">Apply</button></form>`;
+    <button class="button primary" type="submit">Apply</button></form></details>`;
 }
 
 const notLoaded = (status: number) => ({
@@ -710,16 +714,17 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
     if (!(error instanceof QueryError)) throw error;
     return { status: 400, title, content: `<div class="rr-view p340b-view"><h1 class="sr-only">${title}</h1><p class="p340b-empty">${html(error.message)} ${a(`${base}?view=340b`, "Clear filters")}</p></div>` };
   }
-  const overview = await unifiedData(db, "/340b", origin);
+  const read = unifiedReader(db, origin);
+  const overview = await read("/340b");
   // The release row is missing, or the 340B row is (mid-switch): a short message, never a partial page.
   if (overview.status !== 200) return notLoaded(503);
   const countyQuery = state.county ? `&county=${state.county}` : "";
   const subjectPath = state.subject ? `/340b/entities/${encodeURIComponent(state.subject).replaceAll("%3A", ":")}` : "";
   const [dsh, audits, disclosures, entity, drugs] = await Promise.all([
-    state.entity === "other" ? undefined : unifiedData(db, "/340b/dsh", origin),
-    unifiedData(db, `/340b/events?kind=audit&size=${state.entity === "all" ? 6 : 50}${countyQuery}`, origin),
-    unifiedData(db, `/340b/events?kind=disclosure&size=50${countyQuery}`, origin),
-    subjectPath ? unifiedData(db, subjectPath, origin) : undefined,
+    state.entity === "other" ? undefined : read("/340b/dsh"),
+    read(`/340b/events?kind=audit&size=${state.entity === "all" ? 6 : 50}${countyQuery}`),
+    read(`/340b/events?kind=disclosure&size=50${countyQuery}`),
+    subjectPath ? read(subjectPath) : undefined,
     loadDrugs(db, state, origin),
   ]);
   const body = overview.body;
@@ -735,21 +740,26 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
   if (drugPart) take(/ceiling prices/i);
   const top = take(/ceiling prices/i) + take(/Medicaid Exclusion File listing/i);
   const parts = [
-    countySection(body, state),
-    yearSection(body, take),
-    networkSection(body, state, entity, take),
-    dshSection(dsh, state, take),
-    drugPart,
-    auditSection(body, audits, state, take),
-    disclosureSection(disclosures, state, take),
-  ];
+    ["counties", "Counties", countySection(body, state)],
+    ["by-year", "Annual trends", yearSection(body, take)],
+    ["network", "Contract pharmacies", networkSection(body, state, entity, take)],
+    ["dsh", "DSH threshold", dshSection(dsh, state, take)],
+    ["drug-prices", "Drug prices", drugPart],
+    ["audits", "HRSA audits", auditSection(body, audits, state, take)],
+    ["disclosures", "Hospital disclosures", disclosureSection(disclosures, state, take)],
+  ].filter(([, , content]) => content);
+  const jump = parts.map(([id, label]) => a("#" + id, label)).join("");
   const rest = cautions.filter((c) => !used.has(c)).map((c) => `<p class="caution-line">${html(c)}</p>`).join("");
   return {
     status: 200,
     title: state.county ? `${title} · ${countyNames[state.county]} County` : title,
     content: `<div class="rr-view p340b-view"><h1 class="sr-only">340B drug pricing program in ${html(where)}</h1>
       ${filterRow(body, state, subjectName, drugs?.list)}
-      ${band(body, state)}${top}
-      ${parts.join("")}${rest}${sources(body)}</div>`,
+      ${band(body, state)}
+      <div class="program-links">
+        <details class="price-notes"><summary>On this page</summary><nav aria-label="340B sections">${jump}</nav></details>
+        ${top ? `<details class="price-notes"><summary>Registration and billing notes</summary>${top}</details>` : ""}
+      </div>
+      ${parts.map(([, , content]) => content).join("")}${rest}${sources(body)}</div>`,
   };
 }

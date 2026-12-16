@@ -67,24 +67,24 @@ function fixture(t: test.TestContext, loaded = true) {
     const response = await serveCommonsPage(new Request(origin + "/discover/data?" + query), { VALLEY_DATA_DB: db as never }, origin);
     return { status: response.status, html: await response.text(), reads: statements.length };
   };
-  return { page };
+  return { page, alias, search };
 }
 
 test("the hospital list shows open hospitals and campuses with every filter in one row", async (t) => {
   const { page } = fixture(t);
   const { status, html, reads } = await page("view=hospital-index");
   assert.equal(status, 200);
-  assert.ok(reads <= 4, `${reads} statements`);
+  assert.equal(reads, 2);
   assert.match(html, /<strong>2<\/strong> open hospitals and <strong>1<\/strong> campus/);
   assert.doesNotMatch(html, /Hahnemann/);
   assert.match(html, /<form id="research-form"[^>]*role="search"/);
   for (const name of ["type", "county", "has", "show", "sort"]) assert.match(html, new RegExp(`<select form="research-form" name="${name}"`));
   assert.doesNotMatch(html, /name="status"/); // directory-search.js drops a status field outside studies
   assert.match(html, /Campus of Jefferson Health – Northeast/);
-  assert.match(html, /class="hd-mark is-missing" title="340B, not in our data yet"/);
+  assert.match(html, /class="hd-missing" title="340B unavailable"/);
   assert.match(html, /<symbol id="hd-hospital-prices"/);
   assert.match(html, /href="\/discover\/data\?view=hospital&amp;id=facility%3A390115A"/);
-  assert.match(html, /aria-current="page">Hospitals<\/a>.*>Prices<.*>340B<.*>Compare</s);
+  assert.match(html.replace(/<svg\b[\s\S]*?<\/svg>/g, ""), /aria-current="page">Hospitals<\/a>.*>Drug prices<.*>Price files<.*>340B<.*>Compare</s);
 });
 
 test("filters: a county lists campuses filed elsewhere, former hospitals on request, and a name search", async (t) => {
@@ -98,9 +98,40 @@ test("filters: a county lists campuses filed elsewhere, former hospitals on requ
   const found = (await page("view=hospital-index&q=torresdale")).html;
   assert.match(found, /<strong>1<\/strong> open hospital</);
   assert.match(found, /Matched “Jefferson Torresdale Hospital”/);
+  const noPrograms = await page("view=hospital-index&has=program_340b");
+  assert.match(noPrograms.html, /Availability across all 3 entries/);
+  assert.match(noPrograms.html, /No hospital matches/);
+  assert.match(noPrograms.html, /has=prices/);
   assert.equal((await page("view=hospital-index&type=spa")).status, 400);
   assert.equal((await page("view=hospital-index&show=everything")).status, 400);
   assert.doesNotMatch((await page("view=hospital-index&q=%3Cimg%20src%3Dx%3E")).html, /<img src=x>/);
+});
+
+test("directory queries keep campuses, aliases and matches beyond the suggestion limit in the export", async t => {
+  const { page, alias, search } = fixture(t);
+  const query = "view=hospital-index&format=csv";
+  const all = await page(query + "&type=&county=&has=&show=open&sort=name");
+  assert.equal(all.status, 200);
+  assert.equal(all.reads, 2);
+  assert.equal(all.html.trim().split(/\r?\n/).length, 4);
+  assert.doesNotMatch(all.html, /HAHNEMANN/);
+  const campus = await page(query + "&county=34015");
+  assert.match(campus.html, /Jefferson Washington Township Hospital/);
+  assert.match(campus.html, /facility%3A310086/);
+  assert.doesNotMatch(campus.html, /Jefferson Bucks/);
+  alias("dsh390115", "facility:390115");
+  const id = await page(query + "&q=DSH390115");
+  assert.match(id.html, /Jefferson Health – Northeast/);
+  assert.equal(id.html.trim().split(/\r?\n/).length, 2);
+  for (let i = 0; i < 55; ++i) search("Regional", "facility:390115", "42101");
+  search("Regional Medical Center of South Jersey", "facility:310086", "34007");
+  const found = await page("view=hospital-index&q=Regional");
+  assert.equal(found.reads, 3);
+  assert.match(found.html, /2<\/strong> open hospitals/);
+  assert.match(found.html, /Jefferson Stratford Hospital/);
+  assert.equal((await page(query + "&county=constructor")).status, 400);
+  assert.equal((await fixture(t, false).page(query)).status, 503);
+  assert.equal((await fixture(t, false).page("view=hospital&id=390115")).status, 503);
 });
 
 test("one page per hospital, with a campus showing its parent's prices and quality", async (t) => {
@@ -109,9 +140,11 @@ test("one page per hospital, with a campus showing its parent's prices and quali
   assert.equal(main.status, 200);
   assert.match(main.html, /<h1>Jefferson Health – Northeast<\/h1>/);
   assert.match(main.html, /2 of 5<\/span><span class="hp-tile-note">CMS stars/);
-  assert.match(main.html, /1\.05×/);
-  assert.match(main.html, /Mortality: 0 better, 7 no different, 0 worse than the nation/);
-  assert.match(main.html, /href="#program-340b">340B</);
+  assert.doesNotMatch(main.html, /1\.05×/);
+  assert.match(main.html, /95<\/span><span class="hp-tile-note">Part B drugs/);
+  assert.match(main.html, /<caption>Measures compared with the national average<\/caption>/);
+  assert.match(main.html.replace(/<[^>]*>/g, ""), /Mortality070/);
+  assert.match(main.html, /id="program-340b"/);
   assert.match(main.html, /EIN 23-1352162/);
   const campus = await page("view=hospital&id=390115A");
   assert.match(campus.html, /Campus of <a href="\/discover\/data\?view=hospital&amp;id=facility%3A390115">Jefferson Health – Northeast<\/a>, which reports its prices, finances and quality/);
@@ -127,7 +160,7 @@ test("compare links every cross-hospital view, and the list degrades before the 
   for (const view of ["finances&amp;cms_county=42017", "infections&amp;county=42017", "history&amp;county=42017", "hospital-coverage&amp;county=42017", "hospital-sites&amp;county=42017"]) {
     assert.match(compare, new RegExp(`view=${view}"`));
   }
-  assert.match(compare, /aria-current="page">Compare/);
+  assert.match(compare, /aria-current="page"><svg.*?<\/svg>Compare/);
   const empty = await fixture(t, false).page("view=hospital-index");
   assert.equal(empty.status, 200);
   assert.match(empty.html, /being loaded/);

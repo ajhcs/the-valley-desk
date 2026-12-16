@@ -240,7 +240,9 @@ test("commons-pricing.css uses tokens only and none of the superseded classes", 
   assert.doesNotMatch(css, hex);
   assert.doesNotMatch(css, /\.p3-|font-style:\s*italic|\.viz-tiles|\.data-cards|\.data-filters/);
   for (const radius of css.matchAll(/border-radius:\s*([\d.]+)(px|rem)/g)) assert.ok(radius[2] === "px" && Number(radius[1]) <= 2 || radius[1] === "50", radius[0]);
-  for (const cls of [".rr-form.is-row", ".label-row", ".band-figure", ".band-change", ".viz-ratio", ".rl-strip", "li.is-awp", ".rl-neg", ".rl-medicare", ".rl-medicaid", ".rl-cash", ".rl-gross", ".rl-cost", ".rl-range", ".rl-empty", ".rl-more", ".viz-rug-a", ".viz-rug-c", ".viz-ref", ".caution-line", "forced-color-adjust: none"]) {
+  const shared = readFileSync(new URL("../public/desk-hospitals.css", import.meta.url), "utf8");
+  for (const cls of [".rr-form.is-row", ".label-row", ".band-figure", ".band-change", ".caution-line"]) assert.ok(shared.includes(cls), cls);
+  for (const cls of [".viz-ratio", ".rl-strip", "li.is-awp", ".rl-neg", ".rl-medicare", ".rl-medicaid", ".rl-cash", ".rl-gross", ".rl-cost", ".rl-range", ".rl-empty", ".rl-more", ".viz-rug-a", ".viz-rug-c", ".viz-ref", "forced-color-adjust: none"]) {
     assert.ok(css.includes(cls), cls);
   }
   const assets = readFileSync(new URL("../src/ingest/public-directory-assets.ts", import.meta.url), "utf8");

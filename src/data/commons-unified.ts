@@ -75,7 +75,7 @@ function oneOf<T extends string>(params: URLSearchParams, name: string, allowed:
 export function countyParam(params: URLSearchParams, name = "county") {
   const value = params.get(name);
   if (value === null) return undefined;
-  if (value in countyNames) return value;
+  if (Object.hasOwn(countyNames, value)) return value;
   const fips = Object.keys(countyNames).find((f) => countyNames[f].toLowerCase() === value.trim().toLowerCase().replace(/ county$/, ""));
   if (!fips) throw new QueryError(`${name} must be one of the nine counties, by name or FIPS (${Object.values(countyNames).join(", ")}).`);
   return fips;
@@ -185,6 +185,45 @@ const hospitalTypes = ["acute", "cancer", "childrens", "critical_access", "psych
   "veterans", "defense", "federal", "state_institution", "transplant", "unit", "other"] as const;
 const hospitalData = ["prices", "drug_prices", "finances", "quality", "program_340b"] as const;
 
+export function hospitalCsv(items: Row[]) {
+  return csv(items.map((r) => ({ ...r, ...Object.fromEntries(Object.entries((r.data as Row) ?? {}).map(([k, v]) => ["has_" + k, v])) })),
+    ["id", "ccn", "name", "type", "status", "city", "county_fips", "county", "sites", "stars", "price_files", "has_340b",
+      "has_prices", "has_drug_prices", "has_finances", "has_quality", "has_program_340b", "parent", "href"], "commons-hospitals");
+}
+
+async function hospitalRows(db: CommonsDb, generation: number, origin: string, low = "", strict = false, limit?: number) {
+  const found = await rows<Body & { key: string }>(db,
+    `SELECT key,body FROM commons_entity_items WHERE generation=? AND kind='list' AND id='hospitals' AND collection='rows' AND key${strict ? ">" : ">="}? AND key<? ORDER BY key${limit ? " LIMIT ?" : ""}`,
+    generation, low, "\uffff", ...(limit ? [limit] : []));
+  return found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }));
+}
+
+/** The directory needs the whole regional roster for its counts, sorts and export.
+ * Read that short key range once. Search the hospital index without the public
+ * autocomplete limit, since several names can point to one hospital. */
+export async function hospitalDirectoryData(db: CommonsDb, q: string, origin: string) {
+  const match = q ? ftsQuery(q) : undefined;
+  if (q && !match) throw new QueryError("Enter at least two letters or a number.");
+  const current = await release(db);
+  if (!current) return;
+  const generation = current.generation;
+  const matches = new Map<string, string>();
+  if (match) {
+    const hits = await rows<{ id: string; name: string }>(db,
+      `SELECT id,name FROM commons_search WHERE commons_search MATCH ? AND generation=? AND kind='hospital'
+       ORDER BY bm25(commons_search,10.0,2.0)*weight`, match, generation);
+    for (const hit of hits) if (!matches.has(hit.id)) matches.set(hit.id, hit.name);
+    if (/\d/.test(q)) {
+      const aliases = await rows<{ id: string }>(db,
+        "SELECT id FROM commons_aliases WHERE generation=? AND alias=? AND kind='hospital'", generation, q.toLowerCase());
+      for (const { id } of aliases) matches.set(id, "");
+    }
+    if (!matches.size) return { rows: [] as Row[], matches };
+  }
+  const list = await hospitalRows(db, generation, origin);
+  return { rows: list.filter(r => !match || matches.has(String(r.id))).map(({ _key, ...r }) => r), matches };
+}
+
 async function hospitals(db: CommonsDb, generation: number, route: string, params: URLSearchParams, origin: string) {
   const parts = route.split("/").slice(2).map(decodeURIComponent);
   if (!parts.length) {
@@ -197,21 +236,16 @@ async function hospitals(db: CommonsDb, generation: number, route: string, param
     // One key range with one lower bound, so the primary key seeks on it. The list holds about 115 rows, so a
     // county, status, type or data filter reads it whole and filters it: a county also lists the campuses of
     // hospitals filed in another county (row.counties).
-    const low = start ?? "", strict = Boolean(start), high = "\uffff";
+    const low = start ?? "", strict = Boolean(start);
     const filtered = status !== "all" || Boolean(county || type || has);
-    const found = await rows<Body & { key: string }>(db,
-      `SELECT key,body FROM commons_entity_items WHERE generation=? AND kind='list' AND id='hospitals' AND collection='rows' AND key${strict ? ">" : ">="}? AND key<? ORDER BY key LIMIT ?`,
-      generation, low, high, filtered ? 1000 : n + 1);
-    const list = found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }))
+    const list = (await hospitalRows(db, generation, origin, low, strict, filtered ? 1000 : n + 1))
       .filter((r) => (status === "all" || r.status === status || (status === "open" && r.status === "listed"))
         && (!county || r.county_fips === county || ((r.counties as string[] | undefined) ?? []).includes(county)) && (!type || r.type === type)
         && (!has || Boolean((r.data as Row | undefined)?.[has])));
     const query = { ...(county ? { county } : {}), ...(status !== "open" ? { status } : {}), ...(type ? { type } : {}), ...(has ? { has } : {}) };
     const out = page(list, (r) => String(r._key), n, (a) => origin + `${base}/hospitals?` + new URLSearchParams({ ...query, after: a, size: String(n) }));
     const items = out.items.map(({ _key, ...r }): Row => ({ ...r, href: origin + href("hospital", String(r.id)) }));
-    if (format(params) === "csv") return csv(items.map((r) => ({ ...r, ...Object.fromEntries(Object.entries((r.data as Row) ?? {}).map(([k, v]) => ["has_" + k, v])) })),
-      ["id", "ccn", "name", "type", "status", "city", "county_fips", "county", "sites", "stars", "price_files", "has_340b",
-        "has_prices", "has_drug_prices", "has_finances", "has_quality", "has_program_340b", "parent", "href"], "commons-hospitals");
+    if (format(params) === "csv") return hospitalCsv(items);
     return answer({ hospitals: items, next_after: out.next_after, next: out.next });
   }
   const [id, sub] = parts;
@@ -291,19 +325,23 @@ async function counties(db: CommonsDb, generation: number, route: string, origin
   return row ? answer(parse(row, origin)) : notFound("No card for this county.");
 }
 
+const unavailable = () => answer({ error: "commons_unified_unavailable", message: "The unified Commons layer is not loaded yet." }, 503);
+
+async function dispatch(db: CommonsDb, current: Release, route: string, url: URL, origin: string) {
+  const g = current.generation;
+  if (route === "/search") return search(db, g, url.searchParams, origin);
+  if (route === "/resolve") return resolve(db, g, url.searchParams, origin);
+  if (route === "/hospitals" || route.startsWith("/hospitals/")) return hospitals(db, g, route, url.searchParams, origin);
+  if (route === "/340b" || route.startsWith("/340b/")) return program340b(db, g, route, url.searchParams, origin);
+  if (route === "/counties" || route.startsWith("/counties/")) return counties(db, g, route, origin);
+  return notFound("Unknown route.");
+}
+
 export async function unifiedApi(request: Request, db: CommonsDb, route: string, origin: string, build: string, cache: Cache = {}) {
   const url = new URL(request.url);
   const current = await release(db);
-  if (!current) return answer({ error: "commons_unified_unavailable", message: "The unified Commons layer is not loaded yet." }, 503);
-  const make = async () => {
-    const g = current.generation;
-    if (route === "/search") return search(db, g, url.searchParams, origin);
-    if (route === "/resolve") return resolve(db, g, url.searchParams, origin);
-    if (route === "/hospitals" || route.startsWith("/hospitals/")) return hospitals(db, g, route, url.searchParams, origin);
-    if (route === "/340b" || route.startsWith("/340b/")) return program340b(db, g, route, url.searchParams, origin);
-    if (route === "/counties" || route.startsWith("/counties/")) return counties(db, g, route, origin);
-    return notFound("Unknown route.");
-  };
+  if (!current) return unavailable();
+  const make = () => dispatch(db, current, route, url, origin);
   const store = cache.store ?? defaultCache();
   if (!store || !build || request.method.toUpperCase() !== "GET") return make();
   const key = cacheKey(new Request(url.origin + url.pathname + url.search), current.revision.slice(0, 32) + "." + build, "unified");
@@ -319,10 +357,19 @@ export async function unifiedApi(request: Request, db: CommonsDb, route: string,
 
 /** The same answers as the routes, as data, for MCP tools: { status, body }. */
 export async function unifiedData(db: CommonsDb, path: string, origin: string) {
-  const url = new URL(origin + base + path);
-  const route = url.pathname.slice(base.length);
-  const response = await unifiedApi(new Request(url), db, route, origin, "", {});
-  return { status: response.status, body: await response.json() as Record<string, unknown> };
+  return unifiedReader(db, origin)(path);
+}
+
+/** One release lookup per rendered page, even when its sections read concurrently. */
+export function unifiedReader(db: CommonsDb, origin: string) {
+  const snapshot = release(db);
+  return async (path: string) => {
+    const current = await snapshot;
+    const url = new URL(origin + "/api/data/v1" + path);
+    const route = url.pathname.slice("/api/data/v1".length);
+    const response = current ? await dispatch(db, current, route, url, origin) : unavailable();
+    return { status: response.status, body: await response.json() as Record<string, unknown> };
+  };
 }
 
 /** What `_mapping` says about these routes. */

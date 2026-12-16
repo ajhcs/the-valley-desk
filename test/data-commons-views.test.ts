@@ -91,7 +91,7 @@ test("the commons opens on the explorer with its tools, and reads no data to do 
   const landing = await response.text();
   assert.match(landing, /<h1>Data Commons<\/h1>/);
   assert.match(landing, /id="commons-explorer"/);
-  assert.match(landing, /<a href="\/discover\/data" aria-current="page">County explorer<\/a>/);
+  assert.match(landing, /<a href="\/discover\/data" aria-current="page"><svg.*?<\/svg>County explorer<\/a>/);
   for (const view of ["comparisons", "measures", "sites", "hospital-index", "coverage", "records"]) assert.match(landing, new RegExp(`<nav class="commons-tabs"[\\s\\S]*?href="/discover/data\\?view=${view}"`));
   assert.doesNotMatch(landing, /view=research/, "research figures need the directory's publications");
   assert.match(landing, /<nav class="cx-starts"[\s\S]*?a=county-health-rankings-2025%2Fv147&amp;b=cdc-fu4u-a9bh%2Fdisability-ageadjprv&amp;chart=relate">/);
@@ -101,7 +101,7 @@ test("the commons opens on the explorer with its tools, and reads no data to do 
   assert.match(landing, /<details class="commons-disclosure" id="api">/);
   const measures = await (await get("/discover/data?view=measures")).text();
   assert.match(measures, /<h1>Explore measures<\/h1>/);
-  assert.match(measures, /href="\/discover\/data\?view=measures" aria-current="page">Measures/);
+  assert.match(measures, /href="\/discover\/data\?view=measures" aria-current="page"><svg.*?<\/svg>Measures/);
   assert.match(measures, /measure=cdc-swc5-untb%2Fsleep">Short sleep among adults<\/a>/);
   const sites = await (await get("/discover/data?view=sites")).text();
   assert.match(sites, /places=regional%3Apa-hospitals-2025">Hospitals<\/a>/);

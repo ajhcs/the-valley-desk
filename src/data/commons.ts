@@ -18,10 +18,10 @@ import { researchActivityEnabled, researchActivityView } from "./commons-researc
 import { coverageApi, coverageView } from "./commons-coverage";
 import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-coverage";
 import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
-import { hospitalCompareView, hospitalDirectoryView, hospitalProfileView } from "./commons-hospital-directory";
+import { hospitalCompareView, hospitalDirectoryCsv, hospitalDirectoryView, hospitalProfileView } from "./commons-hospital-directory";
 import { program340bView } from "./commons-340b-view";
-import { codePanelPage, codesView, drugPricesPage, drugPricesView, pricesMenu } from "./commons-drug-prices";
-import { hospitalNavigation } from "./commons-hospital-nav";
+import { codePanelPage, codesView, drugPricesPage, drugPricesView } from "./commons-drug-prices";
+import { hospitalTab } from "./commons-hospital-nav";
 import { historyApi, historyMapping, historyRoute } from "./commons-history";
 import { codeMeaningsApi, codeMeaningsMapping, isCodeMeaningRoute } from "./code-meanings";
 import { countyParam, isUnifiedRoute, unifiedApi, unifiedMapping } from "./commons-unified";
@@ -1089,7 +1089,6 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         <button class="button primary" type="submit">Show values</button>
         ${activeFilters.length ? `<a href="${html(reset)}">Clear filters</a>` : ""}
       </form></details></div>
-      ${isCostReport ? hospitalNavigation("finances", fromFinances.get("cms_county") || "") : ""}
       ${facilityReviewed ? "" : `<p class="data-notice" role="status">${html(facilityCountyNotReviewed(facilityCounty!))}</p>`}
       ${result.total === 0 && places2025Datasets.has(measure.dataset_id) ? placesCoverageNote : ""}
       ${!answer && !benchmark && activeFilters.length ? `<p class="measure-scope">${activeFilters.map(html).join(" · ")}</p>` : ""}
@@ -1260,6 +1259,10 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
     if (view === "start") return new Response(null, {
       status: 303, headers: { location: startDestination(url.searchParams), "cache-control": "no-store" },
     });
+    if (view === "hospital-index" && url.searchParams.get("format") === "csv") {
+      const csv = await hospitalDirectoryCsv(env.VALLEY_DATA_DB, url.searchParams, origin);
+      return method === "HEAD" ? new Response(null, csv) : csv;
+    }
     ({ status, title, content } = await explorer(withProjections(env.VALLEY_DATA_DB, env, cache), url, origin, nonce, env));
   } catch (error) {
     if ((view === "records" || view === "infections") && missingReviewedSchema(error)) {
@@ -1282,15 +1285,13 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   const stylesheets = ["commons.css"];
   if (sectionSheets[section]) stylesheets.push(sectionSheets[section]);
   if (section === "history" || (section === "hospital-coverage" && p.has("site"))) stylesheets.push("commons-history.css");
-  const hospitalSection = ["hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, drugPricesView, codesView, "hospital-coverage", "finances", "infections", "history"].includes(section);
+  const hospitalSection = Boolean(hospitalTab(section));
   const costReport = section === "measure" && /^cms-hospital-cost-report-\d{4}\//.test(p.get("measure") ?? "");
   if (hospitalSection || costReport || (section === "records" && p.has("id"))) stylesheets.push("desk-hospitals.css");
   if (section === "340b") stylesheets.push("commons-340b.css"); // after desk-hospitals.css, which it refines
   if (section === drugPricesView || section === codesView) stylesheets.push("commons-pricing.css"); // likewise
-  // The Prices tab has its own sub-row: Drugs · Price files · Rate schedules · Codes.
-  if (["prices", rateSchedulesView, drugPricesView, codesView].includes(section)) content = pricesMenu(section, p.get("county") || "") + content;
-  if (hospitalSection) content = hospitalNavigation(section, p.get(section === "finances" ? "cms_county" : "county") || "") + content;
-  content = commonsNavigation(section, hospitalSection || costReport, researchActivityEnabled(env)) + content;
+  content = commonsNavigation(costReport ? "finances" : section, hospitalSection || costReport, researchActivityEnabled(env),
+    (costReport ? new URLSearchParams(p.get("from_finances") ?? "").get("cms_county") : p.get(section === "finances" ? "cms_county" : "county")) || "") + content;
   const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, scripts: section === "explore" ? ["commons-explorer.js"] : [], summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },

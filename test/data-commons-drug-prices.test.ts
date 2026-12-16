@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { codePanelPage, drugPricesPage, pricesMenu } from "../src/data/commons-drug-prices";
+import { codePanelPage, drugPricesPage } from "../src/data/commons-drug-prices";
 import { hospitalNavigation } from "../src/data/commons-hospital-nav";
 import worker from "../worker.js";
 
@@ -89,7 +89,7 @@ function fixture(t: test.TestContext, pages = true) {
     reported_as: { HCPCS: 51, CPT: 3 }, in_effect_quarters: quarters, asp_payment_limits: Object.fromEntries(quarters.map((q, i) => [q, { dosage: "1 MG", limit: (57.603 + i * 0.5).toFixed(3) }])) }));
   insert("code_meanings", "generation,system,code,body", 1, "RC", "0250", body({ files: 70, label: "Pharmacy", label_source: "The Valley Desk", description: "LICENSED NUBC TEXT" }));
   insert("code_meaning_release", "id,generation,revision,loaded,about", 1, 1, "f".repeat(64), "2026-12-16", body({ references: {}, rule: {}, band: ["0.25", "40"],
-    systems: ["CPT", "HCPCS", "RC"], ...(pages ? { page_rows: 1, bands: { default: ["0.25", "40"], gross: ["0.8", "40"] } } : {}) }));
+    systems: ["CPT", "HCPCS", "RC", "NDC"], ...(pages ? { page_rows: 1, bands: { default: ["0.25", "40"], gross: ["0.8", "40"] } } : {}) }));
   let read = 0;
   const db = { prepare(text: string) {
     const all = async <T>(...args: unknown[]) => { const results = sql.prepare(text).all(...args as never[]) as T[]; read += results.length; return { results }; };
@@ -105,13 +105,13 @@ function fixture(t: test.TestContext, pages = true) {
     const result = await codePanelPage(db as never, new URLSearchParams(query), origin);
     return { ...result, rows: read };
   };
-  return { db, view, codes };
+  return { db, view, codes, sql };
 }
 
 const filterNames = (content: string) => [...content.matchAll(/<select name="([a-z]+)"/g)].map((m) => m[1]);
-const assertFilterRow = (content: string) => {
+const assertFilterRow = (content: string, names = ["drug", "file", "plan", "amounts", "county", "order"]) => {
   assert.equal((content.match(/<form class="rr-form is-row"/g) ?? []).length, 1);
-  assert.deepEqual(filterNames(content), ["drug", "file", "plan", "amounts", "county", "order"]);
+  assert.deepEqual(filterNames(content), names);
   assert.equal((content.match(/<button/g) ?? []).length, 1);
   assert.match(content, /<button class="button primary" type="submit">Apply<\/button><\/form>/);
 };
@@ -125,10 +125,10 @@ test("D1 draws the figure band and the drug ledger from the overview row in two 
   assertFilterRow(page.content);
   assert.match(page.content, /<h1 class="sr-only">/);
   assert.match(page.content, /<dl class="figure-band is-traced">/);
-  assert.match(page.content, /Negotiated, median drug<\/dt><dd><span class="band-figure"><strong>1\.04×<\/strong>/);
+  assert.match(page.content, /Median negotiated price<\/dt><dd><span class="band-figure"><strong>1\.04×<\/strong>/);
   assert.match(page.content, /3 of 95 drugs below 1×/);
   assert.match(page.content, /<strong>\+6\.4%<\/strong><svg class="viz-spark"/);
-  assert.match(page.content, /▲ Up 6\.4% from Jan 2025/);
+  assert.match(page.content, /Since Jan 2025/);
   assert.match(page.content, /95 of 113<\/strong>.*87% of 2024 Part B drug spending/s);
   assert.match(page.content, /58 of 75<\/strong>.*146,750 payer lines/s);
   // Rows: rank, name linked to D2, code; the range, median dot, cash ring and gross diamond; the value column.
@@ -140,7 +140,7 @@ test("D1 draws the figure band and the drug ledger from the overview row in two 
   // AWP-based limits: the tag, the class that drops the ASP rules, and the caution.
   assert.match(page.content, /<li class="is-awp"[^>]*><span class="rl-name">.*?<b class="rl-awp">AWP<\/b> 90662/s);
   assert.match(page.content, /<p class="caution-line">Vaccines are paid at 95% of AWP; the ASP lines do not apply\.<\/p>/);
-  assert.match(page.content, /<figcaption>Each amount per HCPCS billing unit ÷ Medicare&#39;s Part B limit for its quarter\. Charges, cash prices and negotiated rates are separate marks, never added together\. Ratios outside 0\.25–40×/);
+  assert.match(page.content, /<figcaption>Each amount per HCPCS billing unit ÷ Medicare&#39;s Part B limit for its quarter\. Charges, cash prices and negotiated rates are separate marks, never added together\. To screen for possible unit errors, we include gross charges from 0\.8–40× and other amounts from 0\.25–40×/);
   assert.match(page.content, /<p class="caution-line">A reported rate is not a patient bill, and a ratio is not an acquisition cost\.<\/p>/);
   assert.match(page.content, /<details class="use-snippet"><summary>Same data as a table<\/summary>/);
   assert.match(page.content, /Top 3 by 2024 spending · <a href="\/api\/data\/v1\/drug-prices\?format=csv">CSV<\/a>/);
@@ -180,10 +180,10 @@ test("D5 is the overview with Amounts = Estimated cost: grey marks, the estimate
   assert.match(page.content, /<figcaption>ESTIMATE\. Not an acquisition cost\./);
   assert.match(page.content, /<span class="rl-value">0\.96× <small>27<\/small><\/span>/);
   assert.match(page.content, /Drug cost-to-charge, <b>43<\/b> hospitals: median <b>0\.208<\/b> \(0\.063–0\.514\)/);
-  assert.match(page.content, /1 drugs with an estimate/);
+  assert.match(page.content, /1 drug with an estimate/);
 });
 
-test("D2 reads one drug row: code panel head, grouped identical files, commercial median with missing last", async (t) => {
+test("D2 reads one drug row: code panel head, distinct links for identical ratios, commercial median with missing last", async (t) => {
   const { view } = fixture(t);
   const page = await view("view=drug-prices&drug=j9271");
   assert.equal(page.status, 200);
@@ -196,14 +196,14 @@ test("D2 reads one drug row: code panel head, grouped identical files, commercia
   assert.match(page.content, /Medicare limit per 1 mg<\/dt><dd><span class="band-figure"><strong>\$61\.54<\/strong>/);
   assert.match(page.content, /ASP \+ 6%, Jan 2027/);
   assert.match(page.content, /<strong>\$12\.31<\/strong><\/span><span>per 1 mg, 20% of the limit after the \$292 deductible/);
-  assert.match(page.content, /<b>00006-3026-02<\/b> 1 × 4, 100 billing units · 30 files/);
+  assert.match(page.content, /<b><a href="\/discover\/data\?view=codes&amp;system=NDC&amp;code=00006302602">00006-3026-02<\/a><\/b> 1 × 4, 100 billing units · 30 files/);
   assert.match(page.content, /Negotiated median <b>1\.05×<\/b> across 14 publishers/);
-  // Two files with identical rollups share a row; their repeated name is told apart by CCN in the tooltip.
-  assert.match(page.content, />Capital Health · CCN 310044 ×2<\/a>/);
-  assert.match(page.content, /2 files with the same ratios: Capital Health · CCN 310044; Capital Health · CCN 310092/);
-  assert.match(page.content, /3 rows from 4 files/);
+  // Both price files have identical rollups. Each CCN still opens its own payer lines.
+  assert.match(page.content, /file=bbbbbbbbbbbbbbbb">Capital Health · CCN 310044<\/a>/);
+  assert.match(page.content, /file=cccccccccccccccc">Capital Health · CCN 310092<\/a>/);
+  assert.match(page.content, /4 hospital files/);
   const values = [...page.content.matchAll(/<span class="rl-value">([^<]*)<\/span>/g)].map((m) => m[1]);
-  assert.deepEqual(values, ["1.05×", "1.20×", "—"]);
+  assert.deepEqual(values, ["1.05×", "1.20×", "1.20×", "—"]);
   assert.match(page.content, /Lines in no median: self-pay 1/);
   assert.match(page.content, /<b class="rl-m rl-cost"/);
   assert.match(page.content, /href="\/discover\/data\?view=drug-prices&amp;drug=J9271&amp;file=326315ccc4170fef"/);
@@ -213,7 +213,7 @@ test("D2 reads one drug row: code panel head, grouped identical files, commercia
   assert.match(cost, /No cost report mapped/);
   assert.doesNotMatch(cost, /<b class="rl-m rl-(neg|medicare|medicaid|cash|gross)"/);
   const county = (await view("view=drug-prices&drug=J9271&county=42017")).content;
-  assert.match(county, /1 row from 1 file in Bucks County/);
+  assert.match(county, /1 hospital file in Bucks County/);
 });
 
 test("a CPT drug never shows a descriptor", async (t) => {
@@ -233,7 +233,7 @@ test("D3 reads one price-file row: ledger lines, 340B status from the mapping, d
   const { view } = fixture(t);
   const page = await view(`view=drug-prices&file=${fileA}`);
   assert.equal(page.rows, 2);
-  assertFilterRow(page.content);
+  assertFilterRow(page.content, ["drug", "file", "plan", "amounts", "order"]);
   assert.match(page.content, /<h1>Doylestown Hospital<\/h1>/);
   assert.match(page.content, /Amounts read as <b>stated<\/b> \(42 drugs tested\)/);
   assert.match(page.content, /Drug cost-to-charge <b>0\.184<\/b> \(FY 2025\)/);
@@ -249,12 +249,24 @@ test("D3 reads one price-file row: ledger lines, 340B status from the mapping, d
   noHex(page.content);
 });
 
+test("a price file outside the CCN roster remains available without implying a 340B registration", async t => {
+  const { view, sql } = fixture(t);
+  sql.exec(`UPDATE code_meaning_context SET body=json_set(body, '$.ccn', '310010', '$.program_340b.status', 'outside_region')
+    WHERE section='price-file' AND collection='files'`);
+  const page = await view("view=drug-prices&file=" + fileA);
+  assert.match(page.content, /CCN outside the nine counties/);
+  assert.doesNotMatch(page.content, /Hospital profile|registered outside/);
+  assert.match(page.content, /Price file<\/a>/);
+});
+
 test("D4 groups payer lines by plan type, keeps self-pay out of every median, and reads head plus lines", async (t) => {
   const { view } = fixture(t);
   const page = await view(`view=drug-prices&drug=J9271&file=${fileA}`);
   assert.equal(page.status, 200);
   assert.equal(page.rows, 2 + 5);
-  assertFilterRow(page.content);
+  assertFilterRow(page.content, ["plan", "order"]);
+  assert.match(page.content, /name="drug" value="J9271"/);
+  assert.match(page.content, /name="file" value="326315ccc4170fef"/);
   assert.match(page.content, /<h1>Keytruda at Doylestown Hospital<\/h1>/);
   assert.match(page.content, /<figure class="viz viz-ratio is-wide-labels"/);
   const groups = [...page.content.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]);
@@ -314,7 +326,7 @@ test("D6 is system-agnostic, reads two rows and never publishes a licensed descr
   assert.equal((await codes("view=codes&system=XYZ&code=1")).status, 400);
   const blank = await codes("view=codes");
   assert.equal(blank.status, 200);
-  assert.equal(blank.rows, 0);
+  assert.equal(blank.rows, 1);
   assert.match(blank.content, /<select name="system">.*<input type="text" name="code"/s);
   for (const content of [cpt.content, rc.content, hcpcs.content, blank.content]) {
     assert.equal((content.match(/<button/g) ?? []).length, 1);
@@ -322,22 +334,47 @@ test("D6 is system-agnostic, reads two rows and never publishes a licensed descr
   }
 });
 
-test("the Prices tab opens on Drugs, with its sub-row, and the pages load the pricing stylesheet", async (t) => {
+test("prefix and package lookups only link prices or billing codes present in the release", async t => {
+  const { codes, sql } = fixture(t);
+  const exact = await codes("view=codes&code=96413");
+  assert.match(exact.content, /CPT 96413/);
+  assert.doesNotMatch(exact.content, /LICENSED/);
+  assert.equal(exact.rows, 2);
+  const prefix = await codes("view=codes&system=HCPCS&code=J92");
+  assert.equal(prefix.status, 200);
+  assert.equal(prefix.rows, 2); // One release read and one result, even after the exact lookup misses.
+  assert.match(prefix.content, /system=HCPCS&amp;code=J9271/);
+  assert.match(prefix.content, /Injection, pembrolizumab/);
+  const licensed = await codes("view=codes&system=CPT&code=96");
+  assert.doesNotMatch(licensed.content, /LICENSED/);
+  assert.match(licensed.content, /CPT 96413/);
+  sql.prepare("INSERT INTO code_meanings(generation,system,code,body) VALUES(1,'NDC','00006302602',?)")
+    .run(JSON.stringify({ asp_hcpcs: ["J9271", "J0000"], files: 30, occurrence_rows: 785 }));
+  const packagePage = await codes("view=codes&system=NDC&code=00006-3026-02");
+  assert.equal(packagePage.status, 200);
+  assert.match(packagePage.content, /system=HCPCS&amp;code=J9271/);
+  assert.match(packagePage.content, /HCPCS J0000/);
+  assert.doesNotMatch(packagePage.content, /code=J0000/);
+  sql.exec("DELETE FROM drug_price_drugs WHERE drug='J9271'");
+  const missing = await codes("view=codes&system=HCPCS&code=J9271");
+  assert.equal(missing.status, 200);
+  assert.doesNotMatch(missing.content, /view=drug-prices&amp;drug=J9271/);
+});
+
+test("each hospital tool has one direct destination in the shared navigation", async (t) => {
   const { db } = fixture(t);
-  assert.match(hospitalNavigation("drug-prices"), /href="\/discover\/data\?view=drug-prices" aria-current="page">Prices/);
-  assert.match(hospitalNavigation("codes"), /aria-current="page">Prices/);
-  assert.match(hospitalNavigation("prices", "42017"), /view=drug-prices&amp;county=42017" aria-current="page">Prices/);
-  const menu = pricesMenu("codes", "42017");
-  assert.match(menu, /^<nav class="comparison-menu" aria-label="Prices">/);
-  assert.deepEqual([...menu.matchAll(/>([A-Za-z ]+)<\/a>/g)].map((m) => m[1]), ["Drugs", "Price files", "Rate schedules", "Codes"]);
+  const menu = hospitalNavigation("codes", "42017").replace(/<svg\b[\s\S]*?<\/svg>/g, "");
+  assert.deepEqual([...menu.matchAll(/>([^<]+)<\/a>/g)].map(m => m[1]), ["Hospitals", "Drug prices", "Price files", "Rate schedules", "Codes", "340B", "Compare"]);
   assert.match(menu, /view=codes" aria-current="page">Codes/);
-  assert.match(menu, /view=drug-prices&amp;county=42017">Drugs/);
+  assert.match(menu, /view=drug-prices&amp;county=42017">Drug prices/);
+  assert.match(hospitalNavigation("prices", "Bucks County"), /view=prices&amp;county=42017" aria-current="page"/);
   const env = { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: db };
   for (const path of ["view=drug-prices", "view=codes&system=CPT&code=96413"]) {
     const response = await worker.fetch(new Request(`${origin}/discover/data?${path}`), env as never, { waitUntil() {}, passThroughOnException() {} } as never);
     assert.equal(response.status, 200, path);
     const text = await response.text();
-    assert.match(text, /<nav class="hospital-nav"[\s\S]*<nav class="comparison-menu" aria-label="Prices">[\s\S]*<div class="rr-view pricing-view">/);
+    assert.match(text, /<nav class="hospital-nav"[\s\S]*<div class="rr-view pricing-view">/);
+    assert.doesNotMatch(text, /aria-label="Prices"/);
     assert.match(text, /href="\/desk-hospitals\.css">[\s\S]*href="\/commons-pricing\.css">/);
   }
 });
