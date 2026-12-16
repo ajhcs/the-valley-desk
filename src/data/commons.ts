@@ -20,7 +20,8 @@ import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-co
 import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
 import { hospitalNavigation } from "./commons-hospital-nav";
 import { historyApi, historyMapping, historyRoute } from "./commons-history";
-import { codeMeaningsApi, isCodeMeaningRoute } from "./code-meanings";
+import { codeMeaningsApi, codeMeaningsMapping, isCodeMeaningRoute } from "./code-meanings";
+import { countyParam, isUnifiedRoute, unifiedApi, unifiedMapping } from "./commons-unified";
 import { historyView } from "./commons-history-view";
 import { infectionView } from "./commons-infections";
 import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance";
@@ -286,8 +287,14 @@ function mapping() {
     institutions: institutionsMapping,
     hospital_finances: {
       description: "The hospital finance comparison: one row per CMS cost-report value, with the report's county decision. county_flag is UNRESOLVED where no reviewed record confirms the county.",
-      parameters: { cms_metric: "Cost-report measure slug: " + [...cmsMetrics.keys()].join(", ") + ".", cms_county: "Optional facility county FIPS code.", format: "json (default) or csv." },
+      parameters: { cms_metric: "Cost-report measure slug: " + [...cmsMetrics.keys()].join(", ") + ".", cms_county: "Optional facility county FIPS code (county takes a name or FIPS).", ccn: "Optional CMS Certification Number: one hospital's rows.", format: "json (default) or csv." },
     },
+    hospital_prices: {
+      description: "Hospital price transparency files (machine-readable standard charge files) for the region: the file directory, one file's summary, its billing codes, and the published rows for one exact code. Rows are the publisher's own cells. Each file links to its hospital card (/hospitals/{file id}) and its drug ratios (/drug-prices?file=).",
+      parameters: { county: "Optional county, name or FIPS.", file: "Price file id (16 hex).", sha256: "Optional pin; a different current file answers 409.", browse: "codes, rows or file.", code: "An exact billing code as the file writes it.", uncoded: "1 for rows without a code.", page: "0-based page of codes.", size: "Rows per page, 1–50." },
+    },
+    hospital_rate_schedules: { description: "Published inpatient rate schedules tied to their hospital price-file records. No parameters." },
+    irs_filings: { description: "Reviewed IRS Form 990 hospital filings.", parameters: { object_id: "18-digit e-file object id.", return_id: "Return id.", fiscal_end_year: "Four-digit year.", facility_county: "County name or FIPS." } },
     coverage: {
       description: "Evidence available for a question. Search and result filters leave the county denominator unchanged.",
       parameters: {
@@ -300,6 +307,8 @@ function mapping() {
       },
     },
     history: historyMapping(),
+    unified: unifiedMapping(),
+    code_meanings: codeMeaningsMapping(),
     provenance: {
       description: "Where one value came from and how it was made: its release, the publisher's native row, the loader's transformation and limits, earlier published versions and the calculations it supports. dataset_id alone returns the release history.",
       parameters: Object.fromEntries(provenanceParameters.map((p) => [p.name, p.description])),
@@ -308,13 +317,42 @@ function mapping() {
   };
 }
 
+/**
+ * Every route takes a county by name or FIPS as `county`. Older routes read their own parameter
+ * (`county_fips` on records, `cms_county` on finances, FIPS-only `county` on hospital prices), so the
+ * shared form is translated here, once, before they parse.
+ */
+function countyAliases(params: URLSearchParams, route: string) {
+  const own: Record<string, string> = { "/records": "county_fips", "/hospital-finances": "cms_county", "/hospital-prices": "county" };
+  const target = own[route];
+  if (!target || !params.has("county")) return;
+  const fips = countyParam(params);
+  if (!fips) return;
+  if (target === "county") { params.set("county", fips); return; }
+  if (!params.has(target)) params.set(target, fips);
+  params.delete("county");
+}
+
 function index(origin: string) {
   return {
     name: "Valley Data Commons",
     description: "One query layer over the reviewed regional public datasets for the nine-county Delaware Valley. Values are reformatted from each publisher's own data, never changed; every response names its sources, citations and required notices.",
     documentation: origin + commonsPath + "#api",
+    start_here: {
+      search: origin + commonsApi + "/search?q=keytruda",
+      resolve: origin + commonsApi + "/resolve?id=390174",
+      hospital: origin + commonsApi + "/hospitals/facility:390174",
+      program_340b: origin + commonsApi + "/340b",
+      county: origin + commonsApi + "/counties/philadelphia",
+    },
     endpoints: {
       mapping: origin + commonsApi + "/_mapping",
+      search: origin + commonsApi + "/search?q=",
+      resolve: origin + commonsApi + "/resolve?id=",
+      hospitals: origin + commonsApi + "/hospitals",
+      program_340b: origin + commonsApi + "/340b",
+      program_340b_events: origin + commonsApi + "/340b/events",
+      counties: origin + commonsApi + "/counties",
       datasets: origin + commonsApi + "/datasets",
       measures: origin + commonsApi + "/measures?q=sleep",
       geographies: origin + commonsApi + "/geographies?type=county",
@@ -352,11 +390,16 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
-  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/coverage" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/") || isCodeMeaningRoute(route))) {
+  if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/coverage" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/") || isCodeMeaningRoute(route) || isUnifiedRoute(route))) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
   try {
+    countyAliases(url.searchParams, route);
+    if (isUnifiedRoute(route)) {
+      const answer = await unifiedApi(request, db, route, origin, env.CF_VERSION_METADATA?.id ?? "", cache);
+      return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
+    }
     if (isCodeMeaningRoute(route)) {
       const answer = await codeMeaningsApi(request, db, route, origin, env.CF_VERSION_METADATA?.id ?? "", cache);
       return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
@@ -1141,7 +1184,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
   -H 'content-type: application/json' \\
   -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
-        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>trace_value</code>, <code>query_places</code>, <code>find_record_sources</code>, <code>query_records</code> and <code>query_history</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
+        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>trace_value</code>, <code>query_places</code>, <code>find_record_sources</code>, <code>query_records</code>, <code>query_history</code>, <code>lookup_codes</code>, <code>query_drug_prices</code> and <code>query_code_context</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
       </section>`;
   // The commons opens on the explorer. It reads nothing here: its script asks for the cached data set.
   if (view === "explore" || (!searched && view !== "measures")) return explorerView(commonsApi, nonce,

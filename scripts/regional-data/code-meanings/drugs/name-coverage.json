@@ -1,0 +1,1451 @@
+{
+ "by_file": {
+  "02453e4ae051b6ac": {
+   "code": 23476,
+   "code_no_ingredient": 927,
+   "code_pct": 91.47,
+   "drug_rows": 25665,
+   "history": 393,
+   "hospital": "The Bryn Mawr Hospital",
+   "ingredient_linked_pct": 95.94,
+   "name": 755,
+   "rows": 243955,
+   "unlinked": 114
+  },
+  "093d5562e26509a6": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": null,
+   "drug_rows": 0,
+   "history": 0,
+   "hospital": "Fairmount Behavioral Health System",
+   "ingredient_linked_pct": null,
+   "name": 0,
+   "rows": 611,
+   "unlinked": 0
+  },
+  "0e9725a982461acc": {
+   "code": 0,
+   "code_no_ingredient": 2,
+   "code_pct": 0.0,
+   "drug_rows": 2,
+   "history": 0,
+   "hospital": "Roxborough Memorial Hospital",
+   "ingredient_linked_pct": 0.0,
+   "name": 0,
+   "rows": 5753,
+   "unlinked": 0
+  },
+  "1a4764c07d3157a7": {
+   "code": 12392,
+   "code_no_ingredient": 88,
+   "code_pct": 94.61,
+   "drug_rows": 13098,
+   "history": 272,
+   "hospital": "Phoenixville Hospital",
+   "ingredient_linked_pct": 98.67,
+   "name": 260,
+   "rows": 37133,
+   "unlinked": 86
+  },
+  "234c5d42a7c5ea57": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": null,
+   "drug_rows": 0,
+   "history": 0,
+   "hospital": "Buttonwood Behavioral Health Hospital",
+   "ingredient_linked_pct": null,
+   "name": 0,
+   "rows": 36,
+   "unlinked": 0
+  },
+  "23550e5bf79381f2": {
+   "code": 288,
+   "code_no_ingredient": 67,
+   "code_pct": 59.14,
+   "drug_rows": 487,
+   "history": 12,
+   "hospital": "Rothman Orthopaedic Specialty Hospital — Pre-admission testing",
+   "ingredient_linked_pct": 71.46,
+   "name": 48,
+   "rows": 186522,
+   "unlinked": 72
+  },
+  "24d1344a9d0fd411": {
+   "code": 2809,
+   "code_no_ingredient": 107,
+   "code_pct": 44.19,
+   "drug_rows": 6356,
+   "history": 0,
+   "hospital": "Virtua Marlton Hospital",
+   "ingredient_linked_pct": 94.16,
+   "name": 3176,
+   "rows": 63134,
+   "unlinked": 264
+  },
+  "2731560d0da9b9ed": {
+   "code": 12378,
+   "code_no_ingredient": 74,
+   "code_pct": 94.71,
+   "drug_rows": 13070,
+   "history": 272,
+   "hospital": "St. Christopher's Hospital for Children",
+   "ingredient_linked_pct": 98.79,
+   "name": 262,
+   "rows": 27611,
+   "unlinked": 84
+  },
+  "29050e539ca38aa6": {
+   "code": 77154,
+   "code_no_ingredient": 3004,
+   "code_pct": 35.16,
+   "drug_rows": 219438,
+   "history": 336,
+   "hospital": "Capital Health System Inc",
+   "ingredient_linked_pct": 82.21,
+   "name": 102906,
+   "rows": 981592,
+   "unlinked": 36038
+  },
+  "2ad1fe090680b011": {
+   "code": 153766,
+   "code_no_ingredient": 1965,
+   "code_pct": 88.13,
+   "drug_rows": 174477,
+   "history": 1892,
+   "hospital": "Temple University Hospital - Jeanes Campus",
+   "ingredient_linked_pct": 97.19,
+   "name": 13910,
+   "rows": 494395,
+   "unlinked": 2944
+  },
+  "2ce88e6e4f4b59e7": {
+   "code": 123,
+   "code_no_ingredient": 1,
+   "code_pct": 47.31,
+   "drug_rows": 260,
+   "history": 0,
+   "hospital": "ChristianaCare Hospital, West Grove / ChristianaCare Aston Campus",
+   "ingredient_linked_pct": 97.69,
+   "name": 131,
+   "rows": 7634,
+   "unlinked": 5
+  },
+  "30bc0166a21a8b7f": {
+   "code": 62012,
+   "code_no_ingredient": 3698,
+   "code_pct": 86.18,
+   "drug_rows": 71953,
+   "history": 17,
+   "hospital": "Kennedy University Hospital, Inc",
+   "ingredient_linked_pct": 94.31,
+   "name": 5833,
+   "rows": 705326,
+   "unlinked": 393
+  },
+  "326315ccc4170fef": {
+   "code": 52894,
+   "code_no_ingredient": 244,
+   "code_pct": 88.27,
+   "drug_rows": 59921,
+   "history": 2466,
+   "hospital": "Doylestown Hospital",
+   "ingredient_linked_pct": 98.08,
+   "name": 3410,
+   "rows": 67629,
+   "unlinked": 907
+  },
+  "350dc274c0d5b998": {
+   "code": 1200,
+   "code_no_ingredient": 28,
+   "code_pct": 77.52,
+   "drug_rows": 1548,
+   "history": 52,
+   "hospital": "Rothman Orthopaedic Specialty Hospital",
+   "ingredient_linked_pct": 97.16,
+   "name": 252,
+   "rows": 129829,
+   "unlinked": 16
+  },
+  "35fdc5248144c86a": {
+   "code": 180215,
+   "code_no_ingredient": 2313,
+   "code_pct": 88.16,
+   "drug_rows": 204413,
+   "history": 2209,
+   "hospital": "Temple University Hospital, Inc.- Main Campus",
+   "ingredient_linked_pct": 97.19,
+   "name": 16236,
+   "rows": 600149,
+   "unlinked": 3440
+  },
+  "3a59b7aee09e74ab": {
+   "code": 184415,
+   "code_no_ingredient": 2288,
+   "code_pct": 88.16,
+   "drug_rows": 209174,
+   "history": 2270,
+   "hospital": "Temple Health - Chestnut Hill Hospital",
+   "ingredient_linked_pct": 97.22,
+   "name": 16681,
+   "rows": 562066,
+   "unlinked": 3520
+  },
+  "3a9eaeecdb0113d2": {
+   "code": 77154,
+   "code_no_ingredient": 3004,
+   "code_pct": 35.16,
+   "drug_rows": 219438,
+   "history": 336,
+   "hospital": "Capital Health System Inc",
+   "ingredient_linked_pct": 82.21,
+   "name": 102906,
+   "rows": 981592,
+   "unlinked": 36038
+  },
+  "3aaa06ef3185c188": {
+   "code": 7813,
+   "code_no_ingredient": 215,
+   "code_pct": 70.65,
+   "drug_rows": 11059,
+   "history": 2088,
+   "hospital": "Kindred Hospital Philadelphia - Havertown",
+   "ingredient_linked_pct": 95.57,
+   "name": 668,
+   "rows": 15229,
+   "unlinked": 275
+  },
+  "427b31831a9a004e": {
+   "code": 257766,
+   "code_no_ingredient": 4154,
+   "code_pct": 75.8,
+   "drug_rows": 340081,
+   "history": 4380,
+   "hospital": "Inspira Medical Center Mullica Hill",
+   "ingredient_linked_pct": 97.42,
+   "name": 69164,
+   "rows": 2224203,
+   "unlinked": 4617
+  },
+  "48cb8f66fec9d5e0": {
+   "code": 23503,
+   "code_no_ingredient": 930,
+   "code_pct": 91.47,
+   "drug_rows": 25695,
+   "history": 393,
+   "hospital": "Lankenau Medical Center",
+   "ingredient_linked_pct": 95.94,
+   "name": 755,
+   "rows": 241356,
+   "unlinked": 114
+  },
+  "49e01d4904c24a68": {
+   "code": 120219,
+   "code_no_ingredient": 1531,
+   "code_pct": 88.33,
+   "drug_rows": 136097,
+   "history": 1453,
+   "hospital": "Fox Chase Cancer Center",
+   "ingredient_linked_pct": 97.25,
+   "name": 10684,
+   "rows": 374260,
+   "unlinked": 2210
+  },
+  "4a6d67332357a216": {
+   "code": 2809,
+   "code_no_ingredient": 107,
+   "code_pct": 44.19,
+   "drug_rows": 6356,
+   "history": 0,
+   "hospital": "Virtua Voorhees Hospital",
+   "ingredient_linked_pct": 94.16,
+   "name": 3176,
+   "rows": 63134,
+   "unlinked": 264
+  },
+  "51f215dfea1a3186": {
+   "code": 53143,
+   "code_no_ingredient": 308,
+   "code_pct": 88.07,
+   "drug_rows": 60343,
+   "history": 2466,
+   "hospital": "Presbyterian Medical Center of the University of Pennsylvania Health System D/B/A Penn Presbyterian Medical Center",
+   "ingredient_linked_pct": 97.83,
+   "name": 3425,
+   "rows": 74237,
+   "unlinked": 1001
+  },
+  "552a7bcad5ca5330": {
+   "code": 7307,
+   "code_no_ingredient": 45,
+   "code_pct": 91.74,
+   "drug_rows": 7965,
+   "history": 116,
+   "hospital": "Belmont Behavioral Health Hospital",
+   "ingredient_linked_pct": 95.17,
+   "name": 157,
+   "rows": 8773,
+   "unlinked": 340
+  },
+  "5a43356e980adfe7": {
+   "code": 117940,
+   "code_no_ingredient": 8272,
+   "code_pct": 81.39,
+   "drug_rows": 144904,
+   "history": 18,
+   "hospital": "Abington Memorial Hospital",
+   "ingredient_linked_pct": 93.77,
+   "name": 17915,
+   "rows": 2029376,
+   "unlinked": 759
+  },
+  "5d2f4442b090d954": {
+   "code": 256309,
+   "code_no_ingredient": 4292,
+   "code_pct": 76.2,
+   "drug_rows": 336361,
+   "history": 4234,
+   "hospital": "Inspira Health Center Woodbury",
+   "ingredient_linked_pct": 97.38,
+   "name": 67020,
+   "rows": 2138994,
+   "unlinked": 4506
+  },
+  "6003faeadb2be3b5": {
+   "code": 52974,
+   "code_no_ingredient": 283,
+   "code_pct": 88.03,
+   "drug_rows": 60176,
+   "history": 2468,
+   "hospital": "Penn Medicine Princeton Medical Center",
+   "ingredient_linked_pct": 97.8,
+   "name": 3410,
+   "rows": 69773,
+   "unlinked": 1041
+  },
+  "6beeb5735d03d543": {
+   "code": 73595,
+   "code_no_ingredient": 4309,
+   "code_pct": 84.55,
+   "drug_rows": 87046,
+   "history": 6,
+   "hospital": "Thomas Jefferson University Hospital, Inc.",
+   "ingredient_linked_pct": 94.51,
+   "name": 8668,
+   "rows": 935008,
+   "unlinked": 468
+  },
+  "746a82c63de94aa3": {
+   "code": 90626,
+   "code_no_ingredient": 1799,
+   "code_pct": 65.3,
+   "drug_rows": 138784,
+   "history": 660,
+   "hospital": "Holy Redeemer Health System",
+   "ingredient_linked_pct": 90.34,
+   "name": 34093,
+   "rows": 477895,
+   "unlinked": 11606
+  },
+  "7654a857c1e317af": {
+   "code": 9456,
+   "code_no_ingredient": 118,
+   "code_pct": 94.38,
+   "drug_rows": 10019,
+   "history": 89,
+   "hospital": "Cooper University Hospital",
+   "ingredient_linked_pct": 97.84,
+   "name": 258,
+   "rows": 25654,
+   "unlinked": 98
+  },
+  "77b0325e66d55b7f": {
+   "code": 144456,
+   "code_no_ingredient": 1895,
+   "code_pct": 88.14,
+   "drug_rows": 163903,
+   "history": 1768,
+   "hospital": "Temple University Hospital - Episcopal Campus",
+   "ingredient_linked_pct": 97.15,
+   "name": 13006,
+   "rows": 446179,
+   "unlinked": 2778
+  },
+  "78e87b375d07d0c6": {
+   "code": 23452,
+   "code_no_ingredient": 930,
+   "code_pct": 91.45,
+   "drug_rows": 25644,
+   "history": 393,
+   "hospital": "Riddle Memorial Hospital",
+   "ingredient_linked_pct": 95.93,
+   "name": 755,
+   "rows": 239723,
+   "unlinked": 114
+  },
+  "7b8067094095e8ca": {
+   "code": 23527,
+   "code_no_ingredient": 927,
+   "code_pct": 91.49,
+   "drug_rows": 25716,
+   "history": 393,
+   "hospital": "Paoli Hospital",
+   "ingredient_linked_pct": 95.95,
+   "name": 755,
+   "rows": 240847,
+   "unlinked": 114
+  },
+  "7f5377ae1d354995": {
+   "code": 62012,
+   "code_no_ingredient": 3698,
+   "code_pct": 86.18,
+   "drug_rows": 71953,
+   "history": 17,
+   "hospital": "Kennedy University Hospital, Inc",
+   "ingredient_linked_pct": 94.31,
+   "name": 5833,
+   "rows": 705326,
+   "unlinked": 393
+  },
+  "7fd33ef5956b326e": {
+   "code": 288,
+   "code_no_ingredient": 1,
+   "code_pct": 81.13,
+   "drug_rows": 355,
+   "history": 12,
+   "hospital": "Rothman Orthopaedic Specialty Hospital — Surgery",
+   "ingredient_linked_pct": 98.03,
+   "name": 48,
+   "rows": 369358,
+   "unlinked": 6
+  },
+  "8147c7a5327bc38e": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": null,
+   "drug_rows": 0,
+   "history": 0,
+   "hospital": "Northbrook Behavioral Health Hospital",
+   "ingredient_linked_pct": null,
+   "name": 0,
+   "rows": 56,
+   "unlinked": 0
+  },
+  "81c45348bb1250f0": {
+   "code": 73595,
+   "code_no_ingredient": 4309,
+   "code_pct": 84.08,
+   "drug_rows": 87534,
+   "history": 6,
+   "hospital": "Thomas Jefferson University Hospital, Inc.",
+   "ingredient_linked_pct": 94.54,
+   "name": 9156,
+   "rows": 957517,
+   "unlinked": 468
+  },
+  "839a55c21b176049": {
+   "code": 110047,
+   "code_no_ingredient": 4372,
+   "code_pct": 86.3,
+   "drug_rows": 127524,
+   "history": 986,
+   "hospital": "Mercy Fitzgerald Hospital",
+   "ingredient_linked_pct": 94.75,
+   "name": 9794,
+   "rows": 5000690,
+   "unlinked": 2325
+  },
+  "84147779d86f201d": {
+   "code": 2809,
+   "code_no_ingredient": 107,
+   "code_pct": 44.19,
+   "drug_rows": 6356,
+   "history": 0,
+   "hospital": "Virtua Our Lady of Lourdes Hospital",
+   "ingredient_linked_pct": 94.16,
+   "name": 3176,
+   "rows": 63135,
+   "unlinked": 264
+  },
+  "8975b6382edb6a8a": {
+   "code": 4283,
+   "code_no_ingredient": 10,
+   "code_pct": 76.8,
+   "drug_rows": 5577,
+   "history": 29,
+   "hospital": "Albert Einstein Medical Center d/b/a  Moss Rehab/Einstein at Elkins Park",
+   "ingredient_linked_pct": 99.09,
+   "name": 1214,
+   "rows": 12048,
+   "unlinked": 41
+  },
+  "89890ec16737e415": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": 0.0,
+   "drug_rows": 1,
+   "history": 0,
+   "hospital": "Weisman Children's Rehabilitation Hospital / Weisman Children's Outpatient Rehabilitation Center Marlton / Weisman Children's Outpatient Rehabilitation Center Pennsauken / Weisman Children's Outpatient Rehabilitation Center Washington Township",
+   "ingredient_linked_pct": 100.0,
+   "name": 1,
+   "rows": 226,
+   "unlinked": 0
+  },
+  "8b96c29266a523e6": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": 0.0,
+   "drug_rows": 876,
+   "history": 0,
+   "hospital": "Eagleville Hospital",
+   "ingredient_linked_pct": 100.0,
+   "name": 876,
+   "rows": 1277,
+   "unlinked": 0
+  },
+  "8be7c26cda03ff45": {
+   "code": 69687,
+   "code_no_ingredient": 4065,
+   "code_pct": 87.21,
+   "drug_rows": 79910,
+   "history": 4,
+   "hospital": "Jefferson Health - Northeast",
+   "ingredient_linked_pct": 94.39,
+   "name": 5740,
+   "rows": 820457,
+   "unlinked": 414
+  },
+  "8fc4bf884f4de9d0": {
+   "code": 121496,
+   "code_no_ingredient": 4940,
+   "code_pct": 85.48,
+   "drug_rows": 142131,
+   "history": 755,
+   "hospital": "St Mary Medical Center",
+   "ingredient_linked_pct": 94.33,
+   "name": 11824,
+   "rows": 5466579,
+   "unlinked": 3116
+  },
+  "903654644dc79d61": {
+   "code": 62012,
+   "code_no_ingredient": 3698,
+   "code_pct": 86.18,
+   "drug_rows": 71953,
+   "history": 17,
+   "hospital": "Kennedy University Hospital, Inc",
+   "ingredient_linked_pct": 94.31,
+   "name": 5833,
+   "rows": 705326,
+   "unlinked": 393
+  },
+  "9197583cc5d29faa": {
+   "code": 44831,
+   "code_no_ingredient": 2911,
+   "code_pct": 87.25,
+   "drug_rows": 51382,
+   "history": 7,
+   "hospital": "Jefferson Moss-Magee Rehabilitation Hospital - Center City",
+   "ingredient_linked_pct": 93.87,
+   "name": 3392,
+   "rows": 556315,
+   "unlinked": 241
+  },
+  "a7ecd2dd104ee8a0": {
+   "code": 53073,
+   "code_no_ingredient": 282,
+   "code_pct": 87.89,
+   "drug_rows": 60389,
+   "history": 2469,
+   "hospital": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+   "ingredient_linked_pct": 97.64,
+   "name": 3421,
+   "rows": 74568,
+   "unlinked": 1144
+  },
+  "add9de075f09d0bc": {
+   "code": 288,
+   "code_no_ingredient": 67,
+   "code_pct": 59.14,
+   "drug_rows": 487,
+   "history": 12,
+   "hospital": "Rothman Orthopaedic Specialty Hospital — MRI",
+   "ingredient_linked_pct": 71.46,
+   "name": 48,
+   "rows": 186522,
+   "unlinked": 72
+  },
+  "ae2b4980d9c87b77": {
+   "code": 306,
+   "code_no_ingredient": 36,
+   "code_pct": 89.47,
+   "drug_rows": 342,
+   "history": 0,
+   "hospital": "Philadelphia Post-Acute Partners LLC",
+   "ingredient_linked_pct": 89.47,
+   "name": 0,
+   "rows": 9695,
+   "unlinked": 0
+  },
+  "b38dd06063509a07": {
+   "code": 7,
+   "code_no_ingredient": 0,
+   "code_pct": 100.0,
+   "drug_rows": 7,
+   "history": 0,
+   "hospital": "Wills Eye Hospital",
+   "ingredient_linked_pct": 100.0,
+   "name": 0,
+   "rows": 590,
+   "unlinked": 0
+  },
+  "b3bfec6a935b9ea3": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": null,
+   "drug_rows": 0,
+   "history": 0,
+   "hospital": "Physicians Care Surgical Hospital",
+   "ingredient_linked_pct": null,
+   "name": 0,
+   "rows": 10119,
+   "unlinked": 0
+  },
+  "c01b1e8d0979f48d": {
+   "code": 8792,
+   "code_no_ingredient": 78,
+   "code_pct": 87.58,
+   "drug_rows": 10039,
+   "history": 76,
+   "hospital": "Lawrence Rehabilitation Hospital",
+   "ingredient_linked_pct": 88.94,
+   "name": 61,
+   "rows": 13795,
+   "unlinked": 1032
+  },
+  "c11393cc3336ef80": {
+   "code": 12388,
+   "code_no_ingredient": 88,
+   "code_pct": 94.58,
+   "drug_rows": 13098,
+   "history": 272,
+   "hospital": "Pottstown Hospital",
+   "ingredient_linked_pct": 98.69,
+   "name": 266,
+   "rows": 37812,
+   "unlinked": 84
+  },
+  "c12ce9726f8822b4": {
+   "code": 133588,
+   "code_no_ingredient": 1751,
+   "code_pct": 88.1,
+   "drug_rows": 151639,
+   "history": 1642,
+   "hospital": "Temple University Hospital - Northeastern Campus",
+   "ingredient_linked_pct": 97.14,
+   "name": 12078,
+   "rows": 405487,
+   "unlinked": 2580
+  },
+  "c1577d81b4bb7af9": {
+   "code": 138419,
+   "code_no_ingredient": 1777,
+   "code_pct": 88.14,
+   "drug_rows": 157041,
+   "history": 1705,
+   "hospital": "Temple Women & Families Hospital",
+   "ingredient_linked_pct": 97.21,
+   "name": 12542,
+   "rows": 408405,
+   "unlinked": 2598
+  },
+  "c5904d363681deb3": {
+   "code": 7813,
+   "code_no_ingredient": 215,
+   "code_pct": 70.51,
+   "drug_rows": 11080,
+   "history": 2088,
+   "hospital": "Kindred Hospital Philadelphia",
+   "ingredient_linked_pct": 95.38,
+   "name": 667,
+   "rows": 15253,
+   "unlinked": 297
+  },
+  "c60390fc11c85652": {
+   "code": 3105,
+   "code_no_ingredient": 324,
+   "code_pct": 3.43,
+   "drug_rows": 90612,
+   "history": 0,
+   "hospital": "St. Mary Rehabilitation Hospital",
+   "ingredient_linked_pct": 92.31,
+   "name": 80541,
+   "rows": 265093,
+   "unlinked": 6642
+  },
+  "c7f222e98a391a52": {
+   "code": 69687,
+   "code_no_ingredient": 4065,
+   "code_pct": 87.21,
+   "drug_rows": 79910,
+   "history": 4,
+   "hospital": "Jefferson Health - Northeast",
+   "ingredient_linked_pct": 94.39,
+   "name": 5740,
+   "rows": 820457,
+   "unlinked": 414
+  },
+  "c844d0ddf1cafdab": {
+   "code": 4519,
+   "code_no_ingredient": 22,
+   "code_pct": 77.5,
+   "drug_rows": 5831,
+   "history": 29,
+   "hospital": "Albert Einstein Medical Center",
+   "ingredient_linked_pct": 98.92,
+   "name": 1220,
+   "rows": 19925,
+   "unlinked": 41
+  },
+  "d04458a61fabeb2d": {
+   "code": 4519,
+   "code_no_ingredient": 22,
+   "code_pct": 77.5,
+   "drug_rows": 5831,
+   "history": 29,
+   "hospital": "Einstein Medical Center Montgomery",
+   "ingredient_linked_pct": 98.92,
+   "name": 1220,
+   "rows": 19925,
+   "unlinked": 41
+  },
+  "d2fea9073258e3f5": {
+   "code": 52937,
+   "code_no_ingredient": 260,
+   "code_pct": 88.21,
+   "drug_rows": 60015,
+   "history": 2466,
+   "hospital": "The Chester County Hospital",
+   "ingredient_linked_pct": 98.0,
+   "name": 3413,
+   "rows": 69265,
+   "unlinked": 939
+  },
+  "d5aa82b7eb8c4ef1": {
+   "code": 2809,
+   "code_no_ingredient": 107,
+   "code_pct": 44.19,
+   "drug_rows": 6356,
+   "history": 0,
+   "hospital": "Virtua Mount Holly Hospital",
+   "ingredient_linked_pct": 94.16,
+   "name": 3176,
+   "rows": 63134,
+   "unlinked": 264
+  },
+  "d7e47d24d8413cbf": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": null,
+   "drug_rows": 0,
+   "history": 0,
+   "hospital": "Hampton Behavioral Health Center",
+   "ingredient_linked_pct": null,
+   "name": 0,
+   "rows": 500,
+   "unlinked": 0
+  },
+  "d96b21fb825e05d0": {
+   "code": 72365,
+   "code_no_ingredient": 4300,
+   "code_pct": 87.56,
+   "drug_rows": 82650,
+   "history": 18,
+   "hospital": "Lansdale Hospital Corp",
+   "ingredient_linked_pct": 94.23,
+   "name": 5500,
+   "rows": 839682,
+   "unlinked": 467
+  },
+  "daf17530dbb60576": {
+   "code": 612,
+   "code_no_ingredient": 58,
+   "code_pct": 42.77,
+   "drug_rows": 1431,
+   "history": 3,
+   "hospital": "Deborah Heart and Lung Center",
+   "ingredient_linked_pct": 87.28,
+   "name": 634,
+   "rows": 8766,
+   "unlinked": 124
+  },
+  "db7f3bd9d0e36c93": {
+   "code": 110320,
+   "code_no_ingredient": 4138,
+   "code_pct": 85.88,
+   "drug_rows": 128460,
+   "history": 921,
+   "hospital": "Nazareth Hospital",
+   "ingredient_linked_pct": 94.84,
+   "name": 10585,
+   "rows": 3860874,
+   "unlinked": 2496
+  },
+  "e0419c3973b508fa": {
+   "code": 68751,
+   "code_no_ingredient": 1117,
+   "code_pct": 82.87,
+   "drug_rows": 82958,
+   "history": 316,
+   "hospital": "Children's Hospital of Philadelphia, The",
+   "ingredient_linked_pct": 94.97,
+   "name": 9715,
+   "rows": 300782,
+   "unlinked": 3059
+  },
+  "e353d0e7dff8b48c": {
+   "code": 69687,
+   "code_no_ingredient": 4065,
+   "code_pct": 87.21,
+   "drug_rows": 79910,
+   "history": 4,
+   "hospital": "Jefferson Health - Northeast",
+   "ingredient_linked_pct": 94.39,
+   "name": 5740,
+   "rows": 820457,
+   "unlinked": 414
+  },
+  "e4dd4130812b755a": {
+   "code": 148503,
+   "code_no_ingredient": 1912,
+   "code_pct": 88.1,
+   "drug_rows": 168564,
+   "history": 1830,
+   "hospital": "Temple University Hospital - Fox Chase Campus",
+   "ingredient_linked_pct": 97.17,
+   "name": 13458,
+   "rows": 438883,
+   "unlinked": 2861
+  },
+  "e7c8f3b80224a039": {
+   "code": 53284,
+   "code_no_ingredient": 358,
+   "code_pct": 87.77,
+   "drug_rows": 60706,
+   "history": 2466,
+   "hospital": "The Trustees of the University of Pennsylvania D/B/A The Hospital of the University of Pennsylvania",
+   "ingredient_linked_pct": 97.49,
+   "name": 3433,
+   "rows": 78152,
+   "unlinked": 1165
+  },
+  "ebe76bd201e02646": {
+   "code": 8327,
+   "code_no_ingredient": 1206,
+   "code_pct": 85.2,
+   "drug_rows": 9774,
+   "history": 0,
+   "hospital": "Robert Wood Johnson University Hospital Hamilton",
+   "ingredient_linked_pct": 86.58,
+   "name": 135,
+   "rows": 166186,
+   "unlinked": 106
+  },
+  "ed0092bf354b793a": {
+   "code": 20967,
+   "code_no_ingredient": 781,
+   "code_pct": 91.38,
+   "drug_rows": 22946,
+   "history": 393,
+   "hospital": "Bryn Mawr Rehabilitation Hospital",
+   "ingredient_linked_pct": 96.12,
+   "name": 696,
+   "rows": 60998,
+   "unlinked": 109
+  },
+  "ed6e0b1eaa26eabc": {
+   "code": 90,
+   "code_no_ingredient": 2,
+   "code_pct": 85.71,
+   "drug_rows": 105,
+   "history": 9,
+   "hospital": "Lower Bucks Hospital",
+   "ingredient_linked_pct": 97.14,
+   "name": 3,
+   "rows": 5933,
+   "unlinked": 1
+  },
+  "f1eda1147bd4ed13": {
+   "code": 0,
+   "code_no_ingredient": 0,
+   "code_pct": null,
+   "drug_rows": 0,
+   "history": 0,
+   "hospital": "Devereux PA Acute Care Psychiatric Hospital",
+   "ingredient_linked_pct": null,
+   "name": 0,
+   "rows": 6,
+   "unlinked": 0
+  },
+  "fc1f5e891b8ae917": {
+   "code": 2809,
+   "code_no_ingredient": 107,
+   "code_pct": 44.19,
+   "drug_rows": 6356,
+   "history": 0,
+   "hospital": "Virtua Willingboro Hospital",
+   "ingredient_linked_pct": 94.16,
+   "name": 3176,
+   "rows": 63134,
+   "unlinked": 264
+  }
+ },
+ "code_links_rows": {
+  "hcpcs": 2422431,
+  "history_fda": 1417,
+  "history_rxnav": 67912,
+  "ndc_crosswalk": 2231,
+  "ndc_fda": 42638,
+  "ndc_fda_application": 57262,
+  "ndc_fda_name": 69432,
+  "ndc_rxnorm": 2379606
+ },
+ "coverage_pct": {
+  "all_drug_rows": {
+   "any_link": 96.86,
+   "code": 78.12,
+   "code_no_ingredient": 2.18,
+   "code_or_history": 79.18,
+   "ingredient_linked": 94.68,
+   "unlinked": 3.14
+  },
+  "headline": "marker_drug_rows.ingredient_linked",
+  "marker_drug_rows": {
+   "any_link": 96.81,
+   "code": 79.18,
+   "code_no_ingredient": 2.21,
+   "code_or_history": 80.25,
+   "ingredient_linked": 94.61,
+   "unlinked": 3.19
+  }
+ },
+ "history_links": {
+  "agreement_with_names": {
+   "eleven_disjoint": 1500,
+   "eleven_overlap": 2433,
+   "eleven_rows": 29484,
+   "eleven_subset": 24398,
+   "hyphenated_disjoint": 368,
+   "hyphenated_overlap": 661,
+   "hyphenated_rows": 18111,
+   "hyphenated_subset": 15685,
+   "short_disjoint": 36,
+   "short_overlap": 87,
+   "short_rows": 3225,
+   "short_subset": 2937,
+   "ten_disjoint": 37,
+   "ten_overlap": 114,
+   "ten_rows": 1158,
+   "ten_subset": 964
+  },
+  "hand_check": {
+   "correct": 39,
+   "method": "seeded uniform random sample of history-linked rows, each judged by comparing the history ingredients with the row's description",
+   "partial": 1,
+   "precision_pct": 100.0,
+   "sample": 40,
+   "seed": "drug-history-r2-2026-12-16",
+   "strict_precision_pct": 97.5,
+   "wrong": 0
+  }
+ },
+ "inputs": {
+  "dictionary": {
+   "ambiguous_dropped": 2,
+   "fda_products_with_borrowed_ingredients": 50153,
+   "names": 18637
+  },
+  "files_read": 75,
+  "links_sha256": "d9ca092759f7eefb68388601517beb7a47e922d33e72ac49f60115069bd248a2",
+  "ndc_extra": [
+   {
+    "answers": null,
+    "id": "fda-ndc-unfinished-2026-12-15",
+    "manifest_sha256": null,
+    "sha256": "70da5c12dbed8e48baaf418edfec39c812cc637e3dedefe927065649c03f8409"
+   },
+   {
+    "answers": null,
+    "id": "fda-ndc-unfinished-excluded-2026-12-15",
+    "manifest_sha256": null,
+    "sha256": "870d97875176af9e012784ed70778c08832a22c40bf7f03382b66a32af6f0fc7"
+   },
+   {
+    "answers": 24652,
+    "id": "rxnav-ndcstatus-2026-12-16",
+    "manifest_sha256": "93bd5de4a66f22644c535bed498d105b8f66b3f6c839184a15cfd88cbd0b65c8",
+    "sha256": null
+   }
+  ],
+  "price_files_sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4",
+  "sources": [
+   {
+    "id": "hcpcs-2025-01",
+    "sha256": "b18148a90422eb857311484203e15cd96d69917ad8e477d74e6331a3124495ac"
+   },
+   {
+    "id": "asp-crosswalk-2025-01",
+    "sha256": "db69f23987132fa4e9f79a41a8a579400d714ff1863a47b7bf00084c9cca9003"
+   },
+   {
+    "id": "hcpcs-2025-04",
+    "sha256": "7d4a7c64d0d0ac3d71d41aa00cd252e24f0347ceccb948db9556ce166b27857b"
+   },
+   {
+    "id": "asp-crosswalk-2025-04",
+    "sha256": "65a5347926c45dd0dca71a0bdcad024973e9348150f859a58b4cd74883813f07"
+   },
+   {
+    "id": "hcpcs-2025-07",
+    "sha256": "91a9e95e06815fcf5e35b7aaf8f4fe9b1a9aa7df556425bb8aa7f99910df19b3"
+   },
+   {
+    "id": "asp-crosswalk-2025-07",
+    "sha256": "7c1fddc61ce8106142d8b6070d6b26b1048548bd74754df0c66545374760be98"
+   },
+   {
+    "id": "hcpcs-2025-10",
+    "sha256": "7fd2c5752e2551960e98acf62d60d789a97796e0cf0f962bd03645088be4be5f"
+   },
+   {
+    "id": "asp-crosswalk-2025-10",
+    "sha256": "4ae6405e731ebfc9f6421de2bcac959847af177b47bd57d6adb8ab8f306edb09"
+   },
+   {
+    "id": "hcpcs-2026-01",
+    "sha256": "8f4a26de1eca89205be02fbe48cc899c6c5930cf5d4f6b8c5a227f64450157b0"
+   },
+   {
+    "id": "asp-crosswalk-2026-01",
+    "sha256": "2f783aa6e4c1e8c246c0eb7501480692ba0cc9f7281994283f41d829dd9563e7"
+   },
+   {
+    "id": "hcpcs-2026-04",
+    "sha256": "c4c2d3d22507a498520e80ce292449fb80e4521f8735d40091729d127ac18421"
+   },
+   {
+    "id": "asp-crosswalk-2026-04",
+    "sha256": "e34a1bbc4ddae4b5dc4549d084d5b3f3241c4aaf0d63561a84f81b0cd688b144"
+   },
+   {
+    "id": "hcpcs-2026-07",
+    "sha256": "5591fed257e4d2307c1d2dc9c66abc8e346b1f4c076e9e48559799e2de14b70a"
+   },
+   {
+    "id": "asp-crosswalk-2026-07",
+    "sha256": "66fbc5c993b989d968c89d96cba77a01b6fa8a424d6643ae542aa80607f480d4"
+   },
+   {
+    "id": "hcpcs-2026-10",
+    "sha256": "08c2202fa92c1d1fb6f31b808b61c767bc487954f6930b6a0f8d09c89af5992f"
+   },
+   {
+    "id": "asp-crosswalk-2026-10",
+    "sha256": "e6bbf7c61e6d8bbbe83cac1272772ef7e5ff2ff2dc7029a75eede77201ef5ab1"
+   },
+   {
+    "id": "hcpcs-2027-01",
+    "sha256": "3431c598c98c8a0821c15e1eb558f4db5dc6adbb9a4382e7a5d1e389bf2106dd"
+   },
+   {
+    "id": "asp-crosswalk-2027-01",
+    "sha256": "3306041ed4951f88b8277830f113ddde22e593c3112736faddccb86c40219d23"
+   },
+   {
+    "id": "rxnorm-prescribe-2026-12-07",
+    "sha256": "aed29ece757239fb5fab943ae4ac779576b781c13631b497ad0f370885389487"
+   },
+   {
+    "id": "fda-ndc-2026-12-15",
+    "sha256": "f5e45f3ed0519a5d53ba3208ac5010d43a2571216c1399a387b9b5b10e569f95"
+   },
+   {
+    "id": "fda-ndc-excluded-2026-12-15",
+    "sha256": "06a88807b08ee1377d356a582f263e374d0335ae1db26726297a029ec16ce109"
+   },
+   {
+    "id": "partb-spending-dy2024",
+    "sha256": "986deefa094dca8f4e50abde43263910eeb667de305366f397f7af04d8a8734e"
+   }
+  ]
+ },
+ "name_links": {
+  "agreement_with_codes": {
+   "both": 3510672,
+   "disjoint": 24188,
+   "overlap": 137952,
+   "subset": 3348532
+  },
+  "hand_check": {
+   "correct": 93,
+   "method": "seeded uniform random sample of name-linked rows, each judged by reading the description; a link that names only a diluent while the description names another drug counts as wrong",
+   "partial": 7,
+   "precision_pct": 100.0,
+   "sample": 100,
+   "seed": "drug-names-r2-2026-12-16",
+   "strict_precision_pct": 93.0,
+   "wrong": 0
+  },
+  "term_kinds": {
+   "abbrev": 68371,
+   "bn": 158029,
+   "fda_brand": 32443,
+   "in": 448679,
+   "pin": 63037,
+   "prefix": 16210,
+   "salt": 57693
+  },
+  "top_ingredients": [
+   {
+    "name": "sodium chloride",
+    "rows": 38077,
+    "rxcui": "9863"
+   },
+   {
+    "name": "glucose",
+    "rows": 19707,
+    "rxcui": "4850"
+   },
+   {
+    "name": "lidocaine",
+    "rows": 19558,
+    "rxcui": "6387"
+   },
+   {
+    "name": "bupivacaine",
+    "rows": 13860,
+    "rxcui": "1815"
+   },
+   {
+    "name": "epinephrine",
+    "rows": 11965,
+    "rxcui": "3992"
+   },
+   {
+    "name": "fentanyl",
+    "rows": 7251,
+    "rxcui": "4337"
+   },
+   {
+    "name": "triamcinolone",
+    "rows": 7157,
+    "rxcui": "10759"
+   },
+   {
+    "name": "amoxicillin",
+    "rows": 6726,
+    "rxcui": "723"
+   },
+   {
+    "name": "potassium chloride",
+    "rows": 6608,
+    "rxcui": "8591"
+   },
+   {
+    "name": "gabapentin",
+    "rows": 6434,
+    "rxcui": "25480"
+   },
+   {
+    "name": "morphine",
+    "rows": 6242,
+    "rxcui": "7052"
+   },
+   {
+    "name": "hydromorphone",
+    "rows": 6022,
+    "rxcui": "3423"
+   },
+   {
+    "name": "acetaminophen",
+    "rows": 5969,
+    "rxcui": "161"
+   },
+   {
+    "name": "vancomycin",
+    "rows": 5634,
+    "rxcui": "11124"
+   },
+   {
+    "name": "levothyroxine",
+    "rows": 5179,
+    "rxcui": "10582"
+   },
+   {
+    "name": "hydrocortisone",
+    "rows": 5176,
+    "rxcui": "5492"
+   },
+   {
+    "name": "heparin",
+    "rows": 4941,
+    "rxcui": "5224"
+   },
+   {
+    "name": "dexamethasone",
+    "rows": 4584,
+    "rxcui": "3264"
+   },
+   {
+    "name": "metoprolol",
+    "rows": 4243,
+    "rxcui": "6918"
+   },
+   {
+    "name": "diltiazem",
+    "rows": 4177,
+    "rxcui": "3443"
+   },
+   {
+    "name": "ketamine",
+    "rows": 4177,
+    "rxcui": "6130"
+   },
+   {
+    "name": "hyaluronate",
+    "rows": 4153,
+    "rxcui": "62372"
+   },
+   {
+    "name": "clindamycin",
+    "rows": 4137,
+    "rxcui": "2582"
+   },
+   {
+    "name": "nitroglycerin",
+    "rows": 3861,
+    "rxcui": "4917"
+   },
+   {
+    "name": "folic acid",
+    "rows": 3650,
+    "rxcui": "4511"
+   },
+   {
+    "name": "bacitracin",
+    "rows": 3643,
+    "rxcui": "1291"
+   },
+   {
+    "name": "phenylephrine",
+    "rows": 3635,
+    "rxcui": "8163"
+   },
+   {
+    "name": "risperidone",
+    "rows": 3610,
+    "rxcui": "35636"
+   },
+   {
+    "name": "iron",
+    "rows": 3594,
+    "rxcui": "90176"
+   },
+   {
+    "name": "valproate",
+    "rows": 3539,
+    "rxcui": "40254"
+   },
+   {
+    "name": "polymyxin B",
+    "rows": 3442,
+    "rxcui": "8536"
+   },
+   {
+    "name": "trimethoprim",
+    "rows": 3379,
+    "rxcui": "10829"
+   },
+   {
+    "name": "warfarin",
+    "rows": 3325,
+    "rxcui": "11289"
+   },
+   {
+    "name": "clavulanate",
+    "rows": 3319,
+    "rxcui": "48203"
+   },
+   {
+    "name": "sulfamethoxazole",
+    "rows": 3281,
+    "rxcui": "10180"
+   },
+   {
+    "name": "ibuprofen",
+    "rows": 3177,
+    "rxcui": "5640"
+   },
+   {
+    "name": "immunoglobulin G",
+    "rows": 3071,
+    "rxcui": "5666"
+   },
+   {
+    "name": "oxycodone",
+    "rows": 3058,
+    "rxcui": "7804"
+   },
+   {
+    "name": "albuterol",
+    "rows": 3044,
+    "rxcui": "435"
+   },
+   {
+    "name": "petrolatum",
+    "rows": 3018,
+    "rxcui": "8091"
+   },
+   {
+    "name": "sodium bicarbonate",
+    "rows": 2957,
+    "rxcui": "36676"
+   },
+   {
+    "name": "aspirin",
+    "rows": 2919,
+    "rxcui": "1191"
+   },
+   {
+    "name": "tobramycin",
+    "rows": 2883,
+    "rxcui": "10627"
+   },
+   {
+    "name": "sodium phosphate",
+    "rows": 2870,
+    "rxcui": "36709"
+   },
+   {
+    "name": "haloperidol",
+    "rows": 2829,
+    "rxcui": "5093"
+   },
+   {
+    "name": "carbidopa",
+    "rows": 2828,
+    "rxcui": "2019"
+   },
+   {
+    "name": "neomycin",
+    "rows": 2801,
+    "rxcui": "7299"
+   },
+   {
+    "name": "nystatin",
+    "rows": 2794,
+    "rxcui": "7597"
+   },
+   {
+    "name": "promethazine",
+    "rows": 2781,
+    "rxcui": "8745"
+   },
+   {
+    "name": "calcium gluconate",
+    "rows": 2745,
+    "rxcui": "1908"
+   },
+   {
+    "name": "levetiracetam",
+    "rows": 2702,
+    "rxcui": "114477"
+   },
+   {
+    "name": "methadone",
+    "rows": 2689,
+    "rxcui": "6813"
+   },
+   {
+    "name": "tetracaine",
+    "rows": 2685,
+    "rxcui": "10391"
+   },
+   {
+    "name": "simethicone",
+    "rows": 2667,
+    "rxcui": "9796"
+   },
+   {
+    "name": "phenytoin",
+    "rows": 2638,
+    "rxcui": "8183"
+   },
+   {
+    "name": "norepinephrine",
+    "rows": 2592,
+    "rxcui": "7512"
+   },
+   {
+    "name": "diphenhydramine",
+    "rows": 2554,
+    "rxcui": "3498"
+   },
+   {
+    "name": "levodopa",
+    "rows": 2528,
+    "rxcui": "6375"
+   },
+   {
+    "name": "valsartan",
+    "rows": 2515,
+    "rxcui": "69749"
+   },
+   {
+    "name": "methylprednisolone",
+    "rows": 2514,
+    "rxcui": "6902"
+   }
+  ]
+ },
+ "ndc_occurrences": {
+  "ambiguous_occurrences": 111,
+  "ambiguous_rows": 174,
+  "malformed_occurrences": 5407,
+  "malformed_rows": 14255,
+  "unlisted_occurrences": 67027,
+  "unlisted_resolved_history_fda_occurrences": 498,
+  "unlisted_resolved_history_fda_rows": 1417,
+  "unlisted_resolved_history_rxnav_occurrences": 17629,
+  "unlisted_resolved_history_rxnav_rows": 67912,
+  "unlisted_resolved_source_fda-ndc-unfinished-2026-12-15_occurrences": 498,
+  "unlisted_resolved_source_rxnav-ndcstatus-2026-12-16_occurrences": 17629,
+  "unlisted_rows": 418772,
+  "valid_occurrences": 322387,
+  "valid_rows": 2551343
+ },
+ "totals": {
+  "code": 3704196,
+  "code_no_ingredient": 103174,
+  "drug_rows": 4741538,
+  "drug_rows_by_name_only": 63629,
+  "drug_rows_with_marker": 4677909,
+  "history": 50037,
+  "ingredient_linked": 4489263,
+  "name": 735030,
+  "name_vehicle_only": 19318,
+  "name_with_code_no_ingredient": 16225,
+  "non_drug_product_rows": 156257,
+  "rows": 38422316,
+  "unlinked": 149101,
+  "unlinked_by_reason": {
+   "diluent_only": 6790,
+   "excluded": 17190,
+   "history_disjoint": 1941,
+   "no_name": 123165,
+   "vaccine_diluent": 15
+  }
+ },
+ "version": 2
+}

@@ -19,11 +19,16 @@ from pathlib import Path
 from normalize import (HCPCS_SYSTEMS, LOCAL_SYSTEMS, OUTCOMES, UNVERIFIABLE_SYSTEMS, hcpcs_shape, ms_drg,
                        ndc_candidates, resolve_ndc, revenue_code)
 import vocab
+from vocab_extra import cms_groupers, icd, licensed
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 WINDOW = ("2025-01-01", "2026-12-15")
-LISTED_SYSTEMS = ("CPT", "HCPCS", "MS-DRG", "NDC")
+LISTED_SYSTEMS = ("CPT", "HCPCS", "MS-DRG", "NDC", "ICD10CM", "ICD10PCS", "APC", "HIPPS", "CMG", "TRIS-DRG",
+                  "APR-DRG", "RC", "CDT")
+# Systems checked by the modules in vocab_extra/, each with its own pins (vocab_extra/sources-<name>.json).
+EXTRA = {"icd": icd, "cms_groupers": cms_groupers, "licensed": licensed}
+DRG_OVERRIDES = cms_groupers.drg_overrides()
 
 
 def dumps(value):
@@ -45,6 +50,7 @@ def quarter_range(quarter):
 
 class Vocabulary:
     def __init__(self, raw):
+        self.icd, self.groupers, self.licensed = icd.load(raw), cms_groupers.load(raw), licensed.load(raw)
         self.sources = vocab.load_sources()["sources"]
         self.hcpcs, self.hcpcs_snapshots, self.drg = {}, {}, {}
         self.limits = defaultdict(dict)
@@ -148,6 +154,20 @@ def classify(v, system, code, day):
     if system == "NDC":
         outcome, ndc, _ = resolve_ndc(code, v.listed_ndc)
         return outcome, ("NDC:" + ndc if ndc else None)
+    if system in icd.SYSTEMS:
+        return icd.classify(v.icd, system, code, day)
+    if system == "DRG":
+        # Plain 'DRG' holds MS-DRG numbers and, in one rehabilitation file, IRF HIPPS codes.
+        route = cms_groupers.route_drg(code)
+        if route == "CMG":
+            return cms_groupers.classify(v.groupers, "CMG", code, day)
+        if route is None:
+            return "malformed", None
+        system = "MS-DRG"
+    if system in cms_groupers.SYSTEMS:
+        return cms_groupers.classify(v.groupers, system, code, day)
+    if system in ("APR-DRG", "CDT"):
+        return licensed.classify(v.licensed, system, code, day)
     if system == "MS-DRG":
         drg = ms_drg(code)
         if drg is None:
@@ -205,6 +225,12 @@ def meaning(v, key, refs):
             out["asp_hcpcs"] = sorted(v.crosswalk_ndc[code])
     elif system == "MS-DRG":
         out["versions"] = {ver: t["drgs"][code] for ver, t in sorted(v.drg.items()) if code in t["drgs"]}
+    elif system in ("ICD10CM", "ICD10PCS"):
+        out = icd.meaning(v.icd, key)
+    elif system in ("APC", "HIPPS", "CMG", "TRIS-DRG"):
+        out = cms_groupers.meaning(v.groupers, key)
+    elif system in ("APR-DRG", "RC", "CDT"):
+        out = licensed.meaning(v.licensed, key)
     return out
 
 
@@ -220,10 +246,16 @@ def build(raw, occurrences_path, private_out):
     codes, distinct = {}, defaultdict(set)
     by_system = defaultdict(lambda: {"occurrences": 0, "rows": 0, "outcomes": Counter(), "outcome_rows": Counter()})
     by_file, ndc_shapes, padded, total, private = defaultdict(Counter), Counter(), Counter(), Counter(), []
+    overridden = 0
+    headers = defaultdict(lambda: {"occurrences": 0, "rows": 0, "keys": set()})  # valid ICD-10-CM codes not billable that day
     for line in body.decode().splitlines():
         occ = json.loads(line)
         system, code, rows, file_id = occ["system"], occ["code"], occ["rows"], occ["file"]
-        outcome, key = classify(v, system, code, dates[file_id])
+        # A few files put revenue codes or supply lines under plain 'DRG'; each override is pinned with evidence
+        # in vocab_extra/cms_groupers.md.
+        override = DRG_OVERRIDES.get((file_id, code)) if system == "DRG" else None
+        outcome, key = override[:2] if override else classify(v, system, code, dates[file_id])
+        overridden += bool(override)
         if outcome not in OUTCOMES:
             raise AssertionError(outcome)
         total["occurrences"] += 1
@@ -241,8 +273,15 @@ def build(raw, occurrences_path, private_out):
         elif system in HCPCS_SYSTEMS and hcpcs_shape(code)[0] == "level1_padded":
             padded[outcome] += 1
         private.append(dumps({"file": file_id, "system": system, "code": code, "rows": rows, "outcome": outcome, "key": key}))
+        header = outcome == "valid" and bool(key) and key.startswith("ICD10CM:") and icd.billable(v.icd, key, dates[file_id]) is False
+        if header:
+            h = headers[system or "(none)"]
+            h["occurrences"], h["rows"] = h["occurrences"] + 1, h["rows"] + rows
+            h["keys"].add(key)
         if key and key.split(":", 1)[0] in LISTED_SYSTEMS:
-            c = codes.setdefault(key, {"files": set(), "rows": 0, "reported_as": Counter(), "outcomes": Counter()})
+            c = codes.setdefault(key, {"files": set(), "rows": 0, "reported_as": Counter(), "outcomes": Counter(),
+                                       "not_billable": 0})
+            c["not_billable"] += header
             c["files"].add(file_id)
             c["rows"] += rows
             c["reported_as"][system] += 1
@@ -261,6 +300,7 @@ def build(raw, occurrences_path, private_out):
         system, code = key.split(":", 1)
         code_lines.append(dumps({"key": key, "files": len(c["files"]), "occurrence_rows": c["rows"],
                                  "reported_as": dict(c["reported_as"]), "outcomes": dict(c["outcomes"]),
+                                 **({"valid_not_billable": c["not_billable"]} if c["not_billable"] else {}),
                                  **meaning(v, key, refs)}))
 
     observed = {k.split(":", 1)[1] for k in codes if k.startswith(("HCPCS:", "CPT:"))}
@@ -277,6 +317,8 @@ def build(raw, occurrences_path, private_out):
         "version": 1,
         "inputs": {
             "sources": [{"id": s["id"], "sha256": s["sha256"]} for s in v.sources],
+            "extra_sources": {name: [{"id": s["id"], "sha256": s["sha256"]} for s in module.load_sources()]
+                              for name, module in sorted(EXTRA.items())},
             "price_files_sha256": sha256((HERE / "price-files.json").read_bytes()).hexdigest(),
             "occurrences_sha256": receipt["output_sha256"],
             "files_read": len(receipt["files_read"]), "files_missing": receipt["files_missing"],
@@ -284,12 +326,17 @@ def build(raw, occurrences_path, private_out):
             "older_ms_drg_table_sha256": sha256((HERE.parent / "hospital-payers" / "cms-ms-drg-weights.csv").read_bytes()).hexdigest(),
         },
         "totals": {"occurrences": total["occurrences"], "rows": total["rows"], "listed_codes": len(codes),
+                   "plain_drg_overrides": overridden,
                    "crosswalk_edges": len(edge_lines)},
         "by_outcome": dict(sorted(sum((s["outcomes"] for s in by_system.values()), Counter()).items())),
         "by_system": {k: {"occurrences": s["occurrences"], "rows": s["rows"],
                           "outcomes": dict(sorted(s["outcomes"].items())),
                           "outcome_rows": dict(sorted(s["outcome_rows"].items())),
-                          "distinct_codes": {o: len(distinct[(k, o)]) for o in sorted(s["outcomes"]) if (k, o) in distinct}}
+                          "distinct_codes": {o: len(distinct[(k, o)]) for o in sorted(s["outcomes"]) if (k, o) in distinct},
+                          # A header code (a category with more specific codes under it) is a real, current code,
+                          # so it is valid; it cannot be billed, which this counts on each file's date.
+                          **({"valid_not_billable": {"occurrences": headers[k]["occurrences"], "rows": headers[k]["rows"],
+                                                     "codes": len(headers[k]["keys"])}} if k in headers else {})}
                       for k, s in sorted(by_system.items())},
         "ndc_shapes": dict(sorted(ndc_shapes.items())),
         "cpt_zero_filled": dict(sorted(padded.items())),

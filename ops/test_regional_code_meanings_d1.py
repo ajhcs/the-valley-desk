@@ -75,7 +75,13 @@ class StagedLoad(unittest.TestCase):
     def test_every_drug_ratio_line_is_loaded(self):
         lines = sum(1 for _ in open(ROOT / "scripts/regional-data/code-meanings/drugs/hospital-drug-ratios.jsonl"))
         self.assertEqual(self.receipt["counts"]["drug_price_lines"], lines)
-        self.assertEqual(self.receipt["counts"]["drug_price_drugs"], 50)
+        drugs = json.loads((ROOT / "scripts/regional-data/code-meanings/drugs/drug-set.json").read_text())["drugs"]
+        self.assertEqual(self.receipt["counts"]["drug_price_drugs"], len(drugs))
+
+    def test_served_drug_names_drop_the_cms_asterisk(self):
+        text = "".join(p.read_text() for p in sorted(self.out.glob("*-insert.sql")))
+        self.assertNotIn('Fasenra*', text)
+        self.assertIn('"cms_asterisk":true', text)
 
 
 if __name__ == "__main__":

@@ -73,14 +73,17 @@ async function readFiles(db: CommonsDb) {
     const counties = fileCounties.length ? [...new Set(fileCounties)] : locationCounties;
     // Preserve links to a previously listed disclosure when a hospital rotates its file URL.
     const prior = f.full_price_status === "indexed" && f.prior_index_file_url;
-    return { id: (await sha(f.mrf_url)).slice(0, 16), publisher: row.publisher,
+    const id = (await sha(f.mrf_url)).slice(0, 16);
+    return { id, publisher: row.publisher,
       ...(prior ? { prior_file_id: (await sha(prior)).slice(0, 16) } : {}),
       ...(facts ? { price_projection: f.price_projection } : {}),
       name: f.hospital_name_as_reported || locations.map((site) => site.location).join(" / "),
       locations, counties, location_counties: locationCounties, file_county_fips: fileCounties, mrf_url: lookup || facts ? null : f.mrf_url, index_url: lookup ? null : f.index_url,
       sha256: f.sha256, updated: f.last_updated_on ?? null, original_status: row.status,
       source_id: row.source_id, record_id: row.id, unavailable_reason: f.reason ?? null,
-      full_price_status: f.full_price_status || "pending", full_price_reason: f.full_price_reason ?? null, full_price_evidence_url: f.full_price_evidence_url ?? null, full_price_lookup_url: lookup };
+      full_price_status: f.full_price_status || "pending", full_price_reason: f.full_price_reason ?? null, full_price_evidence_url: f.full_price_evidence_url ?? null, full_price_lookup_url: lookup,
+      // The unified card resolves this file id to its hospital where the CCN crosswalk links them (404 otherwise).
+      links: { hospital: "/api/data/v1/hospitals/" + id, drug_prices: "/api/data/v1/drug-prices?file=" + id } };
   }));
 }
 
@@ -273,7 +276,8 @@ export async function hospitalPricesApi(db: CommonsDb, params: URLSearchParams, 
     return Response.json({ ...data, next: data.next ? link(data.next, true) : null }, { headers });
   } catch (e) {
     const { status, message } = failure(e);
-    return Response.json({ error: message }, { status, headers });
+    // `error` keeps the text it always carried; `message` matches the other Commons routes.
+    return Response.json({ error: message, message }, { status, headers });
   }
 }
 

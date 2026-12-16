@@ -1,6 +1,6 @@
 """Write drugs/drug-set.json: the Part B drugs with the most 2024 Medicare spending.
 
-Usage: python3 -B drug_set.py RAW_ROOT [--top 50] [--check]
+Usage: python3 -B drug_set.py RAW_ROOT [--top 113] [--check]
 
 The rule is mechanical: rank HCPCS codes in the pinned Part B Spending by Drug
 file by Tot_Spndng_2024 and keep the top N. Ties are broken by code.
@@ -77,7 +77,7 @@ def drug_set(raw, top):
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument("raw", type=Path)
-    cli.add_argument("--top", type=int, default=50)
+    cli.add_argument("--top", type=int, default=113)
     cli.add_argument("--check", action="store_true")
     args = cli.parse_args()
     text = json.dumps(drug_set(args.raw, args.top), indent=2, ensure_ascii=False) + "\n"

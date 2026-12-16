@@ -8,7 +8,7 @@ Each folder has its own `sources.json`, a `build_<name>.py` with a `--check` mod
 | --- | --- | --- |
 | `hospital_prices` | The seven price files the first archive lacked, archived privately; their bytes match the Commons hashes | All 75 files now feed Phases 1 and 2. Virtua's URLs are withheld, as the Commons withholds them |
 | `population` | ACS 2020–2024 county population, 65+, coverage; CMS Medicare enrollment, August 2025 and 2026 | 5.91 million people; 1.21 million Medicare beneficiaries, 44.6% in Medicare Advantage (Philadelphia 60.2%) |
-| `disease` | U.S. Cancer Statistics county incidence and mortality; CDC PLACES; FDA-label indications for the 50 drugs | 167,766 new cancers (2019–2023). Cancer drugs are 44.5% of the drug set's spending |
+| `disease` | U.S. Cancer Statistics county incidence and mortality; CDC PLACES; FDA-label indications for the 113 drugs | 167,766 new cancers (2019–2023). Cancer drugs are 43.2% of the drug set's spending |
 | `geovar` | Medicare Geographic Variation 2014–2024 and carrier drug payments by state | No public county Part B drug series exists after 2013. The treatments proxy rose 118% in the region |
 | `hcris` | Drug cost-to-charge ratios from cost reports, and an estimated cost relative to Medicare's payment | Median drug CCR 0.229 across 42 in-region hospitals. The estimate's median of hospital medians is 1.00 |
 | `enrollment` | Medicare Advantage by parent and plan type; PA HealthChoices and NJ FamilyCare; a map from payer names in the ratios to these groups | 67% of negotiated rows map to a payer with public enrollment; 28% have none (administrators, single employers) |

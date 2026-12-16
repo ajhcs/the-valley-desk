@@ -55,6 +55,9 @@ from build import Vocabulary
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "drugs"
 UNDATED_DAY = "2026-12-15"
+# Depot products given whole: a stated dose smaller than the smallest item is not a dose of this code
+# (leuprolide: Eligard and Lupron Depot come as 7.5 mg and larger).
+WHOLE_ITEM_CODES = frozenset({"J9217"})
 STATED_SLOPE, PER_UNIT_SLOPE, MIN_DRUGS = 0.8, 0.2, 3
 # Plausible ratios to the payment limit, used only to choose a divisor. A chargemaster (gross) price
 # below 80% of Medicare's payment is not plausible for these drugs; rates and cash prices can be lower.
@@ -89,7 +92,10 @@ def number(text):
 
 def dosage(text):
     """('1 MG' → (1, 'MG')); None for combined or unknown dosages such as '3 mg/1 mg'."""
-    m = re.fullmatch(r"\s*([0-9]*\.?[0-9]+)\s*(MG|MCG|ML|UNIT|UNITS|SQ CM)\s*", (text or "").upper())
+    upper = (text or "").upper().strip()
+    if upper.startswith("UP TO"):
+        return Decimal(1), "DOSE"  # cell and gene therapies: one therapeutic dose, whatever the cell count
+    m = re.fullmatch(r"\s*([0-9]*\.?[0-9]+)\s*(MG|MCG|ML|UNIT|UNITS|SQ CM)\s*", upper)
     if not m:
         return None
     return Decimal(m[1]), {"UNITS": "UNIT"}.get(m[2], m[2])
@@ -97,8 +103,8 @@ def dosage(text):
 
 def strength_mg_per_ml(product):
     """Milligrams per millilitre for a single-ingredient FDA product, else None."""
-    if not product:
-        return None
+    if not product or "POWDER" in product.get("dosageformname", "").upper():
+        return None  # a powder's strength is per reconstituted volume, not the volume a row states
     value, unit = product.get("active_numerator_strength", ""), product.get("active_ingred_unit", "")
     if ";" in value or ";" in unit:
         return None
@@ -110,12 +116,26 @@ def strength_mg_per_ml(product):
     return amount * MASS[m[1]] / per if per else None
 
 
-def stated_billing_units(line, dose, ndc_items, ndc_packages, ndc_strengths):
+def strength_mg_each(product):
+    """Milligrams in one tablet or capsule of a single-ingredient oral solid, else None."""
+    if not product or not re.search(r"TABLET|CAPSULE", product.get("dosageformname", "").upper()):
+        return None
+    value, unit = product.get("active_numerator_strength", ""), product.get("active_ingred_unit", "")
+    m = re.fullmatch(r"(MG|G|MCG|UG)/1", unit.upper().replace(" ", ""))
+    amount = number(value) if ";" not in value else None
+    return amount * MASS[m[1]] if m and amount is not None else None
+
+
+def stated_billing_units(line, dose, ndc_items, ndc_packages, ndc_strengths, ndc_each=(), smallest_item=None,
+                         me_is_units=False):
     """(billing units, how) for the line's stated quantity, or (None, reason).
 
     dose: dosage() of the billing code. ndc_items and ndc_packages: crosswalk
     BILLUNITS and BILLUNITSPKG, every quarter's value for each of the line's NDCs
-    paired with the code. ndc_strengths: mg/mL for each of the line's NDCs.
+    paired with the code. ndc_strengths: mg/mL for each of the line's NDCs. ndc_each: mg per tablet
+    or capsule for oral solid NDCs. smallest_item: for codes whose products are given whole (depots),
+    the fewest billing units any item holds; a stated quantity below it is not a dose. me_is_units: the
+    file states 'ME' quantities in billing units, not milligrams (see me_convention).
     """
     kind, quantity = line.get("drug_type"), number(line.get("drug_unit"))
     if not kind or line.get("drug_unit") in (None, ""):
@@ -125,14 +145,25 @@ def stated_billing_units(line, dose, ndc_items, ndc_packages, ndc_strengths):
     if dose is None:
         return None, "no_dosage"
     amount, unit = dose
-    if unit == "ML":
+    if unit in ("ML", "DOSE"):
         return None, "per_dose_code"  # vaccines and other millilitre-dosed codes are billed per dose
     dose_mg = amount * MASS_DOSE[unit] if unit in MASS_DOSE else None
+    if kind == "ME" and me_is_units and quantity in set(ndc_items) | set(ndc_packages):
+        return quantity, "stated_units"  # the file's 'ME' is the package's billing units where it matches them
     if kind in MASS_TYPES and dose_mg is not None:
-        return quantity * MASS_TYPES[kind] / dose_mg, "same_unit"
+        units = quantity * MASS_TYPES[kind] / dose_mg
+        if smallest_item is not None and units < smallest_item:
+            return None, "below_smallest_item"
+        return units, "same_unit"
     if kind == "UN" and unit == "UNIT":
         return quantity / amount, "same_unit"
-    if kind == "EA":
+    # 'UN' on a code dosed by mass counts items, as 'EA' does (Cooper: 0.23 or 2.0 vials).
+    if kind in ("EA", "UN") and ndc_each:
+        each = set(ndc_each)
+        if len(each) != 1 or dose_mg is None:
+            return None, "ndc_each_strength_" + ("disagree" if len(each) > 1 else "unusable")
+        return quantity * each.pop() / dose_mg, "ndc_each_strength"  # tablets or capsules, not bottles
+    if kind in ("EA", "UN") and dose_mg is not None or kind == "EA":
         items, packages = set(ndc_items), set(ndc_packages)
         if len(items) != 1:
             return None, "ndc_terms_" + ("missing" if not items else "disagree")
@@ -143,8 +174,28 @@ def stated_billing_units(line, dose, ndc_items, ndc_packages, ndc_strengths):
         strengths = set(ndc_strengths)
         if len(strengths) != 1:
             return None, "ndc_strength_" + ("missing" if not strengths else "disagree")
-        return quantity * strengths.pop() / dose_mg, "ndc_strength"
+        units = quantity * strengths.pop() / dose_mg
+        # FDA strength times a labelled fill volume can miss the package's billing units by a hair
+        # (Tezspire 210 mg/1.9 mL stated as 1.91 mL): within 2%, the crosswalk count is the dose.
+        near = [k for k in set(ndc_items) if abs(units - k) <= k * Decimal("0.02")]
+        return (near[0], "ndc_strength_item") if len(near) == 1 else (units, "ndc_strength")
     return None, "unit_mismatch"
+
+
+def me_convention(evidence):
+    """True when a file's 'ME' quantities are billing units rather than milligrams.
+
+    evidence: (stated quantity, billing units in the NDC's package, milligrams in it, milligrams in one
+    billing unit) for the file's 'ME' lines whose NDC fixes one package. A quantity that fits more than
+    one reading says nothing. Inspira states a 400 mg bevacizumab vial as '40 ME'; Capital Health states
+    the milligrams of one billing unit ('10' for rituximab's 10 mg unit), which is not this convention.
+    """
+    as_units = as_other = 0
+    for q, units, mg, one in evidence:
+        fits = (q == units, q == mg, q == one)
+        if sum(fits) == 1:
+            as_units, as_other = as_units + fits[0], as_other + (not fits[0])
+    return as_units >= 3 and as_units >= 4 * as_other
 
 
 def file_convention(points):
@@ -172,7 +223,7 @@ def file_convention(points):
     return {"slope": slope, "drugs_tested": drugs, "points": count, "decision": decision}
 
 
-def choose_divisor(amount, limit, candidates, kind, methodology, decision):
+def choose_divisor(amount, limit, candidates, kind, methodology, decision, package_stated=False):
     """(billing units, method) or (None, reason) for one amount.
 
     candidates: {billing units: [candidate names]}. decision: the file test.
@@ -201,6 +252,12 @@ def choose_divisor(amount, limit, candidates, kind, methodology, decision):
         pick = [k for k in inside if "stated" in allowed[k]]
         if len(pick) == 1:
             return pick[0], "file_rule"
+    if len(inside) > 1 and charge_based and package_stated:
+        # A file shown to state packages in billing units (me_convention) prices its charges per
+        # package: a tie goes to the reading where the stated quantity and the NDC package agree.
+        pick = [k for k in inside if "stated" in allowed[k] and any(n.startswith("ndc_") for n in allowed[k])]
+        if len(pick) == 1:
+            return pick[0], "file_rule"
     return None, "none_in_band" if not inside else "several_in_band"
 
 
@@ -226,13 +283,29 @@ MEDICAID_WORDS = (r"medicaid|\bcaid\b|\bchip\b|medical assistance|\bchc\b|commun
                   r"wellcare of new jersey|fidelis")
 
 
-def plan_type(payer, plan):
-    """'medicare', 'medicaid' or 'other', from words in the payer and plan names. Names only; no roster.
+# Lines listed among payers that are not health-plan contracts, or are government plans of another kind.
+# Hospitals often list the gross charge for these, so they must not count as commercial rates.
+SELF_PAY_WORDS = r"self[- _]?pay|uninsured|charity"
+SUPPLEMENT_WORDS = r"medigap|medicare supplement|med supp"
+# 'VA' alone also abbreviates Virginia (BLUE CROSS - VA), so only the VA's own programs count.
+MILITARY_WORDS = r"tricare|champus|champva|veterans|\bva (?:ccn|community care|medical center)\b"
 
-    Medicare words win first (dual-eligible plans are Medicare Advantage plans), then Medicaid
-    words, then 'advantage' alone counts as Medicare.
+
+def plan_type(payer, plan):
+    """'medicare', 'medicaid', 'military', 'supplement', 'self_pay' or 'other', from words in the payer
+    and plan names. Names only; no roster.
+
+    Self-pay and charity lines, Medicare supplement (Medigap) lines and military plans (TRICARE,
+    CHAMPUS, VA) come first. Then Medicare words win (dual-eligible plans are Medicare Advantage
+    plans), then Medicaid words, then 'advantage' alone counts as Medicare.
     """
-    text = f" {payer or ''} {plan or ''} ".lower()
+    text = f" {payer or ''} {plan or ''} ".lower().replace("_", " ")
+    if re.search(SELF_PAY_WORDS, text):
+        return "self_pay"
+    if re.search(SUPPLEMENT_WORDS, text):
+        return "supplement"
+    if re.search(MILITARY_WORDS, text):
+        return "military"
     if re.search(MEDICARE_WORDS, text):
         return "medicare"
     if re.search(MEDICAID_WORDS, text):
@@ -260,19 +333,79 @@ def build(v, lines, listing):
     ndc_items, ndc_packages = defaultdict(set), defaultdict(set)  # (hcpcs, ndc) → BILLUNITS, BILLUNITSPKG
     for (hcpcs, ndc), terms in v.crosswalk.items():
         for t in terms:
-            if number(t[3]):
+            # Below one billing unit the crosswalk counts potency (e.g. alpha-1 proteinase inhibitor, 0.1),
+            # not an item a row could price, so it is not offered.
+            if number(t[3]) and Decimal(t[3]) >= 1:
                 ndc_items[(hcpcs, ndc)].add(Decimal(t[3]))
-            if number(t[4]):
+            if number(t[4]) and Decimal(t[4]) >= 1:
                 ndc_packages[(hcpcs, ndc)].add(Decimal(t[4]))
 
-    def strength(ndc):
+    # An NDC missing from the FDA package list takes its product's strength when every listed
+    # package of the same labeler and product agrees.
+    prefix_products = defaultdict(set)
+    for ndc, pid in v.fda_packages.items():
+        prefix_products[ndc[:9]].add(pid)
+
+    def product(ndc):
         pid = v.fda_packages.get(ndc)
-        return strength_mg_per_ml(v.fda_products.get(pid)) if pid else None
+        if pid:
+            return v.fda_products.get(pid)
+        found = {pid for pid in prefix_products.get(ndc[:9], ()) if pid in v.fda_products}
+        return v.fda_products[found.pop()] if len(found) == 1 else None
+
+    def prefix_value(ndc, reader):
+        if v.fda_packages.get(ndc):
+            return reader(v.fda_products.get(v.fda_packages[ndc]))
+        values = {reader(v.fda_products.get(pid)) for pid in prefix_products.get(ndc[:9], ())}
+        return values.pop() if len(values) == 1 else None
+
+    def strength(ndc):
+        return prefix_value(ndc, strength_mg_per_ml)
+
+    def each(ndc):
+        return prefix_value(ndc, strength_mg_each)
+
+    code_routes = defaultdict(set)  # routes of the products the crosswalk pairs with a code
+    smallest = defaultdict(set)
+    for hcpcs, ndc in v.crosswalk:
+        prod = product(ndc)
+        if prod and prod.get("routename") and prod.get("dosageformname"):
+            code_routes[hcpcs].add(prod["routename"].upper())
+        smallest[hcpcs] |= ndc_items.get((hcpcs, ndc), set())
+
+    def other_product(code, ndcs):
+        """A listed product no crosswalk pairs with any code, given by another route
+        (subcutaneous Actemra or Simponi under the code for the IV product)."""
+        for n in ndcs:
+            prod = product(n)
+            if v.crosswalk_ndc.get(n) or product_codes.get(n[:9]) or not prod:
+                continue
+            route, form = (prod.get("routename") or "").upper(), (prod.get("dosageformname") or "").upper()
+            if not route or not form or not code_routes.get(code):
+                continue  # older listings often omit both; they say nothing
+            if route not in code_routes[code]:
+                return True
+        return False
 
     quarters = sorted({q for code in v.limits for q in v.limits[code]})
     product_codes = defaultdict(set)  # first nine NDC digits (labeler and product) → crosswalked codes
     for hcpcs, ndc in v.crosswalk:
         product_codes[ndc[:9]].add(hcpcs)
+
+    # Pass 0: does each file state 'ME' in milligrams or in billing units?
+    evidence = defaultdict(list)
+    for line in lines:
+        if line.get("drug_type") != "ME" or number(line.get("drug_unit")) is None:
+            continue
+        for c in line["billing_codes"]:
+            doses = {dosage(l[0]) for l in v.limits.get(c, {}).values()}
+            packs = {x for n in line["ndcs"] for x in ndc_packages.get((c, n), ())}
+            if len(doses) == 1 and len(packs) == 1:
+                dose, pack = doses.pop(), packs.pop()
+                if dose and dose[1] in MASS_DOSE and dose[0] * MASS_DOSE[dose[1]] != 1:
+                    one = dose[0] * MASS_DOSE[dose[1]]
+                    evidence[line["file"]].append((number(line["drug_unit"]), pack, pack * one, one))
+    me_units = {f for f, ev in evidence.items() if me_convention(ev)}
 
     # Pass 1: billing code, stated quantity and the file test.
     prepared, points = [], defaultdict(lambda: defaultdict(set))
@@ -290,13 +423,18 @@ def build(v, lines, listing):
             named = [s for s in named if s]
             if named and all(code not in s for s in named):
                 problem = "ndc_names_other_code"  # e.g. plain octreotide coded as the depot product
+            if not problem and other_product(code, line["ndcs"]):
+                problem = "ndc_other_product"
         limit = v.limits[code][quarter] if code else None
         dose = dosage(limit[0]) if limit else None
         # Every quarter's terms for every NDC on the line: terms that changed or differ count as disagreeing.
         items = [x for n in line["ndcs"] for x in ndc_items.get((code, n), ())]
         packages = [x for n in line["ndcs"] for x in ndc_packages.get((code, n), ())]
         strengths = [strength(n) for n in line["ndcs"] if strength(n) is not None]
-        units, how = stated_billing_units(line, dose, items, packages, strengths)
+        eaches = [each(n) for n in line["ndcs"] if each(n) is not None]
+        least = min(smallest[code]) if code in WHOLE_ITEM_CODES and smallest.get(code) else None
+        units, how = stated_billing_units(line, dose, items, packages, strengths, eaches, least,
+                                          line["file"] in me_units)
         base = base_amount(line)
         if units and base and not problem:
             points[line["file"]][drug].add((units, base))
@@ -306,12 +444,15 @@ def build(v, lines, listing):
         if units is not None:
             candidates["stated"] = units
         for name, table in (("ndc_item", ndc_items), ("ndc_package", ndc_packages)):
+            if eaches:
+                break  # an oral solid's crosswalk units are a whole bottle, never one 'each'
             values = {x for n in line["ndcs"] for x in table.get((code, n), ())}
             if len(values) == 1:
                 candidates[name] = values.pop()
         basis = "awp" if code and quarter in v.awp_limited.get(code, ()) else "asp"
         prepared.append((line, quarter, code, limit, basis, problem, units, how, candidates))
-    conventions = {f: file_convention(points.get(f, {})) for f in sorted({l["file"] for l in lines})}
+    conventions = {f: {**file_convention(points.get(f, {})), "me_is_units": f in me_units}
+                   for f in sorted({l["file"] for l in lines})}
 
     # Pass 2: each amount chooses its divisor.
     private, groups = [], defaultdict(list)
@@ -322,13 +463,17 @@ def build(v, lines, listing):
         by_units = defaultdict(list)  # billing units → candidate names
         for name, k in candidates.items():
             by_units[k].append(name)
+        # Tablets and capsules: a charge prices tablets, never a fraction of one; fee schedules may pay per unit.
+        tablet_charge = {k: n for k, n in by_units.items() if n != ["unit"]} if how == "ndc_each_strength" else by_units
         for a in line["amounts"]:
             amount = Decimal(a["amount"])
+            charge_based = a["kind"] in CHARGE_BASED or a.get("methodology") == "percent of total billed charges"
+            offered = tablet_charge if charge_based else by_units
             rec = {"file": line["file"], "n": line["n"], "part": line["part"], "drug": line["drug"], "via": line["via"],
                    "kind": a["kind"], "payer": a.get("payer"), "plan": a.get("plan"), "methodology": a.get("methodology"),
                    "amount": a["amount"], "setting": line.get("setting"), "billing_class": line.get("billing_class"),
                    "drug_unit": line.get("drug_unit"), "drug_type": line.get("drug_type"),
-                   "candidates": {"+".join(names): plain(k) for k, names in sorted(by_units.items())},
+                   "candidates": {"+".join(names): plain(k) for k, names in sorted(offered.items())},
                    "stated_conversion": how, "quarter": quarter, "billing_code": code,
                    "payment_limit": limit[1] if limit else None, "limit_basis": limit_basis if limit else None,
                    "basis": None, "method": None}
@@ -337,7 +482,8 @@ def build(v, lines, listing):
             elif limit_value is None:
                 rec["reason"] = "payment_limit_not_numeric"
             else:
-                chosen, method = choose_divisor(amount, limit_value, by_units, a["kind"], a.get("methodology"), decision)
+                chosen, method = choose_divisor(amount, limit_value, offered, a["kind"], a.get("methodology"), decision,
+                                                conventions[line["file"]]["me_is_units"])
                 if chosen is None:
                     rec["reason"] = method
                 else:

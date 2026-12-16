@@ -1,6 +1,6 @@
 # Disease context for the Phase 2 drugs
 
-This folder adds disease context to the 50 Part B drugs in `../../drugs/drug-set.json`. It answers two questions:
+This folder adds disease context to the 113 Part B drugs in `../../drugs/drug-set.json`. It answers two questions:
 
 - How much of each relevant disease does each of the nine counties have?
 - Which conditions is each drug labelled to treat?
@@ -21,7 +21,7 @@ All sources are listed in `sources.json`, with URL, bytes and SHA-256. Raw files
 | U.S. Cancer Statistics public-use ASCII file, CDC and NCI (`USCS-1999-2023-ASCII.zip`) | County incidence for 2019–2023 and mortality for 2020–2024, all races, age-adjusted, with 95% limits, counts and person-years. The same file supplies the state (`BYAREA`) and U.S. (`BYSITE`) rows. | CDC public domain, with attribution and no-endorsement notice |
 | CDC PLACES county data, 2024 release (`fu4u-a9bh`) and 2025 release (`swc5-untb`) | Adult prevalence, age-adjusted and crude. These reuse the Commons pins `commons/cdc-fu4u-a9bh.json` and `commons/cdc-swc5-untb.json`. Those pins keep no local snapshot, so their query was run again. | CDC public domain |
 | CDC PLACES county data, 2023 release (`h3ej-a9ec`) | Chronic kidney disease (`KIDNEY`) and cervical screening. Neither appears in the newer releases. | CDC public domain |
-| FDA labels (SPL) from NLM DailyMed, 47 set ids | The Indications and Usage section only | FDA labeling for public use; openFDA republishes it as CC0. Only category ids and short matched phrases are published. |
+| FDA labels (SPL) from NLM DailyMed, 103 set ids | The Indications and Usage section only | FDA labeling for public use; openFDA republishes it as CC0. Only category ids and short matched phrases are published. |
 
 **State Cancer Profiles was not used.** The task named NCI State Cancer Profiles, but its `robots.txt` (fetched 2026-12-15) disallows `/incidencerates/` and `/deathrates/`. Those are the only paths that serve its CSV exports. The U.S. Cancer Statistics file is the federal source behind the same registry counts (NPCR and SEER incidence, NCHS deaths). It is a plain public download.
 
@@ -42,17 +42,19 @@ All sources are listed in `sources.json`, with URL, bytes and SHA-256. Raw files
 - For a like-for-like comparison across counties, use rows from one release. Pennsylvania has only five measures in the 2025 release.
 
 **Drug conditions**
-- Each billing code maps to one or more innovator labels, pinned by set id in `disease_spec.py`. Repackagers, BOTOX Cosmetic and subcutaneous co-formulations that bill under other codes are left out.
+- Each billing code maps to one or more innovator labels, pinned by set id in `disease_spec.py`. Repackagers, distributor listings, BOTOX Cosmetic and subcutaneous co-formulations that bill under other codes are left out. Where generic copies bill under the innovator's code (J9264, J3285), only the innovator label is read.
+- The labels for ranks 51–113 were chosen on 2026-12-16. Each set id's NDCs were matched against the October 2026 ASP NDC-HCPCS crosswalk for its code.
 - Each label's Indications and Usage section is matched against fixed, case-insensitive phrase patterns, one list per category. The patterns are published in the output.
 - "Limitations of Use" sentences are removed first.
 - A cancer named only as the setting of a bone-protection use goes under `supportive_categories`, not `categories`. Examples are Prolia for men on androgen deprivation for prostate cancer, and Xgeva for skeletal events in myeloma.
-- The six skin-substitute Q-codes have no FDA drug label. They are categorised as `chronic_wounds`.
+- The 18 skin-substitute Q-codes have no FDA drug label. They are categorised as `chronic_wounds`.
 - No CPT, AMA or AHA text is used.
 
 ## Rebuild
 
 ```sh
 python3 -I -B fetch_disease.py RAW          # downloads and rewrites sources.json (the USCS zip is reused if present)
+python3 -I -B fetch_disease.py RAW --only-missing  # downloads only absent files; kept files keep their recorded date
 python3 -I -B build_disease.py RAW
 python3 -I -B build_disease.py RAW --check  # byte-for-byte comparison
 python3 -B -m unittest test_disease
@@ -60,7 +62,7 @@ python3 -B -m unittest test_disease
 
 Labels and PLACES queries return whatever is current. A fresh fetch can therefore change hashes. The build refuses any file whose bytes or SHA-256 differ from `sources.json`.
 
-## Results (built 2026-12-15)
+## Results (built 2026-12-15; drugs rebuilt for 113 codes on 2026-12-16)
 
 **Cancer, 2019–2023 incidence and 2020–2024 mortality**
 - The nine counties had 167,766 new cancers and 54,205 cancer deaths.
@@ -82,20 +84,22 @@ Labels and PLACES queries return whatever is current. A fresh fetch can therefor
 - Chronic kidney disease is 2.4–2.8% in the other eight counties.
 
 **Drugs**
-- Of the 50 drugs, 44 map to 47 labels, all with categories. The other six are skin substitutes.
-- Shares of the set's $41.5 billion in 2024 Part B spending, by condition group:
-  - cancer: 15 drugs, 44.5%. This includes J0897 denosumab through Xgeva's bone-complication indications.
-  - blood disorders: 7 drugs, 13.4%
-  - eye: 4 drugs, 12.9%
-  - neurology: 9 drugs, 11.0%
-  - chronic wounds (skin substitutes): 6 codes, 11.1%
-  - rheumatology: 7 drugs, 8.0%
-  - vaccines and other infection: 6 drugs, 7.6%
+- Of the 113 drugs, 95 map to 103 labels, all with categories. The other 18 are skin substitutes.
+- Shares of the set's $52.8 billion in 2024 Part B spending, by condition group:
+  - cancer: 42 drugs, 43.2%. This includes J0897 denosumab through Xgeva's bone-complication indications, and J0881 Aranesp and Q5108 Fulphila through chemotherapy-related anemia and neutropenia.
+  - chronic wounds (skin substitutes): 18 codes, 13.4%
+  - blood disorders: 12 drugs, 12.2%
+  - eye: 8 drugs, 11.6%
+  - neurology: 12 drugs, 9.7%
+  - rheumatology: 14 drugs, 9.1%
+  - immunology: 10 drugs, 7.7%
+  - vaccines and other infection: 6 drugs, 6.0%
+  - heart and vessels (cholesterol, pulmonary hypertension, ATTR cardiomyopathy): 4 drugs, 1.6%
 
   A drug can fall in several groups, so the shares overlap.
 - Keytruda alone spans 17 cancer categories.
 
-The key figures above were checked by a second read of the raw files with `awk` and `jq`. That read is independent of the parser.
+The key figures above were checked by a second read of the raw files with `awk` and `jq`. That read is independent of the parser. The drug group shares were recomputed with `jq` from `drug-set.json` and the output's groups on 2026-12-16.
 
 ## Known limits
 
@@ -104,5 +108,5 @@ The key figures above were checked by a second read of the raw files with `awk` 
 - **No PLACES data for several conditions.** PLACES has no measure for osteoporosis, macular degeneration, inflammatory bowel disease, multiple sclerosis, myasthenia gravis, immune deficiency or wounds. `VISION` (vision disability) and `DIABETES` are only proxies.
 - **No county vaccination coverage.** None is included for the COVID-19, influenza and pneumococcal vaccines.
 - **Labels, not use.** Categories come from what the label says, not from off-label use or how often each indication is used. A drug with many indications counts fully in each group.
-- **Phrase matching.** It was reviewed for all 47 labels on 2026-12-15. A new label version may add indications that no pattern covers. Rerun the build and review `evidence` after a refresh.
-- **Code mappings.** J0897 reads both Prolia and Xgeva. J1561 reads both Gamunex-C and Gammaked. J1745 reads Remicade and Janssen's unbranded infliximab. Spending is not split between the products.
+- **Phrase matching.** It was reviewed for the first 47 labels on 2026-12-15 and the 56 added labels on 2026-12-16. Sixteen categories were added for ranks 51–113, and the light chain amyloidosis rule was narrowed so that transthyretin amyloidosis does not match it. A new label version may add indications that no pattern covers. Rerun the build and review `evidence` after a refresh.
+- **Code mappings.** J0897 reads both Prolia and Xgeva. J1561 reads both Gamunex-C and Gammaked. J1745 reads Remicade and Janssen's unbranded infliximab. J1568 reads Octagam 5% and 10%. J9217 reads both Eligard listings and Lupron Depot. J0256 reads Aralast NP, Prolastin-C Liquid and Zemaira. Spending is not split between the products.

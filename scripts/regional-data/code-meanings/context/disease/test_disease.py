@@ -126,6 +126,23 @@ class Categories(unittest.TestCase):
             self.assertNotIn(c, main)
             self.assertIn(c, supp)
 
+    def test_amyloidosis_split(self):
+        main, _ = self.cats("light chain (AL) amyloidosis in combination with bortezomib")
+        self.assertIn("al_amyloidosis", main)
+        main, _ = self.cats("the polyneuropathy of hereditary transthyretin-mediated amyloidosis in adults; the "
+                            "cardiomyopathy of wild-type or hereditary transthyretin-mediated amyloidosis (ATTR-CM)")
+        self.assertNotIn("al_amyloidosis", main)
+        self.assertIn("attr_polyneuropathy", main)
+        self.assertIn("attr_cardiomyopathy", main)
+
+    def test_transplant_and_emphysema(self):
+        main, _ = self.cats("in patients who are ineligible for autologous stem cell transplant; combined pulmonary "
+                            "fibrosis and emphysema (CPFE)")
+        self.assertNotIn("transplant_rejection", main)
+        self.assertNotIn("alpha1_antitrypsin_emphysema", main)
+        main, _ = self.cats("prophylaxis of organ rejection in adult patients receiving a kidney transplant")
+        self.assertIn("transplant_rejection", main)
+
     def test_spec_links(self):
         for cid, (group, label, pats, sites, measures) in spec.CATEGORIES.items():
             for s in sites:
@@ -161,8 +178,8 @@ class Outputs(unittest.TestCase):
     def test_size_and_shape(self):
         self.assertLess(sum(os.path.getsize(p) for p in self.paths), 5 * 1024 * 1024)
         drugs = json.load(open(self.paths[1], encoding="utf-8"))["drugs"]
-        self.assertEqual(len(drugs), 50)
-        self.assertEqual([d["rank"] for d in drugs], list(range(1, 51)))
+        self.assertEqual(len(drugs), 113)
+        self.assertEqual([d["rank"] for d in drugs], list(range(1, 114)))
         for d in drugs:
             self.assertTrue(d["categories"], d["code"])
             self.assertEqual(d["categories"], sorted(d["categories"]))

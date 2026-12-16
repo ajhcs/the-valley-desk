@@ -199,7 +199,8 @@ class PublishedOutputs(unittest.TestCase):
 
     def test_medicare_rows(self):
         m = json.loads((b.OUT / "medicare-coinsurance.json").read_text())
-        self.assertEqual(m["summary"]["drugs"], 50)
+        drug_set = json.loads((b.HERE.parent.parent / "drugs" / "drug-set.json").read_text()) if hasattr(b, "HERE") else None
+        self.assertEqual(m["summary"]["drugs"], len(drug_set["drugs"]) if drug_set else 113)
         years = {d["year"]: d["amount"] for d in m["part_b_deductible"]}
         self.assertEqual(years, {2025: "257", 2026: "283", 2027: "292"})
         for d in m["drugs"]:

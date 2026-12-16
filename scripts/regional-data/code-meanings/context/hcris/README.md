@@ -42,11 +42,11 @@ Hospitals do not mark up drugs evenly. A cheap generic may be charged at 20 time
 - **Price files:** 72 of the 75 map to a cost report. Three do not: ChristianaCare West Grove/Aston, Inspira Health Center Woodbury and Devereux PA Acute Care Psychiatric. None of them has a Form 2552-10 report in the FY2023–2025 files.
 - **Hospitals:** 75 hospitals, 74 of them in the region. 129 of their 150 reports give a drug CCR. Eight hospitals report no drug cost center on Worksheet C in their latest report, mostly psychiatric hospitals. St. Francis Trenton and Delaware County Memorial have filed nothing since 2022.
 - **Drug CCR:** the median across the 66 in-region hospitals with a latest CCR is 0.247. In other words, drugs cost about a quarter of what is charged for them. The range is 0.063 (Capital Health Hopewell) to 1.55 (Weisman Children's). Four reports have cost above charges and are flagged `ccr_above_1`: Weisman in both years, Wills Eye in FY2024 (1.59, then 0.075 a year later) and Haven Behavioral Philadelphia.
-- **Estimate:** 51 of the 52 files with gross ratios have an estimate (Inspira Woodbury is unmapped), covering 39 hospitals and 1,034 hospital–drug pairs.
-  - The median of the hospital medians is **0.99**, about Medicare's payment.
-  - 21 of 39 hospitals have a median below 1.0.
-  - 25 of 44 drugs have a regional median below 1.0.
-  - Hospital medians run from 0.38 (Capital Health Hopewell) to 2.26 (Chestnut Hill). That spread mostly reflects how unevenly hospitals mark up these drugs compared with their other drugs, not real cost differences of that size.
+- **Estimate (113-drug set, December 16):** 57 of the 58 files with gross ratios have an estimate (Inspira Woodbury is unmapped), covering 43 in-region hospitals and 1,981 hospital–drug pairs.
+  - The median of the hospital medians is **1.01**, about Medicare's payment.
+  - 20 of 43 hospitals have a median below 1.0.
+  - 50 of 95 drugs have a regional median below 1.0.
+  - Hospital medians run from 0.39 (Capital Health Hopewell, 64 drugs) to 2.16 (Chestnut Hill, 71 drugs); Wills Eye and Deborah have one drug each. That spread mostly reflects how unevenly hospitals mark up these drugs compared with their other drugs, not real cost differences of that size.
 
 Key figures were checked against the raw archives by a separate read (busybox `unzip -p` and `awk`, no shared code): the line-73 cost and charges of Cooper, Capital Hopewell, Temple, HUP (both lines, FY2024), Einstein, Chestnut Hill and Wills Eye, and the report-to-CCN links in the RPT files.
 

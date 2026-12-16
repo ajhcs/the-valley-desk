@@ -143,6 +143,190 @@
         "sha256": "986deefa094dca8f4e50abde43263910eeb667de305366f397f7af04d8a8734e"
       }
     ],
+    "extra_sources": {
+      "cms_groupers": [
+        {
+          "id": "opps-pricer-2026-2",
+          "sha256": "45ce0806dea6730a953de256e085162c051c60d208d69000136bcb4cf6224b9d"
+        },
+        {
+          "id": "tricare-drg-cy2025",
+          "sha256": "3c0da4c607797d48ccde95ae0f97e479001881384b4f26b3c6177e39e526f3bc"
+        },
+        {
+          "id": "irf-cmg-fy2025",
+          "sha256": "d06dca29f9686ba129ca0ca470e15e38335b821641380dea60839c50b26afb2f"
+        },
+        {
+          "id": "irf-cmg-fy2026",
+          "sha256": "2c08aaf6a8422aedac21be180b6063bcb08c428a7eddbca762476dd7ba8f51ae"
+        },
+        {
+          "id": "irf-cmg-fy2027",
+          "sha256": "b13effbbb2170a5d006da37d6509bae9b402b90c2c1b68c678b7adc55f152a85"
+        },
+        {
+          "id": "hipps-master-2020-11-19",
+          "sha256": "ca1dedcf5fd2b1981637e34e90178d359ff4e51614ca831edda7739847230dca"
+        }
+      ],
+      "icd": [
+        {
+          "id": "icd10cm-fy2016",
+          "sha256": "fb7f9b15834da6a74c4dd649df009cdef5bd0fae607feaa2977d2c23077556a2"
+        },
+        {
+          "id": "icd10cm-fy2017",
+          "sha256": "b406779f090a79debf39f828601da6c6d0c709f9ba317e299ff679f183207f5b"
+        },
+        {
+          "id": "icd10cm-fy2018",
+          "sha256": "d4954a3fa02e0bfbecb10b20864198dfa50862ded93f2d9d7313e9fe07ef0dfc"
+        },
+        {
+          "id": "icd10cm-fy2019",
+          "sha256": "73a4b41698bb9ae5e3e557edab4c76cf194faee3cf2dc594df25a9a343a70fa1"
+        },
+        {
+          "id": "icd10cm-fy2020",
+          "sha256": "2e53056c702a600a7e2abb2e199322fac2c8546f2583ccda95f5aeeb2f63c4c4"
+        },
+        {
+          "id": "icd10cm-fy2021",
+          "sha256": "479be4d5773fb2e8357c5edb8a56bbd48da4d2bca443a7c42527ad102e3b388c"
+        },
+        {
+          "id": "icd10cm-fy2022",
+          "sha256": "423206a194dd6db8384c3b39699ad3c1efa19718677fa81690557732a31bf560"
+        },
+        {
+          "id": "icd10cm-fy2023",
+          "sha256": "cc7158228f6de01aa08650cc3afe446973a879dd78d44f1fec7150d45cfe1e06"
+        },
+        {
+          "id": "icd10cm-fy2024",
+          "sha256": "4b30a68a011edb4aaa5ad3747971ef26f3be09eb925821d78b0d4584be977e3e"
+        },
+        {
+          "id": "icd10cm-fy2025",
+          "sha256": "4f6c65f0034736d2b02fa9eb1128aab564fa673dd4d99363f8b2167af3994816"
+        },
+        {
+          "id": "icd10cm-fy2025-april",
+          "sha256": "82291c7e21ac175574ea79413dc9e777e84d0bc4c92c08f6c3a2b3827d7384dc"
+        },
+        {
+          "id": "icd10cm-fy2026",
+          "sha256": "55a9124a27ca78a4a5c41e1101eda064ec2e08d105ff9e78d1fbd1a83298ef11"
+        },
+        {
+          "id": "icd10cm-fy2026-april",
+          "sha256": "4fd9d8b37f02ab42827c7e7be30595c005b0cc3a6bae7a515e3f4c86b6918688"
+        },
+        {
+          "id": "icd10cm-fy2027",
+          "sha256": "91c6c9d1117764ce72375a0f3a5493b1725dafbc1ab283b55799076c9e194965"
+        },
+        {
+          "id": "icd10cm-fy2027-april",
+          "sha256": "af09b1a35ba11550c5c396538212e56612c938612eeb5061111abc76e28026b3"
+        },
+        {
+          "id": "icd10pcs-fy2016",
+          "sha256": "9f3af070b4428b5d9496bc893e6cf31da6a65f95c07c54924588670789380179"
+        },
+        {
+          "id": "icd10pcs-fy2017",
+          "sha256": "ad90bc25cb49d08adf5f67d5cc5cff4b033db810f306d7338703bc4bf32ba1d2"
+        },
+        {
+          "id": "icd10pcs-fy2018",
+          "sha256": "210935ee3ebaa396a1ebfee22b0b010dbb38fda7cdea4754040ca49a040cd3a0"
+        },
+        {
+          "id": "icd10pcs-fy2019",
+          "sha256": "9d51328f1b0176edeb2a90701c2e5d5fc984637b4480d83fc0a4cc8a569d5845"
+        },
+        {
+          "id": "icd10pcs-fy2020",
+          "sha256": "55cc9555df3f95c1a4928c6389dda1646e477c1d9f1b33e4b740960c169db9de"
+        },
+        {
+          "id": "icd10pcs-fy2021",
+          "sha256": "59c5ba3c6601a6f759b0110bfd9b4fdee8eb556462fcf661a823518ff90f2a93"
+        },
+        {
+          "id": "icd10pcs-fy2022",
+          "sha256": "0a98d9bd017a04c9ec09d2e6f85924d6a5c54b091bcf7fa4a8ed8793a81244ca"
+        },
+        {
+          "id": "icd10pcs-fy2023",
+          "sha256": "069062ca36cb8ea0b4803f4ed4668df653f07fd0843f5f28ef81b6a4dce2f653"
+        },
+        {
+          "id": "icd10pcs-fy2024",
+          "sha256": "2b311e4fa3ac59ffe7b020cf0e05000ec035d1cfdf6a9ec7664eb74b82190253"
+        },
+        {
+          "id": "icd10pcs-fy2025",
+          "sha256": "3534c5f6ec23d1179d960683feb24137a4c163c7b91aa45a1ad889c042f7027a"
+        },
+        {
+          "id": "icd10pcs-fy2025-april",
+          "sha256": "47b135b720322d91ae1cd6926ee4d495d5b8028b4aa4e8e4bdfbfcf7f51420ae"
+        },
+        {
+          "id": "icd10pcs-fy2026",
+          "sha256": "64e37e6060bfd9eca74d9973be28fdf570b40f87a3a855bd078eb343dd0e594e"
+        },
+        {
+          "id": "icd10pcs-fy2026-april",
+          "sha256": "9bb4a892c34b82d525182a6db6ef42ccba2c7b331ac5d24d459664a1129d776d"
+        },
+        {
+          "id": "icd10pcs-fy2027",
+          "sha256": "c9064c5c66873ecc4cc9aab1b100be605f2db457fd458113076b5eb6ce246439"
+        },
+        {
+          "id": "icd10pcs-fy2027-april",
+          "sha256": "ab1d64de2d56ce2b49eeb15ceaf9ac16b04b7810a57042a12d7de5d00157f6e9"
+        },
+        {
+          "id": "icd10cm-tabular-fy2025",
+          "sha256": "ecad76ac02b0ee74fda1f526f205f067795204fbb34bb4051c74410b1722fd18"
+        },
+        {
+          "id": "icd10cm-tabular-fy2026",
+          "sha256": "abfc45a54e4edc215cbaa2f0d18b30112db2bf9141857c9f8902390a495e6696"
+        },
+        {
+          "id": "icd10cm-tabular-fy2027",
+          "sha256": "37baa476323714be16f95c9b2c96812bf6f3623d9f15188866e584dc529b0298"
+        }
+      ],
+      "licensed": [
+        {
+          "id": "pa-apr-drg-v41",
+          "sha256": "73f97569dc07b73d3eed56f84fe4dcba9e23036f9e518f4456dda32b36b5bd84"
+        },
+        {
+          "id": "pa-apr-drg-v42",
+          "sha256": "149dd4e0220b7fe15947f12741eb8eb6969416aaec3c0800420b8d6fbcacbbc0"
+        },
+        {
+          "id": "pa-apr-drg-v43",
+          "sha256": "906dd3cdcc93b700c6b43d46b92107a3cd40251ff67ed066815e038de1282936"
+        },
+        {
+          "id": "cms-mcpm-chapter-25",
+          "sha256": "0db48c5570eb3b1011abf560c81d1ec970f0d3104370ecb6d9ee6aa5a8150400"
+        },
+        {
+          "id": "cms-mcpm-chapter-4",
+          "sha256": "807c7b346a8bfe2dab2e5a0db22d1193adcea4d2c5adf796bccdc71784a03885"
+        }
+      ]
+    },
     "price_files_sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4",
     "occurrences_sha256": "2d07049492a6ed07e254970cf19335a56afcaaf1c36a959faa9aba8bf1c21ed9",
     "files_read": 75,
@@ -156,43 +340,55 @@
   "totals": {
     "occurrences": 1788659,
     "rows": 82687452,
-    "listed_codes": 70836,
+    "listed_codes": 76570,
+    "plain_drg_overrides": 17,
     "crosswalk_edges": 8617
   },
   "by_outcome": {
     "ambiguous": 111,
     "local": 802018,
-    "malformed": 6633,
-    "not_in_effect": 14660,
-    "unlisted": 67742,
-    "unverifiable": 100392,
-    "valid": 797103
+    "malformed": 6676,
+    "not_in_effect": 15617,
+    "unlisted": 67780,
+    "unverifiable": 27026,
+    "valid": 869431
   },
   "by_system": {
     "APC": {
       "occurrences": 14069,
       "rows": 143705,
       "outcomes": {
-        "unverifiable": 14069
+        "malformed": 30,
+        "unverifiable": 537,
+        "valid": 13502
       },
       "outcome_rows": {
-        "unverifiable": 143705
+        "malformed": 1360,
+        "unverifiable": 1018,
+        "valid": 141327
       },
       "distinct_codes": {
-        "unverifiable": 1104
+        "unverifiable": 97,
+        "valid": 997
       }
     },
     "APR-DRG": {
       "occurrences": 56537,
       "rows": 226192,
       "outcomes": {
-        "unverifiable": 56537
+        "not_in_effect": 854,
+        "unlisted": 37,
+        "valid": 55646
       },
       "outcome_rows": {
-        "unverifiable": 226192
+        "not_in_effect": 1752,
+        "unlisted": 37,
+        "valid": 224403
       },
       "distinct_codes": {
-        "unverifiable": 5557
+        "not_in_effect": 40,
+        "unlisted": 37,
+        "valid": 1340
       }
     },
     "CDM": {
@@ -234,13 +430,13 @@
       "occurrences": 385,
       "rows": 9625,
       "outcomes": {
-        "unverifiable": 385
+        "valid": 385
       },
       "outcome_rows": {
-        "unverifiable": 9625
+        "valid": 9625
       },
       "distinct_codes": {
-        "unverifiable": 385
+        "valid": 385
       }
     },
     "CPT": {
@@ -271,13 +467,24 @@
       "occurrences": 507,
       "rows": 9073,
       "outcomes": {
-        "unverifiable": 507
+        "malformed": 13,
+        "not_in_effect": 10,
+        "unlisted": 1,
+        "unverifiable": 4,
+        "valid": 479
       },
       "outcome_rows": {
-        "unverifiable": 9073
+        "malformed": 15,
+        "not_in_effect": 467,
+        "unlisted": 1,
+        "unverifiable": 92,
+        "valid": 8498
       },
       "distinct_codes": {
-        "unverifiable": 479
+        "not_in_effect": 7,
+        "unlisted": 1,
+        "unverifiable": 2,
+        "valid": 458
       }
     },
     "HCPCS": {
@@ -308,26 +515,34 @@
       "occurrences": 385,
       "rows": 10010,
       "outcomes": {
-        "unverifiable": 385
+        "valid": 385
       },
       "outcome_rows": {
-        "unverifiable": 10010
+        "valid": 10010
       },
       "distinct_codes": {
-        "unverifiable": 385
+        "valid": 385
       }
     },
     "ICD": {
       "occurrences": 2024,
       "rows": 3881,
       "outcomes": {
-        "unverifiable": 2024
+        "not_in_effect": 93,
+        "valid": 1931
       },
       "outcome_rows": {
-        "unverifiable": 3881
+        "not_in_effect": 465,
+        "valid": 3416
       },
       "distinct_codes": {
-        "unverifiable": 694
+        "not_in_effect": 31,
+        "valid": 663
+      },
+      "valid_not_billable": {
+        "occurrences": 32,
+        "rows": 34,
+        "codes": 12
       }
     },
     "LOCAL": {
@@ -405,7 +620,7 @@
         "unverifiable": 3350
       },
       "distinct_codes": {
-        "unverifiable": 936
+        "unverifiable": 851
       }
     }
   },
@@ -431,30 +646,30 @@
     "02453e4ae051b6ac": {
       "ambiguous": 9,
       "local": 4700,
-      "malformed": 12,
+      "malformed": 20,
       "not_in_effect": 621,
       "unlisted": 1285,
-      "unverifiable": 799,
-      "valid": 23729
+      "unverifiable": 652,
+      "valid": 23868
     },
     "093d5562e26509a6": {
       "malformed": 1,
       "unverifiable": 5
     },
     "0e9725a982461acc": {
-      "not_in_effect": 67,
+      "not_in_effect": 91,
       "unlisted": 1,
-      "unverifiable": 1320,
-      "valid": 4252
+      "unverifiable": 8,
+      "valid": 5540
     },
     "1a4764c07d3157a7": {
       "ambiguous": 3,
       "local": 12780,
       "malformed": 5,
-      "not_in_effect": 74,
+      "not_in_effect": 102,
       "unlisted": 363,
-      "unverifiable": 3314,
-      "valid": 9547
+      "unverifiable": 969,
+      "valid": 11864
     },
     "234c5d42a7c5ea57": {
       "unverifiable": 2
@@ -468,34 +683,34 @@
     },
     "24d1344a9d0fd411": {
       "local": 18,
-      "not_in_effect": 82,
+      "not_in_effect": 118,
       "unlisted": 9,
-      "unverifiable": 2220,
-      "valid": 3615
+      "unverifiable": 102,
+      "valid": 5697
     },
     "2731560d0da9b9ed": {
       "ambiguous": 3,
       "local": 8421,
       "malformed": 6,
-      "not_in_effect": 35,
+      "not_in_effect": 63,
       "unlisted": 314,
-      "unverifiable": 2472,
-      "valid": 9063
+      "unverifiable": 127,
+      "valid": 11380
     },
     "29050e539ca38aa6": {
       "local": 21848,
-      "not_in_effect": 122,
+      "not_in_effect": 158,
       "unlisted": 28,
-      "unverifiable": 1508,
-      "valid": 12066
+      "unverifiable": 172,
+      "valid": 13366
     },
     "2ad1fe090680b011": {
       "local": 10060,
       "malformed": 27,
       "not_in_effect": 130,
       "unlisted": 744,
-      "unverifiable": 1477,
-      "valid": 9805
+      "unverifiable": 141,
+      "valid": 11141
     },
     "2ce88e6e4f4b59e7": {
       "ambiguous": 13,
@@ -509,10 +724,10 @@
     "30bc0166a21a8b7f": {
       "local": 13012,
       "malformed": 17,
-      "not_in_effect": 481,
+      "not_in_effect": 517,
       "unlisted": 89,
-      "unverifiable": 2338,
-      "valid": 14996
+      "unverifiable": 712,
+      "valid": 16586
     },
     "326315ccc4170fef": {
       "ambiguous": 10,
@@ -520,39 +735,39 @@
       "malformed": 835,
       "not_in_effect": 53,
       "unlisted": 5590,
-      "unverifiable": 1514,
-      "valid": 28583
+      "unverifiable": 998,
+      "valid": 29099
     },
     "350dc274c0d5b998": {
       "local": 346,
       "malformed": 43,
-      "not_in_effect": 3,
+      "not_in_effect": 6,
       "unlisted": 23,
-      "unverifiable": 59,
-      "valid": 1522
+      "unverifiable": 23,
+      "valid": 1555
     },
     "35fdc5248144c86a": {
       "local": 10060,
       "malformed": 27,
       "not_in_effect": 134,
       "unlisted": 744,
-      "unverifiable": 1478,
-      "valid": 10320
+      "unverifiable": 142,
+      "valid": 11656
     },
     "3a59b7aee09e74ab": {
       "local": 10060,
       "malformed": 27,
       "not_in_effect": 93,
       "unlisted": 734,
-      "unverifiable": 2316,
-      "valid": 9699
+      "unverifiable": 980,
+      "valid": 11035
     },
     "3a9eaeecdb0113d2": {
       "local": 21848,
-      "not_in_effect": 122,
+      "not_in_effect": 158,
       "unlisted": 28,
-      "unverifiable": 1508,
-      "valid": 12066
+      "unverifiable": 172,
+      "valid": 13366
     },
     "3aaa06ef3185c188": {
       "local": 13708,
@@ -565,43 +780,43 @@
     "427b31831a9a004e": {
       "local": 31068,
       "malformed": 6,
-      "not_in_effect": 542,
+      "not_in_effect": 574,
       "unlisted": 204,
-      "unverifiable": 1571,
-      "valid": 18297
+      "unverifiable": 367,
+      "valid": 19469
     },
     "48cb8f66fec9d5e0": {
       "ambiguous": 9,
       "local": 4700,
-      "malformed": 12,
+      "malformed": 20,
       "not_in_effect": 618,
       "unlisted": 1285,
-      "unverifiable": 680,
-      "valid": 23673
+      "unverifiable": 532,
+      "valid": 23813
     },
     "49e01d4904c24a68": {
       "local": 9658,
       "malformed": 27,
       "not_in_effect": 112,
       "unlisted": 734,
-      "unverifiable": 1467,
-      "valid": 9399
+      "unverifiable": 131,
+      "valid": 10735
     },
     "4a6d67332357a216": {
       "local": 18,
-      "not_in_effect": 82,
+      "not_in_effect": 118,
       "unlisted": 9,
-      "unverifiable": 2220,
-      "valid": 3615
+      "unverifiable": 102,
+      "valid": 5697
     },
     "51f215dfea1a3186": {
       "ambiguous": 5,
       "local": 29765,
       "malformed": 836,
-      "not_in_effect": 134,
+      "not_in_effect": 170,
       "unlisted": 7863,
-      "unverifiable": 2666,
-      "valid": 29403
+      "unverifiable": 191,
+      "valid": 31842
     },
     "552a7bcad5ca5330": {
       "ambiguous": 6,
@@ -615,81 +830,81 @@
       "malformed": 36,
       "not_in_effect": 1198,
       "unlisted": 113,
-      "unverifiable": 3608,
-      "valid": 18373
+      "unverifiable": 2022,
+      "valid": 19959
     },
     "5d2f4442b090d954": {
       "local": 31068,
       "malformed": 6,
-      "not_in_effect": 633,
+      "not_in_effect": 665,
       "unlisted": 204,
-      "unverifiable": 1722,
-      "valid": 19872
+      "unverifiable": 518,
+      "valid": 21044
     },
     "6003faeadb2be3b5": {
       "ambiguous": 5,
       "local": 29352,
       "malformed": 845,
-      "not_in_effect": 74,
+      "not_in_effect": 110,
       "unlisted": 6334,
-      "unverifiable": 2099,
-      "valid": 28784
+      "unverifiable": 200,
+      "valid": 30647
     },
     "6beeb5735d03d543": {
       "local": 15845,
       "malformed": 15,
       "not_in_effect": 499,
       "unlisted": 74,
-      "unverifiable": 2231,
-      "valid": 14649
+      "unverifiable": 630,
+      "valid": 16250
     },
     "746a82c63de94aa3": {
       "local": 9660,
       "not_in_effect": 623,
       "unlisted": 69,
-      "unverifiable": 2227,
-      "valid": 16563
+      "unverifiable": 931,
+      "valid": 17859
     },
     "7654a857c1e317af": {
       "local": 424,
-      "not_in_effect": 160,
-      "unlisted": 164,
-      "unverifiable": 1266,
-      "valid": 9970
+      "not_in_effect": 174,
+      "unlisted": 201,
+      "unverifiable": 373,
+      "valid": 10812
     },
     "77b0325e66d55b7f": {
       "local": 10060,
       "malformed": 27,
       "not_in_effect": 130,
       "unlisted": 744,
-      "unverifiable": 1476,
-      "valid": 9116
+      "unverifiable": 140,
+      "valid": 10452
     },
     "78e87b375d07d0c6": {
       "ambiguous": 9,
       "local": 4700,
-      "malformed": 12,
+      "malformed": 18,
       "not_in_effect": 618,
       "unlisted": 1285,
-      "unverifiable": 783,
-      "valid": 23678
+      "unverifiable": 648,
+      "valid": 23807
     },
     "7b8067094095e8ca": {
       "ambiguous": 9,
       "local": 4700,
-      "malformed": 12,
+      "malformed": 18,
       "not_in_effect": 618,
       "unlisted": 1285,
-      "unverifiable": 783,
-      "valid": 23666
+      "unverifiable": 651,
+      "valid": 23792
     },
     "7f5377ae1d354995": {
       "local": 13012,
       "malformed": 17,
-      "not_in_effect": 481,
+      "not_in_effect": 517,
       "unlisted": 89,
-      "unverifiable": 2338,
-      "valid": 14996
+      "unverifiable": 712,
+      "valid": 16586
     },
     "7fd33ef5956b326e": {
       "malformed": 45,
@@ -706,8 +921,8 @@
       "malformed": 15,
       "not_in_effect": 502,
       "unlisted": 74,
-      "unverifiable": 2226,
-      "valid": 14727
+      "unverifiable": 625,
+      "valid": 16328
     },
     "839a55c21b176049": {
       "local": 41337,
@@ -719,17 +934,17 @@
     },
     "84147779d86f201d": {
       "local": 18,
-      "not_in_effect": 82,
+      "not_in_effect": 118,
       "unlisted": 9,
-      "unverifiable": 2221,
-      "valid": 3615
+      "unverifiable": 103,
+      "valid": 5697
     },
     "8975b6382edb6a8a": {
       "ambiguous": 2,
       "local": 6933,
       "unlisted": 365,
-      "unverifiable": 388,
-      "valid": 4271
+      "unverifiable": 3,
+      "valid": 4656
     },
     "89890ec16737e415": {
       "local": 23,
@@ -745,8 +960,8 @@
       "malformed": 15,
       "not_in_effect": 612,
       "unlisted": 39,
-      "unverifiable": 2769,
-      "valid": 15811
+      "unverifiable": 1183,
+      "valid": 17397
     },
     "8fc4bf884f4de9d0": {
       "local": 41176,
@@ -759,10 +974,10 @@
     "903654644dc79d61": {
       "local": 13012,
       "malformed": 17,
-      "not_in_effect": 481,
+      "not_in_effect": 517,
       "unlisted": 89,
-      "unverifiable": 2338,
-      "valid": 14996
+      "unverifiable": 712,
+      "valid": 16586
     },
     "9197583cc5d29faa": {
       "ambiguous": 1,
@@ -770,17 +985,17 @@
       "malformed": 15,
       "not_in_effect": 271,
       "unlisted": 48,
-      "unverifiable": 1007,
-      "valid": 11212
+      "unverifiable": 372,
+      "valid": 11847
     },
     "a7ecd2dd104ee8a0": {
       "ambiguous": 5,
       "local": 29548,
       "malformed": 835,
-      "not_in_effect": 80,
+      "not_in_effect": 147,
       "unlisted": 7610,
-      "unverifiable": 2753,
-      "valid": 29401
+      "unverifiable": 206,
+      "valid": 31881
     },
     "add9de075f09d0bc": {
       "malformed": 45,
@@ -802,42 +1017,43 @@
     },
     "b3bfec6a935b9ea3": {
       "local": 3,
-      "not_in_effect": 137,
-      "unverifiable": 80,
-      "valid": 5939
+      "not_in_effect": 144,
+      "unlisted": 1,
+      "unverifiable": 11,
+      "valid": 6000
     },
     "c01b1e8d0979f48d": {
       "local": 13796,
-      "malformed": 1,
+      "malformed": 14,
       "not_in_effect": 9,
       "unlisted": 975,
-      "unverifiable": 1144,
+      "unverifiable": 1131,
       "valid": 6996
     },
     "c11393cc3336ef80": {
       "ambiguous": 3,
       "local": 13142,
       "malformed": 5,
-      "not_in_effect": 53,
+      "not_in_effect": 81,
       "unlisted": 314,
-      "unverifiable": 3313,
-      "valid": 9476
+      "unverifiable": 968,
+      "valid": 11793
     },
     "c12ce9726f8822b4": {
       "local": 10060,
       "malformed": 27,
       "not_in_effect": 111,
       "unlisted": 734,
-      "unverifiable": 1476,
-      "valid": 9118
+      "unverifiable": 140,
+      "valid": 10454
     },
     "c1577d81b4bb7af9": {
       "local": 9658,
       "malformed": 27,
       "not_in_effect": 90,
       "unlisted": 734,
-      "unverifiable": 1466,
-      "valid": 9118
+      "unverifiable": 130,
+      "valid": 10454
     },
     "c5904d363681deb3": {
       "local": 13732,
@@ -850,48 +1066,46 @@
     "c60390fc11c85652": {
       "local": 9419,
       "not_in_effect": 59,
-      "unverifiable": 501,
-      "valid": 2047
+      "unverifiable": 116,
+      "valid": 2432
     },
     "c7f222e98a391a52": {
       "local": 11280,
       "malformed": 15,
       "not_in_effect": 612,
       "unlisted": 39,
-      "unverifiable": 2769,
-      "valid": 15811
+      "unverifiable": 1183,
+      "valid": 17397
     },
     "c844d0ddf1cafdab": {
       "ambiguous": 2,
       "local": 6933,
-      "not_in_effect": 73,
+      "not_in_effect": 101,
       "unlisted": 365,
-      "unverifiable": 1352,
-      "valid": 11111
+      "valid": 12435
     },
     "d04458a61fabeb2d": {
       "ambiguous": 2,
       "local": 6933,
-      "not_in_effect": 73,
+      "not_in_effect": 101,
       "unlisted": 365,
-      "unverifiable": 1352,
-      "valid": 11111
+      "valid": 12435
     },
     "d2fea9073258e3f5": {
       "ambiguous": 2,
       "local": 29390,
       "malformed": 835,
-      "not_in_effect": 65,
+      "not_in_effect": 132,
       "unlisted": 6169,
-      "unverifiable": 2074,
-      "valid": 28683
+      "unverifiable": 135,
+      "valid": 30555
     },
     "d5aa82b7eb8c4ef1": {
       "local": 18,
-      "not_in_effect": 82,
+      "not_in_effect": 118,
       "unlisted": 9,
-      "unverifiable": 2220,
-      "valid": 3615
+      "unverifiable": 102,
+      "valid": 5697
     },
     "d7e47d24d8413cbf": {
       "unverifiable": 4
@@ -901,8 +1115,8 @@
       "malformed": 15,
       "not_in_effect": 502,
       "unlisted": 96,
-      "unverifiable": 3390,
-      "valid": 17717
+      "unverifiable": 1804,
+      "valid": 19303
     },
     "daf17530dbb60576": {
       "local": 1879,
@@ -922,57 +1136,57 @@
     "e0419c3973b508fa": {
       "local": 13953,
       "malformed": 224,
-      "not_in_effect": 7,
+      "not_in_effect": 19,
       "unlisted": 1059,
-      "unverifiable": 1211,
-      "valid": 5000
+      "unverifiable": 139,
+      "valid": 6060
     },
     "e353d0e7dff8b48c": {
       "local": 11280,
       "malformed": 15,
       "not_in_effect": 612,
       "unlisted": 39,
-      "unverifiable": 2769,
-      "valid": 15811
+      "unverifiable": 1183,
+      "valid": 17397
     },
     "e4dd4130812b755a": {
       "local": 10060,
       "malformed": 27,
       "not_in_effect": 90,
       "unlisted": 734,
-      "unverifiable": 1476,
-      "valid": 9118
+      "unverifiable": 140,
+      "valid": 10454
     },
     "e7c8f3b80224a039": {
       "ambiguous": 4,
       "local": 29836,
       "malformed": 837,
-      "not_in_effect": 122,
+      "not_in_effect": 189,
       "unlisted": 9144,
-      "unverifiable": 2837,
-      "valid": 30308
+      "unverifiable": 235,
+      "valid": 32843
     },
     "ebe76bd201e02646": {
       "local": 2540,
       "malformed": 15,
-      "not_in_effect": 382,
-      "unverifiable": 3009,
-      "valid": 18278
+      "not_in_effect": 418,
+      "unverifiable": 1705,
+      "valid": 19546
     },
     "ed0092bf354b793a": {
       "ambiguous": 9,
       "local": 4700,
-      "malformed": 12,
+      "malformed": 14,
       "not_in_effect": 360,
       "unlisted": 1284,
-      "unverifiable": 212,
-      "valid": 16367
+      "unverifiable": 205,
+      "valid": 16372
     },
     "ed6e0b1eaa26eabc": {
-      "not_in_effect": 76,
+      "not_in_effect": 100,
       "unlisted": 13,
-      "unverifiable": 1319,
-      "valid": 4382
+      "unverifiable": 7,
+      "valid": 5670
     },
     "f1eda1147bd4ed13": {
       "local": 2,
@@ -981,10 +1195,10 @@
     },
     "fc1f5e891b8ae917": {
       "local": 18,
-      "not_in_effect": 82,
+      "not_in_effect": 118,
       "unlisted": 9,
-      "unverifiable": 2220,
-      "valid": 3615
+      "unverifiable": 102,
+      "valid": 5697
     }
   }
 }

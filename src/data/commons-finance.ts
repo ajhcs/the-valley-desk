@@ -396,6 +396,9 @@ export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchPar
       county_note: decided?.located?.note || null,
     };
   })));
+  const ccn = params.get("ccn");
+  if (ccn !== null && !/^[0-9A-Z]{6}$/.test(ccn)) throw new QueryError("ccn must be a six-character CMS Certification Number.");
+  if (ccn) rows.splice(0, rows.length, ...rows.filter((r) => r.ccn === ccn));
   const headers = { "access-control-allow-origin": "*", "cache-control": "no-store" };
   const notice = sources.map((s) => `${s.id}: ${s.notice || s.citation}`).join(" | ").replace(/[^\x20-\x7e]/g, "-").slice(0, 2000);
   if (format === "csv") return new Response(toCsv(rows, exportColumns), { headers: { ...headers, "content-type": "text/csv; charset=utf-8",

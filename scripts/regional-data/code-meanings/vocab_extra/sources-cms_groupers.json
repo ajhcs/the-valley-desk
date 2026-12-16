@@ -1,0 +1,79 @@
+[
+  {
+    "id": "opps-pricer-2026-2",
+    "kind": "opps_apc_rates",
+    "version": "2026.2 v2.16.0",
+    "years": [2025, 2026],
+    "effective_from": "2025-01-01",
+    "effective_to": "2026-09-30",
+    "url": "https://www.cms.gov/files/zip/opps-pricer-2026-2-v2-16-0-java-source-code.zip",
+    "path": "apc/opps-pricer-2026-2/opps-pricer-2026-2-v2-16-0-java-source-code.zip",
+    "license_basis": "CMS OPPS Pricer Java source code, posted by CMS for FOIA and rate transparency (a U.S. government work, no licence page in front of it). Only the apc-rate-2025.csv and apc-rate-2026.csv tables inside the application sources are read: APC number, status indicator, effective date, national payment rate and coinsurance. No HCPCS or CPT data is read. Release 2026.2 carries the July 2026 quarter, so CY2026 coverage ends 2026-09-30.",
+    "bytes": 393194,
+    "sha256": "45ce0806dea6730a953de256e085162c051c60d208d69000136bcb4cf6224b9d"
+  },
+  {
+    "id": "tricare-drg-cy2025",
+    "kind": "tricare_drg",
+    "year": 2025,
+    "effective_from": "2025-01-01",
+    "effective_to": "2025-12-31",
+    "url": "https://www.health.mil/-/media/Files/MHS/Rates-and-Reimbursement-Downloads/CY2025-Weights-and-Threshold-Summary.xlsx",
+    "path": "tricare-drg/cy2025/CY2025-Weights-and-Threshold-Summary.xlsx",
+    "license_basis": "Defense Health Agency TRICARE/CHAMPUS DRG Weights and Threshold Summary for CY 2025, linked without an agreement page from the health.mil CY 2025 ASA and DRG Weights Summary page; a U.S. government work. DRG numbers, titles, weights, mean lengths of stay and short-stay thresholds are reused, together with the raw '*' or '#' from the unlabelled column after the weight (published as low_volume_flag). The file defines neither symbol, so no interpretation is published. The CY 2026 table sits behind the health.mil CPT-Agreement page and is not pinned.",
+    "bytes": 72476,
+    "sha256": "3c0da4c607797d48ccde95ae0f97e479001881384b4f26b3c6177e39e526f3bc"
+  },
+  {
+    "id": "irf-cmg-fy2025",
+    "kind": "irf_cmg",
+    "fiscal_year": 2025,
+    "member": "508_Compliant_Files/FY25_FR_CMG_ALOS_STDEV_508.csv",
+    "effective_from": "2024-10-01",
+    "effective_to": "2025-09-30",
+    "url": "https://www.cms.gov/files/zip/fy-2025-irf-pps-data-files-final-updated-9/3/24.zip",
+    "path": "irf/fy2025/fy-2025-irf-pps-data-files-final-updated-9-3-24.zip",
+    "license_basis": "CMS FY 2025 IRF PPS final rule data files (CMS-1804-F), a U.S. government work. Only the CMG relative weight and length-of-stay table is read: CMG numbers, CMG descriptions, relative weights and average lengths of stay by comorbidity tier.",
+    "bytes": 860239,
+    "sha256": "d06dca29f9686ba129ca0ca470e15e38335b821641380dea60839c50b26afb2f"
+  },
+  {
+    "id": "irf-cmg-fy2026",
+    "kind": "irf_cmg",
+    "fiscal_year": 2026,
+    "member": "FY26_FR_CN_RateSetting.zip/FY26_FR_CN_RateSetting/FY26_FR_CMG_ALOS_STDEV_07072025_508c.csv",
+    "effective_from": "2025-10-01",
+    "effective_to": "2026-09-30",
+    "url": "https://www.cms.gov/files/zip/fy-2026-irf-pps-data-files-correction-notice.zip",
+    "path": "irf/fy2026/fy-2026-irf-pps-data-files-correction-notice.zip",
+    "license_basis": "CMS FY 2026 IRF PPS data files as posted with the correction notice to CMS-1829-F, a U.S. government work. Only the CMG relative weight and length-of-stay table is read: CMG numbers, CMG descriptions, relative weights and average lengths of stay by comorbidity tier.",
+    "bytes": 1117377,
+    "sha256": "2c08aaf6a8422aedac21be180b6063bcb08c428a7eddbca762476dd7ba8f51ae"
+  },
+  {
+    "id": "irf-cmg-fy2027",
+    "kind": "irf_cmg",
+    "fiscal_year": 2027,
+    "member": "fy-2027-irf-pps-data-files-correction-notice/FY27 CN Rate-Setting Files/Relative Weight Comparisons_FY27_508c.csv",
+    "effective_from": "2026-10-01",
+    "effective_to": "2027-09-30",
+    "url": "https://www.cms.gov/files/zip/fy-2027-irf-pps-data-files-correction-notice.zip",
+    "path": "irf/fy2027/fy-2027-irf-pps-data-files-correction-notice.zip",
+    "license_basis": "CMS FY 2027 IRF PPS data files as posted with the correction notice to CMS-1845-F, a U.S. government work. Only the CMG relative weight and length-of-stay table is read: CMG numbers, CMG descriptions, relative weights and average lengths of stay by comorbidity tier.",
+    "bytes": 15381452,
+    "sha256": "b13effbbb2170a5d006da37d6509bae9b402b90c2c1b68c678b7adc55f152a85"
+  },
+  {
+    "id": "hipps-master-2020-11-19",
+    "kind": "hipps_master",
+    "release": "2020-11-19",
+    "member": "508_Compliant_Version_of_Master List.csv",
+    "effective_from": "1998-07-01",
+    "effective_to": null,
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/prospmedicarefeesvcpmtgen/downloads/hipps_ext.zip",
+    "path": "hipps/master/hipps_ext.zip",
+    "license_basis": "CMS HIPPS Code Master List, a U.S. government work; CMS is the named code source for HIPPS in the X12 837I guide. The HIPPS Codes page (last modified 2026-02-25) still calls this 2020-11-19 file the complete list of valid HIPPS codes, and the change-request history ends with changes effective 2020-01-01. HIPPS codes, effective dates, Medicare payment-through dates, payment settings and CMS code definitions are reused.",
+    "bytes": 1677224,
+    "sha256": "ca1dedcf5fd2b1981637e34e90178d359ff4e51614ca831edda7739847230dca"
+  }
+]

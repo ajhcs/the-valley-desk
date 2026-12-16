@@ -1,0 +1,63 @@
+[
+  {
+    "id": "pa-apr-drg-v41",
+    "kind": "apr_drg_pa",
+    "version": "41",
+    "effective_from": "2023-10-01",
+    "effective_to": "2024-09-30",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/for-providers/documents/regulations-handbooks-guides-manuals/PA-V41-Relative-Weights-02-16-2024.pdf",
+    "path": "apr_drg/pa-v41/PA-V41-Relative-Weights-02-16-2024.pdf",
+    "license_basis": "Pennsylvania DHS Medical Assistance fee-for-service weight table for APR-DRG grouper version 41, a public state document. Used only to tell a retired DRG–severity pair from one never listed. The PDF states no effective date: the date range is the national APR-DRG release date (1 October 2023), not a confirmed Pennsylvania adoption date. Only the DRG number and severity level of each row are read. The DRG descriptions in the table are Solventum (formerly 3M) text and are neither read nor republished.",
+    "rows": 1338,
+    "bytes": 1301575,
+    "sha256": "73f97569dc07b73d3eed56f84fe4dcba9e23036f9e518f4456dda32b36b5bd84"
+  },
+  {
+    "id": "pa-apr-drg-v42",
+    "kind": "apr_drg_pa",
+    "version": "42",
+    "effective_from": "2024-10-01",
+    "effective_to": "2025-09-30",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/for-providers/documents/regulations-handbooks-guides-manuals/pa-v42-relative-weights-to-pa.pdf",
+    "path": "apr_drg/pa-v42/pa-v42-relative-weights-to-pa.pdf",
+    "license_basis": "Pennsylvania DHS Medical Assistance fee-for-service weight table for APR-DRG grouper version 42, a public state document. The PDF states no effective date: the date range is the national APR-DRG release date (1 October 2024), not a confirmed Pennsylvania adoption date. Only the DRG number and severity level of each row are read. The DRG descriptions in the table are Solventum (formerly 3M) text and are neither read nor republished.",
+    "rows": 1358,
+    "bytes": 595829,
+    "sha256": "149dd4e0220b7fe15947f12741eb8eb6969416aaec3c0800420b8d6fbcacbbc0"
+  },
+  {
+    "id": "pa-apr-drg-v43",
+    "kind": "apr_drg_pa",
+    "version": "43",
+    "effective_from": "2025-10-01",
+    "effective_to": "2026-09-30",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/for-providers/documents/regulations-handbooks-guides-manuals/pa-v43-relative-weights-to-pa.pdf",
+    "path": "apr_drg/pa-v43/pa-v43-relative-weights-to-pa.pdf",
+    "license_basis": "Pennsylvania DHS Medical Assistance fee-for-service weight table for APR-DRG grouper version 43, a public state document. The PDF states no effective date: the date range is the national APR-DRG release date (1 October 2025), not a confirmed Pennsylvania adoption date. Only the DRG number and severity level of each row are read. The DRG descriptions in the table are Solventum (formerly 3M) text and are neither read nor republished.",
+    "rows": 1342,
+    "bytes": 1832293,
+    "sha256": "906dd3cdcc93b700c6b43d46b92107a3cd40251ff67ed066815e038de1282936"
+  },
+  {
+    "id": "cms-mcpm-chapter-25",
+    "kind": "revenue_code_basis",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "url": "https://www.cms.gov/regulations-and-guidance/guidance/manuals/downloads/clm104c25.pdf",
+    "path": "revenue_code/cms-mcpm-c25/clm104c25.pdf",
+    "license_basis": "CMS Medicare Claims Processing Manual (Pub. 100-04) chapter 25, a U.S. government work. Cited for the four-digit revenue code field (FL 42), the 0001 total line and the statement that the code list comes from NUBC. Group labels are The Valley Desk's own wording; the manual is not their source.",
+    "bytes": 429312,
+    "sha256": "0db48c5570eb3b1011abf560c81d1ec970f0d3104370ecb6d9ee6aa5a8150400"
+  },
+  {
+    "id": "cms-mcpm-chapter-4",
+    "kind": "revenue_code_basis",
+    "effective_from": "2025-01-01",
+    "effective_to": null,
+    "url": "https://www.cms.gov/regulations-and-guidance/guidance/manuals/downloads/clm104c04.pdf",
+    "path": "revenue_code/cms-mcpm-c04/clm104c04.pdf",
+    "license_basis": "CMS Medicare Claims Processing Manual (Pub. 100-04) chapter 4 (outpatient hospital), a U.S. government work. Cited for how revenue code groups are used on outpatient claims (for example drugs, supplies, emergency and observation lines). Group labels are The Valley Desk's own wording; the manual is not their source.",
+    "bytes": 1842101,
+    "sha256": "807c7b346a8bfe2dab2e5a0db22d1193adcea4d2c5adf796bccdc71784a03885"
+  }
+]

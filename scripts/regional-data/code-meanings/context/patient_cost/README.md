@@ -1,6 +1,6 @@
 # Patient cost
 
-What public data says a patient pays for the 50 Phase 2 drugs in the nine-county region. This folder covers three groups of patients:
+What public data says a patient pays for the 113 Phase 2 drugs in the nine-county region. This folder covers three groups of patients:
 
 - people in Traditional Medicare;
 - people in Medicare Advantage plans;
@@ -79,12 +79,12 @@ All CMS files are U.S. Government works and are public. The NJ and PA files are 
 | Romiplostim (J2802) | 1 mcg | $11.713 | $2.095 (17.890%) | $2.343 |
 | Flu vaccine (90662) | 0.5 mL | $122.522 | $0 | — |
 
-- All 50 drugs have at least one quarter with a limit. The file has 418 drug-quarter rows:
-  - 309 at 20%;
-  - 64 inflation-adjusted;
+- All 113 drugs have at least one quarter with a limit. The file has 919 drug-quarter rows:
+  - 729 at 20%;
+  - 145 inflation-adjusted;
   - 45 at 0%, for the vaccines.
-- Nine drugs had lower, inflation-adjusted coinsurance in at least one quarter: J0897, J1559, J2796/J2802, J3111, J9047, J9144, J9177, J9298 and J9358.
-- The six skin-substitute Q-codes have no limits from January 2026. That accounts for 32 drug-quarters with no row.
+- 22 drugs had lower, inflation-adjusted coinsurance in at least one quarter: J0897, J1555, J1559, J2507, J2796, J3111, J7503, J9042, J9047, J9063, J9144, J9145, J9177, J9298, J9301, J9303, J9306, J9309, J9354, J9358, J9380 and Q2056.
+- The 18 skin-substitute Q-codes have no limits from January 2026. That accounts for most of the 98 drug-quarters with no row.
 
 **Medicare Advantage, 2026.** 896 plan segments are offered in the region. Most are employer-only (698).
 

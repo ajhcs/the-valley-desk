@@ -77,7 +77,7 @@ python3 -B -m unittest test_normalize test_outputs
 
 ## Results, December 15, 2026
 
-The build read all 75 indexed files: 1,788,659 occurrences across 82,687,452 code postings. Its outputs list 70,836 distinct codes. The seven files the first archive lacked (five Virtua hospitals, Wills Eye and Belmont) were fetched on December 15–16, 2026. Their bytes match the Commons hashes, and they are archived in a second private root that `observe.py` and `extract_drugs.py` read with `--extra-archive` (see `context/hospital_prices/`).
+The build read all 75 indexed files: 1,788,659 occurrences across 82,687,452 code postings. Its outputs list 76,570 distinct codes (70,836 before December 16, when the systems below the first table were added). The seven files the first archive lacked (five Virtua hospitals, Wills Eye and Belmont) were fetched on December 15–16, 2026. Their bytes match the Commons hashes, and they are archived in a second private root that `observe.py` and `extract_drugs.py` read with `--extra-archive` (see `context/hospital_prices/`).
 
 | System | Occurrences | Valid | Not in effect | Unlisted | Unverifiable | Malformed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -85,6 +85,19 @@ The build read all 75 indexed files: 1,788,659 occurrences across 82,687,452 cod
 | HCPCS | 160,957 | 91.5% | 4.0% | 0.1% | 4.0% (mostly CDT) | 0.3% |
 | MS-DRG | 46,978 | 95.8% | 3.2% | 1.0% | — | — |
 | NDC | 394,932 | 81.6% | — | 17.0% | — | 1.4%, plus 111 ambiguous |
+
+Added December 16, 2026 from modules in `vocab_extra/` (each with its own pins, tests and write-up). Every reported system except local chargemaster codes is now checked or labelled:
+
+| System | Occurrences | Valid | Not in effect | Unlisted | Unverifiable | Malformed | Checked against |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| APR-DRG | 56,537 | 98.4% | 1.5% | 0.1% | — | — | Pennsylvania DHS v41–v43 weight tables; our own labels, no Solventum text |
+| APC | 14,069 | 96.0% | — | — | 3.8% | 0.2% | CMS OPPS Pricer 2025–2026 rate tables; no titles (Addendum A is behind the AMA page) |
+| RC | 7,243 | — | — | — | 99.8% | 0.2% | No public list; our own group labels, no NUBC text |
+| TRIS-DRG | 3,350 | — | — | — | 100% | — | TRICARE CY2025 table (titles labelled CY2025; CY2026 sits behind a CPT agreement page) |
+| ICD | 2,024 | 95.4% | 4.6% | — | — | — | CMS ICD-10-CM and PCS releases FY2016–FY2027 |
+| DRG | 507 | 94.5% | 2.0% | 0.2% | 0.8% | 2.6% | Routed: IRF HIPPS codes to the IRF tables, numbers to MS-DRG; 17 pinned per-file overrides (below) |
+| HIPPS, CMG | 770 | 100% | — | — | — | — | CMS HIPPS master list and IRF CMG tables FY2025–FY2027 |
+| CDT | 113 | — | — | — | 100% | — | No public list; our own range labels, no ADA text |
 
 `Not in effect` is a finding in its own right: hospitals still list codes that were retired, such as CPT 37220–37235 after December 31, 2025. Of the 38,122 valid NDCs, 31,391 have RxNorm ingredients and 4,944 map to a HCPCS code through an ASP crosswalk. Of the 1,244 J-codes observed, 813 have at least one quarterly payment limit.
 
@@ -98,14 +111,16 @@ An independent review on December 15 checked samples against the source files. I
 - RBCS lags new CPT codes, so codes added from 2026 onward are `unverifiable`.
 - Many `unlisted` NDCs are probably discontinued packages that have dropped out of current FDA and RxNorm lists.
 - Undated files are judged across the whole window, so a code retired during it still counts as valid for them.
-- APC needs OPPS Addendum A or B, which CMS serves only through the AMA licence page. It is not pinned here.
-- ICD-10 files are not pinned yet. There are 2,024 ICD occurrences.
+- APC titles need OPPS Addendum A or B, which CMS serves only through the AMA licence page. Validity comes from the Pricer's rate tables, which leave out APCs priced above about $500,000, so an APC missing from them is `unverifiable`, not `unlisted`.
+- Some codes under plain "DRG" are not DRGs. Two psychiatric hospitals list per-diem room and board as DRG 114 and 124; these are read as revenue codes 0114 and 0124. Lawrence Rehabilitation lists 13 supply items under DRG numbers; these are `malformed`. The 17 overrides are pinned by file and code, with evidence, in `vocab_extra/cms_groupers.md`.
+- 32 valid ICD-10-CM occurrences (12 codes) are header codes that cannot be billed on the file's date; `valid_not_billable` counts them.
+- Revenue codes and CDT have no public list, so they stay `unverifiable` with our own labels.
 
 ## Phase 2: drug prices against Medicare's payment
 
 ### Drug set
 
-`drugs/drug-set.json` holds the 50 HCPCS codes with the most Medicare Part B spending in 2024, from CMS Part B Spending by Drug (released June 2, 2026). Together they cover 68.3% of 2024 Part B drug spending. The ranking is mechanical (`drug_set.py`). The file's `HCPCS_Desc` column is not read, because CPT rows carry AMA text. Only the brand and generic names are kept. For the six skin-substitute Q-codes, CMS fills the brand column with the public Level II description.
+`drugs/drug-set.json` holds the 113 HCPCS codes with the most Medicare Part B spending in 2024, from CMS Part B Spending by Drug (released June 2, 2026). Together they cover 86.8% of 2024 Part B drug spending; the 95 with a 2026 ASP limit cover 75.2%. The first build (December 15) used the top 50, 68.3%. The ranking is mechanical (`drug_set.py`). The file's `HCPCS_Desc` column is not read, because CPT rows carry AMA text. Only the brand and generic names are kept. For the 18 skin-substitute Q-codes, CMS fills the brand column with the public Level II description. CMS marks some names with a trailing asterisk; the D1 loader serves the name without it and keeps a `cms_asterisk` flag.
 
 Two ranked codes were retired before the price files' window:
 - J2796 (romiplostim 10 mcg) was replaced by J2802 (1 mcg) on January 1, 2025.
@@ -147,13 +162,18 @@ Ratios outside the band cannot be observed, so the published figures describe wh
 Negotiated rates are split by plan type using words in the payer and plan names. There is no payer roster behind this split.
 - `medicare`: Medicare words, including dual-eligible plans.
 - `medicaid`: Medicaid words and the region's Medicaid plan names, such as Keystone First, Horizon NJ Health and community plans.
+- `military`: TRICARE, CHAMPUS and the VA's own programs (VA CCN, VA Community Care, VA Medical Center). "VA" alone is not enough, because it also abbreviates Virginia.
+- `supplement`: Medigap and Medicare supplement lines.
+- `self_pay`: self-pay, uninsured and charity care lines listed among the payers.
 - `other`: everything else, mostly commercial plans.
+
+The first three are checked before the Medicare words, so a Medigap line is not read as Medicare.
 
 ### Files
 
 | File | Contents |
 | --- | --- |
-| `drugs/drug-set.json` | The 50 drugs, their 2024 spending and cumulative share |
+| `drugs/drug-set.json` | The 113 drugs, their 2024 spending and cumulative share |
 | `drugs/conventions.json` | The per-file slope test: slope, drugs tested, points and decision |
 | `drugs/hospital-drug-ratios.jsonl` | One row per file, drug, amount kind, payer and plan: amount count and the median, lowest and highest ratio |
 | `drugs/summary.json` | Inputs, rule constants, reference lines, counts by basis, method and reason, and regional medians per drug. Each publisher counts once (the median of its files) |
@@ -168,57 +188,65 @@ python3 -B drug_prices.py RAW RUN/drugs.jsonl.gz RUN/drug-prices-2.jsonl.gz --ch
 python3 -B -m unittest test_drugs
 ```
 
-### Results, December 15, 2026
+### Results, December 16, 2026 (113 drugs)
 
-57 of the 75 files carry drug-set rows: 114,431 lines and 543,164 dollar amounts.
-- 449,880 amounts (82.8%) have a ratio: 439,288 with only one candidate in the band, and 10,592 chosen by the file test.
-- The five Virtua files add little. They list whole vials with no NDC or usable quantity and no negotiated rates, so only their vaccine prices (170 amounts) can be read per unit.
+The drug set grew from 50 to 113 drugs: those with the most 2024 Part B spending, 86.8% of it. The 113 drugs with an ASP limit in 2026 cover 75.2% of Part B drug spending. The other 18 are skin substitutes, which have had no ASP limit since October 2025, so they have no ratio.
+
+58 of the 75 files carry drug-set rows: 229,625 lines and 1,068,224 dollar amounts.
+- 909,420 amounts (85.1%) have a ratio: 868,727 with only one candidate in the band, and 40,693 chosen by the file test.
 - The rest keep a reason:
 
   | Reason | Amounts |
   | --- | ---: |
-  | No candidate in the band | 34,177 |
-  | Several candidates in the band | 27,258 |
-  | File test excludes every reading | 26,018 |
-  | No limit in the quarter | 5,756 |
-  | NDC names another code | 75 |
+  | No candidate in the band | 61,317 |
+  | Several candidates in the band | 52,876 |
+  | File test excludes every reading | 26,951 |
+  | No limit in the quarter | 14,167 |
+  | NDC names another product's route (subcutaneous Actemra or Simponi under the IV code) | 2,888 |
+  | NDC names another code | 605 |
 
-- The file test found 19 files pricing the stated quantity, 6 pricing one billing unit, 8 mixed and 25 untested.
+- The file test found 21 files pricing the stated quantity, 4 pricing one billing unit, 9 mixed and 26 untested. Two Inspira files state quantities in billing units rather than milligrams (`me_is_units` in `drugs/conventions.json`), shown by their NDC package counts.
 
-44 of the 50 drugs have ratios. The six skin-substitute Q-codes have no ASP limits after October 2025, when CMS moved them off ASP payment, and almost every file is dated 2026.
-
-Regional medians across the 44 drugs (each publisher counted once per drug):
+95 of the 113 drugs have ratios. Regional medians across them (each publisher counted once per drug):
 
 | Amount | Median of drug medians | Range |
 | --- | ---: | --- |
-| Gross charge | 4.82 | 2.42–21.96 |
-| Discounted cash | 3.93 | 0.93–13.11 |
-| Negotiated, Medicare plans | 1.04 | 0.98–1.13 |
-| Negotiated, Medicaid plans | 1.00 | 0.88–1.24 |
-| Negotiated, other plans | 1.18 | 0.89–2.73 |
+| Gross charge | 4.83 | 2.22–19.28 |
+| Discounted cash | 3.88 | 0.72–13.11 |
+| Negotiated, Medicare plans | 1.04 | 0.99–1.27 |
+| Negotiated, Medicaid plans | 1.00 | 0.88–3.71 |
+| Negotiated, other plans (mostly commercial) | 1.20 | 0.89–2.73 |
 
-Commercial and other plans pay most above Medicare for infliximab (2.73×), eculizumab (1.90×), rituximab (1.49×), lanreotide (1.45×) and IVIG (1.40×). The highest gross markups are infliximab (22.0×), certolizumab (20.0×) and golimumab (17.2×).
+Self-pay and charity lines, Medigap lines and military plans (TRICARE, CHAMPUS and the VA's community care networks) are split out of "other" by name. Military plans sit at Medicare's level (median of drug medians 1.00); self-pay (2.08) and Medigap (3.75) lines mostly repeat charges and are not counted as plan rates.
 
-An independent review on December 15 checked 50 sampled amounts from 15 publishers against the archive rows and the raw CMS and FDA files:
-- 40 of the 41 sampled ratios used the right divisor; the 41st had the stale limit below.
-- Every limit matched the raw ASP file for its quarter, and every ratio's arithmetic reproduced.
-- The extractor's counts matched independent counts in one JSON, one tall CSV and one wide CSV file.
+Commercial and other plans pay most above Medicare for infliximab (2.73×), protein-bound paclitaxel (2.09×), the bevacizumab biosimilar Mvasi (2.05×), ranibizumab (2.02×) and the ranibizumab biosimilar Cimerli (1.92×). The highest gross markups are infliximab (19.3×), ranibizumab (17.8×) and golimumab (17.2×).
 
-It confirmed seven defects, all fixed in this build:
-- Limits were carried forward from older quarters (the Q-codes and J1300).
-- The retired J2796 and J1300 had no successor codes.
-- Whole-vial charges with no stated quantity were read as one billing unit.
-- Kits were counted as one item.
-- Vaccine volumes were treated as doses.
-- Plan types were misclassified.
-- Plain octreotide was read as the depot product.
+Ranibizumab (Lucentis) and protein-bound paclitaxel read high partly because their Medicare limits fell fast: Lucentis from $124 to $26 per 0.1 mg between January 2025 and October 2026, and paclitaxel by 74% as generics arrived. Contracted rates lag such drops, so those ratios measure the lag as much as the markup.
+
+**Vetting and audit, December 16.** Five agents checked each new drug against the pinned HCPCS, ASP, crosswalk and FDA files. Their fixes are in this build:
+- A row that names a specific code outside the set (J0882 darbepoetin for dialysis, C9257 intravitreal bevacizumab) is no longer matched to a set drug through its NDC; unclassified codes such as J3490 still are.
+- A powder's FDA strength is per reconstituted volume, so it no longer converts a stated vial volume (Benlysta).
+- Tablets count by their strength (Envarsus: one 1 mg tablet is 4 units), and a charge for a tablet is never read as one 0.25 mg unit.
+- A leuprolide dose smaller than the smallest kit (7.5 mg) is not a dose.
+- Crosswalk billing units below one (alpha-1 proteinase inhibitor, 0.1) are not offered as an item.
+- "Up to … cells" CAR-T dosages read as one dose.
+- An NDC missing from the FDA package list takes its product's strength when every listed package of that product agrees.
+- 'UN' on a code dosed by mass counts items, as 'EA' does (Cooper's 0.23 or 2.0 vials).
+- A stated volume whose FDA strength misses the package's billing units by under 2% takes the package count (Tezspire 210 mg stated as 1.91 mL).
+
+Two independent audits recomputed sampled ratios from the archive rows and the raw CMS files. On the first (354 amounts from the new drugs), the final build matches 346 of the 351 the auditors could settle, withholds 3 and gets 2 wrong. On a fresh second sample (180 amounts across all drugs, half from lines the new rules touch), 179 matched. Every payment limit and quarter in both samples matched the CMS files.
 
 **Known limits:**
-- Ratios outside the band cannot be observed.
-- 22 Kindred octreotide amounts still use NDCs that no crosswalk names, so they stay under J2353.
+- Ratios outside the band cannot be observed. The band chooses between per-unit and per-package readings of each amount; a payer whose rate is far from ASP could be misread.
+- Some labels in the files are wrong in ways the rows cannot show: a Penn plan's flat per-unit fee labelled "percent of total billed charges", a desensitisation dilution (the description, which the extract does not keep, would show it), and Capital Health Lupron lines priced per 7.5 mg unit with a 22.5 mg kit's NDC.
 - Plan types come from names, not a roster.
 - Several listing ids are copies of one hospital's file (Kennedy ×3, Jefferson Northeast ×3, Capital ×2). The regional medians count each publisher once, but `hospital-drug-ratios.jsonl` lists each copy.
 - Abington's 750 drug rows label their J-codes as `CDM` and are not read.
+- Romiplostim rows coded with the retired J2796 (10 mcg) are priced against J2802 (1 mcg). The ratio is right, but they are grouped under J2796.
+
+### Results, December 15, 2026 (first 50 drugs)
+
+The first build covered the 50 drugs with the most Part B spending (68.3%). An independent review that day checked 50 sampled amounts from 15 publishers against the archive rows and the raw CMS and FDA files: 40 of the 41 sampled ratios used the right divisor, and every limit matched. It confirmed seven defects, all fixed: limits carried forward from older quarters, missing successor codes for J2796 and J1300, whole-vial charges read as one unit, kits counted as one item, vaccine volumes treated as doses, misclassified plan types, and plain octreotide read as the depot product.
 
 ## Context: the public sources around the prices
 
@@ -232,7 +260,7 @@ The outputs above load into the Commons database `valley-desk-data` (`migrations
 | --- | --- | --- |
 | `/codes/{system}/{code}` | one code's meaning, validity, crosswalk and payment limits | 1 |
 | `/codes?system=&prefix=&after=&size=` | a page of codes in key order (at most 100) | page size + 1 |
-| `/drug-prices` | the 50 drugs and their regional medians | 50 |
+| `/drug-prices` | the 113 drugs and their regional medians | 113 |
 | `/drug-prices/{drug}` | that drug at each hospital, rolled up by kind and plan type | hospitals + 1 (at most 55) |
 | `/drug-prices?file=` | every drug in one price file | drugs + 1 (at most 45) |
 | `/drug-prices/{drug}/{file}` | the payer lines behind one hospital's figures | lines + 1 (at most 102) |

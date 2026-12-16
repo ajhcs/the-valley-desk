@@ -2,6 +2,8 @@
 
 import unittest
 
+from vocab_extra import licensed
+
 from build import Vocabulary, classify, in_effect
 from normalize import OUTCOMES, hcpcs_shape, ms_drg, ndc_candidates, resolve_ndc, revenue_code, system_key
 
@@ -84,6 +86,7 @@ def stub():
     v.drg = {"43": {"from": "2025-10-01", "to": "2026-09-30", "drgs": {"001": {}}},
              "44": {"from": "2026-10-01", "to": "2027-09-30", "drgs": {"001": {}, "002": {}}}}
     v.older_drgs = {"003"}
+    v.licensed = licensed.Licensed([], {})  # no APR-DRG tables: APR-DRG stays unverifiable
     return v
 
 

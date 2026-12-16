@@ -345,7 +345,7 @@ def build_drug_conditions(raw, sources):
                  "generic": d["generic"], "spending_2024": d["spending_2024"]}
         if code in spec.SKIN_SUBSTITUTES:
             entry.update({"labels": [], "categories": ["chronic_wounds"], "supportive_categories": [],
-                          "evidence": {"chronic_wounds": ["HCPCS Level II skin substitute (Q41xx-Q42xx); no FDA drug label"]},
+                          "evidence": {"chronic_wounds": ["HCPCS Level II skin substitute (Q41xx-Q43xx); no FDA drug label"]},
                           "basis": "skin_substitute_no_label"})
         else:
             refs = spec.DRUG_LABELS[code]
@@ -391,7 +391,7 @@ def build_drug_conditions(raw, sources):
         if codes:
             cat_summary[c] = codes
     return {
-        "about": "Labelled indications of the 50 Phase 2 drugs, reduced to condition categories by fixed phrase rules "
+        "about": "Labelled indications of the 113 Phase 2 drugs, reduced to condition categories by fixed phrase rules "
                  "over each FDA label's Indications and Usage section (DailyMed SPL).",
         "inputs": {"drug_set": "../../drugs/drug-set.json",
                    "drug_set_sha256": hashlib.sha256(drug_set_bytes).hexdigest()},

@@ -31,18 +31,25 @@ def init(codes, ndc_map, listed):
     STATE.update(codes=codes, ndc_map=ndc_map, listed=listed)
 
 
+# Unclassified drug codes say nothing about which drug a row is, so its NDC may still decide.
+NOT_OTHERWISE_CLASSIFIED = frozenset({"J3490", "J3590", "J3591", "J7599", "J7699", "J7799", "J7999", "J8499",
+                                      "J8597", "J8999", "J9999", "C9399", "A9698", "A9699"})
+
+
 def match(row_codes):
     """(drug, via, billing codes, NDCs) for a row's reported codes, or None.
 
     STATE["codes"] maps each billing code (a ranked code or its successor) to its ranked drug.
     """
-    explicit, ndcs, via_ndc = set(), [], set()
+    explicit, ndcs, via_ndc, other_code = set(), [], set(), False
     for code, system in row_codes:
         system = system_key(system)
         if system in HCPCS_SYSTEMS:
             kind, text = hcpcs_shape(code)
             if kind in ("level1", "level2", "level1_padded") and text in STATE["codes"]:
                 explicit.add(text)
+            elif kind == "level2" and text not in NOT_OTHERWISE_CLASSIFIED:
+                other_code = True  # e.g. J0882 (darbepoetin for dialysis) or C9257 (intravitreal bevacizumab)
         elif system == "NDC":
             outcome, ndc, _ = resolve_ndc(code, STATE["listed"])
             if ndc:
@@ -51,6 +58,8 @@ def match(row_codes):
     if explicit:
         drugs = {STATE["codes"][c] for c in explicit}
         return (drugs.pop(), "code", sorted(explicit), ndcs) if len(drugs) == 1 else None
+    if other_code:
+        return None  # the row names a specific code outside the set: its NDC does not make it this drug
     drugs = {STATE["codes"][c] for c in via_ndc}
     return (drugs.pop(), "ndc", sorted(via_ndc), ndcs) if len(drugs) == 1 else None
 

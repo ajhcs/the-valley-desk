@@ -60,6 +60,17 @@ class LoadError(Exception):
     pass
 
 
+
+def unmarked(body):
+    """A context item that copies a drug's Part B names gets the same cleanup as the drug rows."""
+    if not isinstance(body, dict) or not any(isinstance(body.get(k), str) and body[k].endswith("*") for k in ("brand", "generic")):
+        return body
+    return {**body, "brand": unmark(body.get("brand")), "generic": unmark(body.get("generic")), "cms_asterisk": True}
+
+
+def unmark(name):
+    return name.rstrip("*").strip() or None if name else name
+
 def dumps(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -81,6 +92,13 @@ def median(values):
     return str(value.quantize(Decimal("0.0001"), rounding=ROUND_HALF_EVEN))
 
 
+# Revenue codes (NUBC), APR-DRG (Solventum) and CDT (ADA): only code parts and our own labels may be served.
+LICENSED_SYSTEMS = frozenset({"RC", "APR-DRG", "CDT"})
+USAGE_FIELDS = frozenset({"files", "occurrence_rows", "reported_as", "outcomes"})
+LICENSED_FIELDS = frozenset({"group", "label", "label_source", "range", "drg", "severity", "severity_label", "mdc",
+                             "versions", "sources"})
+
+
 def code_rows():
     rbcs = read_json("out/rbcs.json")
     rxnorm = read_json("out/rxnorm.json")
@@ -94,6 +112,8 @@ def code_rows():
         system, code = key.split(":", 1)
         if system == "CPT" and ("descriptor" in row or "short_descriptor" in row):
             raise LoadError(f"{key}: a CPT descriptor would be published")
+        if system in LICENSED_SYSTEMS and set(row) - USAGE_FIELDS - LICENSED_FIELDS:
+            raise LoadError(f"{key}: fields beyond code parts and our labels: {sorted(set(row) - USAGE_FIELDS - LICENSED_FIELDS)}")
         if "rbcs" in row:
             row["rbcs"] = {"id": row["rbcs"], **rbcs[row["rbcs"]]}
         if "fda_product" in row:
@@ -121,6 +141,10 @@ def drug_rows():
     unknown = {drug for drug, _ in by_pair} - known
     if unknown:
         raise LoadError(f"ratio lines for drugs outside the drug set: {sorted(unknown)}")
+    # CMS ends some Part B names with an asterisk, a footnote mark: serve the name without it and keep the mark as a flag.
+    drug_set = {**drug_set, "drugs": [{**d, "brand": unmark(d["brand"]), "generic": unmark(d["generic"]),
+                                       "cms_asterisk": any((d[k] or "").endswith("*") for k in ("brand", "generic"))}
+                                      for d in drug_set["drugs"]]}
     names = {d["code"]: {k: d[k] for k in ("rank", "brand", "generic")} for d in drug_set["drugs"]}
     hospitals = defaultdict(set)
     for drug, file in by_pair:
@@ -184,7 +208,7 @@ def context_rows():
             else:
                 rows += keyed(value, split, name, section)
         meta["source_path"] = "scripts/regional-data/code-meanings/" + path
-        out = [piece for collection, key, body in rows for piece in fit(collection, key, body)]
+        out = [piece for collection, key, body in rows for piece in fit(collection, key, unmarked(body))]
         collections = defaultdict(int)
         for collection, _, _ in out:
             collections[collection] += 1
@@ -286,7 +310,8 @@ def stage(out, generation, loaded):
     for (section, collection, _key), body in tables["code_meaning_context"]:
         if collection == "":
             sections[section] = {"collections": body["collections"], "about": body.get("about")}
-    about = {"counts": counts, "context_sections": sections, "notice": NOTICE, "references": ratio_summary["references"],
+    systems = sorted({system for (system, _code), _body in tables["code_meanings"]})
+    about = {"counts": counts, "systems": systems, "context_sections": sections, "notice": NOTICE, "references": ratio_summary["references"],
              "rule": ratio_summary["rule"], "band": ratio_summary["band"],
              "source": "scripts/regional-data/code-meanings"}
     checks = " AND ".join(f"(SELECT COUNT(*) FROM {t} WHERE generation={generation})={counts[t]}" for t in TABLES)

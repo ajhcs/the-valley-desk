@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 import unittest
 
+from build import LISTED_SYSTEMS
+
 from normalize import OUTCOMES
 
 OUT = Path(__file__).resolve().parent / "out"
@@ -38,7 +40,14 @@ class OutputTests(unittest.TestCase):
     def test_licensed_text_is_absent(self):
         for c in self.codes:
             system, code = c["key"].split(":", 1)
-            self.assertIn(system, ("CPT", "HCPCS", "MS-DRG", "NDC"))
+            self.assertIn(system, LISTED_SYSTEMS)
+            if system in ("APR-DRG", "RC", "CDT"):
+                # Licensed vocabularies: code parts and our own labels only, never the owner's descriptions.
+                meaning = {k for k in c if k not in ("key", "files", "occurrence_rows", "reported_as", "outcomes")}
+                self.assertLessEqual(meaning, {"group", "label", "label_source", "range", "drg", "severity",
+                                               "severity_label", "mdc", "versions", "sources"}, c["key"])
+                if "label" in c:
+                    self.assertEqual(c["label_source"], "The Valley Desk")
             if system == "CPT":
                 self.assertNotIn("descriptor", c)
                 self.assertNotIn("short_descriptor", c)
@@ -50,7 +59,10 @@ class OutputTests(unittest.TestCase):
         keys = [c["key"] for c in self.codes]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(keys, sorted(keys))
-        pattern = {"CPT": r"[0-9]{4}[0-9AFMTU]", "HCPCS": r"[A-CE-V][0-9]{4}", "MS-DRG": r"[0-9]{3}", "NDC": r"[0-9]{11}"}
+        pattern = {"CPT": r"[0-9]{4}[0-9AFMTU]", "HCPCS": r"[A-CE-V][0-9]{4}", "MS-DRG": r"[0-9]{3}", "NDC": r"[0-9]{11}",
+                   "ICD10CM": r"[A-Z][0-9A-Z]{2}(\.[0-9A-Z]{1,4})?", "ICD10PCS": r"[0-9A-HJ-NP-Z]{7}", "APC": r"[0-9]{4}",
+                   "HIPPS": r"[A-Z0-9]{5}", "CMG": r"[0-9]{4}", "TRIS-DRG": r"[0-9]{3}", "APR-DRG": r"[0-9]{3}(-[0-4])?",
+                   "RC": r"[0-9]{4}", "CDT": r"D[0-9]{4}"}
         for key in keys:
             system, code = key.split(":", 1)
             self.assertTrue(re.fullmatch(pattern[system], code), key)

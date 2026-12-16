@@ -1,6 +1,8 @@
 """Tests for drug line parsing and the per-unit rules. Run: python3 -B -m unittest test_drugs"""
 
 from decimal import Decimal as D
+from decimal import Decimal
+import drug_prices
 import json
 import unittest
 
@@ -84,7 +86,7 @@ class UnitTests(unittest.TestCase):
         self.assertEqual(sbu(line("EA", "1"), mg1, [], [], []), (None, "ndc_terms_missing"))
         self.assertEqual(sbu(line("ML", "4"), mg1, [], [], [D(25)]), (D(100), "ndc_strength"))
         self.assertEqual(sbu(line("ML", "4"), mg1, [], [], []), (None, "ndc_strength_missing"))
-        self.assertEqual(sbu(line("UN", "1"), mg1, [], [], []), (None, "unit_mismatch"))
+        self.assertEqual(sbu(line("UN", "1"), mg1, [], [], []), (None, "ndc_terms_missing"))
         self.assertEqual(sbu(line(None, None), mg1, [], [], []), (None, "no_quantity"))
         self.assertEqual(sbu(line("ME", "abc"), mg1, [], [], []), (None, "bad_quantity"))
         self.assertEqual(sbu(line("ME", "1"), None, [], [], []), (None, "no_dosage"))
@@ -113,6 +115,14 @@ class PlanTypeTests(unittest.TestCase):
         self.assertEqual(plan_type("PA Medical Assistance", "Medicaid"), "medicaid")
         self.assertEqual(plan_type("Aetna", "Better Health CHIP"), "medicaid")
         self.assertEqual(plan_type("Cigna", "PPO"), "other")
+        self.assertEqual(plan_type("SELF-PAY", "SELF-PAY"), "self_pay")
+        self.assertEqual(plan_type("Charity Care", "Charity Care"), "self_pay")
+        self.assertEqual(plan_type("MEDIGAP", "MEDIGAP"), "supplement")
+        self.assertEqual(plan_type("VA_Champus_Tricare", "JNJ001_JNJ002_JNJ003 Military"), "military")
+        self.assertEqual(plan_type("TriCare", "TriCare"), "military")
+        self.assertEqual(plan_type("Optum VA CCN", "JCC001_JCC002 VA CCN"), "military")
+        self.assertEqual(plan_type("BLUE CROSS - VA (ANTHEM)", "INDEPENDENCE BLUE CROSS HMO/PPO"), "other")
+        self.assertEqual(plan_type("Independence", "Keystone 65 Medicare"), "medicare")
         self.assertEqual(plan_type("Horizon NJ Health", "Horizon NJ Health"), "medicaid")
         self.assertEqual(plan_type("UnitedHealthcare Community (fka AmeriChoice MA)", ""), "medicaid")
         self.assertEqual(plan_type("Keystone First", "Keystone First VIP Choice"), "medicare")
@@ -165,6 +175,76 @@ class DivisorTests(unittest.TestCase):
         self.assertEqual(choose_divisor(D(1), D(1000), self.candidates, "gross", None, "stated"), (None, "none_in_band"))
         self.assertEqual(choose_divisor(D(0), D(10), self.candidates, "gross", None, "stated"), (None, "zero_amount"))
 
+
+
+class VettedRules(unittest.TestCase):
+    """Rules added when the drug set grew to 113 drugs (December 16, 2026 review)."""
+
+    def test_cell_therapy_dose(self):
+        self.assertEqual(drug_prices.dosage("up to 5.0 x 10^6 CAR-positive viable T cells"), (Decimal(1), "DOSE"))
+        line = {"drug_type": "ML", "drug_unit": "70"}
+        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal(1), "DOSE"), [], [], []), (None, "per_dose_code"))
+
+    def test_powder_strength_is_not_read(self):
+        powder = {"dosageformname": "INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION", "active_numerator_strength": "120", "active_ingred_unit": "mg/1.5mL"}
+        self.assertIsNone(drug_prices.strength_mg_per_ml(powder))
+        solution = dict(powder, dosageformname="INJECTION, SOLUTION")
+        self.assertEqual(drug_prices.strength_mg_per_ml(solution), Decimal(80))
+
+    def test_tablets_count_by_strength_not_bottle(self):
+        tablet = {"dosageformname": "TABLET, EXTENDED RELEASE", "active_numerator_strength": "4", "active_ingred_unit": "mg/1"}
+        self.assertEqual(drug_prices.strength_mg_each(tablet), Decimal(4))
+        self.assertIsNone(drug_prices.strength_mg_each(dict(tablet, dosageformname="INJECTION, SOLUTION")))
+        line = {"drug_type": "EA", "drug_unit": "1"}
+        # Envarsus: 0.25 mg billing unit, one 4 mg tablet is 16 units, not a 1,600-unit bottle.
+        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal("0.25"), "MG"), [Decimal(1600)], [Decimal(1600)], [], [Decimal(4)]),
+                         (Decimal(16), "ndc_each_strength"))
+
+    def test_depot_dose_below_smallest_item(self):
+        line = {"drug_type": "ME", "drug_unit": "1"}
+        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal("7.5"), "MG"), [], [], [], (), Decimal(1)), (None, "below_smallest_item"))
+        line = {"drug_type": "ME", "drug_unit": "22.5"}
+        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal("7.5"), "MG"), [], [], [], (), Decimal(1)), (Decimal(3), "same_unit"))
+
+    def test_me_in_billing_units_by_file(self):
+        inspira = [(D(40), D(40), D(400), D(10)), (D(12), D(12), D(6), D("0.5")), (D(100), D(100), D(500), D(5)), (D(10), D(10), D(100), D(10))]
+        self.assertTrue(drug_prices.me_convention(inspira))
+        capital = [(D(10), D(10), D(100), D(10)), (D(10), D(12), D(120), D(10)), (D("7.5"), D(6), D(45), D("7.5")), (D(10), D(12), D(120), D(10))]
+        self.assertFalse(drug_prices.me_convention(capital))
+        self.assertFalse(drug_prices.me_convention([(D(400), D(40), D(400), D(10)), (D(40), D(40), D(400), D(10))]))
+        line = {"drug_type": "ME", "drug_unit": "40"}
+        self.assertEqual(drug_prices.stated_billing_units(line, (D(10), "MG"), [D(40)], [D(40)], [], (), None, True), (D(40), "stated_units"))
+        # Where the number is not the package's billing units, the file means milligrams after all.
+        self.assertEqual(drug_prices.stated_billing_units(line, (D(10), "MG"), [D(10)], [D(10)], [], (), None, True), (D(4), "same_unit"))
+        self.assertEqual(drug_prices.stated_billing_units(line, (D(10), "MG"), [], [], []), (D(4), "same_unit"))
+
+    def test_un_counts_items_on_mass_codes(self):
+        line = {"drug_type": "UN", "drug_unit": "0.23"}
+        self.assertEqual(drug_prices.stated_billing_units(line, (D(1), "MG"), [D(4)], [D(4)], []), (D("0.92"), "ndc_item"))
+
+    def test_fill_volume_snaps_to_package_units(self):
+        line = {"drug_type": "ML", "drug_unit": "1.91"}
+        strength = D(210) / D("1.9")
+        self.assertEqual(drug_prices.stated_billing_units(line, (D(1), "MG"), [D(210)], [D(210)], [strength]), (D(210), "ndc_strength_item"))
+
+    def test_package_stated_file_breaks_charge_ties(self):
+        candidates = {D(1): ["unit"], D(20): ["stated", "ndc_item", "ndc_package"]}
+        self.assertEqual(drug_prices.choose_divisor(D("2926.38"), D("80.555"), candidates, "cash", None, "mixed"), (None, "several_in_band"))
+        self.assertEqual(drug_prices.choose_divisor(D("2926.38"), D("80.555"), candidates, "cash", None, "mixed", True), (D(20), "file_rule"))
+        self.assertEqual(drug_prices.choose_divisor(D("146.32"), D("80.555"), candidates, "negotiated", "fee schedule", "mixed", True),
+                         (D(1), "only_in_band"))
+
+    def test_specific_other_code_blocks_ndc_match(self):
+        import extract_drugs
+        saved = dict(extract_drugs.STATE)
+        try:
+            extract_drugs.STATE.update({"codes": {"J0881": "J0881"}, "listed": {"55513002101"},
+                                        "ndc_map": {"55513002101": {"J0881", "J0882"}}})
+            self.assertIsNone(extract_drugs.match([("J0882", "HCPCS"), ("55513002101", "NDC")]))
+            self.assertEqual(extract_drugs.match([("J3490", "HCPCS"), ("55513002101", "NDC")])[:2], ("J0881", "ndc"))
+            self.assertEqual(extract_drugs.match([("55513002101", "NDC")])[:2], ("J0881", "ndc"))
+        finally:
+            extract_drugs.STATE.clear(); extract_drugs.STATE.update(saved)
 
 if __name__ == "__main__":
     unittest.main()

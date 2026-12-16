@@ -4,8 +4,10 @@ Usage: python3 -I fetch_disease.py RAW [--only-missing]
 
 RAW is the shared raw folder (/workspace/build/builderbob/tvd-code-meanings-20261215/raw). Files go
 under RAW/context/disease/<source>/. Requests go one at a time, with a pause, under a generic
-client name. Nothing here parses downloaded content beyond hashing it.
+client name. Nothing here parses downloaded content beyond hashing it. A file downloaded in this run
+is stamped with today's UTC date; a file kept from an earlier run keeps the date in sources.json.
 """
+import datetime
 import hashlib
 import json
 import os
@@ -52,6 +54,9 @@ def places_url(view):
     return f"https://data.cdc.gov/resource/{view}.json?" + urllib.parse.urlencode(q)
 
 
+LABEL_PERIOD = "Current label version as served on {date} (version and effective date are read from the file)"
+
+
 def plan():
     items = [dict(spec.USCS_SOURCE)]
     for p in spec.PLACES_SOURCES:
@@ -85,7 +90,7 @@ def plan():
                 "url": spec.DAILYMED_SPL_URL.format(setid=setid),
                 "path": f"context/disease/dailymed-spl/{setid}.xml",
                 "publisher": "U.S. Food and Drug Administration via National Library of Medicine DailyMed",
-                "effective_period": "Current label version as served on 2026-12-15 (version and effective date are read from the file)",
+                "effective_period": LABEL_PERIOD.format(date=spec.RETRIEVED),
                 "license_basis": spec.DAILYMED_LICENSE,
             })
     return items
@@ -94,18 +99,36 @@ def plan():
 def main(argv):
     raw = argv[1]
     only_missing = "--only-missing" in argv
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    prev = {}
+    if os.path.exists(os.path.join(HERE, "sources.json")):
+        with open(os.path.join(HERE, "sources.json"), encoding="utf-8") as fh:
+            prev = {s["id"]: s for s in json.load(fh)["sources"]}
     out = []
     for item in plan():
         dest = os.path.join(raw, item["path"])
+        fetched = False
         if not (only_missing and os.path.exists(dest)):
             if item["kind"] == "uscs_ascii" and os.path.exists(dest):
                 pass  # downloaded once by hand on 2026-12-15 from the same URL
             else:
                 print("GET", item["url"], file=sys.stderr)
                 fetch(item["url"], dest)
+                fetched = True
         size, sha = digest(dest)
         entry = dict(item)
-        entry.update({"bytes": size, "sha256": sha, "retrieved": spec.RETRIEVED})
+        retrieved = spec.RETRIEVED
+        if fetched:
+            retrieved = today
+            if item["kind"] == "fda_spl_label":
+                entry["effective_period"] = LABEL_PERIOD.format(date=today)
+        elif item["id"] in prev:
+            old = prev[item["id"]]
+            if (old["bytes"], old["sha256"]) != (size, sha):
+                raise SystemExit(f"{item['id']}: file on disk differs from sources.json; fetch it again")
+            retrieved = old["retrieved"]
+            entry["effective_period"] = old["effective_period"]
+        entry.update({"bytes": size, "sha256": sha, "retrieved": retrieved})
         out.append(entry)
     doc = {"version": 1, "retrieved": spec.RETRIEVED, "sources": out}
     with open(os.path.join(HERE, "sources.json"), "w", encoding="utf-8") as fh:

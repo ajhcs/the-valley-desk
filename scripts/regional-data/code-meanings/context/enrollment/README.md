@@ -105,13 +105,13 @@ By plan type: HMO 179,978, PPO 125,689, employer group PPO 103,579, D-SNP 105,23
   - Individual market: 534,623 members. Horizon has 246,495, Oscar 147,985 and AmeriHealth 128,668.
   - Small employer market: 156,510 covered lives. Horizon has 99,127, Oxford (UnitedHealthcare) 40,082 and AmeriHealth 17,301.
 
-**Payer map:** The ratio file has 66,400 negotiated rows under 957 names.
+**Payer map (113-drug ratio file, December 16):** The ratio file has 141,745 negotiated rows under 966 names.
 
 | Status | Rows | Share of rows | Names |
 | --- | ---: | ---: | ---: |
-| `clear` | 44,552 | 67.1% | 611 |
-| `no_public_enrollment` | 18,694 | 28.2% | 297 |
-| `unclear` | 3,154 | 4.7% | 49 |
+| `clear` | 95,003 | 67.0% | 616 |
+| `no_public_enrollment` | 39,968 | 28.2% | 301 |
+| `unclear` | 6,774 | 4.8% | 49 |
 
 `no_public_enrollment` covers names such as rental networks, TRICARE and VA, workers' compensation, CHIP, and Aetna or Cigna commercial business. The `unclear` names include:
 - generic labels such as "Managed Medicare Other";
@@ -120,7 +120,7 @@ By plan type: HMO 179,978, PPO 125,689, employer group PPO 103,579, D-SNP 105,23
 - names split across the payer and plan fields, such as "Health" and "Partners";
 - unknown names such as St Agnes, Sunrise and Vibra.
 
-29 names fall in a different line from the ratio file's `plan_type`. For example, eleven Pennsylvania Health and Wellness commercial and exchange names are labelled Medicaid there. They are Ambetter exchange plans.
+53 names fall in a different line from the ratio file's `plan_type`, which since December 16 also separates `military` (TRICARE, CHAMPUS, VA programs), `supplement` (Medigap) and `self_pay` (self-pay, charity care). For example, eleven Pennsylvania Health and Wellness commercial and exchange names are labelled Medicaid there. They are Ambetter exchange plans.
 
 Key figures were checked by a second, independent read of the raw files:
 - An awk pass over the extracted CMS CSVs, covering the MA totals, the parent totals, the suppressed cells and the eligibles.

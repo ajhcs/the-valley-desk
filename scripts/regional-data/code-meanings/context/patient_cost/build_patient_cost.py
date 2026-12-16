@@ -252,7 +252,7 @@ def build_medicare(raw_root, sources, drug_set):
         for r in d["quarters"]:
             rule_counts[r["rule"]] = rule_counts.get(r["rule"], 0) + 1
     return {
-        "about": ("Traditional Medicare (Part B) beneficiary coinsurance for the 50 Phase 2 drugs, per HCPCS billing "
+        "about": ("Traditional Medicare (Part B) beneficiary coinsurance for the Phase 2 drug set, per HCPCS billing "
                   "unit and quarter. Coinsurance = the file's co-insurance percentage x the payment limit. It is owed "
                   "after the annual Part B deductible is met, and before any Medigap, Medicaid or other secondary "
                   "coverage pays."),
