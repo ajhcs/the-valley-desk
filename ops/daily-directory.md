@@ -233,6 +233,17 @@ baseline survives failure. An updated policy can run immediately. The 24-probe
 budget still applies. Shared probes, including failures, run once per cycle. A blocked page
 leaves its last good baseline intact while the other documents can flag changes.
 
+A confirmed browser challenge is recorded separately from an ordinary 403.
+Review sources blocked only by challenges wait seven days or their shorter
+normal interval. The ledger lists the pages needing browser review, including
+during backoff. For Penn, the reviewed report PDF remains independently
+monitored while the annual reports page is blocked. For Kessler Marlton and
+Select Specialty Willingboro, one small public archive metadata check per site
+shares the existing probe budget. A changed capture timestamp on the exact
+published CSV URL flags review. It supplies no current prices, grants no
+publication rights and cannot advance the file review date. No archive
+download runs in the nightly agent.
+
 The job atomically replaces `STATE/source-ledger.json` (private, mode 0600).
 It combines reviewed source schedules and failures with the current Commons
 dataset receipt and the file calendar. Inspect `pending` and `due_files` first.

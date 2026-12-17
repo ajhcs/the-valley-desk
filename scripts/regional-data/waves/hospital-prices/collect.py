@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 import re
+from urllib.parse import urlencode
 from urllib.request import urlopen
 import zipfile
 
@@ -293,7 +294,11 @@ def source_policy(entries):
         if publisher in manual:
             continue
         index = destinations.get(entry["index"], entry["index"])
-        policies.append({"source_id": source_id, "mode": "review", "interval_days": 30, "probes": [index]})
+        probes = [index]
+        # Public capture dates are review leads only. Keep the publisher check.
+        if source_id in {"prices-kessler-institute-for-rehabilitation", "prices-select-specialty-hospitals"}:
+            probes.append("https://archive.org/wayback/available?" + urlencode({"url": entry["mrf_url"]}))
+        policies.append({"source_id": source_id, "mode": "review", "interval_days": 30, "probes": probes})
     return sources, policies
 
 

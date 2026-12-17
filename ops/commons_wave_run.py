@@ -1,7 +1,7 @@
 """Run or rehearse the reviewed Commons source refresh policies."""
 
 import argparse
-from datetime import date
+from datetime import date, datetime, timezone
 import hashlib
 import json
 import re
@@ -35,11 +35,34 @@ def nih_public_download_redirect(url, target):
     )
 
 
+def archive_capture(url, payload):
+    """Read a capture time only. Never fetch a URL supplied by the archive."""
+    params = parse_qs(urlsplit(url).query, strict_parsing=True, max_num_fields=1)
+    source, = params.get('url', [])
+    if not isinstance(payload, dict) or payload.get('url') != source:
+        raise ValueError('archive source mismatch')
+    snapshots = payload.get('archived_snapshots')
+    record = snapshots.get('closest') if isinstance(snapshots, dict) else None
+    if not isinstance(record, dict) or record.get('available') is not True or record.get('status') != '200':
+        raise ValueError('archive capture unavailable')
+    stamp = record.get('timestamp')
+    if not isinstance(stamp, str) or not re.fullmatch('[0-9]{14}', stamp):
+        raise ValueError('archive capture date missing')
+    if record.get('url') not in {f'{scheme}://web.archive.org/web/{stamp}/{source}' for scheme in ('http', 'https')}:
+        raise ValueError('archive capture mismatch')
+    captured = datetime.strptime(stamp, '%Y%m%d%H%M%S')
+    if captured.date() > datetime.now(timezone.utc).date():
+        raise ValueError('future archive capture')
+    return captured.isoformat() + 'Z'
+
+
 def probe_source(url, approved, fetch=request):
     if url not in approved:
         raise ValueError('unreviewed source probe')
     options = {'extra_urls': approved, 'timeout': 8, 'attempts': 1, 'head_fallback': (405, 501),
                'redirect_check': nih_public_download_redirect}
+    if url.startswith(commons_wave_refresh.ARCHIVE_AVAILABILITY):
+        return archive_capture(url, fetch(url, metadata=True, limit=16_384, **options))
     # These two reviewed HTML pages serve GET but reject or redirect HEAD.
     # Discard rotating session tokens before comparing the public page.
     if url in {'https://ctsedwweb.ee.doe.gov/ctsdataanalysis/DataDownload',
@@ -127,6 +150,7 @@ def nightly(state, out, today, config, receipt, d1):
             'attempted': result['attempted'], 'probe_count': result['probe_count'],
             'deferred': sorted(k for k, v in result['sources'].items() if v['status'] == 'deferred'),
             'backoff': sorted(k for k, v in result['sources'].items() if v['status'] == 'backoff'),
+            'browser_challenges': sorted(k for k, v in result['sources'].items() if v.get('challenge_probes')),
             'review_pending': sorted(k for k, v in result['sources'].items() if v.get('review_pending')),
             'failed': failures, 'invalid_policies': result['invalid_policies'], 'collections': collected,
         }

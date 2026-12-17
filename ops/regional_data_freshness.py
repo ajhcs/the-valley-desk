@@ -92,6 +92,14 @@ def valid_url(url, *, extra_urls=()):
         return False
 
 
+class PublisherChallenge(ValueError):
+    """A browser check is not a publisher revision."""
+
+    def __init__(self, code):
+        super().__init__('browser challenge')
+        self.code = code
+
+
 def request(url, *, metadata=False, limit=MAX_BYTES, raw=False, extra_urls=(), timeout=20, attempts=3,
             head_fallback=(403, 405, 501), redirect_check=None):
     """Bounded requests with reviewed redirects; no response bodies retained.
@@ -120,12 +128,16 @@ def request(url, *, metadata=False, limit=MAX_BYTES, raw=False, extra_urls=(), t
                 try:
                     response = opener.open(Request(url, headers=headers, method=method), timeout=timeout)
                 except HTTPError as error:
+                    if (error.headers or {}).get('cf-mitigated') == 'challenge':
+                        raise PublisherChallenge(error.code) from None
                     if not metadata and error.code in head_fallback:
                         headers['Range'] = 'bytes=0-0'
                         response = opener.open(Request(url, headers=headers, method='GET'), timeout=timeout)
                     else:
                         raise
                 with response:
+                    if response.headers.get('cf-mitigated') == 'challenge':
+                        raise PublisherChallenge(response.status)
                     if response.status not in (200, 206):
                         raise ValueError('HTTP failure')
                     if not metadata:

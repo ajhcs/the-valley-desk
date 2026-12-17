@@ -4,7 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from commons_wave_refresh import load_policies, refresh
+from commons_wave_refresh import ARCHIVE_AVAILABILITY, load_policies, refresh
+from regional_data_freshness import PublisherChallenge
 
 
 class WaveRefreshTests(unittest.TestCase):
@@ -177,6 +178,33 @@ class WaveRefreshTests(unittest.TestCase):
             self.assertEqual(result['sources']['publisher']['failed_probes'], [1])
         self.assertTrue(result['sources']['publisher']['review_pending'])
         self.assertNotIn('checked_on', json.loads(self.state.read_text())['sources']['publisher'])
+
+    def test_capture_change_flags_review_without_advancing_blocked_primary(self):
+        urls = ['https://example.org/prices', ARCHIVE_AVAILABILITY + 'url=example']
+        self.manifest([self.row('hospital', days=30, mode='review', urls=urls)])
+
+        def read(url):
+            if url == urls[0]:
+                raise PublisherChallenge(403)
+            return stamp
+
+        stamp = '2024-08-19T19:52:04Z'
+        first = self.check('2026-12-02', nightly=True, probe=read)['sources']['hospital']
+        self.assertEqual(first['reason'], 'browser challenge')
+        self.assertEqual(first['successful_probes'], [2])
+        self.assertEqual(first['next_due'], '2026-12-09')
+        waiting = self.check('2026-12-03', nightly=True)
+        self.assertEqual(waiting['probe_count'], 0)
+        self.assertEqual(waiting['sources']['hospital']['challenge_probes'], [1])
+        stamp = '2026-10-12T19:52:04Z'
+        later = self.check('2026-12-09', nightly=True, probe=read)['sources']['hospital']
+        self.assertTrue(later['review_pending'])
+        entry = json.loads(self.state.read_text())['sources']['hospital']
+        self.assertEqual(entry['archive_capture_utc'], stamp)
+        self.assertNotIn('checked_on', entry)
+        recovered = self.check('2026-12-16', nightly=True, probe=lambda url: stamp)['sources']['hospital']
+        self.assertNotIn('challenge_probes', recovered)
+        self.assertTrue(recovered['review_pending'])
 
     def test_nightly_backoff_does_not_advance_baseline_or_hide_recovery(self):
         self.manifest([self.row('bad', days=30)])

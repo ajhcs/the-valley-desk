@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import hashlib
 import json
 
-from commons_wave_refresh import _write_json, load_policies
+from commons_wave_refresh import ARCHIVE_AVAILABILITY, _write_json, load_policies
 
 
 def file_reviews(today, waves):
@@ -56,6 +56,11 @@ def update(state, waves, today, result, automatic, calendar, datasets):
                             interval_days=policy['interval_days'], checked_on=previous.get('checked_on'),
                             collected_on=previous.get('collected_on'), status=status, next_due=next_due,
                             review_pending=bool(check.get('review_pending')), failure=failure)
+        if any(url.startswith(ARCHIVE_AVAILABILITY) for url in policy['probes']):
+            sources[key]['archive_capture_utc'] = previous.get('archive_capture_utc')
+        if check.get('challenge_probes'):
+            blocked = set(check['challenge_probes'])
+            sources[key]['browser_review_urls'] = [url for n, url in enumerate(policy['probes'], 1) if n in blocked]
     snapshot = dict(version=1, day=today, sources=sources, invalid_policies=invalid,
                     files=calendar, datasets=datasets,
                     due_files=[r['id'] for r in calendar if r['due']],

@@ -470,7 +470,7 @@ def daily_line(receipt):
         if check.get("status") == "failed":
             details.append(f"{source} review failed")
     if waves := receipt.get("regional_commons_waves"):
-        for key in ("failed", "deferred", "backoff", "review_pending"):
+        for key in ("failed", "deferred", "backoff", "browser_challenges", "review_pending"):
             if waves.get(key):
                 details.append(f"Commons sources {key}: {len(waves[key])}")
         for name, count in waves.get("reviews_due", {}).items():
