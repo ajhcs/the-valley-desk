@@ -242,6 +242,13 @@ function decode(segment: string) {
   }
 }
 
+/** The id in the last part of a path. Empty when the path continues or cannot be decoded. */
+const pathId = (segment: string) => segment.includes("/") ? "" : decode(segment);
+
+const publicationPath = "/discover/publication/";
+const paperRemovalSql = "SELECT id FROM publication_removals WHERE id=?";
+const paperSql = "SELECT record FROM research_visible WHERE kind='publication' AND id=?";
+
 export function directoryNotFound(origin: string, nonce?: string, head = false, nav: DirectoryNav = {}) {
   return new Response(head ? null : renderDirectoryPage({ kind: "not-found" }, directoryCatalog, origin, nonce, nav), {
     status: 404,
@@ -590,14 +597,17 @@ async function renderPublicDirectory(
   const redirect = (path: string) => new Response(null, { status: 308, headers: { ...noStore, location: path } });
 
   let removed: Set<string>;
+  const paperPage = path.startsWith(publicationPath);
+  const paperId = paperPage ? pathId(path.slice(publicationPath.length)) : "";
   // Use the existing individual reads if this batch cannot run. Removals still fail closed.
-  const preflight = publicationsEnabled && projectRevision && db?.batch &&
-    (path === browsePath || path.startsWith("/discover/publication/"))
+  const preflight = publicationsEnabled && projectRevision && db?.batch && (path === browsePath || paperPage)
     ? await timings.measure("preflight", () =>
-        batchRows<[ProjectRemoval, VisibleKinds, InstitutionRecord]>(db, [
+        batchRows<[ProjectRemoval, VisibleKinds, InstitutionRecord, { id: string }, InstitutionRecord]>(db, [
           [projectRemovalsSql],
           [visibleKindsSql],
           path === browsePath ? [institutionRecordsSql] : null,
+          paperId ? [paperRemovalSql, paperId] : null,
+          paperId ? [paperSql, paperId] : null,
         ]).catch(() => undefined))
     : undefined;
   try {
@@ -628,7 +638,7 @@ async function renderPublicDirectory(
   const regionalList = path === regionalDataApi;
   const datasetList = path === datasetsApi;
   const datasetsLanding = path === datasetsPath;
-  const detail = path.startsWith("/discover/publication/") || path.startsWith(publicationsApi + "/");
+  const detail = paperPage || path.startsWith(publicationsApi + "/");
   const xml = (value: string, type = "application/xml") =>
     new Response(head ? null : value, { headers: { ...noStore, ...projectSource(), "content-type": type + "; charset=utf-8" } });
   const unavailable = () =>
@@ -739,19 +749,19 @@ async function renderPublicDirectory(
       });
     }
     if (detail) {
-      const segment = path.slice((pubApi ? publicationsApi + "/" : "/discover/publication/").length);
-      const id = segment.includes("/") ? "" : decode(segment);
+      const id = pubApi ? pathId(path.slice(publicationsApi.length + 1)) : paperId;
+      const fetched = paperId ? preflight : undefined;
       const missing = () =>
         pubApi ? json(() => ({ error: "publication_not_found" }), 404) : page({ kind: "not-found" }, 404);
       if (!publicationsEnabled) return missing();
-      if ((await timings.measure("publication_removal", () =>
-        rows(researchDb, "SELECT id FROM publication_removals WHERE id=?", id))).length) {
+      if ((fetched?.[3] ?? await timings.measure("publication_removal", () =>
+        rows(researchDb, paperRemovalSql, id))).length) {
         return pubApi
           ? json(() => ({ error: "publication_removed" }), 410)
           : page({ kind: "listing-removed" }, 410);
       }
-      const [row] = await timings.measure("publication", () =>
-        rows<InstitutionRecord>(researchDb, "SELECT record FROM research_visible WHERE kind='publication' AND id=?", id));
+      const [row] = fetched?.[4] ?? await timings.measure("publication", () =>
+        rows<InstitutionRecord>(researchDb, paperSql, id));
       if (!row) return missing();
       const p: Publication = JSON.parse(row.record);
       const institution = p.institutions[0];
