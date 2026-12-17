@@ -620,6 +620,16 @@ function orderedScan(
   };
 }
 
+/**
+ * Sorts ids alone and reads records for the page shown. Sorting whole records made SQLite hold
+ * every earlier one in memory: 184 MB for a late page of a 40,000-paper institution in a local copy.
+ */
+const sortedPage = (columns: string, from: string, order: string, limit: string, cursor = "") =>
+  / WHERE /.test(from)
+    ? `SELECT ${columns} FROM (SELECT id${from}${cursor && " AND " + cursor} ORDER BY ${order} LIMIT ${limit} OFFSET ?) CROSS JOIN research_listings USING(id) ORDER BY ${order}`
+    : // Unfiltered lists already follow an index and sort nothing.
+      `SELECT ${columns}${from}${cursor && " WHERE " + cursor} ORDER BY ${order} LIMIT ${limit} OFFSET ?`;
+
 function readListing(row: { kind: Listing["kind"]; record: string }): Listing {
   return { kind: row.kind, record: JSON.parse(row.record) };
 }
@@ -633,7 +643,7 @@ export async function researchFeed(db: ResearchDb, params: URLSearchParams, refs
   const { from, args } = scan ? source : await filterSource(db, source);
   const result = await rows<{ kind: Listing["kind"]; record: string }>(
     db,
-    "SELECT kind,record" + (scan ? scan.sql : from + " ORDER BY added DESC,id") + " LIMIT 25 OFFSET ?",
+    scan ? "SELECT kind,record" + scan.sql + " LIMIT 25 OFFSET ?" : sortedPage("kind,record", from, "added DESC,id", "25"),
     ...(scan ? scan.args : args),
     (page - 1) * 24,
   );
@@ -975,9 +985,9 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
   const collected = beyond(/ WHERE /.test(from) ? "+" : "");
   const result = await rows<{ kind: Listing["kind"]; record: string; id: string; at: string }>(
     db,
-    `SELECT kind,record,id,${sortColumn} at` +
-      (scan ? scan.sql : from + (collected ? (/ WHERE /.test(from) ? " AND " : " WHERE ") + collected.sql : "") + " ORDER BY " + read) +
-      " LIMIT ? OFFSET ?",
+    scan
+      ? `SELECT kind,record,id,${sortColumn} at${scan.sql} LIMIT ? OFFSET ?`
+      : sortedPage(`kind,record,id,${sortColumn} at`, from, read, "?", collected?.sql),
     ...(scan ? scan.args : [...args, ...(collected?.args ?? [])]),
     toEnd ? total - 24 * (pages - 1) || 24 : 24,
     keyed ? 0 : (page - 1) * 24,
