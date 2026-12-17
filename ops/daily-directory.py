@@ -463,7 +463,7 @@ def daily_line(receipt):
         details.append(f"Publication suggestions held ({hold['error']})")
     if events := receipt.get("read_events"):
         details.append(f"Read retries: {sum(bool(e['wait_seconds']) for e in events)}")
-    for field in ("supplemental_discovery", "github_push_review", "institutional_research"):
+    for field in ("supplemental_discovery", "github_push_review", "institutional_research", "similar_lists"):
         if receipt.get(field, {}).get("status") == "failed":
             details.append(f"{field} failed")
     for source, check in receipt.get("supplemental_discovery", {}).get("sources", {}).items():
@@ -601,6 +601,23 @@ def keep_listed_papers(old, candidate):
         candidate["paper_provenance"] = relations
 
 
+def similar_lists(state, run_dir, receipt):
+    """Store each record's similar research again after a text change (migration 0061).
+
+    Runs after the import is recorded. Pages rank live until the lists are ready, so a failure
+    or a timeout costs only time. Enabled by STATE/similar-lists.json {"enabled": true}.
+    """
+    config = state / "similar-lists.json"
+    try:
+        if not config.is_file() or json.loads(config.read_text()).get("enabled") is not True:
+            return
+        output = command(ROOT, sys.executable, "ops/similar_lists.py", "--write", "--work", str(run_dir),
+                         label="similar research lists", timeout=1200)
+        receipt["similar_lists"] = json.loads(output.strip().splitlines()[-1])
+    except Exception as error:
+        receipt["similar_lists"] = {"status": "failed", "detail": error_detail(error)}
+
+
 def regional_freshness(state, d1, run_dir, today, *, plan, receipt):
     """Run private check updates independently of directory collection and its gates."""
     config_path = state / "regional-data-config.json"
@@ -689,6 +706,7 @@ def run(state, d1, *, plan, scheduled):
         if any(line.startswith(complete_today) for line in (state / "daily.log").read_text().splitlines()):
             regional_freshness(state, d1, run_dir, today, plan=False, receipt=receipt)
             keep_summary_current(state, d1, run_dir, receipt)
+            similar_lists(state, run_dir, receipt)
             supplemental_refresh(state, d1, run_dir, today, receipt, scheduled=False)
             receipt.update(outcome="already-complete", unmeasured=sorted(d1.unmeasured), rows_read=dict(d1.reads))
             # A failed auxiliary check must not erase today's successful import.
@@ -796,6 +814,9 @@ def run(state, d1, *, plan, scheduled):
                 pending.unlink(missing_ok=True)
             elif pending.exists():
                 save(pending, receipt)
+            # The import is recorded above, so this can neither fail nor delay it.
+            similar_lists(state, run_dir, receipt)
+            save(run_dir / "receipt.json", receipt)
             if nightly and receipt["outcome"] in FINALIZED:
                 review_discovery(state, d1, run_dir, receipt, records)
                 save(run_dir / "receipt.json", receipt)
