@@ -247,8 +247,22 @@ export type QueryResult = {
   sources: (DatasetRow & { page: string; provenance: string; release?: { id: string; edition: string | null; loaded: string; recorded_by: string } })[];
 };
 
-/** Run a bounded observations or places query. */
-export async function query(db: CommonsDb, entity: Entity, request: QueryRequest): Promise<QueryResult> {
+type Releases = Awaited<ReturnType<typeof currentReleases>>;
+
+/** The datasets behind a query's rows, with their releases in force. */
+async function querySources(db: CommonsDb, request: QueryRequest, ids: string[]): Promise<[DatasetRow[], Releases]> {
+  const marks = (values: string[]) => values.map(() => "?").join(",");
+  const columns = "SELECT id,title,publisher,source_url,license,citation,notice,loaded,source_updated FROM datasets WHERE ";
+  if (ids.length) return Promise.all([all<DatasetRow>(db, `${columns}id IN (${marks(ids)})`, ...ids), currentReleases(db, ids)]);
+  // With no rows to name the datasets, the sources are the ones the request names, so their notices still reach the reader.
+  const named = targets(request.filters);
+  if (!named.datasets.length && !named.measures.length) return [[], new Map()];
+  const sources = await all<DatasetRow>(db, columns + [named.datasets.length ? `id IN (${marks(named.datasets)})` : "", named.measures.length ? `id IN (SELECT dataset_id FROM measures WHERE id IN (${marks(named.measures)}))` : ""].filter(Boolean).join(" OR ") + " ORDER BY id", ...named.datasets, ...named.measures);
+  return [sources, await currentReleases(db, sources.map((s) => s.id))];
+}
+
+/** Run a bounded observations or places query. `known` is the source of a page that has already read the only dataset it asks about. */
+export async function query(db: CommonsDb, entity: Entity, request: QueryRequest, known?: [DatasetRow[], Releases]): Promise<QueryResult> {
   const planned = plan(entity, request);
   const [rows, count] = await Promise.all([
     all<Record<string, unknown>>(db, planned.page.sql, ...planned.page.args),
@@ -259,16 +273,7 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
   const faceted = planned.facets.length > 0 && total <= limits.count;
   const facets = faceted ? await Promise.all(planned.facets.map((f) => all<{ key: string; n: number }>(db, f.sql, ...f.args))) : [];
   const ids = [...new Set(rows.map((r) => r.dataset_id as string))];
-  // With no rows to name the datasets, the sources are the ones the request names, so their notices still reach the reader.
-  const named = ids.length ? { datasets: [], measures: [] } : targets(request.filters);
-  const marks = (values: string[]) => values.map(() => "?").join(",");
-  const sourceColumns = "SELECT id,title,publisher,source_url,license,citation,notice,loaded,source_updated FROM datasets WHERE ";
-  const sources = ids.length
-    ? await all<DatasetRow>(db, `${sourceColumns}id IN (${marks(ids)})`, ...ids)
-    : named.datasets.length || named.measures.length
-      ? await all<DatasetRow>(db, sourceColumns + [named.datasets.length ? `id IN (${marks(named.datasets)})` : "", named.measures.length ? `id IN (SELECT dataset_id FROM measures WHERE id IN (${marks(named.measures)}))` : ""].filter(Boolean).join(" OR ") + " ORDER BY id", ...named.datasets, ...named.measures)
-      : [];
-  const released = await currentReleases(db, sources.map((s) => s.id));
+  const [sources, released] = known ?? await querySources(db, request, ids);
   return {
     total: Math.min(total, limits.count), total_is_lower_bound: total > limits.count || undefined,
     from: planned.from, size: planned.size,
@@ -694,6 +699,21 @@ async function distinct(db: CommonsDb, names: string[], measure: string) {
   });
 }
 
+/** What a measure's page needs whatever the selection turns out to show, read side by side. */
+async function measureReads(db: CommonsDb, measure: string, dataset: string, params: URLSearchParams) {
+  const chosen = new URLSearchParams(params);
+  normalizeCounties(chosen, datasetCountyNames(dataset));
+  const isIrs = dataset === irsDatasetId;
+  return Promise.all([
+    distinct(db, isIrs ? ["fiscal_end_year"] : ["period", "sex", "race", "age", "other"], measure),
+    isIrs ? all<{ id: string; code: string; name: string }>(db,
+      "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure) : [],
+    (chosen.get("geo_type") || "county") === "county" && !chosen.get("geo_id") ? comparableCountyPeriod(db, measure, chosen) : null,
+    measureDescription(db, measure),
+    currentReleases(db, [dataset]),
+  ]);
+}
+
 /** What a selection covers, shown above its results: source, period, geography and dates. */
 const coveragePanel = (rows: [string, string][]) => `<dl class="data-coverage">${rows.map(([term, detail]) => `<div><dt>${html(term)}</dt><dd>${html(detail)}</dd></div>`).join("")}</dl>`;
 const countyFips = (name: unknown) => Object.keys(countyNames).find((fips) => countyNames[fips] === name);
@@ -738,11 +758,20 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
     }));
   }
   const type = params.get("geo_type") || (context.geoTypes.length === 1 ? context.geoTypes[0]! : context.geoTypes.includes("county") ? "county" : "");
-  if (type && context.periods.length > 1 && !params.get("period")) {
-    const geo = params.get("geo_id");
-    let series = await all<{ name: string; period: string; value: number | null }>(db,
+  const geo = params.get("geo_id");
+  const spanning = Boolean(type) && context.periods.length > 1 && !params.get("period");
+  const smallAreas = ["tract", "tract-2010", "block-group", "block-group-2010", "zcta"].includes(type) && context.total > 60 && !geo;
+  const period = params.get("period") || context.periods.at(-1) || measure.period_end || "";
+  const [seriesRows, values] = await Promise.all([
+    spanning ? all<{ name: string; period: string; value: number | null }>(db,
       `SELECT g.name,o.period,CASE WHEN o.suppressed=0 THEN o.value END AS value FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? AND o.geo_id>=? AND o.geo_id<? AND o.sex=? AND o.race=? AND o.age=? AND o.other=?${geo ? " AND o.geo_id=?" : ""}${inCounties} ORDER BY o.period LIMIT 400`,
-      measure.id, type + ":", type + ";", ...strata, ...(geo ? [geo] : []), ...counties);
+      measure.id, type + ":", type + ";", ...strata, ...(geo ? [geo] : []), ...counties) : [],
+    smallAreas ? all<{ county_fips: string; value: number }>(db,
+      `SELECT o.county_fips,o.value FROM observations o WHERE o.measure_id=? AND o.geo_id>=? AND o.geo_id<? AND o.period=? AND o.sex=? AND o.race=? AND o.age=? AND o.other=? AND o.value IS NOT NULL AND o.suppressed=0${inCounties} LIMIT 6000`,
+      measure.id, type + ":", type + ";", period, ...strata, ...counties) : [],
+  ]);
+  if (spanning) {
+    let series = seriesRows;
     const places = [...new Set(series.map((r) => r.name))];
     const spans = new Set(series.map((r) => r.period)).size;
     const trend = check("trend", { ...measureProfile(measure.id, measure.dataset_id, unit), geo_type: type });
@@ -768,11 +797,7 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
       }
     }
   }
-  if (["tract", "tract-2010", "block-group", "block-group-2010", "zcta"].includes(type) && context.total > 60 && !params.get("geo_id")) {
-    const period = params.get("period") || context.periods.at(-1) || measure.period_end || "";
-    const values = await all<{ county_fips: string; value: number }>(db,
-      `SELECT o.county_fips,o.value FROM observations o WHERE o.measure_id=? AND o.geo_id>=? AND o.geo_id<? AND o.period=? AND o.sex=? AND o.race=? AND o.age=? AND o.other=? AND o.value IS NOT NULL AND o.suppressed=0${inCounties} LIMIT 6000`,
-      measure.id, type + ":", type + ";", period, ...strata, ...counties);
+  if (smallAreas) {
     if (values.length > 60 && values.length < 6000) {
       const low = Math.min(...values.map((v) => v.value)), high = Math.max(...values.map((v) => v.value));
       const bins = 34;
@@ -939,8 +964,15 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   if (!measureId && !datasetId && view === "finances") return financeView(db, all as never, params, { commons: commonsPath, api: commonsApi }, reviewedFacilityCounties);
   if (!measureId && !datasetId && view === "sites") return sitesIndex(db, params);
   if (measureId) {
-    const [measure] = await all<MeasureRow & { dataset_title: string; notice: string; citation: string; source_url: string; publisher: string; source_updated: string | null; loaded: string }>(db,
-      "SELECT m.*,d.title AS dataset_title,d.notice,d.citation,d.source_url,d.publisher,d.source_updated,d.loaded FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id=?", measureId);
+    // The loader names a measure after its dataset, so what its page needs is read along with the measure.
+    const assumed = "regional:" + measureId.split("/")[0];
+    const [found, ahead] = await Promise.allSettled([
+      all<MeasureRow & { dataset_title: string; notice: string; citation: string; license: string | null; source_url: string; publisher: string; source_updated: string | null; loaded: string }>(db,
+        "SELECT m.*,d.title AS dataset_title,d.notice,d.citation,d.license,d.source_url,d.publisher,d.source_updated,d.loaded FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id=?", measureId),
+      measureReads(db, measureId, assumed, params),
+    ]);
+    if (found.status === "rejected") throw found.reason;
+    const [measure] = found.value;
     if (!measure) return { status: 404, title: "Measure not found", content: `<p>That measure is not in the data commons. <a href="${commonsPath}?view=measures">Search the measures</a>.</p>` };
     const countyOptions = datasetCountyNames(measure.dataset_id);
     normalizeCounties(params, countyOptions);
@@ -948,14 +980,11 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const isIrs = measure.dataset_id === irsDatasetId;
     const isCostReport = /^regional:cms-hospital-cost-report-\d{4}$/.test(measure.dataset_id);
     const fromFinances = new URLSearchParams(isCostReport ? params.get("from_finances") ?? "" : "");
-    const facetFields = isIrs ? ["fiscal_end_year"] : ["period", "sex", "race", "age", "other"];
     const countyEligible = geoTypes.includes("county") && (!params.get("geo_type") || params.get("geo_type") === "county") && !params.get("geo_id");
-    const [[periods, sexes, races, ages, others], filers, comparable] = await Promise.all([
-      distinct(db, facetFields, measure.id),
-      isIrs ? all<{ id: string; code: string; name: string }>(db,
-        "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure.id) : [],
-      countyEligible ? comparableCountyPeriod(db, measure.id, params) : null,
-    ]);
+    if (measure.dataset_id === assumed && ahead.status === "rejected") throw ahead.reason;
+    const [[periods, sexes, races, ages, others], filers, countyPeriod, description, releases] =
+      measure.dataset_id === assumed && ahead.status === "fulfilled" ? ahead.value : await measureReads(db, measure.id, measure.dataset_id, params);
+    const comparable = countyEligible ? countyPeriod : null;
     const filingNames = new Map(filers.map((filer) => [filer.id, `${filer.name} (EIN ${filer.code})`]));
     const labels = columnLabels[measure.dataset_id.replace(/^regional:cms-hospital-cost-report-\d{4}$/, cmsCostReportId)] ?? defaultColumnLabels;
     const countyChoices = Object.values(countyOptions);
@@ -975,7 +1004,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const filters = filterTree(params, measure.id, facilityCounty, benchmark);
     const page = benchmark && comparable ? 1 : Math.max(1, Math.min(500, Number.parseInt(params.get("page") ?? "", 10) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
-    const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 });
+    const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"], sort, size: 100, from: (page - 1) * 100 },
+      [[{ ...measure, id: measure.dataset_id, title: measure.dataset_title, kind: "observations", row_count: 0 }], releases]);
     const rows = result.observations ?? [];
     const release = placesReleases[measure.dataset_id];
     const sourceYears = rankingMeta(measure.id)?.sourceYears;
@@ -1041,7 +1071,6 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     });
     const profile = measureProfile(measure.id, measure.dataset_id, measure.unit);
     const shownType = params.get("geo_type") || (geoTypes.length === 1 ? geoTypes[0]! : undefined);
-    const described = await measureDescription(db, measure.id);
     const differs = benchmark ? check("difference", { ...profile, geo_type: "county" }, { ...profile, geo_type: "county" }) : null;
     const single = answer ? rows[0]! : null;
     const sourceRelease = result.sources.find((s) => s.id === measure.dataset_id)?.release;
@@ -1049,10 +1078,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const figureSource = disclosure({
       source: { title: measure.dataset_title, href: `${commonsPath}?dataset=${encodeURIComponent(measure.dataset_id)}`, publisher: measure.publisher,
         release: sourceRelease?.edition ?? sourceRelease?.id ?? null, loaded: measure.loaded, updated: measure.source_updated, backfilled: sourceRelease?.recorded_by === "backfill" },
-      calculation: [described?.transformation ?? asPublished,
+      calculation: [description?.transformation ?? asPublished,
         scale.factor === 100_000 ? "The chart and estimates multiply the source rate per resident by 100,000. Downloads retain the source rate." : "",
         differs?.ok ? "Each difference is the county's value minus the reference county's, for the same period and group." + (differs.note ? " " + differs.note : "") : ""].filter(Boolean).join(" "),
-      limits: [...(described?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
+      limits: [...(description?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
         ...(profile.scope === "filing-organization" ? ["Amounts cover the whole filing organization."] : [])],
       withheld: withheldFor({ ...profile }, shownType),
       // Page links are site-relative, like the source link, so a preview links to its own API.
@@ -1130,7 +1159,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const page = Math.max(1, Math.min(lastPage, Math.trunc(Number(params.get("page"))) || 1));
     const filters = { op: "and", content };
     const offset = (page - 1) * pageSize;
-    const result = await query(db, "places", { filters, sort: ["name:asc"], size: pageSize + 1, from: offset, facets: category ? [] : ["category"] });
+    const result = await query(db, "places", { filters, sort: ["name:asc"], size: pageSize + 1, from: offset, facets: category ? [] : ["category"] }, [[dataset], new Map()]);
     const rows = (result.places ?? []).slice(0, pageSize);
     const hasNext = (result.places?.length ?? 0) > pageSize;
     const categories = (result.facets?.category ?? []).filter((r) => r.key);

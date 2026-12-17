@@ -225,16 +225,23 @@ function siteDetail(site: Matrix["sites"][number], matrix: Matrix) {
 }
 
 export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParams) {
-  const matrix = await coverage(db, params), { county, site, domain } = matrix.filters;
+  const { county, site, domain } = selection(params);
+  // A site's checklist, identity and history come from separate tables, so they are read side by side.
+  const [matrix, roster, identity, events] = await Promise.all([
+    coverage(db, params),
+    site ? rows<Pick<Site, "id" | "name" | "county_fips">>(db,
+      `SELECT id,name,county_fips FROM hospital_coverage_sites ${county ? "WHERE county_fips=?" : ""} ORDER BY name COLLATE NOCASE,id`,
+      ...(county ? [county] : [])) : undefined,
+    site ? siteIdentity(db, site) : "",
+    site ? siteHistory(db, site) : "",
+  ]);
   const title = "Hospital site coverage";
   if (site && !matrix.sites.length) return {status:404,title,content:`<h1>Site not found</h1><p>${link(url({county}),"Hospital site coverage")}</p>`};
   const countyName = county ? countyNames[county]! + " County" : "All nine counties";
   const filters = { county, site, domain };
   const countyLinks = matrix.counties.map((c) => link(url({ county: c.county_fips, domain }), c.name + " (" + count(c.hospitals) + ")"));
   const fullView = !county && !site && !domain;
-  const choices = site ? await rows<Pick<Site, "id" | "name" | "county_fips">>(db,
-    `SELECT id,name,county_fips FROM hospital_coverage_sites ${county ? "WHERE county_fips=?" : ""} ORDER BY name COLLATE NOCASE,id`,
-    ...(county ? [county] : [])) : matrix.sites;
+  const choices = roster ?? matrix.sites;
   const picker = choices.length ? `<form class="hospital-picker" method="get" action="${base}#site-checklist">
     <input type="hidden" name="view" value="hospital-coverage">
     ${county ? `<input type="hidden" name="county" value="${county}">` : ""}
@@ -253,7 +260,7 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
     </details>`;
   if (site) return {status:200,title,content:`<div class="rr-view">${navigation}
     <section id="site-checklist"><p>${link(url({county,domain}) + "#sites","Back to sites")}${county ? " · " + link(url({domain}),"All counties") : ""}${domain ? " · " + link(url({county,site}) + "#site-checklist","Show all domains") : ""}</p>
-    ${siteDetail(matrix.sites[0]!,matrix)}${await siteIdentity(db,site)}${await siteHistory(db,site)}</section></div>`};
+    ${siteDetail(matrix.sites[0]!,matrix)}${identity}${events}</section></div>`};
   const columns = ["Matched sites", "Eligible sites", "Lookup only", "No verified match", "Outside scope", "Evidence unavailable"];
   const summary = matrix.domains.map((d) => {
     const { matched, lookup_only, no_match, not_applicable, held } = d.hospital_counts;
