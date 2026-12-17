@@ -395,6 +395,26 @@ class PublicationAdapterTests(unittest.TestCase):
             self.assertEqual(rows[0]['topic'], 'Clinical care')
             self.assertEqual(rows[0]['institutions'], ['wistar'])
 
+    def test_supplement_topic_uses_private_bounded_abstract(self):
+        candidate = self.fixtures.fixture('The Wistar Institute, Philadelphia, PA 19104')
+        candidate['observations'][0]['record'].update(title='Abstract Supplement: Biomarkers.',
+                                                      abstractText='<b>Tau</b> ' + 'study ' * 150)
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+                module, 'suggested_publications', return_value=[candidate]), patch.object(
+                self.enrich, 'crossref_lookup', return_value=[]), patch.object(
+                self.topics, 'model_topics', return_value=[(candidate['id'], 'Disease research')]) as classify:
+            state = Path(directory)
+            (state / 'hold-ids.txt').write_text('')
+            with ZipFile(state / 'US.zip', 'w') as archive:
+                archive.writestr('US.txt', 'US\t19104\tPhiladelphia\tPennsylvania\tPA\tPhiladelphia\n')
+            rows, skipped = module.collect_publications(self.root, state, state, {}, set(), suggestions={'pmid:12345678'})
+            excerpt = self.topics.public_inputs(classify.call_args.args[0])[0]['abstract_excerpt']
+            self.assertEqual(len(excerpt), 480)
+            self.assertTrue(excerpt.startswith('Tau study'))
+            self.assertEqual(skipped, 0)
+            self.assertNotIn('topic_context', rows[0])
+            self.assertNotIn('Tau study', json.dumps(rows))
+
     def test_nightly_topic_alert_keeps_other_science_and_records_private_unresolved_ids(self):
         affiliation = 'The Wistar Institute, Philadelphia, PA 19104'
         other = self.fixtures.fixture(affiliation)

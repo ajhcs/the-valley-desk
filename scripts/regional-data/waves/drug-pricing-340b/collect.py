@@ -173,8 +173,17 @@ def archive_export(source, archive_dir, spec, row_count, acquisition):
                 if not path.parent.is_dir():
                     raise
     receipt = json.loads(path.with_name('receipt.json').read_text(encoding='utf-8'))
-    if (receipt['export'] != spec or receipt['covered_entity_rows'] != row_count
-            or digest(path) != spec['sha256']):
+    if receipt['export'] != spec or receipt['covered_entity_rows'] != row_count:
+        raise ValueError(f'Existing OPAIS receipt differs: {path}')
+    # A previously ingested ZIP can be reacquired while preserving its first receipt.
+    if not path.exists():
+        with TemporaryDirectory(dir=export_dir, prefix='.incoming-') as temporary:
+            copied = Path(temporary) / path.name
+            shutil.copyfile(source, copied)
+            if digest(copied) != spec['sha256']:
+                raise ValueError(f'OPAIS archive copy changed: {source}')
+            copied.replace(path)
+    if digest(path) != spec['sha256']:
         raise ValueError(f'Existing OPAIS archive disagrees with its receipt: {path}')
     return path
 

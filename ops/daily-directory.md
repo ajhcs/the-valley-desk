@@ -230,9 +230,17 @@ When wave checks are enabled, inspect `commons-waves/source-checks.json` for
 deferred probes, HTTP failures and pending reviews. Repeated failures wait
 1, 2, 4 and then at most 7 days, capped at the policy interval. The last good
 baseline survives failure. An updated policy can run immediately. The 24-probe
-budget still applies. Shared successful probes are reused within the run.
+budget still applies. Shared probes, including failures, run once per cycle. A blocked page
+leaves its last good baseline intact while the other documents can flag changes.
 
-`commons-waves/file-reviews.json` lists the HRSA OPAIS export and each hospital
+The job atomically replaces `STATE/source-ledger.json` (private, mode 0600).
+It combines reviewed source schedules and failures with the current Commons
+dataset receipt and the file calendar. Inspect `pending` and `due_files` first.
+The scheduler reads `commons-waves-state.json` for retry and revision history.
+No extra Worker, cron trigger, D1 table or R2 object is needed.
+
+The file calendar covers one shared HRSA OPAIS export for registrations
+and contract pharmacies across all three cohorts and each hospital
 machine-readable file. The export comes due seven days after retrieval. Price
 files come due 30 days after their recorded checks. Unchanged landing pages
 cannot clear these reviews. Keep manual-only publishers off automated probes.
@@ -240,3 +248,18 @@ Follow the [340B procedure](../scripts/regional-data/waves/drug-pricing-340b/REA
 and [price release procedure](../scripts/regional-data/hospital-full-prices/README.md)
 to verify new evidence and advance the reviewed dates. The calendar neither
 downloads restricted files nor approves releases.
+
+### Verified input cleanup
+
+Use `STATE/ingest` on the workspace volume for completed downloads and private
+archives. Finish the reviewed build and hand off files outside the daily run
+under `daily.lock`. Never put public packs, releases or other work there.
+Only the pinned OPAIS ZIP and indexed MRFs qualify. The nightly job verifies
+the three live OPAIS groups together and checks at most four hospital files
+per night against the public reader. Empty intake makes no remote calls.
+Mismatches leave the input held. Check `input_cleanup` in the run receipt.
+Reacquire the original by hash if a future rebuild needs it.
+
+Successful nightly loads retain digest receipts and remove their staging SQL
+and candidate rows after database readback. Planned, failed and held batches
+remain available for review. Keep release receipts and the active projections.

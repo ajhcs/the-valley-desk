@@ -56,6 +56,9 @@ class Program340B(unittest.TestCase):
             receipt = first.with_name('receipt.json').read_bytes()
             self.assertEqual(collector.archive_export(source, root / 'snapshots', spec, 50_000, 'daily-export'), first)
             self.assertEqual(first.with_name('receipt.json').read_bytes(), receipt)
+            first.unlink()
+            collector.archive_export(source, root / 'snapshots', spec, 50_000, 'daily-export')
+            self.assertEqual(first.with_name('receipt.json').read_bytes(), receipt)
             source.write_bytes(b'revised export')
             revised = {**spec, 'sha256': sha256(source.read_bytes()).hexdigest()}
             second = collector.archive_export(source, root / 'snapshots', revised, 50_001, 'daily-export')

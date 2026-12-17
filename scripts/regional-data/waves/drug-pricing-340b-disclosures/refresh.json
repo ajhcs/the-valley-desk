@@ -13,8 +13,9 @@
     "interval_days": 30,
     "probes": [
       "https://www.cooperhealth.org/cooper-university-health-care-financial-reporting",
-      "https://finance.upenn.edu/financial-reports/",
-      "https://tuhsfinance.templehealth.org/"
+      "https://tuhsfinance.templehealth.org/",
+      "https://finance.upenn.edu/wp-content/uploads/Penn-FY2026-Annual-Financial-Report.pdf",
+      "https://finance.upenn.edu/financial-reports/"
     ]
   }
 ]

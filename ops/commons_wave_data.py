@@ -246,6 +246,18 @@ def stage(out, today, selected=(), *, waves=WAVES, d1=None):
                 d1.execute('--file', path, f'load {key}')
                 status = 'loaded'
         result[key] = {'status': status, 'records': count, 'revision': digest, 'sql': path.name}
+    if d1 is not None:
+        from source_ledger import retire_staging
+        verified = {f"{r['track']}:{r['source_id']}": r for r in d1.rows(
+            'SELECT track,source_id,revision,row_count FROM commons_sources WHERE active=1',
+            'verify reviewed Commons releases')}
+        for key, path, digest, count in prepared:
+            row = verified.get(key)
+            if row and row['revision'] == digest and row['row_count'] == count:
+                result[key]['sha256'] = retire_staging(out, [path], row)
+                result[key].pop('sql')
+            else:
+                result[key]['verification'] = 'held'
     (out / 'records-receipt.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     return result
 
@@ -301,7 +313,17 @@ def collect(out, today, policy, folder, *, d1=None):
     else:
         d1.execute('--file', path, f'update {folder.name}:{source_id}')
         result = 'loaded'
-    return {'status': result, 'records': len(rows), 'revision': digest}
+    receipt = {'status': result, 'records': len(rows), 'revision': digest}
+    if d1 is not None:
+        from source_ledger import retire_staging
+        verified = d1.rows(
+            'SELECT revision,row_count,active FROM commons_sources '
+            f'WHERE track={quote(folder.name)} AND source_id={quote(source_id)}',
+            'verify reviewed Commons source')
+        if verified != [{'revision': digest, 'row_count': len(rows), 'active': 1}]:
+            raise ValueError('Commons source readback mismatch')
+        receipt['sha256'] = retire_staging(out, [buffer, path], verified[0])
+    return receipt
 
 
 def main():
