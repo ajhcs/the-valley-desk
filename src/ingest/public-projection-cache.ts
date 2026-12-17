@@ -10,7 +10,7 @@ export type ProjectionCache = {
  * a fresh database revision before any lookup. Never reuse a failed read. */
 export async function cachedProjection<T>(
   cache: ProjectionCache | undefined, name: string, inputs: unknown,
-  revision: () => Promise<unknown>, read: () => Promise<T>,
+  revision: () => Promise<unknown>, read: () => Promise<T>, seconds = cacheSeconds,
 ): Promise<T> {
   if (!cache?.build) return read();
   let key: Request;
@@ -28,7 +28,7 @@ export async function cachedProjection<T>(
   }
   const value = await read();
   const save = async () => {
-    await cache.store.put(key, Response.json(value, { headers: { "cache-control": "public, max-age=" + cacheSeconds } }));
+    await cache.store.put(key, Response.json(value, { headers: { "cache-control": "public, max-age=" + seconds } }));
   };
   const saving = save().catch(() => undefined);
   if (cache.waitUntil) cache.waitUntil(saving);
