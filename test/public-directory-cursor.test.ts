@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { researchQuery, takeCursor } from "../src/ingest/public-directory-research";
+import { researchFeed, researchQuery, takeCursor } from "../src/ingest/public-directory-research";
 
 test("a page read from a cursor holds the same listings as the page read by offset", async () => {
   const dir = mkdtempSync(join(process.cwd(), "node_modules", ".research-cursor-"));
@@ -43,6 +43,18 @@ test("a page read from a cursor holds the same listings as the page read by offs
     const small = `${facets.at(-1)!.field}=${encodeURIComponent(facets.at(-1)!.value)}`;
     let walked = 0;
     const first24 = (await get("")).cursors!.last;
+
+    // Sorting whole records held every earlier one in memory, so a deep page could exhaust the database.
+    const everything = sqlite.prepare(`SELECT id FROM research_visible WHERE id IN (SELECT id FROM research_facets WHERE field=? AND value=?)
+      ORDER BY activity DESC,id LIMIT 24 OFFSET 24`).all(facets[0].field, facets[0].value) as { id: string }[];
+    for (const read of [() => get(large + "&page=2&date_from=2000"), () => researchFeed(db, new URLSearchParams(large + "&page=2&date_from=2000"), institutions)]) {
+      queries.length = 0;
+      const { items } = await read();
+      assert.equal(items.length, 24);
+      const { sql } = queries.at(-1)!;
+      assert.match(sql, /FROM \(SELECT id FROM research_visible WHERE .* LIMIT (24|25|\?) OFFSET \?\) CROSS JOIN research_listings/, "only ids are sorted: " + sql);
+    }
+    assert.deepEqual(ids(await get(large + "&page=2&date_from=2000")), everything.map((row) => row.id));
     for (const base of ["", "kind=publication", "kind=project", "sort=added", large, large + "&kind=publication", large + "&sort=added", small, small + "&kind=publication"]) {
       const join = (page: number) => [base, page > 1 ? "page=" + page : ""].filter(Boolean).join("&");
       const first = await get(base);
