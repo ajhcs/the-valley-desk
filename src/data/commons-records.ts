@@ -124,8 +124,11 @@ export async function reviewedRecords(db: CommonsDb, params: URLSearchParams) {
   }
   const after = requestedText(params, "after");
   const { where, args } = recordSelection(params);
+  // One source's records in one county have their own index. Reading in id order would draw SQLite to the
+  // county's index and every record there, so the plus keeps the order out of that choice.
+  const id = ["track", "source_id", "county_fips"].every((name) => params.get(name)) && !params.get("subject_id") && !params.get("hospital_links") ? "+r.id" : "r.id";
   if (after !== null) {
-    where.push("r.id>?");
+    where.push(id + ">?");
     args.push(after);
   }
   const columns = recordColumns.map((column) => `r.${column}`).join(",");
@@ -133,7 +136,7 @@ export async function reviewedRecords(db: CommonsDb, params: URLSearchParams) {
   const predicate = " WHERE " + where.join(" AND ");
   const { results } = await db.prepare(
     `SELECT ${columns},${sourceDetails} FROM commons_records r
-     JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id${predicate} ORDER BY r.id LIMIT ?`,
+     JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id${predicate} ORDER BY ${id} LIMIT ?`,
   ).bind(...args, size + 1).all<JoinedRecord>();
   const sources = new Map<string, SourceRow>();
   const records = results.slice(0, size).map(({ publisher, title, url, reuse_evidence_url, attribution, loaded, revision, row_count, ...record }) => {

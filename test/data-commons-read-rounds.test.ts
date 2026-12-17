@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { serveCommonsPage, type CommonsDb } from "../src/data/commons";
 import { history } from "../src/data/coverage-history";
+import { reviewedRecords } from "../src/data/commons-records";
 import filings from "../scripts/regional-data/irs-990/filings.json";
 
 /** Counts how many times a page has to wait for the database: reads that overlap are one round. */
@@ -91,4 +92,26 @@ test("several returns of one organization keep separate histories", async t => {
   ].sort());
   const tracked = await history(db, links.map(link => ({ ...link, track: "hospital" })));
   assert.deepEqual(tracked, []);
+});
+
+test("one source's records in a county are found by their own index, in id order", async t => {
+  const { sql } = fixture(t);
+  const source = sql.prepare("INSERT INTO commons_sources(track,source_id,publisher,title,url,reuse_evidence_url,attribution,loaded,revision,row_count,active) VALUES('quality',?,'P','T','https://example.org','https://example.org','A','2026-12-01','r',9,1)");
+  source.run("a"); source.run("b");
+  const record = sql.prepare("INSERT INTO commons_records VALUES(?,'quality',?,'facility:1','facility','measure',NULL,NULL,?,'reported','1','https://example.org','row','{}')");
+  for (let i = 8; i > 0; i--) record.run("r" + i, i % 2 ? "a" : "b", i > 6 ? "34007" : "42101");
+  let text = "", plans: string[] = [];
+  const db: CommonsDb = { prepare: query => ({ all: async () => ({ results: [] }), bind: (...args) => ({ all: async <T>() => {
+    text = query;
+    plans = sql.prepare("EXPLAIN QUERY PLAN " + query).all(...args as never[]).map(r => String(r.detail));
+    return { results: sql.prepare(query).all(...args as never[]) as T[] };
+  } }) }) };
+  const ids = async (query: string) => (await reviewedRecords(db, new URLSearchParams(query))).records.map(r => r.id);
+  const own = "track=quality&source_id=a&county_fips=42101";
+  assert.deepEqual(await ids(own), ["r1", "r3", "r5"]);
+  assert.ok(plans.some(p => p.includes("commons_records_county_source")), plans.join());
+  assert.deepEqual(await ids(own + "&after=r1&size=1"), ["r3"]);
+  assert.ok(plans.some(p => p.includes("commons_records_county_source")), plans.join());
+  assert.deepEqual(await ids("track=quality&source_id=b"), ["r2", "r4", "r6", "r8"]);
+  assert.match(text, /ORDER BY r\.id/);
 });
