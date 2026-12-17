@@ -4,6 +4,7 @@
   "compatibility_date": "2026-08-26",
   "compatibility_flags": ["nodejs_compat"],
   "main": "worker.js",
+  "placement": { "region": "aws:us-east-1" },
   "workers_dev": true,
   "routes": [
     { "pattern": "thevalleydesk.org", "custom_domain": true },
