@@ -256,10 +256,12 @@ function selection(f: HistoryFilters) {
 export async function historyEvents(db: CommonsDb, f: HistoryFilters, origin = "") {
   const { where, args } = selection(f);
   try {
-    const [total] = await rows<{ n: number }>(db, `SELECT COUNT(*) AS n FROM history_events e ${where}`, ...args);
-    const found = await rows<EventRow>(db,
-      `SELECT e.record,e.date_low,e.date_high,e.knowable_from FROM history_events e ${where}
-       ORDER BY e.date_low IS NULL,e.date_low DESC,e.id LIMIT ? OFFSET ?`, ...args, f.size, (f.page - 1) * f.size);
+    const [[total], found] = await Promise.all([
+      rows<{ n: number }>(db, `SELECT COUNT(*) AS n FROM history_events e ${where}`, ...args),
+      rows<EventRow>(db,
+        `SELECT e.record,e.date_low,e.date_high,e.knowable_from FROM history_events e ${where}
+         ORDER BY e.date_low IS NULL,e.date_low DESC,e.id LIMIT ? OFFSET ?`, ...args, f.size, (f.page - 1) * f.size),
+    ]);
     const events = found.map(({ record, ...row }) => present(JSON.parse(record) as HistoryRecord, row, origin, f.as_of));
     const n = total?.n ?? 0;
     return { total: n, page: f.page, size: f.size, next_page: f.page * f.size < n ? f.page + 1 : null, events };

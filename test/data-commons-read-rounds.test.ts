@@ -58,3 +58,14 @@ test("a measure page reads its data in two rounds, and its charts in a third", a
   assert.equal((await page("measure=set/none&county=Nowhere")).status, 404);
   assert.equal((await page("measure=set/county&county=Nowhere")).status, 400);
 });
+
+test("a hospital site page reads its checklist, identity and history side by side", async t => {
+  const { sql, page } = fixture(t);
+  sql.exec(`INSERT INTO hospital_coverage_sites VALUES('pa:1','General','PA','42101','https://example.org/roster',NULL,'Philadelphia',NULL,NULL,'hospital','open',1,'row 1','{}');
+    INSERT INTO institution_entities(id,kind,name,source,source_url,source_locator) VALUES('site:pa:1','site','General','roster','https://example.org/roster','row 1')`);
+  const site = await page("view=hospital-coverage&site=pa:1");
+  assert.equal(site.status, 200);
+  assert.match(site.html, /class="hospital-identity"/);
+  assert.ok(site.rounds <= 2, "rounds " + site.rounds);
+  assert.equal((await page("view=hospital-coverage&site=pa:2")).status, 404);
+});

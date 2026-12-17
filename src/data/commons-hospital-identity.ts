@@ -76,14 +76,14 @@ function selected(params: URLSearchParams) {
 
 /** An entity with its identifiers, links in both directions, reports (each once) and county decisions. */
 export async function entityDetail(db: CommonsDb, id: string) {
-  const [entity] = await rows<IdentityEntity>(db, "SELECT * FROM institution_entities WHERE id=?", id);
-  if (!entity) return null;
-  const [identifiers, links] = await Promise.all([
+  const [[entity], identifiers, links] = await Promise.all([
+    rows<IdentityEntity>(db, "SELECT * FROM institution_entities WHERE id=?", id),
     rows<Identifier>(db, "SELECT * FROM institution_identifiers WHERE entity_id=? ORDER BY namespace,identifier", id),
     rows<Link>(db, `SELECT 'out' AS direction,l.*,e.id AS other_id,e.kind AS other_kind,e.name AS other_name FROM institution_links l JOIN institution_entities e ON e.id=l.to_id WHERE l.from_id=?
       UNION ALL SELECT 'in' AS direction,l.*,e.id AS other_id,e.kind AS other_kind,e.name AS other_name FROM institution_links l JOIN institution_entities e ON e.id=l.from_id WHERE l.to_id=?
       ORDER BY direction DESC,relationship,other_name,other_id`, id, id),
   ]);
+  if (!entity) return null;
   // Reporters for this entity: itself, those linked to it, and those filing for its Medicare providers.
   const providers = [...new Set([...(entity.kind === "medicare_provider" ? [id] : []), ...links.filter((l) => l.other_kind === "medicare_provider").map((l) => l.other_id)])];
   const reporters = new Set([...(entity.kind === "financial_reporter" ? [id] : []), ...links.filter((l) => l.other_kind === "financial_reporter").map((l) => l.other_id)]);
