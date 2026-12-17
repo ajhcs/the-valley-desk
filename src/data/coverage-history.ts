@@ -43,6 +43,7 @@ export async function history(db: CommonsDb, links: Link[], county?: string) {
         sum(o.suppressed<>0) AS suppressed,count(*) AS total,d.source_url,d.notice,NULL AS track
       FROM targets t CROSS JOIN datasets d ON t.track IS NULL AND (t.source IS NULL OR t.source=d.id)
       CROSS JOIN measures m ON m.dataset_id=d.id
+        AND instr(m.geo_types,'"'||substr(coalesce(t.geo,t.subject),1,instr(coalesce(t.geo,t.subject),':')-1)||'"')>0
       CROSS JOIN observations o ON o.measure_id=m.id AND o.geo_id=coalesce(t.geo,t.subject) AND (t.object IS NULL OR o.other=t.object)
       WHERE (?2='*' OR o.county_fips=?2) AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
       GROUP BY t.subject,t.scope,d.id ORDER BY first DESC,d.id,t.subject`, inputs, county ?? "*"),
