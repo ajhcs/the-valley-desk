@@ -3,6 +3,7 @@ import { iconSymbols, iconUse } from "../ingest/public-directory-icons";
 import { count, externalLink, html, searchInput } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countyLabel, countyNames } from "./commons-query";
+import { itemRows, rowPart, type Item, type RowPart } from "./hospital-price-rows";
 import { getHospitalPriceObject } from "./hospital-price-store";
 import drugFileStatus from "../../scripts/regional-data/code-meanings/context/program_340b/out/file-status.json";
 
@@ -19,7 +20,6 @@ type FileInfo = {
 };
 type Meta = { sha256: string; projection: string; layout?: string; format: "csv" | "json"; row_count: number; shard_count: number; uncoded_count: number;
   rate_guidance?: string; local_label_rows?: number; code_count: number; code_page_count: number; columns: string[] | null; index_buckets: string[]; metadata: unknown };
-type Item = { n: number; c: [string, string | null][]; v: string[] | string };
 type Runs = { count: number; shards: [number, number][] };
 type Summary = Omit<Meta, "index_buckets" | "columns" | "metadata">;
 type ReadPage = {
@@ -92,11 +92,15 @@ async function readFiles(db: CommonsDb) {
   }));
 }
 
-async function read<T>(get: ReadObject, path: string): Promise<T> {
+async function open(get: ReadObject, path: string) {
   const bytes = await get(prefix + "/" + path);
   if (!bytes) throw new PriceRequestError(503, "The published price index is temporarily unavailable.");
   const stream = new Response(new Uint8Array(bytes).buffer).body!;
-  return new Response(path.endsWith(".gz") ? stream.pipeThrough(new DecompressionStream("gzip")) : stream).json() as Promise<T>;
+  return new Response(path.endsWith(".gz") ? stream.pipeThrough(new DecompressionStream("gzip")) : stream);
+}
+
+async function read<T>(get: ReadObject, path: string): Promise<T> {
+  return (await open(get, path)).json() as Promise<T>;
 }
 
 function nextShard(ranges: [number, number][], start: number) {
@@ -230,17 +234,21 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
   result.shard = shard;
   const filtered = !!(code || uncoded);
   const sourceRows = async (index: number) => {
-    const part = await read<{ rows: Item[] }>(get, path + "rows/" + pageKey(index) + ".json.gz");
-    return part.rows.filter((r) => code ? r.c.some(([v]) => v === code) : uncoded ? !r.c.length : true);
+    const part = await open(get, path + "rows/" + pageKey(index) + ".json.gz");
+    return rowPart(await part.text(), code, !!uncoded);
+  };
+  const withNumber = (rows: RowPart, n: number) => {
+    for (let i = 0; i < rows.length; i++) if (rows.number(i) === n) return rows.items(i, i + 1)[0];
+    return undefined;
   };
   if (record !== null) {
     // Older clients pair each record with the page's starting shard. Source
     // numbers increase across shards. Even the largest page can touch at most
     // 50 matching shards, so a binary search needs at most six extra reads.
     const first = await sourceRows(shard);
-    const match = first.find((r) => r.n === record);
+    const match = withNumber(first, record);
     if (match) return { ...result, rows: [match] };
-    if (filtered && first.length && record > first.at(-1)!.n) {
+    if (filtered && first.length && record > first.number(first.length - 1)) {
       const candidates: number[] = [];
       for (const [lo, hi] of matches.shards) {
         for (let s = Math.max(shard + 1, lo); s <= hi && candidates.length < 49; s++) candidates.push(s);
@@ -252,10 +260,10 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
         const index = candidates[mid]!;
         const rows = await sourceRows(index);
         if (!rows.length) formatError();
-        if (record < rows[0]!.n) hi = mid - 1;
-        else if (record > rows.at(-1)!.n) lo = mid + 1;
+        if (record < rows.number(0)) hi = mid - 1;
+        else if (record > rows.number(rows.length - 1)) lo = mid + 1;
         else {
-          const found = rows.find((r) => r.n === record);
+          const found = withNumber(rows, record);
           if (found) return { ...result, shard: index, rows: [found] };
           break;
         }
@@ -268,10 +276,10 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
   const items = result.rows!;
   let skip = offset;
   for (let i = 0; shard !== null && i < limit && items.length < size; i++) {
-    const rows = grouped?.get(shard) ?? await sourceRows(shard);
+    const rows = grouped?.has(shard) ? itemRows(grouped.get(shard)!) : await sourceRows(shard);
     if (skip && skip >= rows.length) throw new PriceRequestError(404, "No source rows at this position.");
     if (!rows.length) formatError();
-    const batch = rows.slice(skip, skip + size - items.length);
+    const batch = rows.items(skip, skip + size - items.length);
     for (const row of batch) items.push(filtered ? { ...row, shard } : row);
     skip += batch.length;
     if (skip === rows.length) {

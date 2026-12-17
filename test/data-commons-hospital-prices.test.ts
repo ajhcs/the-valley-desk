@@ -358,3 +358,23 @@ test("a price file without drug lines does not link to an empty drug-ratio page"
   const content=(await view({file:id})).content;
   assert.match(content,/<h1>/);assert.doesNotMatch(content,/Drug ratios for this file/);
 });
+
+test("a damaged row file fails the whole request", async t => {
+  const { db, query, view, objects } = fixture();
+  t.after(() => db.close());
+  const key = "hospital-prices/v1/files/" + sha + "/rows/000000.json.gz", good = objects.get(key)!;
+  const text = JSON.stringify({ rows: [{ n: 4, c: [["0450", "RC"]], v: ["0450"] }] });
+  const damaged = [good.slice(0, good.length - 9), good.slice(4), new Uint8Array(), gzipSync(text.slice(0, -1)),
+    gzipSync(text.slice(0, -2)), gzipSync(text.replace("[[", "[")), gzipSync("{}"), gzipSync("")];
+  for (const [i, bytes] of damaged.entries()) {
+    objects.set(key, bytes);
+    for (const params of [{ code: "0450" }, { browse: "rows" }, { browse: "rows", record: "4" }]) {
+      const answer = await query({ file: id, ...params });
+      assert.equal(answer.status, 503, i + JSON.stringify(params));
+      assert.deepEqual(await answer.json(), { error: "Hospital price data are temporarily unavailable.", message: "Hospital price data are temporarily unavailable." });
+      assert.equal((await view({ file: id, ...params })).status, 503);
+    }
+  }
+  objects.set(key, good);
+  assert.equal((await query({ file: id, code: "0450" })).status, 200);
+});
