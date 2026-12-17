@@ -50,6 +50,7 @@ test("similar research keeps search order, skips excluded records and drops remo
   try {
     sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
     sqlite.exec(readFileSync("migrations/0046_research_directory.sql", "utf8"));
+    sqlite.exec(readFileSync("migrations/0061_research_similar.sql", "utf8"));
     const add = (id: string, title: string, keywords = "") => sqlite.prepare(
       "INSERT INTO research_listings(id,kind,title,keywords,added,activity,topic,work_id,record,facets) VALUES(?,'publication',?,?,'2026-01-01','2026-01-01','',?,?,'[]')",
     ).run(id, title, keywords, id, JSON.stringify({ id, title, terms: [] }));

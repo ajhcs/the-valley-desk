@@ -67,18 +67,39 @@ export function similarText(item: Listing): { title: string; terms: string[] } {
 
 type Candidate = { id: string; kind: Listing["kind"]; record: string; work_id: string };
 
+/** Names the words a stored list was ranked on. ops/similar_lists.py stores it beside the list. */
+export async function similarKey(match: string) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(match)));
+  return Array.from(bytes.subarray(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+const bestMatches = (match: string) =>
+  `SELECT rowid AS listing,rank AS score FROM research_search WHERE research_search MATCH ${match} ORDER BY rank LIMIT 24`;
+const visibleMatches = `SELECT v.id,v.kind,v.record,v.work_id FROM best CROSS JOIN research_listings l ON l.rowid=best.listing
+     CROSS JOIN research_visible v ON v.id=l.id ORDER BY best.score,best.listing`;
+const liveCandidates = `WITH best AS MATERIALIZED (${bestMatches("?")}) ${visibleMatches}`;
+// One statement reads the stored list or, without a current one for these words, ranks as above.
+// An empty phrase matches nothing, so a stored list costs no search.
+const storedCandidates = `WITH stored AS MATERIALIZED (
+       SELECT s.best FROM research_similar_state t JOIN research_similar s ON s.words=?2
+         AND s.listing=(SELECT rowid FROM research_listings WHERE id=?1) WHERE t.id=1 AND t.ready=1),
+     best AS MATERIALIZED (
+       SELECT j.value AS listing,j.key AS score FROM stored CROSS JOIN json_each(stored.best) j
+       UNION ALL SELECT * FROM (${bestMatches(`(SELECT CASE WHEN EXISTS(SELECT 1 FROM stored) THEN '""' ELSE ?3 END)`)}))
+     ${visibleMatches}`;
+
 /** The visible listings among the 24 that best match the record's distinctive words, best first. */
 export async function similarCandidates(db: ResearchDb, item: Listing): Promise<Candidate[]> {
   const { title, terms } = similarText(item);
   const match = similarMatch(title, terms);
   if (!match) return [];
-  return rows<Candidate>(
-    db,
-    `WITH best AS MATERIALIZED (SELECT rowid AS listing,rank AS score FROM research_search WHERE research_search MATCH ? ORDER BY rank LIMIT 24)
-     SELECT v.id,v.kind,v.record,v.work_id FROM best CROSS JOIN research_listings l ON l.rowid=best.listing
-     CROSS JOIN research_visible v ON v.id=l.id ORDER BY best.score,best.listing`,
-    match,
-  );
+  try {
+    return await rows<Candidate>(db, storedCandidates, item.record.id, await similarKey(match), match);
+  } catch (error) {
+    // Migration 0061 is not applied yet.
+    if (!/no such table:\s*(?:main\.)?research_similar/i.test(String(error))) throw error;
+    return rows<Candidate>(db, liveCandidates, match);
+  }
 }
 
 /**
