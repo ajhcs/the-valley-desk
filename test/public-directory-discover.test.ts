@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
 import { rankedOverview, researchQuery, matchInsight, insightCap } from "../src/ingest/public-directory-research";
-import { activeGroups, groupList, insightLine, similarMatch } from "../src/ingest/public-directory-discover";
+import { activeGroups, groupList, insightLine, similarListings, similarMatch } from "../src/ingest/public-directory-discover";
 
 const origin = "https://thevalleydesk.org";
 
@@ -37,6 +37,35 @@ test("similarity queries keep distinctive words and drop generic ones", () => {
   assert.equal(similarMatch("A study of the data", ["Humans"]), undefined);
   // Quotes keep FTS syntax inert.
   assert.doesNotMatch(similarMatch('Tumour "NEAR" -OR- grading AND staging', [])!, /(^|\s)(NEAR|AND)(\s|$)/);
+});
+
+test("similar research keeps search order, skips excluded records and drops removals at once", async () => {
+  const sqlite = new DatabaseSync(":memory:");
+  const queries: string[] = [];
+  const db = { prepare(sql: string) {
+    queries.push(sql);
+    const all = async (...args: (number | string)[]) => ({ results: sqlite.prepare(sql).all(...args) });
+    return { all: () => all(), bind: (...args: (number | string)[]) => ({ all: () => all(...args) }) };
+  } } as unknown as Parameters<typeof similarListings>[0];
+  try {
+    sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+    sqlite.exec(readFileSync("migrations/0046_research_directory.sql", "utf8"));
+    const add = (id: string, title: string, keywords = "") => sqlite.prepare(
+      "INSERT INTO research_listings(id,kind,title,keywords,added,activity,topic,work_id,record,facets) VALUES(?,'publication',?,?,'2026-01-01','2026-01-01','',?,?,'[]')",
+    ).run(id, title, keywords, id, JSON.stringify({ id, title, terms: [] }));
+    add("a", "Glioma perfusion mapping");
+    add("b", "Glioma perfusion mapping in tissue");
+    add("c", "Perfusion of transplanted kidneys and their vessels over time");
+    add("d", "Glioma perfusion mapping atlas");
+    add("e", "Unrelated nursing workforce survey");
+    const item = { kind: "publication", record: { id: "a", title: "Glioma perfusion mapping", terms: [] } } as unknown as Parameters<typeof similarListings>[1];
+    const ids = async (exclude: string[] = []) => (await similarListings(db, item, exclude)).map((x) => x.record.id);
+    assert.deepEqual(await ids(), ["d", "b", "c"]);
+    assert.equal(queries.length, 1);
+    assert.deepEqual(await ids(["b"]), ["d", "c"]);
+    sqlite.exec("INSERT INTO publication_removals(id) VALUES('d')");
+    assert.deepEqual(await ids(), ["b", "c"]);
+  } finally { sqlite.close(); }
 });
 
 test("pages offer similar research, who works on a search, partners and recent publications", async () => {
