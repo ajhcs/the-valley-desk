@@ -88,7 +88,7 @@ import {
   type DirectoryProject,
 } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav, type DirectoryView } from "./public-directory-page";
-import { directoryKinds, navFor, optionalRows, readKinds, visibleKindsSql, type VisibleKinds } from "./public-directory-kinds";
+import { directoryKinds, navFor, optionalRows, readKinds, sharedReads, visibleKindsSql, type SharedReads, type VisibleKinds } from "./public-directory-kinds";
 import { activeGroups, groupList, insightLine, partnerList, partners, pickSimilar, similarCandidates, similarListings } from "./public-directory-discover";
 import {
   bridgingListings, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
@@ -284,16 +284,17 @@ const institutionPaths = new Set<string>(["/", browsePath, newPath, feedPath, co
 const showsInstitutions = (path: string) => institutionPaths.has(path) || scopedRoute.test(path) ||
   path.startsWith("/discover/study/") || path.startsWith("/discover/dataset/");
 
-/** Every read whose arguments the path alone decides, in one database call. */
-function openingReads(path: string) {
+/** Every read whose arguments the path alone decides, in one database call. It leaves out what this Worker
+ *  already holds for the request's revision. */
+function openingReads(path: string, held: SharedReads | undefined) {
   const detail = detailRecord(path);
   const only = (kind: string, sql: string): [string, string] | null => detail?.kind === kind ? [sql, detail.id] : null;
   return {
     detail,
     queries: [
-      [projectRemovalsSql],
-      [visibleKindsSql],
-      showsInstitutions(path) ? [institutionRecordsSql] : null,
+      held?.removed ? null : [projectRemovalsSql],
+      held?.kinds ? null : [visibleKindsSql],
+      showsInstitutions(path) && !held?.institutions ? [institutionRecordsSql] : null,
       only("publication", paperRemovalSql) ?? only("study", studyRemovalSql),
       only("dataset", datasetStateSql),
       only("publication", paperSql) ?? only("study", studySql) ?? only("dataset", datasetSql),
@@ -576,8 +577,8 @@ async function cachedDirectory(
       return cache.commonsDb!.prepare(sql);
     },
   };
-  const render = (projectRevision?: string, version?: string) =>
-    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, cache.assetVersion, timings, cache.commons === true, commonsDb,
+  const render = (projectRevision?: string, version?: string, revision?: string) =>
+    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, cache.commons === true, commonsDb,
       store && version && publicationsEnabled ? { store, build: version, waitUntil: cache.waitUntil } : undefined);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
@@ -587,7 +588,7 @@ async function cachedDirectory(
   const key = cacheKey(request, version.response, request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
   const cached = await timings.measure("edge", () => store.match(key).catch(() => undefined));
   if (cached) return timings.finish(await fromCache(cached, nonce));
-  const response = await render(version.projectRevision, version.response);
+  const response = await render(version.projectRevision, version.response, version.revision);
   if (consultedCommons) return timings.finish(response);
   if (response.status === 200 && response.headers.get("x-directory-project-source") !== "fallback") {
     const saving = forCache(response, nonce).then((copy) => store.put(key, copy)).catch(() => undefined);
@@ -607,6 +608,7 @@ async function renderPublicDirectory(
   suppliedCatalog: ReturnType<typeof createDirectoryCatalog> | undefined,
   publicationsEnabled: boolean,
   projectRevision: string | undefined,
+  revision: string | undefined,
   assetVersion: string | undefined,
   timings: DirectoryTimings,
   commons = false,
@@ -649,20 +651,26 @@ async function renderPublicDirectory(
   const redirect = (path: string) => new Response(null, { status: 308, headers: { ...noStore, location: path } });
 
   let removed: Set<string>;
-  const opening = openingReads(path);
+  const held = publicationsEnabled && revision && db ? sharedReads(db, revision) : undefined;
+  const opening = openingReads(path, held);
   // Use the existing individual reads if this batch cannot run. Removals still fail closed.
-  const preflight = publicationsEnabled && projectRevision && db?.batch
+  const preflight = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
     ? await timings.measure("preflight", () => batchRows<OpeningRows>(db, opening.queries).catch(() => undefined))
     : undefined;
   // The named record with its own removal, when the batch read them.
   const fetched = opening.detail && preflight
     ? { removals: preflight[3], dataset: preflight[4], records: preflight[5] }
     : undefined;
-  const institutions = async () => preflight && showsInstitutions(path)
-    ? parseInstitutions(preflight[2])
-    : await timings.measure("institutions", () => institutionRefs(researchDb));
+  const institutions = async () => {
+    const refs = held?.institutions ?? (preflight && showsInstitutions(path)
+      ? parseInstitutions(preflight[2])
+      : await timings.measure("institutions", () => institutionRefs(researchDb)));
+    if (held) held.institutions = refs;
+    return refs;
+  };
   try {
-    removed = preflight ? projectRemovalIds(preflight[0]) : await timings.measure("removals", () => removalIds(db));
+    removed = held?.removed ?? (preflight ? projectRemovalIds(preflight[0]) : await timings.measure("removals", () => removalIds(db)));
+    if (held) held.removed = removed;
   } catch (error) {
     console.error("directory_unavailable", "removals", String(error));
     return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
@@ -700,9 +708,11 @@ async function renderPublicDirectory(
   try {
     let regionalEnabled: boolean | undefined;
     const visible = preflight?.[1][0];
-    ({ hasPubs, hasStudies, hasDatasets, hasRegionalData, regionalEnabled } = visible
+    const kinds = held?.kinds ?? (visible
       ? directoryKinds(visible)
       : await timings.measure("kinds", () => readKinds(researchDb, publicationsEnabled)));
+    if (held) held.kinds = kinds;
+    ({ hasPubs, hasStudies, hasDatasets, hasRegionalData, regionalEnabled } = kinds);
     if (hasRegionalData && !hasPubs) bypassSummaries = true;
     if (!suppliedCatalog && path.startsWith(apiPath + "/")) {
       const id = decode(pathname.slice(apiPath.length + 1));
@@ -838,7 +848,7 @@ async function renderPublicDirectory(
               "SELECT record, EXISTS (SELECT 1 FROM json_each(CASE WHEN json_type(record, '$.paper_provenance')='array' THEN json_extract(record, '$.paper_provenance') ELSE '[]' END) pp WHERE json_extract(pp.value, '$.relation')='produced' AND (json_extract(pp.value, '$.paper')=? OR json_extract(pp.value, '$.paper') IN (SELECT value FROM research_facets WHERE field='alternate' AND id=?))) produced FROM research_visible WHERE kind='dataset' AND id IN (SELECT id FROM research_facets WHERE field='paper' AND value IN (SELECT ? UNION ALL SELECT value FROM research_facets WHERE field='alternate' AND id=?)) ORDER BY activity DESC,id LIMIT 50",
               id, id, id, id,
             ] : null,
-            pubApi ? null : [institutionRecordsSql],
+            pubApi || held?.institutions ? null : [institutionRecordsSql],
           ],
         );
       const subject: Listing = { kind: "publication", record: p };
@@ -876,7 +886,8 @@ async function renderPublicDirectory(
             published_as: versions.some((v) => JSON.parse(v.record).id === p.published_as) ? p.published_as : null,
           },
         }));
-      const refs = parseInstitutions(institutionRecords);
+      const refs = held?.institutions ?? parseInstitutions(institutionRecords);
+      if (held) held.institutions = refs;
       const similar = pickSimilar(
         subject,
         candidates,
@@ -944,7 +955,7 @@ async function renderPublicDirectory(
         entries = projectSitemap(catalog, removed, origin);
         if (hasPubs) {
           // Registry institutions are listed once, at their reference ID.
-          const refs = await institutionRefs(researchDb);
+          const refs = await institutions();
           const legacy = new Set(
             catalog
               .publishedEntities(removed)

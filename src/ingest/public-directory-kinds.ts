@@ -1,7 +1,8 @@
 /** Which kinds of listing are public right now. The directory handler reads this once per request; pages
  *  rendered outside it (support, suggest, connect, error pages) read it through directoryNav, so every
  *  masthead offers the same sections and a hidden kind appears in none of them. */
-import { rows, type ResearchDb } from "./public-directory-research";
+import { batchRows, rows, type Institution, type ResearchDb } from "./public-directory-research";
+import { cacheSeconds, responseRevisionSql, revisionOf } from "./public-directory-cache";
 import { regionalDataEnabled } from "./regional-data-read";
 import type { DirectoryNav } from "./public-directory-page";
 
@@ -32,6 +33,48 @@ export function directoryKinds(visible: VisibleKinds): DirectoryKinds {
     regionalEnabled: visible.regionalEnabled === 1,
     hasRegionalData: visible.regionalData === 1,
   };
+}
+
+/** Small reads almost every page needs, which change only with a removal, a visibility switch or a data load. */
+export type SharedReads = {
+  readonly revision: string;
+  readonly expires: number;
+  removed?: Set<string>;
+  kinds?: DirectoryKinds;
+  institutions?: Institution[];
+};
+const shared = new WeakMap<ResearchDb, SharedReads>();
+
+/**
+ * What this Worker already read under the revision the request has just read. Triggers change the
+ * revision with every removal and visibility switch, so neither outlives one. Imports change it when
+ * they refresh the stored counts; the time limit bounds one that has not, as it does for cached pages.
+ */
+export function sharedReads(db: ResearchDb, revision: string): SharedReads {
+  const held = shared.get(db);
+  if (held?.revision === revision && held.expires > Date.now()) return held;
+  const fresh = { revision, expires: Date.now() + cacheSeconds * 1000 };
+  shared.set(db, fresh);
+  return fresh;
+}
+
+/** The public kinds for a page that has read no revision. A warm Worker reads only the revision, and a
+ *  new one reads both in one call. Undefined on an older schema. */
+async function sharedKinds(db: ResearchDb): Promise<DirectoryKinds | undefined> {
+  if (!db.batch) return undefined;
+  try {
+    if (shared.get(db)?.kinds) {
+      const revision = revisionOf((await rows(db, responseRevisionSql))[0]);
+      const kinds = revision && sharedReads(db, revision).kinds;
+      if (kinds) return kinds;
+    }
+    const [[row], [visible]] = await batchRows<[unknown, VisibleKinds]>(db, [[responseRevisionSql], [visibleKindsSql]]);
+    const revision = revisionOf(row);
+    return revision && visible ? sharedReads(db, revision).kinds = directoryKinds(visible) : undefined;
+  } catch (error) {
+    if (/no such (?:table|column)/i.test(String(error))) return undefined;
+    throw error;
+  }
 }
 
 /** Reads an optional table added after the core schema; a database without it reads as empty. */
@@ -85,7 +128,8 @@ export const navFor = (kinds: DirectoryKinds, at?: string, commons = false): Dir
 export async function directoryNav(db: ResearchDb | undefined, publicationsEnabled: boolean, commons = false): Promise<DirectoryNav> {
   if (!db) return {};
   try {
-    return navFor(await readKinds(db, publicationsEnabled), undefined, commons);
+    const kinds = publicationsEnabled ? await sharedKinds(db) : undefined;
+    return navFor(kinds ?? await readKinds(db, publicationsEnabled), undefined, commons);
   } catch {
     return {};
   }

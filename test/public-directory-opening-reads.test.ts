@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../worker.js";
+import { directoryNav } from "../src/ingest/public-directory-kinds";
 
 const study = {
   id: "NCT00000001", title: "Cardiac care study", type: "OBSERVATIONAL", status: "COMPLETED", phases: [],
@@ -66,15 +67,15 @@ function directory(t: test.TestContext) {
     put: async (request: Request, response: Response) => { entries.set(request.url, response.clone()); },
   } };
   t.after(() => { (globalThis as { caches?: unknown }).caches = previous; sqlite.close(); });
-  /** Renders a page past the cache and masks its one-time nonce. */
-  const render = async (path: string) => {
+  /** Renders a page past the cache and masks its one-time nonce. A new Worker has a database binding it has not read from. */
+  const render = async (path: string, warm = false) => {
     entries.clear();
     calls.length = 0;
-    const response = await worker.fetch(new Request("https://example.org" + path), env, {});
+    const response = await worker.fetch(new Request("https://example.org" + path), warm ? env : { ...env, VALLEY_DESK_DB: { ...env.VALLEY_DESK_DB } }, {});
     return { status: response.status, body: (await response.text()).replace(/nonce="[^"]+"/g, "nonce") };
   };
   const get = (path: string) => worker.fetch(new Request("https://example.org" + path), env, {}).then((response: Response) => response.status);
-  return { sqlite, calls, fail, render, get };
+  return { sqlite, env, calls, fail, render, get };
 }
 
 const records = [
@@ -171,4 +172,90 @@ test("an unreadable removal list or record closes the page instead of showing it
     await new Promise((done) => setTimeout(done, 20));
     assert.deepEqual(unhandled, []);
   } finally { process.off("unhandledRejection", note); }
+});
+
+const sharedSql = /FROM public_directory_removals$|\) publications,|^SELECT record FROM research_institutions/;
+const revisionSql = /^SELECT response_revision/;
+
+test("a warm Worker renders the same pages without repeating the reads they share", async (t) => {
+  const { calls, render } = directory(t);
+  const urls = [...records.flatMap(({ path, api }) => [path, api]), ...lists, "/discover/suggest", "/discover/data"];
+  const fresh = new Map<string, unknown>();
+  for (const url of urls) fresh.set(url, await render(url));
+  for (const url of urls) await render(url, true);
+  for (const url of urls) {
+    assert.deepEqual(await render(url, true), fresh.get(url), url);
+    assert.deepEqual(calls.flat().filter((sql) => sharedSql.test(sql)), [], url);
+    assert.equal(calls.flat().filter((sql) => revisionSql.test(sql)).length, 1, url + " reads the revision once");
+  }
+});
+
+test("a warm Worker applies removals, visibility switches and refreshed institutions on the next request", async (t) => {
+  const { sqlite, render } = directory(t);
+  const project = { id: "77", name: "Cardiac care toolkit", code: "https://github.com/example/toolkit", purpose: "Cardiac care", topic: "Clinical care", label: "Listed", institution: "Example University", added: "2026-11-21" };
+  sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)").run(project.id, "project", project.name, project.added, "", "clinical-care", project.id, project.name, JSON.stringify(project), "{}");
+  const home = async () => (await render("/api/directory/listings", true)).body.includes(project.name);
+  assert.equal(await home(), true);
+  sqlite.exec("INSERT INTO public_directory_removals(github_id) VALUES('77')");
+  assert.equal(await home(), false, "a removed project leaves at once");
+  assert.equal((await render("/api/directory/projects/77", true)).status, 410);
+  sqlite.exec("DELETE FROM public_directory_removals");
+  assert.equal(await home(), true);
+
+  // Pages inside and outside the directory handler offer the same sections.
+  for (const url of ["/discover/new", "/discover/suggest", "/discover/data"]) {
+    const offers = async () => /<nav class="desk-primary.*?<\/nav>/s.exec((await render(url, true)).body)![0].includes("kind=study");
+    assert.equal(await offers(), true, url);
+    assert.equal(await offers(), true, url);
+    sqlite.exec("UPDATE study_visibility SET enabled=0");
+    assert.equal(await offers(), false, url + " hides the section at once");
+    sqlite.exec("UPDATE study_visibility SET enabled=1");
+    assert.equal(await offers(), true, url);
+  }
+
+  const named = async (name: string) => (await render(records[1]!.path, true)).body.includes(name);
+  assert.equal(await named("Example University"), true);
+  sqlite.exec("UPDATE research_institutions SET record=json_set(record,'$.name','Renamed University')");
+  sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+  assert.equal(await named("Renamed University"), true, "the refresh that ends an import changes the revision");
+  // Without that refresh the old name lasts no longer than a cached page.
+  sqlite.exec("UPDATE research_institutions SET record=json_set(record,'$.name','Later University')");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 301_000 });
+  assert.equal(await named("Later University"), true);
+});
+
+test("the masthead sections are read once per revision, and never guessed", async (t) => {
+  const { sqlite, env, calls, fail } = directory(t);
+  const db = env.VALLEY_DESK_DB as never;
+  const nav = async () => { calls.length = 0; return directoryNav(db, true); };
+  const first = await nav();
+  assert.equal(first.studies, true);
+  assert.deepEqual(calls.map((sql) => sql.length), [2], "a new Worker reads the revision and the sections in one call");
+  assert.deepEqual(await nav(), first);
+  assert.ok(calls.length === 1 && calls[0]!.length === 1 && revisionSql.test(calls[0]![0]!));
+  fail.sql = revisionSql;
+  assert.deepEqual(await nav(), {}, "an unreadable revision offers only what never hides");
+  assert.equal(calls.length, 1, "and is not retried");
+  fail.sql = undefined;
+  sqlite.exec("DELETE FROM directory_project_revision; UPDATE study_visibility SET enabled=0");
+  assert.equal((await nav()).studies, false, "a database without a revision is read directly");
+  sqlite.exec("DROP TABLE directory_project_revision");
+  assert.equal((await nav()).studies, false);
+});
+
+test("a data page reads its own data without waiting for the masthead", async (t) => {
+  const { env } = directory(t);
+  let started = () => {};
+  const data = new Promise<boolean>((resolve) => { started = () => resolve(true); });
+  const batch = env.VALLEY_DESK_DB.batch;
+  let together = false;
+  env.VALLEY_DESK_DB.batch = async (statements) => {
+    together = await Promise.race([data, new Promise<boolean>((resolve) => setTimeout(resolve, 500, false))]);
+    return batch(statements);
+  };
+  const empty = { all: async () => { started(); return { results: [] }; } };
+  const response = await worker.fetch(new Request("https://example.org/discover/data?view=prices"),
+    { ...env, VALLEY_DATA_DB: { prepare: () => ({ ...empty, bind: () => empty }) } }, {});
+  assert.match(await response.text(), /<nav class="desk-primary[^]*?kind=study/);
+  assert.equal(together, true);
 });

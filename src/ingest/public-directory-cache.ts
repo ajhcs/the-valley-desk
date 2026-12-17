@@ -18,7 +18,7 @@ const nonceHeader = "x-directory-nonce";
 // the Vary header is set aside while stored.
 const varyHeader = "x-directory-vary";
 
-const responseRevisionSql = `SELECT response_revision AS responseRevision, revision AS projectRevision
+export const responseRevisionSql = `SELECT response_revision AS responseRevision, revision AS projectRevision
   FROM directory_project_revision WHERE id=1`;
 
 const versionSql = `SELECT
@@ -64,6 +64,12 @@ async function legacyVersion(db: Db) {
   }
 }
 
+/** Names the state of the removals, visibility switches and stored counts. Undefined on a schema without both revisions. */
+export function revisionOf(row: unknown) {
+  const { responseRevision, projectRevision } = (row ?? {}) as Record<string, unknown>;
+  return responseRevision && projectRevision ? `${responseRevision}:${projectRevision}` : undefined;
+}
+
 /** The data version, or undefined when it cannot be read; callers then skip the cache. */
 export async function dataVersion(db: Db | undefined, build: string) {
   if (!db) return undefined;
@@ -84,6 +90,7 @@ export async function dataVersion(db: Db | undefined, build: string) {
     return {
       response: await digest(build + "\n" + JSON.stringify(row)),
       projectRevision: typeof projectRevision === "string" ? projectRevision : undefined,
+      revision: revisionOf(row),
     };
   } catch {
     return undefined;
