@@ -24,6 +24,8 @@ export async function history(db: CommonsDb, links: Link[], county?: string) {
   const keys = `WITH targets AS (SELECT DISTINCT json_extract(value,'$.subject') AS subject,
     json_extract(value,'$.source') AS source,json_extract(value,'$.scope') AS scope,json_extract(value,'$.track') AS track,
     json_extract(value,'$.geo') AS geo,json_extract(value,'$.object') AS object FROM json_each(?1))`;
+  // Returns of one organization share its rows, which are read once and then matched to each return.
+  const places = `,places AS (SELECT DISTINCT source,coalesce(geo,subject) AS geo FROM targets WHERE track IS NULL)`;
   const [records, measures] = await Promise.all([
     all<History>(db, `${keys}
       SELECT r.source_id AS id,t.subject,t.scope,s.title,s.publisher,s.loaded,s.revision,
@@ -36,15 +38,15 @@ export async function history(db: CommonsDb, links: Link[], county?: string) {
       JOIN commons_sources s ON s.source_id=r.source_id AND s.track=r.track AND s.active=1
       WHERE (?2='*' OR coalesce(r.county_fips,'')=?2)
       GROUP BY t.subject,t.scope,r.track,r.source_id ORDER BY first DESC,id,t.subject`, inputs, county ?? "*"),
-    all<History>(db, `${keys}
+    all<History>(db, `${keys}${places}
       SELECT d.id,t.subject,t.scope,d.title,d.publisher,d.loaded,d.revision,
         min(substr(nullif(o.period,''),1,10)) AS first,max(substr(nullif(o.period,''),-10)) AS last,
         count(DISTINCT nullif(o.period,'')) AS periods,sum(o.suppressed=0 AND o.value IS NOT NULL) AS reported,
         sum(o.suppressed<>0) AS suppressed,count(*) AS total,d.source_url,d.notice,NULL AS track
-      FROM targets t CROSS JOIN datasets d ON t.track IS NULL AND (t.source IS NULL OR t.source=d.id)
-      CROSS JOIN measures m ON m.dataset_id=d.id
-        AND instr(m.geo_types,'"'||substr(coalesce(t.geo,t.subject),1,instr(coalesce(t.geo,t.subject),':')-1)||'"')>0
-      CROSS JOIN observations o ON o.measure_id=m.id AND o.geo_id=coalesce(t.geo,t.subject) AND (t.object IS NULL OR o.other=t.object)
+      FROM places p CROSS JOIN datasets d ON p.source IS NULL OR p.source=d.id
+      CROSS JOIN measures m ON m.dataset_id=d.id AND instr(m.geo_types,'"'||substr(p.geo,1,instr(p.geo,':')-1)||'"')>0
+      CROSS JOIN observations o ON o.measure_id=m.id AND o.geo_id=p.geo
+      CROSS JOIN targets t ON t.track IS NULL AND t.source IS p.source AND coalesce(t.geo,t.subject)=p.geo AND (t.object IS NULL OR o.other=t.object)
       WHERE (?2='*' OR o.county_fips=?2) AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
       GROUP BY t.subject,t.scope,d.id ORDER BY first DESC,d.id,t.subject`, inputs, county ?? "*"),
   ]);
