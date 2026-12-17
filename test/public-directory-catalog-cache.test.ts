@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { readProjectCatalog } from "../src/ingest/public-directory-store";
-import { directoryCatalog } from "../src/ingest/public-directory-data";
+import { noProjects } from "../src/ingest/public-directory-data";
+import { renderDirectoryPage } from "../src/ingest/public-directory-page";
+import { shippedCatalog } from "../src/ingest/public-directory-shipped";
 
 test("a new Worker takes the project catalog from the edge cache, not the database", async () => {
-  const [sample] = directoryCatalog.projects(new Set());
+  const [sample] = shippedCatalog.projects(new Set());
   const stored = [{ id: sample.id, record: JSON.stringify(sample) }];
   const kept = new Map<string, Response>();
   const store = {
@@ -41,4 +45,22 @@ test("a new Worker takes the project catalog from the edge cache, not the databa
   const fourth = database();
   await readProjectCatalog(fourth.db, undefined, store);
   assert.equal(fourth.state.reads, 1);
+});
+
+test("pages without projects never read a catalog, and only the fallback loads the shipped list", () => {
+  const untouchable = new Proxy({}, { get() { throw new Error("catalog read"); } }) as typeof noProjects;
+  const views: Parameters<typeof renderDirectoryPage>[0][] = [
+    { kind: "research", title: "T", summary: "S", path: "/discover/data", content: "<p>x</p>" },
+    { kind: "methodology", publications: true }, { kind: "retired", section: "news" }, { kind: "not-found" }, { kind: "unavailable" }, { kind: "removed" },
+  ];
+  for (const view of views) {
+    assert.equal(renderDirectoryPage(view, untouchable, "https://example.org", "n"), renderDirectoryPage(view, noProjects, "https://example.org", "n"));
+  }
+  // Reading the shipped list costs more CPU time than a page, so nothing loads it on import.
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|tsx|js)$/.test(f));
+  for (const file of files) {
+    const source = readFileSync(join("src", file), "utf8");
+    if (!file.endsWith("public-directory-shipped.ts")) assert.doesNotMatch(source, /public-directory-projects\.json/, file);
+    assert.doesNotMatch(source, /from\s+["'][./]+(?:ingest\/)?public-directory-shipped["']/, file);
+  }
 });

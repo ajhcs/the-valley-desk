@@ -1,5 +1,3 @@
-import publishedProjects from "../content/public-directory-projects.json";
-
 export type DirectoryPaper = {
   title?: string | null;
   url?: string | null;
@@ -517,4 +515,5 @@ export function createDirectoryCatalog(records: readonly DirectoryProject[]) {
 }
 
 export type DirectoryCatalog = ReturnType<typeof createDirectoryCatalog>;
-export const directoryCatalog = createDirectoryCatalog(publishedProjects as DirectoryProject[]);
+/** For a page that shows no project. It carries no data, so it costs such a page nothing. */
+export const noProjects = createDirectoryCatalog([]);

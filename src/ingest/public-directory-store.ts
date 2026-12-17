@@ -1,6 +1,5 @@
 import {
   createDirectoryCatalog,
-  directoryCatalog,
   type DirectoryCatalog,
   type DirectoryProject,
 } from "./public-directory-data";
@@ -10,6 +9,8 @@ import { defaultCache, type CacheStore } from "./public-directory-cache";
 export const projectRecordsSql = "SELECT id,record FROM research_listings WHERE kind='project'";
 type StoredProject = { id: string; record: string };
 const catalogs = new WeakMap<ResearchDb, { version: string; catalog: DirectoryCatalog }>();
+
+const shippedCatalog = async () => (await import("./public-directory-shipped")).shippedCatalog;
 
 function decodeProject(row: StoredProject): DirectoryProject {
   const project = JSON.parse(row.record);
@@ -59,7 +60,7 @@ export async function readProjectCatalog(db: ResearchDb, version?: string, store
     return { catalog, fallback: false, cached: false };
   } catch {
     console.warn("directory_project_catalog_unavailable");
-    return { catalog: directoryCatalog, fallback: true, cached: false };
+    return { catalog: await shippedCatalog(), fallback: true, cached: false };
   }
 }
 
@@ -70,6 +71,6 @@ export async function readProject(db: ResearchDb, id: string, removed: Set<strin
     return { project: row ? decodeProject(row) : undefined, fallback: false };
   } catch {
     console.warn("directory_project_record_unavailable");
-    return { project: directoryCatalog.project(id, removed), fallback: true };
+    return { project: (await shippedCatalog()).project(id, removed), fallback: true };
   }
 }

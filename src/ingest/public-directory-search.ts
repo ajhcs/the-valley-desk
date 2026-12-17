@@ -1,6 +1,6 @@
 import { adjustment, estimateParts, observationPeriod, placesReleases } from "../data/commons-units";
 import { commonsPath, findMeasures, geoLabels, type CommonsDb } from "../data/commons";
-import { browsePath, directoryCatalog } from "./public-directory-data";
+import { browsePath, noProjects } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { interpretQuestion } from "./public-directory-query";
 import { html, searchInput } from "./public-directory-ui";
@@ -149,7 +149,7 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
     const rendered = request.method === "HEAD" ? null : renderDirectoryPage({
       kind: "research", path, stylesheets: ["desk-answers.css"], robots: "noindex, follow", title: "Search data and research", summary: "Search regional data and the healthcare research directory.",
       content: `<article class="frame page data-page question-results"><h1 class="sr-only">Search data and research</h1>${form}${body}</article>`,
-    }, directoryCatalog, origin, nonce, nav, assetVersion);
+    }, noProjects, origin, nonce, nav, assetVersion);
     return new Response(rendered, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
   };
   if (invalid) return page("<p>Enter one search of up to 200 characters.</p>", 400);

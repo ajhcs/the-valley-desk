@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
 import { projectRecordsSql } from "../src/ingest/public-directory-store";
-import { directoryCatalog } from "../src/ingest/public-directory-data";
+import { noProjects } from "../src/ingest/public-directory-data";
 import { renderDirectoryPage } from "../src/ingest/public-directory-page";
 import { Script } from "node:vm";
 
@@ -115,7 +115,7 @@ test("directory pages load the right enhancements once and keep interactive scri
     const html = renderDirectoryPage({
       kind: "research", title: "Fixture", summary: "Test", path, content: "<p>Example</p>",
       stylesheets: ["desk-home.css"], scripts: ["desk-actions.js"],
-    }, directoryCatalog, origin, "test", {}, workerVersion);
+    }, noProjects, origin, "test", {}, workerVersion);
     for (const file of ["home.css", style + ".css", "actions.js"]) {
       assert.equal(html.split(prefix + file).length - 1, 1, path + " → " + file);
     }

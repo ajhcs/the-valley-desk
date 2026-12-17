@@ -78,7 +78,7 @@ import {
   browsePath,
   createDirectoryCatalog,
   detailPrefix,
-  directoryCatalog,
+  noProjects,
   entityPath,
   httpsUrl,
   lastActivity,
@@ -303,7 +303,7 @@ function openingReads(path: string, held: SharedReads | undefined) {
 }
 
 export function directoryNotFound(origin: string, nonce?: string, head = false, nav: DirectoryNav = {}) {
-  return new Response(head ? null : renderDirectoryPage({ kind: "not-found" }, directoryCatalog, origin, nonce, nav), {
+  return new Response(head ? null : renderDirectoryPage({ kind: "not-found" }, noProjects, origin, nonce, nav), {
     status: 404,
     headers: { ...htmlHeaders, "x-robots-tag": "noindex" },
   });
@@ -317,7 +317,7 @@ export function retiredDirectoryPage(
   nav: DirectoryNav = {},
 ) {
   return new Response(
-    head ? null : renderDirectoryPage({ kind: "retired", section }, directoryCatalog, origin, nonce, nav),
+    head ? null : renderDirectoryPage({ kind: "retired", section }, noProjects, origin, nonce, nav),
     {
       status: 410,
       headers: { ...htmlHeaders, "x-robots-tag": "noindex" },
@@ -623,7 +623,7 @@ async function renderPublicDirectory(
   }
   const path = pathname.replace(/\/$/, "") || "/";
   const fragment = request.headers.get(fragmentHeader) === "results";
-  let catalog = suppliedCatalog ?? directoryCatalog;
+  let catalog = suppliedCatalog ?? noProjects;
   let source: "fallback" | "d1" | undefined;
   const projectSource = (): Record<string, string> => source ? { "x-directory-project-source": source } : {};
   let hasPubs = false, hasStudies = false, hasDatasets = false, hasRegionalData = false;
