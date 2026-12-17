@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { researchQuery } from "../src/ingest/public-directory-research";
+import { researchQuery, sitemapPart } from "../src/ingest/public-directory-research";
 
 /** 2,600 papers and 1,200 studies in one county: lists longer than one kept run of ids, and a kind small enough to be collected and sorted. */
 function directory(t: test.TestContext) {
@@ -82,6 +82,28 @@ test("the last pages of a long list read indexes alone, and only their own end",
     assert.match(listings[1]!, /COVERING INDEX research_filter_order/);
     assert.ok(!steps.some((step) => step.includes("TEMP B-TREE")), steps.join("\n"));
   }
+});
+
+test("a sitemap file is read once and follows every change", async (t) => {
+  const { sqlite, refresh, queries, kept, db } = directory(t);
+  const same = async (size = 1000, part = 2) => {
+    const found = await sitemapPart(kept as never, "publication", size, part);
+    assert.deepEqual(found.map((row) => ({ ...row })), (await sitemapPart(db as never, "publication", size, part)).map((row) => ({ ...row })));
+    return found;
+  };
+  const [first] = await same();
+  queries.length = 0;
+  await sitemapPart(kept as never, "publication", 1000, 2);
+  assert.ok(!queries.some((sql) => sql.includes("json_extract")), queries.join("\n"));
+  for (const part of [1, 3, 4]) await same(1000, part);
+  sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(first!.id);
+  assert.ok(!(await same()).some((row) => row.id === first!.id));
+  refresh();
+  assert.ok(!(await same()).some((row) => row.id === first!.id));
+  sqlite.exec("UPDATE research_listings SET record=json_set(record,'$.checked','2026-12-17') WHERE kind='publication'");
+  assert.equal((await same())[0]!.checked, "2026-12-17");
+  refresh();
+  assert.equal((await same())[0]!.checked, "2026-12-17");
 });
 
 test("kept ids never outlive a removal, a visibility switch or a changed record", async (t) => {

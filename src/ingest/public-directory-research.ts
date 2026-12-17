@@ -675,6 +675,13 @@ async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, ev
 const currentGeneration = async (db: ResearchDb) =>
   (await rows<{ generation: string }>(db, "SELECT generation FROM research_current_snapshot"))[0]?.generation;
 
+/** One sitemap file: each listing's id and the day it was last checked, which reads every record. Kept until the directory changes. */
+export function sitemapPart(db: ResearchDb, kind: "publication" | "study" | "dataset", size: number, part: number) {
+  return cachedProjection(db.projections, "directory-sitemap", [kind, size, part], () => currentGeneration(db), () =>
+    rows<{ id: string; checked: string | null }>(db,
+      "SELECT id,json_extract(record,'$.checked') checked FROM research_visible WHERE kind=? ORDER BY id LIMIT ? OFFSET ?", kind, size, (part - 1) * size), keptSeconds);
+}
+
 type PageRow = { kind: ListingKind; record: string; id: string; activity: string; added: string };
 
 /** The listings with these ids, in this order. Read through research_visible, so kept ids never show a withdrawn record. */
