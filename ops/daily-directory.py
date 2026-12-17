@@ -463,6 +463,12 @@ def daily_line(receipt):
         details.append(f"Publication suggestions held ({hold['error']})")
     if events := receipt.get("read_events"):
         details.append(f"Read retries: {sum(bool(e['wait_seconds']) for e in events)}")
+    for field in ("supplemental_discovery", "github_push_review", "institutional_research"):
+        if receipt.get(field, {}).get("status") == "failed":
+            details.append(f"{field} failed")
+    for source, check in receipt.get("supplemental_discovery", {}).get("sources", {}).items():
+        if check.get("status") == "failed":
+            details.append(f"{source} review failed")
     if waves := receipt.get("regional_commons_waves"):
         for key in ("failed", "deferred", "backoff", "review_pending"):
             if waves.get(key):
@@ -617,6 +623,31 @@ def regional_freshness(state, d1, run_dir, today, *, plan, receipt):
         receipt.setdefault("attempt_errors", []).append("Regional data freshness failed")
 
 
+def review_discovery(state, d1, run_dir, receipt, records):
+    """These private reviews have their own checkpoints and never publish listings."""
+    if (state / "discovery-sources.json").is_file():
+        end = date.fromisoformat(receipt.get("publication_hold", {}).get("through", receipt["loaded_through"]))
+        try:
+            from daily_discovery import run_scheduled
+            removed = {row["id"] for row in d1.rows(REMOVALS["publication"], "publication review removals")}
+            project_removals = {row["id"] for row in d1.rows(REMOVALS["project"], "GitHub account review removals")}
+            receipt["supplemental_discovery"] = run_scheduled(
+                state, run_dir, end, records["publication"], removed, receipt["day"],
+                projects=records["project"], project_removals=project_removals)
+
+        except Exception as error:
+            receipt["supplemental_discovery"] = {"status": "failed", "error": type(error).__name__,
+                                                 "detail": error_detail(error)}
+        try:
+            from daily_discovery import run_github_review
+            removed = {row["id"] for row in d1.rows(REMOVALS["project"], "GitHub review removals")}
+            receipt["github_push_review"] = run_github_review(state, run_dir, end, records["project"],
+                                                             removed, receipt["day"])
+        except Exception as error:
+            receipt["github_push_review"] = {"status": "failed", "error": type(error).__name__,
+                                             "detail": error_detail(error)}
+
+
 def supplemental_refresh(state, d1, run_dir, today, receipt, *, scheduled):
     """Independent work runs only after the directory result is durable."""
     discovery_config = state / "discovery-sources.json"
@@ -666,6 +697,7 @@ def run(state, d1, *, plan, scheduled):
             print(daily_line(receipt), flush=True)
             return int(failed)
     checked_regional = False
+    nightly = False
     try:
         if not plan:
             measured = state / "production-rows-read.json"
@@ -720,27 +752,6 @@ def run(state, d1, *, plan, scheduled):
         completed_today = datetime.now(NY).date().isoformat() == receipt["day"]
         nightly = scheduled and receipt["scheduled"] and completed_today
         if nightly:
-            if (state / "discovery-sources.json").is_file():
-                end = date.fromisoformat(receipt.get("publication_hold", {}).get("through", receipt["loaded_through"]))
-                try:
-                    from daily_discovery import run_scheduled
-                    removed = {row["id"] for row in d1.rows(REMOVALS["publication"], "publication review removals")}
-                    project_removals = {row["id"] for row in d1.rows(REMOVALS["project"], "GitHub account review removals")}
-                    receipt["supplemental_discovery"] = run_scheduled(
-                        state, run_dir, end, records["publication"], removed, receipt["day"],
-                        projects=records["project"], project_removals=project_removals)
-
-                except Exception as error:
-                    receipt["supplemental_discovery"] = {"status": "failed", "error": type(error).__name__,
-                                                         "detail": error_detail(error)}
-                try:
-                    from daily_discovery import run_github_review
-                    removed = {row["id"] for row in d1.rows(REMOVALS["project"], "GitHub review removals")}
-                    receipt["github_push_review"] = run_github_review(state, run_dir, end, records["project"],
-                                                                     removed, receipt["day"])
-                except Exception as error:
-                    receipt["github_push_review"] = {"status": "failed", "error": type(error).__name__,
-                                                     "detail": error_detail(error)}
             receipt["stage"] = "weekly timer retirement"
             retire_weekly(state, receipt)
         if receipt.get("dataset_through"):
@@ -785,8 +796,12 @@ def run(state, d1, *, plan, scheduled):
                 pending.unlink(missing_ok=True)
             elif pending.exists():
                 save(pending, receipt)
+            if nightly and receipt["outcome"] in FINALIZED:
+                review_discovery(state, d1, run_dir, receipt, records)
+                save(run_dir / "receipt.json", receipt)
             if not resuming:
                 supplemental_refresh(state, d1, run_dir, today, receipt, scheduled=scheduled)
+            if not resuming or nightly:
                 receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
                 receipt["unmeasured"] = sorted(prior_unmeasured | d1.unmeasured)
                 save(run_dir / "receipt.json", receipt)

@@ -109,6 +109,12 @@ class DailyDirectoryTests(unittest.TestCase):
                 self.assertEqual((path.parent / "publications.jsonl").read_text(), "")
                 d1.current = re.findall(r"UPDATE research_summary_kinds SET first='([^']+)'", sql)[-1]
             d1.execute = Mock(side_effect=execute)
+            def review_after_commit(state, d1, run_dir, receipt, records):
+                self.assertFalse((state / "pending.json").exists())
+                self.assertEqual(json.loads((run_dir / "receipt.json").read_text())["outcome"], "partial")
+                self.assertEqual(json.loads(cursor.read_text())["loaded_through"], "2026-11-24")
+                receipt["supplemental_discovery"] = {"sources": {"medrxiv": {"status": "failed"}}}
+
             sources = str(daily.ROOT / "scripts/publications")
             with patch.object(sys, "path", [sources, *sys.path]), \
                     patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks", return_value={}), \
@@ -118,6 +124,7 @@ class DailyDirectoryTests(unittest.TestCase):
                     patch.object(daily, "roster_from_public", return_value={}), \
                     patch.object(daily, "snapshot", return_value="snapshot"), \
                     patch("sizing.Source.query", side_effect=search) as query, \
+                    patch.object(daily, "review_discovery", side_effect=review_after_commit), \
                     patch.object(daily, "report"):
                 clock.now.return_value = day
                 self.assertEqual(daily.run(state, d1, plan=False, scheduled=True), 0)
@@ -128,6 +135,7 @@ class DailyDirectoryTests(unittest.TestCase):
             self.assertEqual(json.loads(cursor.read_text())["loaded_through"], "2026-11-24")
             receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
             self.assertEqual((receipt["outcome"], receipt["snapshot"]), ("partial", "snapshot"))
+            self.assertIn("medrxiv review failed", daily.daily_line(receipt))
             self.assertEqual(receipt["publication_hold"]["error"], "EuropePmcCoverageError")
             self.assertEqual(receipt["publication_hold"]["from"], "2026-11-25")
             self.assertEqual(receipt["loaded_through"], "2026-11-24")

@@ -219,9 +219,9 @@ in that batch. If collection fails, the independent date checks and count repair
 still run. An interrupted process can leave the marker absent. On the next run
 the runner restores the counts against the existing revision before probing.
 
-The directory receipt, cursors and completion log are saved before institutional
-review and Commons collection. A resumed pending batch skips these independent
-jobs. Check their sections separately in the receipt. A completed directory
+The directory receipt, cursors and completion log are saved before private discovery,
+institutional review and Commons collection. A resumed pending batch skips
+institutional review and Commons collection. Check their sections separately in the receipt. A completed directory
 import does not guarantee that those sources refreshed.
 
 ### Source reviews
