@@ -159,9 +159,9 @@ test("directory responses are cached per data version and stay correct after rem
     BUILD_SHA: "test-build",
     CF_VERSION_METADATA: { id: workerVersion },
     VALLEY_DESK_DB: {
-      async batch(statements: { all(): { results: unknown[] } }[]) {
+      async batch(statements: { sql: string; all(): { results: unknown[] } }[]) {
         batches.push(statements.length);
-        if (failPreflight && statements.length === 3) throw new Error("Batch temporarily unavailable");
+        if (failPreflight && statements[0].sql === "SELECT github_id FROM public_directory_removals") throw new Error("Batch temporarily unavailable");
         return statements.map((statement) => statement.all());
       },
       prepare(sql: string) {
@@ -176,7 +176,7 @@ test("directory responses are cached per data version and stay correct after rem
           if (failRemovals && sql === "SELECT github_id FROM public_directory_removals") throw new Error("Removals unavailable");
           return { results: sqlite.prepare(sql).all(...args) };
         };
-        return { all: () => all(), bind: (...args: (number | string)[]) => ({ all: () => all(...args) }) };
+        return { sql, all: () => all(), bind: (...args: (number | string)[]) => ({ sql, all: () => all(...args) }) };
       },
     },
   };
@@ -303,7 +303,8 @@ test("directory responses are cached per data version and stay correct after rem
     const paperPath = "/discover/publication/pmid%3A990000001";
     const paper = await get(paperPath);
     assert.equal(paper.status, 200);
-    assert.deepEqual(batches, [2, 4], "publication batches removal and visibility, then links, versions, and institutions");
+    assert.deepEqual(batches, [4, 4], "the paper and its removal join the first batch, then links, versions, and institutions");
+    assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /publication(_removal)?;dur/, "the paper needs no separate read");
     assert.match(paper.headers.get("server-timing") ?? "", /relationships;dur=[\d.]+/);
     assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /nearby/);
     assert.match(await paper.text(), /href="\/discover\/institution\/fixture-institute\?kind=publication&amp;topic=medical-imaging&amp;sort=activity">Recent [^<]+ publications from [^<]+<\/a><\/p>/);
@@ -315,6 +316,8 @@ test("directory responses are cached per data version and stay correct after rem
     const restoredPaper = await get(paperPath);
     assert.equal(restoredPaper.status, 200);
     assert.equal(restoredPaper.headers.get("x-directory-cache"), "miss");
+    for (const unknown of ["pmid%3A1", "pmid%3A990000001/more", "%E0%A4%A", ""])
+      assert.equal((await get("/discover/publication/" + unknown)).status, 404, unknown || "no id");
 
     sqlite.exec("UPDATE dataset_visibility SET enabled=1-enabled");
     assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "miss");
@@ -328,8 +331,15 @@ test("directory responses are cached per data version and stay correct after rem
     const retry = await get("/discover/works?q=tissue&sort=relevance&probe=retry");
     assert.equal(retry.status, 200);
     assert.match(retry.headers.get("server-timing") ?? "", /removals;dur=[\d.]+/);
+    const alone = await get(paperPath + "?probe=retry");
+    assert.equal(alone.status, 200, "a paper is read by itself when the first batch fails");
+    assert.match(alone.headers.get("server-timing") ?? "", /publication_removal;dur=[\d.]+.*publication;dur=[\d.]+/);
+    sqlite.exec("INSERT INTO publication_removals(id) VALUES('pmid:990000001')");
+    assert.equal((await get(paperPath + "?probe=removed")).status, 410, "and its removal still applies");
+    sqlite.exec("DELETE FROM publication_removals WHERE id='pmid:990000001'");
     failRemovals = true;
     assert.equal((await get("/discover/works?q=tissue&probe=removals")).status, 503);
+    assert.equal((await get(paperPath + "?probe=removals")).status, 503);
     failRemovals = false;
     failPreflight = false;
 
