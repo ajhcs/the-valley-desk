@@ -1,0 +1,109 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { researchQuery } from "../src/ingest/public-directory-research";
+
+/** 2,600 papers and 300 studies in one county, enough for lists longer than one kept run of ids. */
+function directory(t: test.TestContext) {
+  const sqlite = new DatabaseSync(":memory:");
+  t.after(() => sqlite.close());
+  sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+  for (const file of readdirSync("migrations").sort())
+    if (file >= "0046" && file.endsWith(".sql")) sqlite.exec(readFileSync("migrations/" + file, "utf8"));
+  const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+  sqlite.exec("BEGIN");
+  for (let i = 0; i < 2900; i++) {
+    const kind = i < 2600 ? "publication" : "study", id = `${kind}:${String(i).padStart(4, "0")}`;
+    // Dates and titles repeat, so every order also depends on the id.
+    const day = `20${10 + (i % 13)}-0${1 + (i % 9)}-1${i % 7}`, title = `${["Heart", "lung", "Brain"][i % 3]} cardiac report ${i % 40}`;
+    insert.run(id, kind, title, `2026-0${1 + (i % 9)}-01`, day, "clinical-care", id, title,
+      JSON.stringify({ id, title, published: day, first_posted: day }),
+      JSON.stringify({ county: ["camden"], topic: [i % 2 ? "clinical-care" : "public-health"], institution: i % 5 ? ["uni"] : [] }));
+  }
+  sqlite.exec("COMMIT; UPDATE study_visibility SET enabled=1");
+  const refresh = () => sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+  refresh();
+  const queries: string[] = [], entries = new Map<string, Response>();
+  const statement = (sql: string, args: (string | number)[] = []): any => ({
+    read: () => { queries.push(sql); return { results: sqlite.prepare(sql).all(...args) }; },
+    all: async () => statement(sql, args).read(),
+    bind: (...next: (string | number)[]) => statement(sql, next),
+  });
+  const db = { prepare: (sql: string) => statement(sql), batch: async (list: any[]) => list.map((item) => item.read()) };
+  // One data version throughout: the kept ids must notice every change themselves.
+  const kept = { ...db, projections: { build: "same", store: {
+    match: async (request: Request) => entries.get(request.url)?.clone(),
+    put: async (request: Request, response: Response) => { entries.set(request.url, response.clone()); },
+  } } };
+  const get = (query: string, from: object = kept) => researchQuery(from as never, new URLSearchParams(query), []);
+  const same = async (query: string) => {
+    const plain = (result: object) => JSON.parse(JSON.stringify(result)), found = await get(query);
+    assert.deepEqual(plain(found), plain(await get(query, db)), query);
+    return found;
+  };
+  return { sqlite, refresh, queries, entries, get, same };
+}
+const lists = ["county=camden", "county=camden&kind=publication", "county=camden&sort=name", "county=camden&sort=added", "kind=publication",
+  "county=camden&topic=clinical-care", "county=camden&institution=uni&kind=publication&sort=original", "q=cardiac", "q=cardiac&kind=study"];
+
+test("a page from kept ids is the page the database would have listed", async (t) => {
+  const { same } = directory(t);
+  for (const list of lists)
+    for (const page of [2, 3, 21, 22, 84, 85, 100, 101, 108, 109, 110, 5000]) await same(`${list}&page=${page}`);
+});
+
+test("a nearby page of a long list neither sorts nor searches again", async (t) => {
+  const { queries, get } = directory(t);
+  for (const list of ["county=camden", "county=camden&kind=publication", "county=camden&topic=clinical-care", "q=cardiac"]) {
+    await get(list + "&page=22");
+    queries.length = 0;
+    assert.equal((await get(list + "&page=23")).items.length, 24);
+    assert.ok(!queries.some((sql) => /MATCH|OFFSET|MATERIALIZED/.test(sql)), list + ": " + queries.join("\n"));
+  }
+  // The first page is one read, as before.
+  queries.length = 0;
+  await get("county=camden&topic=clinical-care");
+  assert.ok(!queries.some((sql) => sql.includes("json_each")));
+});
+
+test("kept ids never outlive a removal, a visibility switch or a changed record", async (t) => {
+  const { sqlite, refresh, same } = directory(t);
+  const all = async () => { for (const list of lists) await same(list + "&page=22"); };
+  const ids = async (query: string) => (await same(query)).items.map(({ record }) => record.id);
+  for (const list of lists.slice(0, 2).concat(lists[5]!, lists[7]!)) {
+    const [gone] = await ids(list + "&page=22");
+    sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(String(gone));
+    assert.ok(!(await ids(list + "&page=22")).includes(gone!), list + " drops the withdrawn record at once");
+    refresh();
+    assert.ok(!(await ids(list + "&page=22")).includes(gone!), list + " after the next refresh");
+    sqlite.exec("DELETE FROM publication_removals");
+    await all();
+    refresh();
+    assert.ok((await ids(list + "&page=22")).includes(gone!), list + " restored");
+  }
+  await all();
+  sqlite.exec("UPDATE study_visibility SET enabled=0");
+  await all();
+  assert.equal((await same("q=cardiac&kind=study&page=2")).total, 0);
+  sqlite.exec("UPDATE study_visibility SET enabled=1");
+  refresh();
+  await all();
+  // An import that has not refreshed the counts yet is read directly.
+  sqlite.exec("UPDATE research_listings SET activity='2029-01-01' WHERE rowid%50=0");
+  await all();
+  refresh();
+  await all();
+});
+
+test("a withdrawn record is not shown from kept ids even under a current generation", async (t) => {
+  const { sqlite, get } = directory(t);
+  const [first] = (await get("county=camden&page=22")).items;
+  // Put the generation back as it was, as if the withdrawal had not been noticed.
+  const marker = sqlite.prepare("SELECT * FROM research_summary_kinds WHERE scope_field='snapshot'").get()!;
+  sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(String(first!.record.id));
+  sqlite.prepare(`INSERT OR REPLACE INTO research_summary_kinds(${Object.keys(marker).join()}) VALUES(${Object.keys(marker).map(() => "?").join()})`).run(...Object.values(marker) as string[]);
+  const { items } = await get("county=camden&page=22");
+  assert.equal(items.length, 23);
+  assert.ok(!items.some(({ record }) => record.id === first!.record.id));
+});
