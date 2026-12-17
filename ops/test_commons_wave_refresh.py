@@ -165,6 +165,19 @@ class WaveRefreshTests(unittest.TestCase):
         self.assertEqual(checked['invalid_policies'], errors)
         self.assertEqual(self.collected, [])
 
+    def test_nightly_backoff_does_not_advance_baseline_or_hide_recovery(self):
+        self.manifest([self.row('bad', days=30)])
+        def fail(url):
+            raise ValueError('unsafe redirect')
+        for day, next_day in [('02', '03'), ('03', '05'), ('05', '09'), ('09', '16')]:
+            result = self.check('2026-12-' + day, probe=fail, nightly=True)['sources']['bad']
+            self.assertEqual(result['next_due'], '2026-12-' + next_day)
+            self.assertEqual(result['reason'], 'unsafe redirect')
+            self.assertNotIn('checked_on', json.loads(self.state.read_text())['sources']['bad'])
+            self.assertEqual(self.check('2026-12-' + day, nightly=True)['probe_count'], 0)
+        self.assertEqual(self.check('2026-12-16', nightly=True)['sources']['bad']['status'], 'baseline')
+        self.assertNotIn('retry_on', json.loads(self.state.read_text())['sources']['bad'])
+
     def test_malformed_state_fails_closed_and_overlapping_runner_is_locked(self):
         self.manifest([self.row('auto', mode='auto')])
         self.state.parent.mkdir()

@@ -444,7 +444,7 @@ SECRET = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{2
 def error_detail(error):
     """A short private diagnosis for the run receipt. It never goes to the journal or alerts."""
     text = " ".join(str(error).split())
-    cause = error.__cause__ or error.__context__
+    cause = error.__cause__ or (None if error.__suppress_context__ else error.__context__)
     if cause is not None and not isinstance(cause, StopRun):
         text += f" (caused by {type(cause).__name__}: {' '.join(str(cause).split())})"
     return f"{type(error).__name__}: {SECRET.sub('[redacted]', text)}"[:600]
@@ -461,6 +461,15 @@ def daily_line(receipt):
         details.append(f"Publications held {hold['from']} through {hold['through']} ({hold['error']})")
     if hold := receipt.get("publication_inbox_hold"):
         details.append(f"Publication suggestions held ({hold['error']})")
+    if events := receipt.get("read_events"):
+        details.append(f"Read retries: {sum(bool(e['wait_seconds']) for e in events)}")
+    if waves := receipt.get("regional_commons_waves"):
+        for key in ("failed", "deferred", "backoff", "review_pending"):
+            if waves.get(key):
+                details.append(f"Commons sources {key}: {len(waves[key])}")
+        for name, count in waves.get("reviews_due", {}).items():
+            if count:
+                details.append(f"{name} reviews due: {count}")
     review = receipt.get("publication_topics", {})
     if review.get("alert"):
         details.append(f"Publication topic review: Other science {review['other_science']}/{review['classified']} "
@@ -471,7 +480,7 @@ def daily_line(receipt):
     return " ".join(filter(None, (receipt["day"], receipt["outcome"], counts, f"rows_read={reads}{suffix}")))
 
 
-def report(state, receipt):
+def record_outcome(state, receipt):
     text = daily_line(receipt)
     log = state / "daily.log"
     lines = log.read_text().splitlines() if log.exists() else []
@@ -479,6 +488,11 @@ def report(state, receipt):
     staged = log.with_suffix(".tmp")
     staged.write_text("\n".join(lines) + "\n")
     staged.replace(log)
+    return text, lines
+
+
+def report(state, receipt):
+    text, lines = record_outcome(state, receipt)
     print(text, flush=True)
     if receipt["outcome"] in ("failed", "stopped"):
         queue(state, receipt["outcome"], text)
@@ -525,7 +539,18 @@ def keep_summary_current(state, d1, run_dir, receipt):
     The live revision is kept, so a staged batch can still resume against it.
     """
     label = "directory summary refresh"
-    current = lambda: d1.rows(SUMMARY_MARKER, "summary marker") == [{"n": 1}]
+    def current():
+        nonlocal missing
+        missing = False
+        rows = d1.rows(SUMMARY_MARKER, "summary marker")
+        if rows == [{"n": 1}]:
+            return True
+        if rows != [{"n": 0}]:
+            raise RuntimeError("Unexpected summary marker response")
+        missing = True
+        return False
+
+    missing = False
     try:
         if current():
             receipt["summary"] = "current"
@@ -546,9 +571,10 @@ def keep_summary_current(state, d1, run_dir, receipt):
         receipt["summary"] = "refreshed"
     except Exception as error:
         receipt.update(summary="failed", summary_error=error_detail(error))
-        note = "Directory counts are not current. Pages are counting live"
+        note = ("Directory counts are not current. Pages are counting live" if missing
+                else "Could not verify the directory counts")
         receipt.setdefault("attempt_errors", []).append(note)
-        queue(state, "failed", f"{receipt['day']} {note}. Run ops/research-summary.sql and check its marker.")
+        queue(state, "failed", f"{receipt['day']} {note}. Check the marker before refreshing the counts.")
 
 
 def keep_listed_papers(old, candidate):
@@ -585,13 +611,28 @@ def regional_freshness(state, d1, run_dir, today, *, plan, receipt):
         if sql and not plan:
             d1.execute("--file", path, "regional data freshness")
         receipt["regional_data_freshness"] = "staged" if plan else "complete"
-        if not plan:
-            import regional_commons
-            regional_commons.nightly(state, run_dir, today.isoformat(), receipt)
     except Exception:
         # Do not retain source bodies, URLs or command stderr in the receipt.
         receipt["regional_data_freshness"] = "failed"
         receipt.setdefault("attempt_errors", []).append("Regional data freshness failed")
+
+
+def supplemental_refresh(state, d1, run_dir, today, receipt, *, scheduled):
+    """Independent work runs only after the directory result is durable."""
+    discovery_config = state / "discovery-sources.json"
+    if scheduled and discovery_config.is_file():
+        try:
+            if json.loads(discovery_config.read_text()).get("review_institutional_sources") is True:
+                receipt["institutional_research"] = daily_institutional_research.run(run_dir, today, d1=d1)
+        except Exception as error:
+            receipt["institutional_research"] = {"status": "failed", "detail": error_detail(error)}
+    if receipt.get("regional_data_freshness") == "complete":
+        try:
+            import regional_commons
+            regional_commons.nightly(state, run_dir, today.isoformat(), receipt)
+        except Exception as error:
+            receipt["regional_commons"] = {"status": "failed", "error": type(error).__name__}
+            receipt.setdefault("attempt_errors", []).append("Regional data commons failed")
 
 
 def run(state, d1, *, plan, scheduled):
@@ -610,31 +651,34 @@ def run(state, d1, *, plan, scheduled):
     prior_unmeasured = set(receipt.get("unmeasured", []))
     run_dir = state / "runs" / (receipt["day"] + "-" + receipt["revision"])
     run_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    regional_freshness(state, d1, run_dir, today, plan=plan, receipt=receipt)
+    events = receipt.setdefault("read_events", [])
+    d1.read_events = events
     if not plan and not resuming and (state / "daily.log").exists():
         complete_today = (f"{day} complete ", f"{day} manual-complete ")
         if any(line.startswith(complete_today) for line in (state / "daily.log").read_text().splitlines()):
+            regional_freshness(state, d1, run_dir, today, plan=False, receipt=receipt)
             keep_summary_current(state, d1, run_dir, receipt)
-            if receipt.get("regional_data_freshness") == "failed":
-                receipt.update(outcome="failed", error="Regional data freshness failed", unmeasured=sorted(d1.unmeasured))
-                receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
-                save(run_dir / "receipt.json", receipt)
-                report(state, receipt)
-                return 1
-            return 0
-    discovery_config = state / "discovery-sources.json"
-    if scheduled and not plan and not resuming and discovery_config.is_file():
-        try:
-            if json.loads(discovery_config.read_text()).get("review_institutional_sources") is True:
-                receipt["institutional_research"] = daily_institutional_research.run(run_dir, today, d1=d1)
-        except Exception as error:
-            receipt["institutional_research"] = {"status": "failed", "detail": error_detail(error)}
+            supplemental_refresh(state, d1, run_dir, today, receipt, scheduled=False)
+            receipt.update(outcome="already-complete", unmeasured=sorted(d1.unmeasured), rows_read=dict(d1.reads))
+            # A failed auxiliary check must not erase today's successful import.
+            failed = receipt.get("regional_data_freshness") == "failed" or receipt.get("summary") == "failed"
+            save(run_dir / "receipt.json", receipt)
+            print(daily_line(receipt), flush=True)
+            return int(failed)
+    checked_regional = False
     try:
         if not plan:
             measured = state / "production-rows-read.json"
             if not measured.exists() or not json.loads(measured.read_text())["inbox_available"]:
                 raise StopRun("Production inbox queries require a rows-read check")
-            live_checks(ROOT, d1.probe())
+            # Repair counts left invalid by an interrupted process before the
+            # public probes or long-running collection can trigger live scans.
+            if d1.rows(SUMMARY_MARKER, "summary marker") == [{"n": 0}]:
+                keep_summary_current(state, d1, run_dir, receipt)
+                receipt["preflight_summary"] = receipt["summary"]
+                if receipt["summary"] == "failed":
+                    raise StopRun("Directory counts could not be restored")
+            live_checks(ROOT, d1.probe(), events=events)
             if not d1.rows(INBOX_TABLE, "inbox schema") or d1.rows(READY, "study visibility") != [{"enabled": 1}]:
                 raise StopRun("Production inbox or study visibility is unavailable")
         if not resuming:
@@ -644,6 +688,10 @@ def run(state, d1, *, plan, scheduled):
             check_staged_dates(deltas, day)
             prepare_load(run_dir, deltas, decisions, receipt["revision"], removals)
             receipt["sql_sha256"] = sha256((run_dir / "load.sql").read_bytes()).hexdigest()
+            # A changed publisher date invalidates the stored counts. Keep that
+            # write adjacent to the load that regenerates them, after collection.
+            regional_freshness(state, d1, run_dir, today, plan=plan, receipt=receipt)
+            checked_regional = True
         if plan:
             receipt["outcome"] = "staged"
             return 0
@@ -666,7 +714,7 @@ def run(state, d1, *, plan, scheduled):
         records = {kind: d1.listings(kind) for kind in (*KINDS, "dataset", "regional-data")}
         receipt["public_counts"] = {kind: len(rows) for kind, rows in records.items()}
         receipt["stage"] = "live checks"
-        receipt["http"] = live_checks(ROOT, d1.probe(), records=records)
+        receipt["http"] = live_checks(ROOT, d1.probe(), records=records, events=events)
         receipt["stage"] = "snapshot"
         receipt["snapshot"] = snapshot(ROOT, run_dir, receipt["day"], records)
         completed_today = datetime.now(NY).date().isoformat() == receipt["day"]
@@ -720,6 +768,9 @@ def run(state, d1, *, plan, scheduled):
             errors = receipt.setdefault("attempt_errors", [])
             if receipt["error"] not in errors:
                 errors.append(receipt["error"])
+        if not checked_regional and not resuming:
+            # Preserve the independent freshness check when collection stopped.
+            regional_freshness(state, d1, run_dir, today, plan=plan, receipt=receipt)
         if not plan:
             keep_summary_current(state, d1, run_dir, receipt)
         receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
@@ -728,11 +779,20 @@ def run(state, d1, *, plan, scheduled):
         if plan:
             print(daily_line(receipt))
         else:
-            report(state, receipt)
             if receipt["outcome"] in FINALIZED:
+                # A timeout in optional source work must not replay an import.
+                record_outcome(state, receipt)
                 pending.unlink(missing_ok=True)
             elif pending.exists():
                 save(pending, receipt)
+            if not resuming:
+                supplemental_refresh(state, d1, run_dir, today, receipt, scheduled=scheduled)
+                receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
+                receipt["unmeasured"] = sorted(prior_unmeasured | d1.unmeasured)
+                save(run_dir / "receipt.json", receipt)
+                if pending.exists():
+                    save(pending, receipt)
+            report(state, receipt)
 
 
 def main():

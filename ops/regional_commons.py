@@ -735,6 +735,13 @@ def gate(previous, count, identifier):
 DATA_BINDING, DATA_DATABASE = 'VALLEY_DATA_DB', 'valley-desk-data'
 
 
+def release_ids_sql(rid):
+    # D1 caps LIKE patterns. A literal prefix range also avoids treating underscores
+    # as wildcards. Slash immediately follows the suffix separator in binary order.
+    return (f"SELECT id,status FROM commons_releases WHERE id={quote(rid)} "
+            f"OR (id >= {quote(rid + '.')} AND id < {quote(rid + '/')}) ORDER BY seq")
+
+
 def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
     """Stage and, unless planning, load each included dataset that is due.
 
@@ -768,7 +775,7 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
             if recorded and d1 is not None:
                 # The same content again on the same day after a later release or a withdrawal is a new release.
                 rid = identifier + '@' + dataset['revision']
-                taken = d1.rows(f"SELECT id,status FROM commons_releases WHERE id={quote(rid)} OR id LIKE {quote(rid + '.%')} ORDER BY seq", 'commons release ids')
+                taken = d1.rows(release_ids_sql(rid), 'commons release ids')
                 if taken and taken[-1]['status'] != 'current':
                     dataset['revision'] += f'.{len(taken) + 1}'
                 elif taken:
@@ -799,6 +806,7 @@ def nightly(state, run_dir, today, receipt):
     data = None
     try:
         data = D1(ROOT, DATA_BINDING, DATA_DATABASE)
+        data.read_events = receipt.setdefault('read_events', [])
         result = refresh(data, run_dir / 'commons', today)
         failed = sorted(k for k, v in result.items() if v['status'] == 'failed')
         receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed}

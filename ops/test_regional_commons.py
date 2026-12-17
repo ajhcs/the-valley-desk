@@ -19,6 +19,19 @@ DATASET = {'id': 'regional:x', 'title': 'X', 'publisher': 'P', 'source_url': 'ht
            'citation': 'Cite X', 'notice': 'Source: P.', 'kind': 'observations', 'source_updated': '2026-11-01', 'revision': 'r1'}
 
 
+class ReleaseIds(unittest.TestCase):
+    def test_long_literal_prefix_with_withdrawal_and_reissue(self):
+        db = sqlite3.connect(':memory:')
+        db.setlimit(sqlite3.SQLITE_LIMIT_LIKE_PATTERN_LENGTH, 50)
+        db.execute('CREATE TABLE commons_releases(seq INTEGER PRIMARY KEY,id TEXT UNIQUE,status TEXT)')
+        rid = 'regional:philadelphia-vacant-property-indicators@2026-12-17-0123456789abcdef'
+        for key in [rid, rid + '.2', rid + '0', rid + '/2', rid[:-1], rid + '.3']:
+            db.execute("INSERT INTO commons_releases(id,status) VALUES(?,?)",
+                       (key, 'current' if key == rid + '.3' else 'withdrawn'))
+        self.assertEqual(db.execute(c.release_ids_sql(rid)).fetchall(),
+                         [(rid, 'withdrawn'), (rid + '.2', 'withdrawn'), (rid + '.3', 'current')])
+
+
 class Geography(unittest.TestCase):
     def test_counties_tracts_places_and_census_geoids(self):
         self.assertEqual(c.geography({'type': 'county', 'code': 'f'}, {'f': '42101'})[0], 'county:42101')

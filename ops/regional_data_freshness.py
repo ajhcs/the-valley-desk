@@ -143,7 +143,9 @@ def request(url, *, metadata=False, limit=MAX_BYTES, raw=False, extra_urls=(), t
                     url = target
                     break
                 if error.code not in (429, 500, 502, 503, 504) or attempt + 1 == attempts:
-                    raise ValueError('HTTP failure') from None
+                    failure = ValueError('HTTP failure')
+                    failure.code = error.code
+                    raise failure from None
                 retry = error.headers.get('Retry-After', '') if error.code == 429 else ''
             except (URLError, TimeoutError, OSError):
                 if attempt + 1 == attempts:

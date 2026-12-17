@@ -264,10 +264,10 @@ class DailyDirectoryTests(unittest.TestCase):
                 "regional-data": "regional_data"}
 
         def read(_, *args, **kwargs):
-            if "--dump-header" in args:
+            if "--output" in args:
                 return "HTTP/2 200\nx-directory-project-source: d1\n"
             endpoint, identifier = args[-1].split("?")[0].rsplit("/", 2)[-2:]
-            return json.dumps({keys[endpoint]: {"id": unquote(identifier)}})
+            return "HTTP/2 200\n\n" + json.dumps({keys[endpoint]: {"id": unquote(identifier)}})
 
         with patch.object(daily_d1, "command", side_effect=read):
             statuses = daily_d1.live_checks(Path("."), "123", records=records)
@@ -545,10 +545,23 @@ class SummaryMarkerTests(unittest.TestCase):
         self.assertIn("counts are not current", notices[0]["text"])
         self.assertEqual(self.marker(db), 0)
 
+    def test_unknown_marker_does_not_claim_live_scans_or_start_an_import(self):
+        d1 = Mock()
+        d1.rows.side_effect = RuntimeError("access error")
+        receipt, notices = self.keep(d1)
+        self.assertEqual(receipt["summary"], "failed")
+        self.assertIn("Could not verify", notices[0]["text"])
+        self.assertNotIn("counting live", notices[0]["text"])
+        d1.execute.assert_not_called()
+
     def test_a_run_stopped_at_preflight_still_restores_the_marker(self):
         db = self.database()
         d1 = self.LocalD1(db)
-        d1.probe = lambda: "123"
+        db.execute("UPDATE research_listings SET title=title")
+        def probe():
+            self.assertEqual(self.marker(db), 1)
+            return "123"
+        d1.probe = probe
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)
             (state / "cursor.json").write_text('{"loaded_through":"2026-12-14"}')
@@ -557,6 +570,8 @@ class SummaryMarkerTests(unittest.TestCase):
                     patch.object(daily, "live_checks", side_effect=RuntimeError("Live directory smoke failed")):
                 self.assertEqual(daily.run(state, d1, plan=False, scheduled=False), 1)
             receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
+        self.assertEqual(receipt["preflight_summary"], "refreshed")
+        self.assertIn("Live directory smoke failed", receipt["error_detail"])
         self.assertEqual((receipt["outcome"], receipt["summary"]), ("failed", "refreshed"))
         self.assertEqual(self.marker(db), 1)
 
@@ -671,8 +686,16 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
                 (state / "cursor.json").write_text(json.dumps({"loaded_through": yesterday}))
                 (state / "datasets-cursor.json").write_text(json.dumps({"datacite_through": "2026-11-20T00:00:00Z"}))
                 (state / "production-rows-read.json").write_text('{"inbox_available": true}')
-                with patch.object(daily, "collect", side_effect=fake_collect), patch.object(daily, "live_checks", return_value={}), patch.object(daily, "snapshot", return_value={}), patch.object(daily, "report"):
+                def supplemental(state, d1, run_dir, today, receipt, **kwargs):
+                    self.assertEqual((state / "pending.json").exists(), not committed)
+                    saved = json.loads((run_dir / "receipt.json").read_text())
+                    self.assertEqual(saved["outcome"], "manual-complete" if committed else "failed")
+                    if committed:
+                        self.assertIn("manual-complete", (state / "daily.log").read_text())
+
+                with patch.object(daily, "collect", side_effect=fake_collect), patch.object(daily, "live_checks", return_value={}), patch.object(daily, "snapshot", return_value={}), patch.object(daily, "report"), patch.object(daily, "supplemental_refresh", side_effect=supplemental) as refresh:
                     code = daily.run(state, FakeD1(committed), plan=False, scheduled=False)
+                refresh.assert_called_once()
                 self.assertEqual(code, 0 if committed else 1)
                 cursor = json.loads((state / "datasets-cursor.json").read_text())["datacite_through"]
                 self.assertEqual(cursor, "2026-11-23T00:00:00Z" if committed else "2026-11-20T00:00:00Z")

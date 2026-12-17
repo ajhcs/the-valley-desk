@@ -109,7 +109,7 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError): f.publication_sql([{**item, **change}], {ID}, {'pmid:123'})
 
 class IndependentLaneTests(unittest.TestCase):
-    def test_lane_commits_before_failed_collection_and_plan_never_writes_d1(self):
+    def test_lane_commits_even_on_failed_collection_and_plan_never_writes_d1(self):
         import importlib.util
         import tempfile
         from pathlib import Path

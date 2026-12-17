@@ -196,3 +196,47 @@ source evidence for new account candidates. A link from a roster page can
 also point to a collaborator or third-party tool. Review that evidence before
 adding an account to the tracked roster, and apply the normal repository
 qualification rules to its projects.
+
+### Recovering from read failures
+
+Use the timer's effective environment, including its runtime override. The pinned
+Node 24 directory must precede the user launcher for Wrangler. Check the private
+receipt under `STATE/runs/DAY-REVISION/`, the actual cursor and any pending import.
+A failed receipt's target date alone cannot establish coverage.
+
+Single SELECTs retry D1 overload (7429) after 15 and 45 seconds. An intermittent
+authentication rejection (10000) gets one confirmation after 45 seconds using
+the same credentials. Public probes retry transient HTTP and connection failures.
+A longer numeric Retry-After is honored up to 90 seconds. A longer or unparsed
+value stops the check. A 200 without the required D1 header still fails. No
+mutation or file import is replayed by this retry logic. Private `read_events`
+include check, attempt, status or error code and delay. The daily log gives
+retry counts. Keep SQL, response headers, bodies and credentials out of alerts.
+
+The runner checks stored counts before the public probes. It postpones regional
+publisher-date writes until the listing batch is staged, then refreshes counts
+in that batch. If collection fails, the independent date checks and count repair
+still run. An interrupted process can leave the marker absent. On the next run
+the runner restores the counts against the existing revision before probing.
+
+The directory receipt, cursors and completion log are saved before institutional
+review and Commons collection. A resumed pending batch skips these independent
+jobs. Check their sections separately in the receipt. A completed directory
+import does not guarantee that those sources refreshed.
+
+### Source reviews
+
+When wave checks are enabled, inspect `commons-waves/source-checks.json` for
+deferred probes, HTTP failures and pending reviews. Repeated failures wait
+1, 2, 4 and then at most 7 days, capped at the policy interval. The last good
+baseline survives failure. An updated policy can run immediately. The 24-probe
+budget still applies. Shared successful probes are reused within the run.
+
+`commons-waves/file-reviews.json` lists the HRSA OPAIS export and each hospital
+machine-readable file. The export comes due seven days after retrieval. Price
+files come due 30 days after their recorded checks. Unchanged landing pages
+cannot clear these reviews. Keep manual-only publishers off automated probes.
+Follow the [340B procedure](../scripts/regional-data/waves/drug-pricing-340b/README.md)
+and [price release procedure](../scripts/regional-data/hospital-full-prices/README.md)
+to verify new evidence and advance the reviewed dates. The calendar neither
+downloads restricted files nor approves releases.

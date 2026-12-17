@@ -44,7 +44,7 @@
     "mode": "review",
     "interval_days": 90,
     "probes": [
-      "https://www.trinityhealthma.org/community-benefit/chna/st-mary"
+      "https://www.trinityhealthma.org/community-benefit/chna"
     ]
   },
   {
