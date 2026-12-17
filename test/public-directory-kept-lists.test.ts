@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { researchQuery } from "../src/ingest/public-directory-research";
+import { researchQuery, sitemapPart } from "../src/ingest/public-directory-research";
 
-/** 2,600 papers and 300 studies in one county, enough for lists longer than one kept run of ids. */
+/** 2,600 papers and 1,200 studies in one county: lists longer than one kept run of ids, and a kind small enough to be collected and sorted. */
 function directory(t: test.TestContext) {
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
@@ -13,7 +13,7 @@ function directory(t: test.TestContext) {
     if (file >= "0046" && file.endsWith(".sql")) sqlite.exec(readFileSync("migrations/" + file, "utf8"));
   const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
   sqlite.exec("BEGIN");
-  for (let i = 0; i < 2900; i++) {
+  for (let i = 0; i < 3800; i++) {
     const kind = i < 2600 ? "publication" : "study", id = `${kind}:${String(i).padStart(4, "0")}`;
     // Dates and titles repeat, so every order also depends on the id.
     const day = `20${10 + (i % 13)}-0${1 + (i % 9)}-1${i % 7}`, title = `${["Heart", "lung", "Brain"][i % 3]} cardiac report ${i % 40}`;
@@ -42,15 +42,15 @@ function directory(t: test.TestContext) {
     assert.deepEqual(plain(found), plain(await get(query, db)), query);
     return found;
   };
-  return { sqlite, refresh, queries, entries, get, same };
+  return { sqlite, refresh, queries, entries, kept, db, get, same };
 }
-const lists = ["county=camden", "county=camden&kind=publication", "county=camden&sort=name", "county=camden&sort=added", "kind=publication",
-  "county=camden&topic=clinical-care", "county=camden&institution=uni&kind=publication&sort=original", "q=cardiac", "q=cardiac&kind=study"];
+const lists = ["county=camden", "county=camden&kind=publication", "county=camden&sort=name", "county=camden&sort=added", "kind=publication", "", "sort=name",
+  "kind=study", "kind=study&sort=original", "kind=publication&sort=added", "county=camden&kind=publication&sort=name", "county=camden&topic=clinical-care", "county=camden&institution=uni&kind=publication&sort=original", "q=cardiac", "q=cardiac&kind=study"];
 
 test("a page from kept ids is the page the database would have listed", async (t) => {
   const { same } = directory(t);
   for (const list of lists)
-    for (const page of [2, 3, 21, 22, 84, 85, 100, 101, 108, 109, 110, 5000]) await same(`${list}&page=${page}`);
+    for (const page of [2, 3, 21, 22, 49, 50, 51, 84, 85, 100, 101, 108, 109, 110, 120, 158, 159, 5000]) await same(`${list}&page=${page}`);
 });
 
 test("a nearby page of a long list neither sorts nor searches again", async (t) => {
@@ -67,11 +67,50 @@ test("a nearby page of a long list neither sorts nor searches again", async (t) 
   assert.ok(!queries.some((sql) => sql.includes("json_each")));
 });
 
+test("the last pages of a long list read indexes alone, and only their own end", async (t) => {
+  const { sqlite, queries, get } = directory(t);
+  sqlite.exec(readFileSync("ops/research-filter-index.sql", "utf8"));
+  for (const [list, index] of [["county=camden&kind=publication", "research_activity"], ["kind=publication&sort=added", "research_added"], ["", "research_activity"]]) {
+    queries.length = 0;
+    await get(list + "&page=5000");
+    const sql = queries.find((query) => query.startsWith("SELECT o.id"))!;
+    assert.match(sql, /ASC,o\.id DESC LIMIT/, list);
+    const steps = sqlite.prepare("EXPLAIN QUERY PLAN " + sql).all(...Array(sql.split("?").length - 1).fill(0)).map((row) => String(row.detail));
+    const listings = steps.filter((step) => /^(SCAN|SEARCH) (research_listings|l) /.test(step));
+    assert.equal(listings.length, 2, steps.join("\n"));
+    assert.match(listings[0]!, new RegExp("COVERING INDEX " + index));
+    assert.match(listings[1]!, /COVERING INDEX research_filter_order/);
+    assert.ok(!steps.some((step) => step.includes("TEMP B-TREE")), steps.join("\n"));
+  }
+});
+
+test("a sitemap file is read once and follows every change", async (t) => {
+  const { sqlite, refresh, queries, kept, db } = directory(t);
+  const same = async (size = 1000, part = 2) => {
+    const found = await sitemapPart(kept as never, "publication", size, part);
+    assert.deepEqual(found.map((row) => ({ ...row })), (await sitemapPart(db as never, "publication", size, part)).map((row) => ({ ...row })));
+    return found;
+  };
+  const [first] = await same();
+  queries.length = 0;
+  await sitemapPart(kept as never, "publication", 1000, 2);
+  assert.ok(!queries.some((sql) => sql.includes("json_extract")), queries.join("\n"));
+  for (const part of [1, 3, 4]) await same(1000, part);
+  sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(first!.id);
+  assert.ok(!(await same()).some((row) => row.id === first!.id));
+  refresh();
+  assert.ok(!(await same()).some((row) => row.id === first!.id));
+  sqlite.exec("UPDATE research_listings SET record=json_set(record,'$.checked','2026-12-17') WHERE kind='publication'");
+  assert.equal((await same())[0]!.checked, "2026-12-17");
+  refresh();
+  assert.equal((await same())[0]!.checked, "2026-12-17");
+});
+
 test("kept ids never outlive a removal, a visibility switch or a changed record", async (t) => {
   const { sqlite, refresh, same } = directory(t);
   const all = async () => { for (const list of lists) await same(list + "&page=22"); };
   const ids = async (query: string) => (await same(query)).items.map(({ record }) => record.id);
-  for (const list of lists.slice(0, 2).concat(lists[5]!, lists[7]!)) {
+  for (const list of ["county=camden", "county=camden&kind=publication", "county=camden&topic=clinical-care", "q=cardiac"]) {
     const [gone] = await ids(list + "&page=22");
     sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(String(gone));
     assert.ok(!(await ids(list + "&page=22")).includes(gone!), list + " drops the withdrawn record at once");

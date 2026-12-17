@@ -29,6 +29,7 @@ import {
   regionalShortcuts,
   registryLabel,
   rows,
+  sitemapPart,
   batchRows,
   optionsFor,
   institutionFor,
@@ -966,16 +967,17 @@ async function renderPublicDirectory(
         const match = /^\/discover\/sitemap\/(studies-|datasets-|regional-data-)?([1-9]\d{0,5})\.xml$/.exec(path);
         const part = match?.[1] === "studies-" ? "study" : match?.[1] === "datasets-" ? "dataset" : match?.[1] === "regional-data-" ? "regional-data" : "publication";
         if (!match || !{ study: hasStudies, dataset: hasDatasets, "regional-data": hasRegionalData, publication: hasPubs }[part]) return page({ kind: "not-found" }, 404);
+        const partNumber = Number(match[2]);
         entries = (
-          await rows<{ id: string; checked: string | null }>(
-            researchDb,
-            part === "regional-data"
-              ? "SELECT v.id,max(json_extract(v.record,'$.checked'),coalesce(c.checked,'')) checked FROM research_visible v LEFT JOIN regional_data_checks c ON c.id=v.id WHERE v.kind=? ORDER BY v.id LIMIT ? OFFSET ?"
-              : "SELECT id,json_extract(record,'$.checked') checked FROM research_visible WHERE kind=? ORDER BY id LIMIT ? OFFSET ?",
-            part,
-            partSize,
-            (Number(match[2]) - 1) * partSize,
-          )
+          part === "regional-data"
+            ? await rows<{ id: string; checked: string | null }>(
+                researchDb,
+                "SELECT v.id,max(json_extract(v.record,'$.checked'),coalesce(c.checked,'')) checked FROM research_visible v LEFT JOIN regional_data_checks c ON c.id=v.id WHERE v.kind=? ORDER BY v.id LIMIT ? OFFSET ?",
+                part,
+                partSize,
+                (partNumber - 1) * partSize,
+              )
+            : await sitemapPart(researchDb, part, partSize, partNumber)
         ).map((r) => ({ loc: origin + { study: studyPath, dataset: datasetPath, "regional-data": regionalDataPath, publication: pubPath }[part](r.id), lastmod: r.checked ?? undefined }));
         if (!entries.length) return page({ kind: "not-found" }, 404);
       }
