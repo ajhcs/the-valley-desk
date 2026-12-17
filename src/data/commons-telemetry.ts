@@ -11,11 +11,36 @@ export type PriceAttempt = {
   status?: number;
 };
 
+/**
+ * Why a D1 query failed, as one of a fixed set of names. Messages can quote SQL or values, so only
+ * the name is logged. Patterns follow Cloudflare's published D1 errors, most specific first.
+ */
+const faults = [
+  ["import_running", /long-running (?:import|export)/i],
+  ["overloaded_queue", /overloaded.*(?:queued|too many requests)/i],
+  ["overloaded_resources", /overloaded/i],
+  ["cpu_limit", /exceeded its CPU time limit/i],
+  ["memory_limit", /exceeded its memory limit/i],
+  ["timeout", /exceeded timeout|timed out/i],
+  ["reset", /object to be reset|was reset|reset because/i],
+  ["connection", /network connection lost|disconnected|cannot resolve D1/i],
+  ["missing_table", /no such table/i],
+  ["missing_column", /no such column/i],
+  ["sql", /SQLITE_/],
+] as const;
+export type DataFault = (typeof faults)[number][0] | "other";
+
+export function dataFault(error: unknown): DataFault {
+  const text = String(error);
+  return faults.find(([, pattern]) => pattern.test(text))?.[0] ?? "other";
+}
+
 export type CommonsTrace = {
   stage: string;
   dataRowsRead: number;
   dataQueries: number;
   dataFailures: number;
+  dataFaults: Partial<Record<DataFault, number>>;
   retries: number;
   attempts: PriceAttempt[];
   mode?: "directory" | "record" | "code" | "uncoded" | "rows" | "codes" | "file";
@@ -24,7 +49,8 @@ export type CommonsTrace = {
 const views = new Set(["prices", "coverage", "records", "hospital-coverage", "hospital-index", "hospitals",
   "history", "comparisons", "infections", "explore", "finances", "sites", "measures", "start", "340b", "drug-prices", "codes"]);
 const routes = new Set(["hospital-prices", "records", "coverage", "hospital-coverage", "observations",
-  "places", "datasets", "geographies", "history", "explorer", "provenance", "hospital-finances"]);
+  "places", "datasets", "geographies", "history", "explorer", "provenance", "hospital-finances",
+  "code-meanings", "codes", "drug-prices", "code-context", "search", "resolve", "hospitals", "340b", "counties"]);
 
 function endpoint(url: URL) {
   const p = url.searchParams;
@@ -48,7 +74,7 @@ async function releaseCheck(request: Request, expected?: string) {
 
 export async function observeCommons(request: Request, run: (trace: CommonsTrace) => Promise<Response>, checkDigest?: string) {
   const start = Date.now();
-  const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataFailures: 0, retries: 0, attempts: [] };
+  const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataFailures: 0, dataFaults: {}, retries: 0, attempts: [] };
   let status = 500;
   try {
     const response = await run(trace);
