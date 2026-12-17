@@ -1,0 +1,174 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import worker from "../worker.js";
+
+const study = {
+  id: "NCT00000001", title: "Cardiac care study", type: "OBSERVATIONAL", status: "COMPLETED", phases: [],
+  first_posted: "2026-01-05", last_updated: "2026-11-18", conditions: ["Cardiac disease"],
+  sites: [{ facility: "Example clinic", city: "Philadelphia", state: "PA", zip: "19104", county: "Philadelphia", status: "COMPLETED" }],
+  institutions: ["uni"], counties: ["Philadelphia"], source: "https://clinicaltrials.gov/study/NCT00000001",
+  url: "https://clinicaltrials.gov/study/NCT00000001", label: "Verified", connection: "A study site is in the region.",
+  added: "2026-11-21", checked: "2026-11-21",
+};
+const dataset = {
+  id: "geo:GSE990001", title: "Cardiac care dataset", summary: "Cardiac expression profiles", data_type: "other", access: "open",
+  repository: "GEO", accessions: ["GSE990001"], url: "https://example.org/geo", institutions: ["uni"], counties: ["Philadelphia"],
+  papers: ["pmid:1"], released: "2026-02-01", label: "Verified", connection: "Its paper is from the region.", checked: "2026-11-21", added: "2026-11-21",
+};
+const paper = {
+  id: "pmid:1", title: "Cardiac care paper", type: "article", venue: "Example journal", published: "2026-03-01", pmid: "1",
+  added: "2026-11-21", checked: "2026-11-21", topic: "Clinical care", terms: [], authors: [{ name: "A. Author" }],
+  institutions: ["uni"], counties: ["Philadelphia"], projects: [], label: "Verified", connection: "An author is in the region.",
+  url: "https://example.org/paper", source: "https://example.org/paper",
+};
+
+/** A directory with one paper, study and dataset. Every database call is recorded by its SQL. */
+function directory(t: test.TestContext) {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+  for (const file of readdirSync("migrations").sort())
+    if (file >= "0046" && file.endsWith(".sql")) sqlite.exec(readFileSync("migrations/" + file, "utf8"));
+  sqlite.prepare("INSERT INTO research_institutions(id,record) VALUES(?,?)").run("uni", JSON.stringify({ id: "uni", name: "Example University", aliases: [], sites: [] }));
+  const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+  for (const [kind, record, day] of [["publication", paper, "2026-03-01"], ["study", study, "2026-11-18"], ["dataset", dataset, "2026-02-01"]] as const)
+    insert.run(record.id, kind, record.title, record.added, day, "clinical-care", record.id, record.title, JSON.stringify(record),
+      JSON.stringify({ county: ["philadelphia"], topic: ["clinical-care"], institution: ["uni"] }));
+  sqlite.exec("UPDATE study_visibility SET enabled=1; UPDATE dataset_visibility SET enabled=1");
+  sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+
+  const calls: string[][] = [];
+  const fail: { batch?: boolean; sql?: RegExp } = {};
+  type Statement = { sql: string; read(): { results: unknown[] } };
+  const check = (sql: string) => { if (fail.sql?.test(sql)) throw new Error("Read failed"); };
+  const env = {
+    DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", BUILD_SHA: "test",
+    VALLEY_DESK_DB: {
+      async batch(statements: Statement[]) {
+        calls.push(statements.map(({ sql }) => sql));
+        if (fail.batch && statements[0]!.sql.includes("public_directory_removals")) throw new Error("Batch unavailable");
+        return statements.map((statement) => statement.read());
+      },
+      prepare(sql: string) {
+        const bind = (...args: (number | string)[]) => {
+          const read = () => { check(sql); return { results: sqlite.prepare(sql).all(...args) }; };
+          return { sql, read, all: async () => { calls.push([sql]); return read(); } };
+        };
+        return { ...bind(), bind };
+      },
+    },
+  };
+  const entries = new Map<string, Response>();
+  const previous = (globalThis as { caches?: unknown }).caches;
+  (globalThis as { caches?: unknown }).caches = { default: {
+    match: async (request: Request) => entries.get(request.url)?.clone(),
+    put: async (request: Request, response: Response) => { entries.set(request.url, response.clone()); },
+  } };
+  t.after(() => { (globalThis as { caches?: unknown }).caches = previous; sqlite.close(); });
+  /** Renders a page past the cache and masks its one-time nonce. */
+  const render = async (path: string) => {
+    entries.clear();
+    calls.length = 0;
+    const response = await worker.fetch(new Request("https://example.org" + path), env, {});
+    return { status: response.status, body: (await response.text()).replace(/nonce="[^"]+"/g, "nonce") };
+  };
+  const get = (path: string) => worker.fetch(new Request("https://example.org" + path), env, {}).then((response: Response) => response.status);
+  return { sqlite, calls, fail, render, get };
+}
+
+const records = [
+  { kind: "publication", path: "/discover/publication/pmid%3A1", api: "/api/directory/publications/pmid%3A1", id: paper.id, removals: "publication_removals", unknown: "pmid%3A2" },
+  { kind: "study", path: "/discover/study/NCT00000001", api: "/api/directory/studies/NCT00000001", id: study.id, removals: "study_removals", unknown: "NCT00000002" },
+  { kind: "dataset", path: "/discover/dataset/geo%3AGSE990001", api: "/api/directory/datasets/geo%3AGSE990001", id: dataset.id, removals: "dataset_removals", unknown: "geo%3AGSE2" },
+];
+const lists = ["/", "/discover/works", "/discover/works?kind=study", "/discover/new", "/discover/updates.xml", "/discover/datasets",
+  "/discover/institution/uni", "/discover/county/philadelphia", "/discover/topic/clinical-care", "/discover/institution/uni?kind=study",
+  "/api/directory/listings", "/api/directory/publications", "/api/directory/studies", "/api/directory/datasets", "/sitemap.xml", "/llms.txt"];
+
+test("a page reads project removals, visible kinds and its own record in its first database call", async (t) => {
+  const { calls, render } = directory(t);
+  for (const { path, api, removals } of records) {
+    for (const url of [path, api]) {
+      const page = await render(url);
+      assert.equal(page.status, 200, url);
+      const opening = calls.find((sql) => sql.length > 1)!;
+      assert.match(opening[0]!, /public_directory_removals/, url);
+      assert.ok(opening.some((sql) => sql.includes(removals + " WHERE id=?")), url + " reads its removal with the record");
+      const alone = calls.filter((sql) => sql !== opening).flat();
+      assert.ok(!alone.some((sql) => sql.includes(removals + " WHERE id=?") || /^SELECT record FROM research_visible WHERE kind='\w+' AND id=\?$/.test(sql)), url + " reads neither again");
+    }
+  }
+  for (const url of lists) {
+    assert.equal((await render(url)).status, 200, url);
+    const reads = calls.flat();
+    for (const once of ["SELECT github_id FROM public_directory_removals", "SELECT record FROM research_institutions ORDER BY id"])
+      assert.ok(reads.filter((sql) => sql === once).length <= 1, url + " repeats " + once);
+    assert.ok(!calls.some((sql) => sql.length === 1 && /FROM (public_directory_removals|research_institutions)\b/.test(sql[0]!)), url);
+  }
+});
+
+test("pages are the same when the first call fails and each read runs alone", async (t) => {
+  const { fail, render } = directory(t);
+  const missing = records.map(({ path, unknown }) => path.replace(/[^/]+$/, unknown));
+  for (const url of [...records.flatMap(({ path, api }) => [path, api]), ...lists, ...missing, "/discover/study/nope", "/discover/dataset/geo%3AGSE990001/more",
+    "/discover/institution/nowhere", "/discover/study/%E0%A4%A"]) {
+    fail.batch = false;
+    const together = await render(url);
+    assert.equal(together.status, lists.includes(url) || records.some(({ path, api }) => url === path || url === api) ? 200 : 404, url);
+    fail.batch = true;
+    assert.deepEqual(await render(url), together, url);
+  }
+});
+
+test("removals and visibility switches apply at once, with or without the first call", async (t) => {
+  const { sqlite, fail, render, get } = directory(t);
+  for (const batch of [false, true]) {
+    fail.batch = batch;
+    for (const { path, api, id, removals } of records) {
+      assert.equal(await get(path), 200, path);
+      assert.equal(await get(path), 200, path + " from the cache");
+      sqlite.prepare(`INSERT INTO ${removals}(id) VALUES(?)`).run(id);
+      assert.equal(await get(path), 410, path);
+      assert.equal(await get(api), 410, api);
+      assert.ok(!(await render("/api/directory/listings")).body.includes(id), path + " leaves the list");
+      sqlite.prepare(`DELETE FROM ${removals} WHERE id=?`).run(id);
+      assert.equal(await get(path), 200, path + " restored");
+    }
+    // A hidden dataset is absent even when it was also removed, so its removal notice stays private.
+    sqlite.exec("UPDATE dataset_visibility SET enabled=0");
+    sqlite.prepare("INSERT INTO dataset_removals(id) VALUES(?)").run(dataset.id);
+    assert.equal(await get(records[2]!.path), 404);
+    sqlite.exec("DELETE FROM dataset_removals; UPDATE dataset_visibility SET enabled=1");
+    for (const [kind, path] of [["study", records[1]!.path], ["dataset", records[2]!.path]] as const) {
+      sqlite.exec(`UPDATE ${kind}_visibility SET enabled=0`);
+      assert.equal(await get(path), 404, path + " hidden");
+      sqlite.exec(`UPDATE ${kind}_visibility SET enabled=1`);
+      assert.equal(await get(path), 200, path + " shown again");
+    }
+  }
+});
+
+test("an unreadable removal list or record closes the page instead of showing it", async (t) => {
+  const { fail, render } = directory(t);
+  fail.sql = /^SELECT github_id FROM public_directory_removals$/;
+  for (const url of [...records.map(({ path }) => path), "/discover/institution/uni", "/api/directory/listings"])
+    assert.equal((await render(url)).status, 503, url);
+  for (const { path, removals } of records) {
+    fail.sql = new RegExp(removals + " WHERE id=\\?");
+    assert.equal((await render(path)).status, 503, path);
+  }
+  // The list and the stored counts beside it are read together. Either failing leaves no loose error.
+  const unhandled: unknown[] = [];
+  const note = (error: unknown) => { unhandled.push(error); };
+  process.on("unhandledRejection", note);
+  try {
+    for (const failure of [/ORDER BY activity/, /ORDER BY activity|research_summary_kinds|count\(/]) {
+      fail.sql = failure;
+      for (const url of ["/discover/institution/uni", "/discover/county/philadelphia", "/discover/works"])
+        assert.equal((await render(url)).status, 503, url);
+    }
+    await new Promise((done) => setTimeout(done, 20));
+    assert.deepEqual(unhandled, []);
+  } finally { process.off("unhandledRejection", note); }
+});
