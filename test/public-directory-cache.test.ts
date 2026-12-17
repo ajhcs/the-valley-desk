@@ -161,7 +161,7 @@ test("directory responses are cached per data version and stay correct after rem
     VALLEY_DESK_DB: {
       async batch(statements: { sql: string; all(): { results: unknown[] } }[]) {
         batches.push(statements.length);
-        if (failPreflight && statements[0].sql === "SELECT github_id FROM public_directory_removals") throw new Error("Batch temporarily unavailable");
+        if (failPreflight && /^SELECT (github_id FROM public_directory_removals|id FROM publication_removals WHERE id=\?)$/.test(statements[0].sql)) throw new Error("Batch temporarily unavailable");
         return statements.map((statement) => statement.all());
       },
       prepare(sql: string) {
@@ -283,7 +283,7 @@ test("directory responses are cached per data version and stay correct after rem
     batches.length = 0;
     fullTextQueries = 0;
     const searchWithTimings = await get("/discover/works?q=tissue&sort=relevance");
-    assert.deepEqual(batches, [3], "removals, visibility and institutions still share the preflight batch");
+    assert.deepEqual(batches, [1], "the removed project's page read the removals and visibility for this revision, so only institutions are left");
     assert.equal(searchWithTimings.status, 200);
     assert.equal(fullTextQueries, 1, "counts, results and facets share a single SQL statement");
     assert.match(searchWithTimings.headers.get("server-timing") ?? "", /preflight;dur=[\d.]+/);
@@ -303,7 +303,7 @@ test("directory responses are cached per data version and stay correct after rem
     const paperPath = "/discover/publication/pmid%3A990000001";
     const paper = await get(paperPath);
     assert.equal(paper.status, 200);
-    assert.deepEqual(batches, [4, 4], "the paper and its removal join the first batch, then links, versions, and institutions");
+    assert.deepEqual(batches, [2, 3], "the paper and its removal are read together, then links and versions");
     assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /publication(_removal)?;dur/, "the paper needs no separate read");
     assert.match(paper.headers.get("server-timing") ?? "", /relationships;dur=[\d.]+/);
     assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /nearby/);
@@ -327,6 +327,7 @@ test("directory responses are cached per data version and stay correct after rem
     sqlite.exec("UPDATE research_summary_kinds SET first='new-import' WHERE scope_field='data' AND kind='directory'");
     assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "miss", "a refresh preserves the summary triggers");
 
+    sqlite.exec("UPDATE research_summary_kinds SET first='next-import' WHERE scope_field='data' AND kind='directory'");
     failPreflight = true;
     const retry = await get("/discover/works?q=tissue&sort=relevance&probe=retry");
     assert.equal(retry.status, 200);

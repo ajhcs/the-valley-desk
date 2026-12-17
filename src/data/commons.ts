@@ -1242,7 +1242,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
 }
 
 /** /discover/data */
-export async function serveCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce?: string, nav: DirectoryNav = {}, cache: CommonsCache = {}): Promise<Response> {
+export async function serveCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce?: string, nav: DirectoryNav | Promise<DirectoryNav> = {}, cache: CommonsCache = {}): Promise<Response> {
   const method = request.method.toUpperCase();
   if (method !== "GET" && method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
   const url = new URL(request.url);
@@ -1263,7 +1263,7 @@ function earlierAddress(params: URLSearchParams) {
   return commonsPath + "?" + next;
 }
 
-async function buildCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce: string | undefined, nav: DirectoryNav, cache: CommonsCache): Promise<Response> {
+async function buildCommonsPage(request: Request, env: CommonsEnv, origin: string, nonce: string | undefined, nav: DirectoryNav | Promise<DirectoryNav>, cache: CommonsCache): Promise<Response> {
   const method = request.method.toUpperCase();
   const url = new URL(request.url);
   const view = url.searchParams.get("view") ?? "";
@@ -1309,7 +1309,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, scripts: section === "explore" ? ["commons-explorer.js"] : [], summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
-    directoryCatalog, origin, nonce, { ...nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,
+    directoryCatalog, origin, nonce, { ...await nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,
   );
   return new Response(method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": status === 200 && !hasReviewedRecords ? "public, max-age=300" : "no-store" } });
 }

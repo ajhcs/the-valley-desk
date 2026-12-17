@@ -630,7 +630,8 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     return observeCommons(request, async trace => {
       const cache = { trace, waitUntil: ctx && typeof ctx.waitUntil === "function" ? (work) => ctx.waitUntil(work) : undefined };
       if (path.startsWith("/api/data/")) return serveCommonsApi(request, env, origin, cache);
-      return serveCommonsPage(request, env, origin, nonce, method === "GET" ? await publicNav(env) : {}, cache);
+      // The masthead and the page come from separate databases, so neither read waits for the other.
+      return serveCommonsPage(request, env, origin, nonce, method === "GET" ? publicNav(env) : {}, cache);
     }, env.COMMONS_CHECK_SHA256);
   }
 
