@@ -23,8 +23,22 @@ function locations(unit: string) {
 }
 
 type Input = Choice & { period: string };
-type Point = { geo_id: string; county_fips: string; measure_id: string; period: string; value: number | null; stratified: number;
-  low: number | null; high: number | null; suppressed: number; unit: string; dataset_id: string; n: number };
+type Observed = { geo_id: string; county_fips: string; measure_id: string; period: string; value: number | null; stratified: number;
+  low: number | null; high: number | null; suppressed: number; n: number };
+type Point = Observed & { unit: string; dataset_id: string };
+// Every loaded measure has under 5,000 observations. A far larger one lists its periods first.
+const onePass = 20_000;
+
+/** The leading primary key columns restrict this scan to the selected series and geography.
+ * Only singleton groups may contribute a point. Do not pick one of several strata. */
+function observed(db: CommonsDb, ids: string[], unit: string, periods?: string[]) {
+  return all<Observed>(db, `SELECT o.geo_id,o.county_fips,o.measure_id,o.period,o.value,o.low,o.high,o.suppressed,
+    (o.age<>'' OR o.race<>'' OR o.sex<>'' OR o.other<>'') AS stratified,count(*) AS n FROM observations o
+    WHERE o.measure_id IN (SELECT value FROM json_each(?)) AND o.geo_id>=? AND o.geo_id<?
+    ${periods ? "AND o.period IN (SELECT value FROM json_each(?))" : ""}
+    GROUP BY o.measure_id,o.geo_id,o.period`, JSON.stringify(ids), unit + ":", unit + ";",
+    ...(periods ? [JSON.stringify(periods)] : []));
+}
 
 async function suggestions(db: CommonsDb, s: Selection) {
   if (!s.find) return [];
@@ -75,37 +89,43 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
   const isDiabetes = s.question.startsWith("diabetes_");
   let inputs: Input[] = isPoverty ? poverty : isDiabetes ? diabetes(s.unit === "tract") : acs;
   let periods: string[] = [];
+  let series: Observed[] | undefined;
   if (custom) {
     const id = s.question.slice(8);
-    const [measure] = await all<Choice>(db, `SELECT m.id,m.label||' · '||d.title AS label FROM measures m
+    const [measure] = await all<Choice & { n: number }>(db, `SELECT m.id,m.label||' · '||d.title AS label,m.n FROM measures m
       JOIN datasets d ON d.id=m.dataset_id WHERE m.id=? AND EXISTS (SELECT 1 FROM json_each(m.geo_types) WHERE value=?)
       AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)`, id, s.unit);
     if (!measure) throw new QueryError("Measure unavailable at this geographic level.");
     questions.push({ id: s.question, label: measure.label });
-    periods = (await all<{period: string}>(db, `SELECT DISTINCT period FROM observations
+    // One read supplies both the period list and the values.
+    if (measure.n <= onePass) series = await observed(db, [id], s.unit);
+    periods = series ? [...new Set(series.map(r => r.period))].sort().reverse() :
+      (await all<{period: string}>(db, `SELECT DISTINCT period FROM observations
       WHERE measure_id=? AND geo_id>=? AND geo_id<? ORDER BY period DESC LIMIT 501`, id, s.unit + ":", s.unit + ";")).map(r => r.period);
     if (periods.length > 500) throw new QueryError("Use the measure catalog for this long time series.");
     if (s.period && !periods.includes(s.period)) throw new QueryError("Unknown measure period.");
     s.period = s.period || periods[0] || "";
-    inputs = [{ ...measure, period: s.period }];
+    inputs = [{ id: measure.id, label: measure.label, period: s.period }];
   } else s.period = ""; // A browser can post the old period when switching back to a preset.
   const question = choose(questions, s.question);
   const ids = inputs.map(i => i.id);
-  // The leading primary key columns restrict this scan to the selected series and geography.
-  // Only singleton groups may contribute a point. Do not pick one of several strata.
-  const [points, sources, choices] = await Promise.all([
-    all<Point>(db, `SELECT o.geo_id,o.county_fips,o.measure_id,o.period,o.value,o.low,o.high,o.suppressed,
-      (o.age<>'' OR o.race<>'' OR o.sex<>'' OR o.other<>'') AS stratified,
-      m.unit,d.id AS dataset_id,count(*) AS n FROM observations o JOIN measures m ON m.id=o.measure_id
-      JOIN datasets d ON d.id=m.dataset_id WHERE o.measure_id IN (SELECT value FROM json_each(?))
-      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
-      AND o.geo_id>=? AND o.geo_id<? AND o.period IN (SELECT value FROM json_each(?))
-      GROUP BY o.measure_id,o.geo_id,o.period`, JSON.stringify(ids), s.unit + ":", s.unit + ";", JSON.stringify(inputs.map(i => i.period))),
+  // Units and sources come once per measure. Joining them to every observation multiplied the rows read.
+  const [found, measures, sources, choices] = await Promise.all([
+    series ?? observed(db, ids, s.unit, inputs.map(i => i.period)),
+    all<{id: string; unit: string; dataset_id: string}>(db, `SELECT m.id,m.unit,m.dataset_id FROM measures m
+      JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (SELECT value FROM json_each(?))
+      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)`, JSON.stringify(ids)),
     all<Source>(db, `SELECT DISTINCT d.* FROM datasets d JOIN measures m ON m.dataset_id=d.id
       WHERE m.id IN (SELECT value FROM json_each(?))
       AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0) ORDER BY d.id`, JSON.stringify(ids)),
     suggestions(db, s),
   ]);
+  // A withdrawn source has no entry in measures, so its observations are never shown.
+  const active = new Map(measures.map(m => [m.id, m]));
+  const points = found.flatMap((o): Point[] => {
+    const m = active.get(o.measure_id);
+    return m && inputs.some(i => i.period === o.period) ? [{ ...o, unit: m.unit, dataset_id: m.dataset_id }] : [];
+  });
   const byKey = new Map(points.map(p => [JSON.stringify([p.geo_id, p.county_fips, p.measure_id, p.period]), p]));
   const rows = locations(s.unit).map(({code, name}): Row => {
     const id = s.unit + ":" + code, county = code.slice(0, 5);

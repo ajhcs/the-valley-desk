@@ -118,6 +118,32 @@ test("custom measures protect suppressed, missing, multiple and interval-only va
   assert.equal((await lookup("unit=tract&find=health")).suggestions!.length,0);
 });
 
+test("a custom measure reads its observations once and still offers undated periods", async t => {
+  const { d1, point, db } = fixture(t);
+  point("survey/health",tract,4,"2021");
+  point("survey/health",tract,5,"2022");
+  point("survey/health",other,6,"");
+  db.exec("UPDATE measures SET period_start='2021',period_end='2022',n=3");
+  const queries: string[] = [];
+  const counted = { prepare(sql: string) { queries.push(sql); return d1.prepare(sql); } } as CommonsDb;
+  const lookup = (q: string) => researchCoverage(counted, new URLSearchParams("unit=tract&county=42101&question=measure:survey/health" + q));
+  const latest = await lookup("");
+  assert.deepEqual(latest.periods,["2022","2021",""]);
+  assert.equal(latest.filters.period,"2022");
+  assert.equal(latest.rows[0].evidence[0].value,5);
+  assert.equal(latest.summary.found,1);
+  const reads = queries.filter(sql => /FROM observations/.test(sql));
+  assert.equal(reads.length,1);
+  assert.doesNotMatch(reads[0]!,/JOIN/);
+  // A measure too large to hold in memory lists its periods first and gives the same answer.
+  db.exec("UPDATE measures SET n=1000000");
+  queries.length = 0;
+  assert.deepEqual(await lookup(""),latest);
+  assert.equal(queries.filter(sql => /FROM observations/.test(sql)).length,2);
+  assert.equal((await lookup("&period=2021")).rows[0].evidence[0].value,4);
+  await assert.rejects(lookup("&period=1999"),/Unknown measure period/);
+});
+
 test("profiles prioritize sole gaps and immediately withdraw hidden links and history", async t => {
   const { db, lookup, page } = fixture(t);
   db.exec(`INSERT INTO commons_sources VALUES ('review','scores','A','A','https://example.org','https://example.org',NULL,'2026','r1',1,1);
