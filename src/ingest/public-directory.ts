@@ -489,7 +489,7 @@ export async function servePublicDirectory(
   cache: { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; commons?: boolean; commonsDb?: CommonsDb; waitUntil?: (work: Promise<unknown>) => void } = {},
 ): Promise<Response> {
   if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
-  const timings = new DirectoryTimings(cache.timings === true);
+  const timings = new DirectoryTimings(cache.timings === true, new URL(request.url).pathname);
   const store = cache.store ?? defaultCache();
   // A result page may consult the separate Commons catalog. Such pages cannot
   // share the directory-only revision, even when Commons returns no matches.

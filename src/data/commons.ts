@@ -83,7 +83,7 @@ function facilityCountyFips(value: string) {
 const facilityCountyNotReviewed = (fips: string) =>
   `Facility links have not been reviewed for ${countyLabel(fips)} County, so this filter cannot say which filing organizations have facilities there. Reviewed facility counties: ${reviewedFacilityCounties.map((c) => c.name).join(", ") || "none"}.`;
 
-type ReadStatement = { all<T>(): Promise<{ results: T[]; meta?: { rows_read?: number } }> };
+type ReadStatement = { all<T>(): Promise<{ results: T[]; meta?: { rows_read?: number; duration?: number } }> };
 type Statement = ReadStatement & { bind(...args: unknown[]): ReadStatement };
 export type CommonsDb = { prepare(sql: string): Statement; projections?: ProjectionCache; prices?: PriceContext };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -108,9 +108,12 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
   function measure(stmt: ReadStatement): ReadStatement {
     return { async all<T>() {
       if (trace) trace.dataQueries++;
+      const start = Date.now();
+      let ran = 0;
       try {
         const result = await stmt.all<T>();
         if (trace) trace.dataRowsRead += result.meta?.rows_read ?? 0;
+        ran = result.meta?.duration ?? 0;
         return result;
       } catch (error) {
         if (trace) {
@@ -119,6 +122,12 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
           trace.dataFaults[fault] = (trace.dataFaults[fault] ?? 0) + 1;
         }
         throw error;
+      } finally {
+        const waited = Date.now() - start;
+        if (trace && waited > trace.dataSlowestMs) {
+          trace.dataSlowestMs = waited;
+          trace.dataSlowestRunMs = Math.round(ran);
+        }
       }
     } };
   }

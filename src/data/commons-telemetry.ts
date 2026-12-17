@@ -40,6 +40,9 @@ export type CommonsTrace = {
   dataRowsRead: number;
   dataQueries: number;
   dataFailures: number;
+  /** The slowest query as the Worker waited for it, and the time D1 itself reports for that query. */
+  dataSlowestMs: number;
+  dataSlowestRunMs: number;
   dataFaults: Partial<Record<DataFault, number>>;
   retries: number;
   attempts: PriceAttempt[];
@@ -72,9 +75,12 @@ async function releaseCheck(request: Request, expected?: string) {
   } catch { return false; }
 }
 
+/** Requests this slow are rare, so every one is logged. */
+export const slowMs = 5000;
+
 export async function observeCommons(request: Request, run: (trace: CommonsTrace) => Promise<Response>, checkDigest?: string) {
   const start = Date.now();
-  const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataFailures: 0, dataFaults: {}, retries: 0, attempts: [] };
+  const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataFailures: 0, dataSlowestMs: 0, dataSlowestRunMs: 0, dataFaults: {}, retries: 0, attempts: [] };
   let status = 500;
   try {
     const response = await run(trace);
@@ -83,13 +89,15 @@ export async function observeCommons(request: Request, run: (trace: CommonsTrace
   } finally {
     // Include recovered failures. Routine requests are sampled to bound log volume.
     const fault = status >= 500 || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
+    const elapsedMs = Date.now() - start;
+    const always = fault || elapsedMs >= slowMs;
     const probe = await releaseCheck(request, checkDigest);
-    if (fault || probe || Math.random() < 0.01) {
+    if (always || probe || Math.random() < 0.01) {
       const colo = (request as Request & { cf?: { colo?: string } }).cf?.colo;
       console.log({
         event: "commons_response", endpoint: endpoint(new URL(request.url)), status,
-        colo: colo && /^[A-Z]{3}$/.test(colo) ? colo : "unknown", sampleRate: fault || probe ? 1 : 0.01, probe,
-        elapsedMs: Date.now() - start, ...trace,
+        colo: colo && /^[A-Z]{3}$/.test(colo) ? colo : "unknown", sampleRate: always || probe ? 1 : 0.01, probe,
+        elapsedMs, ...trace,
       });
     }
   }
