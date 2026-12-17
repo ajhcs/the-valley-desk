@@ -1,6 +1,6 @@
 // Routes for AI-assistant access: the MCP endpoint, its server card, the setup page and the
 // ChatGPT domain-verification file.
-import { directoryCatalog } from "../ingest/public-directory-data";
+import { noProjects } from "../ingest/public-directory-data";
 import { directoryNav } from "../ingest/public-directory-kinds";
 import { renderDirectoryPage } from "../ingest/public-directory-page";
 import { contactLink, html } from "../ingest/public-directory-ui";
@@ -197,7 +197,7 @@ export async function serveAssistantAccess(request: Request, env: Env, origin: s
       content: terms ? termsPage() : connectPage(origin, tools),
       schema: { "@type": "WebPage", name: title, url: origin + pagePath, description },
     },
-    directoryCatalog,
+    noProjects,
     origin,
     nonce,
     head ? {} : await directoryNav(env.VALLEY_DESK_DB as never, env.PUBLICATIONS_PUBLIC_ENABLED === "true", Boolean(env.VALLEY_DATA_DB)),

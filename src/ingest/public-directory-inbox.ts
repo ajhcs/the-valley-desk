@@ -3,7 +3,7 @@
  * (migration 0049); nothing here is ever shown publicly. Agents review the table with
  * `wrangler d1 execute` as described in ops/reader-inbox.md.
  */
-import { directoryCatalog } from "./public-directory-data";
+import { noProjects } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { directoryNav } from "./public-directory-kinds";
 import { icon } from "./public-directory-icons";
@@ -147,7 +147,7 @@ function suggestPage(origin: string, nonce: string | undefined, state: string, n
       content,
       robots: "noindex, follow",
     },
-    directoryCatalog,
+    noProjects,
     origin,
     nonce,
     nav,

@@ -1,4 +1,3 @@
-import { directoryCatalog } from "../ingest/public-directory-data";
 import { barList, namesFor, summarize, summaryLedger } from "../ingest/public-directory-entity";
 import { figureFields, publicationFigures, publicationsOverview, studiedSubjects } from "../ingest/public-directory-publications";
 import { optionsFor, rows, type Institution } from "../ingest/public-directory-research";
@@ -18,13 +17,14 @@ export async function researchActivityView(env: DirectoryContext, today = new Da
   // The directory's publications switch also governs its studies and datasets, and the stored totals include them.
   const db = env.VALLEY_DESK_DB;
   if (!db || !researchActivityEnabled(env)) return missing;
-  const [summary, records, figures] = await Promise.all([
+  const [summary, records, figures, { shippedCatalog }] = await Promise.all([
     summarize(db),
     rows<{ record: string }>(db, "SELECT record FROM research_institutions ORDER BY id"),
     publicationFigures(db, figureFields.activity),
+    import("../ingest/public-directory-shipped"),
   ]);
   const refs = records.map(({ record }) => JSON.parse(record) as Institution);
-  const names = namesFor(refs, optionsFor(directoryCatalog, new Set(), refs));
+  const names = namesFor(refs, optionsFor(shippedCatalog, new Set(), refs));
   const kinds = barList("Listings by type", summaryLedger(summary).map(({ kind, n, href }) => {
     const many = ledgerKinds.find(([id]) => id === kind)![3];
     return { name: many[0].toUpperCase() + many.slice(1), n, href };

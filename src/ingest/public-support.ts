@@ -1,4 +1,4 @@
-import { directoryCatalog } from "./public-directory-data";
+import { noProjects } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { html } from "./public-directory-ui";
 import { paymentLink, impactPath, supportData, supportPath, type SupportData } from "./public-support-data";
@@ -138,7 +138,7 @@ export function supportPage(origin: string, nonce?: string, data: SupportData = 
     kind: "research", title: "Support The Valley Desk", summary, path: supportPath,
     content: supportContent(data, options), stylesheets: ["desk-impact.css"],
     schema: { "@type": "WebPage", name: "Support The Valley Desk", url: origin + supportPath, isPartOf: { "@id": origin + "/#website" } },
-  }, directoryCatalog, origin, nonce, nav, assetVersion);
+  }, noProjects, origin, nonce, nav, assetVersion);
 }
 
 export function handleSupport(request: Request, origin: string, nonce?: string, data: SupportData = supportData, nav: DirectoryNav = {}, assetVersion?: string, options: Options = {}) {

@@ -1,4 +1,4 @@
-import { directoryCatalog } from "./public-directory-data";
+import { noProjects } from "./public-directory-data";
 import type { ImpactEnv } from "./public-impact-data";
 import { directoryNav } from "./public-directory-kinds";
 import { renderDirectoryPage } from "./public-directory-page";
@@ -166,7 +166,7 @@ export async function handleCheckout(request: Request, env: CheckoutEnv, origin:
   const page = async (title: string, body: string, status = 200) => new Response(renderDirectoryPage({
     kind: "research", title, path: supportPath, stylesheets: ["desk-impact.css"], summary: "Contributions to The Valley Desk", robots: "noindex, nofollow",
     content: `<article class="frame page prose-page support-result"><h1>${html(title)}</h1>${body}<p><a href="/support">Back to support options</a></p></article>`,
-  }, directoryCatalog, origin, nonce, status === 200
+  }, noProjects, origin, nonce, status === 200
     ? await directoryNav(env.VALLEY_DESK_DB, env.PUBLICATIONS_PUBLIC_ENABLED === "true", !!env.VALLEY_DATA_DB) : {}, env.CF_VERSION_METADATA?.id), {
     status, headers: { ...privateHeaders, "content-type": "text/html; charset=utf-8" },
   });

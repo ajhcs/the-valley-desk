@@ -1,5 +1,5 @@
 import impact from "../content/impact.json";
-import { browsePath, counties, directoryCatalog, methodPath } from "./public-directory-data";
+import { browsePath, counties, noProjects, methodPath } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { dataCommonsPath, datasetsPath, newPath, type ListingKind } from "./public-directory-research";
 import { count, html } from "./public-directory-ui";
@@ -199,5 +199,5 @@ export async function handleImpact(
     kind: "research", title: name, summary, path: impactPath, content, stylesheets: ["desk-impact.css"],
     feed: { title: "The Valley Desk quarterly updates", href: feedPath },
     schema: { "@type": "WebPage", name, url: origin + impactPath, isPartOf: { "@id": origin + "/#website" } },
-  }, directoryCatalog, origin, nonce, nav, env.CF_VERSION_METADATA?.id), { headers });
+  }, noProjects, origin, nonce, nav, env.CF_VERSION_METADATA?.id), { headers });
 }

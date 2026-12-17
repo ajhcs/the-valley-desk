@@ -1,5 +1,3 @@
-import publishedProjects from "../content/public-directory-projects.json";
-
 export type DirectoryPaper = {
   title?: string | null;
   url?: string | null;
@@ -132,6 +130,9 @@ export function paperUrl(paper: DirectoryPaper): string | undefined {
 
 function isoDate(value?: string | null): string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const month = value.slice(5, 7), day = value.slice(8);
+  // Every month has 28 days, so only a later day needs the calendar.
+  if (month >= "01" && month <= "12" && day >= "01" && day <= "28") return value;
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value ? value : "";
 }
@@ -198,50 +199,71 @@ export function directoryParams(query: Partial<DirectoryQuery>): URLSearchParams
 export const projectPath = (project: Pick<DirectoryProject, "id">) => detailPrefix + encodeURIComponent(project.id);
 export const entityPath = (entity: DirectoryEntity) => `/discover/${entity.kind}/${entity.slug}`;
 
-type IndexRow = {
-  project: DirectoryProject;
-  name: string;
-  purpose: string;
-  keywords: string;
-  activity: string;
-  added: string;
-  paper: boolean;
-  facets: Record<FacetKey, { key: string; name: string }[]>;
-};
+type FacetValue = { key: string; name: string };
 
-function indexProject(project: DirectoryProject): IndexRow {
-  const activity = lastActivity(project);
-  const owner = githubAccount(project);
-  const papers = projectPapers(project);
-  const fields: Record<FacetKey, readonly (string | undefined | null)[]> = {
-    institution: [project.institution], topic: [project.topic], county: [project.county],
-    language: [project.language], license: [project.license], label: [project.label], owner: [owner],
-    tag: project.topics ?? [], archived: [project.archived === true ? "Archived" : project.archived === false ? "Not archived" : ""],
-    year: [activity.slice(0, 4)],
-  };
-  const facets = {} as IndexRow["facets"];
-  for (const field of facetKeys) {
-    const values = new Map<string, string>();
-    for (const name of fields[field]) if (name) values.set(facetKey(field, name), name);
-    facets[field] = Array.from(values, ([key, name]) => ({ key, name }));
+function facetNames(project: DirectoryProject, field: FacetKey): readonly (string | undefined | null)[] {
+  switch (field) {
+    case "tag": return project.topics ?? [];
+    case "owner": return [githubAccount(project)];
+    case "archived": return [project.archived === true ? "Archived" : project.archived === false ? "Not archived" : ""];
+    case "year": return [lastActivity(project).slice(0, 4)];
+    default: return [project[field]];
   }
-  return {
-    project, activity, added: isoDate(project.added), facets,
-    name: normalizeSearch(project.name), purpose: normalizeSearch(project.purpose),
-    keywords: normalizeSearch([
-      project.code, project.topic, project.institution, project.county, project.profileLocation, project.label, project.language,
-      project.license, project.connection, project.id, owner, project.owner?.name, project.lab, ...(project.topics ?? []),
-      ...papers.map(paper => [paper.title, paper.url, paper.doi, paper.venue].filter(Boolean).join(" ")),
-    ].filter(Boolean).join(" ")),
-    paper: papers.length > 0,
+}
+
+/** One project as the catalog searches it. Each part is worked out when a page first asks for it,
+ *  because most pages read a few projects or the names of the institutions and topics. */
+class IndexRow {
+  readonly activity: string;
+  private readonly facets: Partial<Record<FacetKey, FacetValue[]>> = {};
+  private words?: { name: string; purpose: string; keywords: string };
+
+  constructor(readonly project: DirectoryProject, private readonly keyOf: typeof facetKey) {
+    this.activity = lastActivity(project);
+  }
+
+  get added() { return isoDate(this.project.added); }
+  get paper() { return projectPapers(this.project).length > 0; }
+
+  facet(field: FacetKey): FacetValue[] {
+    const held = this.facets[field];
+    if (held) return held;
+    const values = new Map<string, string>();
+    for (const name of facetNames(this.project, field)) if (name) values.set(this.keyOf(field, name), name);
+    return this.facets[field] = Array.from(values, ([key, name]) => ({ key, name }));
+  }
+
+  get text() {
+    const { project } = this;
+    return this.words ??= {
+      name: normalizeSearch(project.name), purpose: normalizeSearch(project.purpose),
+      keywords: normalizeSearch([
+        project.code, project.topic, project.institution, project.county, project.profileLocation, project.label, project.language,
+        project.license, project.connection, project.id, githubAccount(project), project.owner?.name, project.lab, ...(project.topics ?? []),
+        ...projectPapers(project).map(paper => [paper.title, paper.url, paper.doi, paper.venue].filter(Boolean).join(" ")),
+      ].filter(Boolean).join(" ")),
+    };
+  }
+}
+
+/** Thousands of projects share a few hundred names, so one catalog normalizes each name once. */
+function rememberKeys(): typeof facetKey {
+  const held = new Map<string, string>();
+  return (field, value) => {
+    const id = field + ":" + value;
+    let key = held.get(id);
+    if (key === undefined) held.set(id, key = facetKey(field, value));
+    return key;
   };
 }
 
+/** Newest first. Every value is an ISO date or empty, so plain comparison orders them. */
+const byDate = (a: string, b: string) => a < b ? 1 : a > b ? -1 : 0;
 const byName = (a: IndexRow, b: IndexRow) => a.project.name.localeCompare(b.project.name, "en") ||
   a.project.id.localeCompare(b.project.id);
-const byActivity = (a: IndexRow, b: IndexRow) => b.activity.localeCompare(a.activity) || byName(a, b);
-const byAdded = (a: IndexRow, b: IndexRow) => b.added.localeCompare(a.added) || byActivity(a, b);
-const byCreated = (a: IndexRow, b: IndexRow) => isoDate(b.project.created).localeCompare(isoDate(a.project.created)) || byActivity(a, b);
+const byActivity = (a: IndexRow, b: IndexRow) => byDate(a.activity, b.activity) || byName(a, b);
+const byAdded = (a: IndexRow, b: IndexRow) => byDate(a.added, b.added) || byActivity(a, b);
+const byCreated = (a: IndexRow, b: IndexRow) => byDate(isoDate(a.project.created), isoDate(b.project.created)) || byActivity(a, b);
 const byStars = (a: IndexRow, b: IndexRow) => (b.project.stars ?? -1) - (a.project.stars ?? -1) || byActivity(a, b);
 
 function tally(counts: Map<string, Facet>, { key, name }: { key: string; name: string }) {
@@ -256,7 +278,7 @@ function facetOrder(a: Facet, b: Facet) {
 
 function rank(rows: readonly IndexRow[], field: FacetKey): Facet[] {
   const counts = new Map<string, Facet>();
-  for (const row of rows) for (const value of row.facets[field]) tally(counts, value);
+  for (const row of rows) for (const value of row.facet(field)) tally(counts, value);
   return [...counts.values()].sort(facetOrder);
 }
 
@@ -284,12 +306,14 @@ type DirectorySummary = ReturnType<typeof summarize>;
 
 function score(row: IndexRow, terms: string[], phrase: string) {
   let relevance = 0;
+  if (!terms.length) return relevance;
+  const { name, purpose, keywords } = row.text;
   for (const term of terms) {
-    if (row.name.includes(term)) relevance += terms.length + 1;
-    else if (row.purpose.includes(term)) relevance += 1;
-    else if (!row.keywords.includes(term)) return -1;
+    if (name.includes(term)) relevance += terms.length + 1;
+    else if (purpose.includes(term)) relevance += 1;
+    else if (!keywords.includes(term)) return -1;
   }
-  return terms.length && row.name === phrase ? relevance + (terms.length + 1) ** 2 : relevance;
+  return name === phrase ? relevance + (terms.length + 1) ** 2 : relevance;
 }
 
 type Exclusion = FacetKey | "q" | "paper" | "since";
@@ -321,16 +345,17 @@ function searchRows(rows: readonly IndexRow[], query: DirectoryQuery) {
   let hasStars = false;
   const added = new Set<string>();
   for (const row of rows) {
-    if (row.facets.county.length) countyKnown += 1;
+    if (row.facet("county").length) countyKnown += 1;
     if (row.project.stars != null) hasStars = true;
-    if (row.added) added.add(row.added);
+    const day = row.added;
+    if (day) added.add(day);
     const relevance = score(row, terms, phrase);
     const misses: Exclusion[] = [];
     if (relevance < 0) misses.push("q");
     if (query.paper && !row.paper) misses.push("paper");
     if (query.since && row.activity < query.since) misses.push("since");
     for (const { field, keys } of active) {
-      if (!row.facets[field].some(({ key }) => keys.has(key))) misses.push(field);
+      if (!row.facet(field).some(({ key }) => keys.has(key))) misses.push(field);
     }
     if (!misses.length) matches.push({ row, relevance });
     if (misses.length === 1) {
@@ -339,7 +364,7 @@ function searchRows(rows: readonly IndexRow[], query: DirectoryQuery) {
     }
     for (const field of facetKeys) {
       const eligible = !misses.length || (misses.length === 1 && misses[0] === field);
-      for (const value of row.facets[field]) {
+      for (const value of row.facet(field)) {
         if (eligible) tally(options[field], value);
         else if (!options[field].has(value.key)) options[field].set(value.key, { name: value.name, count: 0 });
       }
@@ -392,46 +417,64 @@ function entitySlug(kind: EntityKind, key: string) {
   return normalizeSearch(key) ? encodeURIComponent(key.replaceAll(" ", "-")) : "~" + encodeURIComponent(key);
 }
 
-export function createDirectoryCatalog(records: readonly DirectoryProject[]) {
-  const rows = records.map(indexProject).sort(byActivity);
-  const byId = new Map(rows.map(row => [row.project.id, row]));
-  const groups = new Map<EntityKind, Map<string, IndexRow[]>>();
-  const entities = new Map<EntityKind, Map<string, DirectoryEntity>>();
-  const entitySlugs = new Map<EntityKind, Map<string, DirectoryEntity>>();
-  for (const kind of entityKinds) {
-    const field = entityFacet[kind];
-    const kindGroups = new Map<string, IndexRow[]>();
-    const names = new Map<string, string>();
-    if (kind === "county") for (const { name } of counties) names.set(facetKey(field, name), name);
-    for (const row of rows) {
-      for (const { key, name } of row.facets[field]) {
-        if (!names.has(key)) names.set(key, name);
-        const members = kindGroups.get(key);
-        if (members) members.push(row);
-        else kindGroups.set(key, [row]);
-      }
+function once<T>(make: () => T): () => T {
+  let held: { value: T } | undefined;
+  return () => (held ??= { value: make() }).value;
+}
+
+/** Where a catalog finds its projects: all of them, or one without reading the rest. */
+export type ProjectSource = { all(): readonly DirectoryProject[]; one(id: string): DirectoryProject | undefined };
+
+function sourceOf(records: readonly DirectoryProject[]): ProjectSource {
+  const byId = once(() => new Map(records.map(project => [project.id, project])));
+  return { all: () => records, one: id => byId().get(id) };
+}
+
+type EntityGroup = { rows: Map<string, IndexRow[]>; byKey: Map<string, DirectoryEntity>; bySlug: Map<string, DirectoryEntity> };
+
+function groupRows(kind: EntityKind, rows: readonly IndexRow[]): EntityGroup {
+  const field = entityFacet[kind];
+  const groups = new Map<string, IndexRow[]>();
+  const names = new Map<string, string>();
+  if (kind === "county") for (const { name } of counties) names.set(facetKey(field, name), name);
+  for (const row of rows) {
+    for (const { key, name } of row.facet(field)) {
+      if (!names.has(key)) names.set(key, name);
+      const members = groups.get(key);
+      if (members) members.push(row);
+      else groups.set(key, [row]);
     }
-    const byKey = new Map<string, DirectoryEntity>();
-    const bySlug = new Map<string, DirectoryEntity>();
-    for (const [key, name] of names) {
-      const entity = { kind, name, key, slug: entitySlug(kind, key) };
-      byKey.set(key, entity);
-      bySlug.set(decodeURIComponent(entity.slug), entity);
-    }
-    groups.set(kind, kindGroups);
-    entities.set(kind, byKey);
-    entitySlugs.set(kind, bySlug);
   }
+  const byKey = new Map<string, DirectoryEntity>();
+  const bySlug = new Map<string, DirectoryEntity>();
+  for (const [key, name] of names) {
+    const entity = { kind, name, key, slug: entitySlug(kind, key) };
+    byKey.set(key, entity);
+    bySlug.set(decodeURIComponent(entity.slug), entity);
+  }
+  return { rows: groups, byKey, bySlug };
+}
+
+/** The rows and each group are built when a page first needs them, so a new Worker's first request
+ *  pays only for what it shows. */
+export function createDirectoryCatalog(records: readonly DirectoryProject[] | ProjectSource) {
+  const source = "one" in records ? records : sourceOf(records);
+  const allRows = once(() => {
+    const keyOf = rememberKeys();
+    return source.all().map(project => new IndexRow(project, keyOf)).sort(byActivity);
+  });
+  const groups = Object.fromEntries(entityKinds.map(kind => [kind, once(() => groupRows(kind, allRows()))])) as
+    Record<EntityKind, () => EntityGroup>;
 
   function visible(removed: ReadonlySet<string>, entity?: DirectoryEntity) {
-    const source = entity ? groups.get(entity.kind)?.get(entity.key) ?? [] : rows;
-    return removed.size ? source.filter(row => !removed.has(row.project.id)) : source;
+    const rows = entity ? groups[entity.kind]().rows.get(entity.key) ?? [] : allRows();
+    return removed.size ? rows.filter(row => !removed.has(row.project.id)) : rows;
   }
   function entityFor(kind: EntityKind, name: string) {
-    return entities.get(kind)?.get(facetKey(entityFacet[kind], name));
+    return groups[kind]().byKey.get(facetKey(entityFacet[kind], name));
   }
   function dedicated(entity: DirectoryEntity) {
-    return entity.kind !== "lab" || (groups.get("lab")?.get(entity.key)?.length ?? 0) >= labPageMinimum;
+    return entity.kind !== "lab" || (groups.lab().rows.get(entity.key)?.length ?? 0) >= labPageMinimum;
   }
   function entityHref(kind: EntityKind, name: string): string {
     const entity = entityFor(kind, name);
@@ -466,7 +509,7 @@ export function createDirectoryCatalog(records: readonly DirectoryProject[]) {
     const featuredIds = new Set(verified.map(project => project.id));
     return {
       ...summarize(publicRows, now),
-      counties: rank(publicRows, "county"), countyKnown: publicRows.filter(row => row.facets.county.length).length,
+      counties: rank(publicRows, "county"), countyKnown: publicRows.filter(row => row.facet("county").length).length,
       years: rank(publicRows, "year").sort((a, b) => b.name.localeCompare(a.name)),
       activeLabs: rank(active, "owner").slice(0, 6).map(account => {
         const lab = entityFor("lab", account.name);
@@ -485,8 +528,7 @@ export function createDirectoryCatalog(records: readonly DirectoryProject[]) {
   }
 
   function project(id: string, removed: ReadonlySet<string>) {
-    const row = byId.get(id);
-    return row && !removed.has(id) ? row.project : undefined;
+    return removed.has(id) ? undefined : source.one(id);
   }
 
   function related(project: DirectoryProject, removed: ReadonlySet<string>) {
@@ -496,13 +538,13 @@ export function createDirectoryCatalog(records: readonly DirectoryProject[]) {
     const other = (row: IndexRow) => row.project.id !== project.id;
     const sameLab = lab ? visible(removed, lab).filter(other).slice(0, 4).map(row => row.project) : [];
     const sameTopic = institution ? visible(removed, institution).filter(row =>
-      other(row) && row.facets.topic[0]?.key === facetKey("topic", project.topic) &&
+      other(row) && row.facet("topic")[0]?.key === facetKey("topic", project.topic) &&
       !sameLab.some(item => item.id === row.project.id)).slice(0, 4).map(row => row.project) : [];
     return { sameLab, sameTopic };
   }
 
   function publishedEntities(removed: ReadonlySet<string>) {
-    return entityKinds.flatMap(kind => [...entities.get(kind)!.values()].filter(entity =>
+    return entityKinds.flatMap(kind => [...groups[kind]().byKey.values()].filter(entity =>
       dedicated(entity) && (kind === "county" || visible(removed, entity).length)));
   }
 
@@ -510,11 +552,12 @@ export function createDirectoryCatalog(records: readonly DirectoryProject[]) {
     home, list, project, related, entityHref, publishedEntities,
     projects: (removed: ReadonlySet<string>) => visible(removed).map(row => row.project),
     entityAt: (kind: string, slug: string, removed: ReadonlySet<string>) => {
-      const entity = entitySlugs.get(kind as EntityKind)?.get(slug);
+      const entity = entityKinds.includes(kind as EntityKind) ? groups[kind as EntityKind]().bySlug.get(slug) : undefined;
       if (entity && dedicated(entity) && (kind === "county" || visible(removed, entity).length)) return entity;
     },
   };
 }
 
 export type DirectoryCatalog = ReturnType<typeof createDirectoryCatalog>;
-export const directoryCatalog = createDirectoryCatalog(publishedProjects as DirectoryProject[]);
+/** For a page that shows no project. It carries no data, so it costs such a page nothing. */
+export const noProjects = createDirectoryCatalog([]);
