@@ -45,6 +45,7 @@ def public_inputs(rows):
     return [
         {"key": i, "title": plain(row["title"])[:360],
          "venue": (row["venue"] or "")[:90],
+         **({"abstract_excerpt": row["topic_context"][:480]} if row.get("topic_context") else {}),
          "terms": [term[:55] for term in row["terms"][:8]]}
         for i, row in enumerate(rows)
     ]
@@ -83,6 +84,8 @@ def topic_prompt(packet):
         "measures by the field they measure. "
         "Use Other science only when none fit, and null if the record is too unclear to decide. "
         "Return one decision per numeric key, in input order.\n\n"
+        + ("For generic supplement titles use the supplied abstract excerpt to identify the research question.\n"
+           if any(row.get("topic_context") for row in packet) else "")
         + definitions + "\n\nRecords\n" + records
     )
 

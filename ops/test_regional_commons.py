@@ -388,6 +388,21 @@ class Loading(unittest.TestCase):
             receipt = c.refresh(d1, Path(out), '2026-12-01', ['regional:cdc-kn79-hsxy'], fetch=fetch)
             self.assertEqual(receipt['regional:cdc-kn79-hsxy'], {'status': 'loaded', 'measures': 2, 'observations': 2, 'places': 0})
             self.assertEqual(d1.files, ['cdc-kn79-hsxy.sql'])
+            path = Path(out) / d1.files[0]
+            key = 'regional:cdc-kn79-hsxy'
+            failed = c.refresh(d1, Path(out), '2026-12-01', [key], fetch=fetch, verify_loads=True)
+            self.assertEqual(failed[key]['status'], 'failed')
+            self.assertTrue(path.exists())
+            db = database()
+            db.executescript(path.read_text())
+            saved = db.execute('SELECT revision,row_count FROM datasets WHERE id=?', [key]).fetchone()
+            db.close()
+            d1.rows = lambda sql, label: ([dict(id=key, revision=saved[0], row_count=saved[1])]
+                                          if label == 'verify Commons loads' else [])
+            success = c.refresh(d1, Path(out), '2026-12-01', [key], fetch=fetch, verify_loads=True)
+            self.assertEqual(success[key]['status'], 'loaded')
+            self.assertFalse(path.exists())
+            self.assertTrue(path.with_suffix('.sql.receipt.json').exists())
             current = D1([{'id': 'regional:cdc-kn79-hsxy', 'row_count': 2, 'loaded': '2026-11-30', 'source_updated': '2023-06-28'}])
             self.assertEqual(c.refresh(current, Path(out), '2026-12-01', ['regional:cdc-kn79-hsxy'], fetch=fetch)['regional:cdc-kn79-hsxy'], {'status': 'current'})
             self.assertEqual(current.files, [])

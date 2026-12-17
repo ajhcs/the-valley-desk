@@ -145,7 +145,7 @@ def _state(path):
         failures = entry.get('failures', 0)
         if type(failures) is not int or not 0 <= failures <= 4:
             raise ValueError('invalid failure count')
-        for field in ('signatures', 'collected_signatures'):
+        for field in ('signatures', 'collected_signatures', 'partial_signatures'):
             revisions = entry.get(field, {})
             if (not isinstance(revisions, dict) or len(revisions) > MAX_PROBES_PER_SOURCE
                     or any(not _valid_probe_url(url) or
@@ -190,18 +190,35 @@ def _check(policy, track, previous, today, probe, collect, force, result):
     phase = 'probe'
     try:
         revisions = {}
-        for url in policy['probes']:
+        failures_by_probe = {}
+        for number, url in enumerate(policy['probes'], 1):
             result['probe_count'] += 1
-            revisions[url] = _signature(probe(url))
+            try:
+                revisions[url] = _signature(probe(url))
+            except Exception as failure:
+                failures_by_probe[number] = failure
+        if failures_by_probe:
+            # A blocked index must not mask a change to a reachable document.
+            partial = {**previous.get('signatures', {}), **previous.get('partial_signatures', {})}
+            if policy['mode'] == 'review' and any(
+                    value and partial.get(url) and value != partial[url] for url, value in revisions.items()):
+                entry['review_pending'] = True
+            entry['partial_signatures'] = {url: revisions.get(url, partial.get(url)) for url in policy['probes']}
+            outcome['failed_probes'] = list(failures_by_probe)
+            raise next(iter(failures_by_probe.values()))
         known = sum(value is not None for value in revisions.values())
         baseline = previous.get('signatures')
+        partial = entry.pop('partial_signatures', {})
+        if policy['mode'] == 'review' and any(
+                value and partial.get(url) and value != partial[url] for url, value in revisions.items()):
+            entry['review_pending'] = True
         changed = baseline is not None and any(
             value is not None and value != baseline.get(url) for url, value in revisions.items()
         )
         status = 'baseline' if baseline is None else 'changed' if changed else 'current'
         if not known:
             status = 'no_revision_signal'
-        if policy['mode'] == 'review' and (changed or previous.get('review_pending')):
+        if policy['mode'] == 'review' and (changed or entry.get('review_pending')):
             status = 'review_needed'
             entry['review_pending'] = True
         elif policy['mode'] != 'review':
@@ -215,6 +232,7 @@ def _check(policy, track, previous, today, probe, collect, force, result):
             else:
                 entry['collection_pending'] = True
                 status = 'collection_pending'
+        entry.pop('last_failure', None)
         entry.pop('failed_policy', None)
         entry.pop('failures', None)
         entry.pop('retry_on', None)
@@ -234,7 +252,7 @@ def _check(policy, track, previous, today, probe, collect, force, result):
         entry.update(failures=failures, retry_on=(today + timedelta(days=days)).isoformat(),
                      failed_policy=_policy_revision(policy))
         if phase == 'probe':
-            outcome['probe_number'] = len(revisions) + 1
+            outcome['probe_number'] = outcome.get('failed_probes', [len(revisions) + 1])[0]
             if str(error) in {'unsafe redirect', 'redirect limit', 'nonpublic endpoint', 'DNS failure',
                               'oversize', 'HTTP failure', 'network failure', 'unapproved URL'}:
                 outcome['reason'] = str(error)
@@ -244,6 +262,8 @@ def _check(policy, track, previous, today, probe, collect, force, result):
         code = getattr(error, 'code', None)
         if type(code) is int and 100 <= code <= 599:
             outcome['http_status'] = code
+        details = ('attempted_on', 'reason', 'phase', 'probe_number', 'failed_probes', 'http_status', 'error')
+        entry['last_failure'] = {key: outcome[key] for key in details if key in outcome}
     return entry, outcome
 
 

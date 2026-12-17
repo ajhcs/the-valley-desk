@@ -165,6 +165,19 @@ class WaveRefreshTests(unittest.TestCase):
         self.assertEqual(checked['invalid_policies'], errors)
         self.assertEqual(self.collected, [])
 
+    def test_blocked_index_does_not_mask_changed_document(self):
+        self.manifest([self.row('publisher', mode='review', urls=['https://example.org/index', 'https://example.org/doc'])])
+        def probe(url):
+            if url.endswith('index'):
+                raise ValueError('HTTP failure')
+            return version
+        for day, version in [('02', 'A'), ('03', 'B')]:
+            result = self.check('2026-12-' + day, probe=probe, nightly=True)
+            self.assertEqual(result['probe_count'], 2)
+            self.assertEqual(result['sources']['publisher']['failed_probes'], [1])
+        self.assertTrue(result['sources']['publisher']['review_pending'])
+        self.assertNotIn('checked_on', json.loads(self.state.read_text())['sources']['publisher'])
+
     def test_nightly_backoff_does_not_advance_baseline_or_hide_recovery(self):
         self.manifest([self.row('bad', days=30)])
         def fail(url):

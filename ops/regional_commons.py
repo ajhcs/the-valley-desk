@@ -742,7 +742,7 @@ def release_ids_sql(rid):
             f"OR (id >= {quote(rid + '.')} AND id < {quote(rid + '/')}) ORDER BY seq")
 
 
-def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
+def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, verify_loads=False):
     """Stage and, unless planning, load each included dataset that is due.
 
     A dataset is due when it is not yet loaded, its publisher update date differs from the one
@@ -755,6 +755,7 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
     recorded = d1 is None or bool(d1.rows("SELECT name FROM sqlite_master WHERE type='table' AND name='commons_releases'", 'commons provenance'))
     out.mkdir(parents=True, exist_ok=True)
     receipt = {}
+    staged = {}
     for identifier, mapping in mappings().items():
         if ids and identifier not in ids:
             continue
@@ -788,10 +789,25 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None):
             path.write_text(sql, encoding='utf-8')
             if not plan:
                 d1.execute('--file', path, f'commons load {identifier}')
+                staged[identifier] = (path, dataset['revision'], len(records) + len(sites))
             receipt[identifier] = {'status': 'staged' if plan else 'loaded', 'measures': len(measures),
                                    'observations': len(records), 'places': len(sites)}
         except Exception as error:  # Each dataset loads on its own; one failure keeps the others.
             receipt[identifier] = {'status': 'failed', 'error': f'{type(error).__name__}: {error}'[:300]}
+    if verify_loads:
+        for key, row in receipt.items():
+            row['loaded_on'] = today if key in staged else live.get(key, {}).get('loaded')
+    if staged and verify_loads:
+        from source_ledger import retire_staging
+        # One indexed read for the entire changed batch. Never scan observations.
+        keys = ','.join(quote(key) for key in staged)
+        checked = {r['id']: r for r in d1.rows(
+            f'SELECT id,revision,row_count FROM datasets WHERE id IN ({keys})', 'verify Commons loads')}
+        for key, (path, revision, count) in staged.items():
+            if checked.get(key) != {'id': key, 'revision': revision, 'row_count': count}:
+                receipt[key] = {'status': 'failed', 'error': 'Commons load readback mismatch'}
+                continue
+            receipt[key]['sha256'] = retire_staging(out, [path], checked[key])
     (out / 'commons-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
     return receipt
 
@@ -807,7 +823,7 @@ def nightly(state, run_dir, today, receipt):
     try:
         data = D1(ROOT, DATA_BINDING, DATA_DATABASE)
         data.read_events = receipt.setdefault('read_events', [])
-        result = refresh(data, run_dir / 'commons', today)
+        result = refresh(data, run_dir / 'commons', today, verify_loads=True)
         failed = sorted(k for k, v in result.items() if v['status'] == 'failed')
         receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed}
         if failed:

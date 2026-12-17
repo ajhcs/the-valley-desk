@@ -1,14 +1,16 @@
 """Run or rehearse the reviewed Commons source refresh policies."""
 
 import argparse
-from datetime import date, timedelta
+from datetime import date
 import hashlib
 import json
+import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import commons_wave_data
 import commons_wave_refresh
+import source_ledger
 from regional_data_freshness import request
 
 
@@ -38,6 +40,16 @@ def probe_source(url, approved, fetch=request):
         raise ValueError('unreviewed source probe')
     options = {'extra_urls': approved, 'timeout': 8, 'attempts': 1, 'head_fallback': (405, 501),
                'redirect_check': nih_public_download_redirect}
+    # These two reviewed HTML pages serve GET but reject or redirect HEAD.
+    # Discard rotating session tokens before comparing the public page.
+    if url in {'https://ctsedwweb.ee.doe.gov/ctsdataanalysis/DataDownload',
+               'https://www.eia.gov/electricity/data/eia923/'}:
+        body = fetch(url, metadata=True, limit=2_000_000, raw=True, **options)
+        marker = b'FEMP EISA 432' if 'doe.gov/' in url else b'EIA-923'
+        if marker not in body:
+            raise ValueError('unexpected publisher page')
+        body = re.sub(rb'<input[^>]*__RequestVerificationToken[^>]*>', b'', body, flags=re.I)
+        return hashlib.sha256(body).hexdigest()
     path = urlsplit(url).path
     if ('/metastore/schemas/dataset/items/' in path or '/data-api/v1/dataset-resources/' in path
             or '/wp-json/' in path or '/v2/organizations/' in path
@@ -72,7 +84,12 @@ def check(state, out, today, *, source_ids=(), auto_source_ids=(), force=False, 
     def probe(url):
         # Several policies can share a single disclosure or export page.
         if url not in signals:
-            signals[url] = probe_source(url, approved, fetch)
+            try:
+                signals[url] = probe_source(url, approved, fetch)
+            except (ValueError, OSError) as error:
+                signals[url] = error
+        if isinstance(signals[url], Exception):
+            raise signals[url]
         return signals[url]
 
     def collect(policy, folder):
@@ -91,24 +108,7 @@ def check(state, out, today, *, source_ids=(), auto_source_ids=(), force=False, 
 
 
 def review_calendar(today, waves=commons_wave_data.WAVES):
-    """A stable landing page cannot attest to the bytes of an export or price file."""
-    opais = json.loads((waves / 'drug-pricing-340b/inputs.json').read_text())['opais']
-    manual = json.loads((waves.parent / 'hospital-full-prices/manual-checks.json').read_text())
-    calendar = []
-
-    def add(group, key, checked, interval, manual_only):
-        due = (date.fromisoformat(checked) + timedelta(days=interval)).isoformat()
-        calendar.append(dict(group=group, id=key, checked_on=checked, due_on=due,
-                             due=today >= due, manual_only=manual_only))
-
-    add('340B', 'opais-covered-entity-export', opais['retrieved'], 7, True)
-    with (waves / 'hospital-prices/records.jsonl').open(encoding='utf-8') as stream:
-        for line in stream:
-            row = json.loads(line)
-            if row['record_type'] == 'hospital-price-file':
-                fields = row['fields']
-                add('MRF', row['id'], fields['checked_on'], 30, fields['publisher'] in manual)
-    return sorted(calendar, key=lambda entry: (entry['due_on'], entry['id']))
+    return source_ledger.file_reviews(today, waves)
 
 
 def nightly(state, out, today, config, receipt, d1):
@@ -131,11 +131,26 @@ def nightly(state, out, today, config, receipt, d1):
             'failed': failures, 'invalid_policies': result['invalid_policies'], 'collections': collected,
         }
         calendar = review_calendar(today)
-        (out / 'file-reviews.json').write_text(json.dumps(calendar, indent=2) + '\n', encoding='utf-8')
+        datasets_path = out.parent / 'commons/commons-receipt.json'
+        datasets = json.loads(datasets_path.read_text()) if datasets_path.exists() else {}
+        schedules = {key: {'status': row['status'], 'check_days': 1, 'max_age_days': 7,
+                           'loaded_on': row.get('loaded_on', today if row['status'] == 'loaded' else None)}
+                     for key, row in datasets.items()}
+        ledger = source_ledger.update(state, commons_wave_data.WAVES, today, result, automatic, calendar, schedules)
+        due = set(ledger['due_files'])
         receipt['regional_commons_waves']['reviews_due'] = {
-            group: sum(row['due'] and row['group'] == group for row in calendar) for group in ('340B', 'MRF')
+            group: sum(row['id'] in due and row['group'] == group for row in ledger['files'])
+            for group in ('340B', 'MRF')
         }
-    except (OSError, ValueError, RuntimeError) as error:
+        if (state / 'ingest').exists():
+            import verified_inputs
+            try:
+                receipt['input_cleanup'] = verified_inputs.cleanup(state, today, d1)
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+                receipt['input_cleanup'] = {'status': 'held'}
+            if 'held' in receipt['input_cleanup'].values():
+                receipt.setdefault('attempt_errors', []).append('Input cleanup held pending verification')
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError) as error:
         receipt['regional_commons_waves'] = {'status': 'failed', 'error': type(error).__name__}
         receipt.setdefault('attempt_errors', []).append('Regional Commons waves failed')
 

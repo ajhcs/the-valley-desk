@@ -248,6 +248,7 @@ def collect_publications(root, state, run_dir, existing, removed, first=None, la
         return MechanicalProjector(REFERENCE, state / 'US.zip', existing.values(), holds, day, country_codes=countries)
 
     accepted, skipped = [], 0
+    topic_context = {}
     candidates = suggested_publications(run_dir, suggestions) if suggestions else collect(run_dir, first, last)
     preliminary = projector()
     provisional = []
@@ -274,10 +275,22 @@ def collect_publications(root, state, run_dir, existing, removed, first=None, la
             skipped += 1
             continue
         row['topic'] = source_topic(row)
+        # Some proceedings reuse a section heading across dozens of papers.
+        # Keep abstract context private and bind it to the exact indexed DOI.
+        if row['title'].casefold().startswith('abstract supplement:') and row.get('doi'):
+            from project import plain
+            texts = {plain(obs['record'].get('abstractText')) for obs in candidate['observations']
+                     if obs['provider'] == 'europepmc'
+                     and (obs['record'].get('doi') or '').casefold() == row['doi'].casefold()}
+            texts.discard(None)
+            if len(texts) == 1:
+                topic_context[row['id']] = texts.pop()[:480]
         accepted.append(row)
     ambiguous = [row for row in accepted if row['topic'] is None]
     weekly_topics.MODEL = 'gpt-6.1-terra'
-    topics = dict(model_topics(ambiguous, run_dir)) if ambiguous else {}
+    inputs = [dict(row, topic_context=topic_context[row['id']]) if row['id'] in topic_context else row
+              for row in ambiguous]
+    topics = dict(model_topics(inputs, run_dir)) if inputs else {}
     for row in ambiguous:
         row['topic'] = topics.get(row['id'])
     unresolved_ids = sorted(row["id"] for row in accepted if row["topic"] is None)

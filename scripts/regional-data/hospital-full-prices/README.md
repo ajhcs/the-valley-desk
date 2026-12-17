@@ -2,6 +2,8 @@
 
 The full-price reader covers every logical source record in each file cleared for publication. Source rows retain every reviewed price field, including accompanying payer, plan, method, algorithm, units, setting, modifiers and reported codes. CSV cells retain the publisher’s original spelling and decimal precision. JSON numbers in published price and qualifier fields are encoded as exact strings. The original file supplies descriptions, narrative notes, attester information and any other omitted text.
 
+For nightly cleanup, stage INPUT in `STATE/ingest/mrf` and PRIVATE in `STATE/ingest/private` under the [daily runner](../../../ops/daily-directory.md). Keep CANDIDATES, RELEASE and service assets separate. After the indexed release matches the live file ID, digest and row count and returns a row, the runner removes matching raw bytes and the named private archive shards. It retains the archive receipt and per-object hashes. Lookup-only files remain held. Rebuilding needs the matching publisher bytes.
+
 Three commands separate source proof, field selection and public release:
 
 1. Run `archive.py PRIVATE --cache INPUT --manifest MANIFEST [--manifest ...]` to traverse pinned source files. The input cache uses the first 16 hexadecimal characters of SHA-256 of the exact MRF URL followed by `.raw`, or the full source SHA-256 followed by `.raw`. The source manifests are the hospital-prices wave’s `manifest.json`, `pa-additions.json` and `nj-additions.json`. PRIVATE contains complete original logical records. Keep it on the workspace evidence volume.
