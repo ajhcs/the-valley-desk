@@ -1,5 +1,5 @@
 import type { PriceBucket, PriceContext } from "./hospital-price-store";
-import type { CommonsTrace } from "./commons-telemetry";
+import { dataFault, type CommonsTrace } from "./commons-telemetry";
 import { commonsVersion } from "./commons-version";
 import type { ProjectionCache } from "../ingest/public-projection-cache";
 import { compile, countyCode, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
@@ -113,7 +113,11 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
         if (trace) trace.dataRowsRead += result.meta?.rows_read ?? 0;
         return result;
       } catch (error) {
-        if (trace) trace.dataFailures++;
+        if (trace) {
+          trace.dataFailures++;
+          const fault = dataFault(error);
+          trace.dataFaults[fault] = (trace.dataFaults[fault] ?? 0) + 1;
+        }
         throw error;
       }
     } };

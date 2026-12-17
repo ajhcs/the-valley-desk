@@ -158,6 +158,42 @@ test("a D1 listing failure is distinguished from a failed file read in both requ
   }
 });
 
+test("a D1 failure is logged as a fixed category without its message", async t => {
+  const { observeCommons, serveCommonsPage } = await import("../src/data/commons");
+  const { dataFault } = await import("../src/data/commons-telemetry");
+  const messages = {
+    import_running: "D1_ERROR: Currently processing a long-running import.",
+    overloaded_queue: "D1_ERROR: D1 DB is overloaded. Requests queued for too long.",
+    overloaded_resources: "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window",
+    cpu_limit: "D1_ERROR: D1 DB exceeded its CPU time limit and was reset.",
+    memory_limit: "D1_ERROR: D1 DB's isolate exceeded its memory limit and was reset.",
+    timeout: "D1_ERROR: D1 DB storage operation exceeded timeout which caused object to be reset.",
+    reset: "D1_ERROR: D1 DB reset because its code was updated.",
+    connection: "D1_ERROR: Network connection lost.",
+    missing_table: "D1_ERROR: no such table: code_meaning_release: SQLITE_ERROR",
+    missing_column: "D1_ERROR: no such column: secret_column: SQLITE_ERROR",
+    sql: "D1_ERROR: near \"secret\": syntax error: SQLITE_ERROR",
+    other: "private database detail",
+  };
+  for (const [category, message] of Object.entries(messages)) assert.equal(dataFault(Error(message)), category);
+  assert.equal(dataFault(Error("D1_ERROR: D1 DB is overloaded. Too many requests queued.")), "overloaded_queue");
+
+  const logs: unknown[] = [];
+  t.mock.method(console, "log", (record: unknown) => logs.push(record));
+  for (const view of ["drug-prices", "codes", "340b"]) {
+    const fail = async () => { throw Error(messages.overloaded_queue + " secret-detail"); };
+    const db = { prepare: () => ({ all: fail, bind: () => ({ all: fail }) }) };
+    const req = new Request("https://thevalleydesk.org/discover/data?view=" + view);
+    const res = await observeCommons(req, trace => serveCommonsPage(req, { VALLEY_DATA_DB: db }, "https://thevalleydesk.org", "nonce", {}, { trace }));
+    assert.equal(res.status, 503, view);
+    assert.doesNotMatch(await res.text(), /secret-detail/);
+    const record = JSON.stringify(logs.pop());
+    assert.match(record, new RegExp(`"endpoint":"page/${view}"`));
+    assert.match(record, /"dataFaults":\{"overloaded_queue":[1-9]/);
+    assert.doesNotMatch(record, /secret-detail|D1_ERROR/);
+  }
+});
+
 test("only the configured release check gets deterministic sampling and the same public response", async t => {
   const { observeCommons } = await import("../src/data/commons-telemetry");
   const logs: unknown[] = [];
