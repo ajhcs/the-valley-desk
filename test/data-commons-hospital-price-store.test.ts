@@ -233,6 +233,47 @@ test("a slow directory page logs its steps but never its address", async t => {
   assert.deepEqual(logs, [{ event: "directory_slow", page: "publication", status: 200, elapsedMs: 7000, spans: "removals;dur=7000.0, directory;dur=7000.0" }]);
 });
 
+test("a request that is still stuck after five seconds names the step it is waiting for", async t => {
+  const { observeCommons, serveCommonsApi } = await import("../src/data/commons");
+  const { servePublicDirectory } = await import("../src/ingest/public-directory");
+  const logs: Record<string, unknown>[] = [];
+  t.mock.method(console, "log", (event: Record<string, unknown>) => logs.push(event));
+  t.mock.method(Math, "random", () => 0.5);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  let answer = () => {};
+  const all = () => new Promise<{ results: never[] }>(resolve => { answer = () => resolve({ results: [] }); });
+  const db = { prepare: () => ({ all, bind: () => ({ all }) }) };
+
+  const data = new Request("https://example.org/api/data/v1/record-sources?q=secret-search");
+  const commons = observeCommons(data, trace => serveCommonsApi(data, { VALLEY_DATA_DB: db }, "https://example.org", { trace }));
+  await settle();
+  t.mock.timers.tick(5000);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].event, "commons_waiting");
+  assert.equal(logs[0].dataWaiting, 1);
+  answer();
+  assert.equal((await commons).status, 200);
+
+  logs.length = 0;
+  const store = { async match() { return undefined; }, async put() {} };
+  const page = servePublicDirectory(new Request("https://example.org/discover/publication/doi%3A10.1%2Fsecret"), db as never,
+    "https://example.org", "nonce", undefined, true, { store, build: "b" });
+  await settle();
+  t.mock.timers.tick(5000);
+  assert.deepEqual(logs.map(({ event, page, waitingFor }) => ({ event, page, waitingFor })),
+    [{ event: "directory_waiting", page: "publication", waitingFor: "version" }]);
+  assert.doesNotMatch(JSON.stringify(logs), /secret|example\.org/);
+  void page.catch(() => undefined);
+
+  // A finished request leaves no timer behind.
+  logs.length = 0;
+  await observeCommons(data, async () => new Response("same"));
+  await servePublicDirectory(new Request("https://example.org/robots-none", { method: "POST" }), undefined, "https://example.org");
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(logs, []);
+});
+
 test("only the configured release check gets deterministic sampling and the same public response", async t => {
   const { observeCommons } = await import("../src/data/commons-telemetry");
   const logs: unknown[] = [];

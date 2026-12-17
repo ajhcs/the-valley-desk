@@ -107,7 +107,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
   const { trace, waitUntil } = cache;
   function measure(stmt: ReadStatement): ReadStatement {
     return { async all<T>() {
-      if (trace) trace.dataQueries++;
+      if (trace) { trace.dataQueries++; trace.dataWaiting++; }
       const start = Date.now();
       let ran = 0;
       try {
@@ -124,6 +124,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
         throw error;
       } finally {
         const waited = Date.now() - start;
+        if (trace) trace.dataWaiting--;
         if (trace && waited > trace.dataSlowestMs) {
           trace.dataSlowestMs = waited;
           trace.dataSlowestRunMs = Math.round(ran);

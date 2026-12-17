@@ -475,6 +475,8 @@ async function datasetFacetChoices(db: ResearchDb, names: Names, regional = fals
   };
 }
 
+type DirectoryCacheOptions = { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; commons?: boolean; commonsDb?: CommonsDb; waitUntil?: (work: Promise<unknown>) => void };
+
 /**
  * Serves a directory request, reusing a response from the edge cache while the data version it
  * was built from is unchanged. Only successful GET responses are cached.
@@ -486,10 +488,25 @@ export async function servePublicDirectory(
   nonce?: string,
   catalog?: ReturnType<typeof createDirectoryCatalog>,
   publicationsEnabled = false,
-  cache: { store?: CacheStore; build?: string; assetVersion?: string; timings?: boolean; commons?: boolean; commonsDb?: CommonsDb; waitUntil?: (work: Promise<unknown>) => void } = {},
+  cache: DirectoryCacheOptions = {},
 ): Promise<Response> {
   if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
   const timings = new DirectoryTimings(cache.timings === true, new URL(request.url).pathname);
+  try {
+    return await cachedDirectory(request, db, origin, nonce, catalog, publicationsEnabled, cache, timings);
+  } finally { timings.stop(); }
+}
+
+async function cachedDirectory(
+  request: Request,
+  db: RemovalDb | undefined,
+  origin: string,
+  nonce: string | undefined,
+  catalog: ReturnType<typeof createDirectoryCatalog> | undefined,
+  publicationsEnabled: boolean,
+  cache: DirectoryCacheOptions,
+  timings: DirectoryTimings,
+): Promise<Response> {
   const store = cache.store ?? defaultCache();
   // A result page may consult the separate Commons catalog. Such pages cannot
   // share the directory-only revision, even when Commons returns no matches.

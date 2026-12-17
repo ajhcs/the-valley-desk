@@ -17,12 +17,17 @@ export const slowMs = 5000;
 export class DirectoryTimings {
   private readonly started = performance.now();
   private readonly spans: string[] = [];
+  private readonly open: string[] = [];
+  // A reader who gives up ends the request before `finish`, so name the unfinished step while it waits.
+  private readonly waiting = setTimeout(() => this.log("directory_waiting", { waitingFor: this.open.join(", ") || "unknown" }), slowMs);
 
   constructor(private readonly exposed: boolean, private readonly path: string) {}
 
   start(name: string) {
     const started = performance.now();
+    this.open.push(name);
     return (state?: "warm" | "cold" | "fallback") => {
+      this.open.splice(this.open.indexOf(name), 1);
       const duration = (performance.now() - started).toFixed(1);
       this.spans.push(name + ";dur=" + duration + (state ? ';desc="' + state + '"' : ""));
     };
@@ -34,12 +39,16 @@ export class DirectoryTimings {
     finally { end(); }
   }
 
+  private log(event: string, detail: Record<string, unknown>) {
+    console.log({ event, page: pageName(this.path), ...detail, elapsedMs: Math.round(performance.now() - this.started), spans: this.spans.join(", ") });
+  }
+
+  stop() { clearTimeout(this.waiting); }
+
   finish(response: Response) {
     const elapsed = performance.now() - this.started;
     this.spans.push("directory;dur=" + elapsed.toFixed(1));
-    if (elapsed >= slowMs) {
-      console.log({ event: "directory_slow", page: pageName(this.path), status: response.status, elapsedMs: Math.round(elapsed), spans: this.spans.join(", ") });
-    }
+    if (elapsed >= slowMs) this.log("directory_slow", { status: response.status });
     if (!this.exposed) return response;
     const headers = new Headers(response.headers);
     headers.append("server-timing", this.spans.join(", "));
