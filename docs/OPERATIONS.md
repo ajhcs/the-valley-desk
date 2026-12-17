@@ -208,6 +208,12 @@ Wrangler declares a restricted `NOTIFY_OPS` send binding: sender `alerts@thevall
 
 Create the Access application for `thevalleydesk.org/ops*` with a deny-by-default policy allowing only `clyons@ajhcs.org`. Keep the same production Worker and do not protect the public site globally.
 
+## Where the Worker runs
+
+`placement.region` in `wrangler.jsonc` runs the Worker in eastern North America, next to both D1 databases. Responses carry `cf-placement: remote-XXX` or `local-XXX`, naming the location that ran the request. `request.cf.colo` still names the location the visitor reached. The edge cache is kept per location, so placement also lets visitors everywhere share one cache.
+
+Static files are read through the Worker, so a distant visitor waits longer for their first copy; browsers then keep versioned files. To undo, deploy the previous version or remove the setting and deploy. No data changes.
+
 ## Rollback
 
 For an exact-candidate release, deploy the receipt-verified source and retained

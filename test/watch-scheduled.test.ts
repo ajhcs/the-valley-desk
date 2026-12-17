@@ -66,4 +66,5 @@ test("the production schedule runs retention cleanup without starting editorial 
   assert.doesNotMatch(scheduled, /runAutomation|sendAutomationAlerts|runScheduledWatch/);
   const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
   assert.deepEqual(config.triggers.crons, ["*/15 * * * *"]);
+  assert.deepEqual(config.placement, { region: "aws:us-east-1" }, "the Worker runs beside its D1 databases");
 });
