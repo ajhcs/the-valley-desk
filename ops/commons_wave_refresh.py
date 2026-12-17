@@ -137,11 +137,14 @@ def _state(path):
     for source_id, entry in data['sources'].items():
         if not SOURCE_ID.fullmatch(source_id) or not isinstance(entry, dict):
             raise ValueError('invalid waves refresh source state')
-        for field in ('attempted_on', 'checked_on', 'collected_on'):
+        for field in ('attempted_on', 'checked_on', 'collected_on', 'retry_on'):
             if field in entry:
                 value = entry[field]
                 if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
                     raise ValueError('invalid waves refresh source date')
+        failures = entry.get('failures', 0)
+        if type(failures) is not int or not 0 <= failures <= 4:
+            raise ValueError('invalid failure count')
         for field in ('signatures', 'collected_signatures'):
             revisions = entry.get(field, {})
             if (not isinstance(revisions, dict) or len(revisions) > MAX_PROBES_PER_SOURCE
@@ -212,6 +215,9 @@ def _check(policy, track, previous, today, probe, collect, force, result):
             else:
                 entry['collection_pending'] = True
                 status = 'collection_pending'
+        entry.pop('failed_policy', None)
+        entry.pop('failures', None)
+        entry.pop('retry_on', None)
         entry.update(policy_revision=_policy_revision(policy), checked_on=checked_on,
                      signatures=revisions, retry=False)
         outcome.update(status=status, checked_on=checked_on, changed=changed, revision_signals=known,
@@ -222,6 +228,16 @@ def _check(policy, track, previous, today, probe, collect, force, result):
             outcome['next_due'] = checked_on
     except Exception as error:
         entry['retry'] = True
+        # Preserve the last good check. Nightly retries wait 1, 2, 4, then 7 days.
+        failures = min(previous.get('failures', 0) + 1, 4)
+        days = min(policy['interval_days'], 7, 2 ** (failures - 1))
+        entry.update(failures=failures, retry_on=(today + timedelta(days=days)).isoformat(),
+                     failed_policy=_policy_revision(policy))
+        if phase == 'probe':
+            outcome['probe_number'] = len(revisions) + 1
+            if str(error) in {'unsafe redirect', 'redirect limit', 'nonpublic endpoint', 'DNS failure',
+                              'oversize', 'HTTP failure', 'network failure', 'unapproved URL'}:
+                outcome['reason'] = str(error)
         if phase == 'collect':
             entry['collection_pending'] = True
         outcome.update(phase=phase, error=type(error).__name__, next_due=checked_on)
@@ -232,7 +248,7 @@ def _check(policy, track, previous, today, probe, collect, force, result):
 
 
 def refresh(waves_dir, state_path, receipt_path, *, today, probe, collect=None, source_ids=(),
-            auto_source_ids=None, force=False, max_probes=MAX_PROBES_PER_RUN):
+            auto_source_ids=None, force=False, nightly=False, max_probes=MAX_PROBES_PER_RUN):
     """Check due sources. Only an explicitly selected auto policy can collect.
 
     The caller checks host policy and runs bounded network requests. Its probe
@@ -268,12 +284,13 @@ def refresh(waves_dir, state_path, receipt_path, *, today, probe, collect=None, 
             eligible = collect is not None and policy['mode'] == 'auto' and (
                 allow_auto is None or source_id in allow_auto
             )
-            if not _is_due(policy, prior, today, force, eligible):
+            if (nightly and not force and prior.get('retry') and prior.get('retry_on', '') > today.isoformat()
+                    and prior.get('failed_policy') == _policy_revision(policy)):
+                outcome = {'mode': policy['mode'], 'status': 'backoff', 'next_due': prior['retry_on']}
+            elif not _is_due(policy, prior, today, force, eligible):
                 outcome = {'mode': policy['mode'], 'status': 'not_due',
                            'next_due': (date.fromisoformat(prior['checked_on'])
                                         + timedelta(days=policy['interval_days'])).isoformat()}
-                if prior.get('review_pending'):
-                    outcome['review_pending'] = True
             elif result['probe_count'] + len(policy['probes']) > max_probes:
                 outcome = {'mode': policy['mode'], 'status': 'deferred'}
             else:
@@ -281,6 +298,10 @@ def refresh(waves_dir, state_path, receipt_path, *, today, probe, collect=None, 
                 entries[source_id], outcome = _check(
                     policy, track, prior, today, probe, collect if eligible else None, force, result,
                 )
+                if nightly and outcome['status'] == 'failed':
+                    outcome['next_due'] = entries[source_id]['retry_on']
+            if entries.get(source_id, {}).get('review_pending'):
+                outcome['review_pending'] = True
             result['sources'][source_id] = outcome
         _write_json(state_path, {'version': 1, 'sources': entries})
         _write_json(receipt_path, result)

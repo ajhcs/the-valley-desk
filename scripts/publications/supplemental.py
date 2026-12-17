@@ -253,6 +253,7 @@ def collect_preprints(get, provider, start, end):
 
 def collect_published_preprints(get, provider, start, end):
     seen = {}
+    posting_dates = defaultdict(set)
     for row in preprint_feed(get, provider, start, end, published=True):
         preprint, journal = doi(row["preprint_doi"]), doi(row["published_doi"])
         published = iso_precision(row["published_date"])
@@ -261,14 +262,22 @@ def collect_published_preprints(get, provider, start, end):
                 or not published or len(published) != 10 or not str(start) <= published <= str(end)):
             raise CoverageError("Invalid preprint publication relation")
         key = preprint, journal
-        if key in seen:
-            if row != seen[key]:
+        if key in seen and row != seen[key]:
+            # A single page can list several posting dates for the same DOI
+            # relation. Keep every reported date without inferring version order.
+            previous = seen[key]
+            dates = (previous.get("preprint_date"), row.get("preprint_date"))
+            if (any(not iso_precision(day) or len(day) != 10 or day > str(end) for day in dates)
+                    or row != {**previous, "preprint_date": dates[1]}):
                 raise CoverageError("Conflicting observations of the same preprint publication relation")
-            continue
+            posting_dates[key].update(dates)
         seen[key] = row
+    for (preprint, journal), row in seen.items():
+        key = preprint, journal
         institution = row.get("preprint_author_corresponding_institution")
         yield {
-            "preprint": f"doi:{preprint}", "journal": f"doi:{journal}", "journal_publication_day": published,
+            "preprint": f"doi:{preprint}", "journal": f"doi:{journal}", "journal_publication_day": row["published_date"],
+            **({"reported_preprint_dates": sorted(posting_dates[key])} if key in posting_dates else {}),
             "provider": provider, "source": "https://doi.org/" + quote(preprint, safe="/"),
             "affiliations": [institution] if institution else [],
         }

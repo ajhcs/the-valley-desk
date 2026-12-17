@@ -276,7 +276,7 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://www.towerhealth.org/cms-hpt.txt"
+      "https://towerhealth.org/cms-hpt.txt"
     ]
   },
   {
@@ -284,7 +284,7 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://www.trinityhealthma.org/cms-hpt.txt"
+      "https://www.trinityhealthma.org/sites/default/files/cms-hpt.txt"
     ]
   },
   {

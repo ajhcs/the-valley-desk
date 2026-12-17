@@ -1,8 +1,11 @@
 """Source probe controls for the running Commons refresh."""
 
 import unittest
+import tempfile
+from pathlib import Path
+from unittest.mock import Mock
 
-from commons_wave_run import nih_public_download_redirect, probe_source
+from commons_wave_run import nih_public_download_redirect, probe_source, check, review_calendar
 
 
 class PublisherProbes(unittest.TestCase):
@@ -30,3 +33,19 @@ class PublisherProbes(unittest.TestCase):
         self.assertFalse(nih_public_download_redirect(origin, target.replace(path, '/different')))
         self.assertFalse(nih_public_download_redirect(origin.replace('2025', '2026'), target))
         self.assertFalse(nih_public_download_redirect(origin, target.replace('https:', 'http:')))
+
+    def test_shared_opais_probe_and_independent_file_age(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fetch = Mock(return_value={'ETag': 'unchanged help page'})
+            sources = ['hrsa-340b-hospitals', 'hrsa-340b-other-entities', 'hrsa-340b-outside-entities']
+            result, collected = check(Path(folder), Path(folder), '2026-12-17', fetch=fetch,
+                                      source_ids=sources, scheduled=True)
+            self.assertEqual(result['attempted'], 3)
+            fetch.assert_called_once()
+            self.assertFalse(collected)
+        calendar = review_calendar('2026-12-17')
+        self.assertEqual([row['group'] for row in calendar if row['due']], ['340B'])
+        files = [row for row in calendar if row['group'] == 'MRF']
+        self.assertEqual(len({row['id'] for row in files}), 91)
+        self.assertEqual(sum(row['manual_only'] for row in files), 8)
+        self.assertEqual(min(row['due_on'] for row in files), '2027-01-01')

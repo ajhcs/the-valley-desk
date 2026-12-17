@@ -7,6 +7,8 @@ import re
 import subprocess
 from urllib.parse import quote as url_quote
 
+from nightly_retry import ReadFailure, check_response, command_failure, read_with_retry
+
 DATABASE = "the-valley-desk"
 ORIGIN = "https://thevalleydesk.org"
 SNAPSHOT_REF = "refs/heads/data/directory-snapshots"
@@ -42,7 +44,7 @@ def save(path, value):
 def command(root, *args, label, input=None, env=None, timeout=600):
     result = subprocess.run(args, input=input, text=True, capture_output=True, cwd=root, timeout=timeout, env=env)
     if result.returncode:
-        raise RuntimeError(f"{label} exited {result.returncode}")
+        raise command_failure(args, result, label)
     return result.stdout
 
 
@@ -58,6 +60,7 @@ class D1:
         self.wrangler = str(root / "node_modules/.bin/wrangler")
         self.reads = defaultdict(int)
         self.unmeasured = set()
+        self.read_events = []
 
     def execute(self, flag, value, label):
         unattended = ("--yes",) if flag == "--file" else ()
@@ -79,7 +82,16 @@ class D1:
         return payload
 
     def rows(self, sql, label):
-        return self.execute("--command", sql, label)[0]["results"]
+        def read():
+            try:
+                return self.execute("--command", sql, label)[0]["results"]
+            except subprocess.TimeoutExpired:
+                raise ReadFailure("D1 command timeout") from None
+
+        # No retries for imports, mutations or multi-statement commands.
+        if re.match(r"^\s*SELECT\b", sql, re.I) and ";" not in sql:
+            return read_with_retry(read, label, self.read_events)
+        return read()
 
     def bookmark(self):
         payload = json.loads(command(self.root, self.wrangler, "d1", "time-travel", "info", self.database,
@@ -159,16 +171,29 @@ def snapshot(root, run_dir, day, records):
     return commit
 
 
-def live_checks(root, project_id, *, migration_required=True, records=None):
+def live_checks(root, project_id, *, migration_required=True, records=None, events=None):
     paths = ("/", "/discover/county/philadelphia", f"/discover/work/{project_id}", f"/api/directory/projects/{project_id}")
+
+    def fetch(path, detail=False):
+        try:
+            response = command(root, "curl", "--silent", "--show-error", "--max-time", "35",
+                               "--dump-header", "-", *(() if detail else ("--output", os.devnull)),
+                               ORIGIN + path, label="live directory smoke", timeout=40)
+        except subprocess.TimeoutExpired:
+            raise ReadFailure("curl timeout", transient=True) from None
+        if detail:
+            # curl emits one header block per response (including proxy negotiation).
+            headers = ""
+            while response.startswith("HTTP/"):
+                headers, separator, response = response.replace("\r\n", "\n").partition("\n\n")
+                if not separator:
+                    raise ReadFailure("missing HTTP header terminator")
+            check_response(headers, require_d1=False)
+            return response
+        check_response(response, require_d1=migration_required)
+
     for path in paths:
-        headers = command(root, "curl", "--silent", "--show-error", "--max-time", "35", "--output", os.devnull,
-                          "--dump-header", "-", ORIGIN + path, label="live directory smoke", timeout=40)
-        statuses = re.findall(r"^HTTP/\S+ (\d{3})", headers, re.M)
-        if not statuses or statuses[-1] != "200" or migration_required and not re.search(
-            r"^x-directory-project-source:\s*d1\s*$", headers, re.I | re.M
-        ):
-            raise RuntimeError(f"Live directory smoke failed for {path}")
+        read_with_retry(lambda: fetch(path), f"Live directory smoke {path}", events)
     statuses = dict.fromkeys(paths, 200)
     for kind, endpoint, key in (("publication", "publications", "publication"), ("study", "studies", "study"),
                                 ("dataset", "datasets", "dataset"), ("regional-data", "regional-data", "regional_data")):
@@ -177,8 +202,8 @@ def live_checks(root, project_id, *, migration_required=True, records=None):
             continue
         row = max(rows.values(), key=lambda row: (row.get("added") or "", row["id"]))
         path = f"/api/directory/{endpoint}/{url_quote(row['id'], safe='')}"
-        body = command(root, "curl", "--fail", "--silent", "--show-error", "--max-time", "35",
-                       ORIGIN + path + "?refresh-check=1", label=f"live {kind} detail", timeout=40)
+        body = read_with_retry(lambda: fetch(path + "?refresh-check=1", detail=True),
+                               f"live {kind} detail", events)
         if (json.loads(body).get(key) or {}).get("id") != row["id"]:
             raise RuntimeError(f"Live {kind} detail did not match the D1 listing")
         statuses[path] = 200

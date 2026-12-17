@@ -67,6 +67,24 @@ class SupplementalDiscoveryTests(unittest.TestCase):
             list(supplemental.collect_pubmed(get, [{"name": "Wistar Institute", "aliases": []}], DAY, DAY))
         self.assertIn("[crdt]", get.call_args.args[2]["term"])
 
+    def test_same_relation_retains_date_variants_and_rejects_other_conflicts(self):
+        row = {"preprint_doi": "10.1101/paper", "published_doi": "10.1234/journal",
+               "preprint_platform": "medrxiv", "preprint_date": "2026-08-28",
+               "published_date": str(DAY), "preprint_title": "A study"}
+        def read(*rows):
+            page = {"messages": [{"status": "ok", "interval": f"{DAY}:{DAY}", "cursor": 0,
+                                  "count": len(rows), "total": len(rows)}], "collection": rows}
+            return list(supplemental.collect_published_preprints(lambda *_: page, "medrxiv", DAY, DAY))
+        other = {**row, "preprint_date": "2026-08-26"}
+        relation, = read(row, other, row)
+        self.assertEqual(relation["reported_preprint_dates"], ["2026-08-26", "2026-08-28"])
+        self.assertEqual(relation["journal_publication_day"], str(DAY))
+        self.assertEqual(read(other, row), [relation])
+        for diff in ({"preprint_title": "Conflicting"}, {"preprint_date": "2026-08-32"},
+                     {"preprint_date": None}, {"preprint_author_corresponding_institution": "Different"}):
+            with self.assertRaises(supplemental.CoverageError):
+                read(row, {**other, **diff})
+
     def test_preprint_feed_binds_repository_versions_and_refuses_partial_results(self):
         row = {"doi": "10.1101/preprint", "date": str(DAY), "version": "3", "server": "bioRxiv",
                "published": "10.1234/journal", "title": "A study", "abstract": "Code is available at https://github.com/owner/repo.",

@@ -278,6 +278,12 @@ def collect(source, cache):
 def source_policy(entries):
     sources, policies = [], []
     manual = manual_checks()
+    # Preserve the original disclosure URL in the source evidence. Pin only
+    # the verified current index for monitoring, without allowing redirects.
+    destinations = {
+        "https://www.towerhealth.org/cms-hpt.txt": "https://towerhealth.org/cms-hpt.txt",
+        "https://www.trinityhealthma.org/cms-hpt.txt": "https://www.trinityhealthma.org/sites/default/files/cms-hpt.txt",
+    }
     for publisher in sorted({e["publisher"] for e in entries}):
         entry = next(e for e in entries if e["publisher"] == publisher)
         source_id = "prices-" + slug(publisher)
@@ -286,7 +292,8 @@ def source_policy(entries):
                         "attribution": publisher + ". Selected published hospital standard-charge facts."})
         if publisher in manual:
             continue
-        policies.append({"source_id":source_id,"mode":"review","interval_days":30,"probes":[entry["index"]]})
+        index = destinations.get(entry["index"], entry["index"])
+        policies.append({"source_id": source_id, "mode": "review", "interval_days": 30, "probes": [index]})
     return sources, policies
 
 
