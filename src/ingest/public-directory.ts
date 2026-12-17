@@ -88,7 +88,7 @@ import {
 } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav, type DirectoryView } from "./public-directory-page";
 import { directoryKinds, navFor, optionalRows, readKinds, visibleKindsSql, type VisibleKinds } from "./public-directory-kinds";
-import { activeGroups, groupList, insightLine, partnerList, partners, similarListings } from "./public-directory-discover";
+import { activeGroups, groupList, insightLine, partnerList, partners, pickSimilar, similarCandidates, similarListings } from "./public-directory-discover";
 import {
   bridgingListings, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
 } from "./public-directory-publications";
@@ -765,12 +765,17 @@ async function renderPublicDirectory(
             pubApi ? null : [institutionRecordsSql],
           ],
         );
-      const [reverse, paperLinks, versions, datasetRows, institutionRecords] = await timings.measure("relationships", () =>
-        readRelationships(true).catch((error) => {
-          if (!/no such table:\s*paper_repository_links\b/i.test(String(error))) throw error;
-          return readRelationships(false);
-        }),
-      );
+      const subject: Listing = { kind: "publication", record: p };
+      // Neither read needs the other's result. Related records only filter the candidates below.
+      const [[reverse, paperLinks, versions, datasetRows, institutionRecords], candidates] = await Promise.all([
+        timings.measure("relationships", () =>
+          readRelationships(true).catch((error) => {
+            if (!/no such table:\s*paper_repository_links\b/i.test(String(error))) throw error;
+            return readRelationships(false);
+          }),
+        ),
+        pubApi ? [] : timings.measure("similar", () => similarCandidates(researchDb, subject)),
+      ]);
 
       const related: Listing[] = [];
       for (const pid of new Set([...p.projects, ...reverse.map((r) => r.id)])) {
@@ -796,11 +801,11 @@ async function renderPublicDirectory(
           },
         }));
       const refs = parseInstitutions(institutionRecords);
-      const similar = await timings.measure("similar", () => similarListings(
-        researchDb,
-        { kind: "publication", record: p },
+      const similar = pickSimilar(
+        subject,
+        candidates,
         [p.preprint_of ?? "", p.published_as ?? "", ...related.map((i) => i.record.id), ...linkedCode.map((i) => i.record.id), ...datasets.map((d) => d.record.id)].filter(Boolean),
-      ));
+      );
       const institutionName = refs.find((r) => r.id === institution)?.name ?? institution;
       const more = institution
         ? {

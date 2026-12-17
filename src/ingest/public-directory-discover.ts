@@ -65,35 +65,36 @@ export function similarText(item: Listing): { title: string; terms: string[] } {
   return { title: [p.name, p.purpose].filter(Boolean).join(" "), terms: p.topics ?? [] };
 }
 
-/**
- * Up to `limit` visible listings that best match the record's distinctive words, across kinds,
- * excluding the given ids (the record itself and its versions). No kind fills more than four places.
- */
-export async function similarListings(db: ResearchDb, item: Listing, exclude: string[], limit = 6): Promise<Listing[]> {
+type Candidate = { id: string; kind: Listing["kind"]; record: string; work_id: string };
+
+/** The visible listings among the 24 that best match the record's distinctive words, best first. */
+export async function similarCandidates(db: ResearchDb, item: Listing): Promise<Candidate[]> {
   const { title, terms } = similarText(item);
   const match = similarMatch(title, terms);
   if (!match) return [];
-  const ranked = await rows<{ id: string }>(
+  return rows<Candidate>(
     db,
-    "SELECT l.id FROM research_search s JOIN research_listings l ON l.rowid=s.rowid WHERE research_search MATCH ? ORDER BY rank LIMIT 24",
+    `WITH best AS MATERIALIZED (SELECT rowid AS listing,rank AS score FROM research_search WHERE research_search MATCH ? ORDER BY rank LIMIT 24)
+     SELECT v.id,v.kind,v.record,v.work_id FROM best CROSS JOIN research_listings l ON l.rowid=best.listing
+     CROSS JOIN research_visible v ON v.id=l.id ORDER BY best.score,best.listing`,
     match,
   );
+}
+
+/**
+ * Up to `limit` of the candidates, excluding the given ids (the record itself and its versions).
+ * No kind fills more than four places.
+ */
+export function pickSimilar(item: Listing, candidates: Candidate[], exclude: string[], limit = 6): Listing[] {
+  const { title } = similarText(item);
   const skip = new Set([item.record.id, ...exclude]);
-  const ids = ranked.map((r) => r.id).filter((id) => !skip.has(id));
-  if (!ids.length) return [];
-  const found = await rows<{ id: string; kind: Listing["kind"]; record: string; work_id: string }>(
-    db,
-    "SELECT id,kind,record,work_id FROM research_visible WHERE id IN (SELECT value FROM json_each(?))",
-    JSON.stringify(ids),
-  );
-  const byId = new Map(found.map((r) => [r.id, r]));
   const perKind = new Map<string, number>();
   const works = new Set<string>();
   const titles = new Set([title.toLowerCase()]);
   const out: Listing[] = [];
-  for (const id of ids) {
-    const row = byId.get(id);
-    if (!row || out.length >= limit) continue;
+  for (const row of candidates) {
+    if (out.length >= limit) break;
+    if (skip.has(row.id)) continue;
     const listing = { kind: row.kind, record: JSON.parse(row.record) } as Listing;
     const name = String(listing.kind === "project" ? listing.record.name : listing.record.title).toLowerCase();
     if (works.has(row.work_id) || titles.has(name) || (perKind.get(row.kind) ?? 0) >= 4) continue;
@@ -103,6 +104,10 @@ export async function similarListings(db: ResearchDb, item: Listing, exclude: st
     out.push(listing);
   }
   return out;
+}
+
+export async function similarListings(db: ResearchDb, item: Listing, exclude: string[], limit = 6): Promise<Listing[]> {
+  return pickSimilar(item, await similarCandidates(db, item), exclude, limit);
 }
 
 export { groupSample };
