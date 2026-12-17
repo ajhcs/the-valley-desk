@@ -638,6 +638,39 @@ const sortedPage = (columns: string, from: string, order: string, limit: string,
 const idBlock = 2400;
 const keptSeconds = 86_400;
 
+/**
+ * Ids of one run of a long list, read from the nearer end: the last page is linked from every page,
+ * and from the front it costs the whole list. A large share of the directory is stepped through in
+ * listing order from indexes, with research_filter_order giving each kind: reading every listing's row
+ * for it took ten times the pages. (The `original` order still reads rows.) A smaller list is cheaper to
+ * collect and sort; over 580 timed reads the factor 3 cost 7% more than always choosing right.
+ */
+async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, everything: number, total: number, column: string, start: number) {
+  const size = Math.min(idBlock, total - start), after = total - start - size;
+  const fromEnd = after < start, skip = fromEnd ? after : start;
+  const named = column === "title", text = named ? " COLLATE NOCASE" : "";
+  const by = (row: string) => `${row}${column}${text} ${named === fromEnd ? "DESC" : "ASC"},${row}id ${fromEnd ? "DESC" : "ASC"}`;
+  const { scope, kind } = source.stored!;
+  let list: { sql: string; args: string[] };
+  if (total * total * 3 > (skip + size) * everything) {
+    const where = [
+      ...(scope ? ["EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=o.id)"] : []),
+      "v.id=o.id",
+      ...(kind ? ["+v.kind=?"] : []),
+    ];
+    list = {
+      // CROSS JOIN fixes the order: the sorted index first, then each listing's visibility.
+      sql: `SELECT o.id FROM (SELECT id,${column} FROM research_listings) o CROSS JOIN research_visible v WHERE ${where.join(" AND ")} ORDER BY ${by("o.")}`,
+      args: [...(scope ? [scope.field, scope.value] : []), ...(kind ? [kind] : [])],
+    };
+  } else {
+    const { from, args } = await filterSource(db, source);
+    list = { sql: `SELECT id${from} ORDER BY ${by("")}`, args };
+  }
+  const ids = (await rows<{ id: string }>(db, list.sql + " LIMIT ? OFFSET ?", ...list.args, size, skip)).map(({ id }) => id);
+  return fromEnd ? ids.reverse() : ids;
+}
+
 /** The generation of the stored counts. Any import, removal or visibility change clears it until the next refresh. */
 const currentGeneration = async (db: ResearchDb) =>
   (await rows<{ generation: string }>(db, "SELECT generation FROM research_current_snapshot"))[0]?.generation;
@@ -1034,18 +1067,14 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
     args: [at.date, at.date, at.id],
   };
   const read = backward ? `${sortColumn} ASC,id DESC` : order;
-  const ordered = (wanted: number) => known && orderedScan(stored!, known, total, read, wanted, beyond(""));
-  const scan = ordered(keyed ? 24 : page * 24);
+  const scan = known && orderedScan(stored!, known, total, read, keyed ? 24 : page * 24, beyond(""));
   // Reaching one page of a long list means sorting every match or stepping over every earlier one.
   // Keep the ids around it for the pages beside it. Page one, and the first pages in index order,
   // are cheap. The counts above were read with the generation that the kept ids belong to.
   if (known && !keyed && db.projections && page > 1 && total > 1000 && (!scan || page > 20)) {
     const first = (page - 1) * 24, block = Math.floor(first / idBlock);
-    const ids = await cachedProjection(db.projections, "directory-list", [stored, order, block], async () => known.generation, async () => {
-      const inOrder = ordered((block + 1) * idBlock), filtered = inOrder ? undefined : await filterSource(db, source);
-      const list = inOrder ?? { sql: `${filtered!.from} ORDER BY ${order}`, args: filtered!.args };
-      return (await rows<{ id: string }>(db, `SELECT id${list.sql} LIMIT ? OFFSET ?`, ...list.args, idBlock, block * idBlock)).map(({ id }) => id);
-    }, keptSeconds);
+    const ids = await cachedProjection(db.projections, "directory-list", [stored, order, block], async () => known.generation,
+      () => idRun(db, source, known.everything, total, sortColumn, block * idBlock), keptSeconds);
     const result = await listingsById(db, ids.slice(first - block * idBlock, first - block * idBlock + 24));
     return { items: result.map(readListing), counts, page, total, ...cursors(result.map((row) => ({ id: row.id, at: row[sortColumn as "activity" | "added"] }))) };
   }
