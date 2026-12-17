@@ -641,7 +641,9 @@ test("SCHEMA_VERSION matches the latest D1 migration and wrangler stays a single
   const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
   assert.ok(workflow.includes("npm ci"));
   assert.ok(workflow.includes("npm run test:core"));
-  assert.ok(workflow.includes("npm run test:discovery"));
+  // The discovery job runs test:discovery in four parts (scripts/test-discovery-part.mjs).
+  assert.ok(workflow.includes("node scripts/test-discovery-part.mjs ${{ matrix.part }} 4"));
+  assert.ok(workflow.includes("part: [1, 2, 3, 4]"));
   assert.ok(workflow.includes("npm run build"));
   assert.ok(workflow.includes("secret-scan"));
   assert.ok(workflow.includes("npm audit"));
