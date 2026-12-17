@@ -2,6 +2,7 @@ import {
   createDirectoryCatalog,
   type DirectoryCatalog,
   type DirectoryProject,
+  type ProjectSource,
 } from "./public-directory-data";
 import { rows, type ResearchDb } from "./public-directory-research";
 import { defaultCache, type CacheStore } from "./public-directory-cache";
@@ -18,6 +19,23 @@ function decodeProject(row: StoredProject): DirectoryProject {
     throw new Error("Invalid stored project");
   }
   return project;
+}
+
+/**
+ * Stored rows that were checked when they were kept, each decoded when a page first needs it.
+ * A page about one paper reads a project or none of the thousands.
+ */
+function storedProjects(records: StoredProject[]): ProjectSource {
+  const rows = new Map(records.map(row => [row.id, row]));
+  const read = new Map<string, DirectoryProject>();
+  const one = (id: string) => {
+    const held = read.get(id), row = rows.get(id);
+    if (held || !row) return held;
+    const project = decodeProject(row);
+    read.set(id, project);
+    return project;
+  };
+  return { one, all: () => records.map(row => one(row.id)!) };
 }
 
 /** Where the edge cache keeps one revision's project records. The address is never requested. */
@@ -37,8 +55,8 @@ export async function readProjectCatalog(db: ResearchDb, version?: string, store
     try {
       const kept = await store.match(catalogKey(version));
       const records = kept ? await kept.json() as StoredProject[] : undefined;
-      if (Array.isArray(records) && records.length) {
-        const catalog = createDirectoryCatalog(records.map(decodeProject));
+      if (Array.isArray(records) && records.length && records.every(row => typeof row?.id === "string" && typeof row.record === "string")) {
+        const catalog = createDirectoryCatalog(storedProjects(records));
         catalogs.set(db, { version, catalog });
         return { catalog, fallback: false, cached: true };
       }
