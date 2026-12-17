@@ -116,7 +116,8 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://www.kessler-rehab.com/patients-and-caregivers/admissions/price-transparency/"
+      "https://www.kessler-rehab.com/patients-and-caregivers/admissions/price-transparency/",
+      "https://archive.org/wayback/available?url=https%3A%2F%2Fresources.selectmedical.com%2FPricing-Transparency%2Finpatient-rehabilitation%2F22-3486125_Kessler_Institute_for_Rehabilitation-Marlton_standardcharges.csv"
     ]
   },
   {
@@ -236,7 +237,8 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://www.selectspecialtyhospitals.com/locations-and-tours/nj/willingboro/willingboro/"
+      "https://www.selectspecialtyhospitals.com/locations-and-tours/nj/willingboro/willingboro/",
+      "https://archive.org/wayback/available?url=https%3A%2F%2Fresources.selectmedical.com%2FPricing-Transparency%2Fcritical-illness-recovery%2F86-1139477_Acuity_Specialty_Hospital-Willingboro_standardcharges.csv"
     ]
   },
   {

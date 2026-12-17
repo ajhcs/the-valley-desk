@@ -1,6 +1,7 @@
 """Source probe controls for the running Commons refresh."""
 
 import unittest
+from urllib.parse import urlencode
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock
@@ -49,3 +50,19 @@ class PublisherProbes(unittest.TestCase):
         self.assertEqual(len({row['id'] for row in files}), 91)
         self.assertEqual(sum(row['manual_only'] for row in files), 8)
         self.assertEqual(min(row['due_on'] for row in files), '2027-01-01')
+
+    def test_archive_is_metadata_only_and_requires_the_exact_chargemaster(self):
+        source = 'https://example.org/marlton.csv'
+        url = 'https://archive.org/wayback/available?' + urlencode({'url': source})
+        stamp = '20240819195204'
+        capture = {'status': '200', 'available': True, 'timestamp': stamp,
+                   'url': f'http://web.archive.org/web/{stamp}/{source}'}
+        fetch = Mock(return_value={'url': source, 'archived_snapshots': {'closest': capture}})
+        self.assertEqual(probe_source(url, {url}, fetch), '2024-08-19T19:52:04Z')
+        fetch.assert_called_once()
+        self.assertEqual(fetch.call_args.kwargs['limit'], 16_384)
+        for change in ({'available': False}, {'url': capture['url'].replace('marlton', 'other')},
+                       {'status': '404'}, {'timestamp': None}):
+            fetch.return_value['archived_snapshots']['closest'] = {**capture, **change}
+            with self.assertRaises(ValueError):
+                probe_source(url, {url}, fetch)

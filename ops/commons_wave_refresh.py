@@ -10,7 +10,10 @@ import re
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit
 
+from regional_data_freshness import PublisherChallenge
 
+
+ARCHIVE_AVAILABILITY = 'https://archive.org/wayback/available?'
 MAX_PROBES_PER_RUN = 24
 MAX_PROBES_PER_SOURCE = 4
 MAX_POLICIES_PER_TRACK = 128
@@ -145,6 +148,13 @@ def _state(path):
         failures = entry.get('failures', 0)
         if type(failures) is not int or not 0 <= failures <= 4:
             raise ValueError('invalid failure count')
+        last_failure = entry.get('last_failure', {})
+        if not isinstance(last_failure, dict):
+            raise ValueError('invalid waves failure details')
+        challenges = last_failure.get('challenge_probes', [])
+        if not isinstance(challenges, list) or any(type(n) is not int or not 1 <= n <= MAX_PROBES_PER_SOURCE
+                                                   for n in challenges):
+            raise ValueError('invalid challenge index')
         for field in ('signatures', 'collected_signatures', 'partial_signatures'):
             revisions = entry.get(field, {})
             if (not isinstance(revisions, dict) or len(revisions) > MAX_PROBES_PER_SOURCE
@@ -194,7 +204,10 @@ def _check(policy, track, previous, today, probe, collect, force, result):
         for number, url in enumerate(policy['probes'], 1):
             result['probe_count'] += 1
             try:
-                revisions[url] = _signature(probe(url))
+                signal = probe(url)
+                revisions[url] = _signature(signal)
+                if url.startswith(ARCHIVE_AVAILABILITY):
+                    entry['archive_capture_utc'] = signal
             except Exception as failure:
                 failures_by_probe[number] = failure
         if failures_by_probe:
@@ -205,6 +218,10 @@ def _check(policy, track, previous, today, probe, collect, force, result):
                 entry['review_pending'] = True
             entry['partial_signatures'] = {url: revisions.get(url, partial.get(url)) for url in policy['probes']}
             outcome['failed_probes'] = list(failures_by_probe)
+            challenges = [n for n, error in failures_by_probe.items() if isinstance(error, PublisherChallenge)]
+            if challenges:
+                outcome['challenge_probes'] = challenges
+                outcome['successful_probes'] = [n for n, url in enumerate(policy['probes'], 1) if url in revisions]
             raise next(iter(failures_by_probe.values()))
         known = sum(value is not None for value in revisions.values())
         baseline = previous.get('signatures')
@@ -249,12 +266,17 @@ def _check(policy, track, previous, today, probe, collect, force, result):
         # Preserve the last good check. Nightly retries wait 1, 2, 4, then 7 days.
         failures = min(previous.get('failures', 0) + 1, 4)
         days = min(policy['interval_days'], 7, 2 ** (failures - 1))
+        # Repeating a browser challenge on a shorter schedule won't retrieve a document.
+        # Mixed/transient failures retain their usual retry schedule.
+        if (policy['mode'] == 'review' and outcome.get('challenge_probes')
+                and outcome['challenge_probes'] == outcome['failed_probes']):
+            days = min(7, policy['interval_days'])
         entry.update(failures=failures, retry_on=(today + timedelta(days=days)).isoformat(),
                      failed_policy=_policy_revision(policy))
         if phase == 'probe':
             outcome['probe_number'] = outcome.get('failed_probes', [len(revisions) + 1])[0]
             if str(error) in {'unsafe redirect', 'redirect limit', 'nonpublic endpoint', 'DNS failure',
-                              'oversize', 'HTTP failure', 'network failure', 'unapproved URL'}:
+                              'oversize', 'HTTP failure', 'network failure', 'unapproved URL', 'browser challenge'}:
                 outcome['reason'] = str(error)
         if phase == 'collect':
             entry['collection_pending'] = True
@@ -262,7 +284,8 @@ def _check(policy, track, previous, today, probe, collect, force, result):
         code = getattr(error, 'code', None)
         if type(code) is int and 100 <= code <= 599:
             outcome['http_status'] = code
-        details = ('attempted_on', 'reason', 'phase', 'probe_number', 'failed_probes', 'http_status', 'error')
+        details = ('attempted_on', 'reason', 'phase', 'probe_number', 'failed_probes',
+                   'challenge_probes', 'successful_probes', 'http_status', 'error')
         entry['last_failure'] = {key: outcome[key] for key in details if key in outcome}
     return entry, outcome
 
@@ -320,6 +343,8 @@ def refresh(waves_dir, state_path, receipt_path, *, today, probe, collect=None, 
                 )
                 if nightly and outcome['status'] == 'failed':
                     outcome['next_due'] = entries[source_id]['retry_on']
+            if outcome['status'] == 'backoff' and prior.get('last_failure', {}).get('challenge_probes'):
+                outcome['challenge_probes'] = prior['last_failure']['challenge_probes']
             if entries.get(source_id, {}).get('review_pending'):
                 outcome['review_pending'] = True
             result['sources'][source_id] = outcome

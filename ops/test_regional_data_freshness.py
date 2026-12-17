@@ -79,6 +79,23 @@ class Tests(unittest.TestCase):
         self.assertFalse(f.valid_url('https://services.arcgis.com/fLeGjb7u4uXqeF9q/../AnotherOrg123/x?f=json'))
         self.assertFalse(f.valid_url('https://www.pa.gov/agencies/revenue/'))
 
+    def test_challenge_never_triggers_get_fallback_or_an_immediate_retry(self):
+        with patch.object(f, 'build_opener') as factory, patch(
+                'socket.getaddrinfo', return_value=[(2, 1, 6, '', ('1.1.1.1', 443))]):
+            call = factory.return_value.open
+            call.side_effect = HTTPError(LANDING, 403, '', {'cf-mitigated': 'challenge'}, None)
+            with self.assertRaises(f.PublisherChallenge) as caught:
+                f.request(LANDING)
+            self.assertEqual(caught.exception.code, 403)
+            call.assert_called_once()
+            call.side_effect = None
+            response = call.return_value
+            response.status = 200
+            response.headers = {'cf-mitigated': 'challenge'}
+            with self.assertRaises(f.PublisherChallenge):
+                f.request(LANDING, metadata=True)
+            response.read.assert_not_called()
+
     def test_retry_after_is_capped(self):
         class Response:
             status = 200
