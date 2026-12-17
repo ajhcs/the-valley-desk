@@ -28,6 +28,7 @@ NY = ZoneInfo("America/New_York")
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY = Path("/workspace/build/builderbob/tvd-weekly-publications")
 READY = "SELECT enabled FROM study_visibility WHERE id=1"
+SUMMARY_MARKER = "SELECT count(*) AS n FROM research_current_snapshot"
 INBOX_TABLE = "SELECT name FROM sqlite_master WHERE type='table' AND name='reader_inbox'"
 GITHUB = re.compile(r"/([A-Za-z0-9-]{1,39})/([A-Za-z0-9_.-]{1,100})/?")
 NCT = re.compile(r"/study/(NCT[0-9]{8})/?", re.I)
@@ -227,6 +228,13 @@ def inbox(d1, state, run_dir, day, records, removed, dataset_suggestions=None, *
     return additions, papers, decisions
 
 
+def summary_sql(revision):
+    """The stored counts, followed by the directory revision they belong to."""
+    return (ROOT / "ops/research-summary.sql").read_text() + (
+        f"UPDATE research_summary_kinds SET first={quote(revision)} "
+        "WHERE scope_field='data' AND scope_value='' AND kind='directory';\n")
+
+
 def prepare_load(run_dir, deltas, decisions, revision, removals=None):
     projects = run_dir / "projects.json"
     pubs = run_dir / "publications.jsonl"
@@ -260,9 +268,7 @@ def prepare_load(run_dir, deltas, decisions, revision, removals=None):
             else:
                 output.write(f"UPDATE reader_inbox SET status={quote(status)},note={quote(note)} "
                              f"WHERE status='new' AND id={row_id};\n")
-        output.write((ROOT / "ops/research-summary.sql").read_text())
-        output.write(f"UPDATE research_summary_kinds SET first={quote(revision)} "
-                     "WHERE scope_field='data' AND scope_value='' AND kind='directory';\n")
+        output.write(summary_sql(revision))
 
 
 def measure(d1):
@@ -511,6 +517,40 @@ def apply_load(d1, sql, revision):
     return False
 
 
+def keep_summary_current(state, d1, run_dir, receipt):
+    """Refresh the stored counts when anything in this run cleared their marker (migration 0059).
+
+    The regional checks can change a listing before the directory load, and a run that then stops
+    never reaches the summary in that load. Pages count the directory live until the next refresh.
+    The live revision is kept, so a staged batch can still resume against it.
+    """
+    label = "directory summary refresh"
+    current = lambda: d1.rows(SUMMARY_MARKER, "summary marker") == [{"n": 1}]
+    try:
+        if current():
+            receipt["summary"] = "current"
+            return
+        revision = d1.revision()
+        if not revision:
+            raise RuntimeError("Directory revision is unavailable")
+        sql = run_dir / "summary-refresh.sql"
+        sql.write_text(summary_sql(revision), encoding="utf-8")
+        receipt["bookmarks"].append(d1.bookmark())
+        try:
+            d1.execute("--file", sql, label)
+        except (RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError):
+            # Wrangler can lose the final import status after D1 commits. The marker decides.
+            d1.unmeasured.add(label)
+        if not current():
+            raise RuntimeError("The summary marker is still missing after a refresh")
+        receipt["summary"] = "refreshed"
+    except Exception as error:
+        receipt.update(summary="failed", summary_error=error_detail(error))
+        note = "Directory counts are not current. Pages are counting live"
+        receipt.setdefault("attempt_errors", []).append(note)
+        queue(state, "failed", f"{receipt['day']} {note}. Run ops/research-summary.sql and check its marker.")
+
+
 def keep_listed_papers(old, candidate):
     """Carry a listing's papers into its nightly update.
 
@@ -574,6 +614,7 @@ def run(state, d1, *, plan, scheduled):
     if not plan and not resuming and (state / "daily.log").exists():
         complete_today = (f"{day} complete ", f"{day} manual-complete ")
         if any(line.startswith(complete_today) for line in (state / "daily.log").read_text().splitlines()):
+            keep_summary_current(state, d1, run_dir, receipt)
             if receipt.get("regional_data_freshness") == "failed":
                 receipt.update(outcome="failed", error="Regional data freshness failed", unmeasured=sorted(d1.unmeasured))
                 receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
@@ -679,6 +720,8 @@ def run(state, d1, *, plan, scheduled):
             errors = receipt.setdefault("attempt_errors", [])
             if receipt["error"] not in errors:
                 errors.append(receipt["error"])
+        if not plan:
+            keep_summary_current(state, d1, run_dir, receipt)
         receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
         receipt["unmeasured"] = sorted(prior_unmeasured | d1.unmeasured)
         save(run_dir / "receipt.json", receipt)

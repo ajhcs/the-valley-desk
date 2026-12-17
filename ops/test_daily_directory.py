@@ -96,7 +96,8 @@ class DailyDirectoryTests(unittest.TestCase):
             kept = {identifier: row for identifier, row in projects.items() if identifier != old_id}
             d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", bookmark=lambda: "bookmark",
                                  listings=lambda kind: projects if kind == "project" else {},
-                                 rows=lambda _, label: [] if label.endswith("removals") else [{"enabled": 1}],
+                                 rows=lambda _, label: [{"n": 1}] if label == "summary marker" else
+                                 [] if label.endswith("removals") else [{"enabled": 1}],
                                  inbox=lambda: iter([{"id": 5, "kind": "suggestion", "item_type": "publication",
                                                       "url": "https://pubmed.ncbi.nlm.nih.gov/12345678/"}]),
                                  current="live")
@@ -185,7 +186,8 @@ class DailyDirectoryTests(unittest.TestCase):
             (state / "production-rows-read.json").write_text('{"inbox_available":true}')
             (state / "discovery-sources.json").write_text('{"review_institutional_sources":true}')
             d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", listings=lambda *_: {},
-                                 rows=lambda _, label: [] if label.endswith("removals") else [{"enabled": 1}],
+                                 rows=lambda _, label: [{"n": 1}] if label == "summary marker" else
+                                 [] if label.endswith("removals") else [{"enabled": 1}],
                                  revision=lambda: "live", execute=Mock())
             with patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
                     patch.object(daily, "refresh_projects", return_value=({}, 0, {})), \
@@ -452,6 +454,113 @@ class DailyDirectoryTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+class SummaryMarkerTests(unittest.TestCase):
+    """The real migrations, so a trigger change that clears the marker differently fails here."""
+
+    DATASET = "regional:example"
+
+    class LocalD1:
+        def __init__(self, db, *, commit=True, lose_response=False):
+            self.db, self.commit, self.lose_response = db, commit, lose_response
+            self.reads, self.unmeasured, self.refreshes = {}, set(), 0
+        def rows(self, sql, label):
+            cursor = self.db.execute(sql)
+            return [dict(zip([c[0] for c in cursor.description], row)) for row in cursor.fetchall()]
+        def revision(self):
+            found = self.rows(daily_d1.VERSION, "directory revision")
+            return found[0]["first"] if found else None
+        def bookmark(self):
+            return "bookmark"
+        def execute(self, flag, path, label):
+            self.refreshes += 1
+            if self.commit:
+                self.db.executescript(Path(path).read_text())
+            if self.lose_response or not self.commit:
+                raise RuntimeError("Not currently importing anything")
+
+    def database(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        root = daily.ROOT
+        db.executescript((root / "ops/directory-removals.sql").read_text())
+        names = ["0046", "0047", "0049", "0050", "0052", "0053", "0054", "0055", "0056", "0057"]
+        for path in sorted((root / "migrations").glob("*.sql")):
+            if path.name[:4] in names:
+                db.executescript(path.read_text())
+        db.executescript(daily.summary_sql("seed"))
+        for name in ("0058", "0059"):
+            db.executescript(next((root / "migrations").glob(name + "*.sql")).read_text())
+        db.execute("UPDATE regional_data_visibility SET enabled=1")
+        record = json.dumps({"id": self.DATASET, "title": "Example"})
+        db.execute("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) "
+                   "VALUES(?,'regional-data','Example','2026-12-01','','','','',?,'{}')", (self.DATASET, record))
+        db.executescript(daily.summary_sql("live-revision"))
+        return db
+
+    def check(self, db, day, updated):
+        db.execute("INSERT INTO regional_data_checks(id,attempted,checked,publisher_updated,review_reason) VALUES(?,?,?,?,NULL) "
+                   "ON CONFLICT(id) DO UPDATE SET attempted=excluded.attempted,checked=excluded.checked,"
+                   "publisher_updated=excluded.publisher_updated,review_reason=excluded.review_reason "
+                   "WHERE excluded.attempted > regional_data_checks.attempted", (self.DATASET, day, day, updated))
+
+    def keep(self, d1):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        state = Path(directory.name)
+        receipt = {"day": "2026-12-16", "bookmarks": []}
+        daily.keep_summary_current(state, d1, state, receipt)
+        return receipt, [json.loads(p.read_text()) for p in (state / "notices").glob("*.json")]
+
+    def marker(self, db):
+        return db.execute(daily.SUMMARY_MARKER).fetchone()[0]
+
+    def test_a_changed_publisher_date_clears_the_marker_and_the_run_restores_it(self):
+        db = self.database()
+        self.assertEqual(self.marker(db), 1)
+        self.check(db, "2026-12-15", None)
+        self.check(db, "2026-12-16", "2026-12-15")
+        self.assertEqual(self.marker(db), 0)
+        for lost in (False, True):
+            with self.subTest(lost=lost):
+                d1 = self.LocalD1(db, lose_response=lost)
+                receipt, notices = self.keep(d1)
+                self.assertEqual((receipt["summary"], receipt["bookmarks"], notices), ("refreshed", ["bookmark"], []))
+                self.assertEqual(self.marker(db), 1)
+                # A staged batch resumes only against the revision it was built from.
+                self.assertEqual(d1.revision(), "live-revision")
+                self.assertEqual(db.execute("SELECT last FROM research_summary_kinds WHERE scope_field='' "
+                                            "AND kind='regional-data'").fetchone()[0], "2026-12-15")
+                db.execute("UPDATE research_listings SET title=title")
+        db.executescript(daily.summary_sql("live-revision"))
+        d1 = self.LocalD1(db)
+        receipt, _ = self.keep(d1)
+        self.assertEqual((receipt["summary"], d1.refreshes, receipt["bookmarks"]), ("current", 0, []))
+
+    def test_a_refresh_that_does_not_commit_sends_a_notice(self):
+        db = self.database()
+        db.execute("UPDATE research_listings SET title=title")
+        receipt, notices = self.keep(self.LocalD1(db, commit=False))
+        self.assertEqual(receipt["summary"], "failed")
+        self.assertEqual([n["kind"] for n in notices], ["failed"])
+        self.assertIn("counts are not current", notices[0]["text"])
+        self.assertEqual(self.marker(db), 0)
+
+    def test_a_run_stopped_at_preflight_still_restores_the_marker(self):
+        db = self.database()
+        d1 = self.LocalD1(db)
+        d1.probe = lambda: "123"
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "cursor.json").write_text('{"loaded_through":"2026-12-14"}')
+            (state / "production-rows-read.json").write_text('{"inbox_available":true}')
+            with patch.object(daily, "regional_freshness", side_effect=lambda *_, **__: self.check(db, "2026-12-16", "2026-12-15")), \
+                    patch.object(daily, "live_checks", side_effect=RuntimeError("Live directory smoke failed")):
+                self.assertEqual(daily.run(state, d1, plan=False, scheduled=False), 1)
+            receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
+        self.assertEqual((receipt["outcome"], receipt["summary"]), ("failed", "refreshed"))
+        self.assertEqual(self.marker(db), 1)
+
+
 class DatasetDailyIntegrationTests(unittest.TestCase):
     def test_dataset_suggestion_never_enters_publication_handler(self):
         entry = {"id": 8, "kind": "suggestion", "item_type": "dataset", "url": "https://doi.org/10.1234/example?email=private"}
@@ -545,7 +654,8 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
             def probe(self): return "123"
             def revision(self): return self.current
             def bookmark(self): return "bookmark"
-            def rows(self, sql, label): return [{"enabled": 1}] if label == "study visibility" else [{"name": "reader_inbox"}]
+            def rows(self, sql, label):
+                return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}]}.get(label, [{"name": "reader_inbox"}])
             def listings(self, kind): return {}
             def execute(self, flag, path, label):
                 if self.commit:
