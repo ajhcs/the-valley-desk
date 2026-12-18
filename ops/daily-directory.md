@@ -171,6 +171,17 @@ mode-0600 `notification-token` file. Run `python3 ops/daily_notify.py STATE --te
 once after deployment. The first three consecutive completed scheduled runs
 write `first-three-nights.txt` and queue the one-time email report.
 
+### Similar research lists
+
+Record pages read each record's similar research from `research_similar` (migration 0061) while
+the lists are current, and rank it live otherwise. Any new, deleted or retitled listing switches
+the lists off. After applying 0061 and loading the lists once by hand, put `{"enabled": true}` in
+`STATE/similar-lists.json`. The runner then calls `ops/similar_lists.py --write` once the night's
+import is recorded, with a 20-minute limit. A failure is noted in the receipt's `similar_lists` and
+the daily log, and leaves the import as it was. Pages rank live until the next successful run.
+Run `python3 ops/similar_lists.py` without `--write` for a read-only preview of the rows a load
+would write. Run it with `--write` after any listing load outside the nightly job.
+
 ### GitHub account discovery
 
 Set `"review_github_accounts": true` in `STATE/discovery-sources.json` to

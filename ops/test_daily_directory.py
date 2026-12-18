@@ -252,6 +252,61 @@ class DailyDirectoryTests(unittest.TestCase):
             receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
             self.assertEqual((receipt["outcome"], receipt["error"]), ("stopped", "Future publication published date"))
 
+    def test_similar_lists_run_after_the_import_is_recorded_and_never_change_its_outcome(self):
+        import re
+        from datetime import timedelta
+
+        class FakeD1:
+            reads, unmeasured, current = {}, set(), "old-revision"
+            def probe(self): return "123"
+            def revision(self): return self.current
+            def bookmark(self): return "bookmark"
+            def listings(self, kind): return {}
+            def rows(self, sql, label):
+                return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}]}.get(label, [{"name": "reader_inbox"}])
+            def execute(self, flag, path, label):
+                self.current = re.findall(r"UPDATE research_summary_kinds SET first='([^']+)'", Path(path).read_text())[-1]
+                return [{"success": True}]
+
+        def collected(d1, state, run_dir, day, first, last, receipt):
+            return {"project": {}, "publication": {}, "study": {}}, [], set()
+
+        for enabled, result in ((False, None), (True, RuntimeError("D1 overloaded")), (True, '{"status":"ready"}')):
+            with self.subTest(enabled=enabled, result=result), tempfile.TemporaryDirectory() as directory:
+                state = Path(directory)
+                yesterday = (datetime.now(daily.NY).date() - timedelta(days=1)).isoformat()
+                (state / "cursor.json").write_text(json.dumps({"loaded_through": yesterday}))
+                (state / "production-rows-read.json").write_text('{"inbox_available": true}')
+                (state / "similar-lists.json").write_text(json.dumps({"enabled": enabled}))
+
+                real = daily.command
+
+                def lists(root, *args, label, timeout=600, **options):
+                    if label != "similar research lists":
+                        return real(root, *args, label=label, timeout=timeout, **options)
+                    self.assertEqual((args[1:3], label, timeout), (("ops/similar_lists.py", "--write"), "similar research lists", 1200))
+                    # The import is already recorded as done and its pending batch removed.
+                    self.assertIn(" manual-complete ", (state / "daily.log").read_text())
+                    self.assertFalse((state / "pending.json").exists())
+                    if isinstance(result, Exception):
+                        raise result
+                    return result
+
+                with patch.object(daily, "collect", side_effect=collected), patch.object(daily, "live_checks", return_value={}), \
+                        patch.object(daily, "snapshot", return_value={}), patch.object(daily, "report"), \
+                        patch.object(daily, "supplemental_refresh"), patch.object(daily, "command", side_effect=lists) as call:
+                    self.assertEqual(daily.run(state, FakeD1(), plan=False, scheduled=False), 0)
+                self.assertEqual(sum(c.kwargs["label"] == "similar research lists" for c in call.call_args_list), int(enabled))
+                receipt = json.loads(next((state / "runs").glob("*/receipt.json")).read_text())
+                self.assertEqual(receipt["outcome"], "manual-complete")
+                if not enabled:
+                    self.assertNotIn("similar_lists", receipt)
+                elif isinstance(result, Exception):
+                    self.assertEqual(receipt["similar_lists"]["status"], "failed")
+                    self.assertIn("similar_lists failed", daily.daily_line(receipt))
+                else:
+                    self.assertEqual(receipt["similar_lists"], {"status": "ready"})
+
     def test_staged_dates_preserve_partial_precision_and_reject_invalid_days(self):
         daily.check_staged_dates({
             "publication": {"one": {"published": "2026-11"}, "two": {"published": None}},
