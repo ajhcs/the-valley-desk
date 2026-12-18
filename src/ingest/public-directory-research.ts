@@ -607,12 +607,15 @@ function orderedScan(
   order: string,
   wanted: number,
   extra?: { sql: string; args: string[] },
+  matching = total,
 ) {
   const { scope, kind } = stored;
   // A kind alone follows the same share rule as a facet value: clinical studies are a fifth of
   // the directory and fill a page early in date order, while datasets would be read past
   // thousands of publications. Production measured 88 rows read against 38,703 for studies.
-  if ((!scope && !kind) || total * total <= wanted * known.everything) return undefined;
+  // Walking the index reads about wanted × everything / matching rows; collecting reads the whole
+  // scope. They differ when only some of the scope can match, as for updates.
+  if ((!scope && !kind) || total * matching <= wanted * known.everything) return undefined;
   const where = [
     ...(scope ? ["EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=+v.id)"] : []),
     ...(kind ? [(known.commonKind || !scope ? "+" : "") + "kind=?"] : []),
@@ -714,6 +717,8 @@ export async function researchFeed(db: ResearchDb, params: URLSearchParams, refs
 
 /** What's new reads at most this many pages; deeper offsets would read most of the index. */
 export const activityPages = 40;
+/** The kinds whose sources record a first date as well as the latest, so an update can be told apart. */
+const updatedKinds: ListingKind[] = ["project", "study", "regional-data"];
 
 /**
  * What's new: listings with a full activity date (publication, code push, registry update or
@@ -741,10 +746,14 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
     WHEN 'study' THEN json_extract(record,'$.first_posted')
     WHEN 'regional-data' THEN json_extract(record,'$.publisher_created') END`;
   const dated = `${column}<=? AND length(${column})=10` + (mode === "updated"
-    ? ` AND kind IN ('project','study','regional-data') AND length(${first})=10 AND activity>(${first})` : "");
+    ? ` AND kind IN (${updatedKinds.map((k) => `'${k}'`).join(",")}) AND length(${first})=10 AND activity>(${first})` : "");
   // A large facet value or a common kind is read in activity order; a small one is collected and sorted.
   const known = stored && (stored.scope || stored.kind) ? await storedCounts(db, stored.scope, stored.kind) : undefined;
-  const scan = known && orderedScan(stored!, known, known.counts.reduce((sum, row) => sum + row.n, 0), order, page * 24 + 1);
+  const sum = (counts: KindCount[]) => counts.reduce((total, row) => total + row.n, 0);
+  // Only the kinds above can be updates. A publication-heavy institution has few, and walking
+  // the whole index for them read 98,000 rows in production.
+  const matching = known && mode === "updated" ? sum(known.counts.filter((row) => updatedKinds.includes(row.kind) && (!kind || row.kind === kind))) : undefined;
+  const scan = known && orderedScan(stored!, known, sum(known.counts), order, page * 24 + 1, undefined, matching);
   // For two broad filters, start with a smaller collection when its size warrants it.
   // Otherwise retain INTERSECT. Probing one facet per match slowed activity queries.
   const compareKind = source.paired && source.byKind && (kind === "project" || kind === "dataset" || kind === "regional-data");

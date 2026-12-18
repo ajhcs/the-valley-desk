@@ -407,3 +407,24 @@ test("listings order by source dates: the latest by default, the original on req
   assert.match(studyCards, /First posted <time datetime="20[0-9-]+">[^<]+<\/time><\/span><span class="meta-sep" aria-hidden="true"> · <\/span><span class="nowrap">Updated <time/);
   sqlite.close();
 });
+
+test("updates collect a publication-heavy institution's few studies instead of walking the date index", async (t) => {
+  const { sqlite, queries, db } = directory();
+  t.after(() => sqlite.close());
+  // Upenn keeps 899 publications but only three studies, each updated after its first posting.
+  sqlite.exec(`DELETE FROM research_facets WHERE field='institution' AND value='upenn' AND id LIKE 'study:%' AND id NOT IN ('study:0001','study:0002','study:0003')`);
+  sqlite.exec(`UPDATE research_listings SET activity='2026-10-0'||substr(id,-1) WHERE id IN ('study:0001','study:0002','study:0003')`);
+  sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+  const walk = "EXISTS(SELECT 1 FROM research_facets f";
+  const run = (query: string, sized = true) => researchByActivity(db(sized), new URLSearchParams(query), [], "2026-12-15");
+  queries.length = 0;
+  const updates = await run("institution=upenn&mode=updated");
+  assert.ok(!queries.some((sql) => sql.includes(walk)), "few possible updates are collected");
+  assert.deepEqual(updates.items.map((item) => item.record.id), ["study:0003", "study:0002", "study:0001"]);
+  assert.deepEqual(updates, await run("institution=upenn&mode=updated", false));
+  // The latest listings of the same institution are plentiful and still follow the date index.
+  queries.length = 0;
+  const latest = await run("institution=upenn");
+  assert.ok(queries.some((sql) => sql.includes(walk)), "a large institution's latest listings walk the index");
+  assert.deepEqual(latest, await run("institution=upenn", false));
+});
