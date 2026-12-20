@@ -275,7 +275,7 @@ export function institutionFor(refs: Institution[], value: string) {
 }
 export function optionsFor(catalog: DirectoryCatalog, removed: Set<string>, refs: Institution[]): Options {
   const options: Options = { institution: new Map(), topic: new Map(), county: new Map() };
-  for (const entity of catalog.publishedEntities(removed)) {
+  for (const entity of catalog.publishedEntities(removed, fields)) {
     if (entity.kind === "institution" && institutionFor(refs, entity.name)) continue;
     if (entity.kind !== "lab") options[entity.kind].set(entity.slug, entity.name);
   }

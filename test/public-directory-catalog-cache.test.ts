@@ -6,6 +6,25 @@ import { readProjectCatalog } from "../src/ingest/public-directory-store";
 import { createDirectoryCatalog, lastActivity, noProjects } from "../src/ingest/public-directory-data";
 import { renderDirectoryPage } from "../src/ingest/public-directory-page";
 import { shippedCatalog } from "../src/ingest/public-directory-shipped";
+import { fields, optionsFor } from "../src/ingest/public-directory-research";
+
+test("filter options skip lab grouping and leave published labs available to later pages", () => {
+  const all = shippedCatalog.projects(new Set());
+  const catalog = createDirectoryCatalog(all);
+  const baseline = createDirectoryCatalog(all);
+  const removed = new Set<string>();
+  const published = baseline.publishedEntities(removed);
+  assert.ok(published.some(entity => entity.kind === "lab"));
+  const choices = optionsFor(catalog, removed, []);
+  for (const kind of fields) {
+    const names = published.filter(entity => entity.kind === kind).map(entity => [entity.slug, entity.name]);
+    for (const [key, name] of names) assert.equal(choices[kind].get(key), name);
+  }
+  assert.deepEqual(catalog.publishedEntities(removed), published);
+  for (const p of all) removed.add(p.id);
+  assert.deepEqual(catalog.publishedEntities(removed, fields),
+    baseline.publishedEntities(removed).filter(entity => entity.kind !== "lab"));
+});
 
 test("a new Worker takes the project catalog from the edge cache, not the database", async () => {
   const [sample] = shippedCatalog.projects(new Set());

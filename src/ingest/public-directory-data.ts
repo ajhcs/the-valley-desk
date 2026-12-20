@@ -228,8 +228,13 @@ class IndexRow {
   facet(field: FacetKey): FacetValue[] {
     const held = this.facets[field];
     if (held) return held;
+    const names = facetNames(this.project, field);
+    if (names.length <= 1) {
+      const name = names[0];
+      return this.facets[field] = name ? [{ key: this.keyOf(field, name), name }] : [];
+    }
     const values = new Map<string, string>();
-    for (const name of facetNames(this.project, field)) if (name) values.set(this.keyOf(field, name), name);
+    for (const name of names) if (name) values.set(this.keyOf(field, name), name);
     return this.facets[field] = Array.from(values, ([key, name]) => ({ key, name }));
   }
 
@@ -543,8 +548,8 @@ export function createDirectoryCatalog(records: readonly DirectoryProject[] | Pr
     return { sameLab, sameTopic };
   }
 
-  function publishedEntities(removed: ReadonlySet<string>) {
-    return entityKinds.flatMap(kind => [...groups[kind]().byKey.values()].filter(entity =>
+  function publishedEntities(removed: ReadonlySet<string>, kinds: readonly EntityKind[] = entityKinds) {
+    return kinds.flatMap(kind => [...groups[kind]().byKey.values()].filter(entity =>
       dedicated(entity) && (kind === "county" || visible(removed, entity).length)));
   }
 
