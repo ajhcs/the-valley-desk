@@ -233,5 +233,55 @@
       "__lat": 40.006808051845,
       "__lon": -74.796330549935
     }
+  },
+  "reviewed_points": {
+    "1093867483": {
+      "name": "ADVANCED TREATMENT SYSTEMS LLC",
+      "address": "1825 E LINCOLN HWY, COATESVILLE TRMT CTR",
+      "city": "COATESVILLE",
+      "zip": "19320",
+      "county": "42029",
+      "category": "Medicare-enrolled opioid treatment program",
+      "lat": 39.98923,
+      "lon": -75.789651,
+      "source": "Coatesville Comprehensive Treatment Center",
+      "url": "https://www.ctcprograms.com/location/coatesville-comprehensive-treatment-center/",
+      "source_id": "1093867483",
+      "precision": "Operator-published outpatient clinic site point",
+      "evidence": "https://www.ctcprograms.com/location/coatesville-comprehensive-treatment-center/",
+      "checked": "2026-12-20"
+    },
+    "1003583733": {
+      "name": "AFFINITY HEALTHCARE GROUP CHERRY HI",
+      "address": "1305 KINGS HWY N",
+      "city": "CHERRY HILL",
+      "zip": "08034",
+      "county": "34007",
+      "category": "Medicare-enrolled opioid treatment program",
+      "lat": 39.9184548,
+      "lon": -75.004847,
+      "source": "New Jersey Office of GIS, Statewide Address Points",
+      "url": "https://services2.arcgis.com/XVOqAjTOJ5P6ngMu/arcgis/rest/services/AddressPoints/FeatureServer/0",
+      "source_id": "1456850",
+      "precision": "NJOGIS rooftop, building level",
+      "evidence": "https://affinityhealthclinics.com/contact-us/",
+      "checked": "2026-12-20"
+    },
+    "1255059481": {
+      "name": "PINNACLE TREATMENT CENTERS NJ-III L",
+      "address": "1200 S. WHITE HORSE PIKE, SUITES 8,9,10, 11",
+      "city": "SOMERDALE",
+      "zip": "08083",
+      "county": "34007",
+      "category": "Medicare-enrolled opioid treatment program",
+      "lat": 39.8350529,
+      "lon": -75.0050839,
+      "source": "New Jersey Office of GIS, Statewide Address Points",
+      "url": "https://services2.arcgis.com/XVOqAjTOJ5P6ngMu/arcgis/rest/services/AddressPoints/FeatureServer/0",
+      "source_id": "3711234",
+      "precision": "NJOGIS rooftop, building level",
+      "evidence": "https://pinnacletreatment.com/location/new-jersey/somerdale/somerdale-treatment-services/",
+      "checked": "2026-12-20"
+    }
   }
 }

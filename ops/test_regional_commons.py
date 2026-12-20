@@ -396,6 +396,26 @@ class HospitalQuality(unittest.TestCase):
 
 
 class Loading(unittest.TestCase):
+    def test_program_point_requires_matching_listing_and_yields_to_publisher(self):
+        key = 'regional:philadelphia-free-food-meal-sites'
+        mapping = c.mappings()[key]
+        point = mapping['reviewed_points']['195']
+        row = {'objectid': 195, 'site_name': point['name'], 'address': point['address'],
+               'zip_code': point['zip'], 'category_type': point['category'],
+               'status': 'Active', 'category': point['when']['Program']}
+
+        def mapped(**changes):
+            return c.places(mapping, [{**row, **changes}], key)[0]
+
+        self.assertEqual(mapped()['lat'], point['lat'])
+        self.assertEqual(mapped()['attributes']['Coordinate source URL'], point['url'])
+        for change in ({'address': 'Elsewhere'}, {'category': 'Other'}, {'site_name': 'Replacement'},
+                       {'objectid': 69}, {'status': 'Permanently Closed'}):
+            self.assertIsNone(mapped(**change)['lat'])
+        self.assertIn('permanently closed', mapped(status='Permanently Closed')['attributes']['Address review'])
+        self.assertEqual(mapped(y=39.99, x=-75.1)['lat'], 39.99)
+        self.assertNotIn('Coordinate source', mapped(y=39.99, x=-75.1)['attributes'])
+
     def test_inserts_respect_encoded_sql_size_and_row_count(self):
         rows = [{'name': f"Site {i}'s " + 'é' * 24000} for i in range(5)]
         statements = c.insert('sites', ['name'], rows)

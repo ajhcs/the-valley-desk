@@ -603,6 +603,28 @@ def places(mapping, rows, dataset_id):
         result[key] = {'dataset_id': dataset_id, 'id': key, 'name': field('name') or key, 'category': field('category') or mapping.get('category_value', ''),
                        'address': field('address'), 'city': field('city'), 'zip': zip_code, 'county': county,
                        'lat': lat, 'lon': lon, 'date': text(when)[:10], 'attributes': attributes}
+    if dataset_id == 'regional:philadelphia-free-food-meal-sites':
+        for place in result.values():
+            if place['attributes'].get('Status') == 'Permanently Closed':
+                place['attributes']['Address review'] = 'The City of Philadelphia lists this location as permanently closed.'
+    for key, point in mapping.get('reviewed_points', {}).items():
+        # A publisher may reassign an object ID to another program between editions.
+        site = result.get(key)
+        if site is None or site['lat'] is not None or site['lon'] is not None:
+            continue
+        if any(site[k] != point[k] for k in ('name', 'address', 'city', 'zip', 'county', 'category')):
+            continue
+        if any(site['attributes'].get(k) != v for k, v in point.get('when', {}).items()):
+            continue
+        if not (38.5 <= point['lat'] <= 41 and -76.5 <= point['lon'] <= -74
+                and point['url'].startswith('https://') and point['evidence'].startswith('https://')):
+            raise CommonsError(f'{dataset_id}: invalid reviewed point for {key}')
+        site.update(lat=point['lat'], lon=point['lon'])
+        site['attributes'].update({
+            'Coordinate source': point['source'], 'Coordinate source URL': point['url'],
+            'Coordinate source ID': point['source_id'], 'Coordinate precision': point['precision'],
+            'Coordinate checked': point['checked'], 'Address evidence': point['evidence'],
+        })
     if dataset_id in ('regional:nj-acute-care-facilities', 'regional:nj-naloxone365'):
         # The reviewed coordinates are keyed to the final publisher identity and address.
         # Apply them before computing the revision so a changed point invalidates caches.
