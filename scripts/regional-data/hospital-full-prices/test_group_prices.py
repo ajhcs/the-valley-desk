@@ -19,6 +19,20 @@ def projection_digest(folder):
 
 
 class GroupPricesTests(unittest.TestCase):
+    def test_configured_group_index_matches_both_price_releases(self):
+        here = group_prices.HERE
+        settings = json.loads((here.parents[2] / "wrangler.jsonc").read_bytes())
+        configured = settings["vars"].get("VALLEY_PRICE_GROUP_RELEASE")
+        if not configured:
+            return  # Primary-only reads are supported.
+        pins = json.loads((here / "group-inputs.json").read_bytes())
+        release = json.loads((here / "groups-release.json").read_bytes())
+        self.assertEqual(release["sources"], group_prices.source_tags(pins))
+        self.assertIs(release["r2Only"], True)
+        self.assertEqual(release["tag"], configured)
+        self.assertEqual(configured, "hospital-prices-" + pack_release.sha(
+            pack_release.compact(release["bucketHashes"]))[:24])
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -113,8 +127,8 @@ class GroupPricesTests(unittest.TestCase):
                 release.update(r2Only=True, catalogSha256=pins[key])
             (here / manifest).write_bytes(archive.compact(release))
         pins["legacy_release"] = tags[0]
-        corpus = self.root / "hospital-coverage/price-corpus.json"
-        corpus.parent.mkdir()
+        pins["facts_release"] = tags[1]
+        corpus = here / "group-inputs.json"
         corpus.write_bytes(archive.compact(pins))
         with patch.object(group_prices, "HERE", here):
             receipt = group_prices.build(self.root / "fields", self.root / "facts", self.dest, 1)
@@ -122,6 +136,6 @@ class GroupPricesTests(unittest.TestCase):
             result = json.loads((self.dest / "groups-release.json").read_bytes())
             self.assertEqual(result["sources"], tags)
             self.assertIs(result["r2Only"], True)
-            for key in ("legacy_release", "facts_catalog_sha256"):
+            for key in ("legacy_release", "facts_release", "facts_catalog_sha256"):
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, "release"):
                     group_prices.source_tags({**pins, key: "0" * 64})

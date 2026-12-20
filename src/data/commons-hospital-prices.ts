@@ -271,7 +271,9 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
     }
     throw new PriceRequestError(404, "The selected source row is unavailable.");
   }
-  const grouped = code ? await groupedRows(get, path, bucket, code, matches) : undefined;
+  // One item always fits in the current source shard. Skip the extra
+  // directory and block reads even when this code spans many shards.
+  const grouped = code && size > 1 ? await groupedRows(get, path, bucket, code, matches) : undefined;
   const limit = grouped ? size : filtered ? nativeShardLimit : 1;
   const items = result.rows!;
   let skip = offset;

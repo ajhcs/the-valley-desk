@@ -62,7 +62,7 @@ The primary reader visits up to 12 matching shards in source order. The optional
 
 ### Building and enabling the optional index
 
-Run this offline from this directory with the reviewed projection roots, each containing `hospital-prices/v1/catalog.json`. Choose an unused output directory on the evidence volume.
+Run this offline from this directory with the reviewed projection roots, each containing `hospital-prices/v1/catalog.json`. Choose an unused output directory on the evidence volume. Review both release tags and both catalog digests in `group-inputs.json` against the verified projections. The hospital coverage report has a separate observation date and can refer to an older catalog.
 
 ```sh
 python3 -B group_prices.py FIELDS FACTS OUTPUT --workers 2 > groups-receipt.json
@@ -70,6 +70,6 @@ cmp groups-release.json OUTPUT/groups-release.json
 python3 -B -m unittest test_group_prices
 ```
 
-The builder checks both source catalogs, file digests, posting counts and shard membership. It verifies all packed ranges and produces a receipt listing the assets. Keep the packs and receipt private. Only the small `groups-release.json` pin belongs in Git. Review a changed pin together with its two source releases.
+The builder checks both source catalogs, file digests, posting counts and shard membership. It verifies all packed ranges and produces a receipt listing the assets. Keep the packs and receipt private. Of the generated files, only the small `groups-release.json` pin belongs in Git. Review a changed pin together with its two source releases.
 
-Activation is a separate release step. After an authorized upload to the private `VALLEY_PRICE_BUCKET` under the receipt keys, read back the assets and verify their lengths and SHA-256 hashes against the receipt. Only then set `VALLEY_PRICE_GROUP_RELEASE` to the exact `tag` in `groups-release.json`. Leave this variable unset to skip auxiliary requests or to roll back. A different tag or a changed source release also disables this path. The index never grants access to a withdrawn file.
+Activation is a separate release step. After an authorized upload to the private `VALLEY_PRICE_BUCKET` under the receipt keys, read back the assets and verify their lengths and SHA-256 hashes against the receipt. Only then set `VALLEY_PRICE_GROUP_RELEASE` in `wrangler.jsonc` to the exact `tag` in `groups-release.json`. Run `python3 -B -m unittest test_group_prices` again to check the configured release. Leave this variable unset to skip auxiliary requests or to roll back. A different tag or a changed source release also disables this path. The index never grants access to a withdrawn file.

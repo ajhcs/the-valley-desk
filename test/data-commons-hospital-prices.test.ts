@@ -135,6 +135,15 @@ test("grouped code pages keep source cursors, verify membership and fall back to
   const page = await (await query(start)).json();
   assert.deepEqual(page.rows,[{...item(4),shard:0},{...item(6),shard:2}]);
   assert.ok(!calls.some(k=>k.includes("/rows/")));
+  calls.length = 0;
+  const single = await (await query({...start,size:"1"})).json();
+  assert.deepEqual(single.rows,[{...item(4),shard:0}]);
+  assert.ok(!calls.some(k=>k.includes("/groups/")));
+  assert.equal(calls.filter(k=>k.includes("/rows/")).length,1);
+  const resume = Object.fromEntries(new URL(single.next,"https://example.org").searchParams);
+  assert.deepEqual(resume,{...start,size:"1",sha256:sha,browse:"rows",shard:"2",offset:"0"});
+  assert.deepEqual((await (await query({...resume,size:"2"})).json()).rows,
+    [{...item(6),shard:2},{...item(7),shard:2}]);
   const next = Object.fromEntries(new URL(page.next,"https://example.org").searchParams);
   assert.deepEqual(next,{...start,sha256:sha,browse:"rows",shard:"2",offset:"1"});
   assert.equal((await query({...start,shard:"2",offset:"2"})).status,404);
