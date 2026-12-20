@@ -61,9 +61,9 @@ test("a nearby page of a long list neither sorts nor searches again", async (t) 
     assert.equal((await get(list + "&page=23")).items.length, 24);
     assert.ok(!queries.some((sql) => /MATCH|OFFSET|MATERIALIZED/.test(sql)), list + ": " + queries.join("\n"));
   }
-  // The first page is one read, as before.
+  // A sort outside the activity summary still reads the first page directly.
   queries.length = 0;
-  await get("county=camden&topic=clinical-care");
+  await get("county=camden&topic=clinical-care&sort=name");
   assert.ok(!queries.some((sql) => sql.includes("json_each")));
 });
 
@@ -145,4 +145,25 @@ test("a withdrawn record is not shown from kept ids even under a current generat
   const { items } = await get("county=camden&page=22");
   assert.equal(items.length, 23);
   assert.ok(!items.some(({ record }) => record.id === first!.record.id));
+});
+
+test("nearby cold pages share sorted ids and still load their own visible records", { timeout: 5000 }, async t => {
+  const { queries, kept, get, db } = directory(t);
+  const paths = [2, 3, 4, 5].map(page => "county=camden&topic=clinical-care&sort=name&page=" + page);
+  const gate = Promise.withResolvers<void>();
+  let misses = 0;
+  const store = {
+    ...kept.projections.store,
+    async match() {
+      if (++misses === paths.length) gate.resolve();
+      await gate.promise;
+      return undefined;
+    },
+  };
+  const shared = { ...db, projections: { ...kept.projections, directoryDb: db, store } };
+  const results = await Promise.all(paths.map(path => get(path, shared)));
+  assert.equal(queries.filter(sql => sql.includes("WITH matches AS")).length, 1);
+  assert.equal(queries.filter(sql => sql.includes("id IN (SELECT value FROM json_each")).length, paths.length);
+  for (const [i, path] of paths.entries())
+    assert.deepEqual(JSON.parse(JSON.stringify(results[i])), JSON.parse(JSON.stringify(await get(path, db))));
 });

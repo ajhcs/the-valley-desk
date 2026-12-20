@@ -40,6 +40,7 @@ export type SharedReads = {
   readonly revision: string;
   readonly expires: number;
   removed?: Set<string>;
+  loadingRemovals?: Promise<Set<string>>;
   kinds?: DirectoryKinds;
   institutions?: Institution[];
 };

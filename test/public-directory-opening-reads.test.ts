@@ -259,3 +259,64 @@ test("a data page reads its own data without waiting for the masthead", async (t
   assert.match(await response.text(), /<nav class="desk-primary[^]*?kind=study/);
   assert.equal(together, true);
 });
+
+test("concurrent pages share the removal read only within their own revision", { timeout: 5000 }, async t => {
+  const { env, get, calls, sqlite } = directory(t);
+  const db = env.VALLEY_DESK_DB;
+  const batch = db.batch;
+  const blocked = Promise.withResolvers<void>(), entered = Promise.withResolvers<void>(), joined = Promise.withResolvers<void>();
+  let openingCount = 0;
+  let removalReads = 0;
+  db.batch = async statements => {
+    const result = await batch(statements);
+    if (statements.some(s => /FROM research_institutions/.test(s.sql)) && ++openingCount === 8) joined.resolve();
+    if (statements.some(s => sharedRemoval(s.sql)) && ++removalReads === 1) {
+      entered.resolve();
+      await blocked.promise;
+    }
+    return result;
+  };
+  const sharedRemoval = (sql: string) => /^SELECT github_id FROM public_directory_removals$/.test(sql);
+  const requests = Array.from({ length: 8 }, (_, i) => get("/discover/works?page=" + (i + 1)));
+  await entered.promise;
+  try {
+    // Eight distinct cache misses each check the revision. A newer revision
+    // must not wait for, or consume, the blocked result.
+    await joined.promise;
+    assert.equal(removalReads, 1);
+    sqlite.exec("INSERT INTO public_directory_removals(github_id) VALUES('77')");
+    assert.equal(await get("/api/directory/projects/77"), 410);
+    assert.equal(removalReads, 2);
+  } finally { blocked.resolve(); }
+  assert.deepEqual(await Promise.all(requests), Array(8).fill(200));
+  assert.equal(await get("/api/directory/projects/77?check=1"), 410);
+  assert.equal(removalReads, 2);
+  assert.equal(calls.flat().filter(sql => revisionSql.test(sql)).length, 10);
+  assert.equal(calls.flat().filter(sql => sql.startsWith("SELECT id,record FROM research_listings WHERE kind='project'")).length, 1);
+});
+
+test("a failed shared removal lookup closes every page and the next request tries again", async t => {
+  const { env, get, calls, fail } = directory(t);
+  const db = env.VALLEY_DESK_DB;
+  const prior = db.batch;
+  db.batch = async statements => {
+    if (statements[0]?.sql.includes("public_directory_removals")) await new Promise(resolve => setTimeout(resolve, 30));
+    return prior(statements);
+  };
+  fail.sql = /^SELECT github_id FROM public_directory_removals$/;
+  const responses = await Promise.all(Array.from({ length: 8 }, (_, i) => get("/discover/works?page=" + (i + 1))));
+  assert.deepEqual(responses, Array(8).fill(503));
+  assert.equal(calls.flat().filter(sql => fail.sql!.test(sql)).length, 2, "one batch and one live fallback");
+  fail.sql = undefined;
+  assert.equal(await get("/discover/works?page=1"), 200);
+});
+
+test("overlapping details share only the project removals and retain their own visibility", async t => {
+  const { sqlite, get, calls } = directory(t);
+  sqlite.prepare("INSERT INTO study_removals(id) VALUES(?)").run(study.id);
+  const paths = records.flatMap(({ api, unknown }) => [api, api.replace(/[^/]+$/, unknown)]);
+  assert.deepEqual(await Promise.all(paths.map(path => get(path))), [200, 404, 410, 404, 200, 404]);
+  assert.equal(calls.flat().filter(sql => sql === "SELECT github_id FROM public_directory_removals").length, 1);
+  for (const { removals } of records)
+    assert.equal(calls.flat().filter(sql => sql.includes(removals + " WHERE id=?")).length, 2);
+});

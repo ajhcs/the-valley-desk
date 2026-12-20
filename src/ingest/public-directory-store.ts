@@ -9,6 +9,7 @@ import { defaultCache, type CacheStore } from "./public-directory-cache";
 
 export const projectRecordsSql = "SELECT id,record FROM research_listings WHERE kind='project'";
 type StoredProject = { id: string; record: string };
+const loading = new WeakMap<ResearchDb, { version: string; work: ReturnType<typeof loadCatalog> }>();
 const catalogs = new WeakMap<ResearchDb, { version: string; catalog: DirectoryCatalog }>();
 
 const shippedCatalog = async () => (await import("./public-directory-shipped")).shippedCatalog;
@@ -48,9 +49,27 @@ const catalogSeconds = 86400;
  * takes the stored rows from the edge cache, and only reads the 3,500 project rows from the
  * database when that data centre has no copy of the revision yet.
  */
-export async function readProjectCatalog(db: ResearchDb, version?: string, store: CacheStore | undefined = defaultCache()) {
+export async function readProjectCatalog(db: ResearchDb, version?: string, store: CacheStore | undefined = defaultCache(),
+  waitUntil?: (task: Promise<unknown>) => void) {
   const current = catalogs.get(db);
   if (version && current?.version === version) return { catalog: current.catalog, fallback: false, cached: true };
+  if (!version) return loadCatalog(db, version, store);
+
+  // Cold misses for the same revision can arrive before the first cache put.
+  // Share only the decoded catalog. Each caller still applies its own removals.
+  const pending = loading.get(db);
+  if (pending?.version === version) return pending.work;
+  const work = loadCatalog(db, version, store);
+  loading.set(db, { version, work });
+  try {
+    waitUntil?.(work.catch(() => undefined));
+    return await work;
+  } finally {
+    if (loading.get(db)?.work === work) loading.delete(db);
+  }
+}
+
+async function loadCatalog(db: ResearchDb, version: string | undefined, store: CacheStore | undefined) {
   if (version && store) {
     try {
       const kept = await store.match(catalogKey(version));

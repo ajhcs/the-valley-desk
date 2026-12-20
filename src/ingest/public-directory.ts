@@ -292,7 +292,7 @@ function openingReads(path: string, held: SharedReads | undefined) {
   return {
     detail,
     queries: [
-      held?.removed ? null : [projectRemovalsSql],
+      held?.removed || held?.loadingRemovals ? null : [projectRemovalsSql],
       held?.kinds ? null : [visibleKindsSql],
       showsInstitutions(path) && !held?.institutions ? [institutionRecordsSql] : null,
       only("publication", paperRemovalSql) ?? only("study", studyRemovalSql),
@@ -579,7 +579,7 @@ async function cachedDirectory(
   };
   const render = (projectRevision?: string, version?: string, revision?: string) =>
     renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, cache.commons === true, commonsDb,
-      store && version && publicationsEnabled ? { store, build: version, waitUntil: cache.waitUntil } : undefined);
+      store && version && publicationsEnabled ? { store, build: version, directoryDb: db, waitUntil: cache.waitUntil } : undefined);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
   if (request.method !== "GET" || !store || liveRegional) return timings.finish(await render());
@@ -654,9 +654,36 @@ async function renderPublicDirectory(
   const held = publicationsEnabled && revision && db ? sharedReads(db, revision) : undefined;
   const opening = openingReads(path, held);
   // Use the existing individual reads if this batch cannot run. Removals still fail closed.
-  const preflight = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
-    ? await timings.measure("preflight", () => batchRows<OpeningRows>(db, opening.queries).catch(() => undefined))
+  const batch = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
+    ? timings.measure("preflight", () => batchRows<OpeningRows>(db, opening.queries).catch(() => undefined))
     : undefined;
+  // Each request has already checked its own revision. Only share the validated
+  // project ids for that binding and revision. Detail reads stay with their caller.
+  const readRemovals = async () => {
+    const result = await batch;
+    return result ? projectRemovalIds(result[0]) : timings.measure("removals", () => removalIds(db));
+  };
+  try {
+    if (!held) removed = await readRemovals();
+    else if (held.removed) removed = held.removed;
+    else if (held.loadingRemovals) removed = await held.loadingRemovals;
+    else {
+      const loading = readRemovals();
+      held.loadingRemovals = loading;
+      // Keep the initiating request alive if its client disconnects during D1 I/O.
+      try {
+        projections?.waitUntil?.(loading.catch(() => undefined));
+        removed = held.removed = await loading;
+      } finally {
+        delete held.loadingRemovals;
+      }
+    }
+  } catch (error) {
+    console.error("directory_unavailable", "removals", String(error));
+    return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
+  }
+
+  const preflight = await batch;
   // The named record with its own removal, when the batch read them.
   const fetched = opening.detail && preflight
     ? { removals: preflight[3], dataset: preflight[4], records: preflight[5] }
@@ -668,14 +695,6 @@ async function renderPublicDirectory(
     if (held) held.institutions = refs;
     return refs;
   };
-  try {
-    removed = held?.removed ?? (preflight ? projectRemovalIds(preflight[0]) : await timings.measure("removals", () => removalIds(db)));
-    if (held) held.removed = removed;
-  } catch (error) {
-    console.error("directory_unavailable", "removals", String(error));
-    return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
-  }
-
   // When publications are disabled, every directory read must exclude their associated
   // collections too. Stored kind and partner summaries aggregate those collections, so force direct counts.
   // This wrapper applies only to read queries issued below; cache versioning uses the real DB.
@@ -686,6 +705,7 @@ async function renderPublicDirectory(
     prepare(sql) {
       if (!publicationsEnabled) sql = sql.replace(/\bresearch_visible\b/g, "(SELECT * FROM research_visible WHERE kind IN ('project','regional-data'))");
       if (bypassSummaries) sql = sql.replace(/\bresearch_summary_kinds\b/g, "(SELECT * FROM research_summary_kinds WHERE 0)")
+        .replace(/\bresearch_pair_(pages|insights)\b/g, "(SELECT * FROM research_pair_$1 WHERE 0)")
         .replace(/\bresearch_summary_partners\b/g, "(SELECT * FROM research_summary_partners WHERE 0)")
         .replace(/\bresearch_summary_dataset_partners\b/g, "(SELECT * FROM research_summary_dataset_partners WHERE 0)");
       return db!.prepare(sql);
@@ -726,7 +746,7 @@ async function renderPublicDirectory(
     if (!suppliedCatalog && !regionalList && !path.startsWith(regionalDataApi + "/") && !path.startsWith("/discover/regional-data/") && path !== methodPath && path !== "/llms.txt" &&
         (path !== "/sitemap.xml" && !path.startsWith("/discover/sitemap/") || path === "/discover/sitemap/directory.xml")) {
       const endCatalog = timings.start("catalog");
-      const result = await readProjectCatalog(db!, projectRevision);
+      const result = await readProjectCatalog(db!, projectRevision, undefined, projections?.waitUntil);
       endCatalog(result.fallback ? "fallback" : result.cached ? "warm" : "cold");
       catalog = result.catalog;
       source = result.fallback ? "fallback" : "d1";

@@ -3,8 +3,13 @@ import { cacheSeconds, type CacheStore } from "./public-directory-cache";
 export type ProjectionCache = {
   store: CacheStore;
   build: string;
+  directoryDb?: object;
   waitUntil?: (work: Promise<unknown>) => void;
 };
+
+// Adjacent pages share a sorted block of ids. The key already includes the
+// build, resolved filters, sort order, block number and current generation.
+const pendingBlocks = new WeakMap<object, Map<string, Promise<unknown>>>();
 
 /** Only for public data. The caller supplies all selection inputs and reads
  * a fresh database revision before any lookup. Never reuse a failed read. */
@@ -26,12 +31,29 @@ export async function cachedProjection<T>(
   } catch {
     return read();
   }
-  const value = await read();
-  const save = async () => {
-    await cache.store.put(key, Response.json(value, { headers: { "cache-control": "public, max-age=" + seconds } }));
+  const fill = async () => {
+    const value = await read();
+    const save = async () => {
+      await cache.store.put(key, Response.json(value, { headers: { "cache-control": "public, max-age=" + seconds } }));
+    };
+    const saving = save().catch(() => undefined);
+    if (cache.waitUntil) cache.waitUntil(saving);
+    else await saving;
+    return value;
   };
-  const saving = save().catch(() => undefined);
-  if (cache.waitUntil) cache.waitUntil(saving);
-  else await saving;
-  return value;
+
+  const db = cache.directoryDb;
+  if (!db || (name !== "directory-facet-ids" && name !== "directory-list")) return fill();
+  let pending = pendingBlocks.get(db);
+  if (!pending) pendingBlocks.set(db, pending = new Map());
+  const shared = pending.get(key.url);
+  if (shared) return shared as Promise<T>;
+  const work = fill();
+  pending.set(key.url, work);
+  try {
+    cache.waitUntil?.(work.catch(() => undefined));
+    return await work;
+  } finally {
+    pending.delete(key.url);
+  }
 }

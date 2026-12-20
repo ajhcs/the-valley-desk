@@ -149,6 +149,67 @@ DROP TABLE research_summary_publication_base;
 -- Listings published, pushed, updated or released in the seven days before this refresh: the
 -- home page's "new or updated this week". Only full dates count; a year or month is too coarse.
 INSERT INTO research_summary_kinds SELECT 'week','',kind,count(DISTINCT group_id),date('now','-6 days'),date('now'),max(activity),count(*) FROM research_visible WHERE length(activity)=10 AND activity>=date('now','-6 days') AND activity<=date('now') GROUP BY kind;
+-- Facet pairs in the two default orders. Pages use activity and JSON clients use added.
+-- Keep 100 pages of ids per row. Counts are by kind, including distinct works per kind.
+-- The 0059 generation ties every row to the exact membership, even during refresh.
+CREATE TABLE IF NOT EXISTS research_pair_pages(
+ pair TEXT NOT NULL, kind TEXT NOT NULL, block INTEGER NOT NULL, generation TEXT NOT NULL,
+ counts TEXT NOT NULL, ids TEXT NOT NULL, added_ids TEXT NOT NULL, PRIMARY KEY(pair,kind,block)) WITHOUT ROWID;
+DELETE FROM research_pair_pages;
+INSERT INTO research_pair_pages
+WITH members AS MATERIALIZED (
+ SELECT json_array(a.field,a.value,b.field,b.value) pair,v.kind,v.id,v.activity,v.added,v.group_id
+ FROM research_facets a JOIN research_facets b ON b.id=a.id AND a.field<b.field
+ JOIN research_visible v ON v.id=a.id
+ WHERE a.field IN ('county','institution') AND b.field IN ('institution','topic')
+), totals AS MATERIALIZED (
+ SELECT pair,kind,count(*) n,count(DISTINCT group_id) works FROM members GROUP BY pair,kind
+), counts AS (
+ SELECT pair,kind,json_array(json_object('kind',kind,'n',n,'works',works)) summary FROM totals
+ UNION ALL
+ SELECT pair,'',json_group_array(json_object('kind',kind,'n',n,'works',works) ORDER BY n DESC,kind)
+ FROM totals GROUP BY pair
+), ranked AS MATERIALIZED (
+ SELECT pair,kind,id,
+  row_number() OVER (PARTITION BY pair,kind ORDER BY activity DESC,id)-1 position,
+  row_number() OVER (PARTITION BY pair,kind ORDER BY added DESC,id)-1 added_position
+ FROM (SELECT pair,kind,id,activity,added FROM members UNION ALL SELECT pair,'',id,activity,added FROM members)
+), blocks AS (
+ SELECT pair,kind,position/2400 block,json_group_array(id ORDER BY position) ids
+ FROM ranked GROUP BY pair,kind,position/2400
+), added_blocks AS (
+ SELECT pair,kind,added_position/2400 block,json_group_array(id ORDER BY added_position) added_ids
+ FROM ranked GROUP BY pair,kind,added_position/2400
+)
+SELECT blocks.pair,blocks.kind,blocks.block,s.first,summary,ids,added_ids
+FROM blocks JOIN added_blocks USING(pair,kind,block) JOIN counts USING(pair,kind)
+JOIN research_summary_kinds s ON s.scope_field='snapshot' AND s.scope_value='' AND s.kind='directory';
+-- First-page filter choices and publication figures for lists within insightCap.
+-- Such a list fits entirely in block zero. Keep the same distinct-work semantics
+-- as matchInsight, including publications grouped with their preprints.
+CREATE TABLE IF NOT EXISTS research_pair_insights(
+ pair TEXT NOT NULL, kind TEXT NOT NULL, generation TEXT NOT NULL, insights TEXT NOT NULL,
+ PRIMARY KEY(pair,kind)) WITHOUT ROWID;
+DELETE FROM research_pair_insights;
+INSERT INTO research_pair_insights
+WITH m AS MATERIALIZED (
+ SELECT p.pair,p.kind selection,v.id,v.kind,v.group_id,substr(v.activity,1,4) year,
+  (v.kind='publication' AND json_extract(v.record,'$.open_access.url') IS NOT NULL) open
+ FROM research_pair_pages p CROSS JOIN json_each(p.ids) j CROSS JOIN research_visible v
+ WHERE p.block=0 AND json_array_length(p.ids) BETWEEN 3 AND 600 AND v.id=j.value
+), figures AS (
+ SELECT m.pair,m.selection,f.field,f.value,count(DISTINCT m.group_id) n
+ FROM m JOIN research_facets f ON f.id=+m.id
+ WHERE +f.field IN ('institution','topic','county') GROUP BY m.pair,m.selection,f.field,f.value
+ UNION ALL SELECT pair,selection,'year',year,count(DISTINCT group_id)
+ FROM m WHERE kind='publication' AND year<>'' GROUP BY pair,selection,year
+ UNION ALL SELECT pair,selection,'open','',count(DISTINCT group_id) FROM m WHERE open GROUP BY pair,selection
+ UNION ALL SELECT pair,selection,'publications','',count(DISTINCT group_id) FROM m WHERE kind='publication' GROUP BY pair,selection
+)
+SELECT f.pair,f.selection,p.generation,
+ json_group_array(json_object('field',f.field,'value',f.value,'n',f.n) ORDER BY f.field,f.value)
+FROM figures f JOIN research_pair_pages p ON p.pair=f.pair AND p.kind=f.selection AND p.block=0
+GROUP BY f.pair,f.selection;
 -- Written last: its presence tells the pages that the refresh finished.
 INSERT INTO research_summary_kinds SELECT '','',kind,count(DISTINCT group_id),min(nullif(activity,'')),max(nullif(activity,'')),max(nullif(added,'')),count(*) FROM research_visible GROUP BY kind;
 -- Metadata-only updates can keep every total and date unchanged.

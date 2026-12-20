@@ -31,13 +31,29 @@ const onePass = 20_000;
 
 /** The leading primary key columns restrict this scan to the selected series and geography.
  * Only singleton groups may contribute a point. Do not pick one of several strata. */
-function observed(db: CommonsDb, ids: string[], unit: string, periods?: string[]) {
+function observed(db: CommonsDb, ids: string[], unit: string, periods?: string[], selected?: string) {
   return all<Observed>(db, `SELECT o.geo_id,o.county_fips,o.measure_id,o.period,o.value,o.low,o.high,o.suppressed,
     (o.age<>'' OR o.race<>'' OR o.sex<>'' OR o.other<>'') AS stratified,count(*) AS n FROM observations o
     WHERE o.measure_id IN (SELECT value FROM json_each(?)) AND o.geo_id>=? AND o.geo_id<?
     ${periods ? "AND o.period IN (SELECT value FROM json_each(?))" : ""}
+    ${selected ? "AND o.geo_id=?" : ""}
     GROUP BY o.measure_id,o.geo_id,o.period`, JSON.stringify(ids), unit + ":", unit + ";",
-    ...(periods ? [JSON.stringify(periods)] : []));
+    ...(periods ? [JSON.stringify(periods)] : []), ...(selected ? [selected] : []));
+}
+
+// These lists contain only the ids needed for totals. Details always use live observations.
+async function tractCoverage(db: CommonsDb, ids: string[]) {
+  try {
+    const rows = await all<{ measure_id: string | null; period: string; available: string }>(db, `
+      SELECT c.measure_id,c.period,c.available FROM geo_history_ready ok
+      LEFT JOIN tract_coverage c ON c.measure_id IN (SELECT value FROM json_each(?))
+      WHERE ok.id=1`, JSON.stringify(ids));
+    if (!rows.length) return undefined;
+    return rows.filter(row => row.measure_id !== null);
+  } catch (error) {
+    if (!/no such table: (?:main\.)?(?:geo_history_ready|tract_coverage)\b/i.test(String(error))) throw error;
+    return undefined;
+  }
 }
 
 async function suggestions(db: CommonsDb, s: Selection) {
@@ -50,6 +66,10 @@ async function suggestions(db: CommonsDb, s: Selection) {
     AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
     AND ${terms.map(() => "instr(lower(m.label||' '||d.title||' '||m.topic||' '||m.id),?)>0").join(" AND ")}
     ORDER BY m.label,d.title DESC,m.id LIMIT 20`, s.unit, ...terms);
+}
+
+function usable(point: Point | undefined) {
+  return point?.n === 1 && point.suppressed === 0 && !point.stratified && point.value !== null && Number.isFinite(point.value);
 }
 
 function evidence(input: Input, point: Point | undefined, geo: string, sources: Source[]): Evidence {
@@ -66,7 +86,7 @@ function evidence(input: Input, point: Point | undefined, geo: string, sources: 
   if (point.n !== 1) return { ...ref, result: "Multiple rows · choose a stratum" };
   if (point.suppressed !== 0) return { ...ref, result: "Suppressed" };
   if (point.stratified) return { ...ref, result: "Subgroup only · check the source" };
-  if (point.value === null || !Number.isFinite(point.value)) {
+  if (point.value === null || !usable(point)) {
     return { ...ref, result: point.low != null || point.high != null ? "Bounds only" : "Unavailable" };
   }
   const unit = displayUnit(input.id, point.unit === "estimate" ? "" : point.unit);
@@ -90,6 +110,8 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
   let inputs: Input[] = isPoverty ? poverty : isDiabetes ? diabetes(s.unit === "tract") : acs;
   let periods: string[] = [];
   let series: Observed[] | undefined;
+  const single = s.unit === "tract" && /^tract:\d{11}$/.test(s.id) && !isPoverty;
+  let coverage: Awaited<ReturnType<typeof tractCoverage>>;
   if (custom) {
     const id = s.question.slice(8);
     const [measure] = await all<Choice & { n: number }>(db, `SELECT m.id,m.label||' · '||d.title AS label,m.n FROM measures m
@@ -98,8 +120,10 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
     if (!measure) throw new QueryError("Measure unavailable at this geographic level.");
     questions.push({ id: s.question, label: measure.label });
     // One read supplies both the period list and the values.
-    if (measure.n <= onePass) series = await observed(db, [id], s.unit);
-    periods = series ? [...new Set(series.map(r => r.period))].sort().reverse() :
+    if (single && measure.n <= onePass) coverage = await tractCoverage(db, [id]);
+    if (coverage) periods = coverage.map(row => row.period).sort().reverse();
+    else if (measure.n <= onePass) series = await observed(db, [id], s.unit);
+    if (!coverage) periods = series ? [...new Set(series.map(r => r.period))].sort().reverse() :
       (await all<{period: string}>(db, `SELECT DISTINCT period FROM observations
       WHERE measure_id=? AND geo_id>=? AND geo_id<? ORDER BY period DESC LIMIT 501`, id, s.unit + ":", s.unit + ";")).map(r => r.period);
     if (periods.length > 500) throw new QueryError("Use the measure catalog for this long time series.");
@@ -109,9 +133,10 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
   } else s.period = ""; // A browser can post the old period when switching back to a preset.
   const question = choose(questions, s.question);
   const ids = inputs.map(i => i.id);
+  if (single && !custom) coverage = await tractCoverage(db, ids);
   // Units and sources come once per measure. Joining them to every observation multiplied the rows read.
   const [found, measures, sources, choices] = await Promise.all([
-    series ?? observed(db, ids, s.unit, inputs.map(i => i.period)),
+    series ?? observed(db, ids, s.unit, inputs.map(i => i.period), coverage ? s.id : undefined),
     all<{id: string; unit: string; dataset_id: string}>(db, `SELECT m.id,m.unit,m.dataset_id FROM measures m
       JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (SELECT value FROM json_each(?))
       AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)`, JSON.stringify(ids)),
@@ -127,9 +152,21 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
     return m && inputs.some(i => i.period === o.period) ? [{ ...o, unit: m.unit, dataset_id: m.dataset_id }] : [];
   });
   const byKey = new Map(points.map(p => [JSON.stringify([p.geo_id, p.county_fips, p.measure_id, p.period]), p]));
+  const available = coverage && new Map(inputs.map(i => {
+    const group = active.has(i.id) && coverage.find(row => row.measure_id === i.id && row.period === i.period);
+    return [i.id, new Set<string>(group ? JSON.parse(group.available) : [])];
+  }));
   const rows = locations(s.unit).map(({code, name}): Row => {
     const id = s.unit + ":" + code, county = code.slice(0, 5);
-    const cells = inputs.map(i => evidence(i, byKey.get(JSON.stringify([id, county, i.id, i.period])), id, sources));
+    const point = (i: Input) => byKey.get(JSON.stringify([id, county, i.id, i.period]));
+    // summarize still needs every area for county totals, exact searches and gap priorities.
+    // Only the selected id can be displayed. Poverty also requires testing the ratio.
+    if (s.id && s.id !== id && !isPoverty) {
+      const required = isDiabetes ? [inputs[s.question.endsWith("2023") ? 1 : 0]!] : inputs;
+      const missing = required.filter(i => available ? !available.get(i.id)!.has(id) : !usable(point(i))).map(i => i.label);
+      return { id, name, county, context: code, found: !missing.length, missing, result: "", next: "", evidence: [] };
+    }
+    const cells = inputs.map(i => evidence(i, point(i), id, sources));
     const required = isDiabetes ? [cells[s.question.endsWith("2023") ? 1 : 0]!] : cells;
     const missing = required.filter(e => e.value === undefined).map(e => e.label);
     let result = required.length === 1 ? required[0]!.result : (required.length - missing.length) + " of " + required.length + " totals";

@@ -357,3 +357,57 @@ test("coverage exports retain the selected denominator after filtering", async t
   assert.ok(result.summary.total > 1);
   assert.ok(csv.trimEnd().endsWith(",1," + result.summary.total + ",42101"));
 });
+
+test("direct history stays exact across refresh, source withdrawal, invalidation and rollback", async t => {
+  const { db, point, lookup } = fixture(t);
+  const read = () => lookup("unit=tract&id=" + tract);
+  point(base, tract, 0);
+  point(below, tract, null, "2020-2024", 1);
+  point(base, tract, null, "");
+  point(base, tract, 6, "2019-2023");
+  point(base, other, 9);
+  const refresh = () => db.exec("BEGIN;" + readFileSync("ops/refresh-geo-history.sql","utf8") + "COMMIT;");
+  const before = await read();
+  refresh();
+  assert.deepEqual(await read(), before);
+  assert.equal(before.history![0].periods, 2);
+  assert.equal(before.history![0].suppressed, 1);
+  db.exec("INSERT INTO commons_sources VALUES ('test','acs-2024-poverty','P','Title','u','u',NULL,'2026','r1',4,0)");
+  assert.deepEqual((await read()).history, []);
+  db.exec("UPDATE commons_sources SET active=1");
+  assert.deepEqual(await read(), before);
+  db.exec("BEGIN; DELETE FROM observations");
+  assert.deepEqual((await read()).history, []);
+  db.exec("ROLLBACK");
+  assert.deepEqual(await read(), before);
+  db.exec("UPDATE observations SET suppressed=1");
+  assert.equal((await read()).history![0].suppressed,4);
+  refresh();
+  db.exec("UPDATE measures SET geo_types='[]'");
+  assert.deepEqual((await read()).history, []);
+  db.exec("UPDATE measures SET geo_types='[\"tract\"]'");
+  refresh();
+  const expected = await read();
+  db.exec("DROP TABLE geo_history_ready; DROP TABLE geo_history");
+  assert.deepEqual(await read(), expected);
+});
+
+test("single tract summaries count only valid points and retain full periods and denominators", async t => {
+  const { db, lookup, point } = fixture(t);
+  const ids = JSON.parse(readFileSync("scripts/regional-data/coverage/geography.json","utf8")).tracts.slice(0,12).map((code:string) => "tract:" + code);
+  for (const measure of [base, "cdc-cwsq-ngmh/diabetes-crdprv"]) {
+    const date = measure === base ? "2020-2024" : "2023";
+    for (const [i,id] of ids.entries()) point(measure,id,i===2 ? null : i,date,i===3 ? 1 : 0,i===4 ? "stratum" : "");
+    point(measure,ids[5],5,date,0,"second");
+    point(measure,ids[0],0,"2019");
+    point(measure,ids[0],null,"",1);
+  }
+  db.prepare("UPDATE observations SET county_fips='00000' WHERE geo_id=?").run(ids[6]);
+  const read = async () => Promise.all(["", "diabetes_2023","measure:"+base,"measure:"+base+"&period=2019"]
+    .flatMap(question => ids.slice(0,7).map((id:string) => lookup("unit=tract&id="+id+"&question="+question))));
+  const before = await read();
+  db.exec(readFileSync("ops/refresh-geo-history.sql","utf8"));
+  assert.deepEqual(await read(),before);
+  db.exec("DELETE FROM observations");
+  await assert.rejects(lookup("unit=tract&id="+ids[0]+"&question=measure:"+base+"&period=2019"), /Unknown measure period/);
+});

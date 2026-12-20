@@ -464,7 +464,12 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
         }
       : undefined;
   const paired = !terms?.length && facetQueries.length === 2 && scopes.length === 2;
-  return { from, args, facetCount: facetQueries.length, intersection, scopes, paired, stored, relevance, byKind };
+  // Pair pages cover only the resolved facets and an optional single kind.
+  // Date ranges and record predicates change the result even when paired is true.
+  const pair = paired && where.length === conditions && kind !== "__datasets"
+    ? [...scopes].sort((a, b) => a.field < b.field ? -1 : 1).flatMap(s => [s.field, s.value]).concat(kind)
+    : undefined;
+  return { from, args, facetCount: facetQueries.length, intersection, scopes, paired, stored, relevance, byKind, pair };
 }
 
 /** The sampled institution list must use the same scope as the ranked result set. */
@@ -687,6 +692,29 @@ export function sitemapPart(db: ResearchDb, kind: "publication" | "study" | "dat
 
 type PageRow = { kind: ListingKind; record: string; id: string; activity: string; added: string };
 
+/** Use only a complete snapshot from the same refresh. Seeking backwards
+ * from the requested block also handles links past the end of the list.
+ * Each page still reads its own records through research_visible. */
+async function storedPair(db: ResearchDb, pair: string[], block: number, added: boolean) {
+  try {
+    const [row] = await rows<{ block: number; counts: string; ids: string }>(db, `
+      SELECT block,counts,${added ? "added_ids" : "ids"} AS ids FROM research_pair_pages
+      WHERE pair=json_array(?,?,?,?) AND kind=? AND block<=?
+        AND generation=(SELECT generation FROM research_current_snapshot)
+      ORDER BY block DESC LIMIT 1`, ...pair, block);
+    if (!row) return;
+    const counts: KindCount[] = JSON.parse(row.counts);
+    const total = counts.reduce((sum, row) => sum + row.n, 0);
+    const ids: string[] = JSON.parse(row.ids);
+    if (row.block === Math.min(block, Math.floor((total - 1) / idBlock))
+        && ids.length === Math.min(idBlock, total - row.block * idBlock))
+      return { counts, total, ids };
+  } catch (error) {
+    // Older installations still use the live intersection until their first refresh.
+    if (!/no such table:\s*(?:main\.)?research_(?:pair_pages|current_snapshot)\b/i.test(String(error))) throw error;
+  }
+}
+
 /** The listings with these ids, in this order. Read through research_visible, so kept ids never show a withdrawn record. */
 async function listingsById(db: ResearchDb, ids: string[]) {
   const found = await rows<PageRow>(db,
@@ -868,6 +896,17 @@ function readInsight(found: InsightRow[]): MatchInsight {
  */
 export async function matchInsight(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = insightCap): Promise<MatchInsight | undefined> {
   const source = searchSource(params, refs, cap);
+  if (source.pair && cap === insightCap) {
+    try {
+      const [saved] = await rows<{ insights: string }>(db, `
+        SELECT insights FROM research_pair_insights
+        WHERE pair=json_array(?,?,?,?) AND kind=?
+          AND generation=(SELECT generation FROM research_current_snapshot)`, ...source.pair);
+      if (saved) return readInsight(JSON.parse(saved.insights));
+    } catch (error) {
+      if (!/no such table:\s*(?:main\.)?research_(?:pair_insights|current_snapshot)\b/i.test(String(error))) throw error;
+    }
+  }
   const columns = (row: string) =>
     `SELECT ${row}id id,${row}kind kind,${row}group_id group_id,substr(${row}activity,1,4) year,(${row}kind='publication' AND json_extract(${row}record,'$.open_access.url') IS NOT NULL) open`;
   const { matches, args } = source.relevance
@@ -1033,11 +1072,14 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
     // Reuse identical public lists across directory routes and API clients.
     // Key on resolved filters, including aliases, before choosing a query plan.
     const inputs = [source.from, source.args, order];
+    const pair = sortColumn === "activity" || sortColumn === "added" ? source.pair : undefined;
     if (requested > 1 && db.projections) {
       // Every page counts and sorts all the matches, so past page one keep the ids around it.
       const block = Math.floor(((requested - 1) * 24) / idBlock);
       const { counts, total, ids } = await cachedProjection(db.projections, "directory-facet-ids", [...inputs, block],
         () => currentGeneration(db), async () => {
+          const saved = pair && await storedPair(db, pair, block, sortColumn === "added");
+          if (saved) return saved;
           const { counts, total, shown } = await matching<{ id: string }>(block + 1, idBlock,
             `SELECT NULL,NULL,NULL,NULL,${sortColumn},id FROM page`);
           return { counts, total, ids: shown.map(({ id }) => id) };
@@ -1047,6 +1089,13 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
       return { counts, total, page, items: (await listingsById(db, ids.slice(first, first + 24))).map(readListing) };
     }
     return cachedProjection(db.projections, "directory-facets", inputs, () => currentGeneration(db), async () => {
+      const saved = pair && await storedPair(db, pair, Math.floor((requested - 1) * 24 / idBlock), sortColumn === "added");
+      if (saved) {
+        const { counts, total, ids } = saved;
+        const page = pageOf(total), first = (page - 1) * 24 % idBlock;
+        const items = (await listingsById(db, ids.slice(first, first + 24))).map(readListing);
+        return { counts, total, page, items };
+      }
       const { counts, total, shown } = await matching<{ kind: ListingKind; record: string }>(requested, 24,
         `SELECT l.kind,NULL,NULL,l.record,l.${sortColumn},l.id FROM page JOIN research_listings l USING(id)`);
       return { counts, total, page: pageOf(total), items: shown.map(readListing) };

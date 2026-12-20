@@ -75,6 +75,8 @@ function directory() {
 
 test("a small kind within a large facet is read from the kind and lists the same rows in the same order", async () => {
   const { sqlite, queries, db } = directory();
+  // Exercise the live planner even when an activity-ordered pair could use stored IDs.
+  sqlite.exec("DROP TABLE research_pair_pages");
   const cases: [query: string, byKind: boolean][] = [
     ["county=philadelphia&kind=dataset", true],
     ["county=philadelphia&kind=regional-data", true],
