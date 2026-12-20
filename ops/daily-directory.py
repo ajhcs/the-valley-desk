@@ -15,6 +15,7 @@ from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+from daily_summary import PROGRESS, refresh as refresh_summary
 from daily_d1 import (
     D1, INBOX, KINDS, LISTINGS, PROJECTS, REMOVALS, command, compact, live_checks, quote, save, snapshot,
 )
@@ -522,19 +523,9 @@ def retire_weekly(state, receipt):
     save(marker, {"day": receipt["day"], "loaded_through": receipt["loaded_through"]})
 
 
-def apply_load(d1, sql, revision):
-    label = "directory load and summary"
-    try:
-        d1.execute("--file", sql, label)
-    except (RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError):
-        # Wrangler can lose the final import status after D1 commits the whole file.
-        if d1.revision() != revision:
-            raise
-        d1.unmeasured.add(label)
-        return True
-    if d1.revision() != revision:
-        raise RuntimeError("Directory summary revision did not commit")
-    return False
+def apply_load(d1, sql, revision, base_revision):
+    sql.with_name("summary-recount.sql").write_text(summary_sql(revision), encoding="utf-8")
+    return refresh_summary(d1, sql, revision, base_revision)
 
 
 def keep_summary_current(state, d1, run_dir, receipt):
@@ -544,35 +535,25 @@ def keep_summary_current(state, d1, run_dir, receipt):
     never reaches the summary in that load. Pages count the directory live until the next refresh.
     The live revision is kept, so a staged batch can still resume against it.
     """
-    label = "directory summary refresh"
-    def current():
-        nonlocal missing
-        missing = False
-        rows = d1.rows(SUMMARY_MARKER, "summary marker")
-        if rows == [{"n": 1}]:
-            return True
-        if rows != [{"n": 0}]:
-            raise RuntimeError("Unexpected summary marker response")
-        missing = True
-        return False
-
     missing = False
     try:
-        if current():
+        rows = d1.rows(SUMMARY_MARKER, "summary marker")
+        if rows not in ([{"n": 0}], [{"n": 1}]):
+            raise RuntimeError("Unexpected summary marker response")
+        staged = d1.rows(PROGRESS, "directory summary progress")
+        if rows == [{"n": 1}] and not staged:
             receipt["summary"] = "current"
             return
-        revision = d1.revision()
-        if not revision:
-            raise RuntimeError("Directory revision is unavailable")
+        missing = rows == [{"n": 0}]
+        base_revision = d1.revision()
+        if staged and base_revision is not None and staged[0]["revision"] != base_revision:
+            raise RuntimeError("A pending listing import owns the directory refresh")
+        revision = staged[0]["revision"] if staged else base_revision or uuid4().hex
         sql = run_dir / "summary-refresh.sql"
         sql.write_text(summary_sql(revision), encoding="utf-8")
         receipt["bookmarks"].append(d1.bookmark())
-        try:
-            d1.execute("--file", sql, label)
-        except (RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError):
-            # Wrangler can lose the final import status after D1 commits. The marker decides.
-            d1.unmeasured.add(label)
-        if not current():
+        refresh_summary(d1, sql, revision, base_revision, summary_only=True)
+        if d1.rows(SUMMARY_MARKER, "summary marker") != [{"n": 1}]:
             raise RuntimeError("The summary marker is still missing after a refresh")
         receipt["summary"] = "refreshed"
     except Exception as error:
@@ -723,7 +704,8 @@ def run(state, d1, *, plan, scheduled):
                 raise StopRun("Production inbox queries require a rows-read check")
             # Repair counts left invalid by an interrupted process before the
             # public probes or long-running collection can trigger live scans.
-            if d1.rows(SUMMARY_MARKER, "summary marker") == [{"n": 0}]:
+            if not resuming and (d1.rows(SUMMARY_MARKER, "summary marker") == [{"n": 0}]
+                                 or d1.rows(PROGRESS, "directory summary progress")):
                 keep_summary_current(state, d1, run_dir, receipt)
                 receipt["preflight_summary"] = receipt["summary"]
                 if receipt["summary"] == "failed":
@@ -747,24 +729,30 @@ def run(state, d1, *, plan, scheduled):
             return 0
         receipt["stage"] = "D1 load"
         live_revision = d1.revision()
+        sql = run_dir / "load.sql"
+        if sha256(sql.read_bytes()).hexdigest() != receipt["sql_sha256"]:
+            raise StopRun("Pending SQL differs from the guarded load")
         if live_revision != receipt["revision"]:
             if live_revision != receipt["base_revision"]:
                 pending.unlink(missing_ok=True)
                 raise StopRun("Directory changed while the batch was staged")
-            sql = run_dir / "load.sql"
-            if sha256(sql.read_bytes()).hexdigest() != receipt["sql_sha256"]:
-                raise StopRun("Pending SQL differs from the guarded load")
             receipt["bookmarks"].append(d1.bookmark())
             receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
             save(pending, receipt)
             save(run_dir / "receipt.json", receipt)
-            if apply_load(d1, sql, receipt["revision"]):
+            if apply_load(d1, sql, receipt["revision"], receipt["base_revision"]):
                 receipt.setdefault("attempt_errors", []).append("Wrangler import response unavailable. D1 commit verified.")
+        if d1.rows(SUMMARY_MARKER, "summary marker") == [{"n": 0}]:
+            keep_summary_current(state, d1, run_dir, receipt)
+            if receipt["summary"] == "failed":
+                raise StopRun("Directory counts could not be verified before snapshot")
         receipt["stage"] = "public inventory readback"
         records = {kind: d1.listings(kind) for kind in (*KINDS, "dataset", "regional-data")}
         receipt["public_counts"] = {kind: len(rows) for kind, rows in records.items()}
         receipt["stage"] = "live checks"
         receipt["http"] = live_checks(ROOT, d1.probe(), records=records, events=events)
+        if d1.revision() != receipt["revision"] or d1.rows(SUMMARY_MARKER, "summary marker") != [{"n": 1}]:
+            raise StopRun("Directory changed during public inventory readback")
         receipt["stage"] = "snapshot"
         receipt["snapshot"] = snapshot(ROOT, run_dir, receipt["day"], records)
         completed_today = datetime.now(NY).date().isoformat() == receipt["day"]
@@ -800,7 +788,7 @@ def run(state, d1, *, plan, scheduled):
         if not checked_regional and not resuming:
             # Preserve the independent freshness check when collection stopped.
             regional_freshness(state, d1, run_dir, today, plan=plan, receipt=receipt)
-        if not plan:
+        if not plan and (receipt["outcome"] in FINALIZED or not pending.exists()):
             keep_summary_current(state, d1, run_dir, receipt)
         receipt["rows_read"] = dict(prior_reads + Counter(d1.reads))
         receipt["unmeasured"] = sorted(prior_unmeasured | d1.unmeasured)
