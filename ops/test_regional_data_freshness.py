@@ -141,7 +141,12 @@ class IndependentLaneTests(unittest.TestCase):
             def __init__(self): self.writes = []
             def execute(self, flag, path, label): self.writes.append((label, Path(path).read_text()))
             def probe(self): return '123'
-            def rows(self, sql, label): return [{'enabled': 1}]
+            def rows(self, sql, label):
+                if sql == daily.SUMMARY_MARKER:
+                    return [{'n': 1}]
+                if sql == daily.PROGRESS:
+                    return []
+                return [{'enabled': 1}]
             def revision(self): return 'old'
         for plan in (False, True):
             with self.subTest(plan=plan), tempfile.TemporaryDirectory() as tmp:

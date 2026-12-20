@@ -578,6 +578,34 @@ class SummaryMarkerTests(unittest.TestCase):
     def marker(self, db):
         return db.execute(daily.SUMMARY_MARKER).fetchone()[0]
 
+    def test_mirrored_facet_counts_respect_visibility_versions_and_dataset_only_pairs(self):
+        db = self.database()
+        db.execute("UPDATE dataset_visibility SET enabled=1")
+        for identifier, kind, group_id, topics in (
+                ("first", "publication", "group", ["a", "b"]),
+                ("second", "publication", "group", ["a", "b"]),
+                ("removed", "publication", "removed", ["a", "c"]),
+                ("data", "dataset", "data", ["a", "c"])):
+            facets = json.dumps({"county": ["camden"], "topic": topics})
+            db.execute("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) "
+                       "VALUES(?,?,'Example','2026-12-01','','',?,'','{}',?)", (identifier, kind, group_id, facets))
+        db.execute("INSERT INTO publication_removals(id) VALUES('removed')")
+        for enabled in (1, 0):
+            db.execute("UPDATE dataset_visibility SET enabled=?", (enabled,))
+            db.executescript(daily.summary_sql("current"))
+            for table, exclude in (("research_summary_facets", ""), ("research_summary_facets_without_datasets",
+                                                                     " AND v.kind<>'dataset'")):
+                with self.subTest(visible=enabled, table=table):
+                    direct = db.execute(
+                        "SELECT s.field,s.value,f.field,f.value,count(DISTINCT v.group_id) FROM research_facets s "
+                        "JOIN research_visible v ON v.id=s.id JOIN research_facets f ON f.id=s.id "
+                        "WHERE s.field IN ('county','institution','topic') AND f.field IN ('county','institution','topic')"
+                        + exclude + " GROUP BY 1,2,3,4").fetchall()
+                    self.assertGreater(len(direct), 0)
+                    self.assertCountEqual(db.execute(f"SELECT * FROM {table} WHERE scope_field<>''").fetchall(), direct)
+                    self.assertEqual(db.execute(f"SELECT n FROM {table} WHERE scope_field='' AND field='topic' "
+                                                "AND value='a'").fetchone(), (1 + int(enabled and not exclude),))
+
     def test_a_changed_publisher_date_clears_the_marker_and_the_run_restores_it(self):
         db = self.database()
         self.assertEqual(self.marker(db), 1)
