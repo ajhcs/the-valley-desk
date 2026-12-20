@@ -51,6 +51,7 @@
 }
 .county-rings use { fill: none; stroke: none; stroke-width: 2.5; pointer-events: none; }
 .map-key { display: flex; justify-content: center; flex-wrap: wrap; gap: .2rem .8rem; color: var(--muted); font-size: .8rem; }
+.map-key small { flex-basis: 100%; text-align: center; font-size: inherit; margin-top: .35rem; }
 .map-key span::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .25rem; background: var(--map-fill); border: 1px solid color-mix(in srgb, var(--text) 20%, transparent); }
 
 /* The four directories. Counts are printed even when a scale would have a single value. */

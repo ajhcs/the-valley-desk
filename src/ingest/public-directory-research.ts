@@ -397,14 +397,17 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
   if (kind === "project" && params.get("paper") === "1")
     recordFilter((row) => `(coalesce(json_extract(${row},'$.paper'),'')<>'' OR coalesce(json_array_length(${row},'$.papers'),0)>0)`);
   const site = kind === "study" && params.get("site")?.trim().slice(0, 120);
-  if (site) {
-    // A multi-site study must have one matching facility in a selected county.
+  const recruiting = kind === "study" && params.get("local_recruiting") === "1";
+  if (site || recruiting) {
+    // County, free text and status must all describe the same registry site.
     const counties = params.getAll("county").filter(Boolean).slice(0, 15).map(facetSlug);
-    const local = counties.length ? " AND lower(json_extract(s.value,'$.county')) IN (SELECT value FROM json_each(?))" : "";
-    recordFilter((row) => `EXISTS (SELECT 1 FROM json_each(${row},'$.sites') s
-      WHERE instr(lower(coalesce(json_extract(s.value,'$.facility'),'') || ' ' ||
-        coalesce(json_extract(s.value,'$.city'),'') || ' ' || coalesce(json_extract(s.value,'$.zip'),'')),lower(?))>0${local})`,
-      site, ...(counties.length ? [JSON.stringify(counties)] : []));
+    const conditions: string[] = [];
+    if (recruiting) conditions.push("json_extract(s.value,'$.status')='RECRUITING'");
+    if (site) conditions.push(`instr(lower(coalesce(json_extract(s.value,'$.facility'),'') || ' ' ||
+        coalesce(json_extract(s.value,'$.city'),'') || ' ' || coalesce(json_extract(s.value,'$.zip'),'')),lower(?))>0`);
+    if (counties.length) conditions.push("lower(json_extract(s.value,'$.county')) IN (SELECT value FROM json_each(?))");
+    recordFilter((row) => `EXISTS (SELECT 1 FROM json_each(${row},'$.sites') s WHERE ${conditions.join(" AND ")})`,
+      ...(site ? [site] : []), ...(counties.length ? [JSON.stringify(counties)] : []));
   }
   // Optional date bounds: added_from/added_to on the listing date, date_from/date_to on the
   // published or last-push date. A bound is YYYY, YYYY-MM or YYYY-MM-DD and is inclusive.
@@ -1233,10 +1236,31 @@ const studyNames: Record<string, string> = {
 export function registryLabel(value: string) {
   return studyNames[value] ?? value.toLowerCase().replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
 }
-function studyRecord(study: ClinicalStudy, words?: string[]) {
+/** The registry's study status applies across all sites, including those outside this region. */
+export function regionalRecruitment(study: Pick<ClinicalStudy, "sites" | "status">) {
+  const sites = study.sites ?? [];
+  const recruiting = sites.filter(site => site.status === "RECRUITING").length;
+  if (recruiting) {
+    const marked = sites.length === 1 ? "One Delaware Valley site marked recruiting"
+      : `${count(recruiting)} of ${count(sites.length)} Delaware Valley sites marked recruiting`;
+    return study.status === "RECRUITING" ? marked : `${marked}. Confirm with the study team.`;
+  }
+  if (study.status !== "RECRUITING") return "";
+  if (!sites.some(site => site.status)) return "Regional site status unavailable";
+  return "No listed Delaware Valley site marked recruiting";
+}
+function studyRecord(study: ClinicalStudy, words?: string[], filter?: URLSearchParams) {
+  const local = regionalRecruitment(study);
+  const counties = filter?.getAll("county").filter(Boolean).slice(0, 15).map(facetSlug) ?? [];
+  const needle = filter?.get("site")?.trim().slice(0, 120).toLowerCase() || "";
+  const matches = filter ? (study.sites ?? []).filter(s => s.status === "RECRUITING" &&
+    (!counties.length || counties.includes(facetSlug(s.county))) &&
+    [s.facility, s.city, s.zip].join(" ").toLowerCase().includes(needle)) : [];
+  const locations = matches.map(s => [s.facility, s.city, s.state, s.zip].filter(Boolean).join(", ") || s.county + " County");
   return `<li class="record record-study">
     <h3 class="record-title"><a href="${studyPath(study.id)}">${markedTitle(study.title, words)}</a></h3>
-    <p class="study-status">Registry status <strong>${html(registryLabel(study.status))}</strong></p>
+    <p class="study-status">Registry status <strong>${html(registryLabel(study.status))}</strong>${local ? " · " + html(local) : ""}</p>
+    ${locations.length ? `<p class="study-status"><strong>Recruiting site</strong> · ${html(locations[0]!)}${locations.length > 1 ? ` · <a href="${studyPath(study.id)}#local-sites">${locations.length - 1} more matching</a>` : ""}</p>` : ""}
     ${cardMeta(kindIcon("study", registryLabel(study.type)), [
       `<span class="nowrap">${html(study.id)}</span>`,
       ...sourceDates(["First posted", study.first_posted], ["Updated", study.last_updated]),
@@ -1534,9 +1558,9 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
     ["Access", `${accessTag(d.access)}<span class="access-explain">${html(level?.explain ?? "")}</span>`],
     [ids.length === 1 ? "ID" : "IDs", `${ids.map(accessionLink).join(", ")} ${copyRecordText(citation)}`],
     ["Repository", externalLink(d.url, d.repository) || html(d.repository)],
-    ["Contents", contents],
-    ["License", d.license ? html(d.license) : '<span class="muted">Not stated in the record</span>'],
-    ["Released", partialDate(d.released)],
+    ["Contents", contents || '<span class="muted">Size and format unavailable</span>'],
+    ["License", d.license ? html(d.license) : '<span class="muted">Not stated in the record</span>. Check the repository’s reuse terms.'],
+    ["Released", partialDate(d.released) || '<span class="muted">No release date on record</span>'],
     ["How to cite", `<ol class="cite-list">${cite.map((c) => `<li>${c}</li>`).join("")}</ol>`],
   ];
   return `<article class="frame page record-page dataset-page">
@@ -1598,6 +1622,7 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
     ["Registry updated", partialDate(study.last_updated) || "Not stated"],
     ["Registry ID", externalLink(study.source, study.id) || html(study.id)],
   ];
+  const local = regionalRecruitment(study);
   const facts: [string, string][] = [
     ["Phase", html(phases.join(" · "))],
     ["Conditions", html(study.conditions.join("; "))],
@@ -1609,7 +1634,8 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
       <p class="record-kind">${kindIcon("study", registryLabel(study.type))}</p>
       <h1>${html(study.title)}</h1>
       <dl class="study-registry">${registry.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-      <h2 class="sites-heading">Delaware Valley sites</h2>
+      <h2 class="sites-heading" id="local-sites">Delaware Valley sites</h2>
+      ${local ? `<p>${html(local)}</p>` : ""}
       ${study.sites.length ? `<ul class="plain-list study-sites">${study.sites.map((site) => `<li>${html(site.facility)}<span class="muted"> · ${html(site.city)}, ${html(site.state)} · ${html(site.county)} County${site.status ? " · " + html(registryLabel(site.status)) : ""}</span></li>`).join("")}</ul>`
         : "<p>The registry lists no named sites in the region.</p>"}
       <p class="muted">The registry reports study and site status. Contact the study team to confirm current local availability.</p>
@@ -1635,9 +1661,10 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
   </article>`;
 }
 /** Listing cards. With `words`, the words searched for are marked in each title. */
-export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>, projectDate?: "activity" | "original") {
+export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>, projectDate?: "activity" | "original", localSites?: URLSearchParams) {
   return `<ol class="records" data-view="full">${items.map((item) => projectDate && item.kind === "project"
     ? projectRecord(catalog, item.record, words, projectDate)
+    : localSites && item.kind === "study" ? studyRecord(item.record, words, localSites)
     : card(item, catalog, words, commons?.has(item.record.id))).join("")}</ol>`;
 }
 
@@ -1891,7 +1918,8 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       .join("");
   } else {
     const projectDate = params.get("kind") === "project" ? (params.get("sort") === "original" ? "original" : "activity") : undefined;
-    list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons, projectDate)}`;
+    const localSites = params.get("kind") === "study" && params.get("local_recruiting") === "1" ? params : undefined;
+    list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons, projectDate, localSites)}`;
   }
   const kinds: ListingKind[] = [...(publicationsAvailable ? ["publication" as const] : []), "project", ...(studiesAvailable ? ["study" as const] : []), ...(datasetsAvailable ? ["dataset" as const] : []), ...(regionalDataAvailable ? ["regional-data" as const] : [])];
   const filters = (
@@ -1934,7 +1962,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   const intent = [...dates.chips];
   if (current && path === browsePath && words?.length) {
     const broader = new URLSearchParams(params);
-    for (const key of ["kind", "page", "status", "site", "language", "license", "owner", "paper"]) broader.delete(key);
+    for (const key of ["kind", "page", "status", "site", "local_recruiting", "language", "license", "owner", "paper"]) broader.delete(key);
     if (current === "project" && !dateBound(params.get("date_to"))) broader.delete("date_from");
     const name = current === "study" ? "Studies" : templates[current].plural;
     intent.unshift(`<a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>`);
@@ -1942,18 +1970,20 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   }
   let priority = "";
   if (current === "study" && !byDate) {
-    const separateSites = params.getAll("institution").some(Boolean) && (params.get("site")?.trim() || params.getAll("county").some(Boolean));
+    const localOnly = params.get("local_recruiting") === "1";
+    const separateSites = params.getAll("institution").some(Boolean) && (localOnly || params.get("site")?.trim() || params.getAll("county").some(Boolean));
     const statuses = ["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION",
       "COMPLETED", "SUSPENDED", "TERMINATED", "WITHDRAWN", "AVAILABLE", "NO_LONGER_AVAILABLE",
       "TEMPORARILY_NOT_AVAILABLE", "APPROVED_FOR_MARKETING", "WITHHELD", "UNKNOWN"];
     priority = `<div class="study-filters">
       <div class="filter-controls">
+        ${select("local_recruiting", "Local recruiting status", [["1", "Recruiting near me"]], "Any local site status")}
         ${select("status", "Registry status", statuses.map((s) => [s, registryLabel(s)]), "Any study status")}
         <label class="site-filter"><span class="sr-only">Local site, city or ZIP code</span>
           <input form="research-form" type="search" name="site" placeholder="Local site, city or ZIP" maxlength="120" value="${html(params.get("site") ?? "")}"></label>
         <button class="button secondary" type="submit" form="research-form">Apply</button>
       </div>
-      <p class="group-scope">${separateSites ? "The location may match a different site in the same study. " : ""}Registry status covers the whole study. Recruitment can vary by site.</p>
+      <p class="group-scope">${separateSites ? "The location may match a different site in the same study. " : ""}${localOnly ? "Enter a city or ZIP, or choose a county. Only matching Delaware Valley sites marked recruiting are included. Confirm availability with the study team." : "Registry status covers the whole study. Recruitment can vary by site."}</p>
     </div>`;
   }
   if (software) {

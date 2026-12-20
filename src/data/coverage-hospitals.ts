@@ -1,6 +1,6 @@
 import { history } from "./coverage-history";
 import type { CommonsDb } from "./commons";
-import { coverage, priceLevels, statuses } from "./commons-hospital-coverage";
+import { coverage, priceLevels, statuses, statusReasons } from "./commons-hospital-coverage";
 import { publishedRateSchedules } from "./commons-rate-schedules";
 import { all, choose, commonsLink, type Evidence, type Frame, type Row, type Selection } from "./coverage-model";
 import { QueryError } from "./commons-query";
@@ -63,7 +63,7 @@ export async function hospitalFrame(db: CommonsDb, s: Selection): Promise<Frame>
       const scopes = new Set(cell.matches.filter(m => m.availability === "values" || m.availability === "document")
         .map(m => m.scope.replaceAll("_", " ")));
       return { label: d.label, result: d.id === "prices" && site.price_coverage ? priceLevels[site.price_coverage] : statuses[cell.status],
-        scope: [...scopes].join(", "), href: commonsLink({ view: "hospital-coverage", site: site.id, domain: d.id }) + "#site-checklist" };
+        reason: statusReasons[cell.status], scope: [...scopes].join(", "), href: commonsLink({ view: "hospital-coverage", site: site.id, domain: d.id }) + "#site-checklist" };
     });
     const matched = matrix.domains.filter(d => site.domains[d.id]?.status === "matched").length;
     let missing = required.filter(k => k === "prices" && full ? site.price_coverage !== "full_indexed" : site.domains[k]?.status !== "matched")

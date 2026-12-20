@@ -31,6 +31,13 @@
 .cv-summary .figure-source { margin: .65rem 0; }
 .cv-summary > strong { display: block; color: var(--accent); font: 500 clamp(3.6rem, 6.5vw, 5.6rem)/1.1 var(--serif); letter-spacing: -.04em; margin: .3rem 0; }
 .cv-count { font-weight: 650; font-size: 1.14rem; }
+.cv-insight { max-width: 48ch; margin: .5rem 0; font-size: .95rem; line-height: 1.5; }
+.cv-lists { margin-top: 1rem; }
+.cv-lists table { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.cv-lists :is(th,td) { text-align: right; border-bottom: 1px solid var(--line); padding: .6rem .35rem; }
+.cv-lists th:first-child { text-align: left; padding-left: 0; }
+.cv-lists tbody th { font-weight: 500; }
+.cv-lists p { margin: .4rem 0; font-size: .92rem; }
 .cv-summary .figure-source p, .cv-summary > a { display: block; margin-top: .6rem; }
 .cv-counties h2 { margin: 0 0 .55rem; }
 .cv-counties a { display: grid; grid-template-columns: 6.6rem minmax(1rem,1fr) 6rem 4.1rem; align-items: center;
@@ -71,6 +78,9 @@
   .cv-counties a { min-height: 2.4rem; }
 }
 @media (max-width: 560px) {
+  .cv-lists table { font-size: .82rem; }
+  .cv-lists :is(th,td) { padding-inline: .18rem; }
+  .cv-lists thead th:not(:first-child) { white-space: nowrap; }
   .cv .comparison-menu { gap: 0 1rem; }
   .cv .comparison-menu a { min-height: 38px; font-size: .88rem; }
   .cv-controls :is(select,input) { font-size: 1rem; }

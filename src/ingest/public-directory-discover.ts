@@ -239,14 +239,14 @@ export function insightLine(
   const peak = Math.max(1, ...series);
   const parts = [
     leaders && !chosen.length && top.length
-      ? `<span><b>Most active:</b> ${top.map(([id, n]) => `<a href="${html(narrowed(id))}">${html(names.institution(id))}</a> <span class="n">${count(n)}</span>`).join(", ")}</span>`
+      ? `<span><b>Most listings</b> · ${top.map(([id, n]) => `<a href="${html(narrowed(id))}">${html(names.institution(id))}</a> <span class="n">${count(n)}</span>`).join(", ")}</span>`
       : "",
     insight.publications > 2 && series.some(Boolean)
       ? `<span class="nowrap"><b>${years[0]}–${years.at(-1)!.slice(2)}</b> <span class="mini-bars" role="img" aria-label="Publications by year: ${years.map((year, i) => `${year}, ${count(series[i])}`).join("; ")}">${series
           .map((value, i) => `<i title="${years[i]} · ${count(value)}" style="--v:${Math.round((value / peak) * 100)}%"></i>`)
           .join("")}</span></span>`
       : "",
-    insight.publications > 2 ? `<span class="nowrap">${Math.round((insight.open / insight.publications) * 100)}% of publications open access</span>` : "",
+    insight.publications > 2 ? `<span>${count(insight.open)} of ${count(insight.publications)} publications have a free full-text link</span>` : "",
   ].filter(Boolean);
   return parts.length ? `<p class="insight">${parts.join("")}</p>` : "";
 }

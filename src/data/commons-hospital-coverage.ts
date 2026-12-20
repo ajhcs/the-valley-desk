@@ -10,6 +10,13 @@ export const statuses = {
   not_applicable: "Outside source scope", held: "Evidence unavailable",
 };
 type Status = keyof typeof statuses;
+export const statusReasons: Record<Status, string> = {
+  matched: "",
+  lookup_only: "A publisher listing is linked. We have no qualifying result for this domain in the current collection.",
+  no_match: "We could not verify a link between this site and a source record. A provider may report under another name or identifier.",
+  not_applicable: "The source does not cover this type of site. We exclude it from this domain’s eligible count.",
+  held: "The linked evidence is unavailable in the current release. We cannot count it until the source is available and verified.",
+};
 type Domain = { id: string; label: string };
 type Source = { id: string; title: string; url: string; track: string | null; source_records: number | null };
 type Match = { source_id: string | null; subject_id: string | null; scope: string; evidence_url: string; availability?: string; evidence_locator?: string; record_url?: string; record_locator?: string; display_name?: string; coverage_basis?: string; visibility_source_ids?: string[] };
@@ -213,10 +220,11 @@ function siteDetail(site: Matrix["sites"][number], matrix: Matrix) {
       }
       const file = m.source_id === "hospital-price-corpus" && m.subject_id?.startsWith("price-file:")
         ? base + "?view=prices&file=" + encodeURIComponent(m.subject_id.slice("price-file:".length)) : "";
-      return `<li>${externalLink(m.evidence_url,source?.title ?? "Publisher evidence")} · ${html(scopeName(m.scope))}${m.display_name ? " · " + html(m.display_name) : ""}${m.availability ? " · " + html(scopeName(m.availability)) : ""}${m.evidence_locator ? " · " + html(m.evidence_locator) : ""}${m.record_url && m.record_url !== m.evidence_url ? " · " + externalLink(m.record_url,"Publisher record") : ""}${m.record_locator && m.record_locator !== m.evidence_locator ? " · " + html(m.record_locator) : ""}${observations ? " · " + link(observations,"Source observations") : ""}${file ? " · " + link(file,"Explore price file") : ""}${source?.track && m.subject_id ? " · " + link("/api/data/v1/records?" + query,"Source records") : ""}</li>`;
+      return `<li>${externalLink(m.evidence_url,source?.title ?? "Publisher evidence")} · ${html(scopeName(m.scope))}${m.display_name ? " · " + html(m.display_name) : ""}${m.availability ? " · " + html(scopeName(m.availability)) : ""}${m.evidence_locator ? " · " + html(m.evidence_locator) : ""}${m.record_url && m.record_url !== m.evidence_url ? " · " + externalLink(m.record_url,"Publisher record") : ""}${m.record_locator && m.record_locator !== m.evidence_locator ? " · " + html(m.record_locator) : ""}${observations ? " · " + link(observations,"Source observations") : ""}${file ? " · " + link(file,"Explore price file") : ""}${source?.track && m.subject_id ? " · " + link(base + "?view=records&" + query,"View records") + " · " + link("/api/data/v1/records?" + query,"Source records") : ""}</li>`;
     });
     const status = d.id === "prices" && site.price_coverage ? priceLevels[site.price_coverage] : statuses[cell.status];
     return `<li data-coverage="${cell.status}"><h3>${html(d.label)}</h3><strong>${html(status)}</strong>
+      ${statusReasons[cell.status] ? `<p>${html(statusReasons[cell.status])}</p>` : ""}
       ${cell.note ? `<p>${html(cell.note)}</p>` : ""}
       ${evidence.length ? `<details><summary>Evidence (${count(evidence.length)})</summary><ul>${evidence.join("")}</ul></details>` : ""}</li>`;
   }).join("");

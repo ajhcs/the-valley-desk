@@ -74,7 +74,7 @@ test("the OpenAPI document lists every query parameter the search routes read", 
     assert.ok(listings.includes(name), name);
   }
   const scoped: Record<string, string> = {
-    language: "project", license: "project", owner: "project", paper: "project", site: "study", status: "study",
+    language: "project", license: "project", owner: "project", paper: "project", site: "study", status: "study", local_recruiting: "study",
     publisher: "regional-data", granularity: "regional-data", time_span: "regional-data",
   };
   for (const [name, kind] of Object.entries(scoped)) {

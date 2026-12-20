@@ -3,6 +3,7 @@ import { commonsVersion } from "./commons-version";
 import type { CommonsDb } from "./commons";
 import { recordTrackLabel } from "./commons-records-view";
 import { countyNames, QueryError } from "./commons-query";
+import { serviceSiteIds, siteTitles } from "./service-sites";
 import { all, choose, commonsLink, pageSize, type Frame, type Group, type Row, type Selection, type Source } from "./coverage-model";
 
 type Subject = { id: string; name: string; county: string; kind: string; reported: number; suppressed: number;
@@ -33,14 +34,14 @@ async function organizationData(db: CommonsDb, selected: string) {
     FROM commons_records r JOIN commons_sources s USING(track,source_id)
     WHERE s.active=1 AND ${subjectFilter} AND (?1='' OR r.subject_type IN (SELECT value FROM json_each(?2)))
     UNION ALL
-    SELECT g.id,g.county_fips,g.type,g.name,sum(o.suppressed=0 AND o.value IS NOT NULL),
+    SELECT g.id,o.county_fips,g.type,g.name,sum(o.suppressed=0 AND o.value IS NOT NULL),
       sum(o.suppressed<>0),count(*),min(substr(nullif(o.period,''),1,10)),max(substr(nullif(o.period,''),-10)),''
     FROM measures m JOIN datasets d ON d.id=m.dataset_id CROSS JOIN observations o ON o.measure_id=m.id
-      JOIN geographies g ON g.id=o.geo_id AND g.county_fips=o.county_fips
+      JOIN geographies g ON g.id=o.geo_id
     WHERE (m.geo_types LIKE '%"facility"%' OR m.geo_types LIKE '%"filing-organization"%')
       AND g.type IN ('facility','filing-organization') AND (?1='' OR g.type IN (SELECT value FROM json_each(?2)))
       AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
-    GROUP BY g.id,g.county_fips
+    GROUP BY g.id,o.county_fips
   ), scoped AS (SELECT *, (?1='' OR track=?1) AS relevant FROM subjects)
   SELECT id,county,min(name) AS name,group_concat(DISTINCT kind) AS kind,
     sum(relevant * reported) AS reported,sum(relevant * suppressed) AS suppressed,sum(relevant * n) AS total,
@@ -71,7 +72,7 @@ export async function organizationFrame(db: CommonsDb, s: Selection): Promise<Fr
     description: "Reported rows for a source subject and county. " + (track ?
       "This comparison includes subject types used by the selected sources. Verify individual eligibility." :
       "A record may describe a facility, a research institution or a legal filer."),
-    limitation: "County follows the source, which may use a mailing address. Subjects in several counties count once in each. Unassigned and out-of-region addresses appear only in the full list. IDs can describe overlapping organizations." };
+    limitation: "Each subject counts once per reported county. A filing can use a mailing address or omit its county. The full list includes those unassigned entries and addresses outside the nine counties. IDs can describe overlapping organizations." };
 }
 
 type Service = { id: string; dataset_id: string; name: string; county_fips: string; address: string; city: string; zip: string;
@@ -79,15 +80,17 @@ type Service = { id: string; dataset_id: string; name: string; county_fips: stri
 
 export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> {
   const questions = [{ id: "coordinates", label: "Mapped coordinates" }, { id: "address", label: "Street address" },
-    { id: "dated", label: "Dated site record" }];
+    { id: "dated", label: "Date on the record" }];
   const question = choose(questions, s.question);
   const sources = await all<Source & { row_count: number }>(db, "SELECT * FROM datasets WHERE kind='places' ORDER BY title,id");
-  if (s.list && !sources.some(d => d.id === s.list)) throw new QueryError("Unknown service list.");
-  const lists = sources.map(d => ({ id: d.id, label: d.title }));
+  const services = s.list === "service-sites";
+  if (s.list && !services && !sources.some(d => d.id === s.list)) throw new QueryError("Unknown place list.");
+  const lists = sources.map(d => ({ id: d.id, label: siteTitles[d.id] ?? d.title }));
+  const selected = sources.filter(d => services ? serviceSiteIds.has(d.id) : !s.list || d.id === s.list);
   const test = question.id === "coordinates" ? "p.lat IS NOT NULL AND p.lon IS NOT NULL"
     : question.id === "address" ? "trim(p.address)<>''" : "trim(p.date)<>''";
-  const scope = `FROM places p JOIN datasets d ON d.id=p.dataset_id WHERE d.kind='places'${s.list ? " AND p.dataset_id=?" : ""}`;
-  const args = s.list ? [s.list] : [];
+  const scope = "FROM places p JOIN datasets d ON d.id=p.dataset_id WHERE d.kind='places' AND p.dataset_id IN (SELECT value FROM json_each(?))";
+  const args = [JSON.stringify(selected.map(d => d.id))];
   let where = scope;
   const filter = [...args];
   if (s.county) { where += " AND p.county_fips=?"; filter.push(s.county); }
@@ -99,14 +102,28 @@ export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> 
   if (s.show) where += ` AND ${s.show === "found" ? "" : "NOT "}(${test})`;
   // The county denominators ignore search and paging. Reuse them across
   // those requests and derive the unfiltered total from the same groups.
-  const [groups, count, records] = await Promise.all([
-    cachedProjection(db.projections, "service-counties", [s.list, question.id],
-      async () => sources.map(d => [d.id, d.revision, d.loaded, d.row_count]), () =>
-        all<Group>(db, `SELECT p.county_fips AS county,count(*) AS total,sum(${test}) AS found ${scope} GROUP BY p.county_fips`, ...args)),
+  const [cells, count, records] = await Promise.all([
+    cachedProjection(db.projections, "place-list-counties", [s.list, question.id],
+      async () => selected.map(d => [d.id, d.revision, d.loaded, d.row_count]), () =>
+        all<Group & { dataset_id: string }>(db, `SELECT p.dataset_id,p.county_fips AS county,count(*) AS total,sum(${test}) AS found ${scope} GROUP BY p.dataset_id,p.county_fips`, ...args)),
     s.q || s.id || s.show ? all<{n: number}>(db, "SELECT count(*) AS n " + where, ...filter) : undefined,
     all<Service>(db, `SELECT p.dataset_id,p.id,p.name,p.county_fips,p.address,p.city,p.zip,p.category,p.date,(${test}) AS found
       ${where} ORDER BY p.dataset_id,p.name,p.id LIMIT ? OFFSET ?`, ...filter, pageSize, (s.page - 1) * pageSize),
   ]);
+  const byCounty = new Map<string, Group>();
+  const byList = new Map<string, { id: string; total: number; found: number }>();
+  for (const cell of cells) {
+    const group = byCounty.get(cell.county) ?? { county: cell.county, total: 0, found: 0 };
+    group.total += cell.total;
+    group.found += cell.found;
+    byCounty.set(cell.county, group);
+    if (s.county && cell.county !== s.county) continue;
+    const list = byList.get(cell.dataset_id) ?? { id: cell.dataset_id, total: 0, found: 0 };
+    list.total += cell.total;
+    list.found += cell.found;
+    byList.set(list.id, list);
+  }
+  const groups = [...byCounty.values()];
   const rows = records.map((r): Row => {
     const found = Boolean(r.found), result = found ? "Available" : "Missing";
     const filters = { op: "and", content: ["dataset_id", "id"].map(field =>
@@ -116,10 +133,14 @@ export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> 
       href: "/api/data/v1/places?" + new URLSearchParams({ filters: JSON.stringify(filters) }),
       evidence: [{ label: lists.find(d => d.id === r.dataset_id)!.label, result, period: r.date || "Date not stated",
         source: r.dataset_id, href: commonsLink({ places: r.dataset_id, county: countyNames[r.county_fips] ?? "" }) }],
-      next: found ? "Verify current operation and eligibility with the publisher." : "Request " + question.label.toLowerCase() + " for this publisher ID." };
+      next: found ? "Check the date and scope of the source list." : "Check whether the publisher supplies this field for this kind of record." };
   });
-  return { questions, question, lists, rows, sources: sources.filter(d => !s.list || d.id === s.list),
+  return { questions, question, lists, rows, sources: selected, listCounts: [...byList.values()],
     paged: { groups, count: count?.[0]?.n ?? groups.reduce((n, g) => n + (!s.county || s.county === g.county ? g.total : 0), 0) },
-    description: "Coverage of individual entries on published service lists. Search by provider name, address, city, ZIP or category.",
-    limitation: "A location may appear on several lists. A mailing city does not identify a municipal boundary. Listings cannot establish service availability today." };
+    description: services || serviceSiteIds.has(s.list)
+      ? "Each entry on a service list counts once. A location can appear on more than one list."
+      : !s.list ? "All place records include service sites, water samples, waterways and properties. These lists collect different fields."
+      : "Each entry on this publisher’s list counts once.",
+    limitation: question.id === "dated" ? "Only dates on individual records count. A list may have a release date even when its entries have none."
+      : "A blank field can reflect what the publisher collects. A listing alone cannot establish current service availability." };
 }

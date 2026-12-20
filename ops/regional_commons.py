@@ -28,6 +28,7 @@ from urllib.request import Request, build_opener
 
 import regional_data_freshness as freshness
 import regional_data_profiles as profiles
+import commons_source_changes as source_changes
 import irs_990
 import irs_990_history
 from daily_d1 import quote
@@ -96,7 +97,7 @@ def socrata_rows(config, fetch, fields=None):
 
 def arcgis_rows(config, fetch, fields=None, geometry=False):
     layer = config['layer'].rstrip('/')
-    meta = fetch(layer + '?f=json')
+    meta = profiles.arcgis_layer(config, fetch)
     size = int(meta.get('maxRecordCount') or 1000)
     order = next((f['name'] for f in meta.get('fields', []) if f.get('type') == 'esriFieldTypeOID'), None)
     rows, offset = [], 0
@@ -546,6 +547,7 @@ def places(mapping, rows, dataset_id):
     # A key the publisher repeats keeps one row: by default the first read; with repeated_key.keep_lowest,
     # the row with the lowest value of that field, whatever order the rows arrive in.
     lowest = (mapping.get('repeated_key') or {}).get('keep_lowest')
+    object_id_fallback = mapping.get('object_id_fallback')
     for row in rows:
         if any(text(row.get(field)) not in allowed for field, allowed in mapping.get('keep', {}).items()):
             continue
@@ -555,6 +557,11 @@ def places(mapping, rows, dataset_id):
         if not county:
             continue
         key = text(row.get(mapping['key'])) if mapping.get('key') else hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
+        if not key and object_id_fallback:
+            object_id = row.get(object_id_fallback['field'])
+            if type(object_id) is not int or object_id < 0:
+                raise CommonsError('blank facility key without a valid ArcGIS object ID')
+            key = object_id_fallback['prefix'] + str(object_id)
         if not key:
             continue
         if key in result:
@@ -586,12 +593,22 @@ def places(mapping, rows, dataset_id):
             value = text(value)
             if value:
                 attributes[label] = value
+        review = mapping.get('address_reviews', {}).get(key)
+        if review and all(text(row.get(k)) == v for k, v in review['when'].items()):
+            attributes['Address review'] = review['note']
+            attributes['Address review source'] = review['source']
         when = row.get(mapping['date']) if mapping.get('date') else None
         if isinstance(when, (int, float)) and not isinstance(when, bool):
             when = datetime.fromtimestamp(when / 1000, timezone.utc).date().isoformat()
         result[key] = {'dataset_id': dataset_id, 'id': key, 'name': field('name') or key, 'category': field('category') or mapping.get('category_value', ''),
                        'address': field('address'), 'city': field('city'), 'zip': zip_code, 'county': county,
                        'lat': lat, 'lon': lon, 'date': text(when)[:10], 'attributes': attributes}
+    if dataset_id in ('regional:nj-acute-care-facilities', 'regional:nj-naloxone365'):
+        # The reviewed coordinates are keyed to the final publisher identity and address.
+        # Apply them before computing the revision so a changed point invalidates caches.
+        from nj_coordinates import enrich
+        for place in result.values():
+            enrich(place)
     return list(result.values())
 
 
@@ -701,7 +718,9 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
     rows, source_labels = fetch_rows(source_config, mapping, fetch)
     if len(rows) > MAX_ROWS:
         raise CommonsError('more rows than the commons accepts for one dataset')
-    missing = [f for f in mapping.get('required_fields', []) if rows and f not in rows[0]]
+    require_complete = mapping.get('require_complete')
+    schema_rows = rows if require_complete else rows[:1]
+    missing = [f for f in mapping.get('required_fields', []) if any(f not in row for row in schema_rows)]
     if missing:
         raise CommonsError('publisher fields changed: ' + ', '.join(missing))
     if mapping.get('cdc_injury'):
@@ -714,6 +733,11 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
         measures, records = observations(mapping, rows, identifier, (profile or {}).get('fields', []), source_labels)
     else:
         sites = places(mapping, rows, identifier)
+        if require_complete and len(sites) != len(rows):
+            raise CommonsError(f'place projection lost rows: received {len(rows)}, mapped {len(sites)}')
+        expected = (profile or {}).get('regional_row_count')
+        if require_complete and expected is not None and len(rows) != expected:
+            raise CommonsError(f'place query count changed: expected {expected}, received {len(rows)}')
     # The revision digest covers the published rows, not the loader's provenance notes.
     public = [{k: v for k, v in m.items() if not k.startswith('_')} for m in measures]
     digest = hashlib.sha256(json.dumps([public, records, sites], sort_keys=True, default=lambda v: sorted(v) if isinstance(v, set) else str(v)).encode()).hexdigest()[:16]
@@ -742,7 +766,8 @@ def release_ids_sql(rid):
             f"OR (id >= {quote(rid + '.')} AND id < {quote(rid + '/')}) ORDER BY seq")
 
 
-def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, verify_loads=False):
+def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, verify_loads=False,
+            monitor_state=None, reviewed_change=None):
     """Stage and, unless planning, load each included dataset that is due.
 
     A dataset is due when it is not yet loaded, its publisher update date differs from the one
@@ -750,28 +775,57 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
     """
     seed = {r['id']: r for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
     sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
-    live = {r['id']: r for r in d1.rows('SELECT id,row_count,loaded,source_updated FROM datasets', 'commons datasets')} if d1 else {}
+    live = {r['id']: r for r in d1.rows('SELECT id,row_count,loaded,source_updated,revision FROM datasets', 'commons datasets')} if d1 else {}
     # Provenance needs migration 0007. Until a database has it, loads keep the earlier statements.
     recorded = d1 is None or bool(d1.rows("SELECT name FROM sqlite_master WHERE type='table' AND name='commons_releases'", 'commons provenance'))
     out.mkdir(parents=True, exist_ok=True)
     receipt = {}
-    staged = {}
+    staged, reports = {}, {}
     for identifier, mapping in mappings().items():
         if ids and identifier not in ids:
             continue
+        prior = live.get(identifier)
+        detailed_ids = source_changes.detailed(mapping)
+        slug = identifier.removeprefix('regional:')
+        baseline_path = monitor_state / f'{slug}.json' if monitor_state is not None else None
+        previous, metadata = None, {}
         try:
-            profile = profiles.harvest(identifier, sources[identifier], date.fromisoformat(today), fetch=fetch or profiles.default_fetch)
-            prior = live.get(identifier)
+            saved = json.loads(baseline_path.read_text()) if baseline_path and baseline_path.is_file() else {}
+            profile_config = sources[identifier]
+            reviewed_layer = identifier in source_changes.LEGACY_FIELDS
+            if reviewed_layer:
+                # Keep a receipt of the publisher's observed schema even if the loader
+                # refuses the layer because the publisher replaced its reviewed edition.
+                profile_config = {key: value for key, value in profile_config.items() if key != 'layer_name'}
+            profile = profiles.harvest(identifier, profile_config, date.fromisoformat(today),
+                                       fetch=fetch or profiles.default_fetch, check_sample=not reviewed_layer)
             publisher_date = mapping.get('publisher_release_date') or profile.get('publisher_updated')
+            metadata = source_changes.source_metadata(identifier, profile, publisher_date)
             fresh = prior and prior.get('source_updated') == publisher_date and \
                 (date.fromisoformat(today) - date.fromisoformat(prior['loaded'])).days < 7
-            if fresh and not force:
+            previous_schema = saved.get('fields') if prior and saved.get('revision') == prior.get('revision') else None
+            legacy_fields = source_changes.LEGACY_FIELDS.get(identifier, []) if previous_schema is None and prior and not prior.get('source_updated') else []
+            schema_changed = (previous_schema is not None and previous_schema != metadata['fields']
+                              or not set(legacy_fields).issubset(metadata['fields']))
+            expected_layer = sources[identifier].get('layer_name')
+            layer_changed = detailed_ids and expected_layer and profile.get('layer_name') != expected_layer
+            if fresh and not force and not schema_changed and not layer_changed:
                 receipt[identifier] = {'status': 'current'}
                 continue
+            previous = source_changes.baseline(d1, identifier, prior, saved, detailed_ids=detailed_ids)
             dataset, measures, records, sites = build(identifier, mapping, sources[identifier], seed[identifier], profile,
                                                       fetch or profiles.default_fetch, today)
-            gate((prior or {}).get('row_count'), len(records) + len(sites), identifier)
-            path = out / (identifier.removeprefix('regional:') + '.sql')
+            projected = source_changes.projection(sites, records, measures, detailed_ids=detailed_ids)
+            report = reports[identifier] = source_changes.compare(identifier, previous, metadata, projected,
+                                                                   revision=dataset['revision'].removeprefix(today + '-'), drop_limit=DROP_LIMIT)
+            gate(None, projected['row_count'], identifier)
+            if reviewed_change and reviewed_change != report.get('review_token'):
+                raise CommonsError('The review token does not match this source and candidate')
+            if report['status'] == 'held':
+                if not reviewed_change:
+                    raise CommonsError('Source change requires review: ' + ' '.join(report['reasons']))
+                report['status'] = 'reviewed'
+            path = out / f'{slug}.sql'
             described = None
             if recorded and d1 is not None:
                 # The same content again on the same day after a later release or a withdrawal is a new release.
@@ -786,28 +840,55 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
                 described = commons_provenance.describe(identifier, mapping, sources[identifier], dataset, measures, records, sites, today)
             sql = dataset_sql(dataset, measures, records, sites, today,
                               preserve_geography_names=mapping.get('preserve_geography_names', False), provenance=described)
+            if d1 is not None and (prior is None or previous['revision']):
+                sql = source_changes.revision_guard(identifier, previous) + sql
             path.write_text(sql, encoding='utf-8')
             if not plan:
                 d1.execute('--file', path, f'commons load {identifier}')
-                staged[identifier] = (path, dataset['revision'], len(records) + len(sites))
+                staged[identifier] = (path, dataset['revision'], projected['row_count'])
             receipt[identifier] = {'status': 'staged' if plan else 'loaded', 'measures': len(measures),
                                    'observations': len(records), 'places': len(sites)}
         except Exception as error:  # Each dataset loads on its own; one failure keeps the others.
             receipt[identifier] = {'status': 'failed', 'error': f'{type(error).__name__}: {error}'[:300]}
+            if identifier not in reports:
+                previous = previous or source_changes.baseline(None, identifier, prior, {}, detailed_ids=False)
+                reports[identifier] = source_changes.compare(identifier, previous, metadata, None, drop_limit=DROP_LIMIT)
     if verify_loads:
         for key, row in receipt.items():
             row['loaded_on'] = today if key in staged else live.get(key, {}).get('loaded')
-    if staged and verify_loads:
+    if staged and (verify_loads or monitor_state is not None):
         from source_ledger import retire_staging
+        from commons_wave_refresh import _write_json
         # One indexed read for the entire changed batch. Never scan observations.
         keys = ','.join(quote(key) for key in staged)
-        checked = {r['id']: r for r in d1.rows(
-            f'SELECT id,revision,row_count FROM datasets WHERE id IN ({keys})', 'verify Commons loads')}
+        try:
+            checked = {r['id']: r for r in d1.rows(
+                f'SELECT id,revision,row_count FROM datasets WHERE id IN ({keys})', 'verify Commons loads')}
+        except (OSError, RuntimeError, ValueError):
+            checked = {}
         for key, (path, revision, count) in staged.items():
             if checked.get(key) != {'id': key, 'revision': revision, 'row_count': count}:
                 receipt[key] = {'status': 'failed', 'error': 'Commons load readback mismatch'}
+                if verify_loads:
+                    receipt[key]['loaded_on'] = live.get(key, {}).get('loaded')
                 continue
-            receipt[key]['sha256'] = retire_staging(out, [path], checked[key])
+            if monitor_state is not None:
+                try:
+                    _write_json(monitor_state / f"{key.removeprefix('regional:')}.json",
+                                {**reports[key]['candidate'], 'revision': revision})
+                except OSError as error:
+                    receipt[key]['baseline_error'] = type(error).__name__
+            if verify_loads:
+                receipt[key]['sha256'] = retire_staging(out, [path], checked[key])
+    for key, report in reports.items():
+        report['refresh_status'] = receipt[key]['status']
+        if 'error' in receipt[key]:
+            report['error'] = receipt[key]['error']
+        if 'baseline_error' in receipt[key]:
+            report['baseline_error'] = receipt[key]['baseline_error']
+        if report['status'] in {'held', 'reviewed', 'changed', 'failed'}:
+            receipt[key]['source_change'] = report['status']
+    source_changes.write_reports(out, today, reports)
     (out / 'commons-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
     return receipt
 
@@ -823,9 +904,11 @@ def nightly(state, run_dir, today, receipt):
     try:
         data = D1(ROOT, DATA_BINDING, DATA_DATABASE)
         data.read_events = receipt.setdefault('read_events', [])
-        result = refresh(data, run_dir / 'commons', today, verify_loads=True)
+        result = refresh(data, run_dir / 'commons', today, verify_loads=True,
+                         monitor_state=state / 'commons-source-baselines')
         failed = sorted(k for k, v in result.items() if v['status'] == 'failed')
-        receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed}
+        receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed,
+                                      'source_reviews': sorted(k for k, v in result.items() if v.get('source_change') == 'held')}
         if failed:
             receipt.setdefault('attempt_errors', []).append('Regional data commons: ' + ', '.join(failed))
     except Exception as error:
@@ -843,12 +926,18 @@ def main():
     parser.add_argument('--load', action='store_true', help='Load into the valley-desk-data D1 database (default: stage only)')
     parser.add_argument('--force', action='store_true', help='Reload datasets even when current')
     parser.add_argument('--allow-pending', action='store_true', help='Also stage datasets not yet cleared to load (local review only)')
+    parser.add_argument('--monitor-state', type=Path, help='Directory holding last verified source baselines')
+    parser.add_argument('--reviewed-change', help='Exact review token from source-changes.json for the single selected dataset')
     args = parser.parse_args()
+    if args.reviewed_change and (len(args.ids) != 1 or not args.load or not re.fullmatch('[a-f0-9]{64}', args.reviewed_change)):
+        parser.error('--reviewed-change requires --load, one dataset ID and its source change token')
     today = date.today().isoformat()
     if args.load:
         from daily_d1 import D1
         d1 = D1(ROOT, DATA_BINDING, DATA_DATABASE)
-        print(json.dumps(refresh(d1, args.out, today, args.ids, force=args.force), indent=2))
+        print(json.dumps(refresh(d1, args.out, today, args.ids, force=args.force or bool(args.reviewed_change),
+                                 monitor_state=args.monitor_state or args.out / 'source-baselines',
+                                 reviewed_change=args.reviewed_change), indent=2))
         return
     # Staging needs no database; previous counts and dates are unknown, so everything is due.
     global mappings

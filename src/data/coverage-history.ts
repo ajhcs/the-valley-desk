@@ -58,6 +58,9 @@ export async function history(db: CommonsDb, links: Link[], county?: string) {
       "/api/data/v1/observations?" + new URLSearchParams({ filters: JSON.stringify({ op: "and", content: [
         { op: "=", content: { field: "dataset_id", value: row.id } },
         { op: "=", content: { field: filing ? "other" : "geo_id", value: filing ? row.subject.slice(11) : row.subject } },
+        ...(row.scope === "organization" && county !== undefined && county !== "*" ? [
+          { op: county ? "=" : "is", content: { field: "county", value: county || "missing" } },
+        ] : []),
       ] }), size: "1000" });
     return { ...row, href };
   });

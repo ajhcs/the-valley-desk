@@ -1,0 +1,14 @@
+[
+  {
+    "file": "ipf-pa.json",
+    "sha256": "65b29b55b7d0c2bb123f7cd50ffa312c7abae6abd2b0b71e5b59ef205a3590c0"
+  },
+  {
+    "file": "ipf-nj.json",
+    "sha256": "e909de4759ecc662d236a2c53683073c83a98602c1133b8e263e7056acec18f8"
+  },
+  {
+    "file": "ipf-de.json",
+    "sha256": "b7f1ecf260a346992ce708362487c86c520fff17eb160f773ef2eb6f29b5c424"
+  }
+]

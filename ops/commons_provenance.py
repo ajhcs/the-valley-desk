@@ -80,6 +80,7 @@ def source_location(config, mapping):
         files.append({'path': reviewed, 'sha256': file_digest(reviewed), 'role': 'reviewed county locations'})
     if isinstance(mapping.get('reviewed_locations'), dict):
         files.append({'role': 'reviewed site locations', 'path': 'scripts/regional-data/commons/' + mapping['id'].removeprefix('regional:') + '.json'})
+    files.extend(mapping.get('source_files', []))
     return platform, source, files
 
 

@@ -44,7 +44,7 @@ RECORD_DOMAINS = {
     'hospital-financing-authorization': 'finance', 'hospital-bond-exchange-offer': 'finance',
     'public-filing-credit-rating': 'ratings', 'assessment': 'chna', 'assessment_and_implementation_strategy': 'chna',
 }
-TRACK_DOMAINS = {'hospital-quality': 'quality', 'hospital-quality-linked': 'quality', 'hospital-quality-va':'quality', 'hospital-workforce': 'workforce',
+TRACK_DOMAINS = {'hospital-quality': 'quality', 'hospital-quality-linked': 'quality', 'hospital-quality-va':'quality', 'hospital-quality-ipf':'quality', 'hospital-quality-irf':'quality', 'hospital-quality-ltch':'quality', 'hospital-workforce': 'workforce',
                  'hospital-energy': 'energy', 'hospital-safety-grades': 'leapfrog', 'health-measures': 'quality'}
 DEFAULT_SCOPES = {
     'prices': 'reporting_unit', 'quality': 'provider', 'ownership': 'provider', 'inspections': 'provider',
@@ -104,6 +104,9 @@ def cost_report_amounts(row):
 def availability(row):
     if row['status'] != 'reported':
         return 'unavailable'
+    if row['record_type'] in ('inpatient-psychiatric-quality', 'inpatient-rehabilitation-quality',
+                              'long-term-care-hospital-quality'):
+        return 'values' if is_amount(row['fields'].get('value')) else 'unavailable'
     if row['record_type'] == 'hospital-provider-cost-report':
         # A filing proves a report exists, not that it has an amount. All six blank: no value.
         return 'values' if any(is_amount(v) for v in cost_report_amounts(row)) else 'unavailable'
@@ -372,7 +375,7 @@ def direct_links(group, identities, addresses):
             yield site['site_id'],group.scope,site['source_url'],f"{site['source_locator']}. Same street, ZIP and facility name token in publisher record."
 
 
-def reviewed_links(path, sites, groups):
+def reviewed_links(path, sites, groups, sources):
     pairs = {(g.source_id,g.subject_id) for g in groups.values()}
     links = defaultdict(list)
     for p in sorted(path.glob('*.jsonl')):
@@ -382,6 +385,16 @@ def reviewed_links(path, sites, groups):
                     or not r['source_locator'] or key not in pairs):
                 raise ValueError(f'{p.name}: invalid reviewed link {r}')
             links[key].append((r['site_id'],r['scope'],r['evidence_url'],r['source_locator']))
+            # A publisher can retire a lookup URL without changing its disclosure page.
+            # Retain only explicitly reviewed legacy lookups under the same withdrawal gate.
+            if owner := r.get('lookup_source_id'):
+                group = groups.get(('prices', PRICE_CORPUS, r['subject_id']))
+                if (r['source_id'] != PRICE_CORPUS or not group or group.availability != 'lookup'
+                        or group.evidence_url != r['evidence_url']
+                        or sources.get(owner, {}).get('track') != 'hospital-prices'
+                        or not any(g.domain == 'prices' and g.source_id == owner for g in groups.values())):
+                    raise ValueError(f'{p.name}: invalid historical lookup {key}')
+                group.visibility_source_ids.add(owner)
     # Both projects refer to the exact same tax return, including its reporting period.
     for source_id, subject in sorted(pairs):
         baseline = ('regional:irs-990-hospital-filings', subject)
@@ -414,7 +427,7 @@ def build(roster_dir, link_dir, price_input):
     groups, sources, reconciled = wave_groups(primary_cost_reports())
     numeric_groups(groups,sources,reconciled)
     price_groups(groups, sources, price_input)
-    reviewed = reviewed_links(link_dir, sites, groups)
+    reviewed = reviewed_links(link_dir, sites, groups, sources)
     linked = defaultdict(lambda: defaultdict(list))
     unmatched = []
     url_sites = defaultdict(list)

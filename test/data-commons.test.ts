@@ -30,7 +30,7 @@ function commons() {
 test("the filter grammar compiles to bounded, parameterized SQL and rejects unsafe or unanchored queries", () => {
   const filters = { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "m" } }, { op: "in", content: { field: "county", value: ["Camden", "42101"] } }, { op: "not", content: { field: "value", value: "missing" } }] };
   const compiled = compile("observations", filters);
-  assert.equal(compiled.sql, "(o.measure_id = ? AND o.county_fips IN (?,?) AND o.value IS NOT NULL)");
+  assert.equal(compiled.sql, "(o.measure_id = ? AND o.county_fips IN (?,?) AND CASE WHEN o.suppressed=0 THEN o.value END IS NOT NULL)");
   assert.deepEqual(compiled.args, ["m", "34007", "42101"]);
   assert.equal(compiled.anchored, true);
   assert.match(compile("observations", { op: "=", content: { field: "dataset_id", value: "regional:x" } }).sql, /measure_id IN \(SELECT id FROM measures WHERE dataset_id=\?\)/);

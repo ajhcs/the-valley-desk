@@ -16,6 +16,45 @@ class CoverageTests(unittest.TestCase):
         cls.sites = {s['id']: s for s in cls.matrix['sites']}
         cls.sources = {s['source_id']: s for s in cls.matrix['sources']}
 
+    def test_long_term_care_quality_reporting_provider(self):
+        for site in ("nj:NJ23471A", "pa:120101", "pa:22460101", "pa:campus-kindred-havertown"):
+            matches = [m for m in self.sites[site]['domains']['quality']['matches']
+                       if m['source_id'] == 'cms-ltch-quality-2026-09']
+            self.assertTrue(matches, site)
+            self.assertTrue(all(m['scope'] == 'provider' and m['availability'] == 'values' for m in matches))
+
+    def test_rehabilitation_quality_provider_matches(self):
+        for site in ("nj:NJ21126", "nj:NJ313032", "pa:540201", "pa:135301", "pa:23760101"):
+            matches = [m for m in self.sites[site]['domains']['quality']['matches']
+                       if m['source_id'] == 'cms-irf-quality-2026-09']
+            self.assertTrue(matches, site)
+            self.assertTrue(all(m['scope'] == 'provider' and m['availability'] == 'values' for m in matches))
+
+    def test_major_injury_fall_rates_use_provider_counts(self):
+        for program, size in [('irf', 5), ('ltch', 3)]:
+            path = build.WAVES / ('hospital-quality-' + program) / 'records.jsonl'
+            rows = list(build.read_jsonl(path))
+            self.assertEqual(len(rows), size)
+            for row in rows:
+                fields = row['fields']
+                numerator = int(fields['numerator_as_reported'].replace(',', ''))
+                denominator = int(fields['denominator_as_reported'].replace(',', ''))
+                self.assertAlmostEqual(fields['value'], 100 * numerator / denominator, delta=.005)
+                self.assertEqual(build.availability(row), 'values')
+                self.assertEqual(build.availability({**row, 'fields': {**fields, 'value': None}}), 'unavailable')
+
+    def test_psychiatric_quality_provider_matches(self):
+        expected = {"nj:NJ50311", "nj:NJ50310", "nj:NJ22265", "pa:26120101",
+                    "pa:14160101", "pa:08460100", "pa:16340100", "pa:06270100",
+                    "pa:58030100", "pa:23830101", "pa:24810101"}
+        for site in expected:
+            matches = [m for m in self.sites[site]['domains']['quality']['matches']
+                       if m['source_id'] == 'cms-ipf-quality-2026-11']
+            self.assertTrue(matches, site)
+            self.assertTrue(all(m['scope'] == 'provider' and m['availability'] == 'values' for m in matches))
+        self.assertFalse(any(m['source_id'] == 'cms-ipf-quality-2026-11'
+                             for m in self.sites['pa:04830100']['domains']['quality']['matches']))
+
     def test_shared_ein_links_returns_at_organization_scope(self):
         capital = ("nj:NJ11102", "nj:NJ11104")
         for site_id in capital:

@@ -51,6 +51,7 @@ export function choose(choices: Choice[], id: string) {
   return question;
 }
 export type Evidence = {
+  reason?: string;
   label: string; result: string; href?: string; scope?: string; period?: string; source?: string;
   value?: number; low?: number | null; high?: number | null; unit?: string; interval?: string;
 };
@@ -66,6 +67,7 @@ export type Frame = {
   outside?: string; referenceOnly?: boolean;
   history?: Awaited<ReturnType<typeof history>>;
   sources?: Source[]; periods?: string[]; lists?: Choice[]; suggestions?: Choice[]; domains?: Choice[];
+  listCounts?: { id: string; total: number; found: number }[];
   // Large publisher lists use SQL aggregation and pagination.
   paged?: { groups: Group[]; count: number };
 };
@@ -106,7 +108,8 @@ export function summarize(frame: Frame, s: Selection, exportAll = false) {
     return terms.every(word => text.includes(word));
   });
   const priorities = new Map<string, { need: string; gaps: number; sole_gap: number }>();
-  for (const row of selected) {
+  // A paged frame supplies the complete field counts separately, even on a filtered page.
+  for (const row of paged ? [] : selected) {
     for (const need of row.missing) {
       const entry = priorities.get(need) ?? { need, gaps: 0, sole_gap: 0 };
       entry.gaps++;

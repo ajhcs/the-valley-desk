@@ -6,6 +6,7 @@ import { geographicFrame } from "./coverage-geography";
 import { institutionFrame, type DirectoryContext } from "./coverage-institutions";
 import { hospitalFrame } from "./coverage-hospitals";
 import { organizationFrame, serviceFrame } from "./coverage-organizations";
+import { serviceSiteIds } from "./service-sites";
 import { history } from "./coverage-history";
 import { all, associationCounties, selection, summarize, units, type Choice, type Group, type Selection } from "./coverage-model";
 
@@ -67,7 +68,10 @@ function url(s: Selection, changes: Partial<Selection> = {}, endpoint = "") {
 }
 const option = (choice: Choice, active: string) =>
   `<option value="${html(choice.id)}"${choice.id === active ? " selected" : ""}>${html(choice.label)}</option>`;
-const pct = (g: Group) => g.total ? (g.found / g.total * 100).toFixed(1) + "%" : "—";
+const pct = (g: Pick<Group, "found" | "total">) => g.total ? (g.found / g.total * 100).toFixed(1) + "%" : "—";
+function unitLabel(s: Selection) {
+  return s.unit === "service" && s.list !== "service-sites" && !serviceSiteIds.has(s.list) ? "Place records" : units[s.unit];
+}
 
 function controls(data: Coverage) {
   const s = data.filters;
@@ -81,12 +85,12 @@ function controls(data: Coverage) {
   const options = data.questions.map(q => option(q, data.question.id)).join("");
   const selected = s.question.startsWith("domains:") ? s.question.slice(8).split(",") : [];
   const choices = Object.entries(units).map(([unit, label]) =>
-    `<a href="${base}?view=coverage&amp;unit=${unit}${countyNames[s.county] ? "&amp;county=" + s.county : ""}"${unit === s.unit ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+    `<a href="${base}?view=coverage&amp;unit=${unit}${unit === "service" ? "&amp;list=service-sites" : ""}${countyNames[s.county] ? "&amp;county=" + s.county : ""}"${unit === s.unit ? ' aria-current="page"' : ""}>${label}</a>`).join("");
   return `<nav class="comparison-menu" aria-label="Research unit">${sectionChoices("Research unit", units[s.unit], choices)}</nav>
     <form class="cv-controls" id="cv-controls" action="${base}#cv-results" method="get">${hidden}
       <label>Research question<select name="question">${options}</select></label>
       ${data.periods?.length ? `<label>Period<select name="period">${data.periods.map(id => option({ id, label: id || "Not stated" }, s.period)).join("")}</select></label>` : ""}
-      ${data.lists ? `<label>Source list<select name="list"><option value="">All publishers</option>${data.lists.map(l => option(l, s.list)).join("")}</select></label>` : ""}
+      ${data.lists ? `<label>Source list<select name="list">${option({ id:"service-sites", label:"Service sites only" }, s.list)}${option({id:"", label:"All place records"}, s.list)}${data.lists.map(l => option(l, s.list)).join("")}</select></label>` : ""}
       <label>County<select name="county"><option value="">${organizations ? "All source addresses" : "All nine counties"}</option>${counties.map(c => option(c, s.county)).join("")}</select></label>
       <label>Find a location or ID<input type="search" name="q" maxlength="120" placeholder="${placeholder}" value="${html(s.q || s.id)}"></label>
       <label>Show<select name="show">${show.map(c => option(c,s.show)).join("")}</select></label>
@@ -106,12 +110,30 @@ function controls(data: Coverage) {
 
 function comparison(data: Coverage) {
   const s = data.filters;
+  if (data.referenceOnly) {
+    const poverty = data.question.id === "poverty_positive_base";
+    const question = poverty ? "poverty_positive_base" : "six_acs_totals";
+    const href = url(s, {unit:"tract",question,period:"",show:"",q:"",find:"",id:"",page:1});
+    return `<p class="cv-insight">The list covers ${count(data.summary.total)} county ${data.summary.total === 1 ? "subdivision" : "subdivisions"}. <a href="${href}#cv-results">Check the ${poverty ? "poverty rate" : "six totals"} by census tract</a></p>`;
+  }
   const gaps = data.summary.total - data.summary.found;
+  const one = data.priorities.reduce((n, item) => n + item.sole_gap, 0);
+  const oneLink = one && isSite(s) && data.priorities.length > 1
+    ? `<p class="cv-insight"><a href="${url(s,{show:"one",q:"",page:1,id:""})}#locations">${count(one)} of ${count(gaps)} sites with gaps</a> ${one === 1 ? "lacks" : "lack"} just one input.</p>` : "";
+  const scope = s.unit === "service" ? data.description : s.unit === "organization"
+    ? "A filing counts under its reported mailing county. When that county is missing, the filing stays unassigned." : "";
+  const earlier = s.question === "diabetes_2023" && gaps && (!s.county || s.county.startsWith("42"))
+    ? `<p class="cv-insight">Pennsylvania lacks a comparable 2023 survey estimate. <a href="${url(s,{question:"diabetes_2022",show:"",page:1})}#cv-results">Check the 2022 survey</a></p>` : "";
+  const field = s.unit === "service" && {coordinates:"coordinates",address:"a street address",dated:"a record date"}[data.question.id];
+  const singular = data.summary.found === 1;
+  const criterion = field ? `${singular ? "has" : "have"} ${field}` : singular ? "meets the criteria" : "meet the criteria";
   return `<div class="cv-figure">
-    <section class="cv-summary"><h2>${s.county === "unassigned" ? "County unassigned" : s.county ? html(countyLabel(s.county)) + " County" : "Delaware Valley"} · ${units[s.unit]}</h2>
+    <section class="cv-summary"><h2>${s.county === "unassigned" ? "County unassigned" : s.county ? html(countyLabel(s.county)) + " County" : s.unit === "organization" ? "All source addresses" : "Delaware Valley"} · ${unitLabel(s)}</h2>
       <strong>${pct(data.summary)} <small>coverage</small></strong>
-      <p class="cv-count">${data.summary.total ? `${count(data.summary.found)} of ${count(data.summary.total)} meet the criteria` : "No entries in this selection"}</p>
-      <details class="figure-source"><summary>What counts</summary><p>${html(data.description)}</p><p class="muted">${html(data.limitation)}</p></details>
+      <p class="cv-count">${data.summary.total ? `${count(data.summary.found)} of ${count(data.summary.total)} ${criterion}` : "No entries in this selection"}</p>
+      ${oneLink}${earlier}
+      ${scope ? `<p class="cv-insight">${html(scope)}${s.unit === "service" && !s.list ? ` <a href="${url(s,{list:"service-sites",show:"",id:"",q:"",page:1})}#cv-results">Check service sites only</a>` : ""}</p>` : ""}
+      <details class="figure-source"><summary>What counts</summary>${s.unit === "service" ? "" : `<p>${html(data.description)}</p>`}<p class="muted">${html(data.limitation)}</p></details>
       ${gaps ? `<a class="commons-action" href="${url(s,{show:"gaps",q:"",page:1,id:""})}#locations">Review ${count(gaps)} ${gaps === 1 ? "gap" : "gaps"} →</a>` : ""}
     </section>
     <section class="cv-counties"><h2>Coverage by county</h2>
@@ -123,13 +145,35 @@ function comparison(data: Coverage) {
 }
 
 function priorities(data: Coverage) {
-  if (!data.priorities.length) return "";
+  if (data.filters.unit === "service") return listBreakdown(data);
+  if (!data.priorities.length || data.referenceOnly) return "";
   const top = data.priorities[0]!;
   const s = data.filters;
   return `<details class="cv-priority"><summary>Collection priorities · ${html(top.need)} <b>${count(top.sole_gap)} with one gap</b></summary>
     <p>Ranked by how many entries lack only this input, then by total gaps. Check eligibility and source restrictions first. These counts describe potential gains.</p>
     <ol>${data.priorities.map(p => `<li>${html(p.need)} · ${count(p.sole_gap)} sole gaps · ${count(p.gaps)} missing overall</li>`).join("")}</ol>
     <a href="${url(s,{show:"one",q:"",id:"",page:1})}#locations">Show entries missing one input</a></details>`;
+}
+
+function listBreakdown(data: Coverage) {
+  if (!data.listCounts || data.listCounts.length < 2) return "";
+  const labels = new Map(data.lists?.map(l => [l.id, l.label]));
+  const sorted = [...data.listCounts].sort((a,b) => (b.total - b.found) - (a.total - a.found) || b.total - a.total);
+  const empty = sorted.filter(r => !r.found);
+  const missingTotal = data.summary.total - data.summary.found;
+  const note = empty.length && missingTotal > 1
+    ? `${count(empty.reduce((n, r) => n + r.total, 0))} of ${count(missingTotal)} gaps come from ${empty.length === 1 ? "one list" : count(empty.length) + " lists"} with no values for this field.`
+    : missingTotal ? "Select a missing count to review those entries." : "Every entry in these lists has this field.";
+  return `<section class="cv-lists"><h2>${html(data.question.label)} by source list</h2>
+    <p class="muted">${note}</p>
+    <table><thead><tr><th scope="col">Source list</th><th scope="col">Reported</th><th scope="col">Missing</th><th scope="col">Coverage</th></tr></thead>
+      <tbody>${sorted.map(r => {
+        const link = (show: string) => url(data.filters, {list:r.id,show,q:"",id:"",page:1});
+        const missing = r.total - r.found;
+        return `<tr><th scope="row"><a href="${link("")}#cv-results">${html(labels.get(r.id) ?? r.id)}</a></th>
+          <td>${count(r.found)} / ${count(r.total)}</td>
+          <td>${missing ? `<a href="${link("gaps")}#locations" aria-label="Review ${count(missing)} missing ${missing === 1 ? "entry" : "entries"} for ${html(labels.get(r.id) ?? r.id)}">${count(missing)}</a>` : "0"}</td><td>${pct(r)}</td></tr>`;
+      }).join("")}</tbody></table></section>`;
 }
 
 function inventory(data: Coverage) {
@@ -168,19 +212,20 @@ function locations(data: Coverage) {
   const start = (s.page - 1) * data.page_size;
   const page = (n: number, label: string) => `<a href="${url(s,{page:n})}#locations">${label}</a>`;
   const single = data.rows.length === 1;
-  return `<section id="locations"><div class="commons-section-head"><h2>${s.id ? "Evidence inventory" : units[s.unit]}</h2>
+  return `<section id="locations"><div class="commons-section-head"><h2>${s.id ? "Evidence inventory" : unitLabel(s)}</h2>
       <div>${s.unit !== "service" && data.total > data.page_size && data.total <= 5000 ?
         `<a href="${url(s,{page:1},"csv")}&amp;scope=all">All ${count(data.total)} CSV</a>` : ""}
         <a href="${url(s,{},"csv")}">Page CSV</a><a href="${url(s,{},"json")}">JSON</a></div></div>
-    <p class="muted">${data.outside ? html(data.outside) : data.rows.length ? `${count(start + 1)}–${count(start + data.rows.length)} of ${count(data.total)} results. Search and status filters leave the county totals unchanged.` :
+    <p class="muted">${data.outside ? html(data.outside) : data.rows.length ? `${count(start + 1)}–${count(start + data.rows.length)} of ${count(data.total)} results.${data.referenceOnly ? "" : " Search and status filters leave the county totals unchanged."}` :
       "No matching entries on this page. This does not establish a zero value."}
       ${s.id || s.q || s.show || s.page > 1 ? `<a href="${url(s,{id:"",q:"",show:"",page:1})}#locations">Clear filters</a>` : ""}</p>
     ${data.rows.map(r => `<details class="cv-row"${single ? " open" : ""}><summary>
       <span>${html(r.name)}<small>${r.county ? html(countyLabel(r.county)) + " County" : "County unassigned"} · ${html(r.context)}</small></span>
-      <b class="${r.found ? "cv-found" : "cv-gap"}">${html(r.result)}</b></summary>
+      ${data.referenceOnly ? '<b class="muted">Reference only</b>' : `<b class="${r.found ? "cv-found" : "cv-gap"}">${html(r.result)}</b>`}</summary>
       <div class="cv-details">${s.unit === "institution" ? "<strong>Institution-wide listings</strong>" : ""}<div class="cv-evidence">${r.evidence.map(e => `<div>
         ${e.href ? `<a href="${html(e.href)}">${html(e.label)}</a>` : html(e.label)}
         <strong>${html(e.result)}</strong>${e.period ? `<small>${html(e.period)}</small>` : ""}${e.scope ? `<small>${html(e.scope)}</small>` : ""}
+        ${e.reason ? `<small>${html(e.reason)}</small>` : ""}
         ${e.interval ? `<small>${html(e.interval)}</small>` : ""}
       </div>`).join("")}</div>${s.unit === "institution" ? "" : `<p><b>Next step</b> · ${html(r.next)}</p>`}
       <p>${!s.id && s.unit !== "service" && s.unit !== "institution" ? `<a class="commons-action" href="${url(s,{id:r.id,county:r.county || "unassigned",page:1,q:"",show:""})}#source-history">Inspect source history →</a>` : ""}
@@ -200,7 +245,7 @@ export async function coverageView(db: CommonsDb, params: URLSearchParams, direc
     ${data.referenceOnly ? '<p class="data-notice">This is a list of Census subdivisions. Municipal estimates are unavailable. A gap here says nothing about conditions in the municipality.</p>' : ""}
     ${controls(data)}
     ${s.find ? "" : `<div id="cv-results">
-      <p class="cv-question">${html(data.question.label)}${s.period ? " · " + html(s.period) : ""} <a href="#cv-controls">Change question</a></p>
+      <p class="cv-question">${html(data.question.label)}${s.period ? " · " + html(s.period) : ""}${s.list && s.list !== "service-sites" ? " · " + html(data.lists?.find(l => l.id === s.list)?.label ?? "") : ""} <a href="#cv-controls">Change question</a></p>
       ${s.q || s.id || s.show ? locations(data) + comparison(data) + priorities(data) : comparison(data) + priorities(data) + locations(data)}</div>`}
     <details class="commons-disclosure"><summary>Sources and limitations</summary>
       <p>Coverage reflects the current Commons release. The share counts entries with evidence for this question. Missing or suppressed information never counts as a reported zero.</p>

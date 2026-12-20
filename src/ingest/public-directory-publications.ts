@@ -46,7 +46,7 @@ export type PublicationFigures = {
 
 /** What each page reads, so a page costs only the rows it shows. */
 export const figureFields = {
-  activity: ["open", "multi", "journals", "month", "venue", "topic", "institution", "term", "term-since"],
+  activity: ["open", "multi", "located", "journals", "month", "venue", "topic", "institution", "term", "term-since"],
   filters: ["open", "year", "topic", "institution", "county"],
   connections: ["multi", "located", "county", "county-pair", "root", "root-pair", "topic-multi", "topic-located", "bridge"],
 } as const;
@@ -241,7 +241,7 @@ function monthlyRate(months: Map<string, number>, today: string) {
   const keys = chartMonths(months, today).filter((key) => key < today.slice(0, 7));
   if (keys.length < 3) return "";
   const rate = keys.reduce((sum, key) => sum + (months.get(key) ?? 0), 0) / keys.length;
-  return `about ${count(rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10)} a month since ${keys[0].slice(0, 4)}`;
+  return `about ${count(rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10)} per month from ${monthName(keys[0])} through ${monthName(keys.at(-1)!)}`;
 }
 
 const topicBars = (figures: PublicationFigures, names: Names, limit: number): Bar[] =>
@@ -265,23 +265,24 @@ export function publicationsOverview(figures: PublicationFigures, names: Names, 
   return `<section class="pub-overview" id="overview" aria-label="Publications at a glance">
     <div class="pub-timeline">
     <div>${figureBand([
-      [count(figures.total), "Publications"],
-      [percent(figures.open, figures.total), "Open access"],
-      [count(figures.multi), "Cross-county"],
-      [count(figures.journals), "Journals"],
+      [count(figures.total), "Publications", "Distinct works"],
+      [percent(figures.open, figures.total), "Free full text", `${count(figures.open)} with a link`],
+      [count(figures.multi), "Cross-county", `Of ${count(figures.located)} with a county`],
+      [count(figures.journals), "Venues", "Distinct names on record"],
     ])}
     <details class="figure-source"><summary>About the counts</summary>
-      <p>Coverage varies by source and year. ${count(figures.open)} publications are free to read. Cross-county papers name at least two counties.</p>
+      <p>A work counts once across versions. A missing full-text link leaves access unknown. Venues include preprint servers and may have several names.</p>
+      <p>A cross-county work names at least two counties on the same record. ${count(figures.total - figures.located)} works have no county on record.</p>
       ${chart ? `<p>Counts follow publication dates. Versions of one paper can appear in different months.${rate ? ` The directory averages ${rate}.` : ""}</p>` : ""}
       <p>Each list has its own scale. Papers can name several institutions. Subject links also find papers that mention the term in the text.</p>
     </details></div>
-    ${chart ? `<div class="pub-pulse"><h2>Publications by month</h2><p class="section-note">Recent months may be incomplete.</p>${chart}</div>` : ""}
+    ${chart ? `<div class="pub-pulse"><h2>Publications by month</h2><p class="section-note">Counts follow publication dates. Sources vary by year and recent months may be incomplete.</p>${chart}</div>` : ""}
     </div>
-    <h2 class="sr-only">Publications by topic, institution and journal</h2>
+    <h2 class="sr-only">Publications by topic, institution and venue</h2>
     <div class="pub-leaders">
       ${barList("Topics", topicBars(figures, names, 8))}
       ${barList("Institutions", institutionBars(figures, names, 8))}
-      ${barList("Journals", venueBars(figures, 8))}
+      ${barList("Venues", venueBars(figures, 8))}
     </div>
     <p class="pub-more"><a href="${connectionsPath}">Shared publications ${icon("arrow")}</a></p>
   </section>`;
@@ -456,17 +457,22 @@ export function renderConnections(figures: PublicationFigures, names: Names, bri
   const pending = figures.pairCountsPending;
   if (pending || figures.connectionTotalsPending) rootIds.sort((a, b) => names.institution(a).localeCompare(names.institution(b)));
   const shares = [...figures.topicLocated]
-    .map(([value, located]) => ({ value, name: names.topic(value), share: located >= 20 ? (figures.topicMulti.get(value) ?? 0) / located : 0 }))
-    .filter((row) => row.share > 0 && healthTopic(row.name))
+    .filter(([, located]) => located >= 20)
+    .map(([value, located]) => {
+      const multi = figures.topicMulti.get(value) ?? 0;
+      return { value, name: names.topic(value), multi, located, share: multi / located };
+    })
+    .filter((row) => healthTopic(row.name))
     .sort((a, b) => b.share - a.share)
     .slice(0, 10);
   const largest = [...figures.countyPairs].sort((a, b) => b[1] - a[1])[0];
   const pairName = (key: string) => key.split("|").map((slug) => names.county(slug)).join(" and ");
   const headline: Figure[] = [];
-  if (!figures.connectionTotalsPending) headline.push([count(figures.multi), "Cross-county publications", `${percent(figures.multi, figures.located)} of those that name a county`]);
+  if (!figures.connectionTotalsPending) headline.push([count(figures.multi), "Cross-county publications",
+    figures.located ? `${(100 * figures.multi / figures.located).toFixed(1)}% of ${count(figures.located)} with a county` : "No county information available"]);
   if (largest) {
     const [left, right] = largest[0].split("|");
-    headline.push([count(largest[1]), "Closest pair of counties", `<a href="${html(pairPath("county", left, right))}">${html(pairName(largest[0]))}</a>`]);
+    headline.push([count(largest[1]), "Most shared publications", `<a href="${html(pairPath("county", left, right))}">${html(pairName(largest[0]))}</a>`]);
   }
   return `<div class="frame page connections-page">
     <header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav>
@@ -476,15 +482,16 @@ export function renderConnections(figures: PublicationFigures, names: Names, bri
     ${!pending && figures.connectionTotalsPending ? '<p class="section-note">Cross-county totals and topic shares are temporarily unavailable. You can still explore individual pairs.</p>' : ""}
     <section class="connections-block" aria-labelledby="connections-counties">
       <h2 id="connections-counties">Publications shared between counties</h2>
+      ${pending || figures.connectionTotalsPending ? "" : `<p class="section-note">Of ${count(figures.total)} publications, ${count(figures.total - figures.located)} have no county on record. A paper can appear in several pairs.</p>`}
       ${matrix(countyIds, (id) => countyShort[names.county(id)] ?? names.county(id), (id) => entityHref("county", id), figures.countyPairs, "Publications shared between each pair of counties", "county", names, pending)}
     </section>
     <details class="connection-counts"><summary>About the counts</summary>
       <p>Each pair counts publications naming institutions or sites in both counties. A preprint and its journal version count once. Institutional totals group affiliated schools and hospitals under their university or health system.</p>
     </details>
-    ${!pending && shares.length ? `<section class="connections-block" aria-labelledby="connections-topics">
+    ${!pending && !figures.connectionTotalsPending && shares.length ? `<section class="connections-block" aria-labelledby="connections-topics">
       <h2 id="connections-topics">Topics that cross county lines</h2>
-      <p class="section-note">The share of each topic’s publications that name two or more counties.</p>
-      ${barList("Share of publications", shares.map((row) => ({ name: row.name, n: row.share, shown: `${(row.share * 100).toFixed(1)}%`, href: entityHref("topic", row.value) }))).replace('class="bar-list"', 'class="bar-list is-wide"')}
+      <p class="section-note">Of the publications with a county on record, how many name at least two? We show up to ten health topics with the highest shares and at least 20 publications with a county each.</p>
+      ${barList("Cross-county share", shares.map((row) => ({ name: row.name, n: row.share, shown: `${count(row.multi)} of ${count(row.located)} · ${(row.share * 100).toFixed(1)}%`, href: entityHref("topic", row.value) }))).replace('class="bar-list"', 'class="bar-list is-wide"')}
     </section>` : ""}
     ${rootIds.length > 1 ? `<section class="connections-block" aria-labelledby="connections-institutions">
       <h2 id="connections-institutions">Publications shared between institutions</h2>

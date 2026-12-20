@@ -7,6 +7,7 @@
   font-size: .92rem;
 }
 .data-page .finance-compare { scroll-margin-block-start: 1rem; }
+.data-page .finance-cohort { margin: .8rem 0; max-width: 84ch; border-left: 3px solid var(--accent); padding-left: .85rem; line-height: 1.55; }
 .data-page .finance-index a:not(:hover, :focus-visible), .data-page .finance-matrix a:not(:hover, :focus-visible) { text-decoration: none; }
 .data-page :is(#filers, #coverage, #facility-county).record-section > h2,
 .data-page .finance-entities section { border: 0; padding: 0; }

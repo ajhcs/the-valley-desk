@@ -81,7 +81,7 @@ test("clinical studies honor staged visibility, show registry evidence and disap
     const html = await (await get(env, detail)).text();
     assert.match(html, /Example clinic.*Philadelphia County.*Active not recruiting/);
     assert.match(html, /<p class="record-kind"><span class="kind">[\s\S]*?Observational study<\/span><\/p>/);
-    assert.match(html, /<h1>Example cardiac care study<\/h1>\s*<dl class="study-registry"><div><dt>Registry status<\/dt><dd>Completed<\/dd>.*Registry updated.*2026-11-18.*Registry ID.*NCT00000001.*<\/dl>\s*<h2 class="sites-heading">Delaware Valley sites<\/h2>/);
+    assert.match(html, /<h1>Example cardiac care study<\/h1>\s*<dl class="study-registry"><div><dt>Registry status<\/dt><dd>Completed<\/dd>.*Registry updated.*2026-11-18.*Registry ID.*NCT00000001.*<\/dl>\s*<h2 class="sites-heading" id="local-sites">Delaware Valley sites<\/h2>/);
     assert.match(html, /confirm current local availability/);
     assert.match(html, /clinicaltrials\.gov\/study\/NCT00000001/);
     assert.equal((await (await get(env, "/api/directory/studies/" + id)).json()).study.id, id);

@@ -80,14 +80,19 @@ function evidence(input: Input, point: Point | undefined, geo: string, sources: 
     /^regional:cdc-(ai6z-tcin|fu4u-a9bh|cwsq-ngmh|swc5-untb)$/.test(source) ? "CDC PLACES model estimate" : undefined;
   const ref = { label: input.label, period: observationPeriod(source, input.period, input.id), source, scope,
     href: loaded ? commonsLink(fields) : undefined };
-  if (!point) return { ...ref, result: !loaded ? "Source unavailable" :
-    ["cdc-cwsq-ngmh/diabetes-crdprv", "cdc-swc5-untb/diabetes-crdprv"].includes(input.id)
-      && /^(tract|county):42/.test(geo) ? "PA survey unavailable" : "No observation" };
+  if (!point) {
+    if (!loaded) return { ...ref, result: "Source unavailable", reason: "This source is absent from the current collection. We cannot check the publisher’s value." };
+    if (["cdc-cwsq-ngmh/diabetes-crdprv", "cdc-swc5-untb/diabetes-crdprv"].includes(input.id) && /^(tract|county):42/.test(geo))
+      return { ...ref, result: "PA survey unavailable", reason: "This CDC release lacks the Pennsylvania survey data needed for this estimate." };
+    return { ...ref, result: "No observation", reason: "We have no row for this place and period. Check source coverage and collection dates." };
+  }
   if (point.n !== 1) return { ...ref, result: "Multiple rows · choose a stratum" };
-  if (point.suppressed !== 0) return { ...ref, result: "Suppressed" };
+  if (point.suppressed !== 0) return { ...ref, result: "Suppressed", reason: "The publisher withheld this value. It is excluded from calculations." };
   if (point.stratified) return { ...ref, result: "Subgroup only · check the source" };
   if (point.value === null || !usable(point)) {
-    return { ...ref, result: point.low != null || point.high != null ? "Bounds only" : "Unavailable" };
+    return point.low != null || point.high != null
+      ? { ...ref, result: "Bounds only", reason: "A limit is available without a usable estimate." }
+      : { ...ref, result: "Unavailable", reason: "A record exists, but it has no usable value for this comparison." };
   }
   const unit = displayUnit(input.id, point.unit === "estimate" ? "" : point.unit);
   const result = point.value === 0 && input.id !== "county-health-rankings-2025/v124" ? "Reported zero" : observationValue(point.value, unit);

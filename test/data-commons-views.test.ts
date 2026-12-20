@@ -158,7 +158,7 @@ test("a site list shows where its sites are", async (t) => {
   t.after(() => db.close());
   const page = await (await get("/discover/data?places=regional%3Apa-hospitals-2025")).text();
   assert.equal((page.match(/class="viz-dot"/g) ?? []).length, 2);
-  assert.match(page, /data-tip="Abington Hospital\n1200 Old York Road, Abington"/);
+  assert.match(page, /data-tip="Abington Hospital\n1200 Old York Road, Abington, 19001"/);
   assert.match(page, /2 of 2 sites in this selection have coordinates/);
   assert.match(page, /data-tip="Montgomery: 1"/);
   assert.match(page, /data-tip="Bucks: 0"/);

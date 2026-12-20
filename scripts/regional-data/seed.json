@@ -1425,7 +1425,7 @@
   },
   {
     "id": "regional:pa-hospitals-2025",
-    "title": "Hospitals 2025",
+    "title": "Pennsylvania hospital sites",
     "summary": "Point locations of hospitals in Pennsylvania, with name, address, county and a geocoding certainty code for each.",
     "publisher": "Pennsylvania Department of Health",
     "portal": "Pennsylvania Spatial Data Access (PASDA)",
@@ -1439,13 +1439,14 @@
       "Philadelphia"
     ],
     "granularity": "Hospital",
-    "time_span": "November 2025",
+    "time_span": "December 2026",
     "update_cadence": null,
     "access": "open",
     "license": null,
     "formats": [
       "JSON",
       "GeoJSON",
+      "CSV",
       "Shapefile",
       "KMZ"
     ],
@@ -1455,16 +1456,17 @@
     },
     "how_to_use": {
       "step": "Run the query to count hospitals in each of the five Pennsylvania counties.",
-      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=COUNTY+IN+%28%27Bucks%27%2C%27Chester%27%2C%27Delaware%27%2C%27Montgomery%27%2C%27Philadelphia%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
+      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
       "caveats": [
         "The CERTAINTY field records geocoding accuracy: 00 rooftop, 01 street, 04 ZIP centroid, 99 not geocoded.",
-        "The layer is a dated snapshot; PASDA keeps earlier versions in its data archive.",
+        "PASDA publishes dated snapshots. A row without a Facility ID can be located by its ArcGIS row ID within this edition.",
+        "For Malvern Behavioral Health at 1930 S. Broad Street, the publisher city and ZIP differ from the facility’s Philadelphia, PA 19145 address.",
         "The metadata asks that any publication state: These data were provided by the Division of Health Informatics, Pennsylvania Department of Health."
       ],
-      "citation": "Pennsylvania Department of Health, Division of Health Informatics. Hospitals 2025. Pennsylvania Spatial Data Access."
+      "citation": "Pennsylvania Department of Health, Division of Health Informatics. Hospitals, December 2026. Pennsylvania Spatial Data Access."
     },
     "added": "2026-11-24",
-    "checked": "2026-11-24"
+    "checked": "2026-12-20"
   },
   {
     "id": "regional:pa-birth-standard-output",

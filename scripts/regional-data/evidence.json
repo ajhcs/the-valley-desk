@@ -2475,42 +2475,43 @@
       ],
       "how_to_use": [
         "https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=909",
-        "https://www.pasda.psu.edu/uci/FullMetadataDisplay.aspx?file=DOH_Hospitals202511.xml"
+        "https://www.pasda.psu.edu/uci/FullMetadataDisplay.aspx?file=DOH_Hospitals202612.xml",
+        "https://www.malvernbh.com/"
       ],
       "time_span": [
-        "https://www.pasda.psu.edu/uci/FullMetadataDisplay.aspx?file=DOH_Hospitals202511.xml"
+        "https://www.pasda.psu.edu/uci/FullMetadataDisplay.aspx?file=DOH_Hospitals202612.xml"
       ],
       "granularity": [
         "https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=909"
       ],
       "counties": [
-        "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=COUNTY+IN+%28%27Bucks%27%2C%27Chester%27%2C%27Delaware%27%2C%27Montgomery%27%2C%27Philadelphia%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json"
+        "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json"
       ],
       "api": [
-        "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=COUNTY+IN+%28%27Bucks%27%2C%27Chester%27%2C%27Delaware%27%2C%27Montgomery%27%2C%27Philadelphia%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json"
+        "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json"
       ],
       "access": [
-        "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=COUNTY+IN+%28%27Bucks%27%2C%27Chester%27%2C%27Delaware%27%2C%27Montgomery%27%2C%27Philadelphia%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json"
+        "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json"
       ]
     },
     "query": {
-      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=COUNTY+IN+%28%27Bucks%27%2C%27Chester%27%2C%27Delaware%27%2C%27Montgomery%27%2C%27Philadelphia%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
-      "fetched_at": "2026-11-24T14:49:28.059858+00:00",
+      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
+      "fetched_at": "2026-12-20T05:23:22+00:00",
       "http_status": 200,
       "content_type": "application/json;charset=UTF-8",
-      "result_description": "Hospital counts returned for Bucks, Chester, Delaware, Montgomery and Philadelphia."
+      "result_description": "62 hospital rows across Bucks, Chester, Delaware, Montgomery and Philadelphia."
     },
     "freshness": {
-      "url": "https://www.pasda.psu.edu/download/padoh/DOH_Hospitals202511.zip",
+      "url": "https://www.pasda.psu.edu/download/padoh/DOH_Hospitals202612.zip",
       "format": "http-last-modified",
-      "observed": "Thu, 06 Nov 2025 17:06:21 GMT"
+      "observed": "Fri, 18 Dec 2026 16:06:56 GMT"
     },
     "coverage_query": {
-      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=COUNTY+IN+%28%27Bucks%27%2C%27Chester%27%2C%27Delaware%27%2C%27Montgomery%27%2C%27Philadelphia%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
-      "fetched_at": "2026-11-24T14:49:28.263727+00:00",
+      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
+      "fetched_at": "2026-12-20T05:23:22+00:00",
       "http_status": 200,
       "content_type": "application/json;charset=UTF-8",
-      "result_description": "Bucks, Chester, Delaware, Montgomery and Philadelphia returned in grouped results."
+      "result_description": "Bucks 8, Chester 9, Delaware 3, Montgomery 16 and Philadelphia 26."
     }
   },
   "regional:pa-birth-standard-output": {

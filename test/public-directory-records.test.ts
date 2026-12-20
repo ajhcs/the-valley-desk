@@ -39,8 +39,11 @@ test("a deposit keeps informative prose and replaces only repeated or clipped ti
     assert.match(detail(echo), /<p class="lede">Counts matrix \(TSV\) · 24 samples · Open access<\/p>/);
   }
   assert.match(detail("Research dataset: A separate study."), /<p class="lede">Research dataset: A separate study\.<\/p>/);
-  const controlled = renderDataset({ ...d, summary: d.title, format: null, size: null, access: "controlled" }, [], []);
+  const controlled = renderDataset({ ...d, summary: d.title, format: null, size: null, released: null, access: "controlled" }, [], []);
   assert.match(controlled, /<p class="lede">Controlled access<\/p>/);
+  assert.match(controlled, /Size and format unavailable/);
+  assert.match(controlled, /No release date on record/);
+  assert.match(controlled, /Check the repository’s reuse terms/);
 });
 
 test("a clone command has a keyboard scroll target and copies the exact safe command", () => {

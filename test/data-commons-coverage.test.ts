@@ -56,6 +56,19 @@ test("fixed denominators retain areas with no data and keep two Bordentowns dist
   assert.equal((await lookup("unit=tract")).summary.total,1449);
 });
 
+test("explain reference-only municipalities and link to a separate survey year", async t => {
+  const {page} = fixture(t);
+  const towns = await (await page("unit=municipality&county=34005")).text();
+  assert.match(towns, /40 county subdivisions/);
+  assert.match(towns, /Reference only/);
+  assert.doesNotMatch(towns, /Collection priorities|Review 40 gaps|0 of 6 totals|leave the county totals unchanged/);
+  const poverty = await (await page("unit=municipality&county=42101&question=poverty_positive_base")).text();
+  assert.match(poverty, /1 county subdivision\. /);
+  assert.match(poverty, /unit=tract[^"]*question=poverty_positive_base[^"]*">Check the poverty rate by census tract/);
+  const survey = await (await page("unit=tract&question=diabetes_2023&county=42101")).text();
+  assert.match(survey, /county=42101&amp;question=diabetes_2022[^"]*">Check the 2022 survey/);
+});
+
 test("poverty rates require both same-period counts, a positive base and consistent values", async t => {
   const { lookup, point, db } = fixture(t);
   point(base,tract,0);
@@ -231,6 +244,28 @@ test("organization evidence follows its source, identity and county without name
   assert.equal((await lookup("unit=organization")).total,0);
 });
 
+test("filings retain the source county, including unassigned amounts, through history and download", async t => {
+  const { db, point, lookup, d1 } = fixture(t);
+  const subject = "filing-organization:221773439";
+  for (const [i, county] of ["", "34007", "42101", ""].entries()) {
+    point("irs-990-hospital-filings/amount", subject, i, String(2020 + i));
+    db.prepare("UPDATE observations SET county_fips=? WHERE period=?").run(county, String(2020 + i));
+  }
+  db.prepare("UPDATE geographies SET county_fips='42101' WHERE id=?").run(subject);
+  assert.equal((await lookup("unit=organization")).total, 3);
+  for (const [county, n] of [["unassigned",2], ["Camden",1], ["Philadelphia",1]] as const) {
+    const data = await lookup("unit=organization&id=" + subject + "&county=" + county);
+    assert.equal(data.total, 1);
+    assert.equal(data.rows[0].result, n + " reported");
+    const series = data.history![0];
+    assert.equal(series.reported, n);
+    const response = await serveCommonsApi(new Request(origin + series.href), { VALLEY_DATA_DB: d1 }, origin);
+    const result = await response.json() as {total:number; observations: {county:string|null}[]};
+    assert.equal(result.total, n);
+    assert.ok(result.observations.every(o => o.county === (county === "unassigned" ? null : county)));
+  }
+});
+
 test("service lists use their own keys and retain gaps independently of text filters", async t => {
   const { db, lookup } = fixture(t);
   db.exec(`INSERT INTO datasets VALUES('regional:sites','Sites','P','https://example.org',NULL,'Citation','Notice','places','2026',NULL,2,'r1');
@@ -241,6 +276,35 @@ test("service lists use their own keys and retain gaps independently of text fil
   assert.equal(data.summary.total,2);
   assert.equal(data.rows[0].id,"regional:sites/2");
   assert.match(data.rows[0].href!,/places/);
+  assert.deepEqual(data.priorities, [{need:"Mapped coordinates",gaps:1,sole_gap:1}]);
+  assert.deepEqual((await lookup("unit=service&page=2")).priorities, data.priorities);
+});
+
+test("service coverage separates site lists from environmental records without hiding either", async t => {
+  const {db, lookup, page} = fixture(t);
+  for (const id of ["regional:nj-naloxone365", "regional:hrsa-health-center-sites", "regional:pa-water-quality-samples"]) {
+    db.prepare("INSERT INTO datasets VALUES(?,?,'P','url',NULL,'Cite','Notice','places','2026',NULL,1,'r1')").run(id,id);
+    db.prepare("INSERT INTO places VALUES(?,'1','Test','Cat','Main','Town','1',?,?,?, '', '{}')")
+      .run(id,id.includes("water") ? "42101" : "34007", id.includes("naloxone") ? null : 40, -75);
+  }
+  const query = "unit=service&list=service-sites";
+  const data = await lookup(query + "&show=gaps&county=Camden");
+  assert.deepEqual(data.summary, {county:"34007",total:2,found:1});
+  assert.equal(data.total,1);
+  assert.equal(data.listCounts?.length,2);
+  assert.equal(data.sources?.length,2);
+  assert.equal(data.lists?.length,3);
+  assert.equal((await lookup("unit=service")).summary.total,3);
+  assert.equal((await lookup("unit=service&list=regional:pa-water-quality-samples")).summary.total,1);
+  assert.equal((await lookup(query + "&county=Philadelphia")).summary.total,0);
+  const markup = await (await page(query)).text();
+  assert.match(markup,/Mapped coordinates by source list/);
+  assert.match(markup,/1 of 2 has coordinates/);
+  assert.doesNotMatch(markup,/1 of 1 gaps/);
+  assert.match(markup,/Review 1 missing entry for New Jersey Naloxone365/);
+  assert.match(markup,/All place records/);
+  assert.match(await (await page("unit=service")).text(),/Delaware Valley · Place records/);
+  await assert.rejects(lookup("unit=service&list=invalid"), /Unknown place list/);
 });
 
 test("exact return history does not expand a campus relationship to every year under an EIN", async t => {

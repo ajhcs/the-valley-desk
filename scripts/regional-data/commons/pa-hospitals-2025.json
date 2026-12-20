@@ -1,10 +1,28 @@
 {
   "id": "regional:pa-hospitals-2025",
   "include": true,
-  "license_basis": "PASDA metadata for DOH Hospitals 202511 (https://www.pasda.psu.edu/metadata/DOH_Hospitals202511.xml): access constraints none; any publication or release must include the Department's statement.",
+  "license_basis": "PASDA metadata for DOH Hospitals 202612 (https://www.pasda.psu.edu/metadata/DOH_Hospitals202612.xml) lists no access constraints and requires the Department's statement on publication.",
   "notice": "These data were provided by the Division of Health Informatics, Pennsylvania Department of Health. The Department specifically disclaims responsibility for any analysis, interpretations or conclusions.",
   "kind": "places",
-  "key": "ID_NUMBER",
+  "key": "ID",
+  "object_id_fallback": {
+    "field": "OBJECTID",
+    "prefix": "pasda:202612:objectid:"
+  },
+  "require_complete": true,
+  "address_reviews": {
+    "24810101": {
+      "when": {
+        "NAME": "MALVERN BEHAVIORAL HEALTH",
+        "STREET": "1930 SOUTH BROAD STREET",
+        "CITY": "MALVERN",
+        "ZIP_CODE": "19355",
+        "COUNTY": "PHILADELPHIA"
+      },
+      "note": "Check the city and ZIP. The facility lists this street address in Philadelphia, PA 19145. The state list gives Malvern, PA 19355.",
+      "source": "https://www.malvernbh.com/"
+    }
+  },
   "name": "NAME",
   "address": "STREET",
   "city": "CITY",
@@ -16,6 +34,8 @@
   "lat": "LATITUDE",
   "lon": "LONGITUDE",
   "category_value": "Hospital",
+  "fields": ["OBJECTID", "ID", "NAME", "COUNTY", "STREET", "CITY", "ZIP_CODE", "LATITUDE", "LONGITUDE", "TELEPHONE", "WEBSITE", "CERTAINTY"],
+  "nonempty": ["NAME", "COUNTY"],
   "attributes": [
     {
       "field": "TELEPHONE",
@@ -26,13 +46,40 @@
       "label": "Website"
     },
     {
-      "field": "ID_NUMBER",
+      "field": "ID",
       "label": "Facility ID"
+    },
+    {
+      "field": "OBJECTID",
+      "label": "PASDA layer row ID (December 2026)"
+    },
+    {
+      "field": "CERTAINTY",
+      "label": "PASDA geocoding certainty"
     }
   ],
   "required_fields": [
-    "ID_NUMBER",
+    "OBJECTID",
+    "ID",
     "NAME",
-    "COUNTY"
+    "COUNTY",
+    "STREET",
+    "CITY",
+    "ZIP_CODE",
+    "LATITUDE",
+    "LONGITUDE",
+    "TELEPHONE",
+    "WEBSITE",
+    "CERTAINTY"
+  ],
+  "source_files": [
+    {
+      "url": "https://www.pasda.psu.edu/metadata/DOH_Hospitals202612.xml",
+      "role": "publisher release metadata and terms"
+    },
+    {
+      "url": "https://www.pasda.psu.edu/spreadsheet/DOH_Hospitals202612.csv",
+      "role": "publisher archive of this release"
+    }
   ]
 }

@@ -1,4 +1,19 @@
 .site-index { margin-top: 1rem; }
+.service-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-block: 1rem 1.8rem; }
+.service-pair h2 { font-size: 1.2rem; margin: 0; }
+.service-counts { margin: 0 0 1rem; overflow-x: auto; }
+.service-counts summary { cursor: pointer; font-weight: 600; }
+.service-counts .data-table :is(td, th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.service-pair .viz-sites { margin: .4rem 0; }
+.service-pair .viz-sites svg { width: 100%; max-height: 21rem; }
+.service-pair .viz-dot { cursor: pointer; }
+.service-pair a:target .viz-dot { r: 6px; stroke: var(--text); fill: #efab34; stroke-width: 2px; }
+.service-addresses { list-style: none; padding: 0; margin: .5rem 0; max-height: 21rem; overflow: auto; border-block: 1px solid var(--line); }
+.service-addresses li { padding: .65rem .45rem; overflow-wrap: anywhere; line-height: 1.4; font-size: .92rem; }
+.service-addresses li + li { border-top: 1px solid var(--line); }
+.service-addresses span, .service-addresses small { display: block; }
+.service-addresses small { color: var(--muted); font-size: .82rem; }
+.service-addresses li:target { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 3px 0 var(--accent); }
 .site-more { margin-top: 2rem; }
 .site-index > p { margin-top: .25rem; }
 .site-index summary { cursor: pointer; color: var(--accent); font-size: .9rem; padding-block: .35rem; }

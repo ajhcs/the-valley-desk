@@ -119,7 +119,7 @@ test("organization, service and hospital file caches honor live revisions and so
   assert.equal((await api(org + "&show=gaps")).total, 0);
   assert.equal((await api(sites + "&county=Camden")).total, 1);
   assert.equal((await api("hospital-prices")).files.length, 1);
-  assert.ok(!statements.some(s => /commons_records|GROUP BY p.county_fips/.test(s)));
+  assert.ok(!statements.some(s => /commons_records|GROUP BY (p\.dataset_id,)?p\.county_fips/.test(s)));
   assert.equal(kept.size, 3);
   sql.exec("UPDATE commons_sources SET active=0; UPDATE places SET lat=1,lon=2; UPDATE datasets SET revision='v2'");
   assert.equal((await api(org)).total, 0);

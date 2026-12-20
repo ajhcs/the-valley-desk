@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import worker from "../worker.js";
 import { servePublicDirectory } from "../src/ingest/public-directory";
 import { createDirectoryCatalog, type DirectoryProject } from "../src/ingest/public-directory-data";
-import { activityPages, researchByActivity, researchFeed, researchQuery } from "../src/ingest/public-directory-research";
+import { activityPages, regionalRecruitment, researchByActivity, researchFeed, researchQuery } from "../src/ingest/public-directory-research";
 
 const sizeLookup = "SELECT scope_field,scope_value,kind,n FROM research_summary_kinds";
 const kindFirst = "INDEXED BY research_kind";
@@ -215,6 +215,14 @@ test("datasets page filter choices are read from the two data kinds", async () =
   sqlite.close();
 });
 
+test("the study's recruitment status does not fill missing site evidence", () => {
+  const site = {facility:"Clinic", city:"Camden", state:"NJ", county:"Camden", zip:"08103", status:null};
+  assert.equal(regionalRecruitment({status:"RECRUITING", sites:[site]}), "Regional site status unavailable");
+  assert.match(regionalRecruitment({status:"RECRUITING", sites:[{...site,status:"COMPLETED"}]}), /No listed Delaware Valley site marked recruiting/);
+  assert.match(regionalRecruitment({status:"UNKNOWN", sites:[{...site,status:"RECRUITING"}]}), /Confirm with the study team/);
+  assert.equal(regionalRecruitment({status:"COMPLETED", sites:[site]}), "");
+});
+
 test("registry status and local site filters agree across text search, county, feed and order", async () => {
   const { sqlite, db } = directory();
   try {
@@ -225,6 +233,26 @@ test("registry status and local site filters agree across text search, county, f
       {"facility":"River Hospital","city":"Philadelphia","county":"Philadelphia","zip":"19104","status":"RECRUITING"}
     ]')) WHERE id='study:0000'`);
     const selection = "kind=study&county=camden&status=RECRUITING&site=Bay";
+    const recruiting = "kind=study&local_recruiting=1";
+    for (const suffix of ["", "&q=Alpha", "&sort=original", "&q=Alpha&sort=name"]) {
+      for (const term of ["county=camden", "site=Bay", "county=camden&site=River"]) {
+        assert.equal((await researchQuery(db(true), new URLSearchParams(recruiting + "&" + term + suffix), [])).total, 0);
+      }
+      assert.equal((await researchQuery(db(true), new URLSearchParams(recruiting + "&site=19104" + suffix), [])).total, 1);
+    }
+    const near = await read(recruiting + "&site=River");
+    assert.match(near, /value="1" selected>Recruiting near me/);
+    assert.match(near, /Recruiting site<\/strong> · River Hospital/);
+    assert.match(near, /updates\.xml\?kind=study&amp;local_recruiting=1/);
+    assert.doesNotMatch(await read(recruiting + "&county=camden"), /Alpha study 0/);
+    const camden = new URLSearchParams(recruiting + "&county=camden&site=08103");
+    sqlite.exec("UPDATE research_listings SET record=json_remove(record,'$.sites[0].status') WHERE id='study:0000'");
+    assert.equal((await researchQuery(db(true), camden, [])).total, 0);
+    const updateSite = sqlite.prepare("UPDATE research_listings SET record=json_set(record,'$.sites[0].status',?) WHERE id='study:0000'");
+    updateSite.run("RECRUITING");
+    assert.equal((await researchQuery(db(true), camden, [])).total, 1);
+    updateSite.run("NOT_YET_RECRUITING");
+    assert.equal((await researchQuery(db(true), camden, [])).total, 0);
     for (const suffix of ["", "&q=Alpha", "&sort=original", "&q=Alpha&sort=name"]) {
       const selected = await researchQuery(db(true), new URLSearchParams(selection + suffix), []);
       assert.deepEqual(selected.items.map((i) => i.record.id), ["study:0000"]);
@@ -241,6 +269,7 @@ test("registry status and local site filters agree across text search, county, f
     assert.doesNotMatch(otherCounty, /Alpha study 0/);
     assert.match(page, /<option value="RECRUITING" selected>Recruiting/);
     assert.match(page, /Registry status <strong>Recruiting<\/strong>/);
+    assert.match(page, /1 of 2 Delaware Valley sites marked recruiting/);
     assert.match(page, /Registry status covers the whole study\. Recruitment can vary by site\./);
     assert.doesNotMatch(page, /different site in the same study/);
     const institution = "kind=study&institution=upenn";

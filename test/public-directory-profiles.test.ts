@@ -132,14 +132,14 @@ test("a withdrawal preserves supported pairs while county totals, topic shares a
   assert.doesNotMatch(await hospital(), /Frequent partners|Shares the most research with/);
   const withdrawn = await connections();
   assert.doesNotMatch(withdrawn, /Cross-county publications|Topics that cross county lines|95\.5%/);
-  assert.match(withdrawn, /Closest pair of counties<\/dt><dd><strong>20<\/strong>/);
+  assert.match(withdrawn, /Most shared publications<\/dt><dd><strong>20<\/strong>/);
   assert.match(withdrawn, /Bucks County and Camden County · 20 shared publications/);
   assert.match(withdrawn, /Delta College and Estuary University · 20 shared publications/);
   assert.match(await d.text(pairPath("institution", "school", "college")), /20 shared publications/);
 
   d.sqlite.exec(summary);
   const refreshed = await connections();
-  assert.match(refreshed, /Cross-county publications<\/dt><dd><strong>20<\/strong><span>95%/);
+  assert.match(refreshed, /Cross-county publications<\/dt><dd><strong>20<\/strong><span>95\.2% of 21 with a county/);
   assert.match(refreshed, /Topics that cross county lines[\s\S]*?95\.2%/);
   assert.match(await hospital(), /Frequent partners · shared works[\s\S]*?Delta College<\/a><span class="bar-n">20/);
 });
