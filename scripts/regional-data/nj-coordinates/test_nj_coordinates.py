@@ -1,6 +1,8 @@
 """Coordinate enrichment only applies to the reviewed source row."""
 
 import copy
+import hashlib
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +12,41 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'ops'))
 
 import nj_coordinates
+
+
+class TestEnrolledNewJerseyCoordinates(unittest.TestCase):
+    def test_both_maps_record_the_reviewed_coordinate_file_and_digest(self):
+        root = Path(__file__).resolve().parents[3]
+        file = nj_coordinates.VERIFIED
+        expected = {'path': str(file.relative_to(root)), 'sha256': hashlib.sha256(file.read_bytes()).hexdigest(),
+                    'role': 'reviewed place coordinates'}
+        for identifier in sorted(nj_coordinates.DATASETS):
+            with self.subTest(identifier=identifier):
+                filename = identifier.removeprefix('regional:') + '.json'
+                mapping = json.loads((root / 'scripts/regional-data/commons' / filename).read_text())
+                self.assertIn(expected, mapping['source_files'])
+
+    def test_enrolled_site_and_store_urls_do_not_authorize_neighboring_pages(self):
+        clinic = ('https://clinicians.cooperhealth.org/location/'
+                  'md-anderson-cancer-center-at-cooper-willingboro/loc0000256933')
+        cancer_center = 'https://www.virtua.org/locations/samson-cancer-center-moorestown'
+        all_points = nj_coordinates.reviewed_points()
+        observed = {record['coordinate_attributes']['Coordinate source URL'] for record in all_points.values()}
+        self.assertIn(clinic, observed)
+        self.assertIn(cancer_center, observed)
+        for url in (clinic + '/other', clinic.replace('256933', '256934'), cancer_center + '/other',
+                    cancer_center.replace('https:', 'http:')):
+            with self.subTest(url=url):
+                self.assertFalse(nj_coordinates.source_allowed(url))
+
+    def test_shared_cancer_building_and_distinct_surgical_site(self):
+        points = {r['id']: r for r in nj_coordinates.reviewed_points().values()}
+        cancer_center = points['NJ1507']
+        infusion = points['NJ1550']
+        surgery = points['NJ23311']
+        self.assertEqual((cancer_center['lat'], cancer_center['lon']), (infusion['lat'], infusion['lon']))
+        self.assertIn('shared building', infusion['coordinate_attributes']['Coordinate precision'])
+        self.assertNotEqual((infusion['lat'], infusion['lon']), (surgery['lat'], surgery['lon']))
 
 
 class TestNewJerseyCoordinates(unittest.TestCase):

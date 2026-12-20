@@ -16,6 +16,12 @@ SOURCE_URLS = {
     'https://services2.arcgis.com/XVOqAjTOJ5P6ngMu/arcgis/rest/services/Hospitals/FeatureServer/1',
     'https://geo.nj.gov/arcgis/rest/services/Tasks/NJ_Geocode/GeocodeServer',
     'https://services2.arcgis.com/XVOqAjTOJ5P6ngMu/arcgis/rest/services/AddressPoints/FeatureServer/0',
+    'https://clinicians.cooperhealth.org/location/cooper-norcross-university-health-care-moorestown-campus/loc0000258077',
+    'https://clinicians.cooperhealth.org/location/md-anderson-cancer-center-at-cooper-willingboro/loc0000256933',
+    'https://www.inspirahealthnetwork.org/locations/inspira-medical-center-mullica-hill',
+    'https://www.nemours.org/locations/new-jersey-pediatric-specialty-care-deptford.html',
+    'https://www.virtua.org/locations/samson-cancer-center-moorestown',
+    'https://www.virtua.org/locations/vantage-surgery-center',
 }
 RETAILER_PATHS = {'local.pharmacy.acmemarkets.com': '/nj/',
                   'www.walmart.com': '/store/', 'www.samsclub.com': '/club/'}
