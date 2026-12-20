@@ -185,6 +185,88 @@ test("a legacy page locator still opens row 50 if the private index is disabled 
   assert.equal((await query({...request,record:"50"})).status,404);
 });
 
+test("a known code bucket can load during metadata validation, but cannot authorize a detail", { timeout: 2000 }, async t => {
+  const { db, d1, query, calls, objects, meta, set } = fixture();
+  t.after(() => db.close());
+  const params = { file: id, code: "0450", shard: "2", record: "6" };
+  const expected = await (await query(params)).json();
+  let openedCode: () => void;
+  const codeStarted = new Promise<void>(resolve => { openedCode = resolve; });
+  let finishMeta: () => void;
+  const releaseMeta = new Promise<void>(resolve => { finishMeta = resolve; });
+  let rowReads = 0;
+  const request = hospitalPricesApi(d1, new URLSearchParams(params), async key => {
+    if (key.endsWith("/meta.json.gz")) await releaseMeta;
+    if (key.includes("/codes/")) openedCode();
+    if (key.includes("/rows/")) rowReads++;
+    return objects.get(key) ?? null;
+  });
+  await codeStarted;
+  assert.equal(rowReads, 0);
+  finishMeta!();
+  const response = await request;
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), expected);
+  assert.equal(rowReads, 1);
+
+  // The newer valid metadata can omit a bucket even if the old bucket is readable.
+  set("meta", { ...meta, index_buckets: [] });
+  assert.equal((await query(params)).status, 404);
+  set("meta", { ...meta, sha256: "b".repeat(64) });
+  assert.equal((await query(params)).status, 503);
+  set("meta", meta);
+  assert.equal((await query(params)).status, 200);
+  const codePath = "codes/" + hash(params.code).slice(0, 2);
+  const codeKey = "hospital-prices/v1/files/" + sha + "/" + codePath + ".json.gz";
+  set(codePath, null);
+  calls.length = 0;
+  assert.equal((await query(params)).status, 404);
+  assert.equal(calls.filter(key => key === codeKey).length, 1);
+  objects.set(codeKey, new Uint8Array([0, 1, 2]));
+  assert.equal((await query(params)).status, 503);
+  db.exec("UPDATE commons_sources SET active=0");
+  const held = await hospitalPricesApi(d1, new URLSearchParams(params), async () => assert.fail("read a withdrawn file"));
+  assert.equal(held.status, 404);
+});
+
+test("overlapping detail reads report the remaining stage in either completion order", { timeout: 2000 }, async t => {
+  const { db, d1, query, objects } = fixture();
+  t.after(() => db.close());
+  const params = { file: id, code: "0450", shard: "2", record: "6" };
+  assert.equal((await query(params)).status, 200);
+  for (const pending of ["metadata", "codes"]) {
+    const codeStarted = Promise.withResolvers<void>();
+    const pendingStage = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    let stage = "handler", rowReads = 0;
+    const trace = {
+      get stage() { return stage; },
+      set stage(value) {
+        stage = value;
+        if (value === pending) pendingStage.resolve();
+      },
+      dataRowsRead: 0, dataQueries: 0, dataFailures: 0, dataWaiting: 0, dataSlowestMs: 0,
+      dataSlowestRunMs: 0, dataFaults: {}, retries: 0, attempts: [],
+    };
+    d1.prices = { trace };
+    const request = hospitalPricesApi(d1, new URLSearchParams(params), async key => {
+      const kind = key.endsWith("/meta.json.gz") ? "metadata" : key.includes("/codes/") ? "codes" : "rows";
+      if (kind === "rows") rowReads++;
+      if (kind === "codes") codeStarted.resolve();
+      if (kind === "metadata") await codeStarted.promise;
+      if (kind === pending) await finish.promise;
+      trace.stage = "decode_" + kind;
+      return objects.get(key) ?? null;
+    });
+    await pendingStage.promise;
+    assert.equal(trace.stage, pending);
+    assert.equal(rowReads, 0);
+    finish.resolve();
+    assert.equal((await request).status, 200);
+    assert.equal(rowReads, 1);
+  }
+});
+
 test("unprovisioned group releases never probe the private bucket", async () => {
   let reads = 0;
   const bucket = { async get() { reads++; return null; } };

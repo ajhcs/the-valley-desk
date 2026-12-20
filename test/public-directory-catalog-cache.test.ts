@@ -26,6 +26,30 @@ test("filter options skip lab grouping and leave published labs available to lat
     baseline.publishedEntities(removed).filter(entity => entity.kind !== "lab"));
 });
 
+test("the response can use a verified catalog before its edge copy finishes", async () => {
+  const [sample] = shippedCatalog.projects(new Set());
+  const stored = [{ id: sample.id, record: JSON.stringify(sample) }];
+  const db = { prepare: () => ({ all: async () => ({ results: stored }) }) } as never;
+  const tasks: Promise<unknown>[] = [];
+  let finish!: () => void;
+  const writing = new Promise<void>(resolve => { finish = resolve; });
+  let started = false;
+  const store = {
+    match: async () => undefined,
+    put: async () => { started = true; await writing; throw Error("edge unavailable"); },
+  };
+  try {
+    const cold = await readProjectCatalog(db, "pending", store, task => tasks.push(task));
+    assert.equal(started, true);
+    assert.equal(tasks.length, 2);
+    assert.equal(cold.fallback, false);
+    assert.equal((await readProjectCatalog(db, "pending", store)).catalog, cold.catalog);
+  } finally {
+    finish();
+    await Promise.all(tasks);
+  }
+});
+
 test("a new Worker takes the project catalog from the edge cache, not the database", async () => {
   const [sample] = shippedCatalog.projects(new Set());
   const stored = [{ id: sample.id, record: JSON.stringify(sample) }];

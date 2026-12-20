@@ -59,7 +59,7 @@ export async function readProjectCatalog(db: ResearchDb, version?: string, store
   // Share only the decoded catalog. Each caller still applies its own removals.
   const pending = loading.get(db);
   if (pending?.version === version) return pending.work;
-  const work = loadCatalog(db, version, store);
+  const work = loadCatalog(db, version, store, waitUntil);
   loading.set(db, { version, work });
   try {
     waitUntil?.(work.catch(() => undefined));
@@ -69,7 +69,8 @@ export async function readProjectCatalog(db: ResearchDb, version?: string, store
   }
 }
 
-async function loadCatalog(db: ResearchDb, version: string | undefined, store: CacheStore | undefined) {
+async function loadCatalog(db: ResearchDb, version: string | undefined, store: CacheStore | undefined,
+  waitUntil?: (task: Promise<unknown>) => void) {
   if (version && store) {
     try {
       const kept = await store.match(catalogKey(version));
@@ -89,9 +90,11 @@ async function loadCatalog(db: ResearchDb, version: string | undefined, store: C
     if (version) {
       catalogs.set(db, { version, catalog });
       if (store && records.length) {
-        await store.put(catalogKey(version), new Response(JSON.stringify(records.map(({ id, record }) => ({ id, record }))), {
+        const saving = store.put(catalogKey(version), new Response(JSON.stringify(records.map(({ id, record }) => ({ id, record }))), {
           headers: { "content-type": "application/json", "cache-control": `public, max-age=${catalogSeconds}` },
         })).catch(() => undefined);
+        if (waitUntil) waitUntil(saving);
+        else await saving;
       }
     }
     return { catalog, fallback: false, cached: false };

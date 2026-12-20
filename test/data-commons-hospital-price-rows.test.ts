@@ -72,3 +72,8 @@ test("a part cut short at any point is refused", () => {
     assert.throws(() => rowPart(text.slice(0, end), code), SyntaxError, `${end} ${code}`);
   }
 });
+
+test("an otherwise valid selected row cannot hide malformed code syntax in a matching row", () => {
+  const damaged = '{"rows":[{"n":1,"c":[["A","CPT"]],"v":["safe"]},{"n":2,"c":[["A","CPT"],],"v":["bad header"]},{"n":3,"c":[["A","CPT"]],"v":["safe end"]}]}';
+  assert.throws(() => rowPart(damaged, "A").items(0, 1), SyntaxError);
+});

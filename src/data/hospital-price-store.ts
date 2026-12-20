@@ -5,12 +5,14 @@ import factsFiles from "../../scripts/regional-data/hospital-full-prices/facts-f
 import type { CacheStore } from "../ingest/public-directory-cache";
 import type { CommonsTrace, PriceAttempt } from "./commons-telemetry";
 
-type Index = Record<string, [part: number, offset: number, size: number, sha256: string]>;
+type IndexEntry = [part: number, offset: number, size: number, sha256: string];
+type Index = Record<string, IndexEntry>;
 type Release = { r2Only?: boolean; version: number; tag: string; bucketHashes: string[] };
 type Range = { offset: number; length: number };
 export type PriceBucket = {
   get(key: string, options?: { range: Range }): Promise<{ body: ReadableStream<Uint8Array> } | null>;
 };
+/** A fresh context per request, shared by that request's price reads. */
 export type PriceContext = {
   store?: CacheStore;
   bucket?: PriceBucket;
@@ -23,6 +25,8 @@ const hex = (bytes: Uint8Array) => Array.from(bytes, n => n.toString(16).padStar
 const sha = async (bytes: Uint8Array<ArrayBuffer>) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
 const hashPattern = /^[a-f0-9]{64}$/;
 const indexLimit = 8 * 1024 * 1024;
+const cachedIndexLimit = 8;
+const cachedLocationLimit = 1024;
 
 class AssetError extends Error {
   constructor(readonly reason: string, message: string, readonly transient = false) { super(message); }
@@ -62,13 +66,18 @@ function objectKind(key: string): PriceAttempt["kind"] {
 /** The public handler verifies the current file and withdrawal state before
  * calling this reader. Each layer must independently satisfy the pinned digest. */
 export function createHospitalPriceReader(revision: Release, fetcher: typeof fetch = fetch) {
+  const { r2Only, version, tag } = revision;
+  const bucketHashes = revision.bucketHashes.slice();
   const indexes = new Map<number, Index>();
-  const base = "https://github.com/ajhcs/the-valley-desk/releases/download/" + revision.tag + "/";
+  const pendingIndexes = new WeakMap<PriceContext, Map<number, Promise<Index>>>();
+  // Keep small verified locations after their much larger index is evicted.
+  const locations = new Map<string, { pack: string; expected: string; offset: number; length: number; indexHash: string }>();
+  const base = "https://github.com/ajhcs/the-valley-desk/releases/download/" + tag + "/";
   const headers = { "Accept-Encoding": "identity", "User-Agent": "ValleyDesk-Hospital-Prices/1" };
 
   async function asset(ctx: PriceContext, kind: PriceAttempt["kind"], name: string, expected: string, range?: Range) {
     if (!hashPattern.test(expected)) throw new AssetError("manifest", "Invalid price digest");
-    const cacheKey = new Request("https://directory-cache.invalid/prices/" + revision.tag + "/" + expected);
+    const cacheKey = new Request("https://directory-cache.invalid/prices/" + tag + "/" + expected);
     const attempt = async (source: "edge" | "r2" | "github") => {
       const start = Date.now();
       const log: PriceAttempt = { kind, source, digest: expected.slice(0, 24), ms: 0, result: "ok",
@@ -86,7 +95,7 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
           }
           response = cached;
         } else if (source === "r2") {
-          const object = await ctx.bucket!.get(revision.tag + "/" + name, range ? { range } : undefined);
+          const object = await ctx.bucket!.get(tag + "/" + name, range ? { range } : undefined);
           if (!object) throw new AssetError("missing", "Price asset missing from bucket");
           response = new Response(object.body);
         } else {
@@ -129,7 +138,7 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
     }
     // A private mirror is optional. Never fall back to a different release.
     let bytes = ctx.bucket ? await attempt("r2").catch(() => null) : null;
-    if (!bytes && revision.r2Only) throw new AssetError("missing", "Private price facts unavailable");
+    if (!bytes && r2Only) throw new AssetError("missing", "Private price facts unavailable");
     if (!bytes) {
       try {
         bytes = await attempt("github");
@@ -155,31 +164,85 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
     return bytes;
   }
 
-  return async (key: string, ctx: PriceContext = {}): Promise<Uint8Array<ArrayBuffer> | null> => {
-    if (!key.startsWith("hospital-prices/v1/") || key.includes("..") || key.length > 512) return null;
-    if (revision.version !== 1 || revision.bucketHashes.length !== 32 || !/^hospital-prices-[a-f0-9]{24}$/.test(revision.tag)) {
-      throw new Error("Price release unavailable");
+  function traceIndexHit(ctx: PriceContext, hash: string) {
+    ctx.trace?.attempts.push({ kind: "index", source: "memory", result: "ok", digest: hash.slice(0, 24), ms: 0 });
+  }
+
+  function loadIndex(bucket: number, suffix: string, hash: string, ctx: PriceContext) {
+    const pending = pendingIndexes.get(ctx) ?? new Map<number, Promise<Index>>();
+    const existing = pending.get(bucket);
+    if (existing) return existing;
+
+    const work = (async () => {
+      try {
+        const bytes = await asset(ctx, "index", "index-" + suffix + ".bin", hash);
+        const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
+        const table = JSON.parse(new TextDecoder().decode(await takeBytes(new Response(stream), 32 * 1024 * 1024))) as Index;
+        indexes.delete(bucket);
+        indexes.set(bucket, table);
+        if (indexes.size > cachedIndexLimit) indexes.delete(indexes.keys().next().value!);
+        return table;
+      } finally {
+        pending.delete(bucket);
+        if (!pending.size) pendingIndexes.delete(ctx);
+      }
+    })();
+    pending.set(bucket, work);
+    pendingIndexes.set(ctx, pending);
+    return work;
+  }
+
+  async function locate(key: string, ctx: PriceContext) {
+    const cached = locations.get(key);
+    if (cached) {
+      locations.delete(key);
+      locations.set(key, cached);
+      traceIndexHit(ctx, cached.indexHash);
+      return cached;
     }
+
     const bucket = parseInt((await sha(new TextEncoder().encode(key))).slice(0, 2), 16) % 32;
     const suffix = String(bucket).padStart(2, "0");
-    const hash = revision.bucketHashes[bucket];
+    const hash = bucketHashes[bucket];
     let table = indexes.get(bucket);
     if (!table) {
       if (ctx.trace) ctx.trace.stage = "release_index";
-      const bytes = await asset(ctx, "index", "index-" + suffix + ".bin", hash);
-      const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
-      table = JSON.parse(new TextDecoder().decode(await takeBytes(new Response(stream), 32 * 1024 * 1024))) as Index;
-      if (indexes.size >= 8) indexes.delete(indexes.keys().next().value!);
-      indexes.set(bucket, table);
+      table = await loadIndex(bucket, suffix, hash, ctx);
     } else {
-      ctx.trace?.attempts.push({ kind: "index", source: "memory", result: "ok", digest: hash.slice(0, 24), ms: 0 });
+      indexes.delete(bucket);
+      indexes.set(bucket, table);
+      traceIndexHit(ctx, hash);
     }
+
     if (ctx.trace) ctx.trace.stage = "locate";
     if (!Object.hasOwn(table, key)) return null;
     const [part, offset, length, expected] = table[key];
-    const pack = "data-" + suffix + "-" + String(part).padStart(3, "0") + ".pack";
+    if (!Number.isSafeInteger(part) || part < 0 || !Number.isSafeInteger(offset) || offset < 0 ||
+        !Number.isSafeInteger(length) || length <= 0 || !Number.isSafeInteger(offset + length) ||
+        typeof expected !== "string" || !hashPattern.test(expected)) {
+      throw new AssetError("manifest", "Invalid price object location");
+    }
+    const location = {
+      pack: "data-" + suffix + "-" + String(part).padStart(3, "0") + ".pack",
+      expected, offset, length, indexHash: hash,
+    };
+    // Another request can finish reading this index while this one is waiting.
+    locations.delete(key);
+    locations.set(key, location);
+    if (locations.size > cachedLocationLimit) locations.delete(locations.keys().next().value!);
+    return location;
+  }
+
+  return async (key: string, ctx: PriceContext = {}): Promise<Uint8Array<ArrayBuffer> | null> => {
+    if (!key.startsWith("hospital-prices/v1/") || key.includes("..") || key.length > 512) return null;
+    if (version !== 1 || bucketHashes.length !== 32 || !/^hospital-prices-[a-f0-9]{24}$/.test(tag)) {
+      throw new Error("Price release unavailable");
+    }
+    const location = await locate(key, ctx);
+    if (!location) return null;
     const kind = objectKind(key);
     if (ctx.trace) ctx.trace.stage = kind;
+    const { pack, expected, offset, length } = location;
     const bytes = await asset(ctx, kind, pack, expected, { offset, length });
     if (ctx.trace) ctx.trace.stage = "decode_" + kind;
     return bytes;

@@ -88,12 +88,12 @@ import {
   type DirectoryProject,
 } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav, type DirectoryView } from "./public-directory-page";
-import { directoryKinds, navFor, optionalRows, readKinds, sharedReads, visibleKindsSql, type SharedReads, type VisibleKinds } from "./public-directory-kinds";
+import { directoryKinds, hasOpeningReads, navFor, optionalRows, readKinds, sharedReads, visibleKindsSql, type SharedReads, type VisibleKinds } from "./public-directory-kinds";
 import { activeGroups, groupList, insightLine, partnerList, partners, pickSimilar, similarCandidates, similarListings } from "./public-directory-discover";
 import {
   bridgingListings, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
 } from "./public-directory-publications";
-import { cacheKey, dataVersion, defaultCache, forCache, fromCache, type CacheStore } from "./public-directory-cache";
+import { cacheKey, dataVersion, defaultCache, detailVersionHeader, forCache, fromCache, responseRevisionSql, versionFromRow, type CacheStore } from "./public-directory-cache";
 import { readProject, readProjectCatalog } from "./public-directory-store";
 import { DirectoryTimings } from "./public-directory-timings";
 import { renderResultsRegion } from "./public-directory-results";
@@ -255,7 +255,8 @@ const datasetStateSql = "SELECT (SELECT enabled FROM dataset_visibility WHERE id
 const datasetSql = "SELECT record FROM research_visible WHERE kind='dataset' AND id=?";
 
 type DatasetState = { enabled: number | null; removed: number };
-type OpeningRows = [ProjectRemoval, VisibleKinds, InstitutionRecord, { id: string }, DatasetState, InstitutionRecord];
+type DetailRows = [{ id: string }, DatasetState, InstitutionRecord];
+type OpeningRows = [ProjectRemoval, VisibleKinds, InstitutionRecord, ...DetailRows];
 
 /** The one paper, study or dataset a page or API path names, or nothing if the path names none. */
 function detailRecord(path: string): { kind: "publication" | "study" | "dataset"; id: string } | undefined {
@@ -284,20 +285,36 @@ const institutionPaths = new Set<string>(["/", browsePath, newPath, feedPath, co
 const showsInstitutions = (path: string) => institutionPaths.has(path) || scopedRoute.test(path) ||
   path.startsWith("/discover/study/") || path.startsWith("/discover/dataset/");
 
-/** Every read whose arguments the path alone decides, in one database call. It leaves out what this Worker
- *  already holds for the request's revision. */
-function openingReads(path: string, held: SharedReads | undefined) {
-  const detail = detailRecord(path);
+function detailQueries(detail: ReturnType<typeof detailRecord>): Parameters<typeof batchRows<DetailRows>>[1] {
   const only = (kind: string, sql: string): [string, string] | null => detail?.kind === kind ? [sql, detail.id] : null;
+  return [
+    only("publication", paperRemovalSql) ?? only("study", studyRemovalSql),
+    only("dataset", datasetStateSql),
+    only("publication", paperSql) ?? only("study", studySql) ?? only("dataset", datasetSql),
+  ];
+}
+
+/** Read the named record and its removal in the same snapshot as the live revision.
+ *  On older schemas or a failed batch the caller uses the normal version and opening reads. */
+async function detailVersion(db: RemovalDb, detail: NonNullable<ReturnType<typeof detailRecord>>, build: string) {
+  const [removals, dataset, records, versions] = await batchRows<[...DetailRows, unknown]>(db, [
+    ...detailQueries(detail), [responseRevisionSql],
+  ]);
+  const version = await versionFromRow(versions[0], build);
+  return version?.revision ? { version, fetched: { removals, dataset, records } } : undefined;
+}
+type FetchedDetail = NonNullable<Awaited<ReturnType<typeof detailVersion>>>["fetched"];
+
+/** Leave out any reads already made for this request or held for its revision. */
+function openingReads(path: string, held: SharedReads | undefined, fetched?: FetchedDetail) {
+  const detail = detailRecord(path);
   return {
     detail,
     queries: [
       held?.removed || held?.loadingRemovals ? null : [projectRemovalsSql],
       held?.kinds ? null : [visibleKindsSql],
       showsInstitutions(path) && !held?.institutions ? [institutionRecordsSql] : null,
-      only("publication", paperRemovalSql) ?? only("study", studyRemovalSql),
-      only("dataset", datasetStateSql),
-      only("publication", paperSql) ?? only("study", studySql) ?? only("dataset", datasetSql),
+      ...detailQueries(fetched ? undefined : detail),
     ] as Parameters<typeof batchRows<OpeningRows>>[1],
   };
 }
@@ -577,21 +594,40 @@ async function cachedDirectory(
       return cache.commonsDb!.prepare(sql);
     },
   };
-  const render = (projectRevision?: string, version?: string, revision?: string) =>
+  const render = (projectRevision?: string, version?: string, revision?: string, fetched?: FetchedDetail) =>
     renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, cache.commons === true, commonsDb,
-      store && version && publicationsEnabled ? { store, build: version, directoryDb: db, waitUntil: cache.waitUntil } : undefined);
+      store && version && publicationsEnabled ? { store, build: version, directoryDb: db, waitUntil: cache.waitUntil } : undefined, fetched);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
   if (request.method !== "GET" || !store || liveRegional) return timings.finish(await render());
-  const version = await timings.measure("version", () => dataVersion(db, `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`));
+  const build = `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`;
+  const variant = request.headers.get(fragmentHeader) === "results" ? "fragment" : "page";
+  const match = (key: Request) => timings.measure("edge", () => store.match(key).catch(() => undefined));
+  // Check for a stored detail before choosing the D1 batch. Its private version must still
+  // match the current build, origin, flags and live revisions before we use the response.
+  const path = new URL(request.url).pathname.replace(/\/$/, "");
+  const detail = publicationsEnabled && db?.batch ? detailRecord(path) : undefined;
+  const detailKey = detail && cacheKey(request, "detail-v1", variant);
+  const stored = detailKey && await match(detailKey);
+  // Cold requests still batch the record with all opening reads and share one
+  // removal lookup. Once warm, only the record and the live revision are needed.
+  const combined = detail && db && !stored && hasOpeningReads(db, showsInstitutions(path))
+    ? await timings.measure("version", () => detailVersion(db, detail, build).catch(() => undefined))
+    : undefined;
+  const version = combined?.version ?? await timings.measure("version", () => dataVersion(db, build));
   if (!version) return timings.finish(await render());
-  const key = cacheKey(request, version.response, request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
-  const cached = await timings.measure("edge", () => store.match(key).catch(() => undefined));
-  if (cached) return timings.finish(await fromCache(cached, nonce));
-  const response = await render(version.projectRevision, version.response, version.revision);
+  const key = detailKey ?? cacheKey(request, version.response, variant);
+  const cached = detailKey ? stored : await match(key);
+  if (cached && (!detailKey || cached.headers.get(detailVersionHeader) === version.response)) {
+    return timings.finish(await fromCache(cached, nonce));
+  }
+  const response = await render(version.projectRevision, version.response, version.revision, combined?.fetched);
   if (consultedCommons) return timings.finish(response);
   if (response.status === 200 && response.headers.get("x-directory-project-source") !== "fallback") {
-    const saving = forCache(response, nonce).then((copy) => store.put(key, copy)).catch(() => undefined);
+    const saving = forCache(response, nonce).then((copy) => {
+      if (detailKey) copy.headers.set(detailVersionHeader, version.response);
+      return store.put(key, copy);
+    }).catch(() => undefined);
     if (cache.waitUntil) cache.waitUntil(saving);
     else await saving;
   }
@@ -614,6 +650,7 @@ async function renderPublicDirectory(
   commons = false,
   commonsDb?: CommonsDb,
   projections?: ResearchDb["projections"],
+  prefetched?: FetchedDetail,
 ): Promise<Response> {
   const head = request.method === "HEAD";
   const { pathname, search, searchParams } = new URL(request.url);
@@ -652,7 +689,7 @@ async function renderPublicDirectory(
 
   let removed: Set<string>;
   const held = publicationsEnabled && revision && db ? sharedReads(db, revision) : undefined;
-  const opening = openingReads(path, held);
+  const opening = openingReads(path, held, prefetched);
   // Use the existing individual reads if this batch cannot run. Removals still fail closed.
   const batch = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
     ? timings.measure("preflight", () => batchRows<OpeningRows>(db, opening.queries).catch(() => undefined))
@@ -685,9 +722,9 @@ async function renderPublicDirectory(
 
   const preflight = await batch;
   // The named record with its own removal, when the batch read them.
-  const fetched = opening.detail && preflight
+  const fetched = prefetched ?? (opening.detail && preflight
     ? { removals: preflight[3], dataset: preflight[4], records: preflight[5] }
-    : undefined;
+    : undefined);
   const institutions = async () => {
     const refs = held?.institutions ?? (preflight && showsInstitutions(path)
       ? parseInstitutions(preflight[2])
@@ -1024,8 +1061,9 @@ async function renderPublicDirectory(
       const [summary, refs, types] = await Promise.all([
         summarize(researchDb), institutions(),
         hasDatasets ? rows<{ value: string; name: string | null; n: number }>(researchDb,
-          `SELECT f.value,max(json_extract(v.record,'$.data_type')) name,count(DISTINCT v.group_id) n FROM research_visible v
-           CROSS JOIN research_facets f ON f.id=v.id WHERE v.kind='dataset' AND f.field='datatype' GROUP BY f.value ORDER BY n DESC,f.value`) : [],
+          `SELECT f.value,max(json_extract(v.record,'$.data_type')) name,count(DISTINCT v.group_id) n
+           FROM research_facets f CROSS JOIN research_visible v ON v.id=f.id
+           WHERE f.field='datatype' AND v.kind='dataset' GROUP BY f.value ORDER BY n DESC,f.value`) : [],
       ]);
       return page(
         {

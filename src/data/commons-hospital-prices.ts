@@ -21,6 +21,7 @@ type FileInfo = {
 type Meta = { sha256: string; projection: string; layout?: string; format: "csv" | "json"; row_count: number; shard_count: number; uncoded_count: number;
   rate_guidance?: string; local_label_rows?: number; code_count: number; code_page_count: number; columns: string[] | null; index_buckets: string[]; metadata: unknown };
 type Runs = { count: number; shards: [number, number][] };
+type CodeIndex = { codes: Record<string, Runs> };
 type Summary = Omit<Meta, "index_buckets" | "columns" | "metadata">;
 type ReadPage = {
   mode: "files" | "file" | "codes" | "rows" | "record"; files?: FileInfo[]; file?: FileInfo; summary?: Summary;
@@ -33,6 +34,10 @@ const prefix = "hospital-prices/v1";
 const digest = /^[a-f0-9]{64}$/;
 const pageKey = (n: number) => String(n).padStart(6, "0");
 const formatError = () => { throw new Error("Price index object failed validation"); };
+// This inventory contains only published bucket IDs. It schedules reads but
+// cannot authorize a code or row. Every request still checks current metadata.
+const recentCodeBuckets = new Map<string, readonly string[]>();
+const codeBucketLimit = 64;
 class PriceRequestError extends Error {
   status: number;
   constructor(status: number, message: string) { super(message); this.status = status; }
@@ -143,9 +148,10 @@ async function groupedRows(get: ReadObject, path: string, bucket: string, code: 
 async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject): Promise<ReadPage> {
   const county = params.get("county") || "", id = params.get("file") || "";
   if (county && !Object.hasOwn(countyNames, county)) throw new PriceRequestError(400, "Select a regional county.");
-  if (db.prices?.trace) {
-    db.prices.trace.stage = "price_directory";
-    db.prices.trace.mode = !id ? "directory" : params.has("record") ? "record" : params.has("code") ? "code"
+  const trace = db.prices?.trace;
+  if (trace) {
+    trace.stage = "price_directory";
+    trace.mode = !id ? "directory" : params.has("record") ? "record" : params.has("code") ? "code"
       : params.has("uncoded") ? "uncoded" : params.get("browse") === "rows" ? "rows"
       : params.get("browse") === "codes" ? "codes" : "file";
   }
@@ -189,9 +195,32 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
     throw new PriceRequestError(400, "Choose one exact code or uncoded items.");
   }
   const path = "files/" + file.sha256 + "/";
-  const meta = await read<Meta>(get, path + "meta.json.gz");
-  if (meta.projection !== (file.price_projection ?? "hospital-price-fields-v1") || meta.sha256 !== file.sha256 || !["csv", "json"].includes(meta.format) || !Array.isArray(meta.index_buckets)
+  const projection = file.price_projection ?? "hospital-price-fields-v1";
+  const inventoryKey = projection + "/" + file.sha256;
+  const codeIndex = (bucket: string) => read<CodeIndex | null>(get, path + "codes/" + bucket + ".json.gz");
+  let readingMetadata = true;
+  let readingCodeIndex = false;
+  const metadata = read<Meta>(get, path + "meta.json.gz").finally(() => { readingMetadata = false; });
+  const knownBuckets = code && mode === "rows" && params.has("record") ? recentCodeBuckets.get(inventoryKey) : undefined;
+  const firstBucket = knownBuckets && sha(code).then(hash => hash.slice(0, 2)).catch(() => undefined);
+  const firstIndex = firstBucket?.then(async bucket => {
+    if (!readingMetadata || !bucket || !knownBuckets?.includes(bucket)) return undefined;
+    readingCodeIndex = true;
+    try {
+      return { index: await codeIndex(bucket) };
+    } catch (error) {
+      return { error };
+    } finally {
+      readingCodeIndex = false;
+      if (readingMetadata && trace) trace.stage = "metadata";
+    }
+  });
+  const meta = await metadata;
+  if (meta.projection !== projection || meta.sha256 !== file.sha256 || !["csv", "json"].includes(meta.format) || !Array.isArray(meta.index_buckets)
     || ![meta.shard_count, meta.row_count, meta.uncoded_count, meta.code_count, meta.code_page_count].every((v) => Number.isSafeInteger(v) && v >= 0)) formatError();
+  recentCodeBuckets.delete(inventoryKey);
+  if (recentCodeBuckets.size >= codeBucketLimit) recentCodeBuckets.delete(recentCodeBuckets.keys().next().value!);
+  recentCodeBuckets.set(inventoryKey, meta.index_buckets.slice(0, 256).filter(bucket => typeof bucket === "string" && /^[a-f0-9]{2}$/.test(bucket)));
   const summary = {
     ...(file.price_projection ? { rate_guidance: "Formula text and notes omitted. A formula_required flag or percentage indicates a conditional rate. Check the basis and units before comparing." } : {}),
     layout: meta.layout, projection: meta.projection, sha256: meta.sha256, format: meta.format, row_count: meta.row_count, shard_count: meta.shard_count, code_count: meta.code_count,
@@ -209,12 +238,16 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
   if (uncoded) matches = meta.uncoded_count ? await read<Runs>(get, path + "uncoded.json.gz") : { count: 0, shards: [] };
   let bucket = "";
   if (code) {
-    const lookupCode = async (value: string) => {
-      bucket = (await sha(value)).slice(0, 2);
-      const index = meta.index_buckets.includes(bucket) ? await read<{ codes: Record<string, Runs> }>(get, path + "codes/" + bucket + ".json.gz") : null;
+    const lookupCode = async (value: string, first = false) => {
+      bucket = (first ? await firstBucket : undefined) ?? (await sha(value)).slice(0, 2);
+      if (!meta.index_buckets.includes(bucket)) return { count: 0, shards: [] };
+      if (first && readingCodeIndex && trace) trace.stage = "codes";
+      const prefetched = first ? await firstIndex : undefined;
+      if (prefetched && "error" in prefetched) throw prefetched.error;
+      const index = prefetched ? prefetched.index : await codeIndex(bucket);
       return index && Object.hasOwn(index.codes, value) ? index.codes[value]! : { count: 0, shards: [] };
     };
-    matches = await lookupCode(code);
+    matches = await lookupCode(code, !!firstBucket);
     // Some local fields were prose. Exact identifiers still take precedence.
     if (!matches.count && meta.local_label_rows && file.price_projection && code.includes(" ")) {
       code = "TVD-LOCAL-" + (await sha(code)).slice(0, 16);

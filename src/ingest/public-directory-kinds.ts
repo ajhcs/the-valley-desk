@@ -46,6 +46,12 @@ export type SharedReads = {
 };
 const shared = new WeakMap<ResearchDb, SharedReads>();
 
+/** A scheduling hint only. The caller still checks the live revision before using any shared data. */
+export function hasOpeningReads(db: ResearchDb, needsInstitutions: boolean) {
+  const held = shared.get(db);
+  return !!held?.removed && !!held.kinds && held.expires > Date.now() && (!needsInstitutions || !!held.institutions);
+}
+
 /**
  * What this Worker already read under the revision the request has just read. Triggers change the
  * revision with every removal and visibility switch, so neither outlives one. Imports change it when
