@@ -277,7 +277,17 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
       `<td><span aria-hidden="true">${columns[i]}</span>${count(n)}</td>`).join("")}</tr>`;
   }).join("");
   const priceSummary = matrix.inpatient_price_coverage ? `<h3>Price coverage for inpatient sites</h3><p>Each site appears once, under the most complete available price data. A shared file can cover several sites.</p><dl class="coverage-price-counts">${(Object.entries(matrix.inpatient_price_coverage) as [PriceLevel,number][]).filter(([key,n]) => n || (key !== "held" && key !== "not_applicable")).map(([key,n]) => `<div><dt>${priceLevels[key]}</dt><dd>${count(n)}</dd></div>`).join("")}</dl><p>${link(base + "?view=prices","Explore full price files")}</p>` : "";
-  const siteRows = matrix.sites.map((s) => `<tr><th scope="row">${link(url({county:s.county_fips,site:s.id}),s.name)}<small>${html(scopeName(s.site_kind))} · ${html(scopeName(s.status))}</small></th><td>${html(countyNames[s.county_fips]!)}</td>${matrix.domains.map((d) => `<td>${link(url({county:s.county_fips,site:s.id,domain:d.id}),d.id === "prices" && s.price_coverage ? priceLevels[s.price_coverage] : statuses[s.domains[d.id]!.status])}</td>`).join("")}</tr>`).join("");
+  // Each column adds the same form-encoded domain to every site link.
+  const domainQueries = matrix.domains.map(({ id }) =>
+    id ? "&amp;" + html(new URLSearchParams({ domain: id }).toString()) : "");
+  const siteRows = matrix.sites.map((s) => {
+    const siteHref = html(url({ county: s.county_fips, site: s.id }));
+    const cells = matrix.domains.map((d, index) => {
+      const label = d.id === "prices" && s.price_coverage ? priceLevels[s.price_coverage] : statuses[s.domains[d.id]!.status];
+      return `<td><a href="${siteHref}${domainQueries[index]}">${html(label)}</a></td>`;
+    }).join("");
+    return `<tr><th scope="row"><a href="${siteHref}">${html(s.name)}</a><small>${html(scopeName(s.site_kind))} · ${html(scopeName(s.status))}</small></th><td>${html(countyNames[s.county_fips]!)}</td>${cells}</tr>`;
+  }).join("");
   const sourceRows = matrix.sources.filter((s) => s.linked_sites || s.unmatched_subjects).map((s) =>
     `<tr><th scope="row">${externalLink(s.url,s.title)}</th><td>${count(s.matched_hospitals)}</td><td>${count(s.matched_sites)}</td><td>${count(s.linked_sites)}</td><td>${count(s.unmatched_subjects)}</td><td>${s.source_records === null ? "—" : count(s.source_records)}</td></tr>`).join("");
   const domains = matrix.domains.map((d) => `<th scope="col">${html(d.label)}</th>`).join("");

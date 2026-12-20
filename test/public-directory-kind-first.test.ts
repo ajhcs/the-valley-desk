@@ -17,11 +17,12 @@ const shape: Record<string, object> = {
 };
 
 /** A directory where one county holds most listings and datasets, regional data and studies are small kinds. */
-function directory() {
+function directory(beforeRecruiting = false) {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(readFileSync("ops/directory-removals.sql", "utf8"));
   // This planner test relies on the snapshot proving the refresh includes the dataset withdrawal.
   for (const file of readdirSync("migrations").sort()) {
+    if (beforeRecruiting && file.startsWith("0062_")) continue;
     if (file >= "0046" && file.endsWith(".sql")) sqlite.exec(readFileSync("migrations/" + file, "utf8"));
   }
   const insert = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
@@ -221,6 +222,62 @@ test("the study's recruitment status does not fill missing site evidence", () =>
   assert.match(regionalRecruitment({status:"RECRUITING", sites:[{...site,status:"COMPLETED"}]}), /No listed Delaware Valley site marked recruiting/);
   assert.match(regionalRecruitment({status:"UNKNOWN", sites:[{...site,status:"RECRUITING"}]}), /Confirm with the study team/);
   assert.equal(regionalRecruitment({status:"COMPLETED", sites:[site]}), "");
+});
+
+test("the local recruiting index preserves reads and changes with the source study", async (t) => {
+  const { sqlite, db, queries } = directory(true);
+  t.after(() => sqlite.close());
+  sqlite.exec(`UPDATE research_listings
+    SET record=json_set(record,'$.sites',json('[{"city":"Camden","county":"Camden","status":"RECRUITING"}]'))
+    WHERE kind='study' AND id<>'study:0049'`);
+  const params = (extra = "") => new URLSearchParams("kind=study&local_recruiting=1" + extra);
+  const query = (extra?: string) => researchQuery(db(true), params(extra), []);
+  const api = async () => {
+    const response = await worker.fetch(new Request("https://thevalleydesk.org/api/directory/studies?local_recruiting=1&page=2"),
+      { DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: db(true) }, {});
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const cases = ["", "&page=2", "&page=99", "&sort=original", "&sort=name", "&sort=added",
+    "&date_from=2013&date_to=2025", "&status=RECRUITING", "&county=camden&site=Camden", "&q=Alpha"];
+  const snapshot = () => Promise.all([
+    ...cases.map(query), api(),
+    researchFeed(db(true), params("&page=2"), []),
+    researchByActivity(db(true), params(), [], "2026-12-20"),
+  ]);
+  const before = await snapshot();
+  assert.equal((await query()).total, 49);
+  sqlite.exec(readFileSync("migrations/0062_study_recruiting.sql", "utf8"));
+  queries.length = 0;
+  assert.deepEqual(await snapshot(), before);
+  assert.ok(queries.some(sql => sql.includes("ORDER BY recruiting_activity DESC,id")));
+  assert.ok(queries.some(sql => sql.includes("count(*) n") && sql.includes("research_study_recruiting")));
+  assert.deepEqual(await api(), before[cases.length]);
+
+  sqlite.exec("UPDATE research_listings SET activity='2026-09-30' WHERE id='study:0000'");
+  assert.equal((await query()).items[0].record.id, "study:0000");
+  sqlite.exec("INSERT INTO study_removals(id) VALUES('study:0000')");
+  assert.equal((await query()).total, 48);
+  sqlite.exec("UPDATE study_visibility SET enabled=0");
+  assert.equal((await query()).total, 0);
+  sqlite.exec("UPDATE study_visibility SET enabled=1; DELETE FROM study_removals");
+  sqlite.exec("UPDATE research_listings SET record=json_set(record,'$.sites[0].status','COMPLETED') WHERE id='study:0000'");
+  assert.equal((await query()).total, 48);
+  sqlite.exec(`INSERT INTO research_listings
+    SELECT 'study:new',kind,title,added,activity,topic,work_id,keywords,json_set(record,'$.id','study:new'),facets
+    FROM research_listings WHERE id='study:0001'`);
+  assert.equal((await query()).total, 49);
+  sqlite.exec("UPDATE research_listings SET kind='project' WHERE id='study:new'");
+  assert.equal((await query()).total, 48);
+  sqlite.exec("UPDATE research_listings SET kind='study',id='study:changed' WHERE id='study:new'");
+  assert.equal((await query()).total, 49);
+  sqlite.exec("UPDATE research_listings SET id='study:renamed' WHERE id='study:changed'");
+  assert.equal((await query()).total, 49);
+  assert.deepEqual(sqlite.prepare("SELECT id FROM research_study_recruiting WHERE id IN ('study:changed','study:renamed')").all()
+    .map(row => row.id), ["study:renamed"]);
+  sqlite.exec("DELETE FROM research_listings WHERE id='study:renamed'");
+  assert.equal((await query()).total, 48);
+  assert.equal(sqlite.prepare("SELECT count(*) n FROM research_study_recruiting").get()!.n, 48);
 });
 
 test("registry status and local site filters agree across text search, county, feed and order", async () => {

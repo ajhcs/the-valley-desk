@@ -290,7 +290,7 @@ export const dateBound = (value?: string | null) =>
   value && /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(value) ? value : "";
 export const searchCountCap = 2000;
 
-function searchSource(params: URLSearchParams, refs: Institution[], cap = searchCountCap) {
+function searchSource(params: URLSearchParams, refs: Institution[], cap = searchCountCap, indexedRecruiting = false) {
   const where: string[] = [];
   const args: string[] = [];
   // The same filters written against the listing row `l`, for the relevance-ordered page.
@@ -398,7 +398,9 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
     recordFilter((row) => `(coalesce(json_extract(${row},'$.paper'),'')<>'' OR coalesce(json_array_length(${row},'$.papers'),0)>0)`);
   const site = kind === "study" && params.get("site")?.trim().slice(0, 120);
   const recruiting = kind === "study" && params.get("local_recruiting") === "1";
-  if (site || recruiting) {
+  const recruitingIndex = indexedRecruiting && recruiting && !site && !terms?.length && !facetQueries.length
+    && !params.getAll("county").some(Boolean);
+  if ((site || recruiting) && !recruitingIndex) {
     // County, free text and status must all describe the same registry site.
     const counties = params.getAll("county").filter(Boolean).slice(0, 15).map(facetSlug);
     const conditions: string[] = [];
@@ -423,10 +425,10 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
         to.push("l." + column + "<>'' AND l." + column + "<=?"), toArgs.push(before + "~");
     }
   }
-  const from = " FROM research_visible" + (where.length ? " WHERE " + where.join(" AND ") : "");
+  const from = (recruitingIndex ? recruitingFrom : " FROM research_visible") + (where.length ? " WHERE " + where.join(" AND ") : "");
   // Only one facet value and/or a kind: stored counts answer the totals, and a large scope can
   // be read in listing order instead of being collected and sorted.
-  const stored = simple && where.length === conditions ? { scope, kind } : undefined;
+  const stored = !recruitingIndex && simple && where.length === conditions ? { scope, kind } : undefined;
   const relevance =
     // Institution names need no separate match here: each listing's institution IDs are in its
     // indexed keywords, so a search for "health" already finds listings at Jefferson Health.
@@ -473,6 +475,23 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
     ? [...scopes].sort((a, b) => a.field < b.field ? -1 : 1).flatMap(s => [s.field, s.value]).concat(kind)
     : undefined;
   return { from, args, facetCount: facetQueries.length, intersection, scopes, paired, stored, relevance, byKind, pair };
+}
+
+// Keep the candidate set first and evaluate current visibility on every read.
+const recruitingFrom = " FROM research_study_recruiting CROSS JOIN research_visible USING(id)";
+const recruitingOrder = (from: string, order: string) =>
+  from.startsWith(recruitingFrom) && order === "activity DESC,id" ? "recruiting_activity DESC,id" : order;
+
+async function withRecruitingIndex<T>(params: URLSearchParams, read: (indexed: boolean) => Promise<T>): Promise<T> {
+  if (params.get("kind") === "study" && params.get("local_recruiting") === "1") {
+    try {
+      return await read(true);
+    } catch (error) {
+      // The previous database schema remains readable during rollout and rollback.
+      if (!(error instanceof Error) || !/no such table: (?:main\.)?research_study_recruiting\b/i.test(error.message)) throw error;
+    }
+  }
+  return read(false);
 }
 
 /** The sampled institution list must use the same scope as the ranked result set. */
@@ -641,7 +660,7 @@ function orderedScan(
  */
 const sortedPage = (columns: string, from: string, order: string, limit: string, cursor = "") =>
   / WHERE /.test(from)
-    ? `SELECT ${columns} FROM (SELECT id${from}${cursor && " AND " + cursor} ORDER BY ${order} LIMIT ${limit} OFFSET ?) CROSS JOIN research_listings USING(id) ORDER BY ${order}`
+    ? `SELECT ${columns} FROM (SELECT id${from}${cursor && " AND " + cursor} ORDER BY ${recruitingOrder(from, order)} LIMIT ${limit} OFFSET ?) CROSS JOIN research_listings USING(id) ORDER BY ${order}`
     : // Unfiltered lists already follow an index and sort nothing.
       `SELECT ${columns}${from}${cursor && " WHERE " + cursor} ORDER BY ${order} LIMIT ${limit} OFFSET ?`;
 
@@ -729,8 +748,12 @@ async function listingsById(db: ResearchDb, ids: string[]) {
 function readListing(row: { kind: Listing["kind"]; record: string }): Listing {
   return { kind: row.kind, record: JSON.parse(row.record) };
 }
-export async function researchFeed(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
-  const source = searchSource(params, refs);
+export function researchFeed(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
+  return withRecruitingIndex(params, (indexed) => researchFeedFrom(db, params, refs, indexed));
+}
+
+async function researchFeedFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], indexed: boolean) {
+  const source = searchSource(params, refs, searchCountCap, indexed);
   const { stored } = source;
   const page = pageNumber(params);
   const known = stored && (stored.scope || stored.kind) ? await storedCounts(db, stored.scope, stored.kind) : undefined;
@@ -756,7 +779,11 @@ const updatedKinds: ListingKind[] = ["project", "study", "regional-data"];
  * release) on or before `today`, newest first, read from the activity index so the cost follows
  * the page shown. Nothing is counted; one extra row tells whether another page follows.
  */
-export async function researchByActivity(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string) {
+export function researchByActivity(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string) {
+  return withRecruitingIndex(params, (indexed) => researchByActivityFrom(db, params, refs, today, indexed));
+}
+
+async function researchByActivityFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string, indexed: boolean) {
   const mode = activityMode(params);
   const page = Math.min(pageNumber(params), activityPages);
   const kind = params.get("kind");
@@ -768,7 +795,7 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   filters.delete("sort");
   // Readers see source dates only. The date a record was added stays in the feed and the API.
   const column = "activity";
-  const source = searchSource(filters, refs);
+  const source = searchSource(filters, refs, searchCountCap, indexed);
   const { stored } = source;
   const order = column + " DESC,id";
   // A check by the Desk is not an update at the source. Restrict updates to sources
@@ -792,7 +819,7 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   const columns = `SELECT kind,record,${column} AS day`;
   const sql = scan
     ? columns + scan.sql.replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
-    : columns + from + (from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + order;
+    : columns + from + (from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + recruitingOrder(from, order);
   const result = await rows<{ kind: Listing["kind"]; record: string; day: string }>(
     db,
     sql + " LIMIT 25 OFFSET ?",
@@ -1001,7 +1028,11 @@ export async function rankedOverview(db: ResearchDb, params: URLSearchParams, re
   };
 }
 
-export async function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap, cursor?: ListingCursor): Promise<{
+export function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap, cursor?: ListingCursor) {
+  return withRecruitingIndex(params, (indexed) => researchQueryFrom(db, params, refs, cap, cursor, indexed));
+}
+
+async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap: number, cursor: ListingCursor | undefined, indexed: boolean): Promise<{
   items: Listing[];
   counts: KindCount[];
   page: number;
@@ -1009,7 +1040,7 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
   more?: boolean;
   cursors?: { first: string; last: string };
 }> {
-  const source = searchSource(params, refs, cap);
+  const source = searchSource(params, refs, cap, indexed);
   const { facetCount, stored, relevance } = source;
   const sort = params.get("sort");
   if (relevance && (!sort || sort === "relevance")) {

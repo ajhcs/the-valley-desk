@@ -244,6 +244,38 @@ test("organization evidence follows its source, identity and county without name
   assert.equal((await lookup("unit=organization")).total,0);
 });
 
+test("organization category seeks match the pre-index query across source changes", async t => {
+  const { db, lookup, api } = fixture(t);
+  db.exec(`INSERT INTO commons_sources VALUES
+    ('interest','first','P','First','https://example.org','https://example.org',NULL,'2026','r1',4,1),
+    ('interest','second','P','Second','https://example.org','https://example.org',NULL,'2026','r1',1,1),
+    ('hidden','second','P','Hidden','https://example.org','https://example.org',NULL,'2026','r1',1,0)`);
+  const add = db.prepare(`INSERT INTO commons_records VALUES
+    (?,?,?,?,?,'registration','2020','2021',?,?,'ref','https://example.org','page','{"name":"Example"}')`);
+  add.run("excluded","interest","first","bond:1","bond-issue","","reported");
+  add.run("clinic","interest","first","clinic:1","facility","34007","reported");
+  add.run("school","interest","first","school:1","institution",null,"reported");
+  add.run("clinic-copy","interest","first","clinic:1","facility","34007","unavailable");
+  add.run("school-other","interest","second","school:2","institution","42101","suppressed");
+  add.run("hidden","hidden","second","site:1","property","34007","reported");
+
+  const selected = "unit=organization&question=interest";
+  const scenarios = ["unit=organization", selected, selected + "&county=unassigned",
+    "unit=organization&county=34007&q=Example&show=found"];
+  const results = await Promise.all(scenarios.map(lookup));
+  const csv = await (await api(selected + "&format=csv")).text();
+  assert.equal(results[1].total,3);
+  assert.deepEqual(results[0].questions.map(q => q.id),["reported","interest"]);
+  db.exec("DROP INDEX commons_records_source_kind");
+  assert.deepEqual(await Promise.all(scenarios.map(lookup)),results);
+  assert.equal(await (await api(selected + "&format=csv")).text(),csv);
+  db.exec(readFileSync("migrations-data/0014_organization_source_kinds.sql", "utf8"));
+  db.exec("UPDATE commons_sources SET active=0 WHERE track='interest' AND source_id='first'");
+  assert.equal((await lookup(selected)).total,1);
+  db.exec("UPDATE commons_sources SET active=0 WHERE track='interest'");
+  assert.deepEqual((await lookup("unit=organization")).questions.map(q => q.id),["reported"]);
+});
+
 test("filings retain the source county, including unassigned amounts, through history and download", async t => {
   const { db, point, lookup, d1 } = fixture(t);
   const subject = "filing-organization:221773439";

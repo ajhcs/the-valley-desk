@@ -11,10 +11,35 @@ type Subject = { id: string; name: string; county: string; kind: string; reporte
 
 const subjectFilter = "r.subject_type NOT IN ('county','publisher','bond-issue','organization-return','research-project','hospital_price_file')";
 
+type OrganizationKind = { track: string; kind: string };
+
+async function organizationKinds(db: CommonsDb) {
+  try {
+    // Seek once per source and distinct type. Scanning every record solely
+    // to discover its type reads the same categories thousands of times.
+    return await all<OrganizationKind>(db, `WITH RECURSIVE kinds(track,source_id,subject_type) AS (
+      SELECT s.track,s.source_id,(SELECT min(r.subject_type)
+        FROM commons_records r INDEXED BY commons_records_source_kind
+        WHERE r.track=s.track AND r.source_id=s.source_id)
+      FROM commons_sources s WHERE s.active=1
+      UNION ALL
+      SELECT k.track,k.source_id,(SELECT min(r.subject_type)
+        FROM commons_records r INDEXED BY commons_records_source_kind
+        WHERE r.track=k.track AND r.source_id=k.source_id AND r.subject_type>k.subject_type)
+      FROM kinds k WHERE k.subject_type IS NOT NULL
+    )
+    SELECT DISTINCT r.track,r.subject_type AS kind FROM kinds r
+    WHERE ${subjectFilter} ORDER BY r.track`);
+  } catch (error) {
+    if (!/no such index: commons_records_source_kind\b/i.test(String(error))) throw error;
+    return all<OrganizationKind>(db, `SELECT DISTINCT r.track,r.subject_type AS kind
+      FROM commons_records r JOIN commons_sources s USING(track,source_id)
+      WHERE s.active=1 AND ${subjectFilter} ORDER BY r.track`);
+  }
+}
+
 async function organizationData(db: CommonsDb, selected: string) {
-  const types = await all<{track: string; kind: string}>(db, `SELECT DISTINCT r.track,r.subject_type AS kind
-    FROM commons_records r JOIN commons_sources s USING(track,source_id)
-    WHERE s.active=1 AND ${subjectFilter} ORDER BY r.track`);
+  const types = await organizationKinds(db);
   const tracks = [...new Set(types.map(t => t.track))];
   const questions = [{ id: "reported", label: "Any reported record or value" },
     ...tracks.map(track => ({ id: track, label: recordTrackLabel(track) }))];
@@ -22,7 +47,22 @@ async function organizationData(db: CommonsDb, selected: string) {
   const track = question.id === "reported" ? "" : question.id;
   const kinds = types.filter(t => t.track === track).map(t => t.kind);
   // Preserve the county on the evidence, including unknown. Never match on text names.
-  const subjects = await all<Subject>(db, `WITH subjects AS (
+  // Filter to eligible geo IDs and group observations before looking up names.
+  // The unary + keeps the observation lookup on the measure prefix of its key.
+  const subjects = await all<Subject>(db, `WITH eligible_geographies AS MATERIALIZED (
+    SELECT id,type,name FROM geographies
+    WHERE type IN ('facility','filing-organization') AND (?1='' OR type IN (SELECT value FROM json_each(?2)))
+  ), observation_subjects AS (
+    SELECT o.geo_id,o.county_fips,sum(o.suppressed=0 AND o.value IS NOT NULL) AS reported,
+      sum(o.suppressed<>0) AS suppressed,count(*) AS n,
+      min(substr(nullif(o.period,''),1,10)) AS period_start,max(substr(nullif(o.period,''),-10)) AS period_end
+    FROM measures m JOIN datasets d ON d.id=m.dataset_id CROSS JOIN observations o ON o.measure_id=m.id
+    WHERE (m.geo_types LIKE '%"facility"%' OR m.geo_types LIKE '%"filing-organization"%')
+      AND EXISTS (SELECT 1 FROM eligible_geographies)
+      AND +o.geo_id IN (SELECT id FROM eligible_geographies)
+      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
+    GROUP BY o.geo_id,o.county_fips
+  ), subjects AS (
     SELECT r.subject_id AS id,coalesce(r.county_fips,'') AS county,r.subject_type AS kind,
       coalesce(json_extract(fields,'$.facility_name_as_reported'),json_extract(fields,'$.hospital_name_as_reported'),
         json_extract(fields,'$.subject_name'),json_extract(fields,'$.name_as_reported'),json_extract(fields,'$.name'),
@@ -34,14 +74,8 @@ async function organizationData(db: CommonsDb, selected: string) {
     FROM commons_records r JOIN commons_sources s USING(track,source_id)
     WHERE s.active=1 AND ${subjectFilter} AND (?1='' OR r.subject_type IN (SELECT value FROM json_each(?2)))
     UNION ALL
-    SELECT g.id,o.county_fips,g.type,g.name,sum(o.suppressed=0 AND o.value IS NOT NULL),
-      sum(o.suppressed<>0),count(*),min(substr(nullif(o.period,''),1,10)),max(substr(nullif(o.period,''),-10)),''
-    FROM measures m JOIN datasets d ON d.id=m.dataset_id CROSS JOIN observations o ON o.measure_id=m.id
-      JOIN geographies g ON g.id=o.geo_id
-    WHERE (m.geo_types LIKE '%"facility"%' OR m.geo_types LIKE '%"filing-organization"%')
-      AND g.type IN ('facility','filing-organization') AND (?1='' OR g.type IN (SELECT value FROM json_each(?2)))
-      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
-    GROUP BY g.id,o.county_fips
+    SELECT g.id,o.county_fips,g.type,g.name,o.reported,o.suppressed,o.n,o.period_start,o.period_end,''
+    FROM observation_subjects o JOIN eligible_geographies g ON g.id=o.geo_id
   ), scoped AS (SELECT *, (?1='' OR track=?1) AS relevant FROM subjects)
   SELECT id,county,min(name) AS name,group_concat(DISTINCT kind) AS kind,
     sum(relevant * reported) AS reported,sum(relevant * suppressed) AS suppressed,sum(relevant * n) AS total,
