@@ -625,10 +625,25 @@ def literal(value, *, exact_float=False):
 
 
 def insert(table, columns, rows, batch=200, *, exact_float=False):
+    # A row limit alone can exceed D1's statement limit with source and location details.
+    prefix = f"INSERT INTO {table}({','.join(columns)}) VALUES "
+    overhead = len(prefix.encode('utf-8')) + 1  # terminating semicolon
     statements = []
-    for start in range(0, len(rows), batch):
-        values = ','.join('(' + ','.join(literal(row[c], exact_float=exact_float) for c in columns) + ')' for row in rows[start:start + batch])
-        statements.append(f"INSERT INTO {table}({','.join(columns)}) VALUES {values};")
+    values = []
+    size = overhead
+    for row in rows:
+        value = '(' + ','.join(literal(row[c], exact_float=exact_float) for c in columns) + ')'
+        length = len(value.encode('utf-8'))
+        if overhead + length > 100_000:
+            raise CommonsError(f'{table}: one row exceeds the D1 statement size limit')
+        if values and (len(values) >= batch or size + 1 + length > 100_000):
+            statements.append(prefix + ','.join(values) + ';')
+            values = []
+            size = overhead
+        size += length + int(bool(values))
+        values.append(value)
+    if values:
+        statements.append(prefix + ','.join(values) + ';')
     return statements
 
 

@@ -396,6 +396,23 @@ class HospitalQuality(unittest.TestCase):
 
 
 class Loading(unittest.TestCase):
+    def test_inserts_respect_encoded_sql_size_and_row_count(self):
+        rows = [{'name': f"Site {i}'s " + 'é' * 24000} for i in range(5)]
+        statements = c.insert('sites', ['name'], rows)
+        self.assertEqual(len(statements), 3)
+        self.assertTrue(all(len(s.encode('utf-8')) <= 100_000 for s in statements))
+        self.assertEqual(len(c.insert('sites', ['name'], rows, batch=1)), 5)
+        db = sqlite3.connect(':memory:')
+        try:
+            db.execute('CREATE TABLE sites (name TEXT)')
+            db.executescript('\n'.join(statements))
+            self.assertEqual(db.execute('SELECT name FROM sites ORDER BY rowid').fetchall(),
+                             [(r['name'],) for r in rows])
+        finally:
+            db.close()
+        with self.assertRaisesRegex(c.CommonsError, 'one row'):
+            c.insert('sites', ['name'], [{'name': 'é' * 50000}])
+
     def test_dataset_sql_replaces_one_dataset_atomically(self):
         db = database()
         mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'value': '2023'}, 'measure': {'columns': [{'field': 'v', 'label': "Ratio's value"}]}}
