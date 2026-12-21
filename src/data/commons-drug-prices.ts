@@ -899,14 +899,15 @@ async function codePriceFiles(db: CommonsDb, system: string, code: string) {
   const listOf = (items: typeof filings) => items.length ? `<ul class="code-filings">${items.map(file => {
     const links = file.reportedCodes.map(raw => {
       const href = `${base}?${new URLSearchParams({ view: "prices", file: file.id, sha256: file.sha256, code: raw })}#price-results`;
-      return `<a href="${html(href)}" aria-label="${html(`${raw} in the ${file.name} price file`)}">${html(raw)}</a>`;
+      return `<a href="${html(href)}" aria-label="${html(`See prices for ${raw} in the ${file.name} file`)}">See prices for ${html(raw)}</a>`;
     });
-    return `<li><div><b>${html(file.name)}</b><small>${html([file.publisher !== file.name ? file.publisher : "", file.updated ? `File dated ${file.updated}` : ""].filter(Boolean).join(" · "))}</small></div>
-      <span>Rows reported as ${links.join(", ")}</span></li>`;
+    const source = [file.publisher !== file.name ? file.publisher : "", file.updated ? `File dated ${file.updated}` : ""].filter(Boolean);
+    return `<li><div><b>${html(file.name)}</b>${source.length ? `<div class="code-file-source">${html(source.join(", "))}</div>` : ""}</div>
+      <span>${links.join(" ")}</span></li>`;
   }).join("")}</ul>` : "";
   const first = filings.slice(0, 5), more = filings.slice(5);
   return section("Hospital price files reporting this code", `${count(filings.length)} indexed ${filings.length === 1 ? "file" : "files"}`,
-    `<p class="muted">Open the publisher’s rows using the code exactly as reported. The same text can appear under more than one code system.</p>${listOf(first)}
+    `<p>Each file lists the locations it covers. A shared file may report different rates by location. Check the code system in the original rows.</p>${listOf(first)}
     ${more.length ? `<details class="methods code-more-filings"><summary>Show ${count(more.length)} more ${more.length === 1 ? "file" : "files"}</summary>${listOf(more)}</details>` : ""}`, "code-price-files");
 }
 

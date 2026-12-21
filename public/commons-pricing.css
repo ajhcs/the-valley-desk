@@ -218,7 +218,7 @@
 }
 .code-filings { list-style: none; padding: 0; margin-block: .65rem 1rem; }
 .code-filings li { display: flex; justify-content: space-between; gap: .45rem 1.2rem; flex-wrap: wrap; padding: .7rem 0; border-top: 1px solid var(--line, currentColor); }
-.code-filings li small { display: block; color: var(--muted); font-size: .82rem; }
-.code-filings li > span { font-size: .87rem; overflow-wrap: anywhere; }
+.code-filings .code-file-source { margin-top: .25rem; font-size: .95rem; }
+.code-filings li > span { display: flex; flex-wrap: wrap; gap: .35rem 1rem; overflow-wrap: anywhere; }
 .code-filings li > span a { font-weight: 650; padding-block: .25rem; }
 .code-more-filings { margin-block: .5rem 1.4rem; }

@@ -52,9 +52,13 @@ export async function codeFilings(db: CommonsDb, system: string, code: string): 
       continue;
     }
     const locations = posting.locations ? JSON.parse(posting.locations) as unknown : [];
-    const first = Array.isArray(locations) ? locations.find(item => typeof item?.location === "string")?.location : undefined;
+    // As on the price-file index, label a filing by all the locations it covers.
+    // A single publisher can issue several files under the same corporate name.
+    const sites = Array.isArray(locations) ? locations.flatMap(item =>
+      typeof item?.location === "string" && item.location.trim() ? [item.location.trim()] : []) : [];
     grouped.set(posting.file_id, { id: posting.file_id, sha256: posting.sha256, reportedCodes: [posting.raw],
-      name: posting.reported_name || first || posting.publisher, publisher: posting.publisher, updated: posting.updated });
+      name: [...new Set(sites)].join(" / ") || posting.reported_name || posting.publisher,
+      publisher: posting.publisher, updated: posting.updated });
   }
   return [...grouped.values()].sort((a, b) => a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id));
 }

@@ -471,6 +471,17 @@ test("Code file links use the active filing, exact digest and originally reporte
   assert.match(exposed.content, /Active Hospital/);
   assert.match(exposed.content, new RegExp(`view=prices&amp;file=${fileA}&amp;sha256=${sha}&amp;code=96413#price-results`));
   assert.doesNotMatch(exposed.content, /Stale Hospital|96413-HC/);
+  const change = sql.prepare("UPDATE commons_records SET fields=? WHERE id=?");
+  const fields = (sites: string[]) => body({ hospital_name_as_reported: "Shared System", sha256: sha,
+    full_price_status: "indexed", locations: sites.map(location => ({ location })) });
+  change.run(fields(["River & Main", "South", "South"]), fileA);
+  change.run(fields(["West"]), fileB);
+  const scoped = await codes(route);
+  assert.match(scoped.content, /<b>River &amp; Main \/ South<\/b>/);
+  assert.match(scoped.content, /<b>West<\/b>/);
+  assert.match(scoped.content, /See prices for 96413-HC in the West file/);
+  assert.doesNotMatch(scoped.content, /<b>Shared System<\/b>/);
+  change.run(body({ hospital_name_as_reported: "Stale Hospital", sha256: later, full_price_status: "indexed" }), fileB);
   sql.prepare("UPDATE commons_sources SET active=0 WHERE source_id=?").run(fileA);
   const held = await codes(route);
   assert.doesNotMatch(held.content, /Active Hospital|#code-price-files/);
