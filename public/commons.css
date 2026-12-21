@@ -46,9 +46,34 @@
   .data-page .data-table tbody tr:is(:hover,:focus-within,[aria-current]) { --cell-wash: var(--map-1); }
 }
 
-.commons-tabs { margin-bottom: 1.35rem; }
-.commons-wide { display: flex; flex-wrap: wrap; gap: .15rem clamp(.15rem, .6vw, .6rem); }
-.commons-menu, .section-choices { display: none; }
+.commons-navigation { margin-block: .25rem 1.6rem; }
+.commons-sections, .commons-navigation :is(.hospital-nav,.commons-tabs) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .2rem clamp(.2rem, 1vw, 1rem);
+}
+.commons-sections { gap: clamp(1rem, 3vw, 2.6rem); border-bottom: 1px solid var(--line); }
+.directory-site .commons-sections a {
+  display: inline-flex; align-items: center; min-height: 44px; padding-block: .5rem; font-size: 1.04rem;
+  color: var(--text); border-bottom: 3px solid transparent; text-decoration: none; font-weight: 600;
+}
+.directory-site .commons-sections a:is([aria-current],:hover,:focus-visible) { color: var(--accent); border-color: currentColor; }
+.commons-navigation :is(.commons-tabs,.hospital-nav) { margin: .6rem 0 0 -.5rem; }
+.directory-site .commons-navigation :is(.commons-tabs,.hospital-nav) a {
+  display: inline-flex; align-items: center; justify-content: center; font: 500 1rem/1.35 var(--sans);
+  gap: .4rem; min-height: 44px; color: var(--text); padding: .45rem .6rem; text-decoration: none; border-radius: .4rem;
+}
+.directory-site .commons-navigation :is(.commons-tabs,.hospital-nav) a:is([aria-current],:hover,:focus-visible) {
+  color: var(--accent); background: var(--map-1);
+}
+.directory-site .commons-navigation a[aria-current="page"] { font-weight: 650; }
+@media(max-width: 52rem) {
+  .commons-navigation { margin: 0 0 1.15rem; }
+  .commons-sections { justify-content: space-between; gap: .15rem; }
+  .directory-site .commons-sections a { font-size: clamp(.86rem, 3.82vw, 1rem); }
+  .commons-navigation :is(.commons-tabs,.hospital-nav) { margin: .4rem 0 0; gap: 0 .2rem; }
+  .directory-site .commons-navigation :is(.commons-tabs,.hospital-nav) a { padding: .38rem .42rem; font-size: .95rem; }
+  .commons-navigation .glyph { display: none; }
+}
+.section-choices { display: none; }
 @media (max-width: 48rem) {
   .section-choices { display: block; width: 100%; }
   .data-page .section-choices ~ a { display: none; }
@@ -56,23 +81,7 @@
   .section-choices summary span { float: right; color: var(--text); font-weight: 600; }
   .section-choices div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
 }
-@media (max-width: 75rem) {
-  .commons-wide { display: none; }
-  .commons-menu { display: block; }
-  .commons-tabs { margin-bottom: 1rem; }
-  .commons-menu summary { list-style: none; cursor: pointer; padding: .65rem 0; font-size: .94rem; color: var(--accent); }
-  .commons-menu summary::-webkit-details-marker { display: none; }
-  .commons-menu summary .glyph { vertical-align: middle; }
-  .commons-menu summary span { float: right; color: var(--text); font-weight: 600; }
-  .commons-menu div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .5rem; padding-block: .25rem .8rem; }
-  .directory-site .commons-tabs .commons-menu a { white-space: normal; font-size: .9rem; padding-inline: .35rem; }
-  .commons-menu .glyph { flex: none; width: 17px; }
-  .data-page.page { padding-top: .35rem; }
-}
-.directory-site .commons-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; gap: .4rem; padding-inline: .56rem; border-radius: .45rem; color: var(--text); font-size: .95rem; text-decoration: none; white-space: nowrap; }
-.directory-site .commons-tabs a:is(:hover, :focus-visible) { color: var(--accent); background: var(--viz-soft); }
-.directory-site .commons-tabs a[aria-current] { background: var(--map-1); color: var(--accent); font-weight: 600; }
-.commons-tabs a:focus-visible { outline-offset: -3px; }
+@media (max-width: 75rem) { .data-page.page { padding-top: .35rem; } }
 .commons-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; margin-bottom: 1.1rem; }
 .commons-title .lede { max-width: 62ch; margin-top: .55rem; }
 .commons-section-head p, .comparison-meta {
@@ -108,7 +117,19 @@
 .rate-schedule-title { display: block; }
 .rate-schedule-title p { margin: .35rem 0; }
 .rate-schedule-summary { padding-block: 1rem; }
-.rate-schedule-summary h2 { max-width: 37ch; font-size: clamp(1.4rem, 3vw, 2rem); }
+.rate-schedule-summary h2 { max-width: 60ch; font-size: clamp(1.24rem, 2vw, 1.6rem); }
+.data-page .rate-schedule-summary p { max-width: 74ch; line-height: 1.5; margin-block: .6rem; }
+.data-page .price-catalog > p { margin: .45rem 0 .9rem; }
+.rate-schedule-codes .data-table td { font-size: 1rem; line-height: 1.4; }
+.rate-schedule-codes .data-table td span { display: block; margin-top: .4rem; }
+.rate-schedule-codes .data-table th:nth-child(2) { width: 60%; }
+@media(max-width: 620px) {
+  .rate-schedule-codes table.data-table :is(thead,tbody) { display: block; }
+  .rate-schedule-codes table.data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rate-schedule-codes table.data-table tr { display: grid; grid-template-columns: 3.25rem auto; gap: .4rem; border-top: 1px solid var(--field); padding: .85rem 0; }
+  .rate-schedule-codes table.data-table :is(th,td) { padding: 0; border: none; width: auto; }
+  .rate-schedule-codes table.data-table td:last-child { grid-column: 2; }
+}
 .rate-schedule-codes { margin-block: 1.5rem; }
 .rate-schedule-codes .comparison-menu { margin: .45rem 0 .8rem; }
 .rate-schedule-codes nav strong { margin-left: .35rem; font-variant-numeric: tabular-nums; }

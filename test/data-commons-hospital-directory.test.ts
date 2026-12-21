@@ -29,7 +29,7 @@ function fixture(t: test.TestContext, loaded = true) {
     identifiers: { ein: ["231352162"] }, beds: 450,
     price_files: [{ id: "e353d0e7dff8b48c", name: "Jefferson Torresdale Hospital", updated: "2026-09-15" }],
     drug_prices: { files: 1, drugs: 95, negotiated_median: "1.0500" },
-    quality: { stars: 2, release: "2026-11-12", groups: { mortality: { measures: 7, better: 0, no_different: 7, worse: 0 } } },
+    quality: { stars: 2, hospital_type: "Acute Care Hospitals", release: "2026-11-12", groups: { mortality: { measures: 7, better: 0, no_different: 7, worse: 0 } } },
     program_340b: null, records: { by_track: { "hospital-quality": 40 } },
     links: { finances: "/api/data/v1/hospital-finances?ccn=390115", hospital_prices: ["/api/data/v1/hospital-prices?file=e353d0e7dff8b48c"] },
   };
@@ -39,6 +39,10 @@ function fixture(t: test.TestContext, loaded = true) {
     price_files: [], quality: null, records: { by_track: {} }, links: {} });
   card("facility:390290", { ccn: "390290", name: "HAHNEMANN UNIVERSITY HOSPITAL", type: "acute", status: "closed", terminated_on: "2019-09-06",
     successor: "facility:390111", county_fips: "42101", county: "Philadelphia", sites: [], price_files: [], quality: null, records: { by_track: {} }, links: {} });
+  card("facility:310086", { ccn: "310086", name: "JEFFERSON STRATFORD HOSPITAL", type: "acute", status: "open",
+    county_fips: "34007", county: "Camden", price_files: [{ id: "7f5377ae1d354995", name: "Jefferson Stratford Hospital",
+      updated: "2026-09-15", drug_prices_href: "/api/data/v1/drug-prices?file=7f5377ae1d354995" }],
+    quality: { stars: 4, hospital_type: "Acute Care Hospitals", release: "2026-11-12" }, links: {} });
   row("34007:jefferson stratford hospital:310086", { id: "facility:310086", ccn: "310086", name: "JEFFERSON STRATFORD HOSPITAL", county_fips: "34007",
     county: "Camden", counties: ["34007", "34015"], elsewhere: [{ county_fips: "34015", name: "Jefferson Washington Township Hospital", city: "Turnersville" }],
     city: "Stratford", type: "acute", status: "open", sites: 3, stars: 2, data: data(true, true) });
@@ -67,7 +71,7 @@ function fixture(t: test.TestContext, loaded = true) {
     const response = await serveCommonsPage(new Request(origin + "/discover/data?" + query), { VALLEY_DATA_DB: db as never }, origin);
     return { status: response.status, html: await response.text(), reads: statements.length };
   };
-  return { page, alias, search };
+  return { page, alias, search, insert, sql };
 }
 
 test("the hospital list shows open hospitals and campuses with every filter in one row", async (t) => {
@@ -164,6 +168,73 @@ test("compare links every cross-hospital view, and the list degrades before the 
   const empty = await fixture(t, false).page("view=hospital-index");
   assert.equal(empty.status, 200);
   assert.match(empty.html, /being loaded/);
+});
+
+test("compare uses reporting CCNs, one readmission period and actual source files", async (t) => {
+  const { insert, page, sql } = fixture(t);
+  const dataset = "regional:cms-hospital-readmissions-2026-11";
+  insert("datasets", "id,title,publisher,source_url,citation,kind,loaded,row_count,revision", dataset,
+    "CMS readmissions", "CMS", "https://data.cms.gov/provider-data/dataset/632h-zaca", "CMS Care Compare",
+    "observations", "2026-11-12", 6, "readmissions");
+  const period = "2023-07-01/2025-06-30";
+  for (const [kind, rows] of [
+    ["HF", [[period, 19.7, 0], [period, 23.2, 0]]],
+    ["PN", [[period, 15.7, 0], ["2021-07-01/2023-06-30", 21.8, 0]]],
+    ["HIP_KNEE", [[period, 5.3, 0], [period, null, 1]]],
+  ] as const) {
+    insert("measures", "id,dataset_id,label,unit,source_field,geo_types,n", kind, dataset, kind, "%", "READM_30_" + kind, "facility", 2);
+    rows.forEach(([range, value, suppressed], i) => insert("observations", "measure_id,geo_id,period,value,suppressed,county_fips", kind,
+      i ? "facility:310086" : "facility:390115", range, value, suppressed, i ? "34007" : "42101"));
+  }
+  const params = "&hospital_a=facility%3A390115&hospital_b=facility%3A310086";
+  for (const view of ["compare", "hospital-index"]) {
+    const compared = await page("view=" + view + params);
+    assert.equal(compared.status, 200);
+    assert.match(compared.html, /name="hospital_a" required>/);
+    assert.match(compared.html, /value="facility:390115" selected/);
+    assert.match(compared.html, /CCN 390115/);
+    assert.match(compared.html, /CCN 310086/);
+    assert.match(compared.html, /CMS Care Compare<\/a> · Released Nov 12, 2026/);
+    assert.match(compared.html, /Heart failure<\/th><td><strong class="hc-rate-number">19\.7%<\/strong><span class="hc-bar"/);
+    const pneumonia = /<th scope="row">Pneumonia<\/th>(.*?)<\/tr>/s.exec(compared.html)![1]!;
+    assert.match(pneumonia, /15\.7%.*21\.8%/s);
+    assert.match(pneumonia, /Jun 30, 2023/);
+    assert.doesNotMatch(pneumonia, /hc-bar/);
+    assert.match(compared.html, /Suppressed by CMS/);
+    assert.match(compared.html, /view=prices&amp;file=7f5377ae1d354995/);
+    assert.match(compared.html, /view=drug-prices&amp;file=7f5377ae1d354995/);
+    const pickers = [...compared.html.matchAll(/<select name="hospital_[ab]" required>(.*?)<\/select>/gs)];
+    assert.equal(pickers.length, 2);
+    for (const [, options] of pickers) assert.doesNotMatch(options!, /390115A|390290/);
+  }
+  const filtered = await page("view=hospital-index&q=Torresdale&county=42101&has=prices" + params);
+  assert.match(filtered.html, /name="q" value="Torresdale"/);
+  assert.match(filtered.html, /name="county" value="42101"/);
+  assert.match(filtered.html, /name="has" value="prices"/);
+  assert.match(filtered.html, /<strong class="hc-rate-number">23\.2%/);
+  sql.prepare("UPDATE commons_entities SET body=json_set(body,'$.quality.release','2026-10-12') WHERE id='facility:310086' AND kind='hospital'").run();
+  const differentRelease = await page("view=compare" + params);
+  const rating = /<section aria-labelledby="hc-ratings-h">(.*?)<\/section>/s.exec(differentRelease.html)![1]!;
+  assert.match(rating, /Released Nov 12, 2026/);
+  assert.match(rating, /Released Oct 12, 2026/);
+  assert.doesNotMatch(rating, /hc-bar/);
+});
+
+test("compare rejects duplicates, closed hospitals and campuses that report elsewhere before reading rates", async (t) => {
+  const { page, sql } = fixture(t);
+  const picked = "view=compare&hospital_a=facility%3A390115&hospital_b=facility%3A";
+  const duplicate = await page(picked + "390115");
+  assert.match(duplicate.html, /Choose two different reporting hospitals/);
+  assert.doesNotMatch(duplicate.html, /id="hc-rates-h"/);
+  for (const id of ["390290", "390115A", "999999"]) {
+    const denied = await page(picked + id);
+    assert.match(denied.html, /Choose an open reporting hospital/);
+    assert.equal(denied.reads, 2);
+  }
+  sql.prepare(`UPDATE commons_entities SET body=json_set(body,'$.status','closed') WHERE id='facility:310086' AND kind='hospital'`).run();
+  const stale = await page(picked + "310086");
+  assert.match(stale.html, /These hospital records could not be compared/);
+  assert.doesNotMatch(stale.html, /id="hc-rates-h"/);
 });
 
 test("CMS capitals become readable names", () => {

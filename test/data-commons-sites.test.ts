@@ -24,6 +24,10 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   const origin = "https://example.org";
   const read = async (query: string) => (await serveCommonsPage(new Request(origin + "/discover/data?" + query), { VALLEY_DATA_DB: db }, origin)).text();
   const hub = await read("view=sites");
+  assert.match(hub, /<h2 id="site-lists-h">Service site lists<\/h2>/);
+  assert.match(hub, /<h3><a href="[^"]*places=regional%3Ahrsa-health-center-sites">Health centers<\/a><\/h3><p class="site-publisher">HRSA<\/p>/);
+  assert.match(hub, /Loaded <time datetime="2026-12-01">Dec 1, 2026<\/time>/);
+  assert.match(hub, /<details class="site-comparison"><summary>Compare all nine counties<\/summary>/);
   assert.match(await read("view=sites&map=1&county=all"), /Show lists only/);
   const combined = await read("view=sites&map=1&county=Bucks");
   assert.match(combined, /900 on map<\/strong> · 100 off map/);
@@ -45,7 +49,7 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   sql.exec("UPDATE places SET address='1 Main St, PHILADELPHIA, PA 19103', city='Philadelphia', zip='19103' WHERE name='Location 0000'");
   const filtered = await read("places=" + id + "&county=Philadelphia&category=Clinic");
   assert.match(filtered, /<td>1 Main St, PHILADELPHIA, PA 19103<\/td>/);
-  assert.match(filtered, /600 sites in Philadelphia County · Clinic<\/strong> · 2,200 in the full list/);
+  assert.match(filtered, /600 sites in Philadelphia County<\/strong><span>Category: Clinic<\/span>\s*<span>2,200 in the full list<\/span>/);
   assert.doesNotMatch(filtered, /County counts|data-tip="Bucks:/);
   assert.ok(filtered.indexOf("Change county") < filtered.indexOf('id="site-map"'));
   assert.ok(filtered.indexOf('href="#site-addresses"') < filtered.indexOf('id="site-map"'));

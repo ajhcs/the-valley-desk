@@ -39,6 +39,21 @@ function fixture(t: test.TestContext) {
 const base = "acs-2024-poverty/b17001-001", below = "acs-2024-poverty/b17001-002";
 const tract = "tract:42101000101", other = "tract:42101000102";
 
+test("coverage opens across all topics and preserves the hospital filter and audit routes", async t => {
+  const { db, page } = fixture(t);
+  db.prepare("INSERT INTO code_meaning_release VALUES (1,4,'test','2026-12-21',?)")
+    .run(JSON.stringify({ counts: {code_meanings: 77026, drug_price_drugs: 648} }));
+  const html = await (await page("")).text();
+  assert.match(html, /<h1>Data coverage<\/h1>/);
+  assert.match(html, /77,026 billing codes, including 648/);
+  for (const unit of ["county","hospital","organization","institution","municipality","tract","other","service"])
+    assert.ok(html.includes("unit=" + unit), unit);
+  assert.ok(html.includes("list=service-sites"));
+  assert.match(html, /view=records/);
+  assert.doesNotMatch(html, /All tools|NaN|Infinity/);
+  assert.match(await (await page("unit=hospital")).text(), /id="cv-controls"/);
+});
+
 test("fixed denominators retain areas with no data and keep two Bordentowns distinct", async t => {
   const { lookup, point } = fixture(t);
   point(base,"municipality:3400506670",100);

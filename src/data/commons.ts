@@ -6,7 +6,7 @@ import type { ProjectionCache } from "../ingest/public-projection-cache";
 import { compile, countyCode, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { noProjects } from "../ingest/public-directory-data";
-import { externalLink, html } from "../ingest/public-directory-ui";
+import { externalLink, html, partialDate } from "../ingest/public-directory-ui";
 import { countyMap, distributionStrips, siteMap, sitePosition, sparkline, trendChart, type Spread } from "./commons-charts";
 import { comparisonView } from "./commons-comparisons";
 import { recordsView } from "./commons-records-view";
@@ -874,6 +874,10 @@ function siteCoverage(id: string, fips: string) {
 }
 const siteCount = (n: number) => n.toLocaleString("en-US");
 const siteCounties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
+function siteSourceDate(dataset: DatasetRow) {
+  const date = dataset.source_updated || dataset.loaded;
+  return `${dataset.source_updated ? "Publisher update" : "Loaded"} ${partialDate(date) || html(date)}`;
+}
 const sitesHref = (id: string, counties: string[] = [], category = "") => {
   const params = new URLSearchParams({ places: id });
   counties.forEach((county) => params.append("county", county));
@@ -893,7 +897,7 @@ function addressMap(entries: ServiceAddress[], heading: string, combined: boolea
     const street = row.address || "Street address unavailable";
     const address = [street, row.city && !street.toLowerCase().includes(row.city.toLowerCase()) && row.city,
       row.zip && !street.includes(row.zip) && row.zip].filter(Boolean).join(", ");
-    return { ...row, index, mapped: !!sitePosition(row.lat, row.lon), note: [address, row.review].filter(Boolean).join(" · ") };
+    return { ...row, index, mapped: !!sitePosition(row.lat, row.lon), address, note: address };
   });
   const mapped = sites.filter(site => site.mapped);
   const off = sites.filter(site => !site.mapped);
@@ -907,12 +911,14 @@ function addressMap(entries: ServiceAddress[], heading: string, combined: boolea
         return `<tr><th scope="row"><a href="${commonsPath}?view=sites&amp;map=1&amp;county=${fips}">${html(name)}</a></th><td>${siteCount(total - missing)}</td><td>${siteCount(missing)}</td><td>${siteCount(total)}</td></tr>`;
       }).join("")}</tbody></table></details>` : "";
   const list = [...off, ...mapped].map(s => {
-    const source = combined ? ` · <a href="${sitesHref(s.dataset_id, [countyNames[s.county_fips]!])}">${html(siteTitles[s.dataset_id]!)}</a>` : "";
+    const county = countyNames[s.county_fips];
+    const source = combined ? `<a href="${sitesHref(s.dataset_id, county ? [county] : [])}">${html(siteTitles[s.dataset_id]!)}</a>` : "";
     const status = s.mapped ? `<a href="#pin-${s.index}" aria-label="Locate ${html(s.name)} on map">On map</a>` :
       s.lat == null || s.lon == null ? "No coordinates" : "Outside map";
-    return `<li id="address-${s.index}" tabindex="-1"><strong>${html(s.name)}</strong><span>${html(s.note)}</span>
-      <small>${html(countyNames[s.county_fips] ?? "Unassigned")} County · ${status}${source}</small>
-      ${s.origin ? `<small>${html([s.origin,s.precision].filter(Boolean).join(" · "))}</small>` : ""}</li>`;
+    return `<li id="address-${s.index}" tabindex="-1"><strong>${html(s.name)}</strong><span>${html(s.address)}</span>
+      ${s.review ? `<p class="site-address-note">${html(s.review)}</p>` : ""}
+      <div class="site-address-links"><span>${county ? html(county) + " County" : "County unassigned"}</span><span>${status}</span>${source}</div>
+      ${s.origin ? `<p class="site-address-note">Coordinates from ${html(s.origin)}${s.precision ? " (" + html(s.precision) + ")" : ""}</p>` : ""}</li>`;
   }).join("");
   return `<div class="service-pair"><div><h2>Locations</h2>
       <p><strong>${siteCount(mapped.length)} on map</strong> · ${siteCount(off.length)} off map</p>
@@ -937,7 +943,7 @@ async function placeReleaseChange(db: CommonsDb, dataset: DatasetRow) {
   const delta = now.row_count - prior.row_count;
   const change = !delta ? "Same row count. Individual records may have changed."
     : `${siteCount(Math.abs(delta))} ${delta > 0 ? "more" : "fewer"} ${Math.abs(delta) === 1 ? "entry" : "entries"} in the full list.`;
-  return `<p class="site-map-note"><strong>Last two loads</strong> · ${html(prior.loaded)} (${siteCount(prior.row_count)}) → ${html(now.loaded)} (${siteCount(now.row_count)}). ${change}
+  return `<p class="site-map-note"><strong>Last two loads.</strong> ${partialDate(prior.loaded) || html(prior.loaded)} (${siteCount(prior.row_count)}) → ${partialDate(now.loaded) || html(now.loaded)} (${siteCount(now.row_count)}). ${change}
     <a href="${commonsApi}/provenance?dataset_id=${encodeURIComponent(dataset.id)}">Release history (JSON)</a></p>`;
 }
 
@@ -957,12 +963,12 @@ async function sitesInsights(db: CommonsDb, dataset: DatasetRow, counties: strin
       `SELECT county_fips,count(*) AS n FROM places WHERE dataset_id=?${categoryClause} GROUP BY county_fips`, dataset.id, ...categoryArgs) : [],
   ]);
   const points = fullMap ? selectionPoints.filter(p => p.lat != null && p.lon != null) : rows.flatMap((r) => typeof r.lat === "number" && typeof r.lon === "number"
-    ? [{ name: String(r.name), city: String(r.city ?? ""), address: String(r.address ?? ""), lat: r.lat, lon: r.lon }] : []);
+    ? [{ name: String(r.name), city: String(r.city ?? ""), address: String(r.address ?? ""), zip: String(r.zip ?? ""), lat: r.lat, lon: r.lon }] : []);
   const scope = fullMap ? "in this selection" : "on this page";
   const coordinateSource = dataset.id === opioidTreatmentSites ? "the Census Geocoder" :
     dataset.id.startsWith("regional:nj-") ? "the source or a reviewed address match" : "the publisher";
   const caption = `${siteCount(points.length)} of ${siteCount(fullMap ? result.total : rows.length)} ${noun} ${scope} have coordinates from ${coordinateSource}.`;
-  const map = paired ? "" : siteMap(points.map((p) => ({ ...p, note: [p.address, p.city].filter(Boolean).join(", ") })), {
+  const map = paired ? "" : siteMap(points.map((p) => ({ ...p, note: [p.address, p.city, p.zip].filter(Boolean).join(", ") })), {
     name: `${dataset.title}: ${noun} ${scope} on the county map`,
   });
   const countyRows = siteCounties.filter(([code]) => siteCoverage(dataset.id, code) !== false || byCounty.some((r) => r.county_fips === code)).map(([code, name]) => ({ label: name, value: byCounty.find((c) => c.county_fips === code)?.n ?? 0, href: sitesHref(dataset.id, [name], category) })).sort((a, b) => b.value - a.value);
@@ -1012,10 +1018,23 @@ async function sitesIndex(db: CommonsDb, params: URLSearchParams) {
   };
   const focus = selectedCounty ? comparable.map((d) => cell(d, selectedCounty))
     .sort((a, b) => b.n - a.n || a.state.localeCompare(b.state) || a.dataset.title.localeCompare(b.dataset.title)) : [];
+  const sourceRows = (sources: typeof focus, noun = "sites") => `<ul class="site-source-list">${sources.map(({ dataset, n, state, share, county }) => {
+    const href = sitesHref(dataset.id, county && !state ? [county] : []);
+    const description = county ? `${siteCount(n)} entries in ${html(county)} County in ${html(dataset.title)}` : `${siteCount(n)} ${noun} in ${html(dataset.title)}`;
+    return `<li class="site-source">
+      <div><h3><a href="${href}">${html(dataset.title)}</a></h3><p class="site-publisher">${html(dataset.publisher)}</p></div>
+      <p class="site-source-date">${siteSourceDate(dataset)}</p>
+      <div class="site-source-count">${state ? `<strong>${state}</strong>`
+        : `<a href="${href}" aria-label="${description}"><strong>${siteCount(n)}</strong> ${n === 1 ? noun.slice(0, -1) : noun}</a>`}
+        ${share === null ? "" : `<span><b>${share.toLocaleString("en-US", { maximumFractionDigits: 1 })}%</b> of the publisher’s list</span>`}
+      </div>
+    </li>`;
+  }).join("")}</ul>`;
+  const totalRows = (sources: DatasetRow[]) => sources.map(dataset => ({ dataset, n: dataset.row_count, county: "", state: "", share: null }));
   const rows = selectedCounty ? "" : comparable.map((d) => {
     const cells = siteCounties.map((county) => cell(d, county));
     const max = Math.max(1, ...cells.map((r) => r.n));
-    return `<tr><th scope="row"><a href="${sitesHref(d.id)}">${html(d.title)}</a><small>${html(d.publisher)}</small></th>
+    return `<tr><th scope="row"><a href="${sitesHref(d.id)}">${html(d.title)}</a><span class="site-matrix-publisher">${html(d.publisher)}</span></th>
       <td class="site-total">${siteCount(d.row_count)}<span class="sr-only"> in whole list</span></td>
       ${cells.map(({ county, n, state }) => `<td class="site-cell${n ? "" : " site-zero"}">${state
         ? `<div class="site-missing" title="${state}"><span>${html(county)}</span><b aria-hidden="true">${state === "Unknown" ? "?" : "—"}</b><span class="sr-only">${state}</span></div>`
@@ -1024,19 +1043,19 @@ async function sitesIndex(db: CommonsDb, params: URLSearchParams) {
   return {
     status: 200, title: "Find service sites",
     content: `<h1>Find service sites</h1>
-      ${comparable.length ? `<section class="site-index">${countyForm}
+      ${comparable.length ? `<section class="site-index" aria-labelledby="site-lists-h">${countyForm}
       ${showMap ? `<p class="site-map-note">Each entry counts once within its source list. The same address may appear on several lists. A missing pin tells you about the address data, not service availability.</p>
-        ${addresses.length > 2000 ? "Select one county or a source list below to map up to 2,000 entries." :
-          addresses.length ? addressMap(addresses, "Service locations by county", true) : "No entries in this county."}` : ""}
-      <div class="site-index-head"><h2>${selectedCounty ? `Sites listed in ${html(selectedCounty[1])} County` : "Listed sites by county"}</h2></div>
-      <p class="muted">0 means no entries. ${selectedCounty ? "" : "— Outside coverage · ? Unknown · Shading compares counties within each list."}
-        <a href="${commonsPath}?view=coverage&amp;unit=service&amp;list=service-sites${selectedCounty ? "&amp;county=" + selectedCounty[0] : ""}">Check which entries have coordinates</a></p>
-      ${selectedCounty ? `<table class="site-focus"><thead><tr><th scope="col">Publisher’s list</th><th scope="col">In county</th><th scope="col">Share of whole list</th></tr></thead><tbody>
-      ${focus.map(({dataset: d, n, share, state, county}) => `<tr><th scope="row"><a href="${sitesHref(d.id, state ? [] : [county])}">${html(d.title)}</a></th><td>${state || `<a aria-label="${siteCount(n)} entries in ${html(county)} County in ${html(d.title)}" href="${sitesHref(d.id, [county])}">${siteCount(n)}</a>`}</td><td>${share === null ? "—" : `<span><svg aria-hidden="true" viewBox="0 0 100 6" preserveAspectRatio="none"><rect width="100" height="6" class="site-track"/><rect width="${share}" height="6" class="site-fill"/></svg><b>${share.toLocaleString("en-US", { maximumFractionDigits: 1 })}%</b></span>`}</td></tr>`).join("")}</tbody></table>
-      <p class="muted">Locations can appear on several lists.</p>` : `
-      <div class="site-matrix-wrap"><table class="site-matrix"><caption class="sr-only">Service locations reported by each publisher and county</caption><thead><tr><th scope="col">Publisher’s list</th><th scope="col">Total</th>${siteCounties.map(([, name]) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
-      <tbody>${rows}</tbody></table></div>`}</section>` : ""}
-      ${more.length ? `<section class="site-more"><h2>More location datasets</h2><ul>${more.map((d) => `<li><div><a href="${sitesHref(d.id)}">${html(d.title)}</a><small>${html(d.publisher)}</small></div><b>${siteCount(d.row_count)} records</b></li>`).join("")}</ul></section>` : ""}
+        ${addresses.length > 2000 ? "<p>Select one county or a source list below to map up to 2,000 entries.</p>" :
+          addresses.length ? addressMap(addresses, "Service locations by county", true) : "<p>No entries in this county.</p>"}` : ""}
+      <div class="site-index-head"><h2 id="site-lists-h">${selectedCounty ? `Sites listed in ${html(selectedCounty[1])} County` : "Service site lists"}</h2>
+        <a href="${commonsPath}?view=coverage&amp;unit=service&amp;list=service-sites${selectedCounty ? "&amp;county=" + selectedCounty[0] : ""}">Check address coverage</a></div>
+      <p class="site-index-note">Open a list to find addresses and view its map. Locations can appear on several publishers’ lists.</p>
+      ${selectedCounty ? "" : `<details class="site-comparison"><summary>Compare all nine counties</summary>
+        <p class="site-index-note">0 means no entries. A dash means the county is outside the publisher’s coverage. A question mark means coverage is unknown. Shading compares counties within each source list.</p>
+        <div class="site-matrix-wrap"><table class="site-matrix"><caption class="sr-only">Service locations reported by each publisher and county</caption><thead><tr><th scope="col">Publisher’s list</th><th scope="col">Total</th>${siteCounties.map(([, name]) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
+        <tbody>${rows}</tbody></table></div></details>`}
+      ${sourceRows(selectedCounty ? focus : totalRows(comparable))}</section>` : ""}
+      ${more.length ? `<section class="site-more"><h2>More location datasets</h2>${sourceRows(totalRows(more), "records")}</section>` : ""}
       ${!list.length ? "<p>No site lists are available.</p>" : ""}`,
   };
 }
@@ -1056,7 +1075,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     if (view === "hospital-index") return hospitalDirectoryView(db, params, origin);
     if (view === "hospital-sites") return hospitalIndexView(db, params, await datasets(db));
     if (view === "hospital") return hospitalProfileView(db, params, origin);
-    if (view === "compare") return hospitalCompareView(params);
+    if (view === "compare") return hospitalCompareView(db, params, origin);
     if (view === "340b") return program340bView(db, params, origin);
     if (view === drugPricesView) return drugPricesPage(db, params, origin);
     if (view === codesView) return codePanelPage(db, params, origin);
@@ -1281,7 +1300,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     if (pageExport) exportParams.set("from", String(offset));
     const apiQuery = html(`${origin}${commonsApi}/places?${exportParams}`);
     const details = (attrs: unknown) => Object.entries((attrs ?? {}) as Record<string, string>).map(([k, v]) => `<div><dt>${html(k)}</dt><dd>${/^https?:\/\//.test(v) ? externalLink(v, v.replace(/^https?:\/\/(www\.)?/, "").slice(0, 45)) || html(v) : html(v)}</dd></div>`).join("");
-    const sortScope = [counties.join(", "), category].filter(Boolean).join(" · ");
+    const scoped = Boolean(counties.length || category);
     const countText = siteCount(result.total) + (result.total_is_lower_bound ? "+" : "");
     const pageCount = Math.ceil(result.total / pageSize);
     const countyLabel = counties.length === 1 ? counties[0] + " County" : counties.join(", ");
@@ -1290,25 +1309,29 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       dataset.id === "regional:hrsa-health-center-sites" ? "Only selected HRSA Health Center Program sites with published addresses are included." :
       "This publisher’s list may omit locations. Check availability with the provider.";
     const heading = siteTitles[dataset.id] ?? dataset.title;
-    const countSummary = `${countText} ${result.total === 1 ? noun.slice(0, -1) : noun}${countyLabel ? " in " + countyLabel : ""}${category ? " · " + category : ""}`;
+    const countSummary = `${countText} ${result.total === 1 ? noun.slice(0, -1) : noun}${countyLabel ? " in " + countyLabel : ""}`;
     const back = commonsPath + "?view=sites" + (counties.length === 1 ? "&county=" + encodeURIComponent(counties[0]!) : "");
     return {
       status: 200, title: dataset.title,
-      content: `<div class="site-list"><p class="record-kind"><a href="${commonsPath}">Data commons</a> · <a href="${html(back)}">Find service sites</a> · <a href="#site-source">Source</a></p>
-      <header class="site-head"><h1>${html(heading)}</h1>
+      content: `<div class="site-list"><nav class="site-crumbs" aria-label="Service site list"><a href="${html(back)}">Find service sites</a><a href="#site-source">Source information</a></nav>
+      <header class="site-head"><div><h1>${html(heading)}</h1>
+      <p class="site-release"><span>${html(dataset.publisher)}</span><span>${siteSourceDate(dataset)}</span></p></div>
       <details class="site-choose"><summary>${counties.length ? "Change county" : "Filter by county"}${categories.length > 1 || category ? " or category" : ""}</summary>
         <form class="site-filters" method="get" action="${commonsPath}"><input type="hidden" name="places" value="${html(dataset.id)}">
         <fieldset><legend>Counties</legend><div>${siteCounties.map(([, c]) => `<label><input type="checkbox" name="county" value="${c}"${counties.includes(c) ? " checked" : ""}>${c}</label>`).join("")}</div></fieldset>
         ${categories.length > 1 || category ? `<label class="site-category">Category <select name="category"><option value="">All categories</option>${category ? `<option selected>${html(category)}</option>` : categories.map((r) => `<option value="${html(r.key)}">${html(r.key)} (${siteCount(r.n)})</option>`).join("")}</select></label>` : ""}
         <button class="button primary" type="submit">Show ${noun}</button></form>
       </details></header>
-      <p class="site-summary"><strong>${html(countSummary)}</strong>${sortScope ? ` · ${siteCount(dataset.row_count)} in the full list <a href="${sitesHref(dataset.id)}">Clear filters</a>` : ""}</p>
+      <div class="site-summary"><strong>${html(countSummary)}</strong>${category ? `<span>Category: ${html(category)}</span>` : ""}
+        ${scoped ? `<span>${siteCount(dataset.row_count)} in the full list</span><a href="${sitesHref(dataset.id)}">Clear filters</a>` : ""}</div>
       <p class="site-map-note">${html(coverageNote)}</p>
       ${changes}
       <nav class="site-jump" aria-label="Locations">${sitesFigure.hasMap ? '<a href="#site-map">Map</a>' : '<span>Map unavailable</span>'}<a href="#site-addresses">Addresses</a></nav>
       ${sitesFigure.caption ? `<p class="site-map-note">${html(sitesFigure.caption)}</p>` : ""}
       ${sitesFigure.chart}
-      <section id="site-addresses" tabindex="-1"><div class="site-result-count"><h2>Addresses</h2><p><a href="${apiQuery}&amp;format=csv">${pageExport ? "Download this page as CSV" : "Download CSV"}</a> · <a href="${apiQuery}">${pageExport ? "Page JSON" : "JSON"}</a></p></div>
+      <section id="site-addresses" tabindex="-1"><div class="site-result-count"><h2>Addresses</h2><div class="site-downloads">
+        <a href="${apiQuery}&amp;format=csv">${pageExport ? "Download this page as CSV" : "Download CSV"}</a>
+        <a href="${apiQuery}">${pageExport ? "Page JSON" : "JSON"}</a></div></div>
       ${rows.length ? '<label class="site-toggle"><input type="checkbox" aria-controls="site-table"> Table view</label>' : ""}
       ${rows.length ? `<div class="table-scroll"><table class="data-table site-results" id="site-table"><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Address</th><th scope="col">County</th><th scope="col">Date</th><th scope="col">Details</th></tr></thead>
       <tbody>${rows.map((r) => {
@@ -1444,7 +1467,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   if (section === drugPricesView || section === codesView) stylesheets.push("commons-pricing.css"); // likewise
   content = commonsNavigation(costReport ? "finances" : section, hospitalSection || costReport, researchActivityEnabled(env),
     (costReport ? new URLSearchParams(p.get("from_finances") ?? "").get("cms_county") : p.get(section === "finances" ? "cms_county" : "county")) || "") + content;
-  const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history"].includes(section);
+  const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history", codesView, drugPricesView, "compare", "hospital-index"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, scripts: section === "explore" ? ["commons-explorer.js"] : [], summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
     noProjects, origin, nonce, { ...await nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,

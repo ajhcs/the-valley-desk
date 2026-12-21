@@ -15,6 +15,7 @@ const id = hash(url).slice(0, 16);
 function fixture() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
+  db.exec(readFileSync("migrations-data/0009_code_meanings.sql", "utf8"));
   const d1 = { prepare(sql: string) {
     const all = (...args: unknown[]) => ({ results: db.prepare(sql).all(...args as never[]) });
     return { all: async () => all(), bind: (...args: unknown[]) => ({ all: async () => all(...args) }) };
@@ -96,7 +97,7 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const routed = await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/hospital-prices"),env,{});
   assert.equal((await routed.json()).files.length,1);assert.equal(routed.headers.get("cache-control"),"no-store");
   const html = await worker.fetch(new Request("https://thevalleydesk.org/discover/data?view=prices"),env,{});
-  assert.equal(html.status,200);assert.match(await html.text(),/<h1 class="sr-only">Hospital standard charges/);
+  assert.equal(html.status,200);assert.match(await html.text(),/<h1>Hospital price files/);
   db.exec("UPDATE commons_records SET fields=json_set(fields,'$.full_price_status','lookup_only','$.full_price_reason','Use publisher lookup','$.full_price_evidence_url','https://hospital.example/terms','$.file_county_fips','42101')");calls.length=0;
   const held = await view({file:id});
   assert.match(held.content,/Use publisher lookup/);assert.match(held.content,/hospital.example\/terms/);
@@ -107,7 +108,7 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   const restricted = (await view({file:id})).content;
   const directory = (await view({})).content;
   assert.match(directory,/Download file directory \(JSON\)/);
-  assert.match(directory, /<span>Publisher lookup · /);
+  assert.match(directory, /<span>Publisher lookup<\/span>/);
   assert.doesNotMatch(directory, /Update date unavailable/);
   assert.match(directory,/patient-lookup" rel="noreferrer">Open publisher lookup/);
   assert.doesNotMatch(directory,/hospital.example\/(charges|patient-prices|index)/);

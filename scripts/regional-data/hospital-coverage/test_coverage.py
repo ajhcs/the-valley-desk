@@ -7,6 +7,7 @@ import re
 import unittest
 
 import build
+import gaps
 
 
 class CoverageTests(unittest.TestCase):
@@ -15,6 +16,42 @@ class CoverageTests(unittest.TestCase):
         cls.matrix = json.loads((build.HERE / 'matrix.json').read_text())
         cls.sites = {s['id']: s for s in cls.matrix['sites']}
         cls.sources = {s['source_id']: s for s in cls.matrix['sources']}
+
+    def test_reviewed_facts_keep_numeric_scope_and_do_not_upgrade_file_access(self):
+        for record in build.read_jsonl(build.WAVES / 'hospital-evidence' / 'records.jsonl'):
+            domain = build.REVIEWED_EVIDENCE[record['record_type']]
+            cell = self.sites[record['subject_id']]['domains'][domain]
+            matches = [m for m in cell['matches'] if m['source_id'] == record['source_id']]
+            self.assertEqual(len(matches), 1)
+            match = matches[0]
+            self.assertEqual(match['scope'], record['fields']['reporting_scope'])
+            self.assertEqual(match['availability'], 'values')
+            if domain == 'prices':
+                self.assertEqual(match['coverage_basis'], 'selected_codes')
+
+    def test_numeric_evidence_and_scope_guard(self):
+        record = next(build.read_jsonl(build.WAVES / 'hospital-evidence' / 'records.jsonl'))
+        domain = build.REVIEWED_EVIDENCE[record['record_type']]
+        for value in (None, '0', False, float('nan')):
+            other = dict(record, fields=dict(record['fields'], value=value))
+            self.assertEqual(build.availability(other), 'unavailable')
+        groups = {}
+        build.add_wave_group(groups, domain, record)
+        different = 'organization' if record['fields']['reporting_scope'] == 'site' else 'site'
+        with self.assertRaisesRegex(ValueError, 'Conflicting reporting scopes'):
+            build.add_wave_group(groups, domain, dict(record, fields=dict(record['fields'], reporting_scope=different)))
+
+    def test_gap_queue_counts_holds_and_keeps_roster_changes_separate(self):
+        base = dict.fromkeys(gaps.FIELDS, 'matched')
+        row = dict(base, site_name='A', county='Bucks', price_coverage='selected_codes_only',
+                   site_url='https://example.org/a', roster_url='https://example.org/b')
+        summary, queue = gaps.audit({'a':dict(row, prices='held'),
+            'b':dict(row, prices='lookup_only', quality='no_match'), 'c':row}, {'a':row, 'd':row})
+        self.assertEqual((summary['complete'], summary['missing_one']), (1, 1))
+        self.assertEqual(summary['removed_sites'], ['d'])
+        self.assertEqual(summary['added_sites'], ['b','c'])
+        self.assertEqual(summary['changes'], [dict(site_id='a', domain='prices', before='matched', after='held')])
+        self.assertEqual([q['missing_count'] for q in queue], [1,2])
 
     def test_long_term_care_quality_reporting_provider(self):
         for site in ("nj:NJ23471A", "pa:120101", "pa:22460101", "pa:campus-kindred-havertown"):

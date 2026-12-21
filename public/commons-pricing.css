@@ -2,6 +2,36 @@
 .data-page .figure-band strong.code-word { font-size: 1.3rem; }
 .data-page .figure-band .viz-strip { margin-top: .5rem; }
 .data-page h1.drug-title span { color: var(--muted); font: 400 .62em/1 var(--sans); letter-spacing: .02em; }
+.data-page .drug-intro { max-width: 65ch; margin: .5rem 0 1rem; color: var(--text); line-height: 1.55; }
+.data-page .drug-filters { padding: .7rem 0; border-block: 1px solid var(--line); margin: 1.3rem 0; }
+.data-page .drug-filters .rr-form.is-row { display: grid; grid-template-columns: minmax(0, 38rem) auto; justify-content: start; margin: 0; }
+.data-page .drug-filters .rr-form.is-row:has(.drug-search) { justify-content: stretch; grid-template-columns: minmax(0, 38rem) minmax(4.75rem, max-content); }
+.data-page .drug-filters .rr-form.is-row > .drug-search { grid-column: 1; grid-row: 1; }
+.data-page .drug-filters .rr-form.is-row:has(.drug-search) .button { grid-column: 2; grid-row: 1; }
+.data-page .drug-filters .rr-form.is-row:has(.drug-search) .drug-filter-options { grid-column: 1 / -1; grid-row: 2; }
+.data-page .drug-filter-options > summary { color: var(--accent); font-size: .97rem; font-weight: 600; cursor: pointer; }
+.data-page .drug-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr)); gap: .65rem; margin-top: .55rem; }
+.data-page .drug-filter-fields label { display: grid; min-width: 0; gap: .25rem; color: var(--muted); font-size: .9rem; }
+.data-page .drug-filters .rr-form .drug-search input[type="search"] { font-size: 1rem; }
+.data-page .drug-result-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: .55rem 1.2rem; margin: .85rem 0 1.15rem; }
+.data-page .drug-result-count p { display: grid; gap: .15rem; margin: 0; }
+.data-page .drug-result-count span { color: var(--muted); }
+.data-page .drug-matches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .65rem 1.2rem; padding: 0; list-style: none; }
+.data-page .drug-matches li { min-width: 0; padding: .65rem 0; border-top: 1px solid var(--line); }
+.data-page .drug-matches li > a { font-weight: 600; }
+.data-page .drug-matches span { margin-inline-start: .35rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.data-page .drug-matches p { margin: .25rem 0 0; line-height: 1.45; }
+.data-page .drug-links { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; padding: 0; margin: .8rem 0; list-style: none; }
+.data-page .drug-context { margin: 0 0 .65rem; }
+.data-page .drug-filing { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem 1.25rem; margin: 1.1rem 0; }
+.data-page .drug-filing dt { color: var(--muted); }
+.data-page .drug-filing dd { margin: .15rem 0 0; font-weight: 600; }
+.data-page .drug-labels, .data-page .drug-methods { margin: 1.15rem 0; }
+.data-page .drug-labels summary, .data-page .drug-methods summary { color: var(--accent); font-weight: 600; cursor: pointer; }
+.data-page .drug-labels ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .7rem 1.35rem; padding: 0; margin: .75rem 0 0; list-style: none; }
+.data-page .drug-labels li { padding-top: .65rem; border-top: 1px solid var(--line); }
+.data-page .drug-labels p, .data-page .drug-methods p { max-width: 72ch; margin: .35rem 0 .6rem; line-height: 1.5; }
+.data-page .drug-labels small { display: flex; flex-wrap: wrap; column-gap: .55rem; color: var(--muted); font-size: .86rem; }
 
 /* ---- Ratio ledger (ratioLedger): rows on one log axis; reference rules are drawn by each strip's background
    at the --ref-limit, --ref-asp and --ref-340b positions the figure sets. */
@@ -145,3 +175,50 @@
   .data-page .pricing-view .rr-form.is-row:has(input[name="code"]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .data-page .pricing-view .rr-form.is-row label:has(select[name="system"]) { grid-column: 1 / -1; }
 }
+
+/* Billing code definitions and search. */
+.code-heading { margin-block-end: 1.15rem; }
+.code-heading h1 { max-width: 29ch; overflow-wrap: anywhere; }
+.code-heading .code-deck { max-width: 64ch; color: var(--text); margin-block: .55rem 0; font-size: 1rem; line-height: 1.5; }
+.code-heading .code-identity { font: 650 .93rem/1.4 var(--sans); color: var(--muted); margin-block: .85rem .25rem; }
+.code-heading .code-basis { color: var(--muted); margin-block: .6rem 0; font-size: .875rem; }
+.code-search { margin-block: 1rem 1.5rem; }
+.code-actions { display: flex; flex-wrap: wrap; gap: .55rem 1.35rem; margin-block: 1rem 1.35rem; }
+.code-actions a { font-weight: 650; overflow-wrap: anywhere; }
+.code-index { display: block; }
+.code-systems { list-style: none; padding: 0; margin: .7rem 0 1.35rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.4rem; }
+.code-systems li { padding: .75rem 0 .9rem; border-top: 1px solid var(--line, currentColor); }
+.code-systems h3 { font: 650 1.06rem/1.2 var(--sans); margin: 0 0 .28rem; }
+.code-systems a { padding: 0; color: var(--link, inherit); font-size: inherit; text-decoration: underline; }
+.code-systems a::after { content: none; }
+.code-system-definition { display: block; color: var(--muted); font-size: .83rem; line-height: 1.35; }
+.code-systems p { font-size: .93rem; line-height: 1.4; margin: .3rem 0; }
+.code-systems small { font-size: .8rem; color: var(--muted); }
+.code-list li { gap: 1.2rem; }
+.code-list li > a { display: grid; gap: .2rem; padding-block: .6rem; }
+.code-list li > small { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.code-list li > a > span { font-size: .84rem; font-variant-numeric: tabular-nums; }
+.code-list .code-result-basis { color: var(--muted); }
+.code-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .85rem 1.25rem; margin-block: .85rem 1.25rem; }
+.code-facts > div { border-top: 1px solid var(--line, currentColor); padding-top: .5rem; }
+.code-facts dt { font-size: .84rem; color: var(--muted); }
+.code-facts dd { padding: 0; margin: .25rem 0 0; line-height: 1.35; overflow-wrap: anywhere; }
+.code-facts dd span { display: block; font-size: .85rem; margin-top: .2rem; color: var(--muted); }
+.code-outcomes li > i { display: block; width: var(--code-bar); height: .65rem; border-radius: 2px; background: var(--map-4); }
+.code-validation, .code-next { margin-block: 1.25rem; }
+.code-sources ul { margin-block: .5rem; padding-inline-start: 1.2rem; }
+.code-sources li { margin-block: .3rem; }
+@media (max-width: 52rem) {
+  .code-systems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 30rem) {
+  .code-systems { grid-template-columns: minmax(0, 1fr); }
+  .code-list li > small { max-width: 4ch; }
+  .code-facts { grid-template-columns: minmax(0, 1fr); }
+}
+.code-filings { list-style: none; padding: 0; margin-block: .65rem 1rem; }
+.code-filings li { display: flex; justify-content: space-between; gap: .45rem 1.2rem; flex-wrap: wrap; padding: .7rem 0; border-top: 1px solid var(--line, currentColor); }
+.code-filings li small { display: block; color: var(--muted); font-size: .82rem; }
+.code-filings li > span { font-size: .87rem; overflow-wrap: anywhere; }
+.code-filings li > span a { font-weight: 650; padding-block: .25rem; }
+.code-more-filings { margin-block: .5rem 1.4rem; }

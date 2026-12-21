@@ -99,3 +99,22 @@
 .cv-question { display: none; margin: .8rem 0; font-weight: 600; }
 .cv-question a { font-size: .9rem; font-weight: 400; margin-left: .4rem; }
 #cv-results:target .cv-question { display: block; }
+
+.cv-overview :is(h2,p) { margin: .3rem 0; }
+.cv-overview p { max-width: 64ch; font-size: 1rem; line-height: 1.45; }
+.cv-index, .cv-hospital-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: clamp(2rem,5vw,5rem); }
+.cv-index { margin: 1.25rem 0; }
+.cv-index section, .cv-hospital-summary { padding: 1.15rem 0; border-top: 1px solid var(--field); }
+.cv-index section div { display: flex; flex-wrap: wrap; gap: .45rem 1.15rem; margin-top: .75rem; }
+.cv-index a, .cv-hospital-summary a { font-size: 1rem; text-decoration: underline; text-underline-offset: .18em; }
+.cv-hospital-summary { border-top: 2px solid var(--text); }
+.cv-hospital-summary strong { display: block; font: 600 clamp(1.4rem,2.4vw,2rem)/1.3 var(--serif); }
+.cv-hospital-summary div:first-child a { display: inline-block; margin: .5rem 1.2rem 0 0; }
+.cv-hospital-summary .cv-progress { display: grid; align-items: center; gap: .9rem; grid-template-columns: 5.6rem 1fr 5.1rem; padding: .45rem 0; text-decoration: none; }
+.cv-progress progress { width: 100%; height: 1.15rem; accent-color: var(--accent); }
+.cv-progress b { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.cv-progress:hover span { text-decoration: underline; }
+@media(max-width: 700px) {
+  .cv-index, .cv-hospital-summary { grid-template-columns: minmax(0,1fr); }
+  .cv-hospital-summary { row-gap: 1rem; }
+}

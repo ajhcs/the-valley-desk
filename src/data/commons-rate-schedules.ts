@@ -1,6 +1,15 @@
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import release from "../../scripts/regional-data/hospital-payers/published-schedules.json" with { type: "json" };
+import titles from "../../scripts/regional-data/hospital-payers/schedule-titles.json" with { type: "json" };
+import { publicIndexTitle } from "./commons-code-concepts";
+
+function stayName(key: string) {
+  const code = key.split(":")[1]!.padStart(3, "0");
+  const title = titles[code as keyof typeof titles];
+  return `<a href="/discover/data?view=codes&amp;system=MS-DRG&amp;code=${encodeURIComponent(code)}">${title ? html(publicIndexTitle("MS-DRG", title.title)) : "Look up this billing group"}</a>${
+    title && title.year !== 2026 ? `<span>CMS fiscal year ${title.year} definition</span>` : ""}`;
+}
 
 export const rateSchedulesRoute = "/hospital-rate-schedules";
 export const rateSchedulesView = "rate-schedules";
@@ -100,8 +109,7 @@ export async function hospitalRateSchedulesView(db: CommonsDb, params: URLSearch
 export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) {
   const title = "Inpatient rate schedules";
   const groups = schedule.relationships.filter((group) => group.count > 0);
-  const defaultRelationship = groups.some((group) => group.kind === "unexplained") ? "unexplained" : "all";
-  const current = params.get("relationship") || defaultRelationship;
+  const current = params.get("relationship") || "all";
   const entered = params.get("code")?.trim() ?? "";
   if ((current !== "all" && !groups.some((group) => group.kind === current)) || (entered && !/^\d{1,3}$/.test(entered))) {
     return { status: 400, title, content: `<h1>${title}</h1><p>Choose a relationship or enter a one- to three-digit MS-DRG code. <a href="${rateSchedulesPath}">Return to the comparison</a>.</p>` };
@@ -119,35 +127,32 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
   const offsetLabel = offsetDollars ? new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: 0,
   }).format(Math.abs(offsetDollars)) : undefined;
-  let gapFinding: string | undefined;
-  if (offset) {
-    const finding = offsetLabel && offsetDollars !== undefined
-      ? `were about ${offsetLabel} ${offsetDollars > 0 ? "higher" : "lower"} in the payer file`
-      : "showed a recurring dollar gap";
-    gapFinding = `${count(offset)} of ${sharedCodes} ${finding}`;
-  }
+  const gapFinding = offset && offsetLabel && offsetDollars !== undefined
+    ? `For ${count(offset)} of those groups, ${schedule.payer} posted a rate about ${offsetLabel} ${offsetDollars > 0 ? "above" : "below"} the hospital’s rate.`
+    : offset ? `${count(offset)} of ${sharedCodes} showed a recurring dollar gap` : "";
   const ratioExplanation = ratioBasisCopy[ratio?.ratio_basis as keyof typeof ratioBasisCopy];
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
   const exceptions = groups.find((group) => group.kind === "unexplained")?.count ?? 0;
+  const exact = groups.find((group) => group.kind === "exact")?.count ?? 0;
   const findingLink = (kind: string, n: number, noun: string) =>
     `<a href="${html(facet(kind))}#schedule-results">See the ${count(n)} ${noun}${n === 1 ? "" : "s"}</a>`;
   return {
     status: 200, title,
-    content: `<header class="commons-title rate-schedule-title"><p><a href="/discover/data?view=prices">Hospital prices</a></p><h1>${title}</h1>
-      <p>${html(schedule.hospital)} · ${html(schedule.payer)}</p></header>
+    content: `<header class="commons-title rate-schedule-title"><h1>How do the hospital and insurer rates compare?</h1></header>
       <section class="rate-schedule-summary" aria-labelledby="rate-schedule-finding">
-        <h2 id="rate-schedule-finding">${html(gapFinding ?? ratioFinding ?? `${sharedCodes} compared`)}</h2>
-        ${gapFinding && ratioFinding ? `<p>${html(ratioFinding)}.</p>` : ""}
-        ${gapFinding && schedule.offset_within_ten_cents !== undefined
-          ? `<p>${count(schedule.offset_within_ten_cents)} were within ten cents of that gap. Its cause remains unverified.</p>` : ""}
+        <h2 id="rate-schedule-finding">${html(schedule.hospital)} and ${html(schedule.payer)}</h2>
+        <p>Both files list ${count(schedule.shared_codes)} ${schedule.shared_codes === 1 ? "type" : "types"} of inpatient stay.
+        ${html(gapFinding)}${ratioFinding ? ` ${html(ratioFinding)}.` : ""}</p>
+        <p>The files cannot tell us why the rates differ, whether they describe the same network or what a patient would pay.</p>
         <nav class="hospital-actions" aria-label="Evidence for the finding">
           ${offset ? findingLink("fixed_offset", offset, "code") : ""}
+          ${exact ? `<a href="${html(facet("exact"))}#schedule-results">${exact === 1 ? "See the matching rate" : "See matching rates"}</a>` : ""}
           ${ratio ? findingLink("fixed_ratio", ratio.count, offset ? "ratio code" : "code") : ""}
           ${exceptions ? findingLink("unexplained", exceptions, "exception") : ""}
         </nav>
       </section>
-      <section class="rate-schedule-codes" id="schedule-results" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Compare shared MS-DRGs</h2>
+      <section class="rate-schedule-codes" id="schedule-results" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Find a type of stay</h2>
         <nav class="comparison-menu" aria-label="Code relationships">
           ${[...groups.map(({ kind, count: n }) => [kind, groupLabel(kind), n] as const), ["all", "All shared codes", schedule.shared_codes] as const]
             .map(([kind, label, n]) => `<a href="${html(facet(kind))}"${!entered && current === kind ? ' aria-current="page"' : ""}>${html(label)} <strong>${count(n)}</strong></a>`).join("")}</nav>
@@ -155,22 +160,20 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
           <input type="hidden" name="view" value="${rateSchedulesView}"><label for="rate-code">MS-DRG code</label>
           <input id="rate-code" name="code" type="search" inputmode="numeric" maxlength="3" value="${html(entered)}" placeholder="470" required>
           <button type="submit" class="button primary">Find code</button>${entered ? ` <a href="${rateSchedulesPath}">Clear</a>` : ""}</form>
-        <div class="hospital-rate-sources">
-          <p>${externalLink(source.publisher_page, "Hospital file")} · ${html(schedule.hospital)} · ${html(schedule.hospital_plan)} · ${html(source.date)}</p>
-          <p>${externalLink(payer.index_url, "Payer file index")} · ${html(schedule.payer)} · ${html(payer.date)} · provider group ${html(String(payer.group_id))}</p>
-          <p>Network label as reported: <strong>${html(payer.network_label)}</strong>. Pricing similarities leave the network assignment and contract terms unverified.</p>
-        </div>
-        ${rows.length ? `<table class="data-table"><thead><tr><th scope="col">MS-DRG</th><th scope="col">Relationship</th><th scope="col">Reason</th></tr></thead>
+        <div class="hospital-rate-sources"><p>${externalLink(source.publisher_page, "Hospital file")} (${html(source.date)}) and ${externalLink(payer.index_url, "insurer file")} (${html(payer.date)}). <a href="#schedule-methods">How we checked the rates</a></p></div>
+        ${rows.length ? `<table class="data-table"><thead><tr><th scope="col">MS-DRG</th><th scope="col">Hospital stay</th><th scope="col">Posted rates</th></tr></thead>
           <tbody>${rows.map((row) => `<tr><th scope="row">${html(row.code.split(":")[1]?.padStart(3, "0") ?? "")}</th>
-            <td>${html(groupLabel(row.kind))}</td><td>${html(reasonLabel("reason" in row ? row.reason : undefined) ?? "—")}</td></tr>`).join("")}</tbody></table>`
+            <td>${stayName(row.code)}</td><td>${html(reasonLabel("reason" in row ? row.reason : undefined) ?? groupLabel(row.kind))}</td></tr>`).join("")}</tbody></table>`
           : `<p>That code is outside the ${count(schedule.shared_codes)} codes shared by these schedules.</p>`}
       </section>
-      <details class="commons-disclosure" open><summary>Sources and scope</summary>
+      <details class="commons-disclosure" id="schedule-methods"><summary>How we checked the rates</summary>
+        <p>Each MS-DRG groups inpatient stays for payment. Names use CMS fiscal year 2026 unless a different year is shown. The published files can still contain older group numbers.</p>
+        ${gapFinding && schedule.offset_within_ten_cents !== undefined ? `<p>For ${count(schedule.offset_within_ten_cents)} groups the difference was within ten cents of the recurring gap.</p>` : ""}
         <dl class="rate-schedule-sources">
-          <dt>Hospital file</dt><dd>${externalLink(source.publisher_page, qcc ? "Jefferson Health price transparency" : "Hospital price transparency")} · ${html(source.date)} · ${html(schedule.hospital_plan)} · ${count(schedule.hospital_codes)} codes</dd>
-          <dt>Payer file</dt><dd>${externalLink(payer.index_url, qcc ? "December BlueCard file index" : "Payer file index")} · ${html(payer.date)} · provider group ${html(String(payer.group_id))} · ${count(schedule.payer_codes)} codes<br>
-            Network label as reported: ${html(payer.network_label)}</dd>
-          ${qcc ? `<dt>QCC comparison</dt><dd>${externalLink(qcc.fileUrl, "QCC in-network file")} · ${html(qcc.date)} · provider group ${qcc.groupId} · ${externalLink(qcc.indexUrl, "Lower Merion Personal Choice index")}</dd>` : ""}
+          <dt>Hospital file</dt><dd>${externalLink(source.publisher_page, qcc ? "Jefferson Health price transparency" : "Hospital price transparency")}<br>${html(source.date)}<br>${html(schedule.hospital_plan)}<br>${count(schedule.hospital_codes)} codes</dd>
+          <dt>Payer file</dt><dd>${externalLink(payer.index_url, qcc ? "December BlueCard file index" : "Payer file index")}<br>${html(payer.date)}<br>provider group ${html(String(payer.group_id))}<br>${count(schedule.payer_codes)} codes<br>
+            Reported network ${html(payer.network_label)}</dd>
+          ${qcc ? `<dt>QCC comparison</dt><dd>${externalLink(qcc.fileUrl, "QCC in-network file")}<br>${html(qcc.date)}<br>provider group ${qcc.groupId}<br>${externalLink(qcc.indexUrl, "Lower Merion Personal Choice index")}</dd>` : ""}
         </dl>
         ${gapFinding ? "<p>The recurring gap counts codes with one posted dollar amount per source whose differences round to the same whole dollar.</p>" : ""}
         ${ratioExplanation ? `<p>${html(ratioExplanation)}</p>` : ""}

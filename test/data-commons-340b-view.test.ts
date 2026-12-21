@@ -79,9 +79,9 @@ const dsh = {
   caution: ["A DSH percentage is one eligibility test; ownership and classification also count.", "A line 33 value of exactly 12.00% is Medicare's cap, not a rounding artifact; it still exceeds 11.75%."],
 };
 const events: [string, object][] = [
-  ["audit:2025:a1", { kind: "audit", fiscal_year: 2025, entity: "Jefferson Health Northeast", county_fips: "42101", subject_id: "facility:390115", findings: ["Diversion"], sanctions: ["Manufacturer repayment"], corrective_action_status: "Pending", record_id: "drug-pricing-340b-integrity:audit:2025:a1", contact_phone: "215-555-0100" }],
+  ["audit:2025:a1", { kind: "audit", fiscal_year: 2025, entity: "Jefferson Health Northeast", county_fips: "42101", subject_id: "facility:390115", findings: ["Diversion", "Medicaid Exclusion File discrepancy"], sanctions: ["Manufacturer repayment"], corrective_action_status: "Pending", audited_340b_ids: ["DSH390115"], source_url: "https://www.hrsa.gov/opa/program-integrity/fy-25-audit-results", record_id: "drug-pricing-340b-integrity:audit:2025:a1", contact_phone: "215-555-0100" }],
   ["audit:2024:a2", { kind: "audit", fiscal_year: 2024, entity: "Mazzoni Center", county_fips: "42101", subject_id: "hrsa-340b:RW0001", findings: ["No adverse findings"], sanctions: [], corrective_action_status: "Not applicable", record_id: "drug-pricing-340b-integrity:audit:2024:a2", contact_name: "Pat Contact" }],
-  ["audit:2022:a3", { kind: "audit", fiscal_year: 2022, entity: "Kennedy Memorial Hospital-UMC", county_fips: "34007", subject_id: "facility:310086", findings: ["Medicaid Exclusion File discrepancy"], sanctions: [], corrective_action_status: "Implemented", record_id: "drug-pricing-340b-integrity:audit:2022:a3" }],
+  ["audit:2022:a3", { kind: "audit", fiscal_year: 2022, entity: "Kennedy Memorial Hospital-UMC", county_fips: "34007", subject_id: "facility:310086", findings: ["Medicaid Exclusion File discrepancy"], sanctions: [], corrective_action_status: "Implemented", closed_on: "2023-06-09", record_id: "drug-pricing-340b-integrity:audit:2022:a3" }],
   ["disclosure:2025-06-30:d1", { kind: "disclosure", date: "2025-06-30", period_end: "2025-06-30", entity: "KENSINGTON HOSPITAL", county_fips: "42101", entity_ids: ["facility:390025"], amount_usd: 3725, disclosure_kind: "reported_340b_program_service_revenue", scope: "filing_organization", record_id: "drug-pricing-340b-disclosures:d1" }],
   ["disclosure:2024-06-30:d2", { kind: "disclosure", date: "2024-06-30", entity: "University of Pennsylvania Health System", county_fips: "42101", entity_ids: [], disclosure_kind: "reported_program_use", scope: "consolidated_health_system", record_id: "drug-pricing-340b-disclosures:d2" }],
 ];
@@ -130,7 +130,7 @@ const drugOverview = {
   files: priceFiles.map(([file, name, fips, status]) => ({ file, display_name: name, ccn: "390000", county_fips: fips, program_340b: status })),
 };
 
-type Fixture = { overview?: boolean; loaded?: boolean; drugs?: boolean; pageRows?: boolean };
+type Fixture = { overview?: boolean; loaded?: boolean; drugs?: boolean; pageRows?: boolean; multiAudit?: boolean; auditSupplementUnavailable?: boolean };
 function fixture(t: test.TestContext, options: Fixture = {}) {
   const sql = new DatabaseSync(":memory:");
   t.after(() => sql.close());
@@ -143,6 +143,14 @@ function fixture(t: test.TestContext, options: Fixture = {}) {
   insert("commons_entities", "generation,kind,id,body", g, "340b-entity", "facility:390174", body(entity));
   insert("commons_aliases", "generation,alias,kind,id", g, "390174", "340b-entity", "facility:390174");
   for (const [key, b] of events) insert("commons_entity_items", "generation,kind,id,collection,key,body", g, "340b", "", "events", key, body(b));
+  if (options.multiAudit) insert("commons_entity_items", "generation,kind,id,collection,key,body", g, "340b", "", "events", "audit:2024:multi", body({
+    kind: "audit", fiscal_year: 2024, entity: "Multi-entity Audit", counties: ["34007", "42101"], subject_id: "hrsa-340b-audit:multi",
+    entity_ids: ["hrsa-340b:RW0001", "hrsa-340b:RW0002"], audited_340b_ids: ["RW0001", "RW0002"], findings: ["No adverse findings"],
+  }));
+  insert("commons_sources", "track,source_id,publisher,title,url,reuse_evidence_url,loaded,revision,row_count", "drug-pricing-340b-integrity", "hrsa-test", "HRSA", "Audit results", "https://www.hrsa.gov/", "https://www.hrsa.gov/", "2026-12-16", "revision", 1);
+  insert("commons_records", "id,track,source_id,subject_id,subject_type,record_type,status,source_record_id,source_url,source_locator,fields",
+    "drug-pricing-340b-integrity:audit:2025:a1", "drug-pricing-340b-integrity", "hrsa-test", "facility:390115", "facility", "340b-covered-entity-audit", "reported", "a1",
+    "https://www.hrsa.gov/opa/program-integrity/fy-25-audit-results", "FY2025 audit row 12", body({ duplicate_discount_determination: "HRSA reports that duplicate discounts did not occur" }));
   if (options.loaded !== false) insert("commons_unified_release", "id,generation,revision,loaded,about", 1, g, "f".repeat(64), "2026-12-16", body({ counts: {} }));
   if (options.drugs !== false) {
     const cg = 3;
@@ -152,16 +160,17 @@ function fixture(t: test.TestContext, options: Fixture = {}) {
       ? { context_sections: {}, references: [], band: ["0.25", "40"] }
       : { page_rows: 1, context_sections: { "drug-overview": { collections: {} } }, references: [], band: ["0.25", "40"], bands: { default: ["0.25", "40"], gross: ["0.8", "40"] } }));
   }
-  return database(sql);
+  return database(sql, options.auditSupplementUnavailable);
 }
 
-function database(sql: DatabaseSync) {
+function database(sql: DatabaseSync, auditSupplementUnavailable = false) {
   const statements: string[] = [];
   const reads: { text: string; rows: number }[] = [];
   const db = {
     prepare(text: string) {
       const all = async <T>(...args: unknown[]) => {
         statements.push(text);
+        if (auditSupplementUnavailable && text.includes("duplicate_discount_determination")) throw Error("Source notes unavailable");
         const results = sql.prepare(text).all(...args as never[]) as T[];
         reads.push({ text, rows: results.length });
         return { results };
@@ -243,7 +252,11 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.ok(audits.indexOf("Jefferson Health Northeast") < audits.indexOf("Mazzoni Center"));
   assert.match(audits, /href="\/discover\/data\?view=hospital&amp;id=facility:390115"/);
   assert.match(audits, /href="\/discover\/data\?view=records&amp;id=drug-pricing-340b-integrity%3Aaudit%3A2024%3Aa2"/);
-  assert.match(audits, /All 32 audits<\/a> · 29 more/);
+  assert.match(audits, /Show all 32 audits<\/a>/);
+  assert.match(audits, /Showing 3 of 32 audits/);
+  assert.match(audits, /View findings and corrective action/);
+  assert.match(audits, /HRSA reports that duplicate discounts did not occur/);
+  assert.match(audits, /FY2025 audit row 12/);
   const disclosed = sectionOf(c, "disclosures");
   assert.match(disclosed, /Kensington Hospital/); // publisher capitals are title-cased
   assert.match(disclosed, /Reported 340B program service revenue/);
@@ -260,11 +273,37 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   // No script is needed: no inline scripts or event handlers.
   assert.doesNotMatch(c, /<script|\son\w+=/i);
   // Read each release once across all panels, including the drug comparison.
-  assert.equal(statements.filter((s) => !/code_meaning|drug_price/.test(s)).length, 5);
-  assert.equal(statements.length, 8);
+  assert.equal(statements.filter((s) => !/code_meaning|drug_price/.test(s)).length, 6);
+  assert.equal(statements.length, 9);
   for (const table of ["commons_unified_release", "code_meaning_release"]) {
     assert.equal(statements.filter(s => s.includes(table)).length, 1, table);
   }
+});
+
+test("audit drill-down keeps fiscal year, closure, findings and source scope separate", async t => {
+  const { view } = fixture(t, { multiAudit: true });
+  const year = sectionOf((await view("audit_year=2025&audit_outcome=findings")).content, "audits");
+  assert.match(year, /1 audit/);
+  assert.match(year, /Jefferson Health Northeast/);
+  assert.match(year, /<li>Diversion<\/li><li>Medicaid Exclusion File discrepancy<\/li>/);
+  assert.match(year, /Manufacturer repayment/);
+  assert.match(year, /<dt>Corrective action in the source<\/dt><dd>Pending/);
+  assert.match(year, /<dt>Audit closure date<\/dt><dd>Not stated/);
+  assert.match(year, /https:\/\/www\.hrsa\.gov\/opa\/program-integrity\/fy-25-audit-results/);
+  assert.doesNotMatch(year, /Kennedy Memorial Hospital-UMC|Mazzoni Center|555-0100/);
+  const scopes = sectionOf((await view("subject=hrsa-340b:RW0001&audit_outcome=no-findings")).content, "audits");
+  assert.match(scopes, /Mazzoni Center/);
+  assert.match(scopes, /Multi-entity Audit/);
+  assert.match(scopes, /RW0001, RW0002/);
+  assert.doesNotMatch(scopes, /Jefferson Health Northeast/);
+  const county = sectionOf((await view("county=34007&audit_rows=all")).content, "audits");
+  assert.match(county, /Multi-entity Audit/);
+  assert.match(county, /<span>FY 2022<\/span>.*?<time datetime="2023-06-09">/s);
+  assert.equal((await view("audit_outcome=unknown")).status, 400);
+  const noNotes = await fixture(t, { auditSupplementUnavailable: true }).view();
+  assert.equal(noNotes.status, 200);
+  assert.match(sectionOf(noNotes.content, "audits"), /Jefferson Health Northeast/);
+  assert.doesNotMatch(sectionOf(noNotes.content, "audits"), /HRSA reports that duplicate discounts did not occur/);
 });
 
 test("a county narrows the band, the ledger, the hospitals and the audits", async t => {

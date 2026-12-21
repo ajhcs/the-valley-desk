@@ -1,5 +1,5 @@
 import { icon } from "../ingest/public-directory-icons";
-import { hospitalNavigation, hospitalToolLabel } from "./commons-hospital-nav";
+import { hospitalNavigation } from "./commons-hospital-nav";
 import { html } from "../ingest/public-directory-ui";
 
 const path = "/discover/data";
@@ -10,30 +10,31 @@ const tools = [
   ["comparisons", "Two counties", `${path}?view=comparisons`, "compare-counties"],
   ["measures", "Measures", `${path}?view=measures`, "hospital-finances"],
   ["sites", "Service sites", `${path}?view=sites`, "place"],
-  ["hospital-index", "Hospitals", `${path}?view=hospital-index`, "institution"],
   ["research", "Research activity", `${path}?view=research`, "study"],
-  ["coverage", "Data coverage", `${path}?view=coverage`, "dataset"],
+] as const;
+
+const evidence = [
+  ["coverage", "Coverage overview", `${path}?view=coverage`, "dataset"],
+  ["hospital-coverage", "Hospital checklist", `${path}?view=hospital-coverage`, "institution"],
   ["records", "Source records", `${path}?view=records`, "research-data"],
 ] as const;
 
 /** Every commons page carries its tools, so a reader can move between them without going back. */
 export function commonsNavigation(section: string, hospital = false, research = true, county = "") {
-  const current = hospital ? "hospital-index" : section === "measure" || section === "catalog" ? "measures" : section;
-  const visible = tools.filter(([id]) => research || id !== "research");
-  const label = visible.find(([id]) => id === current)?.[1] ?? "All tools";
-  const links = visible.map(([id, name, href, glyph]) =>
-    `<a href="${html(href)}"${id === current ? ' aria-current="page"' : ""}>${icon(glyph)}${name}</a>`).join("");
-  if (hospital) {
-    return `<div class="hospital-tools">
-      <details class="tools-switch"><summary>${icon("tools")}All tools<span>${html(hospitalToolLabel(section))}</span></summary>
-        <nav class="tools-links" aria-label="Data Commons tools">${links}</nav>
-      </details>${hospitalNavigation(section, county)}
-    </div>`;
-  }
-  return `<nav class="commons-tabs" aria-label="Data Commons tools">
-    <div class="commons-wide">${links}</div>
-    <details class="commons-menu"><summary><span>${label}</span>${icon("tools")} All tools</summary><div>${links}</div></details>
-  </nav>`;
+  const current = section === "measure" || section === "catalog" ? "measures" : section;
+  const isEvidence = evidence.some(([id]) => id === current);
+  const area = isEvidence ? "coverage" : hospital ? "hospital-index" : "explore";
+  const areas = [["explore", "Regional data", path], ["hospital-index", "Hospital care", path + "?view=hospital-index"],
+    ["coverage", "Data coverage", path + "?view=coverage"]] as const;
+  const links = (isEvidence ? evidence : tools).filter(([id]) => research || id !== "research")
+    .map(([id, name, href, glyph]) =>
+      `<a href="${html(href)}"${id === current ? ' aria-current="page"' : ""}>${icon(glyph)}${name}</a>`).join("");
+  return `<div class="commons-navigation">
+    <nav class="commons-sections" aria-label="Data Commons">${areas.map(([id, name, href]) =>
+      `<a href="${href}"${area === id ? ' aria-current="location"' : ""}>${name}</a>`).join("")}</nav>
+    ${hospital && !isEvidence ? hospitalNavigation(section, county)
+      : `<nav class="commons-tabs" aria-label="${isEvidence ? "Data coverage" : "Regional data"}">${links}</nav>`}
+  </div>`;
 }
 
 /** A short, keyboard-accessible switcher for a second level of tools on narrow screens. */

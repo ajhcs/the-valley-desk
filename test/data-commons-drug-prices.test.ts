@@ -113,7 +113,7 @@ const assertFilterRow = (content: string, names = ["drug", "file", "plan", "amou
   assert.equal((content.match(/<form class="rr-form is-row"/g) ?? []).length, 1);
   assert.deepEqual(filterNames(content), names);
   assert.equal((content.match(/<button/g) ?? []).length, 1);
-  assert.match(content, /<button class="button primary" type="submit">Apply<\/button><\/form>/);
+  assert.match(content, /<button class="button primary" type="submit">(?:Apply|Search)<\/button><\/form>/);
 };
 const noHex = (content: string) => assert.doesNotMatch(content.replace(/&#x?[0-9a-f]+;/gi, ""), /#[0-9a-f]{3,8}\b/i);
 
@@ -123,7 +123,7 @@ test("D1 draws the figure band and the drug ledger from the overview row in two 
   assert.equal(page.status, 200);
   assert.equal(page.rows, 2);
   assertFilterRow(page.content);
-  assert.match(page.content, /<h1 class="sr-only">/);
+  assert.match(page.content, /<h1 class="drug-title">Hospital drug prices<\/h1>/);
   assert.match(page.content, /<dl class="figure-band is-traced">/);
   assert.match(page.content, /Negotiated median vs\. Medicare<\/dt><dd><span class="band-figure"><strong>1\.04×<\/strong>/);
   assert.match(page.content, /3 of 95 drugs below 1×/);
@@ -143,10 +143,12 @@ test("D1 draws the figure band and the drug ledger from the overview row in two 
   assert.match(page.content, /<figcaption><details class="methods"><summary>Methods<\/summary><p>Each amount per HCPCS billing unit ÷ Medicare&#39;s Part B limit for its quarter\. Charges, cash prices and negotiated rates are separate marks, never added together\. To screen for possible unit errors, we include gross charges from 0\.8–40× and other amounts from 0\.25–40×/);
   assert.match(page.content, /<p class="caution-line">A reported rate is not a patient bill, and a ratio is not an acquisition cost\.<\/p>/);
   assert.match(page.content, /<details class="use-snippet"><summary>Same data as a table<\/summary>/);
-  assert.match(page.content, /Top 3 by 2024 spending · <a href="\/api\/data\/v1\/drug-prices\?format=csv">CSV<\/a>/);
+  assert.match(page.content, /3 drugs<\/strong><span>Ordered by 2024 Medicare Part B spending/);
+  assert.match(page.content, /<a href="\/api\/data\/v1\/drug-prices\?format=csv">CSV<\/a>/);
+  assert.match(page.content, /How prices are calculated/);
   noHex(page.content);
   // Options come from the overview row: drugs and the file index.
-  assert.match(page.content, /<option value="J9271">Keytruda · J9271<\/option>/);
+  assert.match(page.content, /<option value="J9271">Keytruda \(J9271\)<\/option>/);
   assert.match(page.content, /<option value="326315ccc4170fef">Doylestown Hospital<\/option>/);
 });
 
@@ -168,6 +170,39 @@ test("D1 orders by median with missing values last, filters by plan type and cou
   assert.match(county.content, /Bucks median/);
   assert.match(county.content, /<span class="rl-value">1\.04× <small>1<\/small><\/span>/);
   assert.match(county.content, /No negotiated line in this county/);
+});
+
+test("the drug directory searches names and codes in the release and links to all matches", async t => {
+  const { view, sql } = fixture(t);
+  const search = await view("view=drug-prices&q=keytru+j9271");
+  assert.equal(search.status, 200);
+  assert.equal(search.rows, 2);
+  assert.match(search.content, /1 drug matching “keytru j9271”/);
+  const matches = search.content.match(/<ul class="drug-matches"[\s\S]*?<\/ul>/)?.[0];
+  assert.match(matches ?? "", /drug=J9271">Keytruda/);
+  assert.doesNotMatch(matches ?? "", /Fluzone/);
+  assert.match(search.content, /Clear search/);
+  const byUse = await view("view=drug-prices&q=melanoma");
+  assert.match(byUse.content, /1 drug matching “melanoma”/);
+  assert.match(byUse.content, /Treatment of melanoma that cannot be removed surgically or has spread/);
+  assert.match(byUse.content, /dailymed\.nlm\.nih\.gov.*?FDA labeling via NLM DailyMed/);
+  assert.match((await view(`view=drug-prices&file=${fileA}&q=fluzone`)).content, /1 drug matching “fluzone”/);
+  assert.match((await view("view=drug-prices&q=unknown-drug")).content, /0 drugs matching “unknown-drug”/);
+  assert.equal((await view("view=drug-prices&q=" + "a".repeat(161))).status, 400);
+  assert.doesNotMatch((await view("view=drug-prices&q=%3Cscript%3E")).content, /<script>/);
+
+  const overview = rows().overview;
+  for (let i = 1; i <= 645; i++) overview.drugs.rows.push([i + 25, `J${7000 + i}`, `Drug ${i}`]);
+  sql.prepare("UPDATE code_meaning_context SET body=? WHERE section='drug-overview'").run(body(overview));
+  const partial = await view("view=drug-prices");
+  assert.equal((partial.content.match(/<span class="rl-code">/g) ?? []).length, 30);
+  assert.match(partial.content, /rows=all#drugs">Show all 648 drugs/);
+  const all = await view("view=drug-prices&rows=all");
+  assert.equal(all.rows, 2);
+  const directory = all.content.match(/<ul class="drug-matches"[\s\S]*?<\/ul>/)?.[0];
+  assert.equal((directory?.match(/<li>/g) ?? []).length, 648);
+  assert.match(directory ?? "", /drug=J7645">Drug 645/);
+  assert.equal((all.content.match(/<span class="rl-code">/g) ?? []).length, 30);
 });
 
 test("D5 is the overview with Amounts = Estimated cost: grey marks, the estimate caption, no extra rows", async (t) => {
@@ -192,11 +227,14 @@ test("D2 reads one drug row: code panel head, distinct links for identical ratio
   assert.match(page.content, /<p class="record-kind"><a href="\/discover\/data\?view=drug-prices">All drugs<\/a><\/p>\s*<h1 class="drug-title">Keytruda <span>J9271<\/span><\/h1>/);
   assert.match(page.content, /<dl class="figure-band code-columns">/);
   assert.match(page.content, /<svg class="viz-strip viz-quarters"/);
-  assert.match(page.content, /Injection, pembrolizumab, 1 mg · Treatment \(RH002N\)/);
+  assert.match(page.content, /Injection, pembrolizumab, 1 mg<\/span><span>Treatment \(RH002N\)/);
   assert.match(page.content, /Medicare limit per 1 mg<\/dt><dd><span class="band-figure"><strong>\$61\.54<\/strong>/);
   assert.match(page.content, /ASP \+ 6%, Jan 2027/);
   assert.match(page.content, /<strong>\$12\.31<\/strong><\/span><span>per 1 mg, 20% of the limit after the \$292 deductible/);
-  assert.match(page.content, /<b><a href="\/discover\/data\?view=codes&amp;system=NDC&amp;code=00006302602">00006-3026-02<\/a><\/b> 1 × 4, 100 billing units · 30 files/);
+  assert.match(page.content, /<b><a href="\/discover\/data\?view=codes&amp;system=NDC&amp;code=00006302602">00006-3026-02<\/a><\/b> 1 × 4, 100 billing units, 30 files/);
+  assert.match(page.content, /system=HCPCS&amp;code=J9271">About HCPCS J9271/);
+  assert.match(page.content, /Example uses from FDA labeling/);
+  assert.match(page.content, /§ 1\.1 Melanoma\. Label dated <time datetime="2026-10-16">/);
   assert.match(page.content, /Negotiated median <b>1\.05×<\/b> across 14 publishers/);
   // Both price files have identical rollups. Each CCN still opens its own payer lines.
   assert.match(page.content, /file=bbbbbbbbbbbbbbbb">Capital Health · CCN 310044<\/a>/);
@@ -270,18 +308,20 @@ test("D4 groups payer lines by plan type, keeps self-pay out of every median, an
   assert.match(page.content, /<h1>Keytruda at Doylestown Hospital<\/h1>/);
   assert.match(page.content, /<figure class="viz viz-ratio is-wide-labels"/);
   const groups = [...page.content.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]);
-  assert.deepEqual(groups, ["Charge and cash · 2", "Commercial and other plans · 1", "Medicare plans · 1", "Self-pay, Medigap and TRICARE, in no median · 1"]);
-  assert.match(page.content, /5 lines · limit \$61\.54 per 1 mg/);
-  assert.match(page.content, /<span class="rl-label">Humana · Humana Medicare<\/span>/);
+  assert.deepEqual(groups, ["Charge and cash (2)", "Commercial and other plans (1)", "Medicare plans (1)", "Self-pay, Medigap and TRICARE, in no median (1)"]);
+  assert.match(page.content, /Latest Medicare limit<\/dt><dd>\$61\.54 per 1 mg \(Jan 2027\)/);
+  assert.match(page.content, /5 lines/);
+  assert.match(page.content, /view=prices&amp;file=326315ccc4170fef">Hospital price filing/);
+  assert.match(page.content, /<span class="rl-label">Humana \(Humana Medicare\)<\/span>/);
   assert.match(page.content, /<span class="rl-label">AETNA<\/span><\/span><span class="rl-strip" aria-hidden="true"><i class="rl-range"/);
   assert.match(page.content, /<span class="rl-value">2\.61× <small>2<\/small><\/span>/);
   // Self-pay, Medigap and TRICARE lines never take a plan-type shape: their own grey mark, named in the legend.
-  const apart = page.content.slice(page.content.indexOf("in no median · 1"));
+  const apart = page.content.slice(page.content.indexOf("in no median (1)"));
   assert.match(apart, /<b class="rl-m rl-apart"/);
   assert.doesNotMatch(apart, /rl-m rl-(neg|medicare|medicaid)/);
   assert.match(page.content, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap or TRICARE \(in no median\)/);
   const medicare = (await view(`view=drug-prices&drug=J9271&file=${fileA}&plan=medicare`)).content;
-  assert.deepEqual([...medicare.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]), ["Charge and cash · 2", "Medicare plans · 1"]);
+  assert.deepEqual([...medicare.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]), ["Charge and cash (2)", "Medicare plans (1)"]);
 });
 
 test("empty, invalid and unloaded states are one muted line and never a partial page", async (t) => {
@@ -300,21 +340,22 @@ test("empty, invalid and unloaded states are one muted line and never a partial 
   }
 });
 
-test("D6 is system-agnostic, reads two rows and never publishes a licensed descriptor", async (t) => {
+test("Code detail leads with a sourced explanation and leaves licensed descriptions private", async (t) => {
   const { codes } = fixture(t);
   const cpt = await codes("view=codes&system=cpt&code=96413");
   assert.equal(cpt.status, 200);
   assert.equal(cpt.rows, 2);
-  assert.match(cpt.content, /<h1 class="drug-title">CPT <span>96413<\/span><\/h1>/);
-  assert.match(cpt.content, /Category<\/dt><dd><strong class="code-word">Treatment<\/strong><span>Chemotherapy · RBCS RH012N<\/span>/);
-  assert.match(cpt.content, /In price files<\/dt><dd><strong class="code-word">55<\/strong><span>2,445 rows · reported as CPT in 50, HCPCS in 5<\/span>/);
-  assert.match(cpt.content, /Descriptor<\/dt><dd><span>Not published: AMA licence<\/span>/);
+  assert.match(cpt.content, /CPT 96413<\/p><h1>Starting a chemotherapy infusion into a vein<\/h1>/);
+  assert.match(cpt.content, /CMS service category<\/dt><dd><b>Chemotherapy · Treatment<\/b><span>RBCS RH012N<\/span>/);
+  assert.match(cpt.content, /Files in the code release<\/dt><dd><strong class="code-word">55<\/strong><span>2,445 reported rows · Reported as CPT in 50, HCPCS in 5<\/span>/);
+  assert.match(cpt.content, /American Medical Association/);
   assert.doesNotMatch(cpt.content, /LICENSED/);
   const rc = await codes("view=codes&system=RC&code=0250");
-  assert.match(rc.content, /Not published: NUBC licence<\/span><span>Grouping by The Valley Desk: Pharmacy/);
+  assert.match(rc.content, /<h1>General hospital pharmacy charges<\/h1>/);
+  assert.match(rc.content, /National Uniform Billing Committee/);
   assert.doesNotMatch(rc.content, /LICENSED/);
   const hcpcs = await codes("view=codes&system=HCPCS&code=J9271");
-  assert.match(hcpcs.content, /<span>Injection, pembrolizumab, 1 mg<\/span>/);
+  assert.match(hcpcs.content, /<h1>Injection, pembrolizumab, 1 mg<\/h1>/);
   assert.match(hcpcs.content, /Medicare limit per 1 mg<\/dt><dd><span class="band-figure"><strong>\$61\.60<\/strong>/);
   assert.match(hcpcs.content, /<svg class="viz-strip viz-quarters"/);
   assert.match(hcpcs.content, /view=drug-prices&amp;drug=J9271/);
@@ -327,7 +368,8 @@ test("D6 is system-agnostic, reads two rows and never publishes a licensed descr
   const blank = await codes("view=codes");
   assert.equal(blank.status, 200);
   assert.equal(blank.rows, 1);
-  assert.match(blank.content, /<select name="system">.*<input type="text" name="code"/s);
+  assert.match(blank.content, /<select name="system">.*<input type="search" name="code"/s);
+  assert.match(blank.content, /Emergency|Rehabilitation|rehabilitation/);
   for (const content of [cpt.content, rc.content, hcpcs.content, blank.content]) {
     assert.equal((content.match(/<button/g) ?? []).length, 1);
     noHex(content);
@@ -340,6 +382,8 @@ test("prefix and package lookups only link prices or billing codes present in th
   assert.match(exact.content, /CPT 96413/);
   assert.doesNotMatch(exact.content, /LICENSED/);
   assert.equal(exact.rows, 2);
+  const qualified = await codes("view=codes&code=CPT+96413");
+  assert.match(qualified.content, /<h1>Starting a chemotherapy infusion into a vein<\/h1>/);
   const prefix = await codes("view=codes&system=HCPCS&code=J92");
   assert.equal(prefix.status, 200);
   assert.equal(prefix.rows, 2); // One release read and one result, even after the exact lookup misses.
@@ -349,9 +393,17 @@ test("prefix and package lookups only link prices or billing codes present in th
   assert.doesNotMatch(licensed.content, /LICENSED/);
   assert.match(licensed.content, /CPT 96413/);
   sql.prepare("INSERT INTO code_meanings(generation,system,code,body) VALUES(1,'NDC','00006302602',?)")
-    .run(JSON.stringify({ asp_hcpcs: ["J9271", "J0000"], files: 30, occurrence_rows: 785 }));
+    .run(JSON.stringify({ asp_hcpcs: ["J9271", "J0000"], files: 30, occurrence_rows: 785,
+      fda_product: { proprietaryname: "Keytruda", nonproprietaryname: "Pembrolizumab", dosageformname: "INJECTION, SOLUTION" },
+      ingredients: [{ name: "pembrolizumab", rxcui: "1547545" }],
+      crosswalk_codes: [{ code: "HCPCS:J9271", terms: [{ quarters: ["2025-01"], hcpcs_dosage: "1 MG", bill_units_pkg: "100" }] }],
+    }));
   const packagePage = await codes("view=codes&system=NDC&code=00006-3026-02");
   assert.equal(packagePage.status, 200);
+  assert.match(packagePage.content, /<h1>Keytruda<\/h1>/);
+  assert.match(packagePage.content, /Ingredient<\/dt><dd><b>Pembrolizumab<\/b>/);
+  assert.match(packagePage.content, /Bill(?:ing units per package|ing code)/);
+  assert.match(packagePage.content, /does not denote FDA approval/);
   assert.match(packagePage.content, /system=HCPCS&amp;code=J9271/);
   assert.match(packagePage.content, /HCPCS J0000/);
   assert.doesNotMatch(packagePage.content, /code=J0000/);
@@ -359,6 +411,115 @@ test("prefix and package lookups only link prices or billing codes present in th
   const missing = await codes("view=codes&system=HCPCS&code=J9271");
   assert.equal(missing.status, 200);
   assert.doesNotMatch(missing.content, /view=drug-prices&amp;drug=J9271/);
+});
+
+test("Rehabilitation and APR code pages explain distinct code parts and use current names in search", async t => {
+  const { codes, sql } = fixture(t);
+  sql.exec(`UPDATE code_meaning_release SET about=json_insert(about,'$.systems[#]','HIPPS','$.systems[#]','APR-DRG');
+    INSERT INTO commons_unified_release VALUES(1,1,'revision','2026-12-16','{}');
+    INSERT INTO commons_code_search VALUES('IRF CMG 0101: Stroke M >=72.50','inpatient rehabilitation',1,'code','HIPPS:A0101',NULL,1);
+    INSERT INTO commons_code_search VALUES('Stroke service in a different system','',1,'code','HCPCS:X0101',NULL,1);`);
+  const insert = sql.prepare("INSERT INTO code_meanings (generation,system,code,body) VALUES(1,?,?,?)");
+  insert.run("HIPPS", "A0101", body({ setting: "IRF", cmg: "0101", comorbidity_tier: "none", irf_fiscal_years: {
+    FY2027: { description: "Stroke M >=72.50", relative_weight: "0.7390", average_length_of_stay: 8 },
+  } }));
+  insert.run("APR-DRG", "139-2", body({ label: "Lungs and breathing", label_source: "The Valley Desk", drg: "139", mdc: "04", severity: 2,
+    versions: ["41", "42", "43"], sources: ["pa-apr-drg-v43"], descriptor: "LICENSED GROUPER TITLE" }));
+  insert.run("NDC", "00006302602", body({ ingredients: [{ name: "pembrolizumab", rxcui: "1547545" }] }));
+  const hipps = await codes("view=codes&system=HIPPS&code=A0101");
+  assert.match(hipps.content, /<h1>Stroke with a motor score at least 72\.50<\/h1>/);
+  assert.match(hipps.content, /No payment comorbidity tier.*The first character is A/);
+  assert.match(hipps.content, /0\.7390.*FY2027/);
+  const apr = await codes("view=codes&system=APR-DRG&code=139-2");
+  assert.match(apr.content, /Hospital treatment for pneumonia/);
+  assert.match(apr.content, /Moderate · level 2 of 4/);
+  assert.match(apr.content, /pa-v43-relative-weights-to-pa\.pdf/);
+  assert.match(apr.content, /code=139-">See other severity levels/);
+  assert.doesNotMatch(apr.content, /LICENSED/);
+  const search = await codes("view=codes&system=APR-DRG&code=pneumonia");
+  assert.match(search.content, /code=139-2/);
+  assert.doesNotMatch(search.content, /code=139-3|code=138-2|LICENSED/);
+  const rehabSearch = await codes("view=codes&system=HIPPS&code=stroke");
+  assert.match(rehabSearch.content, /code=A0101/);
+  assert.doesNotMatch(rehabSearch.content, /code=X0101|Stroke M/);
+  const ingredient = await codes("view=codes&system=NDC&code=00006302602");
+  assert.match(ingredient.content, /<h1>pembrolizumab<\/h1>/);
+  assert.match(ingredient.content, /National Library of Medicine/);
+});
+
+test("Code file links use the active filing, exact digest and originally reported code", async t => {
+  const { codes, sql } = fixture(t);
+  const sha = "a".repeat(64), later = "b".repeat(64);
+  const release = sql.prepare("INSERT INTO code_price_link_builds VALUES(?,?,?,2,1,2,0)");
+  release.run(1, sha, "2026-12-21");
+  release.run(2, later, "2026-12-21");
+  sql.prepare("INSERT INTO code_price_postings VALUES(1,'CPT:96413',?)").run(body([[fileA, "96413"], [fileB, "96413-HC"]]));
+  sql.prepare("INSERT INTO code_price_postings VALUES(2,'CPT:96413',?)").run(body([[fileB, "96413"]]));
+  const addSource = sql.prepare("INSERT INTO commons_sources VALUES('hospital-prices',?,?,'Title','https://example.org','https://example.org',NULL,'2026-12-21','rev',1,1)");
+  const addFile = sql.prepare("INSERT INTO code_price_files VALUES(1,?,?,?,?)");
+  const addRecord = sql.prepare(`INSERT INTO commons_records (id,track,source_id,subject_id,subject_type,record_type,status,source_record_id,source_url,source_locator,fields)
+    VALUES(?,'hospital-prices',?,?,'file','hospital-price-file','reported','record','https://example.org','row',?)`);
+  for (const [file, name, digest] of [[fileA, "Active Hospital", sha], [fileB, "Stale Hospital", later]]) {
+    addSource.run(file, `${name} publisher`);
+    addFile.run(file, sha, file, file);
+    addRecord.run(file, file, file, body({ hospital_name_as_reported: name, sha256: digest, full_price_status: "indexed" }));
+  }
+  sql.exec("UPDATE code_price_link_builds SET sealed=1 WHERE generation=1");
+  sql.prepare("INSERT INTO code_price_link_release VALUES(1,1,?,'2026-12-21')").run(sha);
+  const route = "view=codes&system=CPT&code=96413";
+  const exposed = await codes(route);
+  assert.match(exposed.content, /Active Hospital/);
+  assert.match(exposed.content, new RegExp(`view=prices&amp;file=${fileA}&amp;sha256=${sha}&amp;code=96413#price-results`));
+  assert.doesNotMatch(exposed.content, /Stale Hospital|96413-HC/);
+  sql.prepare("UPDATE commons_sources SET active=0 WHERE source_id=?").run(fileA);
+  const held = await codes(route);
+  assert.doesNotMatch(held.content, /Active Hospital|#code-price-files/);
+  assert.match(held.content, /<h1>Starting a chemotherapy infusion into a vein/);
+});
+
+test("Recovered NDC names are exact historical evidence and yield to current source names", async t => {
+  const { codes, sql } = fixture(t);
+  const put = sql.prepare("INSERT INTO code_meanings VALUES(1,'NDC',?,?)");
+  put.run("64281010000", body({ files: 24, occurrence_rows: 392, outcomes: { unlisted: 24 } }));
+  put.run("64253033335", body({ files: 28 }));
+  const exact = await codes("view=codes&system=NDC&code=64281-0100-00");
+  assert.match(exact.content, /<h1>Methacholine 16 MG\/ML Inhalant Solution \[Provocholine\]<\/h1>/);
+  assert.match(exact.content, /Historical RxNorm match/);
+  assert.match(exact.content, /2007-06 to 2012-06/);
+  assert.match(exact.content, /ndc=64281010000&amp;history=1&amp;altpkg=0/);
+  assert.match(exact.content, /National Library of Medicine/);
+  const titled = await codes("view=codes&system=NDC&code=Provocholine");
+  assert.match(titled.content, /system=NDC&amp;code=64281010000/);
+  assert.match(titled.content, /Historical RxNorm match · 2007-06 to 2012-06/);
+  const approximate = await codes("view=codes&system=NDC&code=64281010001");
+  assert.equal(approximate.status, 404);
+  assert.doesNotMatch(approximate.content, /Methacholine/);
+  const device = await codes("view=codes&system=NDC&code=64253-333-35");
+  assert.match(device.content, /Medefil heparin IV flush syringe, 100 units\/mL \(5 mL fill\)/);
+  assert.match(device.content, /Historical FDA device record/);
+  sql.prepare("UPDATE code_meanings SET body=json_set(body,'$.fda_product.proprietaryname','Current FDA name') WHERE system='NDC' AND code=?").run("64281010000");
+  const replaced = await codes("view=codes&system=NDC&code=64281010000");
+  assert.match(replaced.content, /<h1>Current FDA name<\/h1>/);
+  assert.doesNotMatch(replaced.content, /Methacholine|Historical RxNorm match/);
+  assert.doesNotMatch((await codes("view=codes&system=NDC&code=Provocholine")).content, /64281010000/);
+  sql.prepare("DELETE FROM code_meanings WHERE system='NDC' AND code=?").run("64253033335");
+  assert.doesNotMatch((await codes("view=codes&system=NDC&code=Medefil+heparin")).content, /64253033335/);
+});
+
+test("The code index counts the active glossary separately from the original price-file audit", async t => {
+  const { codes, sql } = fixture(t);
+  sql.exec(`UPDATE code_meaning_release SET about=json_set(about,'$.counts.code_meanings',77026,'$.context_sections.code-outcomes',json('{}'));
+    INSERT INTO code_meaning_context(generation,section,collection,key,body)
+      VALUES(1,'code-outcomes','','','{"totals":{"listed_codes":76570,"occurrences":1788659},"inputs":{"files_read":75},"by_outcome":{"valid":55}}');
+    UPDATE code_meanings SET body=json_insert(body,'$.outcomes.valid',55) WHERE system='CPT' AND code='96413';`);
+  const index = await codes("view=codes");
+  assert.equal(index.rows, 2);
+  assert.match(index.content, /77,026 codes in the current index/);
+  assert.doesNotMatch(index.content, /76,570 codes/);
+  assert.match(index.content, /original audit checked 1,788,659 reported code occurrences from 75 files captured December 15, 2026/);
+  const detail = await codes("view=codes&system=CPT&code=96413");
+  assert.match(detail.content, /Code checks in this record/);
+  assert.match(detail.content, /original 75-file audit<\/a> for the files captured December 15, 2026/);
 });
 
 test("each hospital tool has one direct destination in the shared navigation", async (t) => {

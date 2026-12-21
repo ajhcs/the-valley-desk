@@ -1,0 +1,210 @@
+[
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.chesco.org/5108/ARPA"
+    ],
+    "source_id": "hospital-evidence-chester-county-slfrf-2024-recovery-plan"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://christianacare.org/us/en/facilities/aston"
+    ],
+    "source_id": "hospital-evidence-christianacare-aston-campus"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://christianacareneighborhoodhospitals.org/locations/west-grove/"
+    ],
+    "source_id": "hospital-evidence-christianacare-west-grove-ed-wait-2026"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.encompasshealth.com/press-releases/concordville-now-open"
+    ],
+    "source_id": "hospital-evidence-encompass-concordville-opening"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.encompasshealth.com/press-releases/lower-providence-now-open"
+    ],
+    "source_id": "hospital-evidence-encompass-lower-providence-opening"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.jeffersonhealth.org/content/dam/health2021/documents/informational/2025/jeffersonhealth-moss-magee-rehabilitation-chip-2025.pdf"
+    ],
+    "source_id": "hospital-evidence-jefferson-moss-magee-2025-chip"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.jeffersonhealth.org/clinical-specialties/rehabilitation-medicine/outcomes"
+    ],
+    "source_id": "hospital-evidence-jefferson-moss-magee-elkins-park-1-west-2025"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.malvernbh.com/mental-health-treatment-programs/inpatient-acute-psychiatric-facility/"
+    ],
+    "source_id": "hospital-evidence-malvern-willow-ford-road"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://pub.njleg.state.nj.us/publications/budget/governors-budget/2026/doh_response_2026.pdf"
+    ],
+    "source_id": "hospital-evidence-nj-doh-fy2026-legislative-budget-response"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://nj.gov/health/integratedhealth/hospitals/"
+    ],
+    "source_id": "hospital-evidence-nj-doh-psychiatric-hospital-incidents-2024"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://nj.gov/health/integratedhealth/hospitals/"
+    ],
+    "source_id": "hospital-evidence-nj-doh-psychiatric-hospital-incidents-2025"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://nj.gov/health/integratedhealth/hospitals/"
+    ],
+    "source_id": "hospital-evidence-nj-doh-psychiatric-hospital-incidents-2026"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.nj.gov/treasury/omb/index.shtml"
+    ],
+    "source_id": "hospital-evidence-nj-omb-fy2027-budget-department-recommendations"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.nj.gov/njhcffa/financings/recent_financings.html"
+    ],
+    "source_id": "hospital-evidence-njhcffa-inspira-2024a-woodbury-bond"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.pa.gov/agencies/health/healthcare-and-public-health-professionals/haip/data-dashboards"
+    ],
+    "source_id": "hospital-evidence-pa-doh-hospital-hai-appendix-2022"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.pa.gov/agencies/health/healthcare-and-public-health-professionals/haip/data-dashboards"
+    ],
+    "source_id": "hospital-evidence-pa-doh-hospital-hai-appendix-2023"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.pa.gov/agencies/health/healthcare-and-public-health-professionals/haip/data-dashboards"
+    ],
+    "source_id": "hospital-evidence-pa-doh-hospital-hai-appendix-2024"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.pennmedicine.org/locations/entity/princeton-health/financial-reporting"
+    ],
+    "source_id": "hospital-evidence-penn-princeton-healthcare-system-fy2025-form990"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://pa.performcare.org/providers/quality-improvement/provider-profiling"
+    ],
+    "source_id": "hospital-evidence-performcare-foundations-mental-health-inpatient-2023"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://fmsbonds-wpoffload.s3.amazonaws.com/PROD/wp-content/uploads/2024/11/11111413/70917TRW3.pdf"
+    ],
+    "source_id": "hospital-evidence-phefa-jefferson-2024-bond"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.ibx.com/developer-resources/index.html"
+    ],
+    "source_id": "hospital-evidence-regional-ibx-tic-institutional-price-facts"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://storage.googleapis.com/ihg-dart-edw-mrf-prod-public/qcc/2026-11-01_qcc_index.json"
+    ],
+    "source_id": "hospital-evidence-regional-qcc-tic-institutional-price-facts"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://srtr.hrsa.gov/report/psr/PACPTX1/LI"
+    ],
+    "source_id": "hospital-evidence-srtr-chop-pediatric-liver-2026-07"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://www.va.gov/coatesville-health-care/about-us/"
+    ],
+    "source_id": "hospital-evidence-va-coatesville-fy2025-annual-report"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://vaoig.gov/reports/mental-health-inspection-program/mental-health-inspection-va-philadelphia-healthcare-system"
+    ],
+    "source_id": "hospital-evidence-va-oig-philadelphia-mental-health-24-01862"
+  },
+  {
+    "interval_days": 90,
+    "mode": "review",
+    "probes": [
+      "https://department.va.gov/integrated-service-networks/wp-content/uploads/sites/24/2025/12/V4-2025-annual-report.pdf"
+    ],
+    "source_id": "hospital-evidence-va-visn4-fy2025-annual-report"
+  }
+]

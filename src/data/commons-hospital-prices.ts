@@ -5,9 +5,16 @@ import type { CommonsDb } from "./commons";
 import { countyLabel, countyNames } from "./commons-query";
 import { itemRows, rowPart, type Item, type RowPart } from "./hospital-price-rows";
 import { getHospitalPriceObject } from "./hospital-price-store";
-import drugFileStatus from "../../scripts/regional-data/code-meanings/context/program_340b/out/file-status.json";
 
-const drugFiles = new Set(drugFileStatus.files.filter((file) => file.drug_lines).map((file) => file.file));
+// A keyed existence check per visible filing keeps the drug links in step with
+// the active release. No grouping or full scan over payer prices.
+async function pricedDrugs(db: CommonsDb, ids: string[]) {
+  if (!ids.length) return new Set<string>();
+  const result = await db.prepare(`SELECT j.value AS file FROM code_meaning_release r CROSS JOIN json_each(?) j
+    WHERE r.id=1 AND EXISTS (SELECT 1 FROM drug_price_files f
+      WHERE f.generation=r.generation AND f.file=j.value)`).bind(JSON.stringify(ids)).all<{file:string}>();
+  return new Set(result.results.map(row => row.file));
+}
 
 type ReadObject = (key: string) => Promise<Uint8Array | null>;
 type Site = { location: string; county_fips: string; source_page?: string };
@@ -167,6 +174,7 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const access = params.get("access") || "";
     if (!["", "indexed", "publisher", "drugs"].includes(access)) throw new PriceRequestError(400, "Choose a file type from the list.");
+    const drugFiles = access === "drugs" ? await pricedDrugs(db, selected.map(f => f.id)) : new Set<string>();
     const matches = !words.length && !access ? selected : selected.filter(f => {
       if (access === "indexed" && f.full_price_status !== "indexed") return false;
       if (access === "publisher" && f.full_price_status === "indexed") return false;
@@ -442,18 +450,18 @@ function itemPreview(row: Item, columns: string[] | null, layout?: string) {
   return { rates: rates.filter(([,v]) => scalar(v).trim()).map(([label,v]) => `<span class="charge"><span>${label}</span> <b>${dollars(v)}</b></span>`).join(""), payer };
 }
 
-function fileHeading(f: FileInfo) {
+function fileHeading(f: FileInfo, drugFiles = new Set<string>()) {
   const links = [externalLink(f.full_price_lookup_url, "Hospital price lookup"), externalLink(f.mrf_url, f.sha256 ? "Original price file" : "Publisher file link"), externalLink(f.index_url, "Publisher disclosure"),
     externalLink(f.full_price_evidence_url, "Source access and reuse terms")];
-  const scope = f.locations.map((s) => `<li>${html(s.location)} · ${html(countyLabel(s.county_fips))} County
-    ${s.source_page ? " · " + externalLink(s.source_page, "Hospital price transparency page") : ""}</li>`).join("");
+  const scope = f.locations.map((s) => `<li>${html(s.location)}, ${html(countyLabel(s.county_fips))} County
+    ${s.source_page ? "<br>" + externalLink(s.source_page, "Hospital price transparency page") : ""}</li>`).join("");
   const indexed = f.full_price_status === "indexed";
-  const publisher = [f.publisher !== f.name && f.publisher, f.updated && "Updated " + f.updated].filter(Boolean).join(" · ");
+  const publisher = [f.publisher !== f.name && f.publisher, f.updated && "Updated " + f.updated].filter(Boolean).join(". ");
   const drug = drugFiles.has(f.id) ? `<a href="${html(pagePath + "?" + new URLSearchParams({ view: "drug-prices", file: f.id }))}">Drug prices vs. Medicare</a>` : "";
-  return `<h1>${html(f.name)}</h1>${publisher ? `<p class="rr-meta">${html(publisher)}</p>` : ""}
+  return `<h1>${html(f.name)}</h1>${publisher ? `<p>${html(publisher)}</p>` : ""}
     ${drug}
     <details class="methods"${indexed ? "" : " open"}><summary>Sources and methods</summary>
-      <p>${links.filter(Boolean).join(" · ")}</p>
+      <p>${links.filter(Boolean).join("<br>")}</p>
       ${f.price_projection ? "<p>This index includes the published amounts and codes. For service descriptions, notes and formulas, see the publisher’s file. Compare rates with matching units and payment terms. A patient’s bill depends on their coverage and care.</p>" : ""}
       ${f.file_county_fips.length ? "" : "<p>County filters use named hospital locations. The full file’s geographic extent is unassigned.</p>"}
       <strong>Reporting locations (${count(f.locations.length)})</strong><ul>${scope}</ul>
@@ -503,7 +511,7 @@ async function standardizedExtracts(db: CommonsDb, county: string, file?: FileIn
     ${file ? table : records ? `<details><summary>Standardized downloads (${count(rows.length)})</summary>${table}</details>` : ""}</section>`;
 }
 
-function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string) {
+function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string, drugFiles: Set<string>) {
   const county = params.get("county") || "";
   const items = data.files || [];
   const options = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1])).map(([fips, name]) =>
@@ -512,7 +520,10 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
   const access = params.get("access") || "";
   const types = [["", "All files"], ["indexed", "Indexed prices"], ["drugs", "Drug prices"], ["publisher", "Publisher only"]] as const;
   const clear = county || q || access ? anchor("Clear") : "";
-  return `<div class="price-catalog">${iconSymbols(["hospital-drugs", "hospital-prices"])}<h1 class="sr-only">Hospital standard charges</h1>
+  const indexedCount = items.filter(f => f.full_price_status === "indexed").length;
+  const factsCount = items.filter(f => f.full_price_status === "indexed" && f.price_projection).length;
+  return `<div class="price-catalog">${iconSymbols(["hospital-drugs", "hospital-prices"])}<h1>Hospital price files</h1>
+    <p>Find a hospital’s posted charges or <a href="${pagePath}?view=codes">look up a service across hospitals</a>.</p>
     <form id="research-form" class="research-search" action="${pagePath}" method="get" role="search">
       <input type="hidden" name="view" value="prices">
       ${searchInput(q, "Hospital, publisher or file ID", { accessibleLabel: "Find a hospital, campus, publisher or file ID", maxLength: 160 })}
@@ -525,6 +536,10 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
     </div></div>
     <div class="price-count"><h2>${count(items.length)} publisher ${items.length === 1 ? "file" : "files"}${county ? " in " + html(countyLabel(county)) + " County" : ""}</h2>
       ${extracts ? '<a href="#standardized">Standardized downloads</a>' : ""}</div>
+    ${items.length ? `<details class="price-audit"><summary>${count(indexedCount)} searchable files and ${count(items.length - indexedCount)} publisher listings</summary>
+      <p>${count(indexedCount - factsCount)} include source fields. For ${count(factsCount)}, we show codes and prices and link to the publisher for the full description. One file can cover multiple hospitals.</p>
+      <p>The gross charge is the list price. Cash prices apply to self-pay patients. Negotiated rates depend on the insurer and plan. Match the care setting, service and billing unit before comparing amounts.</p>
+      <a href="${pagePath}?view=coverage&amp;unit=hospital&amp;question=full_indexed">Check which hospital sites have indexed files</a></details>` : ""}
     ${items.length ? "" : `<p>No files match. ${anchor("Show all files")}</p>`}
     <ul class="hospital-files publisher-files">${items.map((f) => {
       const sites = f.locations.map((site) => site.location).join(" / ");
@@ -532,10 +547,16 @@ function fileDirectory(data: ReadPage, params: URLSearchParams, extracts: string
       const lookup = indexed ? "" : externalLink(f.full_price_lookup_url || f.locations.find((p) => p.source_page)?.source_page || f.index_url, "Open publisher lookup");
       const type = f.price_projection ? "Prices by code" : indexed ? "Standard charges" : lookup ? "Publisher lookup" : "Publisher disclosure";
       const drug = drugFiles.has(f.id) ? `<a href="${pagePath}?view=drug-prices&amp;file=${f.id}">${iconUse("hospital-drugs")}Drug prices</a>` : "";
-      const meta = [type, f.updated, f.location_counties.map(id => countyLabel(id)).join(", ")].filter(Boolean).join(" · ");
+      const places = f.location_counties.map(id => countyLabel(id)).join(", ");
       return `<li><div><strong>${anchor(sites || f.name, { file: f.id, county })}</strong>
-        <span>${html(meta)}</span></div><div class="hospital-actions">${drug}${lookup}${indexed ? `<a href="${html(link({ file: f.id, county }))}">${iconUse("hospital-prices")}View prices</a>` : ""}</div></li>`;
+        <div class="price-facts"><span>${html(type)}</span>${places ? `<span>${html(places)} ${f.location_counties.length > 1 ? "counties" : "County"}</span>` : ""}${f.updated ? `<span>Updated ${html(f.updated)}</span>` : ""}</div></div><div class="hospital-actions">${drug}${lookup}${indexed ? `<a href="${html(link({ file: f.id, county }))}">${iconUse("hospital-prices")}View prices</a>` : ""}</div></li>`;
     }).join("")}</ul></div>${extracts ? `<div id="standardized">${extracts}</div>` : ""}`;
+}
+
+// Keep the literal. A bare number may occur in more than one vocabulary.
+function codeMeaning(code: string, label: string) {
+  return /^[a-z0-9][a-z0-9.-]{0,15}$/i.test(code) && /\d/.test(code)
+    ? `<a href="${pagePath}?view=codes&amp;code=${encodeURIComponent(code)}">${html(label)}</a>` : "";
 }
 
 function codeForm(base: Record<string, string>, code: string) {
@@ -577,7 +598,7 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
   if (payerPage && payerPage * perPage >= payers.length) throw new PriceRequestError(404, "Payer page unavailable.");
   const filter: Record<string, string> = params.has("code") ? { code: params.get("code")! } : params.has("uncoded") ? { uncoded: "1" } : {};
   const position = { ...base, ...filter, browse: "rows", record: String(row.n), shard: String(data.shard) };
-  const codes = row.c.map(([c, type]) => `${type ? html(type) + " " : ""}${anchor(c, { ...base, code: c })}`).join(" · ");
+  const codes = row.c.map(([c, type]) => `${type ? html(type) + " " : ""}${anchor(c, { ...base, code: c })} ${codeMeaning(c, "Look up meaning")}`).join("<br>");
   const options = variants.map((v, i) => `<option value="${i}"${selected === i ? " selected" : ""}>${i + 1}${v.fields.setting ? " · " + html(scalar(v.fields.setting)) : ""}</option>`).join("");
   const variantForm = variants.length > 1 ? `<form id="charge-variant" class="data-filters" action="${pagePath}#charge-variant"><input type="hidden" name="view" value="prices">
     ${Object.entries(position).map(([k, v]) => `<input type="hidden" name="${k}" value="${html(v)}">`).join("")}
@@ -597,7 +618,7 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
     if (Object.keys(fields).length) itemFields = sourceFields(fields);
   }
   return `<h2>${source}${row.n}</h2>
-    <p>${codes || "Uncoded item"}${payers.length ? ` · <a href="#payer-rates">Payer rates (${count(payers.length)})</a>` : ""} · ${anchor("Published price fields (JSON)", position, true)}</p>
+    <p>${codes || "Uncoded item"}${payers.length ? `<br><a href="#payer-rates">Payer rates (${count(payers.length)})</a>` : ""}<br>${anchor("Published price fields (JSON)", position, true)}</p>
     ${itemFields}${variantForm}${variant ? sourceFields(orderedFields) : "<p>No standard-charge entries supplied for this item.</p>"}
     ${payers.length ? `<section id="payer-rates"><h3>Published payer rates</h3><p>${count(payers.length)} ${payers.length === 1 ? "entry" : "entries"} for this charge variant</p>
       ${payerTable(payers.slice(payerPage * perPage, (payerPage + 1) * perPage))}
@@ -605,11 +626,11 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
       ${(payerPage + 1) * perPage < payers.length ? anchor("Next payer rates", { ...position, variant: String(selected), payer_page: String(payerPage + 1) }, false, "#payer-rates") : ""}</nav></section>` : ""}`;
 }
 
-function filePage(data: ReadPage, params: URLSearchParams) {
+function filePage(data: ReadPage, params: URLSearchParams, drugFiles: Set<string>) {
   const file = data.file!, summary = data.summary;
   const county = params.get("county") || "", code = params.get("code") || "", uncoded = params.get("uncoded") || "";
   const base = { file: file.id, ...(file.sha256 ? { sha256: file.sha256 } : {}), ...(county ? { county } : {}) };
-  const head = fileHeading(file);
+  const head = fileHeading(file, drugFiles);
   if (!summary) return head + `<h2>Publisher lookup</h2><p class="data-notice">${html(data.message || "The price index is unavailable.")}</p>
     ${file.unavailable_reason && file.unavailable_reason !== data.message ? "<p>" + html(file.unavailable_reason) + "</p>" : ""}`;
   const nav = `<nav class="commons-shortcuts" aria-label="Price file contents">
@@ -624,8 +645,7 @@ function filePage(data: ReadPage, params: URLSearchParams) {
     const filter = { ...(code ? { code } : {}), ...(uncoded ? { uncoded } : {}) };
     // Search the literal across systems. A publisher's service code is
     // not enough to infer the vocabulary, even when it looks like CPT.
-    const search = /^[a-z0-9][a-z0-9.-]{0,15}$/i.test(code) && /\d/.test(code)
-      ? ` · <a href="${pagePath}?view=codes&amp;code=${encodeURIComponent(code)}">Search billing codes</a>` : "";
+    const search = " " + codeMeaning(code, "Search billing codes");
     body = `<h2 id="price-results">${code ? "Service code " + html(code) : uncoded ? "Uncoded items" : "All price items"}</h2>
       <p>${count(data.matches ?? 0)} matching source ${data.matches === 1 ? "item" : "items"}${(data.rows?.length ?? 0) < (data.matches ?? 0) ? ` · ${count(data.rows?.length ?? 0)} on this page` : ""}${search}</p>
       ${data.rows?.length ? `<div class="table-scroll" role="region" tabindex="0" aria-labelledby="price-results"><table class="data-table charge-list" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Source item</th><th scope="col" role="columnheader">Service codes</th><th scope="col" role="columnheader">Charges (USD)</th><th scope="col" role="columnheader">Payer or plan</th></tr></thead>
@@ -633,7 +653,10 @@ function filePage(data: ReadPage, params: URLSearchParams) {
         const preview = itemPreview(r, data.columns || null, summary.layout);
         const label = (summary.format === "csv" ? "CSV record " : "JSON item ") + r.n;
         return `<tr role="row"><th role="rowheader" scope="row">${anchor(label, { ...base, ...filter, record: String(r.n), shard: String(r.shard ?? data.shard) })}</th>
-          <td role="cell">${r.c.map(([v, t]) => html([t, v].filter(Boolean).join(" "))).join(" · ") || "Uncoded"}</td>
+          <td role="cell">${r.c.map(([v, t]) => {
+            const text = [t, v].filter(Boolean).join(" ");
+            return codeMeaning(v, text) || html(text);
+          }).join("<br>") || "Uncoded"}</td>
           <td role="cell"><span class="compact-label" aria-hidden="true">Charges (USD)</span>${preview.rates || "—"}</td><td role="cell"><span class="compact-label" aria-hidden="true">Payer or plan</span>${html(preview.payer) || "—"}</td></tr>`;
       }).join("")}</tbody></table></div>` : ""}`;
   } else if (data.mode === "record") body = rowDetail(data, params, data.rows![0]!, base);
@@ -641,7 +664,11 @@ function filePage(data: ReadPage, params: URLSearchParams) {
     ? anchor("← Previous codes", { ...base, browse: "codes", page: String(Number(params.get("page")) - 1) }, false, "#price-results") + " · " : "";
   const query = Object.fromEntries(params.entries());
   delete query.view;
-  return head + codeForm(base, code) + nav + body + `<p>${previous}${data.next ? anchor(data.mode === "codes" ? "Next codes →" : "Next price items →", data.next, false, "#price-results") + " · " : ""}${anchor("Page JSON", query, true)}</p>`;
+  const audit = data.mode === "file" ? `<section class="price-audit"><h2>What’s in this file</h2>
+    <p>${count(summary.row_count - summary.uncoded_count)} of ${count(summary.row_count)} items have service codes.
+      ${summary.uncoded_count ? "Browse uncoded items separately to see charges a code search would miss." : ""}</p>
+    <p>Check the unit, setting and plan for each rate. A listed price alone cannot tell you what you will owe.</p></section>` : "";
+  return head + codeForm(base, code) + nav + audit + body + `<p>${previous}${data.next ? anchor(data.mode === "codes" ? "Next codes →" : "Next price items →", data.next, false, "#price-results") + " · " : ""}${anchor("Page JSON", query, true)}</p>`;
 }
 
 export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams, get: ReadObject = key => getHospitalPriceObject(key, db.prices)) {
@@ -650,7 +677,9 @@ export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams,
     const data = await priceData(db, params, get);
     if (db.prices?.trace) db.prices.trace.stage = "price_render";
     const extracts = data.mode === "files" || data.mode === "file" ? await standardizedExtracts(db, params.get("county") || "", data.file) : "";
-    const content = data.mode === "files" ? fileDirectory(data, params, extracts) : filePage(data, params) + extracts;
+    const ids = data.files?.map(f => f.id) ?? (data.file ? [data.file.id] : []);
+    const drugFiles = data.mode === "files" && params.get("access") === "drugs" ? new Set(ids) : await pricedDrugs(db, ids);
+    const content = data.mode === "files" ? fileDirectory(data, params, extracts, drugFiles) : filePage(data, params, drugFiles) + extracts;
     return { status: 200, title: data.file?.name || "Hospital standard charges", content: `<div class="rr-view${data.file ? " price-detail" : ""}">${crumb}${content}</div>` };
   } catch (e) {
     const { status, message } = failure(e);

@@ -92,7 +92,8 @@ test("the commons opens on the explorer with its tools, and reads no data to do 
   assert.match(landing, /<h1>Data Commons<\/h1>/);
   assert.match(landing, /id="commons-explorer"/);
   assert.match(landing, /<a href="\/discover\/data" aria-current="page"><svg.*?<\/svg>County explorer<\/a>/);
-  for (const view of ["comparisons", "measures", "sites", "hospital-index", "coverage", "records"]) assert.match(landing, new RegExp(`<nav class="commons-tabs"[\\s\\S]*?href="/discover/data\\?view=${view}"`));
+  for (const view of ["comparisons", "measures", "sites"]) assert.match(landing, new RegExp(`<nav class="commons-tabs"[\\s\\S]*?href="/discover/data\\?view=${view}"`));
+  for (const view of ["hospital-index", "coverage"]) assert.match(landing, new RegExp(`<nav class="commons-sections"[\\s\\S]*?href="/discover/data\\?view=${view}"`));
   assert.doesNotMatch(landing, /view=research/, "research figures need the directory's publications");
   assert.match(landing, /<nav class="cx-starts"[\s\S]*?a=county-health-rankings-2025%2Fv147&amp;b=cdc-fu4u-a9bh%2Fdisability-ageadjprv&amp;chart=relate">/);
   // Datasets are described on their own page; the workspace links there once and keeps no catalog.

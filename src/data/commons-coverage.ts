@@ -235,13 +235,67 @@ function locations(data: Coverage) {
     <nav class="cv-pages" aria-label="Coverage pages">${s.page > 1 ? page(s.page - 1,"← Previous") : ""}${start + data.page_size < data.total ? page(s.page + 1,"Next →") : ""}</nav></section>`;
 }
 
+async function coverageOverview(db: CommonsDb, data: Coverage) {
+  // Inventory counts come from release headers. A source can describe many
+  // hospitals, so neither file counts nor inventory sizes enter the site rate.
+  const inventory = await all<{kind: string; n: number}>(db, `SELECT kind, count(*) n FROM datasets d
+    WHERE NOT EXISTS (SELECT 1 FROM commons_sources s WHERE s.source_id = substr(d.id,10) AND s.active=0)
+    GROUP BY kind UNION ALL SELECT 'sources', count(*) FROM commons_sources WHERE active=1
+    UNION ALL SELECT 'drugs',json_extract(about,'$.counts.drug_price_drugs') FROM code_meaning_release WHERE id=1
+    UNION ALL SELECT 'codes',json_extract(about,'$.counts.code_meanings') FROM code_meaning_release WHERE id=1
+    UNION ALL SELECT 'audits', json_extract(e.body,'$.audits.count')
+      FROM commons_unified_release r JOIN commons_entities e ON e.generation=r.generation
+      WHERE r.id=1 AND e.kind='340b' AND e.id=''`);
+  const size = (key: string) => count(inventory.find(row => row.kind === key)?.n ?? 0);
+  const { total, found } = data.summary;
+  const one = data.priorities.reduce((n, p) => n + p.sole_gap, 0);
+  const unit = (id: keyof typeof units, label: string, question = "", list = "") =>
+    `<a href="${url(data.filters, {unit:id, question, list})}">${label}</a>`;
+  const view = (id: string, name: string) => `<a href="${base}?view=${id}">${name}</a>`;
+  const panels = [
+    ["Places and measures", size("observations") + " datasets with observations",
+      [unit("county","Counties"),unit("municipality","Municipalities"),unit("tract","Census tracts"),view("measures","Measure catalog")]],
+    ["Services and organizations", size("places") + " location datasets",
+      [unit("service","Service sites","","service-sites"),unit("service","All location lists"),unit("institution","Institutions"),unit("organization","Organizations")]],
+    ["Prices and medicines", inventory.some(r => r.kind === "codes" && r.n)
+      ? `${size("codes")} billing codes, including ${size("drugs")} with drug price comparisons`
+      : "Check which files, codes and drugs are included",
+      [unit("hospital","Indexed price files","full_indexed"),unit("hospital","Rate comparisons","published_schedule"),
+        view("drug-prices","Drug prices"),view("codes","Billing codes"),view("340b","340B")]],
+    ["Records and reporting", size("sources") + " active sources for reviewed records",
+      [view("records","Source records"),unit("other","Other roster sites"),unit("hospital","Form 990 links","live_990"),
+        view("340b#audits", inventory.some(r => r.kind === "audits" && r.n) ? `${size("audits")} HRSA audits` : "HRSA audits"),
+        view("hospital-coverage","Hospital evidence and downloads")]],
+  ] as const;
+  const title = "Data coverage";
+  return { status: 200, title, content: `<div class="cv cv-overview">
+    <header class="commons-title"><h1>${title}</h1></header>
+    <p>See which places, providers and services each source covers.</p>
+    <div class="cv-index">${panels.map(([name,desc,links]) => `<section><h2>${name}</h2><p>${desc}</p>
+      <div>${links.join("")}</div></section>`).join("")}</div>
+    <section class="cv-hospital-summary"><div>
+      <h2>Hospital reporting</h2>
+      <strong>${count(found)} of ${count(total)} inpatient sites</strong>
+      <p>These sites have financial data, numeric prices, quality measures and bed or utilization figures. Reports may cover an entire provider or organization.</p>
+      <a href="${url(data.filters)}">Check all four categories</a>
+      ${one ? `<a href="${url(data.filters,{show:"one"})}#locations">See ${count(one)} ${one === 1 ? "site" : "sites"} missing one category</a>` : ""}
+    </div><div><h2>Sites with evidence</h2>
+      ${[["finance","Finances"],["prices","Prices"],["quality","Quality"],["capacity","Capacity"]].map(([id,name]) => {
+        const label = data.domains?.find(d => d.id === id)?.label;
+        const n = total - (data.priorities.find(p => p.need === label)?.gaps ?? 0);
+        return label ? `<a class="cv-progress" href="${url(data.filters,{question:id})}"><span>${name}</span>
+          <progress value="${n}" max="${total || 1}" aria-label="${name}"></progress><b>${count(n)} / ${count(total)}</b></a>` : "";
+      }).join("")}</div></section></div>` };
+}
+
 export async function coverageView(db: CommonsDb, params: URLSearchParams, directory: DirectoryContext = {}) {
   const data = await researchCoverage(db, params, directory);
-  const title = "Research coverage";
+  if (![...params.keys()].some(k => k !== "view")) return coverageOverview(db, data);
+  const title = unitLabel(data.filters) + " coverage";
   const s = data.filters;
   const sources = data.sources?.map(d => `<p>${externalLink(d.source_url,d.title)} · ${html(d.publisher)} · Loaded ${html(d.loaded)}${d.source_updated ? " · Publisher update " + html(d.source_updated) : ""}<br>${html(d.citation)} ${html(d.notice)}</p>`).join("") ?? "";
   return { status: 200, title, content: `<div class="cv">
-    <header class="commons-title"><h1>${title}</h1><a href="${base}?view=coverage">Reset filters</a></header>
+    <header class="commons-title"><h1>${title}</h1><a href="${base}?view=coverage&amp;unit=${s.unit}">Reset filters</a></header>
     ${data.referenceOnly ? '<p class="data-notice">This is a list of Census subdivisions. Municipal estimates are unavailable. A gap here says nothing about conditions in the municipality.</p>' : ""}
     ${controls(data)}
     ${s.find ? "" : `<div id="cv-results">

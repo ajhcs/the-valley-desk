@@ -4,7 +4,7 @@ import { changeFrom, compact, countyMap, figureBand, ratioStrips, sparkline, tic
 import { countyNames, QueryError } from "./commons-query";
 import { countyParam, unifiedReader } from "./commons-unified";
 import { icon } from "../ingest/public-directory-icons";
-import { count, externalLink, html } from "../ingest/public-directory-ui";
+import { count, externalLink, html, timestamp } from "../ingest/public-directory-ui";
 
 // The 340B overview page (B1–B5 of the Commons pricing and 340B design): the figure band, covered
 // entities by county, contracts and registrations by year, the contract-pharmacy network by month
@@ -20,7 +20,9 @@ type Row = Record<string, unknown>;
 type Result = { status: number; title: string; content: string };
 type Entity = "all" | "hospital" | "other";
 type Registration = "all" | "participating" | "future" | "ended" | "none";
-type State = { county?: string; entity: Entity; registration: Registration; subject?: string; drug?: string };
+type AuditOutcome = "" | "findings" | "no-findings";
+type State = { county?: string; entity: Entity; registration: Registration; subject?: string; drug?: string;
+  auditYear?: string; auditOutcome?: AuditOutcome; auditAll?: boolean };
 
 const base = "/discover/data";
 const api = "/api/data/v1";
@@ -34,12 +36,15 @@ const registrationLabels: Record<Registration, string> = {
   all: "All registrations", participating: "Participating", future: "Not yet started", ended: "Ended", none: "No registration",
 };
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const auditGuide = "https://www.hrsa.gov/opa/program-integrity";
+const auditSummarySize = 6;
 
 // ---- small readers: the bodies are JSON, so every field is checked before it is drawn.
 const num = (v: unknown): number | undefined => typeof v === "number" && Number.isFinite(v) ? v : undefined;
 const str = (v: unknown): string => typeof v === "string" ? v : "";
 const obj = (v: unknown): Row => v && typeof v === "object" && !Array.isArray(v) ? v as Row : {};
 const list = (v: unknown): Row[] => Array.isArray(v) ? v.filter((x): x is Row => Boolean(x) && typeof x === "object" && !Array.isArray(x)) : [];
+const strings = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && Boolean(x)) : [];
 const pairs = (v: unknown): [string, number][] => Array.isArray(v)
   ? v.filter((p): p is [string, number] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "number") : [];
 const numbers = (v: unknown): number[] => Array.isArray(v) ? v.map((x) => typeof x === "number" ? x : 0) : [];
@@ -92,6 +97,9 @@ function pageUrl(state: State, changes: Partial<State> = {}) {
   if (s.registration !== "all") p.set("registration", s.registration);
   if (s.subject) p.set("subject", s.subject);
   if (s.drug) p.set("drug", s.drug);
+  if (s.auditYear) p.set("audit_year", s.auditYear);
+  if (s.auditOutcome) p.set("audit_outcome", s.auditOutcome);
+  if (s.auditAll) p.set("audit_rows", "all");
   return `${base}?${p}`;
 }
 
@@ -99,7 +107,7 @@ function readState(params: URLSearchParams): State {
   const pick = <T extends string>(name: string, allowed: readonly T[], fallback: T): T => {
     const v = params.get(name);
     if (v === null || v === "") return fallback;
-    if (!(allowed as readonly string[]).includes(v)) throw new QueryError(`${name} must be one of ${allowed.join(", ")}.`);
+    if (!(allowed as readonly string[]).includes(v)) throw new QueryError(`${name} must be one of ${allowed.filter(Boolean).join(", ")}.`);
     return v as T;
   };
   const rawCounty = params.get("county");
@@ -108,12 +116,15 @@ function readState(params: URLSearchParams): State {
   if (subject !== undefined && !idPattern.test(subject)) throw new QueryError("Invalid subject.");
   const drug = params.get("drug") || undefined;
   if (drug !== undefined && !drugPattern.test(drug)) throw new QueryError("Invalid drug.");
+  const auditYear = params.get("audit_year") || undefined;
+  if (auditYear && !/^20\d{2}$/.test(auditYear)) throw new QueryError("Choose a four-digit audit fiscal year.");
   return {
     county,
     entity: pick("entity", ["all", "hospital", "other"] as const, "all"),
     registration: pick("registration", ["all", "participating", "future", "ended", "none"] as const, "all"),
     subject,
     drug: drug?.toUpperCase(),
+    auditYear, auditOutcome: pick("audit_outcome", ["", "findings", "no-findings"] as const, ""), auditAll: params.get("audit_rows") === "all",
   };
 }
 
@@ -534,31 +545,113 @@ function dshSection(dsh: { status: number; body: Row } | undefined, state: State
   return section("DSH adjustment and the 340B threshold", scope, `<div class="side-pair">${chart}${nearTable}</div>${data}`, "dsh");
 }
 
-function auditSection(overview: Row, events: { status: number; body: Row } | undefined, state: State) {
+type AuditSupplement = { id: string; locator: string | null; determination: string | null };
+
+function auditOutcome(event: Row): AuditOutcome {
+  const findings = strings(event.findings);
+  if (!findings.length) return "";
+  return findings.every(finding => finding === "No adverse findings") ? "no-findings" : "findings";
+}
+
+function auditFilters(state: State, years: [string, number][]) {
+  const keep = new URL(pageUrl(state), "https://thevalleydesk.org").searchParams;
+  keep.delete("audit_year");
+  keep.delete("audit_outcome");
+  keep.delete("audit_rows");
+  const option = (value: string, label: string, selected: string) => `<option value="${html(value)}"${value === selected ? " selected" : ""}>${html(label)}</option>`;
+  return `<form class="p340b-audit-filters" action="${base}#audits" method="get" aria-label="Filter published audits">
+    ${[...keep].map(([key, value]) => `<input type="hidden" name="${html(key)}" value="${html(value)}">`).join("")}
+    <label><span>Fiscal year</span><select name="audit_year">${option("", "All years", state.auditYear ?? "")}${[...years].reverse().map(([year]) => option(year, `FY ${year}`, state.auditYear ?? "")).join("")}</select></label>
+    <label><span>Outcome</span><select name="audit_outcome">${option("", "All outcomes", state.auditOutcome ?? "")}${option("findings", "Findings reported", state.auditOutcome ?? "")}${option("no-findings", "No adverse findings", state.auditOutcome ?? "")}</select></label>
+    <button class="button primary" type="submit">Filter audits</button></form>`;
+}
+
+async function auditSupplements(db: CommonsDb, events: Row[]) {
+  const ids = events.map(event => str(event.record_id)).filter(Boolean);
+  if (!ids.length) return new Map<string, AuditSupplement>();
+  const query = `SELECT r.id, r.source_locator AS locator, json_extract(r.fields, '$.duplicate_discount_determination') AS determination
+    FROM commons_records r JOIN commons_sources s USING (track,source_id)
+    WHERE s.active=1 AND r.track='drug-pricing-340b-integrity' AND r.record_type='340b-covered-entity-audit'
+    AND r.id IN (${ids.map(() => "?").join(",")})`;
+  const rows = (await db.prepare(query).bind(...ids).all<AuditSupplement>()).results;
+  return new Map(rows.map(row => [row.id, row]));
+}
+
+function auditItem(event: Row, state: State, supplement: AuditSupplement | undefined) {
+  const name = display(str(event.entity)) || "Covered entity";
+  const subject = str(event.subject_id);
+  const ids = strings(event.audited_340b_ids);
+  const counties = strings(event.counties).concat(str(event.county_fips)).map(id => countyNames[id]).filter(Boolean);
+  const where = [...new Set(counties)].join(", ");
+  const findings = strings(event.findings);
+  const sanctions = strings(event.sanctions);
+  const year = num(event.fiscal_year);
+  const action = str(event.corrective_action_status);
+  const closed = timestamp(str(event.closed_on));
+  const outcome = auditOutcome(event);
+  const headline = outcome === "no-findings" ? "No adverse findings" : outcome === "findings" ? "Findings reported" : "Outcome not summarized";
+  const record = str(event.record_id) ? recordHref(str(event.record_id)) : undefined;
+  const profile = hospitalHref(subject);
+  const listText = (items: string[], fallback: string) => items.length ? `<ul>${items.map(text => `<li>${html(text)}</li>`).join("")}</ul>` : `<p>${html(fallback)}</p>`;
+  const source = externalLink(str(event.source_url), `HRSA ${year ? `FY ${year} ` : ""}audit results`);
+  const historyIds = [subject, ...strings(event.entity_ids)].filter(id => /^(?:facility|hrsa-340b):/.test(id));
+  const history = [...new Set(historyIds)].filter(id => id !== state.subject).map(id =>
+    a(pageUrl(state, { subject: id, auditYear: undefined, auditOutcome: undefined, auditAll: true }) + "#audits",
+      historyIds.every(value => value === id) ? "Audit history for this entity" : `Audit history for ${id.split(":")[1]}`)).join("");
+  return `<li class="p340b-audit-item"><div class="p340b-audit-heading"><h3>${a(profile, name)}</h3>${where ? `<p>${html(where)}</p>` : ""}</div>
+    <div class="p340b-audit-tags"><span>${year ? `FY ${year}` : "Fiscal year not stated"}</span><strong>${headline}</strong>${closed ? `<span>Closed ${closed}</span>` : action ? `<span>Corrective action reported as ${html(action.toLowerCase())}</span>` : ""}</div>
+    <details class="p340b-audit-detail"><summary>View findings and corrective action<span class="sr-only"> for ${html(name)}${year ? `, FY ${year}` : ""}</span></summary>
+      <dl class="p340b-audit-facts"><div><dt>Published findings</dt><dd>${listText(findings, "No findings summary is available.")}</dd></div>
+      <div><dt>Published sanctions</dt><dd>${listText(sanctions, "No sanction is listed in this summary.")}</dd></div>
+      <div><dt>Corrective action in the source</dt><dd>${html(action || "Not stated")}</dd></div>
+      <div><dt>Audit closure date</dt><dd>${closed || "Not stated"}</dd></div>${ids.length ? `<div><dt>Audited 340B ${ids.length === 1 ? "ID" : "IDs"}</dt><dd>${html(ids.join(", "))}</dd></div>` : ""}</dl>
+      ${supplement?.determination ? `<p class="p340b-audit-note">${html(supplement.determination)}.</p>` : ""}
+      <div class="p340b-audit-links">${source}${record ? a(record, "Commons audit record") : ""}${history}</div>
+      ${supplement?.locator ? `<p class="p340b-audit-note">${html(supplement.locator)}</p>` : ""}
+    </details></li>`;
+}
+
+async function auditSection(db: CommonsDb, overview: Row, events: { status: number; body: Row } | undefined, state: State, entity?: Row) {
   const audits = obj(overview.audits);
-  const all = events?.status === 200 ? list(events.body.events) : [];
-  const shown = all.filter((e) => state.entity === "all" || (state.entity === "hospital") === str(e.subject_id).startsWith("facility:")).slice(0, 6);
-  const c = state.county ? list(overview.counties).find((x) => x.county_fips === state.county) : undefined;
-  const total = c ? num(c.audits) ?? shown.length : num(audits.count) ?? shown.length;
+  const subject = str(entity?.id) || state.subject;
+  const scoped = subject || state.county || state.entity !== "all" || state.auditYear || state.auditOutcome;
+  const all = events?.status === 200 ? list(events.body.events) : null;
   const fy = series(audits.by_fy);
-  const trackHref = `${base}?view=records&track=drug-pricing-340b-integrity${state.county ? `&county_fips=${state.county}` : ""}`;
-  const scope = `${count(total)} ${state.county ? `in ${html(countyNames[state.county] ?? "")}` : "in the nine counties"}${fy.length ? ` · FY${fy[0]![0]}–FY${fy.at(-1)![0]}` : ""} · ${a(`${api}/340b/events?kind=audit&format=csv${state.county ? `&county=${state.county}` : ""}`, "CSV")}`;
-  const items = shown.map((e) => {
-    const name = display(str(e.entity));
-    const subject = str(e.subject_id);
-    const county = countyNames[str(e.county_fips)] ?? "";
-    const findings = Array.isArray(e.findings) ? (e.findings as unknown[]).map(String) : [];
-    const sanctions = Array.isArray(e.sanctions) ? (e.sanctions as unknown[]).map(String) : [];
-    const meta = [county, findings.join("; "), sanctions.join("; ")].filter(Boolean).join(" · ");
-    const profile = hospitalHref(subject);
-    const record = str(e.record_id) ? recordHref(str(e.record_id)) : undefined;
-    return `<li><div>${profile ? a(profile, name, ' class="rr-title"') : record ? a(record, name, ' class="rr-title"') : `<span class="rr-title">${html(name)}</span>`}<span class="rr-meta">${html(meta)}</span></div><p class="rr-highlight"><b>${html(str(e.corrective_action_status) || "Not stated")}</b><span>corrective action</span></p><p class="rr-period"><strong>${record ? a(record, `FY${num(e.fiscal_year) ?? str(e.date)}`) : html(`FY${num(e.fiscal_year) ?? str(e.date)}`)}</strong><span>audit year</span></p></li>`;
-  }).join("");
-  const more = total > shown.length && state.entity === "all" ? `<p class="p340b-more">${a(trackHref, `All ${count(total)} audits`)} · ${count(total - shown.length)} more</p>` : `<p class="p340b-more">${a(trackHref, "Audit records")}</p>`;
-  const body = shown.length ? `<ol class="rr-list is-ruled">${items}</ol>${more}` : `<p class="p340b-empty">No HRSA audit published for this ${state.county ? "county" : "selection"}.</p>`;
-  const findings = pairs(audits.findings);
-  const side = findings.length ? `<div class="side-col"><p class="side-label">Findings${state.county ? " · nine counties" : ""}</p>${meters(findings.slice(0, 7), "Audit findings")}</div>` : "";
-  return section("HRSA audits", scope, `<div class="side-pair"><div>${body}</div>${side}</div>`, "audits");
+  if (!all) return section("HRSA audits", "", `<p class="p340b-empty">Audit records are temporarily unavailable.</p>`, "audits");
+  const filtered = all.filter(event => {
+    const id = str(event.subject_id);
+    const linked = strings(event.entity_ids);
+    const hospital = [id, ...linked].some(value => Boolean(ccnOf(value)));
+    return (!state.county || state.county === event.county_fips || strings(event.counties).includes(state.county)) &&
+      (!subject || id === subject || linked.includes(subject)) &&
+      (state.entity === "all" || (state.entity === "hospital") === hospital) &&
+      (!state.auditYear || String(event.fiscal_year) === state.auditYear) &&
+      (!state.auditOutcome || auditOutcome(event) === state.auditOutcome);
+  });
+  const total = scoped ? filtered.length : num(audits.count) ?? filtered.length;
+  const shown = state.auditAll ? filtered : filtered.slice(0, auditSummarySize);
+  // The source notes can be unavailable while the reviewed audit summaries are still readable.
+  const supplements = await auditSupplements(db, shown).catch(() => new Map<string, AuditSupplement>());
+  const where = state.county ? `${countyNames[state.county]} County` : "the nine counties";
+  const name = subject && (display(str(entity?.name)) || display(str(filtered[0]?.entity)) || subject);
+  const scope = `${name ? html(name) : `Audits linked to ${html(where)}`}`;
+  const countLine = scoped || total > shown.length ? `<p class="p340b-audit-note">${shown.length < total ? `Showing ${count(shown.length)} of ` : ""}${count(total)} ${total === 1 ? "audit" : "audits"}${fy.length && !scoped ? ` across FY ${fy[0]![0]}–${fy.at(-1)![0]}` : ""}</p>` : "";
+  const more = total > shown.length && !state.auditAll ? a(pageUrl(state, { auditAll: true }) + "#audits", `Show all ${count(total)} audits`) : "";
+  const clear = subject ? a(pageUrl(state, { subject: undefined, auditAll: undefined }) + "#audits", state.county ? "Return to county audits" : "Return to regional audits") : "";
+  const sourceGuide = externalLink(auditGuide, "How HRSA audits and closes cases");
+  const guide = `<details class="p340b-audit-guide"><summary>What the findings mean</summary><dl class="p340b-audit-facts">
+    <div><dt>Diversion</dt><dd>A 340B drug was transferred to a person who was ineligible to receive it through that entity.</dd></div>
+    <div><dt>Duplicate discount</dt><dd>A manufacturer provides both a 340B discount and a Medicaid drug rebate for the same drug.</dd></div>
+    <div><dt>Medicaid Exclusion File discrepancy</dt><dd>An issue with the site’s Medicaid fee-for-service billing listing. The audit may separately say whether a duplicate discount occurred.</dd></div>
+    <div><dt>OPAIS record</dt><dd>The entity’s entry in HRSA’s 340B registry, including applicable outpatient sites and contract pharmacies.</dd></div>
+    </dl><p class="p340b-audit-note">HRSA closes an audit after the entity confirms any required corrective action was implemented and applicable repayments were resolved.</p>
+    <div class="p340b-audit-links">${externalLink("https://www.hrsa.gov/opa/program-requirements", "HRSA program requirements")}${externalLink("https://www.hrsa.gov/opa/program-requirements/medicaid-exclusion", "HRSA Medicaid Exclusion File guidance")}</div></details>`;
+  const body = shown.length ? `<ol class="p340b-audit-list">${shown.map(event => auditItem(event, state, supplements.get(str(event.record_id)))).join("")}</ol>`
+    : `<p class="p340b-empty">No published HRSA audit in the Commons matches this selection.</p>`;
+  const findings = scoped ? [] : pairs(audits.findings).filter(([label]) => label !== "No adverse findings");
+  const side = findings.length ? `<div class="side-col"><p class="side-label">Reported findings across the nine counties</p>${meters(findings.slice(0, 7), "Number of audits citing each finding")}<p class="p340b-audit-note">An audit can contribute to more than one finding.</p></div>` : "";
+  return section("HRSA audits", scope, `<p class="p340b-audit-intro">These are public audit results linked to regional entities. The published outcome covers the scope and period of that audit. The fiscal year identifies the audit, and the closure date can be later. Check HRSA for case updates and use current registration records for participation.</p>
+    ${guide}${auditFilters(state, fy)}${countLine}<div class="p340b-audit-links">${more}${clear}${sourceGuide}${a(`${api}/340b/events?kind=audit&format=csv`, "Regional audit CSV")}</div><div class="side-pair"><div>${body}</div>${side}</div>`, "audits");
 }
 
 const disclosureKind = (kind: string) => { const t = kind.replaceAll("_", " ").replace(/340b/gi, "340B"); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -719,9 +812,10 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
   if (overview.status !== 200) return notLoaded(503);
   const countyQuery = state.county ? `&county=${state.county}` : "";
   const subjectPath = state.subject ? `/340b/entities/${encodeURIComponent(state.subject).replaceAll("%3A", ":")}` : "";
+  const auditSize = state.auditAll || state.county || state.subject || state.auditYear || state.auditOutcome || state.entity !== "all" ? 100 : auditSummarySize;
   const [dsh, audits, disclosures, entity, drugs] = await Promise.all([
     state.entity === "other" ? undefined : read("/340b/dsh"),
-    read(`/340b/events?kind=audit&size=${state.entity === "all" ? 6 : 50}${countyQuery}`),
+    read(`/340b/events?kind=audit&size=${auditSize}`),
     read(`/340b/events?kind=disclosure&size=50${countyQuery}`),
     subjectPath ? read(subjectPath) : undefined,
     loadDrugs(db, state, origin),
@@ -737,13 +831,14 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
   const { figures, breakdown } = band(body, state);
   const notes = cautions.filter(c => !(drugPart && /ceiling prices/i.test(c)))
     .map(c => `<p class="caution-line">${html(c)}</p>`).join("");
+  const auditPart = await auditSection(db, body, audits, state, entity?.status === 200 ? entity.body : undefined);
   const parts = [
     ["counties", "Counties", countySection(body, state)],
     ["by-year", "Annual trends", yearSection(body)],
     ["network", "Contract pharmacies", networkSection(body, state, entity)],
     ["dsh", "DSH threshold", dshSection(dsh, state)],
     ["drug-prices", "Drug prices", drugPart],
-    ["audits", "HRSA audits", auditSection(body, audits, state)],
+    ["audits", "HRSA audits", auditPart],
     ["disclosures", "Hospital disclosures", disclosureSection(disclosures, state)],
   ].filter(([, , content]) => content);
   const jump = parts.map(([id, label]) => a("#" + id, label)).join("");

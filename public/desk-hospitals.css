@@ -1,38 +1,8 @@
 .hospital-actions { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.15rem; font: 600 .92rem/1.35 var(--sans); }
 .hospital-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: .35rem; }
 
-/* Keep the current tool in view even when the menu is closed. Expand in
-   normal flow so keyboard focus never moves behind a floating panel. */
-.hospital-tools { display: flex; gap: .5rem 1.4rem; margin-bottom: 1.55rem; }
-.hospital-nav, .tools-links { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem clamp(.25rem, 1vw, 1rem); }
-.hospital-nav a, .tools-switch summary, .tools-links a {
-  display: inline-flex; gap: .55rem; align-items: center; min-height: 2.6rem;
-  padding: .4rem .8rem; border-radius: .45rem; color: var(--text); font: 400 1rem/1.3 var(--sans); text-decoration: none;
-}
-.hospital-nav a[aria-current], .tools-links a[aria-current] { background: var(--map-1); color: var(--accent); font-weight: 600; }
-.hospital-nav a:hover, .tools-switch summary:hover, .tools-links a:hover { background: var(--viz-soft); color: var(--accent); }
-.tools-switch summary { list-style: none; font-weight: 600; padding-left: 0; cursor: pointer; }
-.tools-switch summary::-webkit-details-marker { display: none; }
-.tools-switch summary::after { content: ""; width: .4rem; height: .4rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.1rem) rotate(45deg); }
-.tools-switch[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
-.tools-switch summary span { display: none; }
-.tools-switch[open] { width: 100%; }
-.hospital-tools:has([open]) { flex-direction: column; }
-.tools-links { padding-block: .4rem; }
-@media (max-width: 72rem) {
-  .hospital-tools { display: block; margin-bottom: .9rem; }
-  .hospital-tools > .hospital-nav { display: none; }
-  .tools-switch summary { width: 100%; padding-right: .25rem; font-size: .94rem; color: var(--accent); min-height: 44px; }
-  .tools-switch summary span { display: block; margin-left: auto; color: var(--text); }
-  .tools-links, .tools-switch[open] + .hospital-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.25rem, 100%), 1fr)); gap: .15rem; }
-  .tools-links { border-bottom: 1px solid var(--line); margin-bottom: .4rem; }
-  .tools-links a, .hospital-tools .hospital-nav a { gap: .35rem; font-size: .9rem; padding: .4rem; min-height: 44px; }
-  .hospital-tools .glyph { flex: none; width: 17px; }
-  .tools-links [aria-current] { display: none; }
-}
-@media (max-width: 22rem) {
-  .tools-links, .tools-switch[open] + .hospital-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
+.hospital-nav { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem 1rem; }
+.hospital-nav a { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; }
 .hospital-picker {
   display: flex;
   align-items: end;
@@ -89,7 +59,11 @@
 .price-catalog .filter-controls a, .price-count a { font-size: .93rem; }
 .price-count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; padding-top: 1.25rem; }
 .data-page .price-count h2 { margin: 0; font: 600 1.55rem/1.2 var(--serif); }
-.price-catalog .rr-meta, .publisher-files li span { color: var(--muted); font-size: .89rem; }
+.price-audit { margin-block: .8rem 1.25rem; max-width: 72ch; line-height: 1.5; }
+.price-audit summary { cursor: pointer; font-size: 1rem; color: var(--accent); }
+.publisher-files .price-facts { display:flex; flex-wrap:wrap; gap:.2rem 1.2rem; margin-top:.3rem; }
+.publisher-files .price-facts span { font-size: 1rem; color: var(--text); }
+.publisher-files .price-facts span:first-child { font-weight:600; }
 .publisher-files > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1.4rem; padding: .8rem 0; }
 .publisher-files > li { padding: 1rem .75rem; border-radius: .5rem; }
 .publisher-files > li:nth-child(odd) { background: var(--row-wash); }
@@ -274,4 +248,41 @@
   .data-page .charge-list tbody td:first-of-type { text-align: end; }
   .data-page .charge-list tbody td:nth-child(n+3) { grid-column: 1 / -1; }
   .charge-list .compact-label { display: block; color: var(--muted); margin-bottom: .15rem; font-size: .85rem; }
+}
+
+/* Individual hospital checklist and verified facts. */
+.checklist-links {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; margin: .45rem 0;
+  font-size: .95rem; line-height: 1.45;
+}
+.checklist-fact-identity {
+  display: flex; flex-wrap: wrap; gap: .2rem .85rem; color: var(--text);
+}
+#site-checklist > nav { margin: 1rem 0 .65rem; }
+.hospital-checklist > li { margin-block: .65rem; padding: .95rem .8rem .95rem 1rem; }
+.hospital-checklist ul:has(> .checklist-source), .checklist-facts ul { list-style: none; padding: 0; margin: .5rem 0; }
+.hospital-checklist li.checklist-source + li { border-top: 1px solid var(--line); padding-top: .5rem; }
+.checklist-source .checklist-links:empty { display: none; }
+.checklist-facts { margin-top: .85rem; }
+.data-page .checklist-facts h4 { margin: 0; color: var(--text); font: 600 1.14rem/1.3 var(--serif); }
+.hospital-checklist .checklist-fact {
+  margin: .65rem 0; padding: .8rem .85rem; background: var(--row-wash);
+  border: 1px solid var(--line); border-radius: .45rem;
+}
+.checklist-fact-head { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .35rem .9rem; align-items: baseline; }
+.data-page .checklist-fact h5 { color: var(--text); font: 600 1.05rem/1.3 var(--sans); margin: 0; }
+.hospital-checklist .checklist-value { font-size: .94rem; margin: 0; text-align: end; color: var(--text); }
+.hospital-checklist .checklist-value strong { font: 600 1.3rem/1.25 var(--sans); font-variant-numeric: tabular-nums; }
+.hospital-checklist .checklist-fact-identity, .hospital-checklist .checklist-fact-note p { font-size: .95rem; line-height: 1.45; }
+.hospital-checklist .checklist-code { margin: .15rem 0; color: var(--text); }
+.checklist-code a { font-weight: 600; }
+.checklist-code span { margin-inline-start: .4rem; }
+.checklist-fact-note, .checklist-fact-more { border-top: 1px solid var(--line); }
+.checklist-fact-details { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: .55rem .9rem; margin: .65rem 0; }
+.checklist-fact-details dt { font-weight: 600; }
+.checklist-fact-details dd { margin-inline-start: 0; }
+@media (max-width: 36rem) {
+  .hospital-checklist > li { padding-inline: .75rem 0; }
+  .checklist-fact-head { grid-template-columns: minmax(0,1fr); }
+  .hospital-checklist .checklist-value { text-align: start; }
 }

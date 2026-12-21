@@ -26,8 +26,14 @@ COST_REPORT_PREFIX = 'regional:cms-hospital-cost-report-'
 # Reviewed-location copies of reports that a primary cost-report edition now places itself.
 SUPPLEMENTS = {'cms-hospital-finance-location-supplement-2024'}
 
+REVIEWED_EVIDENCE = {
+    'hospital-price-evidence': 'prices', 'hospital-capacity-evidence': 'capacity',
+    'hospital-quality-evidence': 'quality', 'hospital-finance-evidence': 'finance',
+}
+
 # Record types with a more specific meaning than their parent track.
 RECORD_DOMAINS = {
+    **REVIEWED_EVIDENCE,
     'hospital-price-extract-inventory': 'prices', 'hospital-price-extract-item': 'prices',
     'hospital-price-file': 'prices', 'hospital-standard-charge': 'prices', 'hospital-payer-rates': 'prices',
     'hospital-condition-outcomes': 'quality', 'hospital-survey': 'inspections',
@@ -104,6 +110,8 @@ def cost_report_amounts(row):
 def availability(row):
     if row['status'] != 'reported':
         return 'unavailable'
+    if row['record_type'] in REVIEWED_EVIDENCE:
+        return 'values' if is_amount(row['fields'].get('value')) else 'unavailable'
     if row['record_type'] in ('inpatient-psychiatric-quality', 'inpatient-rehabilitation-quality',
                               'long-term-care-hospital-quality'):
         return 'values' if is_amount(row['fields'].get('value')) else 'unavailable'
@@ -139,6 +147,11 @@ def classifications(track, row):
 
 def scope_for(domain, row):
     fields = row['fields']
+    if row.get('record_type') in REVIEWED_EVIDENCE:
+        scope = fields.get('reporting_scope')
+        if scope not in {'site', 'provider', 'organization'} or domain != REVIEWED_EVIDENCE[row['record_type']]:
+            raise ValueError('Unrecognized hospital evidence scope or domain')
+        return scope
     if domain == 'chna':
         doc = fields.get('document_scope', '')
         return {'hospital_document': 'site', 'system_implementation_plan': 'organization'}.get(doc, 'reporting_unit')
@@ -180,6 +193,8 @@ def add_wave_group(groups, domain, row):
     key = (domain, source, subject)
     name = next((fields[k] for k in NAMES if isinstance(fields.get(k), str) and fields[k]), None)
     group = groups.setdefault(key, SourceGroup(*key, scope_for(domain, row), row['source_url'], row['source_locator'], name))
+    if row['record_type'] in REVIEWED_EVIDENCE and group.scope != scope_for(domain, row):
+        raise ValueError(f'Conflicting reporting scopes for {key}')
     if row.get('county_fips'):
         group.counties.add(row['county_fips'])
     if domain == 'leapfrog':

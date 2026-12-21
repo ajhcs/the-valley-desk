@@ -42,9 +42,9 @@ async function visibleDatasets({ directory, list }: Catalog) {
 function sourceCredit(source: DatasetRow, visible: Set<string>, release?: string) {
   const listed = visible.has(source.id);
   const href = listed ? regionalDataPath(source.id) : httpsUrl(source.source_url);
-  const caption = [source.publisher, release && !source.title.includes(release + " release") ? `CDC release ${release}` : ""].filter(Boolean).join(" · ");
-  if (!href) return html(caption);
-  return `${html(caption)} · <a href="${html(href)}"${listed ? "" : ' rel="noreferrer"'}>${listed ? "Details" : "Source"}<span class="sr-only"> for ${html(source.title)}</span></a>`;
+  return `<span>${html(source.publisher)}</span>
+    ${release && !source.title.includes(release + " release") ? `<span>CDC release ${html(release)}</span>` : ""}
+    ${href ? `<a href="${html(href)}"${listed ? "" : ' rel="noreferrer"'}>${listed ? "Dataset details" : "Publisher’s source"}<span class="sr-only"> for ${html(source.title)}</span></a>` : ""}`;
 }
 
 /** The chart's counts keep the current search, geography and dataset filters.
@@ -92,30 +92,24 @@ function measureGroups(catalog: Catalog, visible: Set<string>) {
     const periodName = release ? "BRFSS survey year" : "Period";
     const entries = measures.map((m) => {
       const period = m.period_start && m.period_end && m.period_start !== m.period_end
-        ? `${m.period_start} to ${m.period_end}` : m.period_start || m.period_end || rankingMeta(m.id)?.sourceYears || "not stated";
+        ? `${m.period_start} to ${m.period_end}` : m.period_start || m.period_end || rankingMeta(m.id)?.sourceYears || "Not stated";
       const geography = m.geo_types.map((g) => catalog.geoLabels[g] ?? g).join(", ") || "Not stated";
       const link = `<a href="${catalog.commonsPath}?measure=${encodeURIComponent(m.id)}">${html(m.label)}</a>`;
       const n = catalog.countyCoverage.get(m.id);
       const area = n ? `${n} ${n === 1 ? "county" : "counties"}` : geography;
-      return { area, period, link, unit: displayUnit(m.id, m.unit).unit, rows: `${count(m.n)} ${m.n === 1 ? "row" : "rows"}` };
+      return `<tr><th scope="row">${link}</th>
+        <td class="catalog-period"><span class="catalog-field">${periodName}</span>${html(period)}</td>
+        <td class="catalog-area"><span class="catalog-field">Geography</span>${html(area)}</td>
+        <td class="catalog-unit"><span class="catalog-field">Unit</span>${html(displayUnit(m.id, m.unit).unit || "Not stated")}</td>
+        <td class="catalog-rows"><span class="catalog-field">Rows</span>${count(m.n)}</td></tr>`;
     });
-    // Each shared label describes just the measures shown in this group. Put exceptions next to their links.
-    const common = (key: "area" | "period" | "unit" | "rows") => {
-      const values = new Map<string, number>();
-      for (const e of entries) values.set(e[key], (values.get(e[key]) ?? 0) + 1);
-      const majority = [...values].find(([value, n]) => value && n > entries.length / 2);
-      return majority && entries.length > 1 ? majority[0] : "";
-    };
-    const area = common("area"), period = common("period"), unit = common("unit"), rows = common("rows");
-    const exceptions = entries.some((e) => (area && area !== e.area) || (period && period !== e.period) || (unit && unit !== e.unit) || (rows && rows !== e.rows));
-    const scope = [area, period && `${periodName} ${period}`, unit, rows && rows + " per measure", exceptions && "except where shown"].filter(Boolean).join(" · ");
-    const results = `<ul class="catalog-measure-index">${entries.map((e) => {
-      const info = [area !== e.area && e.area, period !== e.period && periodName + " " + e.period, unit !== e.unit && (e.unit || "Unit not stated"), rows !== e.rows && e.rows].filter(Boolean).join(" · ");
-      return `<li>${e.link}${info ? `<small>${html(info)}</small>` : ""}</li>`;
-    }).join("")}</ul>`;
     return `<section class="catalog-source">
-      <header><h3>${html(measures[0]!.dataset_title)}</h3>${source ? `<p>${sourceCredit(source, visible, release)}</p>` : ""}</header>
-      ${scope ? `<p class="catalog-common-scope">${html(scope)}</p>` : ""}${results}</section>`;
+      <header><h3>${html(measures[0]!.dataset_title)}</h3>${source ? `<p class="catalog-credit">${sourceCredit(source, visible, release)}</p>` : ""}</header>
+      <table class="catalog-measure-index" role="table" aria-label="${html(measures[0]!.dataset_title)}">
+        <thead role="rowgroup"><tr role="row"><th scope="col">Measure</th><th scope="col">${periodName}</th>
+          <th scope="col">Geography</th><th scope="col">Unit</th><th scope="col">Rows</th></tr></thead>
+        <tbody role="rowgroup">${entries.join("")}</tbody>
+      </table></section>`;
   }).join("");
 }
 
@@ -150,7 +144,7 @@ export async function measureCatalog(catalog: Catalog) {
       <h1>Explore measures</h1>${searchForm}
       <div class="catalog-layout"><div class="catalog-results">
         <header class="catalog-tally"><h2>${title}</h2>${range ? `<span>Showing ${range}</span>` : ""}</header>
-        ${catalog.filtered ? `<p class="catalog-selection">${html(selectedFilters.join(" · "))} <a href="${reset}">Clear filters</a></p>` : ""}
+        ${catalog.filtered ? `<div class="catalog-selection"><ul aria-label="Applied filters">${selectedFilters.map(filter => `<li>${html(filter!)}</li>`).join("")}</ul><a href="${reset}">Clear filters</a></div>` : ""}
         ${measures.length ? measureGroups(catalog, visible) : empty}${pager}
       </div>${topicPlot(catalog)}</div>
       <details class="catalog-directory" id="sources"${catalog.params.has("source_q") ? " open" : ""}><summary>Browse all ${count(list.length)} datasets</summary>
@@ -160,7 +154,7 @@ export async function measureCatalog(catalog: Catalog) {
         <button class="button primary" type="submit">Search</button>
       </form>
       ${term ? `<p>${count(sources.length)} of ${count(list.length)} datasets matched. <a href="${reset}&amp;source_q=#sources">Clear search</a></p>` : ""}
-      <ul>${sources.map((d) => `<li><span>${datasetLink(d)} <small>${sourceCredit(d, visible)}</small></span>
+      <ul>${sources.map((d) => `<li><div>${datasetLink(d)}<p class="catalog-credit">${sourceCredit(d, visible)}</p></div>
         <span>${count(d.row_count)} ${d.kind === "places" ? "sites" : "values"}</span></li>`).join("")}</ul></details>
       <details class="catalog-directory"><summary>API access</summary>${api}</details>
     </div>`,

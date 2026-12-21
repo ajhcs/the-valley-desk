@@ -1,0 +1,958 @@
+{
+  "003": {
+    "title": "ECMO OR TRACHEOSTOMY WITH MV >96 HOURS OR PRINCIPAL DIAGNOSIS EXCEPT FACE, MOUTH AND NECK WITH MAJOR O.R. PROCEDURES",
+    "year": 2026
+  },
+  "004": {
+    "title": "TRACHEOSTOMY WITH MV >96 HOURS OR PRINCIPAL DIAGNOSIS EXCEPT FACE, MOUTH AND NECK WITHOUT MAJOR O.R. PROCEDURES",
+    "year": 2026
+  },
+  "023": {
+    "title": "CRANIOTOMY WITH MAJOR DEVICE IMPLANT OR ACUTE COMPLEX CNS PRINCIPAL DIAGNOSIS WITH MCC OR ANTINEOPLASTIC IMPLANT OR EPILEPSY WITH NEUROSTIMULATOR",
+    "year": 2026
+  },
+  "024": {
+    "title": "CRANIOTOMY WITH MAJOR DEVICE IMPLANT OR ACUTE COMPLEX CNS PRINCIPAL DIAGNOSIS WITHOUT MCC",
+    "year": 2026
+  },
+  "026": {
+    "title": "CRANIOTOMY AND ENDOVASCULAR INTRACRANIAL PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "027": {
+    "title": "CRANIOTOMY AND ENDOVASCULAR INTRACRANIAL PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "036": {
+    "title": "CAROTID ARTERY STENT PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "039": {
+    "title": "EXTRACRANIAL PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "041": {
+    "title": "PERIPHERAL, CRANIAL NERVE AND OTHER NERVOUS SYSTEM PROCEDURES WITH CC OR PERIPHERAL NEUROSTIMULATOR",
+    "year": 2026
+  },
+  "054": {
+    "title": "NERVOUS SYSTEM NEOPLASMS WITH MCC",
+    "year": 2026
+  },
+  "056": {
+    "title": "DEGENERATIVE NERVOUS SYSTEM DISORDERS WITH MCC",
+    "year": 2026
+  },
+  "057": {
+    "title": "DEGENERATIVE NERVOUS SYSTEM DISORDERS WITHOUT MCC",
+    "year": 2026
+  },
+  "062": {
+    "title": "ISCHEMIC STROKE, PRECEREBRAL OCCLUSION OR TRANSIENT ISCHEMIA WITH THROMBOLYTIC AGENT WITH CC",
+    "year": 2026
+  },
+  "065": {
+    "title": "INTRACRANIAL HEMORRHAGE OR CEREBRAL INFARCTION WITH CC OR TPA IN 24 HOURS",
+    "year": 2026
+  },
+  "066": {
+    "title": "INTRACRANIAL HEMORRHAGE OR CEREBRAL INFARCTION WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "069": {
+    "title": "TRANSIENT ISCHEMIA WITHOUT THROMBOLYTIC",
+    "year": 2026
+  },
+  "070": {
+    "title": "OTHER CEREBROVASCULAR DISORDERS WITH MCC",
+    "year": 2026
+  },
+  "074": {
+    "title": "CRANIAL AND PERIPHERAL NERVE DISORDERS WITHOUT MCC",
+    "year": 2026
+  },
+  "082": {
+    "title": "TRAUMATIC STUPOR AND COMA >1 HOUR WITH MCC",
+    "year": 2026
+  },
+  "083": {
+    "title": "TRAUMATIC STUPOR AND COMA >1 HOUR WITH CC",
+    "year": 2026
+  },
+  "086": {
+    "title": "TRAUMATIC STUPOR AND COMA <1 HOUR WITH CC",
+    "year": 2026
+  },
+  "091": {
+    "title": "OTHER DISORDERS OF NERVOUS SYSTEM WITH MCC",
+    "year": 2026
+  },
+  "092": {
+    "title": "OTHER DISORDERS OF NERVOUS SYSTEM WITH CC",
+    "year": 2026
+  },
+  "093": {
+    "title": "OTHER DISORDERS OF NERVOUS SYSTEM WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "100": {
+    "title": "SEIZURES WITH MCC",
+    "year": 2026
+  },
+  "101": {
+    "title": "SEIZURES WITHOUT MCC",
+    "year": 2026
+  },
+  "103": {
+    "title": "HEADACHES WITHOUT MCC",
+    "year": 2026
+  },
+  "125": {
+    "title": "OTHER DISORDERS OF THE EYE WITHOUT MCC",
+    "year": 2026
+  },
+  "132": {
+    "title": "CRANIAL/FACIAL PROCEDURES W/O CC/MCC",
+    "year": 2020
+  },
+  "149": {
+    "title": "DYSEQUILIBRIUM",
+    "year": 2026
+  },
+  "153": {
+    "title": "OTITIS MEDIA AND URI WITHOUT MCC",
+    "year": 2026
+  },
+  "164": {
+    "title": "MAJOR CHEST PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "165": {
+    "title": "MAJOR CHEST PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "166": {
+    "title": "OTHER RESPIRATORY SYSTEM O.R. PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "175": {
+    "title": "PULMONARY EMBOLISM WITH MCC OR ACUTE COR PULMONALE",
+    "year": 2026
+  },
+  "176": {
+    "title": "PULMONARY EMBOLISM WITHOUT MCC",
+    "year": 2026
+  },
+  "177": {
+    "title": "RESPIRATORY INFECTIONS AND INFLAMMATIONS WITH MCC",
+    "year": 2026
+  },
+  "180": {
+    "title": "RESPIRATORY NEOPLASMS WITH MCC",
+    "year": 2026
+  },
+  "183": {
+    "title": "MAJOR CHEST TRAUMA WITH MCC",
+    "year": 2026
+  },
+  "184": {
+    "title": "MAJOR CHEST TRAUMA WITH CC",
+    "year": 2026
+  },
+  "186": {
+    "title": "PLEURAL EFFUSION WITH MCC",
+    "year": 2026
+  },
+  "187": {
+    "title": "PLEURAL EFFUSION WITH CC",
+    "year": 2026
+  },
+  "189": {
+    "title": "PULMONARY EDEMA AND RESPIRATORY FAILURE",
+    "year": 2026
+  },
+  "190": {
+    "title": "CHRONIC OBSTRUCTIVE PULMONARY DISEASE WITH MCC",
+    "year": 2026
+  },
+  "191": {
+    "title": "CHRONIC OBSTRUCTIVE PULMONARY DISEASE WITH CC",
+    "year": 2026
+  },
+  "193": {
+    "title": "SIMPLE PNEUMONIA AND PLEURISY WITH MCC",
+    "year": 2026
+  },
+  "194": {
+    "title": "SIMPLE PNEUMONIA AND PLEURISY WITH CC",
+    "year": 2026
+  },
+  "195": {
+    "title": "SIMPLE PNEUMONIA AND PLEURISY WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "196": {
+    "title": "INTERSTITIAL LUNG DISEASE WITH MCC",
+    "year": 2026
+  },
+  "200": {
+    "title": "PNEUMOTHORAX WITH CC",
+    "year": 2026
+  },
+  "202": {
+    "title": "BRONCHITIS AND ASTHMA WITH CC/MCC",
+    "year": 2026
+  },
+  "203": {
+    "title": "BRONCHITIS AND ASTHMA WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "205": {
+    "title": "OTHER RESPIRATORY SYSTEM DIAGNOSES WITH MCC",
+    "year": 2026
+  },
+  "206": {
+    "title": "OTHER RESPIRATORY SYSTEM DIAGNOSES WITHOUT MCC",
+    "year": 2026
+  },
+  "219": {
+    "title": "CARDIAC VALVE AND OTHER MAJOR CARDIOTHORACIC PROCEDURES WITHOUT CARDIAC CATHETERIZATION WITH MCC",
+    "year": 2026
+  },
+  "222": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITH CARDIAC CATHETERIZATION WITH AMI, HF OR SHOCK WITH MCC",
+    "year": 2023
+  },
+  "224": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITH CARDIAC CATHETERIZATION WITHOUT AMI, HF OR SHOCK WITH MCC",
+    "year": 2023
+  },
+  "228": {
+    "title": "OTHER CARDIOTHORACIC PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "236": {
+    "title": "CORONARY BYPASS WITHOUT CARDIAC CATHETERIZATION WITHOUT MCC",
+    "year": 2026
+  },
+  "242": {
+    "title": "PERMANENT CARDIAC PACEMAKER IMPLANT WITH MCC",
+    "year": 2026
+  },
+  "244": {
+    "title": "PERMANENT CARDIAC PACEMAKER IMPLANT WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "246": {
+    "title": "PERCUTANEOUS CARDIOVASCULAR PROCEDURES WITH DRUG-ELUTING STENT WITH MCC OR 4+ ARTERIES OR STENTS",
+    "year": 2023
+  },
+  "247": {
+    "title": "PERCUTANEOUS CARDIOVASCULAR PROCEDURES WITH DRUG-ELUTING STENT WITHOUT MCC",
+    "year": 2023
+  },
+  "252": {
+    "title": "OTHER VASCULAR PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "253": {
+    "title": "OTHER VASCULAR PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "264": {
+    "title": "OTHER CIRCULATORY SYSTEM O.R. PROCEDURES",
+    "year": 2026
+  },
+  "266": {
+    "title": "ENDOVASCULAR CARDIAC VALVE REPLACEMENT AND SUPPLEMENT PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "267": {
+    "title": "ENDOVASCULAR CARDIAC VALVE REPLACEMENT AND SUPPLEMENT PROCEDURES WITHOUT MCC",
+    "year": 2026
+  },
+  "269": {
+    "title": "AORTIC AND HEART ASSIST PROCEDURES EXCEPT PULSATION BALLOON WITHOUT MCC",
+    "year": 2026
+  },
+  "270": {
+    "title": "OTHER MAJOR CARDIOVASCULAR PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "271": {
+    "title": "OTHER MAJOR CARDIOVASCULAR PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "273": {
+    "title": "PERCUTANEOUS AND OTHER INTRACARDIAC PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "280": {
+    "title": "ACUTE MYOCARDIAL INFARCTION, DISCHARGED ALIVE WITH MCC",
+    "year": 2026
+  },
+  "281": {
+    "title": "ACUTE MYOCARDIAL INFARCTION, DISCHARGED ALIVE WITH CC",
+    "year": 2026
+  },
+  "282": {
+    "title": "ACUTE MYOCARDIAL INFARCTION, DISCHARGED ALIVE WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "286": {
+    "title": "CIRCULATORY DISORDERS EXCEPT AMI, WITH CARDIAC CATHETERIZATION WITH MCC",
+    "year": 2026
+  },
+  "287": {
+    "title": "CIRCULATORY DISORDERS EXCEPT AMI, WITH CARDIAC CATHETERIZATION WITHOUT MCC",
+    "year": 2026
+  },
+  "291": {
+    "title": "HEART FAILURE AND SHOCK WITH MCC",
+    "year": 2026
+  },
+  "292": {
+    "title": "HEART FAILURE AND SHOCK WITH CC",
+    "year": 2026
+  },
+  "293": {
+    "title": "HEART FAILURE AND SHOCK WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "299": {
+    "title": "PERIPHERAL VASCULAR DISORDERS WITH MCC",
+    "year": 2026
+  },
+  "300": {
+    "title": "PERIPHERAL VASCULAR DISORDERS WITH CC",
+    "year": 2026
+  },
+  "304": {
+    "title": "HYPERTENSION WITH MCC",
+    "year": 2026
+  },
+  "305": {
+    "title": "HYPERTENSION WITHOUT MCC",
+    "year": 2026
+  },
+  "309": {
+    "title": "CARDIAC ARRHYTHMIA AND CONDUCTION DISORDERS WITH CC",
+    "year": 2026
+  },
+  "310": {
+    "title": "CARDIAC ARRHYTHMIA AND CONDUCTION DISORDERS WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "312": {
+    "title": "SYNCOPE AND COLLAPSE",
+    "year": 2026
+  },
+  "313": {
+    "title": "CHEST PAIN",
+    "year": 2026
+  },
+  "314": {
+    "title": "OTHER CIRCULATORY SYSTEM DIAGNOSES WITH MCC",
+    "year": 2026
+  },
+  "315": {
+    "title": "OTHER CIRCULATORY SYSTEM DIAGNOSES WITH CC",
+    "year": 2026
+  },
+  "326": {
+    "title": "STOMACH, ESOPHAGEAL AND DUODENAL PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "327": {
+    "title": "STOMACH, ESOPHAGEAL AND DUODENAL PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "328": {
+    "title": "STOMACH, ESOPHAGEAL AND DUODENAL PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "329": {
+    "title": "MAJOR SMALL AND LARGE BOWEL PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "330": {
+    "title": "MAJOR SMALL AND LARGE BOWEL PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "331": {
+    "title": "MAJOR SMALL AND LARGE BOWEL PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "336": {
+    "title": "PERITONEAL ADHESIOLYSIS WITH CC",
+    "year": 2026
+  },
+  "339": {
+    "title": "APPENDECTOMY WITH COMPLICATED PRINCIPAL DIAGNOSIS WITH CC",
+    "year": 2023
+  },
+  "340": {
+    "title": "APPENDECTOMY WITH COMPLICATED PRINCIPAL DIAGNOSIS WITHOUT CC/MCC",
+    "year": 2023
+  },
+  "342": {
+    "title": "APPENDECTOMY WITHOUT COMPLICATED PRINCIPAL DIAGNOSIS WITH CC",
+    "year": 2023
+  },
+  "349": {
+    "title": "ANAL AND STOMAL PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "354": {
+    "title": "HERNIA PROCEDURES EXCEPT INGUINAL AND FEMORAL WITH CC",
+    "year": 2026
+  },
+  "357": {
+    "title": "OTHER DIGESTIVE SYSTEM O.R. PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "371": {
+    "title": "MAJOR GASTROINTESTINAL DISORDERS AND PERITONEAL INFECTIONS WITH MCC",
+    "year": 2026
+  },
+  "372": {
+    "title": "MAJOR GASTROINTESTINAL DISORDERS AND PERITONEAL INFECTIONS WITH CC",
+    "year": 2026
+  },
+  "374": {
+    "title": "DIGESTIVE MALIGNANCY WITH MCC",
+    "year": 2026
+  },
+  "375": {
+    "title": "DIGESTIVE MALIGNANCY WITH CC",
+    "year": 2026
+  },
+  "377": {
+    "title": "GASTROINTESTINAL HEMORRHAGE WITH MCC",
+    "year": 2026
+  },
+  "378": {
+    "title": "GASTROINTESTINAL HEMORRHAGE WITH CC",
+    "year": 2026
+  },
+  "386": {
+    "title": "INFLAMMATORY BOWEL DISEASE WITH CC",
+    "year": 2026
+  },
+  "388": {
+    "title": "GASTROINTESTINAL OBSTRUCTION WITH MCC",
+    "year": 2026
+  },
+  "389": {
+    "title": "GASTROINTESTINAL OBSTRUCTION WITH CC",
+    "year": 2026
+  },
+  "390": {
+    "title": "GASTROINTESTINAL OBSTRUCTION WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "391": {
+    "title": "ESOPHAGITIS, GASTROENTERITIS AND MISCELLANEOUS DIGESTIVE DISORDERS WITH MCC",
+    "year": 2026
+  },
+  "392": {
+    "title": "ESOPHAGITIS, GASTROENTERITIS AND MISCELLANEOUS DIGESTIVE DISORDERS WITHOUT MCC",
+    "year": 2026
+  },
+  "393": {
+    "title": "OTHER DIGESTIVE SYSTEM DIAGNOSES WITH MCC",
+    "year": 2026
+  },
+  "394": {
+    "title": "OTHER DIGESTIVE SYSTEM DIAGNOSES WITH CC",
+    "year": 2026
+  },
+  "395": {
+    "title": "OTHER DIGESTIVE SYSTEM DIAGNOSES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "406": {
+    "title": "PANCREAS, LIVER AND SHUNT PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "417": {
+    "title": "LAPAROSCOPIC CHOLECYSTECTOMY WITHOUT C.D.E. WITH MCC",
+    "year": 2026
+  },
+  "418": {
+    "title": "LAPAROSCOPIC CHOLECYSTECTOMY WITHOUT C.D.E. WITH CC",
+    "year": 2026
+  },
+  "419": {
+    "title": "LAPAROSCOPIC CHOLECYSTECTOMY WITHOUT C.D.E. WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "432": {
+    "title": "CIRRHOSIS AND ALCOHOLIC HEPATITIS WITH MCC",
+    "year": 2026
+  },
+  "433": {
+    "title": "CIRRHOSIS AND ALCOHOLIC HEPATITIS WITH CC",
+    "year": 2026
+  },
+  "435": {
+    "title": "MALIGNANCY OF HEPATOBILIARY SYSTEM OR PANCREAS WITH MCC",
+    "year": 2026
+  },
+  "438": {
+    "title": "DISORDERS OF PANCREAS EXCEPT MALIGNANCY WITH MCC",
+    "year": 2026
+  },
+  "439": {
+    "title": "DISORDERS OF PANCREAS EXCEPT MALIGNANCY WITH CC",
+    "year": 2026
+  },
+  "440": {
+    "title": "DISORDERS OF PANCREAS EXCEPT MALIGNANCY WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "441": {
+    "title": "DISORDERS OF LIVER EXCEPT MALIGNANCY, CIRRHOSIS OR ALCOHOLIC HEPATITIS WITH MCC",
+    "year": 2026
+  },
+  "442": {
+    "title": "DISORDERS OF LIVER EXCEPT MALIGNANCY, CIRRHOSIS OR ALCOHOLIC HEPATITIS WITH CC",
+    "year": 2026
+  },
+  "444": {
+    "title": "DISORDERS OF THE BILIARY TRACT WITH MCC",
+    "year": 2026
+  },
+  "445": {
+    "title": "DISORDERS OF THE BILIARY TRACT WITH CC",
+    "year": 2026
+  },
+  "446": {
+    "title": "DISORDERS OF THE BILIARY TRACT WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "454": {
+    "title": "COMBINED ANTERIOR AND POSTERIOR SPINAL FUSION WITH CC",
+    "year": 2024
+  },
+  "455": {
+    "title": "COMBINED ANTERIOR AND POSTERIOR SPINAL FUSION WITHOUT CC/MCC",
+    "year": 2024
+  },
+  "460": {
+    "title": "SPINAL FUSION EXCEPT CERVICAL WITHOUT MCC",
+    "year": 2024
+  },
+  "464": {
+    "title": "WOUND DEBRIDEMENT AND SKIN GRAFT EXCEPT HAND FOR MUSCULOSKELETAL AND CONNECTIVE TISSUE DISORDERS WITH CC",
+    "year": 2026
+  },
+  "467": {
+    "title": "REVISION OF HIP OR KNEE REPLACEMENT WITH CC",
+    "year": 2026
+  },
+  "468": {
+    "title": "REVISION OF HIP OR KNEE REPLACEMENT WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "469": {
+    "title": "MAJOR HIP AND KNEE JOINT REPLACEMENT OR REATTACHMENT OF LOWER EXTREMITY WITH MCC OR TOTAL ANKLE REPLACEMENT",
+    "year": 2026
+  },
+  "470": {
+    "title": "MAJOR HIP AND KNEE JOINT REPLACEMENT OR REATTACHMENT OF LOWER EXTREMITY WITHOUT MCC",
+    "year": 2026
+  },
+  "472": {
+    "title": "CERVICAL SPINAL FUSION WITH CC",
+    "year": 2026
+  },
+  "473": {
+    "title": "CERVICAL SPINAL FUSION WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "478": {
+    "title": "BIOPSIES OF MUSCULOSKELETAL SYSTEM AND CONNECTIVE TISSUE WITH CC",
+    "year": 2026
+  },
+  "480": {
+    "title": "HIP AND FEMUR PROCEDURES EXCEPT MAJOR JOINT WITH MCC",
+    "year": 2026
+  },
+  "481": {
+    "title": "HIP AND FEMUR PROCEDURES EXCEPT MAJOR JOINT WITH CC",
+    "year": 2026
+  },
+  "482": {
+    "title": "HIP AND FEMUR PROCEDURES EXCEPT MAJOR JOINT WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "483": {
+    "title": "MAJOR JOINT OR LIMB REATTACHMENT PROCEDURES OF UPPER EXTREMITIES",
+    "year": 2026
+  },
+  "493": {
+    "title": "LOWER EXTREMITY AND HUMERUS PROCEDURES EXCEPT HIP, FOOT AND FEMUR WITH CC",
+    "year": 2026
+  },
+  "494": {
+    "title": "LOWER EXTREMITY AND HUMERUS PROCEDURES EXCEPT HIP, FOOT AND FEMUR WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "516": {
+    "title": "OTHER MUSCULOSKELETAL SYSTEM AND CONNECTIVE TISSUE O.R. PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "517": {
+    "title": "OTHER MUSCULOSKELETAL SYSTEM AND CONNECTIVE TISSUE O.R. PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "519": {
+    "title": "BACK AND NECK PROCEDURES EXCEPT SPINAL FUSION WITH CC",
+    "year": 2026
+  },
+  "536": {
+    "title": "FRACTURES OF HIP AND PELVIS WITHOUT MCC",
+    "year": 2026
+  },
+  "542": {
+    "title": "PATHOLOGICAL FRACTURES AND MUSCULOSKELETAL AND CONNECTIVE TISSUE MALIGNANCY WITH MCC",
+    "year": 2026
+  },
+  "543": {
+    "title": "PATHOLOGICAL FRACTURES AND MUSCULOSKELETAL AND CONNECTIVE TISSUE MALIGNANCY WITH CC",
+    "year": 2026
+  },
+  "551": {
+    "title": "MEDICAL BACK PROBLEMS WITH MCC",
+    "year": 2026
+  },
+  "552": {
+    "title": "MEDICAL BACK PROBLEMS WITHOUT MCC",
+    "year": 2026
+  },
+  "554": {
+    "title": "BONE DISEASES AND ARTHROPATHIES WITHOUT MCC",
+    "year": 2026
+  },
+  "556": {
+    "title": "SIGNS AND SYMPTOMS OF MUSCULOSKELETAL SYSTEM AND CONNECTIVE TISSUE WITHOUT MCC",
+    "year": 2026
+  },
+  "558": {
+    "title": "TENDONITIS, MYOSITIS AND BURSITIS WITHOUT MCC",
+    "year": 2026
+  },
+  "563": {
+    "title": "FRACTURE, SPRAIN, STRAIN AND DISLOCATION EXCEPT FEMUR, HIP, PELVIS AND THIGH WITHOUT MCC",
+    "year": 2026
+  },
+  "564": {
+    "title": "OTHER MUSCULOSKELETAL SYSTEM AND CONNECTIVE TISSUE DIAGNOSES WITH MCC",
+    "year": 2026
+  },
+  "565": {
+    "title": "OTHER MUSCULOSKELETAL SYSTEM AND CONNECTIVE TISSUE DIAGNOSES WITH CC",
+    "year": 2026
+  },
+  "580": {
+    "title": "OTHER SKIN, SUBCUTANEOUS TISSUE AND BREAST PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "602": {
+    "title": "CELLULITIS WITH MCC",
+    "year": 2026
+  },
+  "603": {
+    "title": "CELLULITIS WITHOUT MCC",
+    "year": 2026
+  },
+  "605": {
+    "title": "TRAUMA TO THE SKIN, SUBCUTANEOUS TISSUE AND BREAST WITHOUT MCC",
+    "year": 2026
+  },
+  "607": {
+    "title": "MINOR SKIN DISORDERS WITHOUT MCC",
+    "year": 2026
+  },
+  "617": {
+    "title": "AMPUTATION OF LOWER LIMB FOR ENDOCRINE, NUTRITIONAL AND METABOLIC DISORDERS WITH CC",
+    "year": 2026
+  },
+  "621": {
+    "title": "O.R. PROCEDURES FOR OBESITY WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "637": {
+    "title": "DIABETES WITH MCC",
+    "year": 2026
+  },
+  "638": {
+    "title": "DIABETES WITH CC",
+    "year": 2026
+  },
+  "639": {
+    "title": "DIABETES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "640": {
+    "title": "MISCELLANEOUS DISORDERS OF NUTRITION, METABOLISM, FLUIDS AND ELECTROLYTES WITH MCC",
+    "year": 2026
+  },
+  "641": {
+    "title": "MISCELLANEOUS DISORDERS OF NUTRITION, METABOLISM, FLUIDS AND ELECTROLYTES WITHOUT MCC",
+    "year": 2026
+  },
+  "643": {
+    "title": "ENDOCRINE DISORDERS WITH MCC",
+    "year": 2026
+  },
+  "644": {
+    "title": "ENDOCRINE DISORDERS WITH CC",
+    "year": 2026
+  },
+  "657": {
+    "title": "KIDNEY AND URETER PROCEDURES FOR NEOPLASM WITH CC",
+    "year": 2026
+  },
+  "658": {
+    "title": "KIDNEY AND URETER PROCEDURES FOR NEOPLASM WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "659": {
+    "title": "KIDNEY AND URETER PROCEDURES FOR NON-NEOPLASM WITH MCC",
+    "year": 2026
+  },
+  "660": {
+    "title": "KIDNEY AND URETER PROCEDURES FOR NON-NEOPLASM WITH CC",
+    "year": 2026
+  },
+  "661": {
+    "title": "KIDNEY AND URETER PROCEDURES FOR NON-NEOPLASM WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "673": {
+    "title": "OTHER KIDNEY AND URINARY TRACT PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "674": {
+    "title": "OTHER KIDNEY AND URINARY TRACT PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "682": {
+    "title": "RENAL FAILURE WITH MCC",
+    "year": 2026
+  },
+  "683": {
+    "title": "RENAL FAILURE WITH CC",
+    "year": 2026
+  },
+  "690": {
+    "title": "KIDNEY AND URINARY TRACT INFECTIONS WITHOUT MCC",
+    "year": 2026
+  },
+  "694": {
+    "title": "URINARY STONES WITHOUT MCC",
+    "year": 2026
+  },
+  "698": {
+    "title": "OTHER KIDNEY AND URINARY TRACT DIAGNOSES WITH MCC",
+    "year": 2026
+  },
+  "699": {
+    "title": "OTHER KIDNEY AND URINARY TRACT DIAGNOSES WITH CC",
+    "year": 2026
+  },
+  "708": {
+    "title": "MAJOR MALE PELVIC PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "742": {
+    "title": "UTERINE AND ADNEXA PROCEDURES FOR NON-MALIGNANCY WITH CC/MCC",
+    "year": 2026
+  },
+  "743": {
+    "title": "UTERINE AND ADNEXA PROCEDURES FOR NON-MALIGNANCY WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "768": {
+    "title": "VAGINAL DELIVERY WITH O.R. PROCEDURES EXCEPT STERILIZATION AND/OR D&C",
+    "year": 2026
+  },
+  "776": {
+    "title": "POSTPARTUM AND POST ABORTION DIAGNOSES WITHOUT O.R. PROCEDURES",
+    "year": 2026
+  },
+  "785": {
+    "title": "CESAREAN SECTION WITH STERILIZATION WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "786": {
+    "title": "CESAREAN SECTION WITHOUT STERILIZATION WITH MCC",
+    "year": 2026
+  },
+  "787": {
+    "title": "CESAREAN SECTION WITHOUT STERILIZATION WITH CC",
+    "year": 2026
+  },
+  "793": {
+    "title": "FULL TERM NEONATE WITH MAJOR PROBLEMS",
+    "year": 2026
+  },
+  "795": {
+    "title": "NORMAL NEWBORN",
+    "year": 2026
+  },
+  "806": {
+    "title": "VAGINAL DELIVERY WITHOUT STERILIZATION OR D&C WITH CC",
+    "year": 2026
+  },
+  "807": {
+    "title": "VAGINAL DELIVERY WITHOUT STERILIZATION OR D&C WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "808": {
+    "title": "MAJOR HEMATOLOGICAL AND IMMUNOLOGICAL DIAGNOSES EXCEPT SICKLE CELL CRISIS AND COAGULATION DISORDERS WITH MCC",
+    "year": 2026
+  },
+  "809": {
+    "title": "MAJOR HEMATOLOGICAL AND IMMUNOLOGICAL DIAGNOSES EXCEPT SICKLE CELL CRISIS AND COAGULATION DISORDERS WITH CC",
+    "year": 2026
+  },
+  "811": {
+    "title": "RED BLOOD CELL DISORDERS WITH MCC",
+    "year": 2026
+  },
+  "812": {
+    "title": "RED BLOOD CELL DISORDERS WITHOUT MCC",
+    "year": 2026
+  },
+  "813": {
+    "title": "COAGULATION DISORDERS",
+    "year": 2026
+  },
+  "832": {
+    "title": "OTHER ANTEPARTUM DIAGNOSES WITHOUT O.R. PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "833": {
+    "title": "OTHER ANTEPARTUM DIAGNOSES WITHOUT O.R. PROCEDURES WITHOUT CC/MCC",
+    "year": 2026
+  },
+  "840": {
+    "title": "LYMPHOMA AND NON-ACUTE LEUKEMIA WITH MCC",
+    "year": 2026
+  },
+  "841": {
+    "title": "LYMPHOMA AND NON-ACUTE LEUKEMIA WITH CC",
+    "year": 2026
+  },
+  "846": {
+    "title": "CHEMOTHERAPY WITHOUT ACUTE LEUKEMIA AS SECONDARY DIAGNOSIS WITH MCC",
+    "year": 2026
+  },
+  "847": {
+    "title": "CHEMOTHERAPY WITHOUT ACUTE LEUKEMIA AS SECONDARY DIAGNOSIS WITH CC",
+    "year": 2026
+  },
+  "853": {
+    "title": "INFECTIOUS AND PARASITIC DISEASES WITH O.R. PROCEDURES WITH MCC",
+    "year": 2026
+  },
+  "854": {
+    "title": "INFECTIOUS AND PARASITIC DISEASES WITH O.R. PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "857": {
+    "title": "POSTOPERATIVE OR POST-TRAUMATIC INFECTIONS WITH O.R. PROCEDURES WITH CC",
+    "year": 2026
+  },
+  "862": {
+    "title": "POSTOPERATIVE AND POST-TRAUMATIC INFECTIONS WITH MCC",
+    "year": 2026
+  },
+  "863": {
+    "title": "POSTOPERATIVE AND POST-TRAUMATIC INFECTIONS WITHOUT MCC",
+    "year": 2026
+  },
+  "864": {
+    "title": "FEVER AND INFLAMMATORY CONDITIONS",
+    "year": 2026
+  },
+  "866": {
+    "title": "VIRAL ILLNESS WITHOUT MCC",
+    "year": 2026
+  },
+  "870": {
+    "title": "SEPTICEMIA OR SEVERE SEPSIS WITH MV >96 HOURS",
+    "year": 2026
+  },
+  "871": {
+    "title": "SEPTICEMIA OR SEVERE SEPSIS WITHOUT MV >96 HOURS WITH MCC",
+    "year": 2026
+  },
+  "872": {
+    "title": "SEPTICEMIA OR SEVERE SEPSIS WITHOUT MV >96 HOURS WITHOUT MCC",
+    "year": 2026
+  },
+  "880": {
+    "title": "ACUTE ADJUSTMENT REACTION AND PSYCHOSOCIAL DYSFUNCTION",
+    "year": 2026
+  },
+  "884": {
+    "title": "ORGANIC DISTURBANCES AND INTELLECTUAL DISABILITY",
+    "year": 2026
+  },
+  "885": {
+    "title": "PSYCHOSES",
+    "year": 2026
+  },
+  "896": {
+    "title": "ALCOHOL, DRUG ABUSE OR DEPENDENCE WITHOUT REHABILITATION THERAPY WITH MCC",
+    "year": 2026
+  },
+  "897": {
+    "title": "ALCOHOL, DRUG ABUSE OR DEPENDENCE WITHOUT REHABILITATION THERAPY WITHOUT MCC",
+    "year": 2026
+  },
+  "907": {
+    "title": "OTHER O.R. PROCEDURES FOR INJURIES WITH MCC",
+    "year": 2026
+  },
+  "908": {
+    "title": "OTHER O.R. PROCEDURES FOR INJURIES WITH CC",
+    "year": 2026
+  },
+  "917": {
+    "title": "POISONING AND TOXIC EFFECTS OF DRUGS WITH MCC",
+    "year": 2026
+  },
+  "918": {
+    "title": "POISONING AND TOXIC EFFECTS OF DRUGS WITHOUT MCC",
+    "year": 2026
+  },
+  "919": {
+    "title": "COMPLICATIONS OF TREATMENT WITH MCC",
+    "year": 2026
+  },
+  "920": {
+    "title": "COMPLICATIONS OF TREATMENT WITH CC",
+    "year": 2026
+  },
+  "947": {
+    "title": "SIGNS AND SYMPTOMS WITH MCC",
+    "year": 2026
+  },
+  "948": {
+    "title": "SIGNS AND SYMPTOMS WITHOUT MCC",
+    "year": 2026
+  },
+  "956": {
+    "title": "LIMB REATTACHMENT, HIP AND FEMUR PROCEDURES FOR MULTIPLE SIGNIFICANT TRAUMA",
+    "year": 2026
+  },
+  "981": {
+    "title": "EXTENSIVE O.R. PROCEDURES UNRELATED TO PRINCIPAL DIAGNOSIS WITH MCC",
+    "year": 2026
+  }
+}

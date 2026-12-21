@@ -1,0 +1,77 @@
+{
+  "2008": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy_08_fr_table_5.zip",
+    "sha256": "53e6b8b8e1c6d6d8959ede57c6e899b525c5190649a82f47abdc706073459b44",
+    "member": "FY 2008 Final Rule Table 5 Final.txt"
+  },
+  "2010": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy_2010_fr_table_5.zip",
+    "sha256": "9efccd123e5f963744cffb872aaa8a5c83d79114a51e6d2b654f65ddefc4b0b7",
+    "member": "FY 2010 FR Table 5.txt"
+  },
+  "2011": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy_2011_fr_table_5.zip",
+    "sha256": "46717b3a93784ffddd7fd69ca4680d0a2d8dd8a3bbb93cf2b179ebd54dd103f0",
+    "member": "FY 2011 FR Table 5 Weights 070810.txt"
+  },
+  "2013": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy_13_fr_table_5.zip",
+    "sha256": "05d4eb9eaa31a95ae7897aa231a7798a99451c6d7e7a156eb388186b76cd9749",
+    "member": "CMS-1588-F TABLE 5.txt"
+  },
+  "2014": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy_14_fr_table_5.zip",
+    "sha256": "07d2f67d73ea97ee50cf7a11c5a05e1cd363e04dfaf05aec7c1843928140bdf0",
+    "member": "FY 2014 FR Table 5.txt"
+  },
+  "2015": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2015-fr-table-5.zip",
+    "sha256": "a027798731c12adccce35f9acde703680d6cddc35540dbb8f40413ac6eab82ad",
+    "member": "FY_2015_CN_Table 5.txt"
+  },
+  "2016": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2016-cms-1632-fr-table-5.zip",
+    "sha256": "37e454ed34cac08098deeb45f413a03657f41d66b02e9284a9e0787775a277ad",
+    "member": "CMS_1632_CN_Table_5.txt"
+  },
+  "2017": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2017-cms-1655-fr-table-5.zip",
+    "sha256": "8ee80e51f698672c6af9df601b8e9eeb0b097bba3e6e0925c900097a0b35a370",
+    "member": "CMS-1655-P FY 2017 TABLE 5 _Weight_File_FR.txt"
+  },
+  "2018": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2018-cms-1677-fr-table-5.zip",
+    "sha256": "d68abf51942f994e681539f812e1df578e0e7e541768fe6bac13c1b8648d50ec",
+    "member": "CMS-1677-Table 5_Weight_File_CN.txt"
+  },
+  "2019": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2019-cms-1694-fr-table-5.zip",
+    "sha256": "6567cf66044d4f43b11ca1636bdc0e030bbea22027250a492f5fbdcbc8f3effd",
+    "member": "CMS-1694-F Table 5.txt"
+  },
+  "2020": {
+    "url": "https://www.cms.gov/medicare/medicare-fee-for-service-payment/acuteinpatientpps/downloads/fy2020-fr-table-5.zip",
+    "sha256": "62de4db36cc7eb2025217b9533eb94c5cea749cb1a92814ada622685838a78fe",
+    "member": "CMS-1716-CN-Table 5.txt"
+  },
+  "2021": {
+    "url": "https://www.cms.gov/files/zip/fy-2021-ipps-fr-table-5.zip",
+    "sha256": "dd961b5ee4770eca8f2cf3e7fe1e9fd7a75c2c374ab6ebe90471dc890fb88b57",
+    "member": "CMS-1735-CN Table 5.txt"
+  },
+  "2022": {
+    "url": "https://www.cms.gov/files/zip/fy2022-ipps-fr-table-5-fy-2022-ms-drgs-relative-weighting-factors-and-geometric-and-arithmetic-mean.zip",
+    "sha256": "4002ccbb3ca37fde198d1b36708803a35f0d520887b40d4b5842374553445c18",
+    "member": "CMS-1752-F Table 5.txt"
+  },
+  "2023": {
+    "url": "https://www.cms.gov/files/zip/fy2023-ipps-fr-table-5.zip",
+    "sha256": "eda9acaa4b90339c21273c7897869a22084d9b007d505ac75ce589f0ba0fcb53",
+    "member": "CMS-1771-F Table 5.txt"
+  },
+  "2024": {
+    "url": "https://www.cms.gov/files/zip/fy2024-ipps-fr-table-5.zip",
+    "sha256": "090b0c9d3b4f2565cea62cb858b0c913e53131458adb11c0d5691238e3b3923c",
+    "member": "CMS-1785-F Table 5.txt"
+  }
+}

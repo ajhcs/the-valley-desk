@@ -23,6 +23,7 @@ const slugPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const textLimit = 200;
 const lineLimit = 500;
 const drugsLimit = 10;
+const pagePartsLimit = 64;
 const headers = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -51,6 +52,23 @@ const fileLinks = (origin: string, drug: string | undefined, file: unknown) => t
   hospital_prices: origin + "/api/data/v1/hospital-prices?file=" + file,
 } } : {};
 const parse = (row: Body) => JSON.parse(row.body) as Record<string, unknown>;
+
+/** The loader compresses large materialized pages to keep each page in one D1 row. */
+async function parsePage(row: Body, loadParts?: (count: number) => Promise<string[]>) {
+  const body = parse(row);
+  if (typeof body.gzip_page !== "string") return body;
+  let encoded = body.gzip_page;
+  if (body.gzip_page_parts !== undefined) {
+    const count = body.gzip_page_parts;
+    if (!loadParts || typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > pagePartsLimit) {
+      throw new Error("Invalid compressed drug-price page.");
+    }
+    encoded += (await loadParts(count)).join("");
+  }
+  const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).json() as Record<string, unknown>;
+}
 
 async function rows<T>(db: CommonsDb, sql: string, ...args: unknown[]) {
   return (await db.prepare(sql).bind(...args).all<T>()).results;
@@ -188,6 +206,22 @@ function drugList(raw: string) {
 const contextRow = async (db: CommonsDb, generation: number, section: string, collection: string, key: string) =>
   (await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? AND key=?", generation, section, collection, key))[0];
 
+function parseContextPage(db: CommonsDb, generation: number, section: string, collection: string, key: string, row: Body) {
+  return parsePage(row, async (count) => {
+    const parts = await rows<Body & { key: string }>(db,
+      "SELECT key,body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? ORDER BY key LIMIT ?",
+      generation, section, `~page:${collection}:${key}`, count + 1);
+    if (parts.length !== count) throw new Error("Incomplete compressed drug-price page.");
+    return parts.map((part, i) => {
+      const { gzip_page: chunk } = parse(part);
+      if (part.key !== String(i + 1).padStart(3, "0") || typeof chunk !== "string") {
+        throw new Error("Invalid compressed drug-price page part.");
+      }
+      return chunk;
+    });
+  });
+}
+
 async function drugPrices(db: CommonsDb, generation: number, about: Record<string, unknown>, route: string, params: URLSearchParams, origin: string) {
   const parts = route.split("/").slice(2).map(decodeURIComponent);
   const { references, rule, band, bands, plan_groups } = about;
@@ -202,7 +236,7 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
       // One keyed read per drug, in a single statement on the primary key.
       const found = await rows<Body & { drug: string }>(db,
         `SELECT drug,body FROM drug_price_drugs WHERE generation=? AND drug IN (${wanted.map(() => "?").join(",")})`, generation, ...wanted);
-      const byCode = new Map(found.map((r) => [r.drug, parse(r)]));
+      const byCode = new Map(await Promise.all(found.map(async (r) => [r.drug, await parsePage(r)] as const)));
       const list = wanted.filter((d) => byCode.has(d)).map((d) => {
         const page = drugPage(byCode.get(d)!, origin);
         return { ...page.drug, files: page.files } as Json & { files: Json[] };
@@ -219,7 +253,7 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
       if (pages) {
         const row = await contextRow(db, generation, "price-file", "files", file);
         if (!row) return notFound("No ratios for this price file.");
-        const { drugs: fileDrugs, kind_columns: columns, ...head } = parse(row);
+        const { drugs: fileDrugs, kind_columns: columns, ...head } = await parseContextPage(db, generation, "price-file", "files", file, row);
         const list = withKinds(fileDrugs, columns);
         if (wantsCsv(params)) return csvOf(list.map((d) => ({ ...d, file })), ["drug", "file", "rank", "brand"], `drug-prices-${file}`);
         return answer({ ...head, file, drugs: list, references, band, bands, links: fileLinks(origin, undefined, file).links });
@@ -233,13 +267,13 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
     }
     const overview = pages ? await contextRow(db, generation, "drug-overview", "", "") : undefined;
     if (overview) {
-      const page = overviewPage(parse(overview));
+      const page = overviewPage(await parseContextPage(db, generation, "drug-overview", "", "", overview));
       if (wantsCsv(params)) return csvOf(page.drugs, ["rank", "code", "brand", "generic"], "drug-prices");
       return answer({ ...page, references, rule, band, bands, plan_groups });
     }
     // Key order, then rank order here: sorting fifty rows in SQL doubles the rows read.
     const drugs = await rows<Body & { rank: number }>(db, "SELECT rank,body FROM drug_price_drugs WHERE generation=? ORDER BY drug", generation);
-    const list = drugs.sort((a, b) => a.rank - b.rank).map(parse);
+    const list = await Promise.all(drugs.sort((a, b) => a.rank - b.rank).map((row) => parsePage(row)));
     if (wantsCsv(params)) return csvOf(list, ["rank", "code", "brand", "generic"], "drug-prices");
     return answer({ drugs: list, references, rule, band });
   }
@@ -251,7 +285,7 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
     if (!head) return notFound("This drug is not in the drug set.");
     let page: { drug: Json; files: Json[] };
     if (pages) {
-      page = drugPage(parse(head), origin);
+      page = drugPage(await parsePage(head), origin);
     } else {
       const files = await rows<Body>(db, "SELECT body FROM drug_price_files WHERE generation=? AND drug=? ORDER BY file", generation, code);
       page = { drug: parse(head), files: files.map(parse).map((f) => ({ ...f, ...fileLinks(origin, code, f.file) })) };
@@ -275,14 +309,15 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
   if (!(section in sections)) return notFound("Unknown section.");
   const collection = text(params, "collection");
   const key = text(params, "key");
+  if (collection?.startsWith("~page:")) return notFound("Unknown collection.");
   if (!collection) {
     if (key) throw new QueryError("Name a collection with key.");
     const [row] = await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection='' AND key=''", generation, section);
-    return row ? answer({ section, ...parse(row) }) : notFound("Unknown section.");
+    return row ? answer({ section, ...await parseContextPage(db, generation, section, "", "", row) }) : notFound("Unknown section.");
   }
   if (key) {
     const [row] = await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? AND key=?", generation, section, collection, key);
-    return row ? answer({ section, collection, key, item: parse(row) }) : notFound("No item with this key.");
+    return row ? answer({ section, collection, key, item: await parseContextPage(db, generation, section, collection, key, row) }) : notFound("No item with this key.");
   }
   const n = size(params);
   const start = text(params, "after") ?? "";
@@ -292,7 +327,8 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
   if (!found.length && !start) return notFound("Unknown collection.");
   const page = found.slice(0, n);
   const next = found.length > n ? page.at(-1)!.key : null;
-  return answer({ section, collection, items: page.map((r) => ({ key: r.key, item: parse(r) })), next_after: next,
+  const items = await Promise.all(page.map(async (r) => ({ key: r.key, item: await parseContextPage(db, generation, section, collection, r.key, r) })));
+  return answer({ section, collection, items, next_after: next,
     next: next ? origin + "/api/data/v1/code-context?" + new URLSearchParams({ section, collection, after: next, size: String(n) }) : null });
 }
 
