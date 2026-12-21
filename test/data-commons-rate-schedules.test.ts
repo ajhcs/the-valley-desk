@@ -51,8 +51,8 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   const html = await page.text();
   assert.match(html, /For 202 of those groups, Independence Blue Cross posted a rate about \$1,370 above the hospital’s rate/);
   assert.match(html, /Different payment units/);
-  assert.match(html, /relationship=fixed_offset#schedule-results">See the 202 codes/);
-  assert.match(html, /relationship=unexplained#schedule-results">See the 36 exceptions/);
+  assert.match(html, /relationship=fixed_offset#schedule-results">Recurring dollar gap <strong>202/);
+  assert.match(html, /relationship=unexplained#schedule-results">Exceptions <strong>36/);
   assert.match(html, /class="hospital-rate-sources"[\s\S]*?Reported network /);
   assert.match(html, /posted for members of other Blue plans/);
   assert.doesNotMatch(html, /Penn Medicine|\d+(?:\.\d+)?%|<meter\b/);
@@ -61,6 +61,9 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   assert.ok(match.includes('<th scope="row">470</th>'));
   assert.ok(match.includes("<td>Exact dollar agreement</td>"));
   assert.match(match, /system=MS-DRG&amp;code=470">Major hip and knee/);
+  const byName = await (await read(rateSchedulesPath + "&stay=hip+replacement")).text();
+  assert.match(byName, /system=MS-DRG&amp;code=470"/);
+  assert.doesNotMatch(byName, /system=MS-DRG&amp;code=291"/);
   assert.match(html, /CMS fiscal year 202[0-4] definition/);
   assert.match(await (await read(rateSchedulesPath + "&code=192")).text(), /outside the 239 codes shared/);
   assert.equal((await read(rateSchedulesPath + "&relationship=unknown")).status, 400);

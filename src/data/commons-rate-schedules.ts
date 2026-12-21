@@ -4,9 +4,14 @@ import release from "../../scripts/regional-data/hospital-payers/published-sched
 import titles from "../../scripts/regional-data/hospital-payers/schedule-titles.json" with { type: "json" };
 import { publicIndexTitle } from "./commons-code-concepts";
 
+function stayTitle(key: string) {
+  const code = key.split(":")[1]!.padStart(3, "0");
+  return titles[code as keyof typeof titles];
+}
+
 function stayName(key: string) {
   const code = key.split(":")[1]!.padStart(3, "0");
-  const title = titles[code as keyof typeof titles];
+  const title = stayTitle(key);
   return `<a href="/discover/data?view=codes&amp;system=MS-DRG&amp;code=${encodeURIComponent(code)}">${title ? html(publicIndexTitle("MS-DRG", title.title)) : "Look up this billing group"}</a>${
     title && title.year !== 2026 ? `<span>CMS fiscal year ${title.year} definition</span>` : ""}`;
 }
@@ -111,12 +116,22 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
   const groups = schedule.relationships.filter((group) => group.count > 0);
   const current = params.get("relationship") || "all";
   const entered = params.get("code")?.trim() ?? "";
-  if ((current !== "all" && !groups.some((group) => group.kind === current)) || (entered && !/^\d{1,3}$/.test(entered))) {
-    return { status: 400, title, content: `<h1>${title}</h1><p>Choose a relationship or enter a one- to three-digit MS-DRG code. <a href="${rateSchedulesPath}">Return to the comparison</a>.</p>` };
+  const term = params.get("stay")?.trim() ?? "";
+  const search = entered || term;
+  const words = search.toLowerCase().split(/\s+/);
+  if (term.length > 100 || (current !== "all" && !groups.some((group) => group.kind === current)) || (entered && !/^\d{1,3}$/.test(entered))) {
+    return { status: 400, title, content: `<h1>${title}</h1><p>Choose a comparison, a stay name or a one- to three-digit MS-DRG code. <a href="${rateSchedulesPath}">Return to the comparison</a>.</p>` };
   }
-  const selected = entered || current === "all" ? groups : groups.filter((group) => group.kind === current);
+  const selected = search || current === "all" ? groups : groups.filter((group) => group.kind === current);
   const rows = selected.flatMap((group) => group.codes.map((row) => ({ ...row, kind: group.kind })))
-    .filter((row) => !entered || row.code === "MS-DRG:" + Number(entered))
+    .filter((row) => {
+      if (!search) return true;
+      if (/^\d+$/.test(search)) return row.code === "MS-DRG:" + Number(search);
+      const name = stayTitle(row.code)?.title;
+      if (!name) return false;
+      const label = publicIndexTitle("MS-DRG", name).toLowerCase();
+      return words.every(word => label.includes(word));
+    })
     .sort((a, b) => Number(a.code.split(":")[1]) - Number(b.code.split(":")[1]));
   const offset = groups.find((group) => group.kind === "fixed_offset")?.count ?? 0;
   const ratio = groups.find((group) => group.kind === "fixed_ratio");
@@ -133,10 +148,6 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
   const ratioExplanation = ratioBasisCopy[ratio?.ratio_basis as keyof typeof ratioBasisCopy];
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
-  const exceptions = groups.find((group) => group.kind === "unexplained")?.count ?? 0;
-  const exact = groups.find((group) => group.kind === "exact")?.count ?? 0;
-  const findingLink = (kind: string, n: number, noun: string) =>
-    `<a href="${html(facet(kind))}#schedule-results">See the ${count(n)} ${noun}${n === 1 ? "" : "s"}</a>`;
   return {
     status: 200, title,
     content: `<header class="commons-title rate-schedule-title"><h1>How do the hospital and insurer rates compare?</h1></header>
@@ -145,26 +156,21 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
         <p>Both files list ${count(schedule.shared_codes)} ${schedule.shared_codes === 1 ? "type" : "types"} of inpatient stay.
         ${html(gapFinding)}${ratioFinding ? ` ${html(ratioFinding)}.` : ""}</p>
         <p>The files cannot tell us why the rates differ, whether they describe the same network or what a patient would pay.</p>
-        <nav class="hospital-actions" aria-label="Evidence for the finding">
-          ${offset ? findingLink("fixed_offset", offset, "code") : ""}
-          ${exact ? `<a href="${html(facet("exact"))}#schedule-results">${exact === 1 ? "See the matching rate" : "See matching rates"}</a>` : ""}
-          ${ratio ? findingLink("fixed_ratio", ratio.count, offset ? "ratio code" : "code") : ""}
-          ${exceptions ? findingLink("unexplained", exceptions, "exception") : ""}
-        </nav>
+
       </section>
       <section class="rate-schedule-codes" id="schedule-results" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Find a type of stay</h2>
         <nav class="comparison-menu" aria-label="Code relationships">
-          ${[...groups.map(({ kind, count: n }) => [kind, groupLabel(kind), n] as const), ["all", "All shared codes", schedule.shared_codes] as const]
-            .map(([kind, label, n]) => `<a href="${html(facet(kind))}"${!entered && current === kind ? ' aria-current="page"' : ""}>${html(label)} <strong>${count(n)}</strong></a>`).join("")}</nav>
-        <form class="rate-schedule-search" action="/discover/data" method="get" role="search">
-          <input type="hidden" name="view" value="${rateSchedulesView}"><label for="rate-code">MS-DRG code</label>
-          <input id="rate-code" name="code" type="search" inputmode="numeric" maxlength="3" value="${html(entered)}" placeholder="470" required>
-          <button type="submit" class="button primary">Find code</button>${entered ? ` <a href="${rateSchedulesPath}">Clear</a>` : ""}</form>
+          ${[...groups.map(({ kind, count: n }) => [kind, groupLabel(kind), n] as const), ["all", "All stays", schedule.shared_codes] as const]
+            .map(([kind, label, n]) => `<a href="${html(facet(kind))}#schedule-results"${!search && current === kind ? ' aria-current="page"' : ""}>${html(label)} <strong>${count(n)}</strong></a>`).join("")}</nav>
+        <form class="rate-schedule-search" action="/discover/data#schedule-results" method="get" role="search">
+          <input type="hidden" name="view" value="${rateSchedulesView}"><label for="rate-code">Name or MS-DRG</label>
+          <input id="rate-code" name="stay" type="search" maxlength="100" value="${html(search)}" placeholder="Hip replacement or 470" required>
+          <button type="submit" class="button primary">Search</button>${search ? ` <a href="${rateSchedulesPath}">Clear</a>` : ""}</form>
         <div class="hospital-rate-sources"><p>${externalLink(source.publisher_page, "Hospital file")} (${html(source.date)}) and ${externalLink(payer.index_url, "insurer file")} (${html(payer.date)}). <a href="#schedule-methods">How we checked the rates</a></p></div>
         ${rows.length ? `<table class="data-table"><thead><tr><th scope="col">MS-DRG</th><th scope="col">Hospital stay</th><th scope="col">Posted rates</th></tr></thead>
           <tbody>${rows.map((row) => `<tr><th scope="row">${html(row.code.split(":")[1]?.padStart(3, "0") ?? "")}</th>
             <td>${stayName(row.code)}</td><td>${html(reasonLabel("reason" in row ? row.reason : undefined) ?? groupLabel(row.kind))}</td></tr>`).join("")}</tbody></table>`
-          : `<p>That code is outside the ${count(schedule.shared_codes)} codes shared by these schedules.</p>`}
+          : `<p>${/^\d+$/.test(search) ? "That code is outside the " + count(schedule.shared_codes) + " codes shared by these schedules." : "No matching stay. Try a shorter name or a billing code."}</p>`}
       </section>
       <details class="commons-disclosure" id="schedule-methods"><summary>How we checked the rates</summary>
         <p>Each MS-DRG groups inpatient stays for payment. Names use CMS fiscal year 2026 unless a different year is shown. The published files can still contain older group numbers.</p>

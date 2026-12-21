@@ -132,9 +132,15 @@
 }
 .rate-schedule-codes { margin-block: 1.5rem; }
 .rate-schedule-codes .comparison-menu { margin: .45rem 0 .8rem; }
+.rate-schedule-codes .comparison-menu a { font-size: 1rem; color: var(--text); }
+.rate-schedule-codes .comparison-menu a[aria-current] { color: var(--accent); }
+@media (max-width: 530px) {
+  .rate-schedule-search label { width: 100%; }
+  .rate-schedule-search input { flex: 1 1 11rem; min-width: 0; }
+}
 .rate-schedule-codes nav strong { margin-left: .35rem; font-variant-numeric: tabular-nums; }
 .rate-schedule-search { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
-.rate-schedule-search input { width: 5rem; max-width: 100%; background: var(--card); border: 1px solid var(--field); color: var(--text); padding: .45rem .55rem; font: inherit; }
+.rate-schedule-search input { width: 16rem; flex: 0 1 16rem; max-width: 100%; background: var(--card); border: 1px solid var(--field); color: var(--text); padding: .45rem .55rem; font: inherit; }
 .rate-schedule-sources { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1rem; overflow-wrap: anywhere; }
 .rate-schedule-sources dd { margin: 0; }
 .data-page .commons-disclosure .record-section { margin-top: 0; border: 0; }
