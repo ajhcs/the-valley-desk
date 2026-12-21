@@ -71,7 +71,7 @@ function fixture(t: test.TestContext, loaded = true) {
     const response = await serveCommonsPage(new Request(origin + "/discover/data?" + query), { VALLEY_DATA_DB: db as never }, origin);
     return { status: response.status, html: await response.text(), reads: statements.length };
   };
-  return { page, alias, search, insert, sql };
+  return { page, alias, search, insert, sql, statements };
 }
 
 test("the hospital list shows open hospitals and campuses with every filter in one row", async (t) => {
@@ -171,8 +171,11 @@ test("compare links every cross-hospital view, and the list degrades before the 
 });
 
 test("compare uses reporting CCNs, one readmission period and actual source files", async (t) => {
-  const { insert, page, sql } = fixture(t);
+  const { insert, page, sql, statements } = fixture(t);
   const dataset = "regional:cms-hospital-readmissions-2026-11";
+  insert("datasets", "id,title,publisher,source_url,citation,kind,loaded,row_count,revision",
+    "regional:cms-hospital-readmissions-test-xx","Fixture", "CMS", "https://data.cms.gov", "Fixture",
+    "observations", "2026-12-02", 1, "invalid-release");
   insert("datasets", "id,title,publisher,source_url,citation,kind,loaded,row_count,revision", dataset,
     "CMS readmissions", "CMS", "https://data.cms.gov/provider-data/dataset/632h-zaca", "CMS Care Compare",
     "observations", "2026-11-12", 6, "readmissions");
@@ -189,6 +192,11 @@ test("compare uses reporting CCNs, one readmission period and actual source file
   const params = "&hospital_a=facility%3A390115&hospital_b=facility%3A310086";
   for (const view of ["compare", "hospital-index"]) {
     const compared = await page("view=" + view + params);
+    const query = statements.find(s => s.includes("regional:cms-hospital-readmissions-"));
+    assert.ok(query);
+    for (const [, pattern] of query.matchAll(/GLOB '([^']+)'/gi)) {
+      assert.ok(Buffer.byteLength(pattern!) <= 50, "D1 rejects long GLOB patterns");
+    }
     assert.equal(compared.status, 200);
     assert.match(compared.html, /name="hospital_a" required>/);
     assert.match(compared.html, /value="facility:390115" selected/);

@@ -24,9 +24,12 @@ type Readmission = {
 export async function hospitalReadmissions(db: CommonsDb, hospitals: [string, string]) {
   // Read the current published collection and the same measure from each
   // reporting CCN. The observation key starts with (measure_id, geo_id).
+  // D1 limits each GLOB pattern to 50 bytes. Match the indexed prefix and
+  // release shape first, then validate the digits of the seven-byte suffix.
   const { results } = await db.prepare(`WITH latest AS (
       SELECT id,source_url FROM datasets
-      WHERE id GLOB 'regional:cms-hospital-readmissions-[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+      WHERE id GLOB 'regional:cms-hospital-readmissions-????-??'
+        AND substr(id,-7) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
         AND kind='observations' AND row_count>0 ORDER BY id DESC LIMIT 1
     )
     SELECT d.id dataset,d.source_url source,m.source_field measure,o.geo_id hospital,o.period,o.value,o.suppressed
