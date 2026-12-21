@@ -79,29 +79,59 @@ async function readFiles(db: CommonsDb) {
     FROM commons_records r JOIN commons_sources s USING (track,source_id)
     WHERE s.active=1 AND r.record_type='hospital-price-file' AND r.track='hospital-prices' ORDER BY r.id`)
     .all<{ id: string; source_id: string; status: string; fields: string; publisher: string }>()).results;
-  return Promise.all(rows.map(async (row): Promise<FileInfo> => {
-    const f = JSON.parse(row.fields);
-    const facts = f.price_projection === "hospital-price-facts-v1";
-    const lookup = facts || f.full_price_status !== "indexed" ? f.full_price_lookup_url || null : null;
-    const locations: Site[] = lookup ? f.locations.map(({ location, county_fips }: Site) => ({ location, county_fips })) : f.locations;
-    const locationCounties = [...new Set(locations.map((site) => site.county_fips))];
-    const fileCounties: string[] = typeof f.file_county_fips === "string" ? [f.file_county_fips] : f.file_county_fips ?? [];
-    // The directory can name local campuses even when the extent of the publisher file is unassigned.
-    const counties = fileCounties.length ? [...new Set(fileCounties)] : locationCounties;
-    // Preserve links to a previously listed disclosure when a hospital rotates its file URL.
-    const prior = f.full_price_status === "indexed" && f.prior_index_file_url;
-    const id = (await sha(f.mrf_url)).slice(0, 16);
-    return { id, publisher: row.publisher,
-      ...(prior ? { prior_file_id: (await sha(prior)).slice(0, 16) } : {}),
-      ...(facts ? { price_projection: f.price_projection } : {}),
-      name: f.hospital_name_as_reported || locations.map((site) => site.location).join(" / "),
-      locations, counties, location_counties: locationCounties, file_county_fips: fileCounties, mrf_url: lookup || facts ? null : f.mrf_url, index_url: lookup ? null : f.index_url,
-      sha256: f.sha256, updated: f.last_updated_on ?? null, original_status: row.status,
-      source_id: row.source_id, record_id: row.id, unavailable_reason: f.reason ?? null,
-      full_price_status: f.full_price_status || "pending", full_price_reason: f.full_price_reason ?? null, full_price_evidence_url: f.full_price_evidence_url ?? null, full_price_lookup_url: lookup,
-      // The unified card resolves this file id to its hospital where the CCN crosswalk links them (404 otherwise).
-      links: { hospital: "/api/data/v1/hospitals/" + id, drug_prices: "/api/data/v1/drug-prices?file=" + id } };
-  }));
+  return Promise.all(rows.map(priceFile));
+}
+
+type FileRow = { id: string; source_id: string; status: string; fields: string; publisher: string };
+
+async function priceFile(row: FileRow): Promise<FileInfo> {
+  const f = JSON.parse(row.fields);
+  const facts = f.price_projection === "hospital-price-facts-v1";
+  const lookup = facts || f.full_price_status !== "indexed" ? f.full_price_lookup_url || null : null;
+  const locations: Site[] = lookup ? f.locations.map(({ location, county_fips }: Site) => ({ location, county_fips })) : f.locations;
+  const locationCounties = [...new Set(locations.map((site) => site.county_fips))];
+  const fileCounties: string[] = typeof f.file_county_fips === "string" ? [f.file_county_fips] : f.file_county_fips ?? [];
+  // The directory can name local campuses even when the extent of the publisher file is unassigned.
+  const counties = fileCounties.length ? [...new Set(fileCounties)] : locationCounties;
+  // Preserve links to a previously listed disclosure when a hospital rotates its file URL.
+  const prior = f.full_price_status === "indexed" && f.prior_index_file_url;
+  const id = (await sha(f.mrf_url)).slice(0, 16);
+  return { id, publisher: row.publisher,
+    ...(prior ? { prior_file_id: (await sha(prior)).slice(0, 16) } : {}),
+    ...(facts ? { price_projection: f.price_projection } : {}),
+    name: f.hospital_name_as_reported || locations.map((site) => site.location).join(" / "),
+    locations, counties, location_counties: locationCounties, file_county_fips: fileCounties, mrf_url: lookup || facts ? null : f.mrf_url, index_url: lookup ? null : f.index_url,
+    sha256: f.sha256, updated: f.last_updated_on ?? null, original_status: row.status,
+    source_id: row.source_id, record_id: row.id, unavailable_reason: f.reason ?? null,
+    full_price_status: f.full_price_status || "pending", full_price_reason: f.full_price_reason ?? null, full_price_evidence_url: f.full_price_evidence_url ?? null, full_price_lookup_url: lookup,
+    // The unified card resolves this file id to its hospital where the CCN crosswalk links them (404 otherwise).
+    links: { hospital: "/api/data/v1/hospitals/" + id, drug_prices: "/api/data/v1/drug-prices?file=" + id } };
+}
+
+// This index is only a locator. Each request still reads the current source,
+// current record and file digest. Older IDs and new filings use the directory.
+async function indexedFile(db: CommonsDb, id: string, html: boolean) {
+  if (!/^[a-f0-9]{16}$/.test(id)) return;
+  const drugLink = html ? `, EXISTS (SELECT 1 FROM code_meaning_release m CROSS JOIN drug_price_files d
+        WHERE m.id=1 AND d.generation=m.generation AND d.file=f.id) AS has_drugs` : "";
+  try {
+    const { results: [row] } = await db.prepare(`SELECT r.id,r.source_id,r.status,r.fields,s.publisher,f.sha256 ${drugLink}
+      FROM code_price_link_release l
+      CROSS JOIN code_price_link_builds b ON b.generation=l.generation AND b.revision=l.revision AND b.sealed=1
+      CROSS JOIN code_price_files f ON f.generation=l.generation AND f.id=?
+      CROSS JOIN commons_records r ON r.id=f.record_id AND r.source_id=f.source_id AND r.track='hospital-prices'
+      CROSS JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id
+      WHERE l.id=1 AND s.active=1 AND r.status='reported' AND r.record_type='hospital-price-file'`)
+      .bind(id).all<FileRow & {sha256: string; has_drugs?: number}>();
+    if (!row) return;
+    const file = await priceFile(row);
+    if (file.id === id && file.full_price_status === "indexed" && file.sha256 === row.sha256) {
+      return { file, hasDrugs: row.has_drugs === 1 };
+    }
+  } catch (error) {
+    // Local databases and older snapshots may predate the code-to-filing release.
+    if (!(error instanceof Error && /no such table: (?:main\.)?code_price_(?:link_release|link_builds|files)\b/i.test(error.message))) throw error;
+  }
 }
 
 async function open(get: ReadObject, path: string) {
@@ -152,7 +182,8 @@ async function groupedRows(get: ReadObject, path: string, bucket: string, code: 
   }
 }
 
-async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject): Promise<ReadPage> {
+type FileLinks = { drugFiles?: Set<string>; readingObjects?: boolean };
+async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject, links?: FileLinks): Promise<ReadPage> {
   const county = params.get("county") || "", id = params.get("file") || "";
   if (county && !Object.hasOwn(countyNames, county)) throw new PriceRequestError(400, "Select a regional county.");
   const trace = db.prices?.trace;
@@ -162,7 +193,9 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
       : params.has("uncoded") ? "uncoded" : params.get("browse") === "rows" ? "rows"
       : params.get("browse") === "codes" ? "codes" : "file";
   }
-  const selected = (await files(db)).filter((f) => !county || f.location_counties.includes(county));
+  const direct = id ? await indexedFile(db, id, !!links) : undefined;
+  if (direct && links) links.drugFiles = new Set(direct.hasDrugs ? [id] : []);
+  const selected = (direct ? [direct.file] : await files(db)).filter((f) => !county || f.location_counties.includes(county));
   if (!id) {
     if (["browse", "code", "uncoded", "record", "shard", "offset", "page", "sha256"].some((key) => params.has(key))) {
       throw new PriceRequestError(400, "Select a price file.");
@@ -203,6 +236,7 @@ async function priceData(db: CommonsDb, params: URLSearchParams, get: ReadObject
     throw new PriceRequestError(400, "Choose one exact code or uncoded items.");
   }
   const path = "files/" + file.sha256 + "/";
+  if (links) links.readingObjects = true;
   const projection = file.price_projection ?? "hospital-price-fields-v1";
   const inventoryKey = projection + "/" + file.sha256;
   const codeIndex = (bucket: string) => read<CodeIndex | null>(get, path + "codes/" + bucket + ".json.gz");
@@ -673,17 +707,24 @@ function filePage(data: ReadPage, params: URLSearchParams, drugFiles: Set<string
 
 export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams, get: ReadObject = key => getHospitalPriceObject(key, db.prices)) {
   const crumb = params.has("file") ? `<p class="record-kind">${anchor("All hospital price files")}</p>` : "";
+  const links: FileLinks = {};
   try {
-    const data = await priceData(db, params, get);
+    const data = await priceData(db, params, get, links);
+    links.readingObjects = false;
     if (db.prices?.trace) db.prices.trace.stage = "price_render";
     const extracts = data.mode === "files" || data.mode === "file" ? await standardizedExtracts(db, params.get("county") || "", data.file) : "";
     const ids = data.files?.map(f => f.id) ?? (data.file ? [data.file.id] : []);
-    const drugFiles = data.mode === "files" && params.get("access") === "drugs" ? new Set(ids) : await pricedDrugs(db, ids);
+    const drugFiles = links.drugFiles ?? (data.mode === "files" && params.get("access") === "drugs" ? new Set(ids) : await pricedDrugs(db, ids));
     const content = data.mode === "files" ? fileDirectory(data, params, extracts, drugFiles) : filePage(data, params, drugFiles) + extracts;
     return { status: 200, title: data.file?.name || "Hospital standard charges", content: `<div class="rr-view${data.file ? " price-detail" : ""}">${crumb}${content}</div>` };
   } catch (e) {
     const { status, message } = failure(e);
-    const file = status === 503 && params.has("file") ? (await files(db).catch(() => [])).find((f) => f.id === params.get("file")) : undefined;
+    // Never turn a rejected D1 lookup into two more reads of the full catalog.
+    const id = params.get("file");
+    const file = status === 503 && id && links.readingObjects
+      ? links.drugFiles ? (await indexedFile(db, id, false).catch(() => undefined))?.file
+        : (await files(db).catch(() => [])).find(f => f.id === id)
+      : undefined;
     return { status, title: "Hospital standard charges", content: crumb + (file ? fileHeading(file) : "<h1>Hospital standard charges</h1>") + `<p>${html(message)}</p>` };
   }
 }

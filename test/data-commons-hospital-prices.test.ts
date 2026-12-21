@@ -43,6 +43,42 @@ function fixture() {
   return { db, d1, query, view, calls, set, meta, objects };
 }
 
+test("one keyed query resolves a current file and its drug link, without re-reading the catalog on overload", async t => {
+  const { db, d1, query, view, calls } = fixture();
+  t.after(() => db.close());
+  const args = { file: id, code: "0450", record: "4", shard: "0" };
+  const original = await (await query(args)).json();
+  db.exec(readFileSync("migrations-data/0015_code_price_links.sql", "utf8"));
+  db.prepare("INSERT INTO code_price_link_builds VALUES(1,?,'2026-12-21',1,1,1,1)").run(sha);
+  db.prepare("INSERT INTO code_price_link_release VALUES(1,1,?,'2026-12-21')").run(sha);
+  db.prepare("INSERT INTO code_price_files VALUES(1,?,?,'hospital','r')").run(id, sha);
+  db.exec("INSERT INTO code_meaning_release VALUES(1,1,'revision','2026-12-21','{}')");
+  db.prepare("INSERT INTO drug_price_files VALUES(1,'J9271',?,'{}')").run(id);
+  const prepare = d1.prepare.bind(d1);
+  const reads: string[] = [];
+  d1.prepare = sql => { reads.push(sql); return prepare(sql); };
+  const result = await query(args);
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), original);
+  assert.equal(reads.length, 1);
+  assert.doesNotMatch(reads[0]!, /drug_price_files/);
+  assert.match((await view(args)).content, /Drug prices vs. Medicare/);
+  assert.equal(reads.length, 2);
+  db.exec("UPDATE code_meaning_release SET generation=2");
+  assert.doesNotMatch((await view(args)).content, /Drug prices vs. Medicare/);
+  assert.equal(reads.length, 3);
+  calls.length = 0;
+  assert.equal((await query({ ...args, county: "34015" })).status, 404);
+  assert.equal((await query({ ...args, sha256: "b".repeat(64) })).status, 409);
+  db.exec("UPDATE commons_sources SET active=0");
+  assert.equal((await query(args)).status, 404);
+  let attempts = 0;
+  d1.prepare = () => { attempts++; throw new Error("D1_ERROR: overloaded"); };
+  assert.equal((await view(args)).status, 503);
+  assert.equal(attempts, 1);
+  assert.equal(calls.length, 0);
+});
+
 test("file search matches the JSON directory without reading any price shards", async t => {
   const { db, query, view, calls } = fixture();
   t.after(() => db.close());
