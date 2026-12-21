@@ -275,8 +275,14 @@ export function institutionFor(refs: Institution[], value: string) {
 }
 export function optionsFor(catalog: DirectoryCatalog, removed: Set<string>, refs: Institution[]): Options {
   const options: Options = { institution: new Map(), topic: new Map(), county: new Map() };
+  const registryNames = new Set<string>();
+  for (const ref of refs) {
+    registryNames.add(facetSlug(ref.id));
+    registryNames.add(facetSlug(ref.name));
+    for (const alias of ref.aliases) registryNames.add(facetSlug(alias));
+  }
   for (const entity of catalog.publishedEntities(removed, fields)) {
-    if (entity.kind === "institution" && institutionFor(refs, entity.name)) continue;
+    if (entity.kind === "institution" && registryNames.has(facetSlug(entity.name))) continue;
     if (entity.kind !== "lab") options[entity.kind].set(entity.slug, entity.name);
   }
   for (const ref of refs) options.institution.set(ref.id, ref.name);
@@ -510,7 +516,8 @@ export const rankedMatches = (params: URLSearchParams, refs: Institution[]) => s
  */
 async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSource>, checkSnapshot = false) {
   const { from, args, byKind, paired, scopes } = source;
-  if (!byKind && !paired && !checkSnapshot) return { from, args };
+  const probe = !source.relevance && (paired || (source.facetCount > 2 && scopes.length === source.facetCount));
+  if (!byKind && !probe && !checkSnapshot) return { from, args };
   try {
     // Fetch the current generation alongside the planner's size estimates. Only a
     // complete, still-visible snapshot permits reusing exact counts across pages.
@@ -532,18 +539,18 @@ async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSour
       ? ofKind < Math.min(...scopes.map((s) => size(s.field, s.value)))
       : ofKind * 20 <= everything;
     if (byKind && everything && smaller) return { from: byKind.from, args: byKind.args, everything, generation };
-    // For two single-valued facets, probe the larger one by its full
-    // (field,value,id) key for each smaller match.
-    // paired excludes text searches, so the two pairs lead the bindings.
-    if (paired) {
-      const [a, b] = scopes.map(s => size(s.field, s.value));
-      if (a && b) {
-        const [small, large] = a < b ? scopes : [...scopes].reverse();
+    // Probe larger single-valued facets by their full (field,value,id) key.
+    // Without a selective first facet, keep the multi-way INTERSECT.
+    if (probe) {
+      const ranked = scopes.map(scope => ({ scope, n: size(scope.field, scope.value) })).reverse().sort((a, b) => a.n - b.n);
+      const [first, ...rest] = ranked;
+      if (first?.n && (paired || first.n * 4 <= rest[rest.length - 1]!.n)) {
+        const probes = rest.map(() => ` AND EXISTS (SELECT 1 FROM research_facets other
+          WHERE other.field=? AND other.value=? AND other.id=f.id)`).join("");
         return {
           from: from.replace(source.intersection, `id IN (SELECT f.id FROM research_facets f
-            WHERE f.field=? AND f.value=? AND EXISTS (SELECT 1 FROM research_facets other
-              WHERE other.field=? AND other.value=? AND other.id=f.id))`),
-          args: [small.field, small.value, large.field, large.value, ...args.slice(4)],
+            WHERE f.field=? AND f.value=?${probes})`),
+          args: [...ranked.flatMap(({ scope }) => [scope.field, scope.value]), ...args.slice(scopes.length * 2)],
           everything,
         };
       }
@@ -622,11 +629,13 @@ async function storedCounts(db: ResearchDb, scope: Scope | undefined, kind: stri
     );
     const everything = found[0]?.everything;
     if (!everything) return undefined;
+    const ofKind = found[0].of_kind ?? 0;
     return {
       everything,
       generation: found[0].generation,
       // A kind that is most of the directory is spread through every listing order.
-      commonKind: !!kind && (found[0].of_kind ?? 0) * 2 > everything,
+      commonKind: !!kind && ofKind * 2 > everything,
+      kindFirst: !!scope && !!kind && ofKind < found.reduce((sum, row) => sum + row.n, 0),
       counts: found.filter((row) => !kind || row.kind === kind).map(({ kind, n, works }) => ({ kind, n, works })),
     };
   });
@@ -686,9 +695,33 @@ function orderedIds(column: string, order: string, filter: string | undefined, k
   const where = [
     ...(filter ? [filter] : []),
     "v.id=o.id",
-    ...(kind ? ["+v.kind=?"] : []),
+    // CROSS JOIN fixes the order. The ID lookup can also constrain kind on
+    // research_filter_order before doing removal and visibility checks.
+    ...(kind ? ["v.kind=?"] : []),
   ];
   return `SELECT o.id FROM (SELECT id,${column} FROM research_listings) o CROSS JOIN research_visible v WHERE ${where.join(" AND ")} ORDER BY ${order}`;
+}
+
+function shortTail(
+  stored: { scope?: Scope; kind: string },
+  known: { everything: number; generation: string | null },
+  total: number,
+  offset: number,
+  column: string,
+  limit: number,
+) {
+  const after = Math.max(0, total - offset - limit);
+  // A few dense pages at the older end can read far fewer IDs than a kept block.
+  // Do not do this for sparse scopes or when filling a block amortizes a long walk.
+  if (!known.generation || total < 6000 || total * 8 < known.everything || after >= offset || after >= 120) return;
+  const { scope, kind } = stored;
+  const facet = scope ? "EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=o.id) AND " : "";
+  const guard = "(SELECT generation FROM research_current_snapshot)=?";
+  const sql = orderedIds(column, `o.${column} ASC,o.id DESC`, facet + guard, kind) + " LIMIT ? OFFSET ?";
+  return {
+    sql,
+    args: [...(scope ? [scope.field, scope.value] : []), known.generation, ...(kind ? [kind] : []), Math.min(limit, total - offset), after],
+  };
 }
 
 /**
@@ -698,20 +731,20 @@ function orderedIds(column: string, order: string, filter: string | undefined, k
  * for it took ten times the pages. (The `original` order still reads rows.) A smaller list is cheaper to
  * collect and sort; over 580 timed reads the factor 3 cost 7% more than always choosing right.
  */
-async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, everything: number, total: number, column: string, start: number) {
+async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, known: NonNullable<Awaited<ReturnType<typeof storedCounts>>>, total: number, column: string, start: number) {
   const size = Math.min(idBlock, total - start), after = total - start - size;
   const fromEnd = after < start, skip = fromEnd ? after : start;
   const named = column === "title", text = named ? " COLLATE NOCASE" : "";
   const by = (row: string) => `${row}${column}${text} ${named === fromEnd ? "DESC" : "ASC"},${row}id ${fromEnd ? "DESC" : "ASC"}`;
   const { scope, kind } = source.stored!;
   let list: { sql: string; args: string[] };
-  if (total * total * 3 > (skip + size) * everything) {
+  if (total * total * 3 > (skip + size) * known.everything) {
     list = {
       sql: orderedIds(column, by("o."), scope && "EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=o.id)", kind),
       args: [...(scope ? [scope.field, scope.value] : []), ...(kind ? [kind] : [])],
     };
   } else {
-    const { from, args } = await filterSource(db, source);
+    const { from, args } = (known.kindFirst ? source.byKind : undefined) ?? source;
     list = { sql: `SELECT id${from} ORDER BY ${by("")}`, args };
   }
   const ids = (await rows<{ id: string }>(db, list.sql + " LIMIT ? OFFSET ?", ...list.args, size, skip)).map(({ id }) => id);
@@ -731,23 +764,43 @@ export function sitemapPart(db: ResearchDb, kind: "publication" | "study" | "dat
 
 type PageRow = { kind: ListingKind; record: string; id: string; activity: string; added: string };
 
-/** Use only a complete snapshot from the same refresh. Seeking backwards
- * from the requested block also handles links past the end of the list.
- * Each page still reads its own records through research_visible. */
-async function storedPair(db: ResearchDb, pair: string[], block: number, added: boolean) {
+/** Read a page's visible records and validate its snapshot in the same statement. */
+async function storedPairPage(db: ResearchDb, pair: string[], offset: number, added: boolean, feed = false) {
+  const block = Math.floor(offset / idBlock);
+  const length = feed ? 25 : 24;
+  const ids = added ? "added_ids" : "ids";
+  const crosses = feed && offset % idBlock + length > idBlock;
+  // Only the feed's lookahead can cross a block boundary. It needs one extra ID.
+  const next = crosses ? `LEFT JOIN research_pair_pages n ON n.pair=p.pair AND n.kind=p.kind AND n.block=p.block+1
+    AND n.generation=p.generation AND json_array_length(n.${ids})=min(${idBlock},p.total-(p.block+1)*${idBlock})` : "";
+  const id = `json_extract(p.ids,'$[' || (p.start+i-p.block*${idBlock}) || ']')`;
+  const listing = crosses ? `CASE WHEN p.start+i >= (p.block+1)*${idBlock} THEN json_extract(n.${ids},'$[0]') ELSE ${id} END` : id;
   try {
-    const [row] = await rows<{ block: number; counts: string; ids: string }>(db, `
-      SELECT block,counts,${added ? "added_ids" : "ids"} AS ids FROM research_pair_pages
-      WHERE pair=json_array(?,?,?,?) AND kind=? AND block<=?
-        AND generation=(SELECT generation FROM research_current_snapshot)
-      ORDER BY block DESC LIMIT 1`, ...pair, block);
+    const found = await rows<Pick<PageRow, "kind"> & { record: string | null; counts: string; total: number; start: number }>(db, `
+      WITH RECURSIVE saved AS MATERIALIZED (
+        SELECT pair,kind,block,generation,counts,${ids} ids FROM research_pair_pages
+        WHERE pair=json_array(?,?,?,?) AND kind=? AND block<=?
+          AND generation=(SELECT generation FROM research_current_snapshot)
+        ORDER BY block DESC LIMIT 1
+      ), summary AS MATERIALIZED (
+        SELECT *,CAST(? AS INTEGER) wanted,(SELECT sum(json_extract(value,'$.n')) FROM json_each(counts)) total FROM saved
+      ), page AS MATERIALIZED (
+        SELECT *,${feed ? "wanted" : "min(wanted,((total-1)/24)*24)"} start FROM summary
+        WHERE block=min(wanted/${idBlock},(total-1)/${idBlock})
+          AND json_array_length(ids)=min(${idBlock},total-block*${idBlock})
+      ), slots(i) AS (
+        VALUES(0) UNION ALL SELECT i+1 FROM slots WHERE i+1<${length}
+      )
+      SELECT p.counts,p.total,p.start,v.kind,v.record FROM page p
+      ${next} LEFT JOIN slots ON p.start+i<p.total
+      LEFT JOIN research_visible v ON v.id=${listing}
+      ORDER BY i`, ...pair, block, offset);
+    const row = found[0];
     if (!row) return;
-    const counts: KindCount[] = JSON.parse(row.counts);
-    const total = counts.reduce((sum, row) => sum + row.n, 0);
-    const ids: string[] = JSON.parse(row.ids);
-    if (row.block === Math.min(block, Math.floor((total - 1) / idBlock))
-        && ids.length === Math.min(idBlock, total - row.block * idBlock))
-      return { counts, total, ids };
+    const items = found.flatMap(item => item.record === null ? [] : [readListing({ kind: item.kind, record: item.record })]);
+    // An outdated or incomplete block must fall back to the live intersection.
+    if (items.length !== Math.max(0, Math.min(length, row.total - row.start))) return;
+    return { counts: JSON.parse(row.counts) as KindCount[], total: row.total, page: row.start / 24 + 1, items };
   } catch (error) {
     // Older installations still use the live intersection until their first refresh.
     if (!/no such table:\s*(?:main\.)?research_(?:pair_pages|current_snapshot)\b/i.test(String(error))) throw error;
@@ -774,20 +827,23 @@ async function researchFeedFrom(db: ResearchDb, params: URLSearchParams, refs: I
   const { stored } = source;
   const page = pageNumber(params);
   const offset = (page - 1) * 24;
-  const firstInBlock = offset % idBlock;
-  // The feed also needs the first id from the following page. At a block boundary,
-  // use the live query to read both parts in one statement.
-  if (source.pair && firstInBlock + 25 <= idBlock) {
-    const saved = await storedPair(db, source.pair, Math.floor(offset / idBlock), true);
-    if (saved) {
-      const result = offset < saved.total ? await listingsById(db, saved.ids.slice(firstInBlock, firstInBlock + 25)) : [];
-      return { page, items: result.slice(0, 24).map(readListing), hasMore: result.length > 24 };
-    }
+  if (source.pair) {
+    const saved = await storedPairPage(db, source.pair, offset, true, true);
+    if (saved) return { page, items: saved.items.slice(0, 24), hasMore: saved.items.length > 24 };
   }
   const known = stored && (stored.scope || stored.kind) ? await storedCounts(db, stored.scope, stored.kind) : undefined;
+  const total = known?.counts.reduce((sum, row) => sum + row.n, 0) ?? 0;
+  // Read the last 25 in Added order when the current totals make a short reverse
+  // walk possible. Keep the feed's original page number, including empty pages.
+  const tail = known && offset < total && shortTail(stored!, known, total, offset, "added", 25);
+  if (tail) {
+    const result = await rows<PageRow>(db, pageByIds("kind,record", tail.sql, "added DESC,id"), ...tail.args);
+    if (result.length === Math.min(25, total - offset))
+      return { page, items: result.slice(0, 24).map(readListing), hasMore: result.length > 24 };
+  }
   const scan =
-    known && orderedScan(stored!, known, known.counts.reduce((sum, row) => sum + row.n, 0), "added DESC,id", page * 24 + 1);
-  const { from, args } = scan ? source : await filterSource(db, source);
+    known && orderedScan(stored!, known, total, "added DESC,id", page * 24 + 1);
+  const { from, args } = known ? ((known.kindFirst && source.byKind) || source) : await filterSource(db, source);
   const result = await rows<{ kind: Listing["kind"]; record: string }>(
     db,
     scan ? "SELECT kind,record" + scan.sql + " LIMIT 25 OFFSET ?" : sortedPage("kind,record", from, "added DESC,id", "25"),
@@ -1060,7 +1116,7 @@ export function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Ins
   return withRecruitingIndex(params, (indexed) => researchQueryFrom(db, params, refs, cap, cursor, indexed));
 }
 
-async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap: number, cursor: ListingCursor | undefined, indexed: boolean): Promise<{
+async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap: number, cursor: ListingCursor | undefined, indexed: boolean, tryTail = true): Promise<{
   items: Listing[];
   counts: KindCount[];
   page: number;
@@ -1135,13 +1191,13 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
     // Key on resolved filters, including aliases, before choosing a query plan.
     const inputs = [source.from, source.args, order];
     const pair = sortColumn === "activity" || sortColumn === "added" ? source.pair : undefined;
+    const saved = pair && await storedPairPage(db, pair, (requested - 1) * 24, sortColumn === "added");
+    if (saved) return saved;
     if (requested > 1 && db.projections) {
       // Every page counts and sorts all the matches, so past page one keep the ids around it.
       const block = Math.floor(((requested - 1) * 24) / idBlock);
       const { counts, total, ids } = await cachedProjection(db.projections, "directory-facet-ids", [...inputs, block],
         () => currentGeneration(db), async () => {
-          const saved = pair && await storedPair(db, pair, block, sortColumn === "added");
-          if (saved) return saved;
           const { counts, total, shown } = await matching<{ id: string }>(block + 1, idBlock,
             `SELECT NULL,NULL,NULL,NULL,${sortColumn},id FROM page`);
           return { counts, total, ids: shown.map(({ id }) => id) };
@@ -1151,13 +1207,6 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
       return { counts, total, page, items: (await listingsById(db, ids.slice(first, first + 24))).map(readListing) };
     }
     return cachedProjection(db.projections, "directory-facets", inputs, () => currentGeneration(db), async () => {
-      const saved = pair && await storedPair(db, pair, Math.floor((requested - 1) * 24 / idBlock), sortColumn === "added");
-      if (saved) {
-        const { counts, total, ids } = saved;
-        const page = pageOf(total), first = (page - 1) * 24 % idBlock;
-        const items = (await listingsById(db, ids.slice(first, first + 24))).map(readListing);
-        return { counts, total, page, items };
-      }
       const { counts, total, shown } = await matching<{ kind: ListingKind; record: string }>(requested, 24,
         `SELECT l.kind,NULL,NULL,l.record,l.${sortColumn},l.id FROM page JOIN research_listings l USING(id)`);
       return { counts, total, page: pageOf(total), items: shown.map(readListing) };
@@ -1168,7 +1217,17 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
   const union = source.orderedFacet && source.orderedFacet.args.length > 2;
   const plan = known ? undefined : await filterSource(db, source, !!db.projections && union);
   let { from, args } = plan ?? source;
-  const countMatches = () => rows<KindCount>(db, "SELECT kind,count(*) n,count(DISTINCT group_id) works" + from + " GROUP BY kind", ...args);
+  const countSql = "SELECT kind,count(*) n,count(DISTINCT group_id) works" + from + " GROUP BY kind";
+  // The first page of a live search has a fixed offset. Unless its count can
+  // change the ordering plan, request the records alongside the exact totals.
+  if (!known && !source.orderedFacet && pageNumber(params) === 1 && db.batch) {
+    const [counts, items] = await batchRows<[KindCount, Pick<PageRow, "kind" | "record">]>(db, [
+      [countSql, ...args],
+      [sortedPage("kind,record", from, order, "24"), ...args, 0],
+    ]);
+    return { items: items.map(readListing), counts, page: 1, total: counts.reduce((sum, row) => sum + row.n, 0) };
+  }
+  const countMatches = () => rows<KindCount>(db, countSql, ...args);
   // A listing can belong to both counties. Count the union once, including
   // distinct works, and reuse it across sorts and pages of the resolved filter.
   const counts = known?.counts ?? (plan?.generation
@@ -1201,18 +1260,28 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
   };
   const read = backward ? `${sortColumn} ASC,id DESC` : order;
   const scan = known && orderedScan(stored!, known, total, read, keyed ? 24 : page * 24, beyond(""));
+  const offset = (page - 1) * 24;
+  const tail = tryTail && known && !keyed && dated && page === pages && shortTail(stored!, known, total, offset, sortColumn, 24);
+  if (tail) {
+    const result = await rows<{ kind: ListingKind; record: string; id: string; at: string }>(
+      db, pageByIds(`kind,record,id,${sortColumn} at`, tail.sql, order), ...tail.args);
+    if (result.length === Math.min(24, total - offset))
+      return { items: result.map(readListing), counts, page, total, ...cursors(result) };
+    // If membership changed after loading totals, resolve the page against the
+    // current data instead of using an offset calculated from the old total.
+    return researchQueryFrom(db, params, refs, cap, cursor, indexed, false);
+  }
   // Reaching one page of a long list means sorting every match or stepping over every earlier one.
   // Keep the ids around it for the pages beside it. Page one, and the first pages in index order,
   // are cheap. The counts above were read with the generation that the kept ids belong to.
   if (known && !keyed && db.projections && page > 1 && total > 1000 && (!scan || page > 20)) {
-    const first = (page - 1) * 24, block = Math.floor(first / idBlock);
+    const block = Math.floor(offset / idBlock), start = block * idBlock;
     const ids = await cachedProjection(db.projections, "directory-list", [stored, order, block], async () => known.generation,
-      () => idRun(db, source, known.everything, total, sortColumn, block * idBlock), keptSeconds);
-    const result = await listingsById(db, ids.slice(first - block * idBlock, first - block * idBlock + 24));
+      () => idRun(db, source, known, total, sortColumn, start), keptSeconds);
+    const result = await listingsById(db, ids.slice(offset - start, offset - start + 24));
     return { items: result.map(readListing), counts, page, total, ...cursors(result.map((row) => ({ id: row.id, at: row[sortColumn as "activity" | "added"] }))) };
   }
-  if (known && !scan) ({ from, args } = await filterSource(db, source));
-  const offset = (page - 1) * 24;
+  if (known?.kindFirst && !scan && source.byKind) ({ from, args } = source.byKind);
   const ordered = source.orderedFacet;
   // The exact live total is already available. For a broad union, use the index
   // near either end of the list. Rare values and deep middle pages still use the

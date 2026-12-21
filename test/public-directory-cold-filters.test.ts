@@ -107,6 +107,11 @@ test("cold two-facet queries preserve each listing, distinct works and page boun
   await compare(pair + "&kind=study", matched.filter(row => row.kind === "study"));
   await compare(pair + "&kind=study&status=recruiting", matched.filter(row => row.kind === "study" && row.status === "RECRUITING"));
   await compare(pair + "&topic=clinical-care", matched.filter(row => row.topic === "clinical-care"), 2);
+  queries.length = 0;
+  await compare("county=camden&institution=uni&topic=clinical-care",
+    rows.filter(row => row.county === "camden" && row.institution === "uni" && row.topic === "clinical-care"), 2);
+  const selective = queries.find(sql => sql.includes("WITH matches AS"));
+  assert.equal(selective?.match(/other.id=f.id/g)?.length, 2);
   await compare(pair + "&q=alpha", matched.filter(row => row.title.toLowerCase() === "alpha"), 1, "name");
   await compare(pair + "&date_from=2023", matched.filter(row => row.activity >= "2023"));
   await compare(pair + "&county=camden", rows.filter(row => row.institution === "uni"));

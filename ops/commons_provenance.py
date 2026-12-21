@@ -267,11 +267,11 @@ def literal(value):
 KEY = ('measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other')
 
 
-def release_sql(provenance, today):
+def release_sql(provenance, today, *, replace_values=True, staging=None, incoming='observations_incoming'):
     """Statements that record a release, archive what it replaces and describe its measures.
 
     Returned as (before, after): `before` runs once the new values are staged in
-    observations_incoming and before the dataset's current rows are deleted.
+    the incoming table and before the dataset's current rows are changed.
     """
     release = provenance['release']
     rid, dataset = quote(release['id']), quote(release['dataset_id'])
@@ -297,22 +297,34 @@ def release_sql(provenance, today):
         f"note='Loaded before provenance was recorded; described by the loader on {today}.' "
         "WHERE commons_releases.recorded_by='backfill' AND commons_releases.mapping_sha256 IS NULL;",
     ]
-    if provenance['kind'] == 'observations':
+    if replace_values and provenance['kind'] == 'observations':
         before += [
             # Values the new release changes or drops stay readable under the release that published them.
             f'INSERT OR IGNORE INTO commons_value_versions({columns}) '
             'SELECT o.measure_id,o.geo_id,o.period,o.sex,o.race,o.age,o.other,r.seq,r.id,o.value,o.low,o.high,o.suppressed,0 '
             f'FROM commons_releases r JOIN observations o ON o.measure_id IN (SELECT id FROM measures WHERE dataset_id={dataset}) '
-            f'WHERE {previous} AND NOT EXISTS (SELECT 1 FROM observations_incoming n WHERE {same} '
+            f'WHERE {previous} AND NOT EXISTS (SELECT 1 FROM {incoming} n WHERE {same} '
             'AND n.value IS o.value AND n.low IS o.low AND n.high IS o.high AND n.suppressed=o.suppressed);',
             # Keys the new release adds did not exist in the previous one.
             f'INSERT OR IGNORE INTO commons_value_versions({columns}) '
             'SELECT n.measure_id,n.geo_id,n.period,n.sex,n.race,n.age,n.other,r.seq,r.id,NULL,NULL,NULL,0,1 '
-            f'FROM commons_releases r JOIN observations_incoming n WHERE {previous} AND NOT EXISTS (SELECT 1 FROM observations o WHERE {same});',
+            f'FROM commons_releases r JOIN {incoming} n WHERE {previous} AND NOT EXISTS (SELECT 1 FROM observations o WHERE {same});',
         ]
     before.append(f"UPDATE commons_releases SET status='superseded',superseded_by={rid},superseded_on={quote(today)} "
                   f"WHERE dataset_id={dataset} AND status='current' AND id<>{rid};")
-    for m in provenance['measures']:
+    measures = provenance['measures']
+    if staging and measures:
+        fields = ('measure_id', 'digest', 'source_field', 'unit', 'locator', 'transformation', 'limitations')
+        rows = [{**m, **{k: json.dumps(m[k], ensure_ascii=False, separators=(',', ':'))
+                         for k in ('locator', 'limitations')}} for m in measures]
+        table = staging.stage('commons_measure_provenance', fields, rows)
+        before.append(
+            f"INSERT INTO commons_measure_provenance(release_id,release_seq,{','.join(fields)}) "
+            f"SELECT {rid},(SELECT seq FROM commons_releases WHERE id={rid}),{','.join(fields)} FROM {table} s "
+            "WHERE coalesce((SELECT p.digest FROM commons_measure_provenance p WHERE p.measure_id=s.measure_id "
+            "ORDER BY p.release_seq DESC LIMIT 1),'')<>s.digest ON CONFLICT DO NOTHING;")
+        measures = []
+    for m in measures:
         mid = quote(m['measure_id'])
         before.append(
             'INSERT INTO commons_measure_provenance(measure_id,release_id,release_seq,digest,source_field,unit,locator,transformation,limitations) '
@@ -321,9 +333,21 @@ def release_sql(provenance, today):
             f"WHERE coalesce((SELECT digest FROM commons_measure_provenance WHERE measure_id={mid} ORDER BY release_seq DESC LIMIT 1),'')<>{quote(m['digest'])} "
             'ON CONFLICT DO NOTHING;')
     after = []
-    if provenance['kind'] == 'observations':
-        after = ['INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) SELECT measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations_incoming;',
-                 'DELETE FROM observations_incoming;']
+    if replace_values and provenance['kind'] == 'observations':
+        mutable = ('value', 'low', 'high', 'suppressed', 'county_fips')
+        fields = ','.join(KEY + mutable)
+        write = f'INSERT INTO observations({fields}) SELECT {fields} FROM {incoming}'
+        if staging:
+            # Compare against the indexed scratch rows while the old measure set is intact.
+            before.append(f'DELETE FROM observations AS o WHERE measure_id IN (SELECT id FROM measures WHERE dataset_id={dataset}) '
+                          f'AND NOT EXISTS (SELECT 1 FROM {incoming} n WHERE {same});')
+            updates = ','.join(f'{k}=excluded.{k}' for k in mutable)
+            changed = ' OR '.join(f'observations.{k} IS NOT excluded.{k}' for k in mutable)
+            after = [f"INSERT INTO datasets(id) SELECT NULL WHERE EXISTS (SELECT 1 FROM {incoming} n LEFT JOIN measures m "
+                     f"ON m.id=n.measure_id WHERE m.dataset_id IS NOT {dataset});",
+                     f"{write} WHERE 1 ON CONFLICT({','.join(KEY)}) DO UPDATE SET {updates} WHERE {changed};"]
+        else:
+            after = [write + ';', 'DELETE FROM observations_incoming;']
     return before, after
 
 

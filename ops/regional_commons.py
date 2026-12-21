@@ -10,7 +10,7 @@ mapping says how the publisher's rows become harmonized records:
 
 Rows are fetched with the dataset's reviewed source configuration from profiles.json and the
 freshness checker's approved-URL rules. A dataset loads atomically: its old rows are replaced in
-one D1 import. Loads stop before writing when a dataset's row count falls by more than a quarter
+one D1 transaction. Loads stop before writing when a dataset's row count falls by more than a quarter
 or the publisher's fields no longer match the mapping.
 """
 import argparse
@@ -21,6 +21,7 @@ import ipaddress
 import json
 import re
 import socket
+import subprocess
 from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
@@ -29,6 +30,7 @@ from urllib.request import Request, build_opener
 import regional_data_freshness as freshness
 import regional_data_profiles as profiles
 import commons_source_changes as source_changes
+from commons_bulk import COMMAND_BYTES, Staging
 import irs_990
 import irs_990_history
 from daily_d1 import quote
@@ -646,26 +648,26 @@ def literal(value, *, exact_float=False):
     return quote(str(value))
 
 
-def insert(table, columns, rows, batch=200, *, exact_float=False):
+def insert(table, columns, rows, batch=200, *, exact_float=False, suffix=';', max_bytes=100_000):
     # A row limit alone can exceed D1's statement limit with source and location details.
     prefix = f"INSERT INTO {table}({','.join(columns)}) VALUES "
-    overhead = len(prefix.encode('utf-8')) + 1  # terminating semicolon
+    overhead = len((prefix + suffix).encode('utf-8'))
     statements = []
     values = []
     size = overhead
     for row in rows:
         value = '(' + ','.join(literal(row[c], exact_float=exact_float) for c in columns) + ')'
         length = len(value.encode('utf-8'))
-        if overhead + length > 100_000:
+        if overhead + length > max_bytes:
             raise CommonsError(f'{table}: one row exceeds the D1 statement size limit')
-        if values and (len(values) >= batch or size + 1 + length > 100_000):
-            statements.append(prefix + ','.join(values) + ';')
+        if values and (len(values) >= batch or size + 1 + length > max_bytes):
+            statements.append(prefix + ','.join(values) + suffix)
             values = []
             size = overhead
         size += length + int(bool(values))
         values.append(value)
     if values:
-        statements.append(prefix + ','.join(values) + ';')
+        statements.append(prefix + ','.join(values) + suffix)
     return statements
 
 
@@ -675,38 +677,63 @@ def period_span(periods):
     return min((s for s, _ in spans), default=None), max((e for _, e in spans), default=None)
 
 
-def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_names=False, provenance=None):
+DATASET_METADATA = ('title', 'publisher', 'source_url', 'license', 'citation', 'notice', 'kind', 'source_updated')
+PLACE_COLUMNS = ('dataset_id', 'id', 'name', 'category', 'address', 'city', 'zip', 'county_fips', 'lat', 'lon', 'date', 'attributes')
+
+
+def place_rows(sites):
+    return [{**site, 'county_fips': site['county'],
+             'attributes': json.dumps(site['attributes'], ensure_ascii=False, separators=(',', ':'))} for site in sites]
+
+
+def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_names=False, provenance=None,
+                metadata_only=False, places_delta=None, staging=None):
     """Replace one dataset's rows in a single import.
 
     With `provenance` (from ops/commons_provenance.py, schema 0007), the import also records the
     release, keeps the values it changes or removes under the release they came from, and
     describes how each measure was read.
     """
+    def write(table, columns, rows, *, exact_float=False, suffix=';'):
+        if not staging or not rows:
+            return insert(table, columns, rows, exact_float=exact_float, suffix=suffix)
+        scratch = staging.stage(table, columns, rows, exact_float=exact_float)
+        fields = ','.join(columns)
+        return [f'INSERT INTO {table}({fields}) SELECT {fields} FROM {scratch} WHERE 1{suffix}']
+
     identifier = dataset['id']
-    observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records]
     observation_columns = ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips']
     exact = identifier == 'regional:irs-990-hospital-filings'
     statements, after = [], []
+    replace_rows = not metadata_only and places_delta is None
+    observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records] if replace_rows else []
+    staged_values = staging and replace_rows and provenance and provenance['kind'] == 'observations'
     if provenance:
         import commons_provenance
-        before, after = commons_provenance.release_sql(provenance, today)
-        statements += ['DELETE FROM observations_incoming;',
-                       *insert('observations_incoming', observation_columns, observation_rows, exact_float=exact), *before]
-    statements += [
-        f'DELETE FROM observations WHERE measure_id IN (SELECT id FROM measures WHERE dataset_id={quote(identifier)});',
-        f'DELETE FROM measures WHERE dataset_id={quote(identifier)};',
-        f'DELETE FROM places WHERE dataset_id={quote(identifier)};',
-    ]
-    geographies = {}
-    for record in records:
-        geo_id, kind, code, name, county = record['geo']
-        geographies[geo_id] = {'id': geo_id, 'type': kind, 'code': code, 'name': name, 'county_fips': county}
-    geography_conflict = 'DO NOTHING' if preserve_geography_names else (
-        'DO UPDATE SET name=CASE WHEN excluded.name<>excluded.code THEN excluded.name ELSE geographies.name END'
-    )
-    statements += [f"INSERT INTO geographies(id,type,code,name,county_fips) VALUES({','.join(literal(g[c]) for c in ('id', 'type', 'code', 'name', 'county_fips'))}) "
-                   f"ON CONFLICT(id) {geography_conflict};"
-                   for g in geographies.values()]
+        incoming = 'observations_incoming'
+        if staged_values:
+            incoming = staging.stage(incoming, observation_columns, observation_rows, key=commons_provenance.KEY,
+                                     exact_float=exact)
+        elif replace_rows and provenance['kind'] == 'observations':
+            statements += ['DELETE FROM observations_incoming;',
+                           *write('observations_incoming', observation_columns, observation_rows, exact_float=exact)]
+        before, after = commons_provenance.release_sql(provenance, today, replace_values=replace_rows,
+                                                      staging=staging, incoming=incoming)
+        statements += before
+    if replace_rows:
+        if not staged_values:
+            statements.append(f'DELETE FROM observations WHERE measure_id IN (SELECT id FROM measures WHERE dataset_id={quote(identifier)});')
+        statements += [
+            f'DELETE FROM measures WHERE dataset_id={quote(identifier)};',
+            f'DELETE FROM places WHERE dataset_id={quote(identifier)};',
+        ]
+        geographies = {record['geo'][0]: record['geo'] for record in records}
+        geography_conflict = 'DO NOTHING' if preserve_geography_names else (
+            'DO UPDATE SET name=excluded.name WHERE excluded.name<>excluded.code AND geographies.name<>excluded.name'
+        )
+        geo_fields = ('id', 'type', 'code', 'name', 'county_fips')
+        statements += write('geographies', geo_fields, [dict(zip(geo_fields, geo)) for geo in geographies.values()],
+                            suffix=f' ON CONFLICT(id) {geography_conflict};')
     statements.append(
         'INSERT INTO datasets(id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count,revision) VALUES('
         + ','.join(literal(dataset[c]) for c in ('id', 'title', 'publisher', 'source_url', 'license', 'citation', 'notice', 'kind'))
@@ -714,12 +741,14 @@ def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_
         'ON CONFLICT(id) DO UPDATE SET title=excluded.title,publisher=excluded.publisher,source_url=excluded.source_url,'
         'license=excluded.license,citation=excluded.citation,notice=excluded.notice,kind=excluded.kind,loaded=excluded.loaded,'
         'source_updated=excluded.source_updated,row_count=excluded.row_count,revision=excluded.revision;')
-    measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])),
-                     **dict(zip(('period_start', 'period_end'), period_span(m['periods'])))} for m in measures]
-    statements += insert('measures', ['id', 'dataset_id', 'label', 'unit', 'topic', 'source_field', 'geo_types', 'period_start', 'period_end', 'n'], measure_rows)
-    statements += after if provenance else insert('observations', observation_columns, observation_rows, exact_float=exact)
-    site_rows = [{**s, 'county_fips': s['county'], 'attributes': json.dumps(s['attributes'], ensure_ascii=False, separators=(',', ':'))} for s in sites]
-    statements += insert('places', ['dataset_id', 'id', 'name', 'category', 'address', 'city', 'zip', 'county_fips', 'lat', 'lon', 'date', 'attributes'], site_rows)
+    if replace_rows:
+        measure_rows = [{**m, 'geo_types': json.dumps(sorted(m['geo_types'])),
+                         **dict(zip(('period_start', 'period_end'), period_span(m['periods'])))} for m in measures]
+        statements += write('measures', ['id', 'dataset_id', 'label', 'unit', 'topic', 'source_field', 'geo_types', 'period_start', 'period_end', 'n'], measure_rows)
+        statements += after if provenance else write('observations', observation_columns, observation_rows, exact_float=exact)
+        statements += write('places', PLACE_COLUMNS, place_rows(sites))
+    if places_delta is not None:
+        statements += places_delta
     statements.append(f"UPDATE commons_meta SET version={quote(dataset['revision'])},updated={quote(today)} WHERE id=1;")
     return '\n'.join(statements) + '\n'
 
@@ -794,6 +823,86 @@ def gate(previous, count, identifier):
 
 
 DATA_BINDING, DATA_DATABASE = 'VALLEY_DATA_DB', 'valley-desk-data'
+PLACE_PAGE = 500
+
+
+def place_changes(d1, identifier, sites, previous_count):
+    """Read the published rows by their primary key to stage only changed place rows."""
+    candidate = {}
+    for site in place_rows(sites):
+        row = {column: site[column] for column in PLACE_COLUMNS}
+        for column in ('lat', 'lon'):
+            if row[column] is not None:
+                row[column] = round(row[column], 6)
+        candidate[row['id']] = row
+    if len(candidate) != len(sites):
+        raise CommonsError('duplicate published place identifiers')
+    removed, changed = [], []
+    after, seen = '', 0
+    key = quote(identifier)
+    while True:
+        page = d1.rows(f"SELECT {','.join(PLACE_COLUMNS)} FROM places WHERE dataset_id={key} {after} "
+                       f'ORDER BY id LIMIT {PLACE_PAGE}', f'commons place projection {identifier}')
+        for row in page:
+            next_row = candidate.pop(row['id'], None)
+            if next_row is None:
+                removed.append(row['id'])
+            elif next_row != row:
+                changed.append(next_row)
+        seen += len(page)
+        if len(page) < PLACE_PAGE:
+            break
+        after = f"AND id>{quote(page[-1]['id'])}"
+    if seen != previous_count:
+        raise CommonsError('published place count changed during refresh')
+    changed.extend(candidate.values())
+    return removed, changed
+
+
+def place_statements(identifier, removed, changed, staging=None):
+    key = quote(identifier)
+    updates = ','.join(f'{col}=excluded.{col}' for col in PLACE_COLUMNS[2:])
+    if staging:
+        statements = []
+        if removed:
+            table = staging.stage('places', ['id'], [{'id': v} for v in removed])
+            statements.append(f'DELETE FROM places WHERE dataset_id={key} AND id IN (SELECT id FROM {table});')
+        if changed:
+            fields = ','.join(PLACE_COLUMNS)
+            table = staging.stage('places', PLACE_COLUMNS, changed)
+            statements.append(f'INSERT INTO places({fields}) SELECT {fields} FROM {table} WHERE 1 '
+                              f'ON CONFLICT(dataset_id,id) DO UPDATE SET {updates};')
+        return statements
+    statements = [f"DELETE FROM places WHERE dataset_id={key} AND id IN ({','.join(map(quote, removed[i:i + 200]))});"
+                  for i in range(0, len(removed), 200)]
+    statements += insert('places', PLACE_COLUMNS, changed, suffix=f' ON CONFLICT(dataset_id,id) DO UPDATE SET {updates};')
+    return statements
+
+
+def projection_digest(revision):
+    match = re.fullmatch(r'\d{4}-\d{2}-\d{2}-([0-9a-f]{16})(?:\.\d+)?', revision or '')
+    return match[1] if match else None
+
+
+def compare_provenance(d1, identifier, revision, described):
+    release = described['release']
+    keys = ('series', 'edition', 'source_url', 'source_files', 'source_updated', 'coverage_start',
+            'coverage_end', 'row_count', 'mapping_sha256')
+    # Resolve each measure's description as of this release through the existing indexes.
+    rows = d1.rows(
+        f"SELECT {','.join('r.' + key for key in keys)},(SELECT json_group_object(m.id, "
+        "(SELECT p.digest FROM commons_measure_provenance p WHERE p.measure_id=m.id AND p.release_seq<=r.seq "
+        'ORDER BY p.release_seq DESC LIMIT 1)) FROM measures m WHERE m.dataset_id=r.dataset_id) AS digests '
+        f"FROM commons_releases r WHERE r.id={quote(identifier + '@' + revision)} AND r.status='current'",
+        f'commons current provenance {identifier}',
+    )
+    if len(rows) != 1:
+        return False, described['measures']
+    found = {**rows[0]}
+    digests = {key: value for key, value in json.loads(found.pop('digests')).items() if value is not None}
+    found['source_files'] = json.loads(found['source_files'])
+    changed = [measure for measure in described['measures'] if digests.get(measure['measure_id']) != measure['digest']]
+    return found == {key: release[key] for key in keys} and not changed, changed
 
 
 def release_ids_sql(rid):
@@ -808,16 +917,17 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
     """Stage and, unless planning, load each included dataset that is due.
 
     A dataset is due when it is not yet loaded, its publisher update date differs from the one
-    it was loaded with, it was loaded seven or more days ago, or `force` is set.
+    it was loaded with, its last full check was seven or more days ago, or `force` is set.
     """
     seed = {r['id']: r for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
     sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
-    live = {r['id']: r for r in d1.rows('SELECT id,row_count,loaded,source_updated,revision FROM datasets', 'commons datasets')} if d1 else {}
+    catalogue = f"SELECT id,row_count,loaded,revision,{','.join(DATASET_METADATA)} FROM datasets"
+    live = {r['id']: r for r in d1.rows(catalogue, 'commons datasets')} if d1 else {}
     # Provenance needs migration 0007. Until a database has it, loads keep the earlier statements.
     recorded = d1 is None or bool(d1.rows("SELECT name FROM sqlite_master WHERE type='table' AND name='commons_releases'", 'commons provenance'))
     out.mkdir(parents=True, exist_ok=True)
     receipt = {}
-    staged, reports = {}, {}
+    staged, reports, uncertain = {}, {}, {}
     for identifier, mapping in mappings().items():
         if ids and identifier not in ids:
             continue
@@ -827,6 +937,12 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
         baseline_path = monitor_state / f'{slug}.json' if monitor_state is not None else None
         previous, metadata = None, {}
         try:
+            protect_withdrawal = recorded and d1 is not None and prior is None and not (force and len(ids) == 1)
+            latest_status = (f'SELECT status FROM commons_releases WHERE dataset_id={quote(identifier)} '
+                             'ORDER BY seq DESC LIMIT 1')
+            if protect_withdrawal and d1.rows(latest_status, 'commons withdrawal status') == [{'status': 'withdrawn'}]:
+                receipt[identifier] = {'status': 'withdrawn'}
+                continue
             saved = json.loads(baseline_path.read_text()) if baseline_path and baseline_path.is_file() else {}
             profile_config = sources[identifier]
             reviewed_layer = identifier in source_changes.LEGACY_FIELDS
@@ -838,8 +954,10 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
                                        fetch=fetch or profiles.default_fetch, check_sample=not reviewed_layer)
             publisher_date = mapping.get('publisher_release_date') or profile.get('publisher_updated')
             metadata = source_changes.source_metadata(identifier, profile, publisher_date)
+            saved_current = prior and saved.get('revision') == prior.get('revision')
+            checked_on = (saved.get('checked_on') if saved_current else None) or (prior or {}).get('loaded')
             fresh = prior and prior.get('source_updated') == publisher_date and \
-                (date.fromisoformat(today) - date.fromisoformat(prior['loaded'])).days < 7
+                0 <= (date.fromisoformat(today) - date.fromisoformat(checked_on)).days < 7
             previous_schema = saved.get('fields') if prior and saved.get('revision') == prior.get('revision') else None
             legacy_fields = source_changes.LEGACY_FIELDS.get(identifier, []) if previous_schema is None and prior and not prior.get('source_updated') else []
             schema_changed = (previous_schema is not None and previous_schema != metadata['fields']
@@ -864,58 +982,128 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
                 report['status'] = 'reviewed'
             path = out / f'{slug}.sql'
             described = None
+            digest = projection_digest(dataset['revision'])
+            metadata_only = (not plan and not force and prior and digest and digest == projection_digest(prior.get('revision'))
+                             and prior['row_count'] == projected['row_count'])
+            if metadata_only:
+                same_provenance = True
+                if recorded:
+                    import commons_provenance
+                    described = commons_provenance.describe(identifier, mapping, sources[identifier], dataset, measures, records, sites, today)
+                    same_provenance, changed = compare_provenance(d1, identifier, prior['revision'], described)
+                    described['measures'] = changed
+                if same_provenance and all(prior.get(key) == dataset.get(key) for key in DATASET_METADATA):
+                    receipt[identifier] = {'status': 'current'}
+                    if monitor_state is not None:
+                        staged[identifier] = (None, prior['revision'], projected['row_count'])
+                    continue
             if recorded and d1 is not None:
                 # The same content again on the same day after a later release or a withdrawal is a new release.
                 rid = identifier + '@' + dataset['revision']
                 taken = d1.rows(release_ids_sql(rid), 'commons release ids')
-                if taken and taken[-1]['status'] != 'current':
+                if taken and (taken[-1]['status'] != 'current' or metadata_only):
                     dataset['revision'] += f'.{len(taken) + 1}'
                 elif taken:
                     dataset['revision'] = taken[-1]['id'].split('@', 1)[1]
-            if recorded:
+            if described is not None:
+                described['release'].update(id=identifier + '@' + dataset['revision'], revision=dataset['revision'])
+            elif recorded:
                 import commons_provenance
                 described = commons_provenance.describe(identifier, mapping, sources[identifier], dataset, measures, records, sites, today)
             sql = dataset_sql(dataset, measures, records, sites, today,
-                              preserve_geography_names=mapping.get('preserve_geography_names', False), provenance=described)
+                              preserve_geography_names=mapping.get('preserve_geography_names', False),
+                              provenance=described, metadata_only=metadata_only)
+            edits = None
+            if (not plan and not force and not metadata_only and prior and prior.get('kind') == dataset['kind'] == 'places'
+                    and prior.get('revision') and len(sql.encode('utf-8')) > COMMAND_BYTES):
+                changes = place_changes(d1, identifier, sites, prior['row_count'])
+                delta = place_statements(identifier, *changes)
+                smaller = dataset_sql(dataset, measures, records, sites, today, provenance=described, places_delta=delta)
+                if len(smaller.encode('utf-8')) < len(sql.encode('utf-8')):
+                    sql = smaller
+                    edits = changes
+            guard = ''
             if d1 is not None and (prior is None or previous['revision']):
-                sql = source_changes.revision_guard(identifier, previous) + sql
+                guard = source_changes.revision_guard(identifier, previous)
+            if protect_withdrawal:
+                guard = f"INSERT INTO datasets(id) SELECT {quote(identifier)} WHERE ({latest_status})='withdrawn';\n" + guard
+            sql = guard + sql
             path.write_text(sql, encoding='utf-8')
+            result = {'status': 'staged' if plan else 'loaded', 'measures': len(measures),
+                      'observations': len(records), 'places': len(sites)}
             if not plan:
-                d1.execute('--file', path, f'commons load {identifier}')
-                staged[identifier] = (path, dataset['revision'], projected['row_count'])
-            receipt[identifier] = {'status': 'staged' if plan else 'loaded', 'measures': len(measures),
-                                   'observations': len(records), 'places': len(sites)}
+                target = (path, dataset['revision'], projected['row_count'])
+                try:
+                    if not recorded:
+                        # Older, pre-provenance databases use the original file loader.
+                        d1.execute('--file', path, f'commons load {identifier}')
+                    elif len(sql.encode('utf-8')) <= COMMAND_BYTES:
+                        d1.execute('--command', sql, f'commons query {identifier}')
+                    else:
+                        staging = Staging(insert)
+                        staged_delta = place_statements(identifier, *edits, staging=staging) if edits else None
+                        publish = dataset_sql(dataset, measures, records, sites, today,
+                                              preserve_geography_names=mapping.get('preserve_geography_names', False),
+                                              provenance=described, metadata_only=metadata_only, staging=staging,
+                                              places_delta=staged_delta)
+                        commands = staging.commands(guard + publish)
+                        result['staging_batches'] = len(commands) - 2
+                        staging.execute(d1, identifier, commands, folder=out)
+                except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError):
+                    # Read back a distinctly new revision before treating a lost response as failure.
+                    if dataset['revision'] != (prior or {}).get('revision'):
+                        staged[identifier], uncertain[identifier] = target, result
+                    raise
+                staged[identifier] = target
+            receipt[identifier] = result
         except Exception as error:  # Each dataset loads on its own; one failure keeps the others.
-            receipt[identifier] = {'status': 'failed', 'error': f'{type(error).__name__}: {error}'[:300]}
+            detail = 'D1 command timeout' if isinstance(error, subprocess.TimeoutExpired) else str(error)
+            receipt[identifier] = {'status': 'failed', 'error': f'{type(error).__name__}: {detail}'[:300]}
+            if getattr(error, '__notes__', None) and error.__notes__[-1].startswith('Check scratch prefix commons_stage_'):
+                receipt[identifier]['cleanup'] = error.__notes__[-1]
             if identifier not in reports:
                 previous = previous or source_changes.baseline(None, identifier, prior, {}, detailed_ids=False)
                 reports[identifier] = source_changes.compare(identifier, previous, metadata, None, drop_limit=DROP_LIMIT)
     if verify_loads:
         for key, row in receipt.items():
-            row['loaded_on'] = today if key in staged else live.get(key, {}).get('loaded')
-    if staged and (verify_loads or monitor_state is not None):
+            row['loaded_on'] = today if key in staged and staged[key][0] is not None else live.get(key, {}).get('loaded')
+    if staged and (verify_loads or monitor_state is not None or uncertain):
         from source_ledger import retire_staging
         from commons_wave_refresh import _write_json
         # One indexed read for the entire changed batch. Never scan observations.
         keys = ','.join(quote(key) for key in staged)
+        release_check = (",(SELECT count(*) FROM commons_releases r WHERE r.dataset_id=d.id AND r.status='current') AS current_releases,"
+                         "(SELECT row_count FROM commons_releases r WHERE r.id=d.id||'@'||d.revision AND r.status='current' "
+                         'AND r.dataset_id=d.id AND r.revision=d.revision) AS release_count') if recorded else ''
         try:
             checked = {r['id']: r for r in d1.rows(
-                f'SELECT id,revision,row_count FROM datasets WHERE id IN ({keys})', 'verify Commons loads')}
+                f'SELECT d.id,d.revision,d.row_count{release_check} FROM datasets d WHERE d.id IN ({keys})', 'verify Commons loads')}
         except (OSError, RuntimeError, ValueError):
-            checked = {}
+            checked = None
         for key, (path, revision, count) in staged.items():
-            if checked.get(key) != {'id': key, 'revision': revision, 'row_count': count}:
-                receipt[key] = {'status': 'failed', 'error': 'Commons load readback mismatch'}
+            expected = {'id': key, 'revision': revision, 'row_count': count}
+            if recorded:
+                expected.update(current_releases=1, release_count=count)
+            if checked is None or checked.get(key) != expected:
+                if key in uncertain:
+                    receipt[key]['status'] = 'uncertain'
+                    receipt[key]['verification'] = 'unavailable' if checked is None else 'expected release not verified'
+                else:
+                    receipt[key] = {'status': 'failed', 'error': 'Commons load readback mismatch'}
                 if verify_loads:
                     receipt[key]['loaded_on'] = live.get(key, {}).get('loaded')
                 continue
+            if key in uncertain:
+                receipt[key] = {**uncertain[key], 'reconciled': True}
+                if verify_loads:
+                    receipt[key]['loaded_on'] = today
             if monitor_state is not None:
                 try:
                     _write_json(monitor_state / f"{key.removeprefix('regional:')}.json",
-                                {**reports[key]['candidate'], 'revision': revision})
+                                {**reports[key]['candidate'], 'revision': revision, 'checked_on': today})
                 except OSError as error:
                     receipt[key]['baseline_error'] = type(error).__name__
-            if verify_loads:
+            if verify_loads and path is not None:
                 receipt[key]['sha256'] = retire_staging(out, [path], checked[key])
     for key, report in reports.items():
         report['refresh_status'] = receipt[key]['status']
@@ -943,7 +1131,7 @@ def nightly(state, run_dir, today, receipt):
         data.read_events = receipt.setdefault('read_events', [])
         result = refresh(data, run_dir / 'commons', today, verify_loads=True,
                          monitor_state=state / 'commons-source-baselines')
-        failed = sorted(k for k, v in result.items() if v['status'] == 'failed')
+        failed = sorted(k for k, v in result.items() if v['status'] in {'failed', 'uncertain'})
         receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed,
                                       'source_reviews': sorted(k for k, v in result.items() if v.get('source_change') == 'held')}
         if failed:

@@ -13,6 +13,7 @@ import sys
 from urllib.parse import urlsplit
 
 from daily_d1 import quote
+from commons_bulk import COMMAND_BYTES, Staging
 
 ROOT = Path(__file__).resolve().parents[1]
 WAVES = ROOT / 'scripts/regional-data/waves'
@@ -184,18 +185,23 @@ def sql_values(values):
     return '(' + ','.join(map(sql_value, values)) + ')'
 
 
-def stage_source(out, track, source, rows, today):
+def source_statements(track, source, today, digest, count):
     identifier = source['source_id']
-    rows = sorted(rows, key=lambda row: row['id'])
-    digest = revision(source, rows)
-    values = [track, *(source.get(field) for field in SOURCE_FIELDS), today, digest, len(rows)]
+    values = [track, *(source.get(field) for field in SOURCE_FIELDS), today, digest, count]
     source_columns = ['track', *SOURCE_FIELDS, 'loaded', 'revision', 'row_count']
     mutable = source_columns[2:]
-    statements = [
+    return [
         'INSERT INTO commons_sources (' + ','.join(source_columns) + ') VALUES ' + sql_values(values)
         + ' ON CONFLICT(track,source_id) DO UPDATE SET ' + ','.join(f'{f}=excluded.{f}' for f in mutable) + ';',
         f'DELETE FROM commons_records WHERE track={quote(track)} AND source_id={quote(identifier)};',
     ]
+
+
+def stage_source(out, track, source, rows, today):
+    identifier = source['source_id']
+    rows = sorted(rows, key=lambda row: row['id'])
+    digest = revision(source, rows)
+    statements = source_statements(track, source, today, digest, len(rows))
     columns = ['track', *RECORD_FIELDS]
     insert = 'INSERT INTO commons_records (' + ','.join(columns) + ') VALUES '
     batch, size = [], len(insert) + 1
@@ -272,6 +278,31 @@ def field_paths(value, path=()):
     return set()
 
 
+def publish_collection(d1, track, source, rows, today, current, path, digest):
+    """Publish a scheduled collection only if its reviewed base is still active."""
+    identifier = source['source_id']
+    key = f'track={quote(track)} AND source_id={quote(identifier)}'
+    expected = quote(current[0]['revision']) if current else 'NULL'
+    guard = (f'INSERT INTO commons_sources(track) SELECT NULL WHERE '
+             f'(SELECT revision FROM commons_sources WHERE {key}) IS NOT {expected} '
+             f'OR EXISTS (SELECT 1 FROM commons_sources WHERE {key} AND active=0);\n')
+    sql = guard + path.read_text(encoding='utf-8')
+    if len(sql.encode()) <= COMMAND_BYTES:
+        d1.execute('--command', sql, f'update {track}:{identifier}')
+        return
+    from regional_commons import insert
+    staging = Staging(insert)
+    columns = ['track', *RECORD_FIELDS]
+    records = [{**row, 'track': track,
+                'fields': json.dumps(row['fields'], ensure_ascii=False, sort_keys=True, separators=(',', ':'))}
+               for row in sorted(rows, key=lambda row: row['id'])]
+    name = staging.stage('commons_records', columns, records)
+    fields = ','.join(columns)
+    statements = source_statements(track, source, today, digest, len(rows))
+    statements.append(f'INSERT INTO commons_records({fields}) SELECT {fields} FROM {name};')
+    staging.execute(d1, f'{track}:{identifier}', staging.commands(guard + '\n'.join(statements)), folder=path.parent)
+
+
 def collect(out, today, policy, folder, *, d1=None):
     """Run a checked-in collector. Scope and field names stay inside the reviewed projection."""
     source_id = policy['source_id']
@@ -311,8 +342,12 @@ def collect(out, today, policy, folder, *, d1=None):
     elif current and current[0]['revision'] == digest:
         result = 'unchanged'
     else:
-        d1.execute('--file', path, f'update {folder.name}:{source_id}')
-        result = 'loaded'
+        try:
+            publish_collection(d1, folder.name, source, rows, today, current, path, digest)
+            result = 'loaded'
+        except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError):
+            # A response can be lost after commit. Trust only the exact active readback below.
+            result = 'uncertain'
     receipt = {'status': result, 'records': len(rows), 'revision': digest}
     if d1 is not None:
         from source_ledger import retire_staging
@@ -322,6 +357,8 @@ def collect(out, today, policy, folder, *, d1=None):
             'verify reviewed Commons source')
         if verified != [{'revision': digest, 'row_count': len(rows), 'active': 1}]:
             raise ValueError('Commons source readback mismatch')
+        if result == 'uncertain':
+            receipt.update(status='loaded', reconciled=True)
         receipt['sha256'] = retire_staging(out, [buffer, path], verified[0])
     return receipt
 

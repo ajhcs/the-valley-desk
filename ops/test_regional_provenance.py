@@ -1,7 +1,10 @@
 import json
 import sqlite3
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import commons_provenance as p
 import regional_commons as c
@@ -237,21 +240,24 @@ class MissingCodes(unittest.TestCase):
 
 
 class LocalD1:
-    """valley-desk-data as a local SQLite file, with D1's all-or-nothing file import."""
+    """Apply each query batch or import as one SQLite transaction."""
     def __init__(self, db):
-        self.db, self.files = db, []
+        self.db, self.calls = db, []
     def rows(self, sql, label):
         cursor = self.db.execute(sql)
         names = [d[0] for d in cursor.description]
         return [dict(zip(names, r)) for r in cursor.fetchall()]
     def execute(self, flag, value, label):
-        self.files.append(Path(value).name)
-        script = Path(value).read_text()
+        self.calls.append((flag, label))
+        script = Path(value).read_text() if flag == '--file' else value
         self.db.execute('SAVEPOINT import_file')
         try:
-            for statement in script.split(';\n'):
-                if statement.strip():
+            statement = ''
+            for line in script.splitlines(keepends=True):
+                statement += line
+                if sqlite3.complete_statement(statement):
                     self.db.execute(statement)
+                    statement = ''
         except Exception:
             self.db.execute('ROLLBACK TO import_file')
             self.db.execute('RELEASE import_file')
@@ -293,7 +299,6 @@ class RepeatedRevisions(unittest.TestCase):
         return self.ROWS
 
     def test_a_revision_reloaded_after_withdrawal_is_a_new_current_release(self):
-        import tempfile
         d1 = LocalD1(database())
         ident = 'regional:cdc-kn79-hsxy'
         with tempfile.TemporaryDirectory() as out:
@@ -308,6 +313,7 @@ class RepeatedRevisions(unittest.TestCase):
                 d1.execute('--file', Path(out, 'old.sql'), 'old')
             self.assertEqual(sorted(d1.db.execute('SELECT id,status FROM commons_releases')), before)
             self.assertEqual(d1.db.execute('SELECT count(*) FROM datasets').fetchone()[0], 0)
+            self.assertEqual(c.refresh(d1, Path(out), '2026-12-14', [ident], fetch=self.fetch)[ident]['status'], 'withdrawn')
             # refresh() gives the same content a new release ID, so the history keeps its order.
             self.assertEqual(c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)[ident]['status'], 'loaded')
             self.assertEqual(d1.db.execute('SELECT id,status FROM commons_releases ORDER BY seq').fetchall(), [(rid, 'withdrawn'), (rid + '.2', 'current')])
@@ -316,8 +322,227 @@ class RepeatedRevisions(unittest.TestCase):
             c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)
             self.assertEqual(d1.db.execute('SELECT count(*),sum(status=\'current\') FROM commons_releases').fetchone(), (2, 1))
 
+    def test_unchanged_full_check_has_zero_writes_and_keeps_seven_day_cadence(self):
+        d1 = LocalD1(database())
+        ident = 'regional:cdc-kn79-hsxy'
+        with tempfile.TemporaryDirectory() as directory:
+            out, state = Path(directory, 'run'), Path(directory, 'state')
+            initial = c.refresh(d1, out, '2026-12-14', [ident], fetch=self.fetch, monitor_state=state, verify_loads=True)
+            self.assertEqual(initial[ident]['status'], 'loaded')
+            before = d1.db.total_changes
+            revision, loaded = d1.db.execute('SELECT revision,loaded FROM datasets').fetchone()
+            d1.calls.clear()
+            with patch.object(c, 'build', wraps=c.build) as build:
+                for day in ('2026-12-21', '2026-12-22', '2026-12-28'):
+                    current = c.refresh(d1, out, day, [ident], fetch=self.fetch, monitor_state=state, verify_loads=True)
+                    self.assertEqual(current[ident], {'status': 'current', 'loaded_on': loaded})
+                self.assertEqual(build.call_count, 2)
+            self.assertEqual(d1.calls, [])
+            self.assertEqual(d1.db.total_changes, before)
+            self.assertEqual(d1.db.execute('SELECT revision,loaded FROM datasets').fetchone(), (revision, loaded))
+            self.assertEqual(json.loads((state / 'cdc-kn79-hsxy.json').read_text())['checked_on'], '2026-12-28')
+
+    def test_metadata_release_preserves_data_and_is_atomic(self):
+        d1 = LocalD1(database())
+        ident = 'regional:cdc-kn79-hsxy'
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            c.refresh(d1, out, '2026-12-14', [ident], fetch=self.fetch)
+            before = d1.db.execute('SELECT * FROM observations').fetchall()
+            base_revision = d1.db.execute('SELECT revision FROM datasets').fetchone()[0]
+            d1.db.executescript("CREATE TRIGGER refuse_observation_update BEFORE DELETE ON observations BEGIN SELECT RAISE(ABORT,'observations touched'); END;")
+            build = c.build
+
+            def new_metadata(*args, **kwargs):
+                dataset, measures, records, sites = build(*args, **kwargs)
+                return {**dataset, 'notice': 'Updated credit'}, measures, records, sites
+
+            execute = d1.execute
+
+            def late_failure(flag, value, label):
+                self.assertEqual(flag, '--command')
+                execute(flag, value + 'INSERT INTO absent VALUES(1);\n', label)
+
+            with patch.object(c, 'build', side_effect=new_metadata), patch.object(d1, 'execute', side_effect=late_failure):
+                result = c.refresh(d1, out, '2026-12-21', [ident], fetch=self.fetch, verify_loads=True)[ident]
+            self.assertEqual(result['status'], 'failed')
+            self.assertEqual(d1.db.execute('SELECT revision FROM datasets').fetchone()[0], base_revision)
+            self.assertEqual(d1.db.execute('SELECT count(*) FROM commons_releases').fetchone()[0], 1)
+
+            with patch.object(c, 'build', side_effect=new_metadata):
+                result = c.refresh(d1, out, '2026-12-21', [ident], fetch=self.fetch, verify_loads=True)[ident]
+            self.assertEqual(result['status'], 'loaded')
+            self.assertEqual(d1.db.execute('SELECT notice FROM datasets').fetchone()[0], 'Updated credit')
+            self.assertEqual(d1.db.execute('SELECT * FROM observations').fetchall(), before)
+            self.assertEqual(d1.db.execute('SELECT count(*) FROM commons_value_versions').fetchone()[0], 0)
+
+    def test_timeout_receipts_never_store_command_arguments(self):
+        d1 = LocalD1(database())
+        ident = 'regional:cdc-kn79-hsxy'
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            d1, 'execute', side_effect=subprocess.TimeoutExpired(['--command', 'private-sql'], 600)
+        ):
+            result = c.refresh(d1, Path(directory), '2026-12-14', [ident], fetch=self.fetch, verify_loads=True)
+            self.assertEqual(result[ident]['status'], 'uncertain')
+            for filename in ('commons-receipt.json', 'source-changes.json'):
+                self.assertNotIn('private-sql', Path(directory, filename).read_text())
+
+    def test_lost_write_response_is_only_recovered_with_current_release_readback(self):
+        ident = 'regional:cdc-kn79-hsxy'
+        for release_intact in (True, False):
+            with self.subTest(release_intact=release_intact), tempfile.TemporaryDirectory() as directory:
+                d1 = LocalD1(database())
+                execute = d1.execute
+
+                def lost_response(flag, value, label):
+                    execute(flag, value, label)
+                    if not release_intact:
+                        d1.db.execute('DELETE FROM commons_releases')
+                    raise RuntimeError('response lost')
+
+                with patch.object(d1, 'execute', side_effect=lost_response):
+                    result = c.refresh(d1, Path(directory), '2026-12-14', [ident], fetch=self.fetch, verify_loads=True)[ident]
+                self.assertEqual(len(d1.calls), 1)
+                self.assertEqual(result['status'], 'loaded' if release_intact else 'uncertain')
+                self.assertEqual(bool(result.get('reconciled')), release_intact)
+                self.assertEqual((Path(directory) / 'cdc-kn79-hsxy.sql').exists(), not release_intact)
+
+
+class StagedRelease(unittest.TestCase):
+    def candidate(self, rows, prior, revision, date):
+        dataset = dict(DATASET, revision=revision)
+        measures, records = c.observations(MAPPING, rows, dataset['id'])
+        described = p.describe(dataset['id'], MAPPING, SOURCE, dataset, measures, records, [], date)
+        staging = c.Staging(c.insert)
+        publish = c.dataset_sql(dataset, measures, records, [], date, provenance=described, staging=staging)
+        guard = c.source_changes.revision_guard(dataset['id'], {'revision': prior})
+        return staging, staging.commands(guard + publish)
+
+    def test_large_release_is_invisible_until_atomic_publish_and_matches_full_history(self):
+        expected = database()
+        actual = LocalD1(database())
+        old = [row('42101', '2010', '16'), row('42101', '2001', '12')]
+        for db in (expected, actual.db):
+            load(db, old, 'r1', '2026-12-14')
+        new = [row('42101', str(year), '14') for year in range(2010, 4010)]
+        load(expected, new, 'r2', '2026-12-21')
+        staging, commands = self.candidate(new, 'r1', 'r2', '2026-12-21')
+        self.assertGreater(len(commands), 3)
+        for command in commands[:-1]:
+            self.assertLessEqual(len(command.encode()), c.COMMAND_BYTES)
+            actual.execute('--command', command, 'prepare')
+            self.assertEqual(actual.db.execute('SELECT revision FROM datasets').fetchone(), ('r1',))
+            self.assertEqual(actual.db.execute('SELECT count(*) FROM observations').fetchone(), (2,))
+        actual.execute('--command', commands[-1], 'publish')
+        for table in ('datasets', 'places', 'measures', 'observations', 'geographies', 'commons_releases',
+                      'commons_measure_provenance', 'commons_value_versions', 'commons_meta', 'observations_incoming'):
+            self.assertEqual(sorted(expected.execute(f'SELECT * FROM {table}')),
+                             sorted(actual.db.execute(f'SELECT * FROM {table}')), table)
+        self.assertEqual(actual.db.execute("SELECT name FROM sqlite_master WHERE name GLOB 'commons_stage_*'").fetchall(), [])
+
+    def test_missing_batch_failed_publish_and_concurrent_withdrawal_leave_no_partial_release(self):
+        for case in ('missing', 'late', 'withdrawn', 'transport', 'lost_create'):
+            with self.subTest(case=case):
+                d1 = LocalD1(database())
+                load(d1.db, [row('42101','2010','16')], 'r1', '2026-12-14')
+                staging, commands = self.candidate([row('42101', '2010', '14')], 'r1', 'r2', '2026-12-21')
+                execute = d1.execute
+                def intercept(flag, sql, label):
+                    self.assertEqual(flag, '--command')
+                    if label.startswith('commons stage'):
+                        if case == 'missing':
+                            return
+                        if case == 'transport':
+                            raise RuntimeError('interrupted')
+                    if label.startswith('commons publish'):
+                        if case == 'withdrawn':
+                            d1.db.executescript(p.withdraw_sql(DATASET['id'], '2026-12-20', 'Hold'))
+                        if case == 'late':
+                            sql += '\nINSERT INTO absent VALUES(1);'
+                    execute(flag, sql, label)
+                    if case == 'lost_create' and label.startswith('commons prepare'):
+                        raise RuntimeError('acknowledgement lost')
+
+                with patch.object(d1, 'execute', side_effect=intercept), self.assertRaises((sqlite3.Error, RuntimeError)):
+                    staging.execute(d1, DATASET['id'], commands)
+                self.assertEqual(d1.db.execute('SELECT revision FROM datasets').fetchall(), [] if case == 'withdrawn' else [('r1',)])
+                self.assertEqual(d1.db.execute('SELECT count(*) FROM commons_releases').fetchone(), (1,))
+                self.assertEqual(d1.db.execute("SELECT name FROM sqlite_master WHERE name GLOB 'commons_stage_*'").fetchall(), [])
+
+    def test_large_place_fields_preserve_newlines_punctuation_and_multibyte_values(self):
+        dataset = dict(DATASET, kind='places', revision='r1')
+        names = ["Clinic's; café\n東" * 200 + str(i) for i in range(80)]
+        sites = [dict(dataset_id=dataset['id'], id=str(i), name=name, category='', address='', city='', zip='',
+                      county='42101', lat=39.12345678, lon=-75.12, date='', attributes={'name': name})
+                 for i, name in enumerate(names)]
+        d1 = LocalD1(database())
+        staging = c.Staging(c.insert)
+        sql = c.dataset_sql(dataset, [], [], sites, '2026-12-21', staging=staging)
+        commands = staging.commands(sql)
+        self.assertTrue(all(len(q.encode()) <= c.COMMAND_BYTES for q in commands))
+        staging.execute(d1, dataset['id'], commands)
+        self.assertEqual(d1.db.execute('SELECT name FROM places ORDER BY cast(id AS INTEGER)').fetchall(), [(n,) for n in names])
+
+
+class ScheduledCollections(unittest.TestCase):
+    def test_small_and_large_automatic_sources_match_reviewed_sql_and_respect_late_holds(self):
+        import commons_wave_data as waves
+        for track, source_id in [('business-economy', 'bls-qcew-annual'), ('institutions', 'ror-registry')]:
+            with self.subTest(track=track), tempfile.TemporaryDirectory() as directory:
+                d1, oracle = LocalD1(database()), database()
+                folder = waves.WAVES / track
+                sources = waves.source_catalog(folder)
+                source = sources[source_id]
+                rows = waves.wave_records(folder, sources)[source_id]
+                today = '2026-12-21'
+                path, digest = waves.stage_source(Path(directory), track, source, rows, today)
+                oracle.executescript(path.read_text())
+                waves.publish_collection(d1, track, source, rows, today, [], path, digest)
+                self.assertTrue(all(flag == '--command' for flag, _ in d1.calls))
+                self.assertEqual(len(d1.calls) > 1, source_id == 'bls-qcew-annual')
+                for table in ('commons_records', 'commons_sources'):
+                    query = f'SELECT * FROM {table} ORDER BY 1'
+                    self.assertEqual(list(d1.db.execute(query)), list(oracle.execute(query)))
+                current = [{'revision': digest, 'active': 1}]
+                d1.db.execute('UPDATE commons_sources SET active=0')
+                with self.assertRaises(sqlite3.IntegrityError):
+                    waves.publish_collection(d1, track, source, rows, today, current, path, digest)
+                self.assertEqual(d1.db.execute('SELECT active FROM commons_sources').fetchone(), (0,))
+                self.assertEqual(d1.db.execute("SELECT name FROM sqlite_master WHERE name GLOB 'commons_stage_*'").fetchall(), [])
+
 
 class WaterSamples(unittest.TestCase):
+    def test_place_delta_changes_only_removed_edited_and_added_rows(self):
+        d1 = LocalD1(database())
+        dataset = {**DATASET, 'kind': 'places', 'revision': 'r1'}
+        identifier = dataset['id']
+
+        def site(key, **changes):
+            return {'dataset_id': identifier, 'id': key, 'name': key, 'category': '', 'address': '', 'city': '',
+                    'zip': '', 'county': '42101', 'lat': 39.12345678, 'lon': -75.12, 'date': '', 'attributes': {}, **changes}
+
+        initial = [site('keep'), site('drop'), site('edit')]
+        next_sites = [site('keep'), site('edit', name='Edited'), site('add')]
+        d1.execute('--command', c.dataset_sql(dataset, [], [], initial, '2026-12-14'), 'seed')
+        with patch.object(c, 'PLACE_PAGE', 2):
+            edits = c.place_changes(d1, identifier, next_sites, len(initial))
+            delta = c.place_statements(identifier, *edits)
+        guarded = c.source_changes.revision_guard(identifier, {'revision': 'r1'})
+        sql = guarded + c.dataset_sql({**dataset, 'revision': 'r2'}, [], [], next_sites, '2026-12-21', places_delta=delta)
+        with self.assertRaises(sqlite3.OperationalError):
+            d1.execute('--command', sql + 'INSERT INTO absent VALUES(1);\n', 'late error')
+        self.assertEqual(d1.db.execute('SELECT revision FROM datasets').fetchone()[0], 'r1')
+        self.assertEqual(d1.db.execute('SELECT id FROM places ORDER BY id').fetchall(), [('drop',), ('edit',), ('keep',)])
+        d1.db.executescript("CREATE TRIGGER keep_place BEFORE UPDATE ON places WHEN OLD.id='keep' BEGIN SELECT RAISE(ABORT,'same place'); END;")
+        staging = c.Staging(c.insert)
+        staged = c.place_statements(identifier, *edits, staging=staging)
+        publish = guarded + c.dataset_sql({**dataset, 'revision': 'r2'}, [], [], next_sites, '2026-12-21', places_delta=staged)
+        staging.execute(d1, identifier, staging.commands(publish))
+        self.assertEqual(d1.db.execute('SELECT id,name FROM places ORDER BY id').fetchall(), [('add', 'add'), ('edit', 'Edited'), ('keep', 'keep')])
+        with self.assertRaises(sqlite3.IntegrityError):
+            d1.execute('--command', sql, 'stale base')
+        self.assertEqual(d1.db.execute('SELECT revision,row_count FROM datasets').fetchone(), ('r2', 3))
+
     def test_samples_are_keyed_by_sample_sid_and_repeated_rows_load_once(self):
         mapping = json.loads((ROOT / 'scripts/regional-data/commons/pa-water-quality-samples.json').read_text())
         self.assertEqual(mapping['key'], 'SAMPLE_SID')

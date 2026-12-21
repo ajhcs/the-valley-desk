@@ -40,6 +40,8 @@ export type CommonsTrace = {
   dataRowsRead: number;
   dataQueries: number;
   dataFailures: number;
+  /** At most one SELECT can wait for an import and try again per request. */
+  dataImportRetries?: number;
   /** Queries sent and not yet answered. */
   dataWaiting: number;
   /** The slowest query as the Worker waited for it, and the time D1 itself reports for that query. */

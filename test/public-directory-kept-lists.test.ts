@@ -59,7 +59,12 @@ test("a nearby page of a long list neither sorts nor searches again", async (t) 
     await get(list + "&page=22");
     queries.length = 0;
     assert.equal((await get(list + "&page=23")).items.length, 24);
-    assert.ok(!queries.some((sql) => /MATCH|OFFSET|MATERIALIZED/.test(sql)), list + ": " + queries.join("\n"));
+    if (list.includes("&topic=")) {
+      assert.equal(queries.length, 1, list);
+      assert.match(queries[0]!, /research_pair_pages/);
+    } else {
+      assert.ok(!queries.some((sql) => /MATCH|OFFSET|MATERIALIZED/.test(sql)), list + ": " + queries.join("\n"));
+    }
   }
   // A sort outside the activity summary still reads the first page directly.
   queries.length = 0;

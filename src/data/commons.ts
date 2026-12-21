@@ -106,8 +106,10 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
   const store = cache.store ?? defaultCache();
   const build = env.CF_VERSION_METADATA?.id;
   const { trace, waitUntil } = cache;
-  function measure(stmt: ReadStatement): ReadStatement {
-    return { async all<T>() {
+  let waitedForImport = false;
+  let blockedByImport: unknown;
+  function measure(stmt: ReadStatement, sql: string): ReadStatement {
+    async function attempt<T>() {
       if (trace) { trace.dataQueries++; trace.dataWaiting++; }
       const start = Date.now();
       let ran = 0;
@@ -131,12 +133,35 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
           trace.dataSlowestRunMs = Math.round(ran);
         }
       }
+    }
+    return { async all<T>() {
+      // A projection miss or an HTML fallback can try another query. A second
+      // lock rejection has already established that this request cannot read.
+      if (blockedByImport) throw blockedByImport;
+      try {
+        return await attempt<T>();
+      } catch (error) {
+        // D1 handles ordinary transient retries. An import can briefly reject even a
+        // source-visibility check. Wait once for that specific condition, without
+        // increasing the queue on an overloaded database or using an old response.
+        if (waitedForImport || dataFault(error) !== "import_running" ||
+            !/^\s*SELECT\b/i.test(sql) || sql.includes(";")) throw error;
+        waitedForImport = true;
+        if (trace) trace.dataImportRetries = 1;
+        await new Promise(resolve => setTimeout(resolve, 200 + Math.floor(Math.random() * 200)));
+        try {
+          return await attempt<T>();
+        } catch (retryError) {
+          if (dataFault(retryError) === "import_running") blockedByImport = retryError;
+          throw retryError;
+        }
+      }
     } };
   }
   return {
     prepare(sql) {
       const stmt = db.prepare(sql);
-      return trace ? { ...measure(stmt), bind: (...args) => measure(stmt.bind(...args)) } : stmt;
+      return { ...measure(stmt, sql), bind: (...args) => measure(stmt.bind(...args), sql) };
     },
     projections: store && build ? { store, build, waitUntil } : db.projections,
     prices: { store, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, waitUntil, trace },

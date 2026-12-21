@@ -137,7 +137,10 @@ test("the paired feed uses current added IDs across page boundaries and after wi
   };
   const first = await read(1, true);
   await read(99, true);
+  await read(100, true);
+  sqlite.exec("UPDATE research_pair_pages SET generation='older' WHERE block=1");
   await read(100, false);
+  refresh();
   await read(101, true);
   await read(10001, true);
   sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(first.items[0]!.record.id);
@@ -145,4 +148,64 @@ test("the paired feed uses current added IDs across page boundaries and after wi
   await read(1, false);
   refresh();
   await read(1, true);
+});
+
+test("dense scoped dates read the last page directly and respect withdrawals", async (t) => {
+  const { sqlite, db, refresh, queries } = directory(t);
+  const kept = new Map<string, Response>();
+  db.projections = { build: "dense-tail", store: {
+    async match(key) { return kept.get(key.url)?.clone(); },
+    async put(key, value) { kept.set(key.url, value); },
+  } };
+  for (const column of ["activity", "added"]) {
+    const scope = `county=philadelphia&kind=publication&sort=${column}`;
+    const source = () => sqlite.prepare(`SELECT v.id FROM research_visible v WHERE kind='publication'
+      AND id IN (SELECT id FROM research_facets WHERE field='county' AND value='philadelphia')
+      ORDER BY v.${column} DESC,v.id`).all().map(({ id }) => id);
+    const read = async (requested: number, expected: unknown[]) => {
+      queries.length = 0;
+      const found = await researchQuery(db, new URLSearchParams(`${scope}&page=${requested}`), []);
+      const page = Math.min(requested, Math.ceil(expected.length / 24));
+      assert.equal(found.total, expected.length);
+      assert.equal(found.page, page);
+      assert.deepEqual(found.items.map(item => item.record.id), expected.slice((page - 1) * 24, page * 24));
+      return found;
+    };
+    const expected = source();
+    assert.ok(expected.length >= 6000);
+    const last = await read(10000, expected);
+    assert.equal(queries.length, 2);
+    assert.match(queries[1]!, new RegExp(`ORDER BY o\\.${column} ASC,o.id DESC`));
+    const removed = last.items.at(-1)!.record.id;
+    const prepare = db.prepare;
+    db.prepare = sql => {
+      if (sql.includes(`ORDER BY o.${column} ASC,o.id DESC`)) {
+        db.prepare = prepare;
+        sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(String(removed));
+      }
+      return prepare(sql);
+    };
+    await read(10000, expected.filter(id => id !== removed));
+    assert.ok(queries.length > 2, "the withdrawal invalidates the reverse read before it loads records");
+    refresh();
+    await read(10000, source());
+    assert.equal(queries.length, 2);
+  }
+});
+
+test("the first date-sorted text page batches its live counts and records", async (t) => {
+  const { db, queries } = directory(t);
+  const params = new URLSearchParams("q=publication&county=philadelphia&kind=publication&sort=added");
+  const expected = await researchQuery(db, params, []);
+  assert.ok(expected.total > 24);
+  queries.length = 0;
+  let batches = 0;
+  db.batch = async statements => {
+    batches++;
+    assert.equal(statements.length, 2);
+    return Promise.all(statements.map(statement => statement.all()));
+  };
+  assert.deepEqual(await researchQuery(db, params, []), expected);
+  assert.equal(batches, 1);
+  assert.equal(queries.length, 2);
 });

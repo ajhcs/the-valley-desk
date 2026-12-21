@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../worker.js";
+import { servePublicDirectory } from "../src/ingest/public-directory";
+import { createDirectoryCatalog } from "../src/ingest/public-directory-data";
 import { directoryNav } from "../src/ingest/public-directory-kinds";
+import { optionsFor } from "../src/ingest/public-directory-research";
+import { projectRecordsSql } from "../src/ingest/public-directory-store";
 
 const study = {
   id: "NCT00000001", title: "Cardiac care study", type: "OBSERVATIONAL", status: "COMPLETED", phases: [],
@@ -258,6 +262,50 @@ test("a data page reads its own data without waiting for the masthead", async (t
     { ...env, VALLEY_DATA_DB: { prepare: () => ({ ...empty, bind: () => empty }) } }, {});
   assert.match(await response.text(), /<nav class="desk-primary[^]*?kind=study/);
   assert.equal(together, true);
+});
+
+test("a directory list reads visible results while the project catalog is loading", async (t) => {
+  const { env, get } = directory(t);
+  const db = env.VALLEY_DESK_DB;
+  const prepare = db.prepare;
+  const readingResults = Promise.withResolvers<void>();
+  let catalogOverlapped = false;
+  db.prepare = (sql) => {
+    const statement = prepare(sql);
+    if (sql.includes("FROM research_summary_kinds WHERE scope_field=?")) readingResults.resolve();
+    if (sql !== projectRecordsSql) return statement;
+    return { ...statement, async all() {
+      const timeout = AbortSignal.timeout(500);
+      catalogOverlapped = await Promise.race([
+        readingResults.promise.then(() => true),
+        new Promise<boolean>((resolve) => timeout.addEventListener("abort", () => resolve(false), { once: true })),
+      ]);
+      return statement.all();
+    } };
+  };
+  assert.equal(await get("/api/directory/listings"), 200);
+  assert.equal(catalogOverlapped, true);
+});
+
+test("the visible listings API does not build the project catalog's HTML facets", async (t) => {
+  const { env } = directory(t);
+  const catalog = { ...createDirectoryCatalog([]), publishedEntities: () => { throw new Error("Unexpected facets"); } };
+  const origin = "https://example.org";
+  const response = await servePublicDirectory(new Request(origin + "/api/directory/listings"), env.VALLEY_DESK_DB as never,
+    origin, undefined, catalog, true);
+  assert.equal(response.status, 200);
+  const body = await response.json() as { listings: { record: { id: string } }[] };
+  assert.ok(body.listings.some(({ record }) => record.id === paper.id));
+});
+
+test("directory facets retain the registry institution and exclude withdrawn software", () => {
+  const catalog = createDirectoryCatalog(["Registry ID", "EXAMPLE University", "Ｅｘａｍｐｌｅ　Ｌａｂ", "Other Clinic"].map((institution, index) => ({
+    id: String(index + 1), institution, name: institution, label: "Listed" as const,
+    code: "https://github.com/example/toolkit-" + index, purpose: "Clinical care", topic: "Clinical care",
+  })));
+  const refs = [{ id: "registry-id", name: "Example University", aliases: ["Example Lab"], sites: [] }];
+  assert.deepEqual([...optionsFor(catalog, new Set(), refs).institution.values()], ["Other Clinic", "Example University"]);
+  assert.deepEqual([...optionsFor(catalog, new Set(["4"]), refs).institution.values()], ["Example University"]);
 });
 
 test("concurrent pages share the removal read only within their own revision", { timeout: 5000 }, async t => {

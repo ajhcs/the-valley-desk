@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { plan } from "../src/data/commons-query";
-import { serveCommonsApi } from "../src/data/commons";
+import { observeCommons, serveCommonsApi, serveCommonsPage } from "../src/data/commons";
 import { institutionFrame } from "../src/data/coverage-institutions";
 import { selection } from "../src/data/coverage-model";
 import { researchQuery } from "../src/ingest/public-directory-research";
@@ -130,6 +130,67 @@ test("organization, service and hospital file caches honor live revisions and so
   assert.equal((await api("hospital-prices")).files.length, 1);
   sql.exec("UPDATE commons_sources SET active=0; ALTER TABLE datasets DROP COLUMN revision");
   assert.equal((await api(org)).total, 0);
+});
+
+test("a brief import interruption rechecks live price visibility and never opens a withdrawn file", async t => {
+  const { db, sql, api } = fixture(t);
+  sql.exec(`INSERT INTO commons_sources VALUES
+    ('hospital-prices','price','A','Title','https://example.org','https://example.org',NULL,'2026','r2',1,1);
+    INSERT INTO commons_records VALUES
+    ('2','hospital-prices','price','price-file','hospital_price_file','hospital-price-file',NULL,NULL,NULL,'reported','file','url','file','{"locations":[],"mrf_url":"https://example.org/x"}')`);
+  assert.equal((await api("hospital-prices")).files.length, 1);
+  const messages: unknown[] = [];
+  t.mock.method(console, "log", (value: unknown) => messages.push(value));
+  const prepare = db.prepare.bind(db);
+  let attempts = 0;
+  const env = { VALLEY_DATA_DB: { ...db, prepare(text: string) {
+    const stmt = prepare(text);
+    if (!text.includes("FROM commons_sources WHERE track='hospital-prices'")) return stmt;
+    return { ...stmt, async all<T>() {
+      if (++attempts === 1) {
+        sql.exec("UPDATE commons_sources SET active=0");
+        throw Error("D1_ERROR: Currently processing a long-running import. private details");
+      }
+      return stmt.all<T>();
+    } };
+  } } };
+  const origin = "https://thevalleydesk.org";
+  const req = new Request(origin + "/api/data/v1/hospital-prices");
+  const response = await observeCommons(req, trace => serveCommonsApi(req, env, origin, { trace }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as { files: unknown[] }).files.length, 0);
+  assert.equal(attempts, 2);
+  assert.equal(messages.length, 1);
+  assert.match(JSON.stringify(messages), /"dataImportRetries":1/);
+  assert.doesNotMatch(JSON.stringify(messages), /private details/);
+});
+
+test("a persistent import, overload and schema errors cannot trigger repeated price reads", async t => {
+  const origin = "https://thevalleydesk.org";
+  const store = { async match() { throw Error("never serve unverified cache"); }, async put() {} };
+  const messages: unknown[] = [];
+  t.mock.method(console, "log", (value: unknown) => messages.push(value));
+  for (const page of [false, true]) {
+    let attempts = 0;
+    const fail = async () => { attempts++; throw Error("D1_ERROR: Currently processing a long-running import."); };
+    const env = { VALLEY_DATA_DB: { prepare: () => ({ all: fail, bind: () => ({ all: fail }) }) }, CF_VERSION_METADATA: { id: "build" } };
+    const req = new Request(origin + (page ? "/discover/data?view=prices" : "/api/data/v1/hospital-prices"));
+    const response = await observeCommons(req, trace => page
+      ? serveCommonsPage(req, env, origin, "nonce", {}, { trace, store })
+      : serveCommonsApi(req, env, origin, { trace, store }));
+    assert.equal(response.status, 503);
+    assert.equal(attempts, 2);
+    assert.match(JSON.stringify(messages.pop()), /"import_running":2/);
+  }
+  for (const message of ["D1 DB is overloaded", "no such column: secret", "Network connection lost", "SQLITE_ERROR"]) {
+    let attempts = 0;
+    const fail = async () => { attempts++; throw Error(message); };
+    const env = { VALLEY_DATA_DB: { prepare: () => ({ all: fail, bind: () => ({ all: fail }) }) } };
+    const req = new Request(origin + "/api/data/v1/hospital-prices");
+    const response = await observeCommons(req, trace => serveCommonsApi(req, env, origin, { trace }));
+    assert.equal(response.status, 503);
+    assert.equal(attempts, 1);
+  }
 });
 
 test("long and combined lists preserve types, exclusions and nulls within the D1 parameter budget", t => {

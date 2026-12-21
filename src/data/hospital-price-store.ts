@@ -9,6 +9,7 @@ type IndexEntry = [part: number, offset: number, size: number, sha256: string];
 type Index = Record<string, IndexEntry>;
 type Release = { r2Only?: boolean; version: number; tag: string; bucketHashes: string[] };
 type Range = { offset: number; length: number };
+type BackingSource = "r2" | "github";
 export type PriceBucket = {
   get(key: string, options?: { range: Range }): Promise<{ body: ReadableStream<Uint8Array> } | null>;
 };
@@ -29,7 +30,7 @@ const cachedIndexLimit = 8;
 const cachedLocationLimit = 1024;
 
 class AssetError extends Error {
-  constructor(readonly reason: string, message: string, readonly transient = false) { super(message); }
+  constructor(readonly reason: string, message: string, readonly transient = false, readonly bytes?: number) { super(message); }
 }
 
 async function takeBytes(response: Response, limit: number) {
@@ -38,7 +39,13 @@ async function takeBytes(response: Response, limit: number) {
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch {
+      throw new AssetError("body_transport", "Price asset stream interrupted", true, size);
+    }
+    const { done, value } = chunk;
     if (done) break;
     size += value.byteLength;
     if (size > limit) {
@@ -95,7 +102,9 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
           }
           response = cached;
         } else if (source === "r2") {
-          const object = await ctx.bucket!.get(tag + "/" + name, range ? { range } : undefined);
+          const object = await ctx.bucket!.get(tag + "/" + name, range ? { range } : undefined).catch(() => {
+            throw new AssetError("transport", "Price asset read failed", true);
+          });
           if (!object) throw new AssetError("missing", "Price asset missing from bucket");
           response = new Response(object.body);
         } else {
@@ -103,6 +112,8 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
           response = await fetcher(base + name, {
             redirect: "follow", signal: controller.signal,
             headers: range ? { ...headers, Range: "bytes=" + range.offset + "-" + end } : headers,
+          }).catch(() => {
+            throw new AssetError(controller.signal.aborted ? "timeout" : "transport", "Price asset unavailable", true);
           });
           log.status = response.status;
           const valid = range ? response.status === 206 &&
@@ -122,10 +133,12 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
           "Price object verification failed" : "Price index verification failed");
         return bytes;
       } catch (error) {
-        const failure = error instanceof AssetError ? error : new AssetError(
-          controller.signal.aborted ? "timeout" : "transport", "Price asset unavailable", true);
-        log.result = failure.reason;
-        throw failure;
+        log.result = "read_error";
+        if (error instanceof AssetError) {
+          log.result = controller.signal.aborted && error.transient ? "timeout" : error.reason;
+          if (error.bytes !== undefined) log.bytes = error.bytes;
+        }
+        throw error;
       } finally {
         clearTimeout(timer);
         log.ms = Date.now() - start;
@@ -136,21 +149,22 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
       const hit = await attempt("edge").catch(() => null);
       if (hit) return hit;
     }
-    // A private mirror is optional. Never fall back to a different release.
-    let bytes = ctx.bucket ? await attempt("r2").catch(() => null) : null;
-    if (!bytes && r2Only) throw new AssetError("missing", "Private price facts unavailable");
-    if (!bytes) {
+    const readBacking = async (source: BackingSource) => {
       try {
-        bytes = await attempt("github");
+        return await attempt(source);
       } catch (error) {
-        // At most one extra GitHub request across metadata, indexes and rows.
+        // At most one extra backing read across both stores and all assets.
         if (ctx.retried || !(error instanceof AssetError && error.transient)) throw error;
         ctx.retried = true;
         if (ctx.trace) ctx.trace.retries++;
         await new Promise(resolve => setTimeout(resolve, 80 + Math.random() * 120));
-        bytes = await attempt("github");
+        return attempt(source);
       }
-    }
+    };
+    // A private mirror is optional. Never fall back to a different release.
+    let bytes = ctx.bucket ? await readBacking("r2").catch(() => null) : null;
+    if (!bytes && r2Only) throw new AssetError("missing", "Private price facts unavailable");
+    if (!bytes) bytes = await readBacking("github");
     if (!bytes) throw new AssetError("missing", "Missing price asset");
     if (ctx.store) {
       // Store a complete verified logical object, never an HTTP 206 response.

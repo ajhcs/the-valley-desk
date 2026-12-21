@@ -243,6 +243,66 @@ test("one transient retry per request, with no retry for bad ranges, holds or co
   assert.equal(calls, 5);
 });
 
+test("private price reads recover from a rejected get or interrupted body and log only fixed diagnostics", async t => {
+  const { observeCommons } = await import("../src/data/commons-telemetry");
+  const logs: unknown[] = [];
+  t.mock.method(console, "log", (record: unknown) => logs.push(record));
+  for (const fault of ["transport", "body_transport"]) {
+    const { key, bytes, index, release, store, cached } = storageFixture();
+    const calls: { key: string; range?: { offset: number; length: number } }[] = [];
+    const reader = createHospitalPriceReader({ ...release, r2Only: true }, async () => assert.fail("read public fallback"));
+    const result = await observeCommons(new Request("https://example.org/api/data/v1/hospital-prices?code=secret-code"), async trace => {
+      const result = await reader(key, { store, trace, bucket: { async get(key, options) {
+        calls.push({ key, range: options?.range });
+        if (!options && calls.length === 1 && fault === "transport") throw Error("secret-provider-message");
+        if (options && calls.length === 2 && fault === "body_transport") {
+          return { body: new ReadableStream<Uint8Array>({
+            start(controller) { controller.enqueue(bytes.subarray(0, 7)); },
+            pull() { throw Error("secret-body-message"); },
+          }) };
+        }
+        return { body: new Response(options ? bytes : index).body! };
+      } } });
+      return new Response(result);
+    });
+    assert.deepEqual(Buffer.from(await result.arrayBuffer()), bytes);
+    assert.equal(cached.size, 2);
+    assert.equal(calls.length, 3);
+    assert.deepEqual(calls[fault === "transport" ? 0 : 1], calls[fault === "transport" ? 1 : 2]);
+    const output = JSON.stringify(logs.pop());
+    assert.match(output, /"retries":1/);
+    assert.match(output, new RegExp('"source":"r2"[^}]+"result":"' + fault + '"'));
+    if (fault === "body_transport") assert.match(output, /"result":"body_transport"[^}]+"bytes":7/);
+    assert.doesNotMatch(output, /secret|private-locator|example\.org/);
+  }
+});
+
+test("private integrity faults do not retry and a private retry spends the shared backing budget", async () => {
+  const { key, bytes, index, release } = storageFixture();
+  for (const corrupt of [null, bytes.subarray(0, bytes.length - 1), Buffer.alloc(bytes.length), Buffer.alloc(bytes.length + 1)]) {
+    let reads = 0;
+    const reader = createHospitalPriceReader({ ...release, r2Only: true }, async () => assert.fail("read public fallback"));
+    await assert.rejects(reader(key, { bucket: { async get(_key, options) {
+      reads++;
+      if (!options) return { body: new Response(index).body! };
+      return corrupt && { body: new Response(corrupt).body! };
+    } } }), /Private price facts unavailable/);
+    assert.equal(reads, 2);
+  }
+
+  const calls: string[] = [];
+  const reader = createHospitalPriceReader(release, async () => {
+    calls.push("public range");
+    return new Response(null, { status: 503 });
+  });
+  await assert.rejects(reader(key, { bucket: { async get(_key, options) {
+    calls.push(options ? "private range" : "private index");
+    if (calls.length === 1 || options) throw Error("disconnected");
+    return { body: new Response(index).body! };
+  } } }), /range unavailable/);
+  assert.deepEqual(calls, ["private index", "private index", "private range", "public range"]);
+});
+
 test("bad storage falls back only to verified bytes and diagnostics exclude sensitive strings", async t => {
   const { observeCommons } = await import("../src/data/commons-telemetry");
   const { key, bytes, index, release, range } = storageFixture();
