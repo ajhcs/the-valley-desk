@@ -73,3 +73,41 @@ python3 -B -m unittest test_group_prices
 The builder checks both source catalogs, file digests, posting counts and shard membership. It verifies all packed ranges and produces a receipt listing the assets. Keep the packs and receipt private. Of the generated files, only the small `groups-release.json` pin belongs in Git. Review a changed pin together with its two source releases.
 
 Activation is a separate release step. After an authorized upload to the private `VALLEY_PRICE_BUCKET` under the receipt keys, read back the assets and verify their lengths and SHA-256 hashes against the receipt. Only then set `VALLEY_PRICE_GROUP_RELEASE` in `wrangler.jsonc` to the exact `tag` in `groups-release.json`. Run `python3 -B -m unittest test_group_prices` again to check the configured release. Leave this variable unset to skip auxiliary requests or to roll back. A different tag or a changed source release also disables this path. The index never grants access to a withdrawn file.
+
+## Private column blocks
+
+The column release is an optional encoding of existing reviewed price shards. It preserves the exact decoded JSON bytes and source shard ordinals. Its pin binds the exact full-field and facts release tags and the filing ID, projection, source SHA-256, counts, and per-file index SHA-256 for each included filing.
+
+Build from the original local **packed** field and facts releases using Node 24 with the host's guarded launcher. Use a new private directory on the workspace volume. The verifier’s receipt belongs outside that directory.
+
+```sh
+NODE_GUARD=/home/builderbob/.local/bin/node-job
+NODE_BINARY=/home/builderbob/.local/bin/node-24.22.0
+SCRIPT=scripts/regional-data/hospital-full-prices
+"$NODE_GUARD" -- "$NODE_BINARY" "$SCRIPT/pack_columns.mjs" build FIELDS_PACKS FACTS_PACKS COLUMNS
+"$NODE_GUARD" -- "$NODE_BINARY" "$SCRIPT/pack_columns.mjs" verify FIELDS_PACKS FACTS_PACKS COLUMNS > columns-inventory.json
+"$NODE_GUARD" -- "$NODE_BINARY" --test "$SCRIPT/test_columns.mjs"
+```
+
+The builder validates both source release indexes, approved catalog digests, the facts filing allowlist, every input range digest, and count and scope agreement. It compares every encoded block with the exact input bytes, then reads back the written frames and validates their hashes and complete coverage. The separate verifier compares each stored frame to the pinned source again. For an existing release, pass the trusted `columns-release.json` as the final verifier argument to require the same pin content as the deployed pin.
+
+Each filing has two private objects. Transfer only the objects listed by the verifier in a separately authorized private storage release. Local paths are relative to `COLUMNS`. The receipt's destination keys prepend the immutable release tag.
+
+- `files/<source-sha256>/index.json` holds a JSON array ordered by source shard ordinal. Each entry is `[offset, compressedLength, compressedSha256, inflatedColumnLength, rowCount]`. Ranges cover the pack contiguously in that order. The reader checks the complete index against the checked-in SHA-256 before using it.
+- `files/<source-sha256>/rows.pack` holds independent Zstandard frames. A range's compressed SHA-256 is checked before decompression. Its payload is `[firstRow, rowGaps, variants, ranks, isCsv, columns, rowCount]`. Code arrays preserve order and exact spellings. CSV streams represent constants, sparse exceptions, dictionaries or original value arrays. Embedded JSON remains original text. The indexed length bounds decompression.
+
+The release limits are 512 MiB per filing pack, 4 MiB per compressed frame, 8 MiB per inflated column block, and 1 MiB per index. Keep the generated packs and verification receipt private. Keep only the reviewed `columns-release.json` pin and derived `columns-ranges.json` lookup in Git. This encoding uses the same filing authorization, source status, row locators and pagination as the original price shards.
+
+### Bundle the verified ranges
+
+The Worker uses the private column format for filtered rows when the grouped lookup cannot answer. Ordinary browsing keeps the existing selective gzip scanner. Rebuild the small lookup after verifying a new release and updating its reviewed pin.
+
+```sh
+node "$SCRIPT/bundle_column_ranges.mjs" COLUMNS > COLUMNS/../new-ranges.json
+cmp COLUMNS/../new-ranges.json "$SCRIPT/columns-ranges.json"
+node --import tsx/esm "$SCRIPT/verify_column_reader.mjs" FIELDS_PACKS FACTS_PACKS COLUMNS
+```
+
+The generated JSON maps each pinned index digest to a compact table. Each entry uses 40 bytes for two three-byte lengths, a two-byte row count and the 32-byte frame digest. The Worker derives consecutive offsets and checks the reconstructed JSON digest before using the table. A different entry falls back to the original gzip path. When a filing has no bundled entry, the verified private index is used. A runtime without Zstandard never reads the column objects.
+
+After a separately authorized private upload and full readback, enable `VALLEY_PRICE_COLUMN_RELEASE` with the exact `tag` from `columns-release.json`. Keep the two source releases and the grouped reader available. Unsetting the variable disables column reads, including during an existing paginated search. See the [filing comparison](../../filing-index/README.md) for the separate public code lookup and Commons migration.

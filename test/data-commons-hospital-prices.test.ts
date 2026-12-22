@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
-import { gzipSync } from "node:zlib";
+import { gzipSync, gunzipSync, zstdCompressSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { hospitalPricesApi, hospitalPricesView } from "../src/data/commons-hospital-prices";
-import { getHospitalPriceObject } from "../src/data/hospital-price-store";
+import { createHospitalPriceColumnReader, getHospitalPriceObject } from "../src/data/hospital-price-store";
+import fieldsRelease from "../scripts/regional-data/hospital-full-prices/price-release.json";
+import factsRelease from "../scripts/regional-data/hospital-full-prices/facts-release.json";
+import type { Item } from "../src/data/hospital-price-rows";
 import type { CommonsDb } from "../src/data/commons";
 import worker from "../worker.js";
 
@@ -505,4 +508,214 @@ test("a damaged row file fails the whole request", async t => {
   }
   objects.set(key, good);
   assert.equal((await query({ file: id, code: "0450" })).status, 200);
+});
+
+test("authenticated columns preserve pages, exact values, holds, and the native rollback", async t => {
+  const { db, d1, query, objects } = fixture();
+  t.after(() => db.close());
+
+  const prefix = "hospital-prices/v1/files/" + sha;
+  const tag = "hospital-price-columns-" + "c".repeat(24);
+  const packed = [], entries = [];
+  let offset = 0;
+  const checksum = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+  for (let shard = 0; shard < 3; shard++) {
+    const key = prefix + "/rows/" + String(shard).padStart(6, "0") + ".json.gz";
+    const { rows } = JSON.parse(gunzipSync(objects.get(key)!).toString()) as { rows: Item[] };
+    const values = rows.map(row => row.v as string[]);
+    const payload = values[0]!.map((_, col) => [3, values.map(row => row[col])]);
+    const plain = Buffer.from(JSON.stringify([rows[0]!.n, [], rows.map(row => row.c),
+      [3, rows.map((_, index) => index)], true, payload, rows.length]));
+    const zipped = zstdCompressSync(plain);
+    packed.push(zipped);
+    entries.push([offset, zipped.length, checksum(zipped), plain.length, rows.length]);
+    offset += zipped.length;
+  }
+  const validIndex = Buffer.from(JSON.stringify(entries)), combined = Buffer.concat(packed);
+  const pin = { id, source: "fields", rowCount: 4, shardCount: 3, indexSha256: checksum(validIndex) };
+  const revision = { version: 1, tag, codec: "rank-columns-zstd-v1", r2Only: true,
+    sources: [fieldsRelease.tag, factsRelease.tag], files: { [sha]: pin } };
+  const getColumn = createHospitalPriceColumnReader(revision);
+  const reads: string[] = [], primary: string[] = [];
+  let failureMode: "missing" | "bad-index" | "short" | "wrong" | undefined;
+  const bucket = { async get(key: string, options?: { range: { offset: number; length: number } }) {
+    reads.push(key);
+    assert.ok(key.startsWith(tag + "/files/" + sha + "/"));
+    if (failureMode === "missing") return null;
+    if (key.endsWith("/index.json")) {
+      assert.equal(options, undefined);
+      const bytes = failureMode === "bad-index" ? Buffer.from("[]") : validIndex;
+      return { body: new Response(new Uint8Array(bytes)).body! };
+    }
+    assert.ok(key.endsWith("/rows.pack") && options);
+    const { offset, length } = options.range;
+    let bytes = combined.subarray(offset, offset + length);
+    if (failureMode === "short") bytes = bytes.subarray(1);
+    if (failureMode === "wrong") bytes = new Uint8Array(bytes.length);
+    return { body: new Response(new Uint8Array(bytes)).body! };
+  } };
+  const native = async (key: string) => {
+    primary.push(key);
+    return objects.get(key) ?? null;
+  };
+  const columnQuery = (p: Record<string, string>, reader = getColumn) =>
+    hospitalPricesApi(d1, new URLSearchParams({ file: id, ...p }), native, reader);
+
+  d1.prices = { columnRelease: tag, bucket };
+  for (const params of [
+    { browse: "rows", size: "2" }, { browse: "rows", shard: "2", offset: "1" },
+    { code: "0450", size: "1" }, { uncoded: "1" }, { code: "0450", shard: "0", record: "6" },
+  ]) {
+    const expected = await (await query({ file: id, ...params })).json();
+    primary.length = 0;
+    const response = await columnQuery(params);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), expected);
+    const plain = !!params.browse;
+    assert.equal(primary.some(key => key.includes("/rows/")), plain);
+    if (plain) assert.equal(reads.length, 0);
+  }
+  assert.equal(reads.filter(key => key.endsWith("/index.json")).length, 1);
+
+  // The compiled lookup must reconstruct the exact verified range table.
+  const table = Buffer.alloc(40 * entries.length);
+  for (const [i, [, length, hash, size, rows]] of entries.entries()) {
+    table.writeUIntLE(Number(length), i * 40, 3);
+    table.writeUIntLE(Number(size), i * 40 + 3, 3);
+    table.writeUInt16LE(Number(rows), i * 40 + 6);
+    table.write(String(hash), i * 40 + 8, 32, "hex");
+  }
+  const bundled = () => createHospitalPriceColumnReader(revision, { [pin.indexSha256]: table.toString("base64") });
+  for (const valid of [true, false]) {
+    if (!valid) table[8] ^= 1;
+    reads.length = 0;
+    primary.length = 0;
+    const answer = await columnQuery({ uncoded: "1" }, bundled());
+    assert.deepEqual(await answer.json(), await (await query({ file: id, uncoded: "1" })).json());
+    assert.equal(reads.length, valid ? 1 : 0);
+    assert.equal(primary.some(key => key.includes("/rows/")), !valid);
+  }
+
+  // The established grouped fast path retains priority over native/column shards.
+  const code = "0450", codeBucket = hash(code).slice(0, 2);
+  const rowsAt = (shard: string) =>
+    JSON.parse(gunzipSync(objects.get(prefix + "/rows/" + shard + ".json.gz")!).toString()).rows;
+  const group = prefix + "/groups/" + codeBucket;
+  objects.set(group + ".json.gz", gzipSync(JSON.stringify({ [code]: 0 })));
+  objects.set(group + "/000000.json.gz", gzipSync(JSON.stringify({
+    [code]: [[0, rowsAt("000000")[0]], [2, rowsAt("000002")[0]]],
+  })));
+  reads.length = 0;
+  primary.length = 0;
+  const grouped = await columnQuery({ code, size: "50" });
+  assert.deepEqual((await grouped.json()).rows.map((row: Item) => row.n), [4, 6]);
+  assert.equal(reads.length, 0);
+  assert.ok(primary.some(key => key.startsWith(group)));
+  assert.ok(primary.every(key => !key.includes("/rows/")));
+
+  const expected = await (await query({ file: id, uncoded: "1" })).json();
+  for (const problem of ["missing", "bad-index", "short", "wrong"] as const) {
+    failureMode = problem;
+    primary.length = 0;
+    reads.length = 0;
+    const answer = await columnQuery({ uncoded: "1" }, createHospitalPriceColumnReader(revision));
+    assert.equal(answer.status, 200);
+    assert.deepEqual(await answer.json(), expected);
+    assert.ok(primary.some(key => key.includes("/rows/")));
+    assert.equal(reads.length, problem === "missing" || problem === "bad-index" ? 1 : 2);
+  }
+  failureMode = undefined;
+
+  const badEntries = entries.map(entry => entry.slice());
+  badEntries[1]![0] = 0;
+  const unsafeIndex = Buffer.from(JSON.stringify(badEntries));
+  const unsafeReader = createHospitalPriceColumnReader({ ...revision, files: {
+    [sha]: { ...pin, indexSha256: checksum(unsafeIndex) },
+  } });
+  d1.prices = { columnRelease: tag, bucket: { async get(key) {
+    reads.push(key);
+    return { body: new Response(new Uint8Array(unsafeIndex)).body! };
+  } } };
+  reads.length = 0;
+  assert.deepEqual(await (await columnQuery({ uncoded: "1" }, unsafeReader)).json(), expected);
+  assert.equal(reads.length, 1);
+  assert.ok(reads[0]!.endsWith("/index.json"));
+
+  // Rollback, source mismatch, stale identity, and holds are evaluated before optional reads.
+  const rollback = [undefined, "stale"];
+  for (const columnRelease of rollback) {
+    reads.length = 0;
+    d1.prices = { columnRelease, bucket };
+    assert.deepEqual(await (await columnQuery({ uncoded: "1" })).json(), expected);
+    assert.equal(reads.length, 0);
+  }
+  for (const invalid of [
+    { ...revision, sources: revision.sources.slice().reverse() },
+    { ...revision, files: { [sha]: { ...pin, id: "stale-id" } } },
+    { ...revision, files: { [sha]: { ...pin, rowCount: 99 } } },
+    { ...revision, files: { [sha]: { ...pin, source: "facts" } } },
+  ]) {
+    reads.length = 0;
+    d1.prices = { columnRelease: tag, bucket };
+    assert.deepEqual(await (await columnQuery({ uncoded: "1" }, createHospitalPriceColumnReader(invalid))).json(), expected);
+    assert.equal(reads.length, 0);
+  }
+  reads.length = 0;
+  primary.length = 0;
+  assert.equal((await columnQuery({ uncoded: "1", sha256: "b".repeat(64) })).status, 409);
+  db.exec("UPDATE commons_sources SET active=0");
+  assert.equal((await columnQuery({ uncoded: "1" })).status, 404);
+  assert.deepEqual(primary, []);
+  assert.deepEqual(reads, []);
+});
+
+test("a warm directory cannot reopen a suppressed or unavailable filing while its source remains active", async t => {
+  const { db, d1, query, view, calls } = fixture();
+  t.after(() => db.close());
+  db.exec(readFileSync("migrations-data/0015_code_price_links.sql", "utf8"));
+  db.prepare("INSERT INTO code_price_link_builds VALUES(1,?,'2026-12-21',1,1,1,1)").run(sha);
+  db.prepare("INSERT INTO code_price_link_release VALUES(1,1,?,'2026-12-21')").run(sha);
+  db.prepare("INSERT INTO code_price_files VALUES(1,?,?,'hospital','r')").run(id, sha);
+  db.exec(readFileSync("migrations-data/0017_filing_index.sql", "utf8"));
+  const cache = new Map<string, Response>();
+  let hits = 0;
+  d1.projections = { build: "hold-test", store: {
+    async match(request) {
+      const found = cache.get(request.url);
+      if (found) hits++;
+      return found?.clone();
+    },
+    async put(request, response) { cache.set(request.url, response.clone()); },
+  } };
+  await query({});
+  assert.equal((await (await query({})).json()).files[0].full_price_status, "indexed");
+  assert.equal(hits, 1);
+  assert.equal((await query({ file: id, code: "0450" })).status, 200);
+  d1.prices = { columnRelease: "enabled", groupRelease: "enabled", bucket: { async get() {
+    return assert.fail("the held filing touched private storage");
+  } } };
+  for (const status of ["suppressed", "unavailable"]) {
+    // Source activity, source revision, and the previously indexed fields stay as before.
+    db.prepare("UPDATE commons_records SET status=? WHERE id='r'").run(status);
+    calls.length = 0;
+    for (const option of [{ browse: "codes" }, { browse: "rows" }, { code: "0450" },
+      { uncoded: "1" }, { shard: "0", record: "4" }]) {
+      const params = new URLSearchParams({ file: id, sha256: sha, ...option });
+      const response = await hospitalPricesApi(d1, params,
+        async () => assert.fail("the held filing touched gzip storage"),
+        async () => assert.fail("the held filing touched column storage"));
+      assert.equal(response.status, 404);
+      assert.equal((await view({ file: id, ...option })).status, 404);
+    }
+    const card = await (await query({ file: id })).json();
+    assert.equal(card.summary, undefined);
+    assert.equal(card.file.full_price_status, "unavailable");
+    assert.equal(card.file.original_status, status);
+    assert.equal(card.file.mrf_url, null);
+    assert.equal((await (await query({ access: "indexed" })).json()).files.length, 0);
+    assert.equal((await (await query({})).json()).files[0].full_price_status, "unavailable");
+    assert.deepEqual(calls, []);
+  }
+  db.exec("UPDATE commons_records SET status='reported' WHERE id='r'");
+  assert.equal((await (await query({})).json()).files[0].full_price_status, "indexed");
 });

@@ -121,6 +121,7 @@ test("organization, service and hospital file caches honor live revisions and so
   assert.equal((await api("hospital-prices")).files.length, 1);
   assert.ok(!statements.some(s => /commons_records|GROUP BY (p\.dataset_id,)?p\.county_fips/.test(s)));
   assert.equal(kept.size, 3);
+  assert.equal(statements.filter(s => s.includes("FROM price_directory_revision WHERE id=1")).length, 1);
   sql.exec("UPDATE commons_sources SET active=0; UPDATE places SET lat=1,lon=2; UPDATE datasets SET revision='v2'");
   assert.equal((await api(org)).total, 0);
   assert.equal((await api("hospital-prices")).files.length, 0);
@@ -145,7 +146,7 @@ test("a brief import interruption rechecks live price visibility and never opens
   let attempts = 0;
   const env = { VALLEY_DATA_DB: { ...db, prepare(text: string) {
     const stmt = prepare(text);
-    if (!text.includes("FROM commons_sources WHERE track='hospital-prices'")) return stmt;
+    if (!text.includes("FROM price_directory_revision WHERE id=1")) return stmt;
     return { ...stmt, async all<T>() {
       if (++attempts === 1) {
         sql.exec("UPDATE commons_sources SET active=0");

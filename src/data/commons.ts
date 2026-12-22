@@ -22,6 +22,7 @@ import { hospitalIndexView, hospitalReportingView } from "./commons-hospitals";
 import { hospitalCompareView, hospitalDirectoryCsv, hospitalDirectoryView, hospitalProfileView } from "./commons-hospital-directory";
 import { program340bView } from "./commons-340b-view";
 import { codePanelPage, codesView, drugPricesPage, drugPricesView } from "./commons-drug-prices";
+import { filingIndexEnabled, serveFilingIndex } from "./commons-filing-index";
 import { hospitalTab } from "./commons-hospital-nav";
 import { historyApi, historyMapping, historyRoute } from "./commons-history";
 import { codeMeaningsApi, codeMeaningsMapping, isCodeMeaningRoute } from "./code-meanings";
@@ -88,7 +89,17 @@ type ReadStatement = { all<T>(): Promise<{ results: T[]; meta?: { rows_read?: nu
 type Statement = ReadStatement & { bind(...args: unknown[]): ReadStatement };
 export type CommonsDb = { prepare(sql: string): Statement; projections?: ProjectionCache; prices?: PriceContext };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
-export type CommonsEnv = DirectoryContext & { CF_VERSION_METADATA?: { id?: string }; VALLEY_DATA_DB?: CommonsDb; VALLEY_PRICE_BUCKET?: PriceBucket; VALLEY_PRICE_GROUP_RELEASE?: string; DATA_RATE_LIMITER?: Limiter };
+export type CommonsEnv = DirectoryContext & {
+  CF_VERSION_METADATA?: { id?: string };
+  BUILD_SHA?: string;
+  DIRECTORY_PUBLIC_ENABLED?: string;
+  VALLEY_DATA_DB?: CommonsDb;
+  VALLEY_PRICE_BUCKET?: PriceBucket;
+  VALLEY_PRICE_GROUP_RELEASE?: string;
+  VALLEY_PRICE_COLUMN_RELEASE?: string;
+  VALLEY_FILING_INDEX_RELEASE?: string;
+  DATA_RATE_LIMITER?: Limiter;
+};
 
 export type DatasetRow = { id: string; title: string; publisher: string; source_url: string; license: string | null; citation: string; notice: string; kind: Entity; loaded: string; source_updated: string | null; row_count: number };
 export type MeasureRow = { id: string; dataset_id: string; label: string; unit: string; topic: string; source_field: string; geo_types: string; period_start: string | null; period_end: string | null; n: number };
@@ -164,7 +175,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
       return { ...measure(stmt, sql), bind: (...args) => measure(stmt.bind(...args), sql) };
     },
     projections: store && build ? { store, build, directoryDb: db, waitUntil } : db.projections,
-    prices: { store, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, waitUntil, trace },
+    prices: { store, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, columnRelease: env.VALLEY_PRICE_COLUMN_RELEASE, waitUntil, trace },
   };
 }
 
@@ -381,7 +392,7 @@ function countyAliases(params: URLSearchParams, route: string) {
   params.delete("county");
 }
 
-function index(origin: string) {
+function index(origin: string, filings: boolean) {
   return {
     name: "Valley Data Commons",
     description: "One query layer over the reviewed regional public datasets for the nine-county Delaware Valley. Values are reformatted from each publisher's own data, never changed; every response names its sources, citations and required notices.",
@@ -408,6 +419,7 @@ function index(origin: string) {
       places: origin + commonsApi + "/places",
       records: origin + commonsApi + "/records",
       hospital_prices: origin + commonsApi + "/hospital-prices",
+      ...(filings ? { filing_index: origin + commonsApi + "/filing-index" } : {}),
       hospital_rate_schedules: origin + commonsApi + rateSchedulesRoute,
       coverage: origin + commonsApi + "/coverage",
       hospital_coverage: origin + commonsApi + "/hospital-coverage",
@@ -432,11 +444,17 @@ function index(origin: string) {
 export async function serveCommonsApi(request: Request, env: CommonsEnv, origin: string, cache: CommonsCache = {}): Promise<Response> {
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
-  if (method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "access-control-max-age": "86400" } });
   const route = url.pathname.slice(commonsApi.length).replace(/\/$/, "") || "/";
+  if (method === "OPTIONS" && route !== "/filing-index") return new Response(null, { status: 204, headers: { ...headers, "access-control-max-age": "86400" } });
   const db = env.VALLEY_DATA_DB && withProjections(env.VALLEY_DATA_DB, env, cache);
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
+  if (route === "/filing-index") {
+    if (env.DATA_RATE_LIMITER && !(await env.DATA_RATE_LIMITER.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" })).success) {
+      return new Response(null, { status: 429, headers: { "cache-control": "no-store", "retry-after": "60" } });
+    }
+    return serveFilingIndex(request, env, undefined, db);
+  }
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
   if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/coverage" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/") || isCodeMeaningRoute(route) || isUnifiedRoute(route))) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
@@ -457,7 +475,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
     }
     switch (route) {
-      case "/": return json(index(origin));
+      case "/": return json(index(origin, filingIndexEnabled(env)));
       case "/_mapping": return json(mapping());
       // One stored copy whatever the query string or read method, so a varied address cannot force a rebuild.
       // Browsers do not keep it: it carries reviewed-record values, which leave at once when a source is withdrawn.
@@ -1060,7 +1078,7 @@ async function sitesIndex(db: CommonsDb, params: URLSearchParams) {
   };
 }
 
-async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string, directory?: DirectoryContext) {
+async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string, directory?: CommonsEnv) {
   const params = url.searchParams;
   const measureId = params.get("measure");
   const datasetId = params.get("places");
@@ -1078,7 +1096,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     if (view === "compare") return hospitalCompareView(db, params, origin);
     if (view === "340b") return program340bView(db, params, origin);
     if (view === drugPricesView) return drugPricesPage(db, params, origin);
-    if (view === codesView) return codePanelPage(db, params, origin);
+    if (view === codesView) return codePanelPage(db, params, origin, filingIndexEnabled(directory ?? {}));
     if (view === "hospitals") return hospitalReportingView(db, params, await datasets(db));
     if (view === "comparisons") return comparisonView(db, url);
     if (view === "infections") return infectionView(db, params);
@@ -1465,11 +1483,16 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   if (hospitalSection || costReport || (section === "records" && p.has("id"))) stylesheets.push("desk-hospitals.css");
   if (section === "340b") stylesheets.push("commons-340b.css"); // after desk-hospitals.css, which it refines
   if (section === drugPricesView || section === codesView) stylesheets.push("commons-pricing.css"); // likewise
+  const scripts = section === "explore" ? ["commons-explorer.js"] : [];
+  if (section === codesView && content.includes('id="filing-compare"')) {
+    stylesheets.push("commons-filings.css");
+    scripts.push("commons-filings.js");
+  }
   content = commonsNavigation(costReport ? "finances" : section, hospitalSection || costReport, researchActivityEnabled(env),
     (costReport ? new URLSearchParams(p.get("from_finances") ?? "").get("cms_county") : p.get(section === "finances" ? "cms_county" : "county")) || "") + content;
   const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history", codesView, drugPricesView, "compare", "hospital-index"].includes(section);
   const body = renderDirectoryPage(
-    { kind: "research", title, stylesheets, scripts: section === "explore" ? ["commons-explorer.js"] : [], summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
+    { kind: "research", title, stylesheets, scripts, summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
     noProjects, origin, nonce, { ...await nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,
   );
   return new Response(method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": status === 200 && !hasReviewedRecords ? "public, max-age=300" : "no-store" } });

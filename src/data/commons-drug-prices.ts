@@ -946,7 +946,7 @@ async function codeDetail(db: CommonsDb, system: string, code: string, body: Row
 }
 
 /** /discover/data?view=codes[&system=][&code=] */
-export async function codePanelPage(db: CommonsDb, params: URLSearchParams, origin: string): Promise<Result> {
+export async function codePanelPage(db: CommonsDb, params: URLSearchParams, origin: string, compareFilings = false): Promise<Result> {
   const requested = (params.get("system") || "NAME").toUpperCase();
   const rawInput = (params.get("code") || "").trim();
   const typed = requested === "NAME" ? /^(.*?)\s+([A-Z0-9][A-Z0-9.-]{0,15})$/i.exec(rawInput) : null;
@@ -964,7 +964,8 @@ export async function codePanelPage(db: CommonsDb, params: URLSearchParams, orig
   if (system === "NAME" && !input) {
     const lookup = codeReader(db, origin);
     const [about, summary] = await Promise.all([lookup("/code-meanings"), lookup("/code-context?section=code-outcomes")]);
-    return results(codeIndex(summary.body, about.body));
+    const comparison = compareFilings ? '<section id="filing-compare" aria-label="Compare hospital filings" hidden></section>' : "";
+    return results(comparison + codeIndex(summary.body, about.body));
   }
   const literal = system === "NDC" || system === "NAME" ? exactNdcInput(input) : input;
   const code = literal.toUpperCase();

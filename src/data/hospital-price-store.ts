@@ -2,6 +2,10 @@ import release from "../../scripts/regional-data/hospital-full-prices/price-rele
 import groupsRelease from "../../scripts/regional-data/hospital-full-prices/groups-release.json";
 import factsRelease from "../../scripts/regional-data/hospital-full-prices/facts-release.json";
 import factsFiles from "../../scripts/regional-data/hospital-full-prices/facts-files.json";
+import columnsRelease from "../../scripts/regional-data/hospital-full-prices/columns-release.json";
+import bundledRanges from "../../scripts/regional-data/hospital-full-prices/columns-ranges.json";
+import { Buffer } from "node:buffer";
+import { columnInflateLimit, columnPricesSupported, columnRowLimit } from "./hospital-price-columns";
 import type { CacheStore } from "../ingest/public-directory-cache";
 import type { CommonsTrace, PriceAttempt } from "./commons-telemetry";
 
@@ -18,6 +22,7 @@ export type PriceContext = {
   store?: CacheStore;
   bucket?: PriceBucket;
   groupRelease?: string;
+  columnRelease?: string;
   waitUntil?: (work: Promise<unknown>) => void;
   trace?: CommonsTrace;
   retried?: boolean;
@@ -70,19 +75,13 @@ function objectKind(key: string): PriceAttempt["kind"] {
   return key.endsWith("/uncoded.json.gz") ? "uncoded" : "other";
 }
 
-/** The public handler verifies the current file and withdrawal state before
- * calling this reader. Each layer must independently satisfy the pinned digest. */
-export function createHospitalPriceReader(revision: Release, fetcher: typeof fetch = fetch) {
-  const { r2Only, version, tag } = revision;
-  const bucketHashes = revision.bucketHashes.slice();
-  const indexes = new Map<number, Index>();
-  const pendingIndexes = new WeakMap<PriceContext, Map<number, Promise<Index>>>();
-  // Keep small verified locations after their much larger index is evicted.
-  const locations = new Map<string, { pack: string; expected: string; offset: number; length: number; indexHash: string }>();
+function createPriceAssetReader(tag: string, r2Only: boolean, fetcher: typeof fetch, allowRetry = true) {
   const base = "https://github.com/ajhcs/the-valley-desk/releases/download/" + tag + "/";
   const headers = { "Accept-Encoding": "identity", "User-Agent": "ValleyDesk-Hospital-Prices/1" };
 
-  async function asset(ctx: PriceContext, kind: PriceAttempt["kind"], name: string, expected: string, range?: Range) {
+  async function asset(
+    ctx: PriceContext, kind: PriceAttempt["kind"], name: string, expected: string, range?: Range, limit = indexLimit,
+  ) {
     if (!hashPattern.test(expected)) throw new AssetError("manifest", "Invalid price digest");
     const cacheKey = new Request("https://directory-cache.invalid/prices/" + tag + "/" + expected);
     const attempt = async (source: "edge" | "r2" | "github") => {
@@ -126,7 +125,7 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
               range ? "Price asset range unavailable" : "Price release index unavailable", retry);
           }
         }
-        const bytes = await takeBytes(response, range?.length ?? indexLimit);
+        const bytes = await takeBytes(response, range?.length ?? limit);
         log.bytes = bytes.length;
         if (range && bytes.length !== range.length) throw new AssetError("length", "Price object verification failed");
         if (await sha(bytes) !== expected) throw new AssetError("digest", range ?
@@ -154,7 +153,7 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
         return await attempt(source);
       } catch (error) {
         // At most one extra backing read across both stores and all assets.
-        if (ctx.retried || !(error instanceof AssetError && error.transient)) throw error;
+        if (!allowRetry || ctx.retried || !(error instanceof AssetError && error.transient)) throw error;
         ctx.retried = true;
         if (ctx.trace) ctx.trace.retries++;
         await new Promise(resolve => setTimeout(resolve, 80 + Math.random() * 120));
@@ -177,6 +176,20 @@ export function createHospitalPriceReader(revision: Release, fetcher: typeof fet
     }
     return bytes;
   }
+
+  return asset;
+}
+
+/** The public handler verifies the current file and withdrawal state before
+ * calling this reader. Each layer must independently satisfy the pinned digest. */
+export function createHospitalPriceReader(revision: Release, fetcher: typeof fetch = fetch) {
+  const { r2Only, version, tag } = revision;
+  const bucketHashes = revision.bucketHashes.slice();
+  const indexes = new Map<number, Index>();
+  const pendingIndexes = new WeakMap<PriceContext, Map<number, Promise<Index>>>();
+  // Keep small verified locations after their much larger index is evicted.
+  const locations = new Map<string, { pack: string; expected: string; offset: number; length: number; indexHash: string }>();
+  const asset = createPriceAssetReader(tag, !!r2Only, fetcher);
 
   function traceIndexHit(ctx: PriceContext, hash: string) {
     ctx.trace?.attempts.push({ kind: "index", source: "memory", result: "ok", digest: hash.slice(0, 24), ms: 0 });
@@ -277,3 +290,129 @@ export function getHospitalPriceObject(key: string, ctx?: PriceContext) {
   const digest = key.match(/^hospital-prices\/v1\/files\/([0-9a-f]{64})\//)?.[1];
   return digest && factsDigests.has(digest) ? factsReader(key, ctx) : fullReader(key, ctx);
 }
+
+type ColumnFilePin = {
+  id: string;
+  source: string;
+  rowCount: number;
+  shardCount: number;
+  indexSha256: string;
+};
+export type HospitalPriceColumnRelease = {
+  version: number;
+  tag: string;
+  codec: string;
+  r2Only: boolean;
+  sources: readonly string[];
+  files: Readonly<Record<string, ColumnFilePin>>;
+};
+/** Identity and counts from the current listing and authenticated gzip metadata. */
+export type HospitalPriceColumnFile = {
+  id: string;
+  sha256: string;
+  projection: string;
+  rowCount: number;
+  shardCount: number;
+};
+type ColumnFrame = [offset: number, length: number, sha256: string, inflatedBytes: number, rowCount: number];
+const columnIndexLimit = 1024 * 1024;
+const columnFrameLimit = 4 * 1024 * 1024;
+const columnPackLimit = 512 * 1024 * 1024;
+
+function readColumnIndex(index: unknown, pin: ColumnFilePin): ColumnFrame[] {
+  if (!Array.isArray(index) || index.length !== pin.shardCount) throw new Error("Invalid column price index");
+  let end = 0, totalRows = 0;
+  for (const frame of index) {
+    if (!Array.isArray(frame) || frame.length !== 5) throw new Error("Invalid column price range");
+    const [offset, length, expected, inflated, rows] = frame;
+    if (offset !== end || !Number.isSafeInteger(length) || length < 1 || length > columnFrameLimit
+        || typeof expected !== "string" || !hashPattern.test(expected)
+        || !Number.isSafeInteger(inflated) || inflated < 1 || inflated > columnInflateLimit
+        || !Number.isSafeInteger(rows) || rows < 1 || rows > columnRowLimit) throw new Error("Invalid column price range");
+    end += length;
+    totalRows += rows;
+    if (end > columnPackLimit) throw new Error("Oversize column price pack");
+  }
+  if (totalRows !== pin.rowCount) throw new Error("Invalid column price row count");
+  return index;
+}
+
+// Verify the compact table against the exact same immutable index as R2.
+// Decode just the requested filing on a cold isolate, never the whole catalog.
+async function unpackRanges(encoded: string, pin: ColumnFilePin) {
+  const table = Buffer.from(encoded, "base64");
+  if (table.length !== pin.shardCount * 40) throw new Error("Incomplete column ranges");
+  const frames: ColumnFrame[] = [];
+  let offset = 0;
+  for (let at = 0; at < table.length; at += 40) {
+    const length = table.readUIntLE(at, 3);
+    frames.push([offset, length, table.toString("hex", at + 8, at + 40), table.readUIntLE(at + 3, 3), table.readUInt16LE(at + 6)]);
+    offset += length;
+  }
+  if (await sha(new TextEncoder().encode(JSON.stringify(frames))) !== pin.indexSha256) {
+    throw new Error("Column index digest mismatch");
+  }
+  return readColumnIndex(frames, pin);
+}
+
+/** The overlay is optional and has no GitHub origin. Its manifest must identify
+ * both source releases and the checked, current filing before any cached read. */
+export function createHospitalPriceColumnReader(revision: HospitalPriceColumnRelease, compact: Readonly<Record<string, string>> = bundledRanges) {
+  const { tag, files, sources } = revision;
+  const enabled = columnPricesSupported && revision.version === 1 && revision.codec === "rank-columns-zstd-v1" && revision.r2Only
+    && /^hospital-price-columns-[a-f0-9]{24}$/.test(tag)
+    && sources.length === 2 && sources[0] === release.tag && sources[1] === factsRelease.tag;
+  const asset = createPriceAssetReader(tag, true, fetch, false);
+  const indexes = new Map<string, ColumnFrame[]>();
+  const pendingIndexes = new WeakMap<PriceContext, Map<string, Promise<ColumnFrame[]>>>();
+
+  return async (file: HospitalPriceColumnFile, shard: number, ctx?: PriceContext) => {
+    if (!enabled || ctx?.columnRelease !== tag || !ctx.bucket || !hashPattern.test(file.sha256)
+        || !Object.hasOwn(files, file.sha256) || !Number.isSafeInteger(shard) || shard < 0 || shard >= file.shardCount) return null;
+    const pin = files[file.sha256]!;
+    const source = file.projection === "hospital-price-facts-v1" ? "facts"
+      : file.projection === "hospital-price-fields-v1" ? "fields" : undefined;
+    if (!source || source !== pin.source || pin.id !== file.id || pin.shardCount !== file.shardCount
+        || pin.rowCount !== file.rowCount || factsDigests.has(file.sha256) !== (source === "facts")) return null;
+
+    const path = "files/" + file.sha256;
+    let index = indexes.get(file.sha256);
+    if (index) {
+      ctx.trace?.attempts.push({ kind: "index", source: "memory", result: "ok", digest: pin.indexSha256.slice(0, 24), ms: 0 });
+    } else {
+      const pending = pendingIndexes.get(ctx) ?? new Map<string, Promise<ColumnFrame[]>>();
+      let work = pending.get(file.sha256);
+      if (!work) {
+        work = (async () => {
+          try {
+            if (ctx.trace) ctx.trace.stage = "release_index";
+            if (Object.hasOwn(compact, pin.indexSha256)) {
+              const verified = await unpackRanges(compact[pin.indexSha256]!, pin);
+              ctx.trace?.attempts.push({ kind: "index", source: "memory", result: "ok", digest: pin.indexSha256.slice(0, 24), ms: 0 });
+              return verified;
+            }
+            const bytes = await asset(ctx, "index", path + "/index.json", pin.indexSha256, undefined, columnIndexLimit);
+            return readColumnIndex(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)), pin);
+          } finally {
+            pending.delete(file.sha256);
+            if (!pending.size) pendingIndexes.delete(ctx);
+          }
+        })();
+        pending.set(file.sha256, work);
+        pendingIndexes.set(ctx, pending);
+      }
+      index = await work;
+    }
+    indexes.delete(file.sha256);
+    indexes.set(file.sha256, index);
+    if (indexes.size > cachedIndexLimit) indexes.delete(indexes.keys().next().value!);
+
+    if (ctx.trace) ctx.trace.stage = "rows";
+    const [offset, length, expected, inflatedBytes, rowCount] = index[shard]!;
+    const bytes = await asset(ctx, "rows", path + "/rows.pack", expected, { offset, length });
+    if (ctx.trace) ctx.trace.stage = "decode_rows";
+    return { bytes, inflatedBytes, rowCount };
+  };
+}
+
+export const getHospitalPriceColumn = createHospitalPriceColumnReader(columnsRelease);

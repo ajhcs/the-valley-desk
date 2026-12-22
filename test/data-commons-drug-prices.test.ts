@@ -1,3 +1,4 @@
+import filingIndex from "../scripts/filing-index/release.json";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -531,6 +532,46 @@ test("The code index counts the active glossary separately from the original pri
   const detail = await codes("view=codes&system=CPT&code=96413");
   assert.match(detail.content, /Code checks in this record/);
   assert.match(detail.content, /original 75-file audit<\/a> for the files captured December 15, 2026/);
+});
+
+test("only the enabled Codes directory offers a filing comparison, behind the Commons rate limit", async t => {
+  const { db } = fixture(t);
+  const env = {
+    DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: db,
+    VALLEY_FILING_INDEX_RELEASE: filingIndex.version.revision,
+    CF_VERSION_METADATA: { id: "11112222-3333-4444-5555-666677778888" },
+  };
+  const call = (path: string, extra = {}, method = "GET") => worker.fetch(new Request(origin + path, {
+    method, headers: { "cf-connecting-ip": "192.0.2.1" },
+  }), { ...env, ...extra } as never, { waitUntil() {}, passThroughOnException() {} } as never);
+  const disabled = { VALLEY_FILING_INDEX_RELEASE: "" };
+  const landing = "/discover/data?view=codes";
+  const api = "/api/data/v1";
+  const endpoint = api + "/filing-index";
+  for (const response of [await call(landing, disabled), await call(landing + "&system=CPT&code=96413")]) {
+    assert.equal(response.status, 200);
+    assert.doesNotMatch(await response.text(), /filing-compare|commons-filings/);
+  }
+  const page = await (await call(landing)).text();
+  assert.match(page, /id="filing-compare"[^>]*hidden/);
+  for (const ext of ["css", "js"]) assert.ok(page.includes("/_directory-assets/" + env.CF_VERSION_METADATA.id + "/commons-filings." + ext));
+  assert.doesNotMatch(page, /filing-(index|names)\.js/);
+  assert.equal((await (await call(api)).json()).endpoints.filing_index, origin + endpoint);
+  assert.equal((await (await call(api, disabled)).json()).endpoints.filing_index, undefined);
+  assert.equal((await call(endpoint, disabled)).status, 404);
+  for (const method of ["OPTIONS", "POST", "HEAD"]) {
+    const response = await call(endpoint, {}, method);
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+  }
+  for (const suffix of ["", "?check=1"]) {
+    const response = await call(endpoint + suffix, { DATA_RATE_LIMITER: { async limit({ key }: { key: string }) {
+      assert.equal(key, "192.0.2.1");
+      return { success: false };
+    } } });
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
 });
 
 test("each hospital tool has one direct destination in the shared navigation", async (t) => {

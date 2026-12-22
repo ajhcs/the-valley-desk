@@ -55,7 +55,7 @@ export type CommonsTrace = {
 
 const views = new Set(["prices", "coverage", "records", "hospital-coverage", "hospital-index", "hospitals",
   "history", "comparisons", "infections", "explore", "finances", "sites", "measures", "start", "340b", "drug-prices", "codes"]);
-const routes = new Set(["hospital-prices", "records", "coverage", "hospital-coverage", "observations",
+const routes = new Set(["hospital-prices", "filing-index", "records", "coverage", "hospital-coverage", "observations",
   "places", "datasets", "geographies", "history", "explorer", "provenance", "hospital-finances",
   "code-meanings", "codes", "drug-prices", "code-context", "search", "resolve", "hospitals", "340b", "counties"]);
 
