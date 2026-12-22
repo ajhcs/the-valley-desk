@@ -203,7 +203,7 @@ test("ranked overview preserves the count limit, exact facets, samples, ties and
     };
     const id = (i: number) => "test-" + String(i).padStart(5, "0");
     let n = 0;
-    for (const size of [0, 1, 2, 3, 24, 25, 400, 600, 601, 2000, 2001, 2050]) {
+    for (const size of [0, 1, 2, 3, 23, 24, 25, 399, 400, 401, 599, 600, 601, 1999, 2000, 2001, 2050]) {
       while (n < size) {
         n++;
         const kind = n % 7 ? "publication" : "study";
@@ -223,6 +223,25 @@ test("ranked overview preserves the count limit, exact facets, samples, ties and
     sqlite.prepare("INSERT INTO publication_removals(id) VALUES (?)").run(id(2050));
     const after = await compare();
     assert.ok(after.items.every(item => item.record.id !== id(2050)));
+    // Insert ID-first records last, with exactly the same score. Stopping at
+    // the probe limit would lose both their page positions and their facets.
+    for (let i = 0; i < 30; i++) {
+      const key = "aaa-" + id(i);
+      add.run(key, "publication", "therapy research study", key, JSON.stringify({ id: key }),
+        JSON.stringify({ institution: ["late"], county: ["bucks"], topic: ["oncology"] }));
+    }
+    const tied = await compare();
+    assert.equal(tied.items[0].record.id, "aaa-" + id(0));
+    // Now a complete high-score group fits inside the probe. Its last
+    // members win by ID even though they lie beyond the count cutoff.
+    for (let i = 0; i < 450; i++) {
+      const key = "winner-" + id(449 - i);
+      add.run(key, "publication", "therapy ".repeat(12), key, JSON.stringify({ id: key }),
+        JSON.stringify({ institution: [i < 50 ? "outside" : "inside"], county: ["bucks"], topic: ["oncology"] }));
+    }
+    const ranked = await compare();
+    assert.equal(ranked.items[0].record.id, "winner-" + id(0));
+    await compare(new URLSearchParams("q=therapy&topic=oncology&kind=publication"));
     queries.length = 0;
     for (const qs of ["", "q=++", "q=therapy&page=2", "q=therapy&sort=name", "q=therapy&sort=original"])
       assert.equal(await rankedOverview(db, new URLSearchParams(qs), []), undefined);

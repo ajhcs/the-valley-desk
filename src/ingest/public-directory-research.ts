@@ -1107,13 +1107,13 @@ export function takeCursor(params: URLSearchParams): ListingCursor | undefined {
 export const groupSample = 400;
 
 /**
- * Page one needs at most 24 records, a sample of 400 listings or exact facets for up to 600.
- * Keep the original count cutoff in index order. Below it we already have all matches.
- * At overflow, rank the full set separately so a better match beyond 2,001 can still win.
- * Compute the sample size and position over at most 601 ranked IDs. Repeated
- * scalar counts of ranked inside each facet can exceed SQLite's subquery
- * limit when a search also filters by site, county and registry status.
- * Never put record JSON into the intermediate result.
+ * Preserve the count cutoff in index order. If it overflows, FTS can stream matches
+ * from the entire index in score order, but cannot break ties by listing ID.
+ * Fetch a margin beyond the group sample. Only use that window if every tie at
+ * the sample boundary fits. Otherwise sort all matches by score and ID.
+ *
+ * LIMIT 0 keeps SQLite from scanning the unused branches. Only fetch record JSON
+ * for the page and for exact insights, never for the ranking intermediates.
  */
 export async function rankedOverview(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
   const sort = params.get("sort");
@@ -1125,27 +1125,43 @@ export async function rankedOverview(db: ResearchDb, params: URLSearchParams, re
     | { field: "record"; kind: ListingKind; record: string }
     | { field: "count"; value: ListingKind; n: number; works: number }
     | InsightRow;
+  const probeSize = groupSample + 160;
+  const sampleLimit = `CASE WHEN n>${insightCap} THEN ${groupSample} ELSE ${insightCap} END`;
   const sql = `WITH candidate AS NOT MATERIALIZED (
       SELECT v.id,v.kind,v.group_id,s.rank score${search.matches}),
     counted AS MATERIALIZED (SELECT * FROM candidate LIMIT ${searchCountCap + 1}),
+    totals AS MATERIALIZED (
+      SELECT kind,count(*) n,count(DISTINCT group_id) works FROM counted GROUP BY kind),
+    size AS MATERIALIZED (SELECT coalesce(sum(n),0) n FROM totals),
+    probe AS MATERIALIZED (
+      SELECT id,group_id,score FROM candidate ORDER BY score
+      LIMIT (SELECT CASE WHEN n>${searchCountCap} THEN ${probeSize} ELSE 0 END FROM size)),
+    boundary AS MATERIALIZED (
+      SELECT CASE WHEN count(*)<${probeSize} THEN 1 ELSE
+        (SELECT score FROM probe ORDER BY score LIMIT 1 OFFSET ${groupSample - 1})<max(score) END complete FROM probe),
+    fallback AS MATERIALIZED (
+      SELECT id,group_id,score FROM candidate ORDER BY score,id
+      LIMIT (SELECT CASE WHEN complete THEN 0 ELSE ${groupSample} END FROM boundary)),
+    within_cap AS MATERIALIZED (
+      SELECT id,group_id,score FROM counted ORDER BY score,id
+      LIMIT (SELECT CASE WHEN n>${searchCountCap} THEN 0 ELSE ${sampleLimit} END FROM size)),
     ranked AS MATERIALIZED (
-      SELECT id,group_id,score FROM counted WHERE (SELECT count(*) FROM counted)<=${searchCountCap}
+      SELECT id,group_id,score FROM within_cap
       UNION ALL
-      SELECT id,group_id,score FROM candidate WHERE (SELECT count(*) FROM counted)>${searchCountCap}
-      ORDER BY score,id LIMIT ${insightCap + 1}),
+      SELECT id,group_id,score FROM probe WHERE (SELECT complete FROM boundary)
+      UNION ALL
+      SELECT id,group_id,score FROM fallback
+      ORDER BY score,id LIMIT (SELECT ${sampleLimit} FROM size)),
     page AS MATERIALIZED (SELECT id,score FROM ranked ORDER BY score,id LIMIT 24),
-    selected AS MATERIALIZED (
-      SELECT id,group_id,count(*) OVER () n,row_number() OVER (ORDER BY score,id) pos FROM ranked),
     m AS MATERIALIZED (
       SELECT t.id,t.group_id,l.kind,substr(l.activity,1,4) year,
         (l.kind='publication' AND json_extract(l.record,'$.open_access.url') IS NOT NULL) open
-      FROM selected t LEFT JOIN research_listings l ON l.id=t.id AND t.n BETWEEN 3 AND ${insightCap}
-      WHERE t.n<=${insightCap} OR t.pos<=${groupSample}),
+      FROM ranked t LEFT JOIN research_listings l ON l.id=t.id AND (SELECT n FROM size) BETWEEN 3 AND ${insightCap}),
     facets AS (${insightSql})
     SELECT 'record' field,p.id value,NULL n,l.kind,l.record,p.score,NULL works
       FROM page p JOIN research_listings l ON l.id=p.id
     UNION ALL SELECT field,value,n,NULL,NULL,NULL,NULL FROM facets
-    UNION ALL SELECT 'count',kind,count(*),NULL,NULL,NULL,count(DISTINCT group_id) FROM counted GROUP BY kind
+    UNION ALL SELECT 'count',kind,n,NULL,NULL,NULL,works FROM totals
     ORDER BY field,score,value`;
   const data = await rows<OverviewRow>(db, sql, ...search.args);
   const counts: KindCount[] = [], items: Listing[] = [], facets: InsightRow[] = [];
