@@ -686,6 +686,44 @@ class SummaryMarkerTests(unittest.TestCase):
                 self.assertEqual(d1.rows(daily.PROGRESS, ""), [])
                 self.assertEqual(sha256(frozen.read_bytes()).hexdigest(), digest)
 
+    def test_paced_single_scope_blocks_match_direct_refresh_and_resume(self):
+        db = self.database()
+        facets = json.dumps({"institution": ["upenn"], "topic": ["clinical-care"], "county": ["philadelphia"]})
+        db.executemany("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) "
+                       "VALUES(?,'publication','Example',?,?, '',?,'','{}',?)",
+                       ((str(i), str(i % 7), str(i % 11), str(i), facets) for i in range(5001)))
+        db.executescript(daily.summary_sql("baseline"))
+        def projections():
+            return (db.execute("SELECT field,value,kind,block,ids,added_ids FROM research_list_pages "
+                               "ORDER BY 1,2,3,4").fetchall(),
+                    db.execute("SELECT kind,part,first_id FROM research_sitemap_starts ORDER BY 1,2").fetchall())
+        expected = projections()
+        self.assertEqual(len(expected[0]), 24)
+        self.assertEqual(len(expected[1]), 2)
+        db.executescript("DROP TABLE research_list_pages; DROP TABLE research_sitemap_starts;")
+        d1 = self.LocalD1(db)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "load.sql"
+            path.write_text(daily.summary_sql("next"))
+            execute = d1.execute
+
+            def interrupted(flag, content, label):
+                result = execute(flag, content, label)
+                if flag == "--command" and "INSERT OR REPLACE INTO research_list_pages_next" in content:
+                    raise RuntimeError("timeout after block commit")
+                return result
+
+            d1.execute = interrupted
+            with self.assertRaisesRegex(RuntimeError, "timeout after block commit"):
+                daily.apply_load(d1, path, "next", "baseline")
+            self.assertEqual(d1.revision(), "baseline")
+            d1.execute = execute
+            daily.apply_load(d1, path, "next", "baseline")
+            self.assertEqual(d1.revision(), "next")
+            self.assertEqual(projections(), expected)
+            self.assertEqual(db.execute("SELECT count(*) FROM research_list_pages "
+                                        "WHERE generation<>(SELECT generation FROM research_current_snapshot)").fetchone()[0], 0)
+
     def test_initial_refresh_seeds_the_missing_directory_revision(self):
         db = self.database()
         db.execute("DELETE FROM research_summary_kinds WHERE scope_field IN ('data','snapshot')")

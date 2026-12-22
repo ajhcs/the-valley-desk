@@ -51,21 +51,21 @@ const catalogSeconds = 86400;
  */
 export async function readProjectCatalog(db: ResearchDb, version?: string, store: CacheStore | undefined = defaultCache(),
   waitUntil?: (task: Promise<unknown>) => void) {
-  const current = catalogs.get(db);
+  const current = catalogs.get(db.identity ?? db);
   if (version && current?.version === version) return { catalog: current.catalog, fallback: false, cached: true };
   if (!version) return loadCatalog(db, version, store);
 
   // Cold misses for the same revision can arrive before the first cache put.
   // Share only the decoded catalog. Each caller still applies its own removals.
-  const pending = loading.get(db);
+  const pending = loading.get(db.identity ?? db);
   if (pending?.version === version) return pending.work;
   const work = loadCatalog(db, version, store, waitUntil);
-  loading.set(db, { version, work });
+  loading.set(db.identity ?? db, { version, work });
   try {
     waitUntil?.(work.catch(() => undefined));
     return await work;
   } finally {
-    if (loading.get(db)?.work === work) loading.delete(db);
+    if (loading.get(db.identity ?? db)?.work === work) loading.delete(db.identity ?? db);
   }
 }
 
@@ -77,7 +77,7 @@ async function loadCatalog(db: ResearchDb, version: string | undefined, store: C
       const records = kept ? await kept.json() as StoredProject[] : undefined;
       if (Array.isArray(records) && records.length && records.every(row => typeof row?.id === "string" && typeof row.record === "string")) {
         const catalog = createDirectoryCatalog(storedProjects(records));
-        catalogs.set(db, { version, catalog });
+        catalogs.set(db.identity ?? db, { version, catalog });
         return { catalog, fallback: false, cached: true };
       }
     } catch {
@@ -88,7 +88,7 @@ async function loadCatalog(db: ResearchDb, version: string | undefined, store: C
     const records = await rows<StoredProject>(db, projectRecordsSql);
     const catalog = createDirectoryCatalog(records.map(decodeProject));
     if (version) {
-      catalogs.set(db, { version, catalog });
+      catalogs.set(db.identity ?? db, { version, catalog });
       if (store && records.length) {
         const saving = store.put(catalogKey(version), new Response(JSON.stringify(records.map(({ id, record }) => ({ id, record }))), {
           headers: { "content-type": "application/json", "cache-control": `public, max-age=${catalogSeconds}` },

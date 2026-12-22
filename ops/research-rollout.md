@@ -119,3 +119,13 @@ Run `python3 -B ops/commons_traffic.py YYYY-MM-DD` for a completed UTC day with 
 ## AI referrals and citations
 
 See [measurement and evidence](ai-audience.md) for the browser report, optional migration 0060 and citation imports.
+
+### Deep pages, sitemaps and read monitoring
+
+The directory refresh builds `research_list_pages` for the whole directory, publications, studies and individual institution, topic and county filters with at least 5,000 matches. A kind within a filter must itself reach 5,000. Each row holds up to 2,400 IDs in both activity and added order. The Worker still reads the selected records through `research_visible`. Other orders, searches, cursors and unsupported filters keep their existing paths.
+
+The sitemap index uses current kind totals. Numbered files seek to the first ID recorded in `research_sitemap_starts` for each 5,000 records. A missing generation, table, block or starting position falls back to the live lookup. Regional data keeps its own checked-date join.
+
+Install `ops/daily_summary.py` and `ops/research-summary.sql` together. The guarded runner builds both new tables alongside the existing pair tables in paced, restartable batches. It verifies coverage and publishes all four together. The previous Worker ignores the additive tables. A rollback can restore the previous Worker first. A refresh by an older runner leaves the new projections stale and the generation check disables them.
+
+Look for `directory_reads` in Worker logs. These events cover the public directory handler. They exclude Commons database reads. The Worker logs every request with at least 5,000 measured rows, a D1 error, a server error or at least five seconds elapsed, and samples 1% of the rest. Group by route, cache and operation. Weight routine events by the reciprocal of sampleRate for estimates. The rows and dbMs fields sum reported statement metadata including batch members. Missing metadata increments missing. Failed calls without results increment failures and have unknown cost. Shared work is counted on the request that issued it. Elapsed time can differ from summed D1 duration. No SQL, raw request URLs, search terms or user identifiers are included in these events.

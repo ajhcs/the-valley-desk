@@ -14,6 +14,9 @@ PROGRESS = (
     "FROM research_summary_kinds WHERE scope_field='refresh' AND scope_value='' AND kind='directory'"
 )
 TABLES = ("research_pair_pages", "research_pair_insights")
+LIST_TABLES = ("research_list_pages", "research_sitemap_starts")
+LIST_START = "-- Deep lists and sitemap positions."
+BATCH_GUARD = "/* current generation */ 1"
 IMPORT_ERRORS = (RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError)
 
 
@@ -24,12 +27,43 @@ def partition(load):
 
 
 def next_tables(sql):
-    for table in TABLES:
+    for table in TABLES + LIST_TABLES:
         sql = sql.replace(table, table + "_next")
     return sql
 
 
+def list_batches(section):
+    """Build one order-independent set of scope partitions in a stable checkpoint order."""
+    lists, boundaries = section.split("CREATE TABLE IF NOT EXISTS research_sitemap_starts")
+    setup, lists = lists[lists.index("CREATE TABLE"):].split("DELETE FROM research_list_pages;")
+    maps, boundaries = boundaries.split("DELETE FROM research_sitemap_starts;")
+    yield setup + "CREATE TABLE IF NOT EXISTS research_sitemap_starts" + maps
+
+    # Keep the two window sorts bounded. The global branches do not need any facet probes.
+    prefix, members = lists.split("), members AS (")
+    members, ranking = members.split("), ranked AS MATERIALIZED (")
+    facets, whole, kinds = members.split(" UNION ALL")
+    def shard(source):
+        return prefix + "), members(field,value,kind,id,activity,added) AS (" + source + "), ranked AS MATERIALIZED (" + ranking.rstrip().removesuffix(";") + " WHERE " + BATCH_GUARD
+
+    yield shard(whole)
+    yield shard(kinds)
+    for condition in ("s.field='county' AND s.value='philadelphia'",
+                      "s.field='county' AND s.value<>'philadelphia'",
+                      "s.field='institution' AND s.value<'p'",
+                      "s.field='institution' AND s.value>='p' AND s.value<'u'",
+                      "s.field='institution' AND s.value>='u'",
+                      "s.field='topic' AND s.value<'d'",
+                      "s.field='topic' AND s.value>='d'"):
+        for kind in ("s.kind=''", "s.kind<>''"):
+            yield shard(facets + " WHERE " + condition + " AND " + kind + "\n")
+    yield boundaries.rstrip().removesuffix(";") + " AND " + BATCH_GUARD
+
+
 def pair_batches(pairs):
+    pairs, _, section = pairs.partition(LIST_START)
+    lists = iter(list_batches(section)) if section else iter(())
+    tables = TABLES + LIST_TABLES if section else TABLES
     pages, insights = pairs.split("-- First-page filter choices")
     page_create, pages = pages.split("DELETE FROM research_pair_pages;")
     insight_create, insights = (
@@ -37,8 +71,8 @@ def pair_batches(pairs):
     ).split("DELETE FROM research_pair_insights;")
     setup = "".join(
         f"DROP TABLE IF EXISTS {table}_next;\nDROP TABLE IF EXISTS {table}_previous;\n"
-        for table in TABLES
-    ) + next_tables(page_create[page_create.index("CREATE TABLE"):] + insight_create)
+        for table in tables
+    ) + next_tables(page_create[page_create.index("CREATE TABLE"):] + insight_create + next(lists, ""))
     yield setup
     # Keep the driving facet indexed and bound the dense Philadelphia and
     # institution ranges separately. The predicates partition complete pairs.
@@ -66,6 +100,9 @@ def pair_batches(pairs):
         upper = f"p.pair<{quote(bounds[i])} AND " if i < len(bounds) else ""
         yield insights.replace("WHERE p.block=0 AND", f"WHERE {lower}{upper}p.block=0 AND")
 
+    for batch in lists:
+        yield next_tables(batch)
+
 
 def expect(condition):
     # Evaluate the precondition inside the same D1 import transaction as the
@@ -85,6 +122,7 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
     target = quote(revision)
     previous = "NULL" if base_revision is None else quote(base_revision)
     batches = list(pair_batches(pairs))
+    tables = TABLES + LIST_TABLES if LIST_START in pairs else TABLES
 
     def progress():
         rows = d1.rows(PROGRESS, "directory summary progress")
@@ -156,8 +194,13 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
         # Each shadow write is one idempotent statement. Its checkpoint is a
         # separate guarded write so REST multi-statement rollback isn't needed.
         batch = batch.replace("INSERT INTO", "INSERT OR REPLACE INTO", 1)
-        predicate = "WHERE a.field=" if "WHERE a.field=" in batch else "WHERE p."
-        batch = batch.replace(predicate, f"WHERE {condition} AND {predicate[6:]}", 1)
+        if BATCH_GUARD in batch:
+            batch = batch.replace(BATCH_GUARD, condition)
+        else:
+            predicate = "WHERE a.field=" if "WHERE a.field=" in batch else "WHERE p."
+            batch = batch.replace(predicate, f"WHERE {condition} AND {predicate[6:]}", 1)
+        if condition not in batch:
+            raise RuntimeError("Missing summary generation guard")
         sql.with_name(f"{sql.stem}-{name}.sql").write_text(batch, encoding="utf-8")
         result = d1.execute("--command", batch, f"{label} {name}")
         duration = max(item.get("meta", {}).get("duration") or 0 for item in result)
@@ -172,19 +215,38 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
        AND (SELECT count(*) FROM research_pair_insights_next)
         = (SELECT count(*) FROM research_pair_pages_next WHERE block=0 AND json_array_length(ids) BETWEEN 3 AND 600)
     """
+    if LIST_START in pairs:
+        complete += """
+          AND (SELECT count(*) FROM research_sitemap_starts_next) =
+              (SELECT coalesce(sum((n+4999)/5000),0) FROM research_summary_kinds
+               WHERE scope_field='' AND scope_value='' AND kind IN ('publication','study','dataset'))
+          AND NOT EXISTS (
+            WITH expected(field,value,kind,n) AS (
+              SELECT scope_field,scope_value,kind,n FROM research_summary_kinds
+              WHERE (scope_field='' AND kind IN ('publication','study'))
+                 OR (scope_field IN ('county','topic','institution') AND n>=5000)
+              UNION ALL
+              SELECT scope_field,scope_value,'',sum(n) FROM research_summary_kinds
+              WHERE scope_field IN ('','county','topic','institution')
+              GROUP BY scope_field,scope_value HAVING scope_field='' OR sum(n)>=5000
+            )
+            SELECT field,value,kind,(n+2399)/2400 FROM expected
+            EXCEPT SELECT field,value,kind,count(*) FROM research_list_pages_next GROUP BY field,value,kind
+          )
+        """
     swaps = "".join(
         f"ALTER TABLE {table} RENAME TO {table}_previous;\n"
         f"ALTER TABLE {table}_next RENAME TO {table};\n"
-        for table in TABLES
+        for table in tables
     )
     # Older installs may not have pair tables until the first refresh.
     live_tables = [item["name"] for item in d1.rows(
-        "SELECT name FROM sqlite_master WHERE name IN ('research_pair_pages','research_pair_insights')",
+        "SELECT name FROM sqlite_master WHERE name IN (" + ",".join(map(quote, tables)) + ")",
         "directory pair table schema",
     )]
     empty_live = "".join(
         f"CREATE TABLE {table} AS SELECT * FROM {table}_next WHERE 0;\n"
-        for table in TABLES if table not in live_tables
+        for table in tables if table not in live_tables
     )
     execute(expect(staged(len(batches)) + " AND " + complete) + empty_live + swaps
             + f"UPDATE research_summary_kinds SET first={target} WHERE scope_field='data' AND scope_value='' AND kind='directory';\n"

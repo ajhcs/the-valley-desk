@@ -71,12 +71,14 @@ export const facetSlug = (name: string) =>
     ?.join("-") ?? "";
 type SqlValue = string | number;
 type ReadQuery = [sql: string, ...args: SqlValue[]];
-type QueryResult = { results: unknown[]; success?: boolean };
-type Prepared = {
+export type QueryResult = { results: unknown[]; success?: boolean; meta?: { rows_read?: number; duration?: number } };
+export type Prepared = {
   bind?(...args: SqlValue[]): Prepared;
   all(): Promise<QueryResult>;
 };
 export type ResearchDb = {
+  /** Stable binding for sharing revision-checked state across request-local observers. */
+  identity?: ResearchDb;
   projections?: ProjectionCache;
   prepare(sql: string): Prepared;
   batch?(statements: Prepared[]): Promise<QueryResult[]>;
@@ -736,7 +738,26 @@ async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, kn
   const fromEnd = after < start, skip = fromEnd ? after : start;
   const named = column === "title", text = named ? " COLLATE NOCASE" : "";
   const by = (row: string) => `${row}${column}${text} ${named === fromEnd ? "DESC" : "ASC"},${row}id ${fromEnd ? "DESC" : "ASC"}`;
+  // A saved run covers the same sort, scope and membership as the live counts.
+  // Do not use a partial run or cross generations, even on a cold cache fill.
   const { scope, kind } = source.stored!;
+  if (known.generation && (column === "activity" || column === "added") && total >= 5000) {
+    const idsColumn = column === "added" ? "added_ids" : "ids";
+    try {
+      const [row] = await rows<{ ids: string }>(db,
+        `SELECT ${idsColumn} ids FROM research_list_pages
+         WHERE field=? AND value=? AND kind=? AND block=? AND generation=?
+         AND generation=(SELECT generation FROM research_current_snapshot)`,
+        scope?.field ?? "", scope?.value ?? "", kind, start / idBlock, known.generation);
+      if (row) {
+        const saved: unknown = JSON.parse(row.ids);
+        if (Array.isArray(saved) && saved.length === size && saved.every(id => typeof id === "string" && id)
+            && new Set(saved).size === size) return saved as string[];
+      }
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && !/no such table:.*research_list_pages/i.test(String(error))) throw error;
+    }
+  }
   let list: { sql: string; args: string[] };
   if (total * total * 3 > (skip + size) * known.everything) {
     list = {
@@ -755,11 +776,45 @@ async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, kn
 const currentGeneration = async (db: ResearchDb) =>
   (await rows<{ generation: string }>(db, "SELECT generation FROM research_current_snapshot"))[0]?.generation;
 
-/** One sitemap file: each listing's id and the day it was last checked, which reads every record. Kept until the directory changes. */
+/** Only complete, current summary counts may replace the live sitemap counts. */
+export async function sitemapCounts(db: ResearchDb, kinds: string[]) {
+  const counts = new Map<string, number>();
+  if (kinds.length) {
+    try {
+      const stored = await rows<{ kind: string; n: number }>(db,
+        "SELECT kind,n FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND EXISTS(SELECT 1 FROM research_current_snapshot)");
+      for (const row of stored) if (Number.isSafeInteger(row.n) && row.n > 0) counts.set(row.kind, row.n);
+    } catch (error) {
+      if (!/no such table:.*research_(summary_kinds|current_snapshot)/i.test(String(error))) throw error;
+    }
+  }
+  for (const kind of kinds) {
+    if (counts.has(kind)) continue;
+    const [row] = await rows<{ n: number }>(db, "SELECT count(*) n FROM research_visible WHERE kind=?", kind);
+    counts.set(kind, row.n);
+  }
+  return counts;
+}
+
+type SitemapRow = { id: string; checked: string | null };
+
+/** Seek to a saved boundary in the visible index. Keep the live offset for older or changing directories. */
 export function sitemapPart(db: ResearchDb, kind: "publication" | "study" | "dataset", size: number, part: number) {
-  return cachedProjection(db.projections, "directory-sitemap", [kind, size, part], () => currentGeneration(db), () =>
-    rows<{ id: string; checked: string | null }>(db,
-      "SELECT id,json_extract(record,'$.checked') checked FROM research_visible WHERE kind=? ORDER BY id LIMIT ? OFFSET ?", kind, size, (part - 1) * size), keptSeconds);
+  return cachedProjection(db.projections, "directory-sitemap", [kind, size, part], () => currentGeneration(db), async () => {
+    const select = "SELECT id,json_extract(record,'$.checked') checked FROM research_visible WHERE kind=?";
+    if (size === 5000 && part > 1) {
+      try {
+        const page = await rows<SitemapRow>(db,
+          select + ` AND id>=(SELECT first_id FROM research_sitemap_starts WHERE kind=? AND part=?
+            AND generation=(SELECT generation FROM research_current_snapshot)) ORDER BY id LIMIT ?`,
+          kind, kind, part, size);
+        if (page.length) return page;
+      } catch (error) {
+        if (!/no such table:.*research_(sitemap_starts|current_snapshot)/i.test(String(error))) throw error;
+      }
+    }
+    return rows<SitemapRow>(db, select + " ORDER BY id LIMIT ? OFFSET ?", kind, size, (part - 1) * size);
+  }, keptSeconds);
 }
 
 type PageRow = { kind: ListingKind; record: string; id: string; activity: string; added: string };

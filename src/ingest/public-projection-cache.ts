@@ -4,6 +4,7 @@ export type ProjectionCache = {
   store: CacheStore;
   build: string;
   directoryDb?: object;
+  observe?: (state: "hit" | "miss" | "shared") => void;
   waitUntil?: (work: Promise<unknown>) => void;
 };
 
@@ -27,11 +28,16 @@ export async function cachedProjection<T>(
     const id = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
     key = new Request("https://directory-cache.invalid/projection/" + id);
     const hit = await cache.store.match(key);
-    if (hit?.ok) return await hit.json() as T;
+    if (hit?.ok) {
+      const value = await hit.json() as T;
+      cache.observe?.("hit");
+      return value;
+    }
   } catch {
     return read();
   }
   const fill = async () => {
+    cache.observe?.("miss");
     const value = await read();
     const save = async () => {
       await cache.store.put(key, Response.json(value, { headers: { "cache-control": "public, max-age=" + seconds } }));
@@ -47,7 +53,10 @@ export async function cachedProjection<T>(
   let pending = pendingBlocks.get(db);
   if (!pending) pendingBlocks.set(db, pending = new Map());
   const shared = pending.get(key.url);
-  if (shared) return shared as Promise<T>;
+  if (shared) {
+    cache.observe?.("shared");
+    return shared as Promise<T>;
+  }
   const work = fill();
   pending.set(key.url, work);
   try {

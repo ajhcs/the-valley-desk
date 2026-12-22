@@ -1,3 +1,5 @@
+import { DirectoryReads } from "./public-directory-reads";
+import { pageName } from "./public-directory-timings";
 import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
 import type { CommonsDb } from "../data/commons";
 import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
@@ -29,6 +31,7 @@ import {
   regionalShortcuts,
   registryLabel,
   rows,
+  sitemapCounts,
   sitemapPart,
   batchRows,
   optionsFor,
@@ -576,9 +579,16 @@ export async function servePublicDirectory(
 ): Promise<Response> {
   if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
   const timings = new DirectoryTimings(cache.timings === true, new URL(request.url).pathname);
+  const reads = new DirectoryReads();
+  const start = performance.now();
+  let response: Response | undefined;
   try {
-    return await cachedDirectory(request, db, origin, nonce, catalog, publicationsEnabled, cache, timings);
-  } finally { timings.stop(); }
+    response = await cachedDirectory(request, db && reads.observe(db), origin, nonce, catalog, publicationsEnabled, cache, timings, reads);
+    return response;
+  } finally {
+    timings.stop();
+    reads.finish(pageName(new URL(request.url).pathname), response, performance.now() - start);
+  }
 }
 
 async function cachedDirectory(
@@ -590,6 +600,7 @@ async function cachedDirectory(
   publicationsEnabled: boolean,
   cache: DirectoryCacheOptions,
   timings: DirectoryTimings,
+  reads: DirectoryReads,
 ): Promise<Response> {
   const store = cache.store ?? defaultCache();
   // A result page may consult the separate Commons catalog. Such pages cannot
@@ -603,7 +614,7 @@ async function cachedDirectory(
   };
   const render = (projectRevision?: string, version?: string, revision?: string, fetched?: FetchedDetail) =>
     renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, cache.commons === true, commonsDb,
-      store && version && publicationsEnabled ? { store, build: version, directoryDb: db, waitUntil: cache.waitUntil } : undefined, fetched);
+      store && version && publicationsEnabled ? { store, build: version, directoryDb: db?.identity ?? db, observe: reads.projection, waitUntil: cache.waitUntil } : undefined, fetched);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
   if (request.method !== "GET" || !store || liveRegional) return timings.finish(await render());
@@ -618,7 +629,7 @@ async function cachedDirectory(
   const stored = detailKey && await match(detailKey);
   // Cold requests still batch the record with all opening reads and share one
   // removal lookup. Once warm, only the record and the live revision are needed.
-  const combined = detail && db && !stored && hasOpeningReads(db, showsInstitutions(path))
+  const combined = detail && db && !stored && hasOpeningReads(db.identity ?? db, showsInstitutions(path))
     ? await timings.measure("version", () => detailVersion(db, detail, build).catch(() => undefined))
     : undefined;
   const version = combined?.version ?? await timings.measure("version", () => dataVersion(db, build));
@@ -695,7 +706,7 @@ async function renderPublicDirectory(
   const redirect = (path: string) => new Response(null, { status: 308, headers: { ...noStore, location: path } });
 
   let removed: Set<string>;
-  const held = publicationsEnabled && revision && db ? sharedReads(db, revision) : undefined;
+  const held = publicationsEnabled && revision && db ? sharedReads(db.identity ?? db, revision) : undefined;
   const opening = openingReads(path, held, prefetched);
   // Use the existing individual reads if this batch cannot run. Removals still fail closed.
   const batch = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
@@ -1002,28 +1013,15 @@ async function renderPublicDirectory(
       const partSize = 5000;
       const namespace = ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
       if (decodedPublicPath(path) === "/sitemap.xml") {
-        const [row] = hasPubs
-          ? await rows<{ n: number }>(
-              researchDb,
-              "SELECT count(*) n FROM research_visible WHERE kind='publication'",
-            )
-          : [{ n: 0 }];
-        const parts = [
-          "directory",
-          ...Array.from({ length: Math.ceil(row.n / partSize) }, (_, i) => String(i + 1)),
+        const collections = [
+          ...(hasPubs ? [["publication", ""]] : []),
+          ...(hasStudies ? [["study", "studies-"]] : []),
+          ...(hasDatasets ? [["dataset", "datasets-"]] : []),
+          ...(hasRegionalData ? [["regional-data", "regional-data-"]] : []),
         ];
-        if (hasStudies) {
-          const [{ n }] = await rows<{ n: number }>(researchDb, "SELECT count(*) n FROM research_visible WHERE kind='study'");
-          parts.push(...Array.from({ length: Math.ceil(n / partSize) }, (_, i) => "studies-" + (i + 1)));
-        }
-        if (hasDatasets) {
-          const [{ n }] = await rows<{ n: number }>(researchDb, "SELECT count(*) n FROM research_visible WHERE kind='dataset'");
-          parts.push(...Array.from({ length: Math.ceil(n / partSize) }, (_, i) => "datasets-" + (i + 1)));
-        }
-        if (hasRegionalData) {
-          const [{ n }] = await rows<{n:number}>(researchDb, "SELECT count(*) n FROM research_visible WHERE kind='regional-data'");
-          parts.push(...Array.from({length: Math.ceil(n / partSize)}, (_, i) => "regional-data-" + (i + 1)));
-        }
+        const counts = await sitemapCounts(researchDb, collections.map(([kind]) => kind));
+        const parts = ["directory", ...collections.flatMap(([kind, stem]) =>
+          Array.from({ length: Math.ceil(counts.get(kind)! / partSize) }, (_, i) => stem + (i + 1)))];
         return xml(
           `<sitemapindex${namespace}>${parts.map((p) => `<sitemap><loc>${html(origin + prefix + p + ".xml")}</loc></sitemap>`).join("")}</sitemapindex>`,
         );

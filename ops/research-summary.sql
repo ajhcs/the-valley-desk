@@ -234,6 +234,53 @@ SELECT f.pair,f.selection,p.generation,
  json_group_array(json_object('field',f.field,'value',f.value,'n',f.n) ORDER BY f.field,f.value)
 FROM figures f JOIN research_pair_pages p ON p.pair=f.pair AND p.kind=f.selection AND p.block=0
 GROUP BY f.pair,f.selection;
+-- Deep lists and sitemap positions. Build these before the final ready marker.
+-- Keep both orders for large individual scopes, with and without a kind filter.
+CREATE TABLE IF NOT EXISTS research_list_pages(
+ field TEXT NOT NULL, value TEXT NOT NULL, kind TEXT NOT NULL, block INTEGER NOT NULL,
+ generation TEXT NOT NULL, ids TEXT NOT NULL, added_ids TEXT NOT NULL,
+ PRIMARY KEY(field,value,kind,block)) WITHOUT ROWID;
+DELETE FROM research_list_pages;
+INSERT INTO research_list_pages
+WITH scopes AS (
+ SELECT scope_field field,scope_value value,kind FROM research_summary_kinds
+ WHERE scope_field IN ('institution','topic','county') AND n>=5000
+ UNION ALL
+ SELECT scope_field,scope_value,'' FROM research_summary_kinds
+ WHERE scope_field IN ('institution','topic','county') GROUP BY scope_field,scope_value HAVING sum(n)>=5000
+), members AS (
+ SELECT s.field,s.value,s.kind,v.id,v.activity,v.added FROM scopes s
+ CROSS JOIN research_facets f ON f.field=s.field AND f.value=s.value
+ CROSS JOIN research_visible v ON v.id=f.id AND (s.kind='' OR v.kind=s.kind)
+ UNION ALL
+ SELECT '','','',id,activity,added FROM research_visible
+ UNION ALL
+ SELECT '','',kind,id,activity,added FROM research_visible WHERE kind IN ('publication','study')
+), ranked AS MATERIALIZED (
+ SELECT field,value,kind,id,
+  row_number() OVER (PARTITION BY field,value,kind ORDER BY activity DESC,id)-1 pos,
+  row_number() OVER (PARTITION BY field,value,kind ORDER BY added DESC,id)-1 added_pos
+ FROM members
+), blocks AS (
+ SELECT field,value,kind,pos/2400 block,json_group_array(id ORDER BY pos) ids
+ FROM ranked GROUP BY field,value,kind,pos/2400
+), added_blocks AS (
+ SELECT field,value,kind,added_pos/2400 block,json_group_array(id ORDER BY added_pos) added_ids
+ FROM ranked GROUP BY field,value,kind,added_pos/2400
+)
+SELECT field,value,b.kind,block,s.first,ids,added_ids
+FROM blocks b JOIN added_blocks USING(field,value,kind,block)
+JOIN research_summary_kinds s ON s.scope_field='snapshot' AND s.scope_value='' AND s.kind='directory';
+CREATE TABLE IF NOT EXISTS research_sitemap_starts(
+ kind TEXT NOT NULL, part INTEGER NOT NULL, generation TEXT NOT NULL, first_id TEXT NOT NULL,
+ PRIMARY KEY(kind,part)) WITHOUT ROWID;
+DELETE FROM research_sitemap_starts;
+INSERT INTO research_sitemap_starts
+SELECT v.kind,1+pos/5000,s.first,v.id
+FROM (SELECT kind,id,row_number() OVER (PARTITION BY kind ORDER BY id)-1 pos
+ FROM research_visible WHERE kind IN ('publication','study','dataset')) v
+JOIN research_summary_kinds s ON s.scope_field='snapshot' AND s.scope_value='' AND s.kind='directory'
+WHERE pos%5000=0;
 -- Written last: its presence tells the pages that the refresh finished.
 INSERT INTO research_summary_kinds SELECT '','',kind,count(DISTINCT group_id),min(nullif(activity,'')),max(nullif(activity,'')),max(nullif(added,'')),count(*) FROM research_visible GROUP BY kind;
 -- Metadata-only updates can keep every total and date unchanged.
