@@ -50,6 +50,9 @@ export type CommonsTrace = {
   dataFaults: Partial<Record<DataFault, number>>;
   retries: number;
   attempts: PriceAttempt[];
+  filingCheck?: { requests: number; ids: number; owner: boolean; ms: number };
+  filingTransportFallback?: boolean;
+  filingUnavailable?: "overload" | "timeout" | "queue";
   mode?: "directory" | "record" | "code" | "uncoded" | "rows" | "codes" | "file";
 };
 
@@ -103,7 +106,7 @@ export async function observeCommons(request: Request, run: (trace: CommonsTrace
   } finally {
     clearTimeout(waiting);
     // Include recovered failures. Routine requests are sampled to bound log volume.
-    const fault = status >= 500 || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
+    const fault = status >= 500 || trace.filingTransportFallback || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
     const elapsedMs = Date.now() - start;
     const always = fault || elapsedMs >= slowMs;
     const probe = await releaseCheck(request, checkDigest);

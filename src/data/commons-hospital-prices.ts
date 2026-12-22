@@ -1,4 +1,6 @@
 import { cachedProjection } from "../ingest/public-projection-cache";
+import { checkFiling } from "./filing-checks";
+import type { FileRow } from "./filing-rows";
 import { iconSymbols, iconUse } from "../ingest/public-directory-icons";
 import { count, externalLink, html, searchInput } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
@@ -84,8 +86,6 @@ async function readFiles(db: CommonsDb) {
   return Promise.all(rows.map(priceFile));
 }
 
-type FileRow = { id: string; source_id: string; status: string; fields: string; publisher: string };
-
 async function priceFile(row: FileRow): Promise<FileInfo> {
   const f = JSON.parse(row.fields);
   const facts = f.price_projection === "hospital-price-facts-v1";
@@ -113,29 +113,12 @@ async function priceFile(row: FileRow): Promise<FileInfo> {
     links: { hospital: "/api/data/v1/hospitals/" + id, drug_prices: "/api/data/v1/drug-prices?file=" + id } };
 }
 
-// This index is only a locator. Each request still reads the current source,
-// current record and file digest. Older IDs and new filings use the directory.
 async function indexedFile(db: CommonsDb, id: string, html: boolean) {
-  if (!/^[a-f0-9]{16}$/.test(id)) return;
-  const drugLink = html ? `, EXISTS (SELECT 1 FROM code_meaning_release m CROSS JOIN drug_price_files d
-        WHERE m.id=1 AND d.generation=m.generation AND d.file=f.id) AS has_drugs` : "";
-  try {
-    const { results: [row] } = await db.prepare(`SELECT r.id,r.source_id,r.status,r.fields,s.publisher,f.sha256 ${drugLink}
-      FROM code_price_link_release l
-      CROSS JOIN code_price_link_builds b ON b.generation=l.generation AND b.revision=l.revision AND b.sealed=1
-      CROSS JOIN code_price_files f ON f.generation=l.generation AND f.id=?
-      CROSS JOIN commons_records r ON r.id=f.record_id AND r.source_id=f.source_id AND r.track='hospital-prices'
-      CROSS JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id
-      WHERE l.id=1 AND s.active=1 AND r.status='reported' AND r.record_type='hospital-price-file'`)
-      .bind(id).all<FileRow & {sha256: string; has_drugs?: number}>();
-    if (!row) return;
-    const file = await priceFile(row);
-    if (file.id === id && file.full_price_status === "indexed" && file.sha256 === row.sha256) {
-      return { file, hasDrugs: row.has_drugs === 1 };
-    }
-  } catch (error) {
-    // Local databases and older snapshots may predate the code-to-filing release.
-    if (!(error instanceof Error && /no such table: (?:main\.)?code_price_(?:link_release|link_builds|files)\b/i.test(error.message))) throw error;
+  const row = await checkFiling(db, id, html);
+  if (!row) return;
+  const file = await priceFile(row);
+  if (file.id === id && file.full_price_status === "indexed" && file.sha256 === row.sha256) {
+    return { file, hasDrugs: row.has_drugs === 1 };
   }
 }
 

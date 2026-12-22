@@ -65,6 +65,11 @@
   "r2_buckets": [
     { "binding": "VALLEY_PRICE_BUCKET", "bucket_name": "the-valley-desk-prices" }
   ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "FILING_CHECKS", "class_name": "FilingChecks", "script_name": "the-valley-desk-filing-checks" }
+    ]
+  },
   "d1_databases": [
     {
       "binding": "VALLEY_DESK_DB",

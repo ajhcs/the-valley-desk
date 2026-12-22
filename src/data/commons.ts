@@ -94,6 +94,7 @@ export type CommonsEnv = DirectoryContext & {
   BUILD_SHA?: string;
   DIRECTORY_PUBLIC_ENABLED?: string;
   VALLEY_DATA_DB?: CommonsDb;
+  FILING_CHECKS?: PriceContext["filingChecks"];
   VALLEY_PRICE_BUCKET?: PriceBucket;
   VALLEY_PRICE_GROUP_RELEASE?: string;
   VALLEY_PRICE_COLUMN_RELEASE?: string;
@@ -175,7 +176,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
       return { ...measure(stmt, sql), bind: (...args) => measure(stmt.bind(...args), sql) };
     },
     projections: store && build ? { store, build, directoryDb: db, waitUntil } : db.projections,
-    prices: { store, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, columnRelease: env.VALLEY_PRICE_COLUMN_RELEASE, waitUntil, trace },
+    prices: { store, filingChecks: env.FILING_CHECKS, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, columnRelease: env.VALLEY_PRICE_COLUMN_RELEASE, waitUntil, trace },
   };
 }
 

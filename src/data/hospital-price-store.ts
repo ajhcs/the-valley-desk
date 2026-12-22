@@ -19,6 +19,7 @@ export type PriceBucket = {
 };
 /** A fresh context per request, shared by that request's price reads. */
 export type PriceContext = {
+  filingChecks?: import("./filing-checks").FilingNamespace;
   store?: CacheStore;
   bucket?: PriceBucket;
   groupRelease?: string;
