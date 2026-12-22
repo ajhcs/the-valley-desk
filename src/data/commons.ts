@@ -163,7 +163,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
       const stmt = db.prepare(sql);
       return { ...measure(stmt, sql), bind: (...args) => measure(stmt.bind(...args), sql) };
     },
-    projections: store && build ? { store, build, waitUntil } : db.projections,
+    projections: store && build ? { store, build, directoryDb: db, waitUntil } : db.projections,
     prices: { store, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, waitUntil, trace },
   };
 }

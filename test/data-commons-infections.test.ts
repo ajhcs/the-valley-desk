@@ -75,3 +75,76 @@ test("CMS distinguishes a reported zero with only an upper bound from an unrepor
   t.after(() => legacy.close());
   assert.equal((await infectionView(adapter(legacy),new URLSearchParams())).status,404);
 });
+
+test("one fresh revision check shares all six families and withholds newly suppressed or held records", async (t) => {
+  const { db } = reviewedDatabase();
+  t.after(() => db.close());
+  db.exec(readFileSync("migrations-data/0018_infection_view_revision.sql","utf8"));
+  const calls: string[] = [];
+  const get = (qs: string) => infectionView({ prepare(query) {
+    calls.push(query);
+    return adapter(db).prepare(query);
+  } }, new URLSearchParams(qs), db);
+  const pair = "family=HAI_1&facility=310014";
+  assert.match((await get(pair)).content, /0\.450<\/strong>/);
+  assert.equal(calls.length,2);
+  for (const family of ["HAI_1","HAI_2","HAI_3","HAI_4","HAI_5","HAI_6"]) {
+    calls.length=0;
+    assert.equal((await get("family="+family+"&county=42101&page=2")).status,200);
+    assert.deepEqual(calls,["SELECT nonce FROM infection_view_revision WHERE id=1"]);
+  }
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.components.sir.status','suppressed') WHERE id='health-measures:310014:hai_1:2025-01-01:2025-12-31'");
+  const component = await get(pair);
+  assert.match(component.content, /Suppressed<\/strong>/);
+  assert.match(component.content, /CMS national benchmark comparison/);
+  db.exec("UPDATE commons_records SET status='suppressed' WHERE id='health-measures:310014:hai_1:2025-01-01:2025-12-31'");
+  const suppressed = await get(pair);
+  assert.doesNotMatch(suppressed.content, /view=records&amp;id=health-measures%3A310014%3Ahai_1/);
+  assert.match(suppressed.content, /No hospital records match/);
+  db.exec("UPDATE commons_sources SET active=0");
+  assert.equal((await get(pair)).status,404);
+  db.exec("UPDATE commons_sources SET active=1,title='Updated CMS source'");
+  assert.match((await get("family=HAI_2")).content, /Updated CMS source/);
+  await assert.rejects(infectionView({ prepare() { throw new Error("overloaded"); } }, new URLSearchParams(pair), db), /overloaded/);
+});
+
+test("the guard changes on replacement, deletion and cross-source moves", async (t) => {
+  const { db } = reviewedDatabase();
+  t.after(() => db.close());
+  db.exec(readFileSync("migrations-data/0018_infection_view_revision.sql","utf8"));
+  const nonce = () => db.prepare("SELECT nonce FROM infection_view_revision WHERE id=1").get()?.nonce;
+  const changed = (sql: string) => {
+    const previous = nonce();
+    db.exec(sql);
+    assert.notEqual(nonce(),previous);
+  };
+  const start = nonce();
+  db.exec("INSERT INTO commons_sources SELECT 'other',source_id,publisher,title,url,reuse_evidence_url,attribution,loaded,revision,row_count,active FROM commons_sources");
+  assert.equal(nonce(),start);
+  changed("DELETE FROM commons_records WHERE id='health-measures:310014:hai_1:2025-01-01:2025-12-31'");
+  changed("INSERT OR REPLACE INTO commons_records SELECT id,'other',source_id,subject_id,subject_type,record_type,period_start,period_end,county_fips,status,source_record_id,source_url,source_locator,fields FROM commons_records WHERE id='health-measures:310014:hai_2:2025-01-01:2025-12-31'");
+  changed("UPDATE OR REPLACE commons_records SET id='health-measures:310014:hai_4:2025-01-01:2025-12-31' WHERE id='health-measures:310014:hai_2:2025-01-01:2025-12-31'");
+  changed("UPDATE commons_sources SET active=0 WHERE track='health-measures'");
+  changed("UPDATE commons_records SET track='other' WHERE id='health-measures:310014:hai_3:2025-01-01:2025-12-31'");
+  const previous = nonce();
+  db.exec("BEGIN; DELETE FROM commons_records WHERE track='health-measures'; ROLLBACK;");
+  assert.equal(nonce(),previous);
+});
+
+test("a source hold between the revision check and fill discards the old revision", async (t) => {
+  const { db } = reviewedDatabase();
+  t.after(() => db.close());
+  db.exec(readFileSync("migrations-data/0018_infection_view_revision.sql","utf8"));
+  let heldDuringFill = false;
+  const racing: CommonsDb = { prepare(query) {
+    if (!heldDuringFill && query.includes("LEFT JOIN commons_records")) {
+      heldDuringFill = true;
+      db.exec("UPDATE commons_sources SET active=0");
+    }
+    return adapter(db).prepare(query);
+  } };
+  const params = new URLSearchParams("family=HAI_1&facility=310014");
+  assert.equal((await infectionView(racing,params,db)).status,404);
+  assert.equal(heldDuringFill,true);
+  assert.equal((await infectionView(racing,params,db)).status,404);
+});

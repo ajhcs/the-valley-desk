@@ -1,11 +1,18 @@
 import { externalLink, html } from "../ingest/public-directory-ui";
+import { cachedProjection } from "../ingest/public-projection-cache";
 import type { CommonsDb } from "./commons";
 import { countyNames } from "./commons-query";
 
 const base = "/discover/data";
 const dataset = "cms-hospital-hai-2026-11";
 const active = `FROM commons_records r JOIN commons_sources s USING (track,source_id)
-  WHERE r.track='health-measures' AND r.source_id=? AND s.active=1 AND r.record_type='hospital_infection_measure'`;
+  WHERE r.track='health-measures' AND r.source_id=? AND s.active=1 AND r.record_type='hospital_infection_measure'
+    AND r.status<>'suppressed'`;
+const scopeFields = `json_extract(r.fields,'$.measure_family_id') AS family,
+  json_extract(r.fields,'$.measure_label') AS label,r.period_start AS start,r.period_end AS end`;
+const hospitalFields = `r.id,r.county_fips AS county,json_extract(r.fields,'$.facility_id') AS ccn,
+  json_extract(r.fields,'$.facility_name_as_reported') AS name,json_extract(r.fields,'$.national_comparison_as_reported') AS designation,
+  json_extract(r.fields,'$.components') AS components,s.url,s.title,s.publisher,s.attribution`;
 const familyLabels: Record<string, string> = {
   HAI_1: "Central line infections", HAI_2: "Urinary catheter infections", HAI_3: "Colon surgery",
   HAI_4: "Abdominal hysterectomy", HAI_5: "MRSA bacteremia", HAI_6: "C. difficile",
@@ -24,6 +31,52 @@ type Hospital = {
 };
 type Component = { status: string; value: number | null; source_score: string; footnotes: string[] };
 type Components = { sir: Component; confidence_lower: Component; confidence_upper: Component };
+type HospitalData = Hospital & { data: Components };
+type Projection = { nonce: string; scopes: Scope[]; groups: Map<string, HospitalData[]> };
+// Keep completed public data here. No request shares D1 promises or bodies.
+const projections = new WeakMap<object, Projection>();
+const scopeKey = (s: Scope) => JSON.stringify([s.family, s.start, s.end]);
+const unpack = (row: Hospital): HospitalData => ({ ...row, data: JSON.parse(row.components) as Components });
+
+async function infectionProjection(db: CommonsDb, binding: object) {
+  // A failed live guard cannot authorize a previous isolate or edge copy.
+  let nonce: string | undefined;
+  try {
+    nonce = (await db.prepare("SELECT nonce FROM infection_view_revision WHERE id=1").all<{ nonce: string }>()).results[0]?.nonce;
+  } catch (error) {
+    if (error instanceof Error && /no such table: (?:main\.)?infection_view_revision\b/.test(error.message)) return undefined;
+    throw error;
+  }
+  if (!nonce) return undefined;
+  const held = projections.get(binding);
+  if (held?.nonce === nonce) return held;
+  const records = await cachedProjection(db.projections, "commons-infection-observations", dataset, async () => nonce, async () => {
+    // The live guard and this fill can straddle a source mutation. Keep a
+    // sentinel from the same statement so a raced fill cannot acquire the old key.
+    const { results } = await db.prepare(`SELECT v.nonce, ${scopeFields}, ${hospitalFields}
+      FROM infection_view_revision v
+      LEFT JOIN commons_sources s ON v.nonce=? AND s.track='health-measures' AND s.source_id=? AND s.active=1
+      LEFT JOIN commons_records r ON r.track=s.track AND r.source_id=s.source_id
+        AND r.record_type='hospital_infection_measure' AND r.status<>'suppressed'
+      WHERE v.id=1 ORDER BY end DESC,start DESC,family,name COLLATE NOCASE,ccn,r.id`)
+      .bind(nonce,dataset).all<Scope & Hospital & { nonce: string }>();
+    return results[0]?.nonce === nonce ? results.filter(r => r.id !== null) : undefined;
+  });
+  if (!records) return undefined;
+  const scopes = new Map<string, Scope>();
+  const groups = new Map<string, HospitalData[]>();
+  for (const row of records) {
+    const { family, label, start, end } = row;
+    const key = scopeKey(row);
+    scopes.set(JSON.stringify([key, label]), { family, label, start, end });
+    const group = groups.get(key);
+    if (group) group.push(unpack(row));
+    else groups.set(key, [unpack(row)]);
+  }
+  const projection = { nonce, scopes: [...scopes.values()], groups };
+  projections.set(binding, projection);
+  return projection;
+}
 
 function numeric(c: Component) {
   return c.status === "reported" && typeof c.value === "number" && Number.isFinite(c.value) ? c.value : null;
@@ -60,11 +113,11 @@ function interval(components: Components, max: number) {
   return `<svg class="hai-interval" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path class="hai-track" d="M3 10H197"/><path class="hai-reference" d="M${x(1)} 0v20"/>${segment}${lower !== null ? tick(lower) : ""}${upper !== null ? tick(upper) : ""}<svg x="${Number(x(value)) - 2.7}" y="6.5" width="5.4" height="7" viewBox="0 0 6 6"><circle class="hai-estimate" cx="3" cy="3" r="3"/></svg></svg>`;
 }
 
-export async function infectionView(db: CommonsDb, params: URLSearchParams) {
+export async function infectionView(db: CommonsDb, params: URLSearchParams, binding: object = db.projections?.directoryDb ?? db) {
+  const projection = await infectionProjection(db, binding);
   let scopes: Scope[];
   try {
-    scopes = (await db.prepare(`SELECT DISTINCT json_extract(r.fields,'$.measure_family_id') AS family,
-      json_extract(r.fields,'$.measure_label') AS label,r.period_start AS start,r.period_end AS end ${active}
+    scopes = projection?.scopes ?? (await db.prepare(`SELECT DISTINCT ${scopeFields} ${active}
       ORDER BY end DESC,start DESC,family`).bind(dataset).all<Scope>()).results;
   } catch (error) {
     if (error instanceof Error && /no such table: (?:main\.)?commons_(records|sources)\b/.test(error.message)) scopes = [];
@@ -75,13 +128,10 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams) {
   const periods = scopes.filter((s) => s.family === family);
   const scope = params.get("period") ? periods.find((s) => period(s) === params.get("period")) : periods[0];
   if (!scope) return missing(`This infection measure and reporting period are unavailable. <a href="${link({})}">See available measures</a>.`);
-  const { results } = await db.prepare(`SELECT r.id,r.county_fips AS county,json_extract(r.fields,'$.facility_id') AS ccn,
-    json_extract(r.fields,'$.facility_name_as_reported') AS name,json_extract(r.fields,'$.national_comparison_as_reported') AS designation,
-    json_extract(r.fields,'$.components') AS components,s.url,s.title,s.publisher,s.attribution ${active}
+  const rows = projection?.groups.get(scopeKey(scope)) ?? (await db.prepare(`SELECT ${hospitalFields} ${active}
     AND json_extract(r.fields,'$.measure_family_id')=? AND r.period_start=? AND r.period_end=?
-    ORDER BY name COLLATE NOCASE,ccn`).bind(dataset,family,scope.start,scope.end).all<Hospital>();
-  if (!results.length) return missing("The reviewed CMS infection records are unavailable.");
-  const rows = results.map((r) => ({ ...r, data: JSON.parse(r.components) as Components }));
+    ORDER BY name COLLATE NOCASE,ccn`).bind(dataset,family,scope.start,scope.end).all<Hospital>()).results.map(unpack);
+  if (!rows.length) return missing("The reviewed CMS infection records are unavailable.");
   const county = params.get("county") || "", facility = params.get("facility") || "", peer = params.get("peer") || "";
   const designation = params.get("benchmark") || "";
   const geography = county ? rows.filter((r) => r.county === county) : rows;
