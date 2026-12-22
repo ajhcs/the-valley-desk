@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { codePanelPage, drugPricesPage } from "../src/data/commons-drug-prices";
 import { hospitalNavigation } from "../src/data/commons-hospital-nav";
 import worker from "../worker.js";
@@ -91,20 +92,27 @@ function fixture(t: test.TestContext, pages = true) {
   insert("code_meanings", "generation,system,code,body", 1, "RC", "0250", body({ files: 70, label: "Pharmacy", label_source: "The Valley Desk", description: "LICENSED NUBC TEXT" }));
   insert("code_meaning_release", "id,generation,revision,loaded,about", 1, 1, "f".repeat(64), "2026-12-16", body({ references: {}, rule: {}, band: ["0.25", "40"],
     systems: ["CPT", "HCPCS", "RC", "NDC"], ...(pages ? { page_rows: 1, bands: { default: ["0.25", "40"], gross: ["0.8", "40"] } } : {}) }));
-  let read = 0;
+  let read = 0, statements = 0;
   const db = { prepare(text: string) {
-    const all = async <T>(...args: unknown[]) => { const results = sql.prepare(text).all(...args as never[]) as T[]; read += results.length; return { results }; };
+    const all = async <T>(...args: unknown[]) => {
+      statements++;
+      const results = sql.prepare(text).all(...args as never[]) as T[];
+      read += results.length;
+      return { results };
+    };
     return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
   } };
   const view = async (query: string) => {
     read = 0;
+    statements = 0;
     const result = await drugPricesPage(db as never, new URLSearchParams(query), origin);
-    return { ...result, rows: read };
+    return { ...result, rows: read, statements };
   };
   const codes = async (query: string) => {
     read = 0;
+    statements = 0;
     const result = await codePanelPage(db as never, new URLSearchParams(query), origin);
-    return { ...result, rows: read };
+    return { ...result, rows: read, statements };
   };
   return { db, view, codes, sql };
 }
@@ -118,11 +126,11 @@ const assertFilterRow = (content: string, names = ["drug", "file", "plan", "amou
 };
 const noHex = (content: string) => assert.doesNotMatch(content.replace(/&#x?[0-9a-f]+;/gi, ""), /#[0-9a-f]{3,8}\b/i);
 
-test("D1 draws the figure band and the drug ledger from the overview row in two rows", async (t) => {
+test("D1 draws the figure band and the drug ledger from the overview row", async (t) => {
   const { view } = fixture(t);
   const page = await view("view=drug-prices");
   assert.equal(page.status, 200);
-  assert.equal(page.rows, 2);
+  assert.equal(page.rows, 1);
   assertFilterRow(page.content);
   assert.match(page.content, /<h1 class="drug-title">Hospital drug prices<\/h1>/);
   assert.match(page.content, /<dl class="figure-band is-traced">/);
@@ -167,7 +175,7 @@ test("D1 orders by median with missing values last, filters by plan type and cou
   assert.match(medicare, /Fluzone High-Dose<\/a>.*?<span class="rl-value">—<\/span>/s);
   assert.doesNotMatch(medicare, /<i class="rl-range"/);
   const county = await view("view=drug-prices&county=Bucks");
-  assert.equal(county.rows, 2);
+  assert.equal(county.rows, 1);
   assert.match(county.content, /Bucks median/);
   assert.match(county.content, /<span class="rl-value">1\.04× <small>1<\/small><\/span>/);
   assert.match(county.content, /No negotiated line in this county/);
@@ -177,7 +185,7 @@ test("the drug directory searches names and codes in the release and links to al
   const { view, sql } = fixture(t);
   const search = await view("view=drug-prices&q=keytru+j9271");
   assert.equal(search.status, 200);
-  assert.equal(search.rows, 2);
+  assert.equal(search.rows, 1);
   assert.match(search.content, /1 drug matching “keytru j9271”/);
   const matches = search.content.match(/<ul class="drug-matches"[\s\S]*?<\/ul>/)?.[0];
   assert.match(matches ?? "", /drug=J9271">Keytruda/);
@@ -199,7 +207,7 @@ test("the drug directory searches names and codes in the release and links to al
   assert.equal((partial.content.match(/<span class="rl-code">/g) ?? []).length, 30);
   assert.match(partial.content, /rows=all#drugs">Show all 648 drugs/);
   const all = await view("view=drug-prices&rows=all");
-  assert.equal(all.rows, 2);
+  assert.equal(all.rows, 1);
   const directory = all.content.match(/<ul class="drug-matches"[\s\S]*?<\/ul>/)?.[0];
   assert.equal((directory?.match(/<li>/g) ?? []).length, 648);
   assert.match(directory ?? "", /drug=J7645">Drug 645/);
@@ -209,7 +217,7 @@ test("the drug directory searches names and codes in the release and links to al
 test("D5 is the overview with Amounts = Estimated cost: grey marks, the estimate caption, no extra rows", async (t) => {
   const { view } = fixture(t);
   const page = await view("view=drug-prices&amounts=cost");
-  assert.equal(page.rows, 2);
+  assert.equal(page.rows, 1);
   assert.match(page.content, /<span class="rl-axisname">Estimated cost ÷ Medicare limit<\/span>/);
   assert.match(page.content, /<i class="rl-range is-cost"[^>]*><\/i><b class="rl-m rl-cost"/);
   assert.doesNotMatch(page.content, /<b class="rl-m rl-(neg|cash|gross)"/);
@@ -223,7 +231,7 @@ test("D2 reads one drug row: code panel head, distinct links for identical ratio
   const { view } = fixture(t);
   const page = await view("view=drug-prices&drug=j9271");
   assert.equal(page.status, 200);
-  assert.equal(page.rows, 2);
+  assert.equal(page.rows, 1);
   assertFilterRow(page.content);
   assert.match(page.content, /<p class="record-kind"><a href="\/discover\/data\?view=drug-prices">All drugs<\/a><\/p>\s*<h1 class="drug-title">Keytruda <span>J9271<\/span><\/h1>/);
   assert.match(page.content, /<dl class="figure-band code-columns">/);
@@ -271,7 +279,7 @@ test("a CPT drug never shows a descriptor", async (t) => {
 test("D3 reads one price-file row: ledger lines, 340B status from the mapping, drugs in rank order", async (t) => {
   const { view } = fixture(t);
   const page = await view(`view=drug-prices&file=${fileA}`);
-  assert.equal(page.rows, 2);
+  assert.equal(page.rows, 1);
   assertFilterRow(page.content, ["drug", "file", "plan", "amounts", "order"]);
   assert.match(page.content, /<h1>Doylestown Hospital<\/h1>/);
   assert.match(page.content, /Amounts read as <b>stated<\/b> \(42 drugs tested\)/);
@@ -302,7 +310,7 @@ test("D4 groups payer lines by plan type, keeps self-pay out of every median, an
   const { view } = fixture(t);
   const page = await view(`view=drug-prices&drug=J9271&file=${fileA}`);
   assert.equal(page.status, 200);
-  assert.equal(page.rows, 2 + 5);
+  assert.equal(page.rows, 1 + 5);
   assertFilterRow(page.content, ["plan", "order"]);
   assert.match(page.content, /name="drug" value="J9271"/);
   assert.match(page.content, /name="file" value="326315ccc4170fef"/);
@@ -341,11 +349,47 @@ test("empty, invalid and unloaded states are one muted line and never a partial 
   }
 });
 
+test("drug price HTML checks the release and reads its selected rows in one statement", async (t) => {
+  const { view, sql } = fixture(t);
+  const paths = ["", "drug=J9271", `file=${fileA}`, `drug=J9271&file=${fileA}`];
+  const contents: string[] = [];
+  for (const path of paths) {
+    const page = await view(path);
+    assert.equal(page.status, 200, path);
+    assert.equal(page.statements, 1, path);
+    contents.push(page.content);
+  }
+  assert.equal((await view("file=bad")).statements, 0);
+  const encoded = gzipSync(body(rows().overview)).toString("base64");
+  const middle = 4 * Math.floor(encoded.length / 8);
+  sql.prepare("UPDATE code_meaning_context SET body=? WHERE section='drug-overview' AND collection=''")
+    .run(body({ gzip_page: encoded.slice(0, middle), gzip_page_parts: 1 }));
+  sql.prepare("INSERT INTO code_meaning_context VALUES(1,'drug-overview','~page::','001',?)")
+    .run(body({ gzip_page: encoded.slice(middle) }));
+  const split = await view("");
+  assert.equal(split.statements, 1);
+  assert.equal(split.rows, 2);
+  assert.equal(split.content, contents[0]);
+  sql.exec("DELETE FROM code_meaning_context WHERE collection='~page::'");
+  await assert.rejects(view(""), /Incomplete compressed drug-price page/);
+
+  sql.exec("UPDATE code_meaning_release SET generation=2 WHERE id=1");
+  for (const path of paths.slice(1)) assert.equal((await view(path)).status, 404, path);
+  sql.exec("DELETE FROM code_meaning_release");
+  for (const path of paths) {
+    const withdrawn = await view(path);
+    assert.equal(withdrawn.status, 503, path);
+    assert.equal(withdrawn.statements, 1, path);
+    assert.doesNotMatch(withdrawn.content, /Keytruda|Doylestown/);
+  }
+});
+
 test("Code detail leads with a sourced explanation and leaves licensed descriptions private", async (t) => {
   const { codes } = fixture(t);
   const cpt = await codes("view=codes&system=cpt&code=96413");
   assert.equal(cpt.status, 200);
-  assert.equal(cpt.rows, 2);
+  assert.equal(cpt.rows, 1);
+  assert.equal(cpt.statements, 1);
   assert.match(cpt.content, /CPT 96413<\/p><h1>Starting a chemotherapy infusion into a vein<\/h1>/);
   assert.match(cpt.content, /CMS service category<\/dt><dd><b>Chemotherapy · Treatment<\/b><span>RBCS RH012N<\/span>/);
   assert.match(cpt.content, /Files in the code release<\/dt><dd><strong class="code-word">55<\/strong><span>2,445 reported rows · Reported as CPT in 50, HCPCS in 5<\/span>/);
@@ -369,6 +413,7 @@ test("Code detail leads with a sourced explanation and leaves licensed descripti
   const blank = await codes("view=codes");
   assert.equal(blank.status, 200);
   assert.equal(blank.rows, 1);
+  assert.equal(blank.statements, 1);
   assert.match(blank.content, /<select name="system">.*<input type="search" name="code"/s);
   assert.match(blank.content, /Emergency|Rehabilitation|rehabilitation/);
   for (const content of [cpt.content, rc.content, hcpcs.content, blank.content]) {
@@ -382,12 +427,14 @@ test("prefix and package lookups only link prices or billing codes present in th
   const exact = await codes("view=codes&code=96413");
   assert.match(exact.content, /CPT 96413/);
   assert.doesNotMatch(exact.content, /LICENSED/);
-  assert.equal(exact.rows, 2);
+  assert.equal(exact.rows, 1);
+  assert.equal(exact.statements, 1);
   const qualified = await codes("view=codes&code=CPT+96413");
   assert.match(qualified.content, /<h1>Starting a chemotherapy infusion into a vein<\/h1>/);
   const prefix = await codes("view=codes&system=HCPCS&code=J92");
   assert.equal(prefix.status, 200);
-  assert.equal(prefix.rows, 2); // One release read and one result, even after the exact lookup misses.
+  assert.equal(prefix.rows, 2); // The exact miss includes the release for the prefix lookup.
+  assert.equal(prefix.statements, 2);
   assert.match(prefix.content, /system=HCPCS&amp;code=J9271/);
   assert.match(prefix.content, /Injection, pembrolizumab/);
   const licensed = await codes("view=codes&system=CPT&code=96");
@@ -469,6 +516,7 @@ test("Code file links use the active filing, exact digest and originally reporte
   sql.prepare("INSERT INTO code_price_link_release VALUES(1,1,?,'2026-12-21')").run(sha);
   const route = "view=codes&system=CPT&code=96413";
   const exposed = await codes(route);
+  assert.equal(exposed.statements, 1);
   assert.match(exposed.content, /Active Hospital/);
   assert.match(exposed.content, new RegExp(`view=prices&amp;file=${fileA}&amp;sha256=${sha}&amp;code=96413#price-results`));
   assert.doesNotMatch(exposed.content, /Stale Hospital|96413-HC/);
@@ -486,7 +534,33 @@ test("Code file links use the active filing, exact digest and originally reporte
   sql.prepare("UPDATE commons_sources SET active=0 WHERE source_id=?").run(fileA);
   const held = await codes(route);
   assert.doesNotMatch(held.content, /Active Hospital|#code-price-files/);
+  assert.equal(held.statements, 1);
   assert.match(held.content, /<h1>Starting a chemotherapy infusion into a vein/);
+});
+
+test("The Codes page uses the live glossary and fails closed when D1 refuses a read", async t => {
+  const { db, codes, sql } = fixture(t);
+  const route = "view=codes&system=CPT&code=96413";
+  const before = await codes(route);
+  assert.equal(before.status, 200);
+  assert.match(before.content, /Starting a chemotherapy infusion into a vein/);
+  const overload = "D1_ERROR: D1 DB is overloaded. Requests queued for too long.";
+  const unavailable = {
+    prepare(text: string) {
+      const statement = db.prepare(text);
+      return /WITH active AS MATERIALIZED/.test(text) ? {
+        bind() { return { async all() { throw new Error(overload); } }; },
+      } : statement;
+    },
+  };
+  await assert.rejects(codePanelPage(unavailable as never, new URLSearchParams(route), origin), { message: overload });
+  // Roll the pointer while the previous generation remains in D1.
+  sql.exec("UPDATE code_meaning_release SET generation=2 WHERE id=1");
+  assert.equal((await codes(route)).status, 404);
+  sql.exec("UPDATE code_meaning_release SET generation=1 WHERE id=1");
+  assert.equal((await codes(route)).status, 200);
+  sql.exec("DELETE FROM code_meanings WHERE generation=1 AND system='CPT' AND code='96413'");
+  assert.equal((await codes(route)).status, 404);
 });
 
 test("Recovered NDC names are exact historical evidence and yield to current source names", async t => {
@@ -525,7 +599,8 @@ test("The code index counts the active glossary separately from the original pri
       VALUES(1,'code-outcomes','','','{"totals":{"listed_codes":76570,"occurrences":1788659},"inputs":{"files_read":75},"by_outcome":{"valid":55}}');
     UPDATE code_meanings SET body=json_insert(body,'$.outcomes.valid',55) WHERE system='CPT' AND code='96413';`);
   const index = await codes("view=codes");
-  assert.equal(index.rows, 2);
+  assert.equal(index.rows, 1);
+  assert.equal(index.statements, 1);
   assert.match(index.content, /77,026 codes in the current index/);
   assert.doesNotMatch(index.content, /76,570 codes/);
   assert.match(index.content, /original audit checked 1,788,659 reported code occurrences from 75 files captured December 15, 2026/);

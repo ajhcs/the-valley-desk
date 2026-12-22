@@ -1,6 +1,4 @@
-import type { CommonsDb } from "./commons";
-
-type Filing = {
+export type Filing = {
   id: string;
   sha256: string;
   reportedCodes: string[];
@@ -9,7 +7,7 @@ type Filing = {
   updated: string | null;
 };
 
-type Posting = {
+export type Posting = {
   file_id: string;
   sha256: string;
   raw: string;
@@ -19,12 +17,9 @@ type Posting = {
   updated: string | null;
 };
 
-/** Expand one code's postings. Links require the exact active indexed price file
- * revision because a newer filing may remove or reclassify the reported code. */
-export async function codeFilings(db: CommonsDb, system: string, code: string): Promise<Filing[]> {
-  let found: Posting[];
-  try {
-    found = (await db.prepare(`SELECT f.id file_id,f.sha256,json_extract(j.value,'$[1]') raw,s.publisher,
+/** Links require the exact active indexed price file revision. A newer filing
+ * may remove or reclassify the reported code. */
+export const activeCodeFilings = `SELECT f.id file_id,f.sha256,json_extract(j.value,'$[1]') raw,s.publisher,
        json_extract(r.fields,'$.hospital_name_as_reported') reported_name,
        CASE WHEN json_type(r.fields,'$.locations')='array' THEN json_extract(r.fields,'$.locations') END locations,
        json_extract(r.fields,'$.last_updated_on') updated
@@ -35,13 +30,13 @@ export async function codeFilings(db: CommonsDb, system: string, code: string): 
       CROSS JOIN code_price_files f ON f.generation=p.generation AND f.id=json_extract(j.value,'$[0]')
       CROSS JOIN commons_records r ON r.id=f.record_id AND r.source_id=f.source_id AND r.track='hospital-prices'
       CROSS JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id
-      WHERE l.id=1 AND p.key=? AND s.active=1 AND r.status='reported' AND r.record_type='hospital-price-file'
-        AND json_extract(r.fields,'$.full_price_status')='indexed' AND json_extract(r.fields,'$.sha256')=f.sha256
-      ORDER BY f.id,raw`).bind(`${system}:${code}`).all<Posting>()).results;
-  } catch (error) {
-    if (error instanceof Error && /no such table: (?:main\.)?(?:code_price_(?:link_release|link_builds|postings|files)|commons_(?:records|sources))\b/i.test(error.message)) return [];
-    throw error;
-  }
+      WHERE l.id=1 AND p.key=?3 AND s.active=1 AND r.status='reported' AND r.record_type='hospital-price-file'
+        AND json_extract(r.fields,'$.full_price_status')='indexed' AND json_extract(r.fields,'$.sha256')=f.sha256`;
+
+export const missingFilingSchema = (error: unknown) => error instanceof Error
+  && /no such table: (?:main\.)?(?:code_price_(?:link_release|link_builds|postings|files)|commons_(?:records|sources))\b/i.test(error.message);
+
+export function groupCodeFilings(found: Posting[]): Filing[] {
   const grouped = new Map<string, Filing>();
   for (const posting of found) {
     if (!/^[a-f0-9]{16}$/.test(posting.file_id) || !/^[a-f0-9]{64}$/.test(posting.sha256)

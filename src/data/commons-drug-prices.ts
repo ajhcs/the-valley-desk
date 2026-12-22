@@ -3,10 +3,10 @@ import { changeFrom, figureBand, quarterStrip, ratioLedger, sparkline, type Rati
 import { unifiedData } from "./commons-unified";
 import { codeConcept, codeSystems, drugCrosswalkSource, publicIndexTitle } from "./commons-code-concepts";
 import { codeExamples } from "./commons-code-examples";
-import { codeFilings } from "./commons-code-filings";
+import type { Filing } from "./commons-code-filings";
 import { exactNdcInput, findNdcPackageNames } from "./ndc-package-names";
 import originalCodeAudit from "../../scripts/regional-data/code-meanings/price-files.json";
-import { codeMeaningsData, codeReader, exactCodeMatches } from "./code-meanings";
+import { codeReader, exactCodeMatches, readCodeIndex, readCodePanel, readDrugPricePage } from "./code-meanings";
 import { countyNames, QueryError } from "./commons-query";
 import { count, html } from "../ingest/public-directory-ui";
 import drugUses from "./drug-uses.json";
@@ -299,18 +299,6 @@ const page = (status: number, heading: string, body: string, titleText = title):
 const srTitle = (text: string) => `<h1 class="sr-only">${html(text)}</h1>`;
 const notLoaded = () => page(503, srTitle(title), muted(`Drug price ratios are not loaded right now. Try again shortly, or browse the ${a(`${base}?view=prices`, "hospital price files")}.`));
 const clear = (message: string, status = 400) => page(status, srTitle(title), muted(`${html(message)} ${a(`${base}?view=${drugPricesView}`, "All drugs")}`));
-/** The routes answer a page-row generation with bands; an older generation is served as unavailable, never as a partial page. */
-const hasPages = (body: Row) => "bands" in body;
-/** The route's answer as data; a QueryError the route raises (a bad system or code) becomes a 400 answer. */
-async function read(db: CommonsDb, path: string, origin: string) {
-  try {
-    return await codeMeaningsData(db, path, origin);
-  } catch (error) {
-    if (error instanceof QueryError) return { status: 400, body: { message: error.message } as Row };
-    throw error;
-  }
-}
-
 // ---- D1 and D5: the drug ledger and the figure band (the overview row)
 
 function overviewBand(body: Row): string {
@@ -710,19 +698,15 @@ export async function drugPricesPage(db: CommonsDb, params: URLSearchParams, ori
     if (!(error instanceof QueryError)) throw error;
     return clear(error.message);
   }
-  const path = state.drug && state.file ? `/drug-prices/${state.drug}/${state.file}`
-    : state.drug ? `/drug-prices/${state.drug}` : state.file ? `/drug-prices?file=${state.file}` : "/drug-prices";
   if (state.drug && state.file && state.order !== "median") state.order = "";
   if (state.order === "spread" && ((state.county && !state.file && !state.drug) || (state.amounts && (state.file || state.drug)))) state.order = "";
-  const answer = await read(db, path, origin);
+  const answer = await readDrugPricePage(db, state.drug, state.file, origin);
   if (answer.status === 404) {
     return clear(state.drug && state.file ? "This hospital file lists no ratio for this drug." : state.drug ? "This code is not in the drug set." : "This price file has no drug ratios.", 404);
   }
-  if (answer.status === 400) return clear(str(answer.body.message) || "Invalid request.");
   if (answer.status !== 200) return notLoaded();
   const body = answer.body;
   if (state.drug && state.file) return linesPage(body, state);
-  if (!hasPages(body)) return notLoaded();
   if (state.drug) return drugPage(body, state);
   if (state.file) return filePage(body, state);
   return overviewPage(body, state);
@@ -893,8 +877,7 @@ async function codeCrosswalk(db: CommonsDb, system: string, body: Row) {
       + (valid.length > cells.length ? muted(`Showing ${cells.length} of ${valid.length} matches. Download the code record for the full crosswalk.`) : ""));
 }
 
-async function codePriceFiles(db: CommonsDb, system: string, code: string) {
-  const filings = await codeFilings(db, system, code);
+function codePriceFiles(filings: Filing[]) {
   if (!filings.length) return "";
   const listOf = (items: typeof filings) => items.length ? `<ul class="code-filings">${items.map(file => {
     const links = file.reportedCodes.map(raw => {
@@ -911,7 +894,7 @@ async function codePriceFiles(db: CommonsDb, system: string, code: string) {
     ${more.length ? `<details class="methods code-more-filings"><summary>Show ${count(more.length)} more ${more.length === 1 ? "file" : "files"}</summary>${listOf(more)}</details>` : ""}`, "code-price-files");
 }
 
-async function codeDetail(db: CommonsDb, system: string, code: string, body: Row, form: string) {
+async function codeDetail(db: CommonsDb, system: string, code: string, body: Row, form: string, activeFilings: Filing[]) {
   const concept = codeConcept(system, code, body);
   const identifier = codeIdentifier(system, code);
   const vocabulary = codeSystems[system];
@@ -922,7 +905,8 @@ async function codeDetail(db: CommonsDb, system: string, code: string, body: Row
     <p class="code-deck">${html(concept.scope)}</p>
     ${concept.titleBasis ? `<p class="code-basis">${html(concept.titleBasis)}</p>` : ""}
   </header>`;
-  const [crosswalk, filings] = await Promise.all([codeCrosswalk(db, system, body), codePriceFiles(db, system, code)]);
+  const crosswalk = await codeCrosswalk(db, system, body);
+  const filings = codePriceFiles(activeFilings);
   const drugLink = body.has_drug_prices ? a(`${base}?view=${drugPricesView}&drug=${code}`, "Compare hospital drug prices") : "";
   const priceLink = filings ? a("#code-price-files", "See published hospital prices") : "";
   const matchingGroups = system === "APR-DRG" && /^\d{3}-[1-4]$/.test(code) ? a(codeUrl(system, code.slice(0, 4)), "See other severity levels") : "";
@@ -962,10 +946,9 @@ export async function codePanelPage(db: CommonsDb, params: URLSearchParams, orig
     return results(muted("Choose a listed code system and enter up to 100 characters."), 400);
   }
   if (system === "NAME" && !input) {
-    const lookup = codeReader(db, origin);
-    const [about, summary] = await Promise.all([lookup("/code-meanings"), lookup("/code-context?section=code-outcomes")]);
+    const { about, summary } = await readCodeIndex(db);
     const comparison = compareFilings ? '<section id="filing-compare" aria-label="Compare hospital filings" hidden></section>' : "";
-    return results(comparison + codeIndex(summary.body, about.body));
+    return results(comparison + codeIndex(summary, about));
   }
   const literal = system === "NDC" || system === "NAME" ? exactNdcInput(input) : input;
   const code = literal.toUpperCase();
@@ -976,11 +959,12 @@ export async function codePanelPage(db: CommonsDb, params: URLSearchParams, orig
       if (exact.length) return results(section("Matching codes", "", codeResults(exact.map(r => codeResult(str(r.system), str(r.code), r)))));
     }
     if (system !== "NAME" && (!input || byCode)) {
-      const lookup = codeReader(db, origin);
       const after = params.get("after");
-      const exact = input && !after ? await lookup(`/codes/${system}/${code}`) : undefined;
-      if (exact?.status === 200) return await codeDetail(db, system, code, exact.body, form);
-      if (exact && exact.status !== 404) return results(muted("Code meanings are unavailable right now."), 503);
+      const tryExact = input && !after;
+      const exact = tryExact ? await readCodePanel(db, system, code) : undefined;
+      if (exact?.body && exact.filings) return await codeDetail(db, system, code, exact.body, form, exact.filings);
+      if (tryExact && !exact) return results(muted("Code meanings are unavailable right now."), 503);
+      const lookup = codeReader(db, origin, exact?.current);
       const query = new URLSearchParams({ system, size: "20", ...(code ? { prefix: code } : {}), ...(after ? { after } : {}) });
       const matches = await lookup("/codes?" + query);
       if (matches.status !== 200) return results(muted("Code meanings are unavailable right now."), 503);
