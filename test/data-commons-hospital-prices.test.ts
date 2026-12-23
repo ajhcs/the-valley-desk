@@ -114,7 +114,7 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   assert.match(listing, /id="price-results"/);
   assert.match(listing, /2 matching source items/);
   assert.match(listing, /view=codes&amp;code=0450">Search billing codes/);
-  assert.match(listing, /code=0450&amp;record=6&amp;shard=2">CSV record 6/);
+  assert.match(listing, new RegExp(`\\?view=prices&amp;file=${id}&amp;sha256=${sha}&amp;record=6&amp;shard=2">CSV record 6`));
   assert.doesNotMatch(listing, /Next price items/);
   assert.equal(page.matches,2);assert.equal(page.rows[0].n,4);assert.equal(page.rows[0].c[1][0],"0450");
   assert.equal(page.next, null);
@@ -223,6 +223,59 @@ test("a legacy page locator still opens row 50 if the private index is disabled 
   assert.equal(record.rows[0].n,49);
   assert.ok(calls.filter(k=>k.includes("/rows/")).length<=7);
   assert.equal((await query({...request,record:"50"})).status,404);
+});
+
+test("a price row has one address, and its earlier addresses lead there without a read", async t => {
+  const { db, d1, query, view, calls } = fixture();
+  t.after(() => db.close());
+  const origin = "https://thevalleydesk.org", page = "/discover/data", api = "/api/data/v1/hospital-prices";
+  const row = `file=${id}&sha256=${sha}&record=6&shard=2`;
+  let reads = 0;
+  const env = { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: { prepare(sql: string) { reads++; return d1.prepare(sql); } } };
+  const open = (path: string, method = "GET") => worker.fetch(new Request(origin + path, { method }), env, {});
+  for (const extra of ["code=0450", "browse=rows", "browse=rows&code=0450", "uncoded=1", "code=0450&county=34007", "size=12&offset=0&browse=rows"]) {
+    for (const [path, to] of [[`${page}?view=prices&${extra}&${row}`, `${page}?view=prices&${row}`], [`${api}?${extra}&${row}`, `${api}?${row}`]]) {
+      for (const method of ["GET", "HEAD"]) {
+        const moved = await open(path!, method);
+        assert.equal(moved.status, 301, path);
+        assert.equal(new URL(moved.headers.get("location")!, origin).href, origin + to);
+      }
+    }
+  }
+  assert.equal(reads, 0);
+  assert.equal((await open(`${api}?code=0450&${row}`)).headers.get("access-control-allow-origin"), "*");
+  // Parameter order does not matter, and the reader's place within the row is kept.
+  assert.equal((await open(`${page}?code=0450&shard=2&record=6&payer_page=1&variant=3&sha256=${sha}&file=${id}&view=prices`)).headers.get("location"),
+    `${page}?view=prices&${row}&variant=3&payer_page=1`);
+  // The row's own address, lists, and requests that do not name one exact row are answered as before.
+  for (const path of [`${page}?view=prices&${row}`, `${page}?view=prices&file=${id}&code=0450`, `${page}?view=prices&${row}&code=0450&uncoded=1`,
+    `${page}?view=prices&${row}&browse=codes`, `${page}?view=prices&file=${id}&code=0450&record=6&shard=2`, `${page}?view=prices&code=0450&${row.replace("record=6", "record=06")}`,
+    `${page}?view=codes&code=0450&${row}`, `${api}?file=${id}&sha256=${sha}&code=0450&browse=rows&shard=2&offset=0`]) {
+    assert.notEqual((await open(path)).status, 301, path);
+  }
+
+  const own = { file: id, sha256: sha, record: "6", shard: "2" };
+  const found = await (await query(own)).json();
+  assert.equal(found.rows[0].n, 6);
+  // An early link paired the row with the shard its list started on.
+  calls.length = 0;
+  const early = await (await query({ ...own, shard: "0" })).json();
+  assert.deepEqual([early.rows, early.shard], [found.rows, 2]);
+  assert.ok(calls.filter(k => k.includes("/rows/")).length <= 3);
+  assert.equal((await query({ ...own, shard: "0", record: "8" })).status, 404);
+  assert.equal((await query({ ...own, record: "4" })).status, 404);
+
+  // Every link to a row, from every list, is that address. Its JSON is offered by a button.
+  const detail = (await view(own)).content;
+  for (const content of [detail, ...await Promise.all([{ code: "0450" }, { browse: "rows" }, { code: "0450", county: "34007" }].map(async p => (await view({ file: id, ...p })).content))]) {
+    for (const [, href] of content.matchAll(/href="([^"]*record=[^"]*)"/g)) {
+      assert.match(href!, new RegExp(`^/discover/data\\?view=prices&amp;file=${id}&amp;sha256=${sha}&amp;record=\\d+&amp;shard=\\d+$`));
+    }
+  }
+  assert.doesNotMatch(detail, /href="\/api\/data\/v1\/hospital-prices/);
+  const form = detail.match(/<form class="row-json" action="([^"]+)">(.*?)<\/form>/s)!;
+  const fields = new URLSearchParams([...form[2]!.matchAll(/name="([^"]+)" value="([^"]*)"/g)].map(m => [m[1]!, m[2]!]));
+  assert.equal(form[1] + "?" + fields, `${api}?${row}`);
 });
 
 test("a known code bucket can load during metadata validation, but cannot authorize a detail", { timeout: 2000 }, async t => {
@@ -350,12 +403,14 @@ test("JSON pricing preserves decimal text, multiple variants and all payer pages
   assert.match(charges, /<data value="123456789\.0123456789">\$123,456,789\.0123456789<\/data>/);
   assert.match(charges, /<data value="0">\$0\.00<\/data>/);
   const first = (await view({file:id,county:"34007",code:"0450",record:"0",variant:"1"})).content;
-  assert.match(first, /name="code" value="0450"/);
+  // A row's forms and payer pages stay on its one address.
+  assert.doesNotMatch(first, /type="hidden" name="(code|browse)"/);
+  assert.doesNotMatch(first, /county=34007[^"]*record=/);
   assert.match(first, /href="#payer-rates">Payer rates \(16\)/);
   assert.match(first, /id="payer-rates"/);
-  assert.match(first, /county=34007[^"]*code=0450[^"]*payer_page=1#payer-rates">Next payer rates/);
+  assert.match(first, new RegExp(`\\?view=prices&amp;file=${id}&amp;sha256=${sha}&amp;record=0&amp;shard=0&amp;variant=1&amp;payer_page=1#payer-rates">Next payer rates`));
   const last=(await view({file:id,code:"0450",record:"0",variant:"1",payer_page:"1"})).content;
-  assert.match(last, /code=0450[^"]*payer_page=0#payer-rates">Previous payer rates/);
+  assert.match(last, /shard=0&amp;variant=1&amp;payer_page=0#payer-rates">Previous payer rates/);
   assert.match(last,/Payer 15/);assert.match(last,/Contracted base/);assert.doesNotMatch(last,/Payer 14/);
   assert.equal((await query({file:id,code:"MISSING"})).status,200);
   const unavailable=await hospitalPricesApi(d1,new URLSearchParams({file:id,code:"0450"}),async()=>{throw Error("network")});

@@ -2,10 +2,14 @@
 # Public pages may be crawled, indexed, quoted and cited, including by AI search,
 # answer and model-training crawlers. Please link the page you cite.
 # Site guide for language-model tools: https://thevalleydesk.org/llms.txt
+# Please skip the pages for single hospital price rows. The price file and
+# billing code pages, and their JSON, list the same rows.
 
 User-agent: *
 Allow: /
 Disallow: /lab
+Disallow: /discover/data?*record=
+Disallow: /api/data/v1/hospital-prices?*record=
 
 # The same rules, stated for named crawlers.
 User-agent: Googlebot
@@ -27,5 +31,7 @@ User-agent: Amazonbot
 User-agent: meta-externalagent
 Allow: /
 Disallow: /lab
+Disallow: /discover/data?*record=
+Disallow: /api/data/v1/hospital-prices?*record=
 
 Sitemap: https://thevalleydesk.org/sitemap.xml

@@ -10,7 +10,7 @@ import { externalLink, html, partialDate } from "../ingest/public-directory-ui";
 import { countyMap, distributionStrips, siteMap, sitePosition, sparkline, trendChart, type Spread } from "./commons-charts";
 import { comparisonView } from "./commons-comparisons";
 import { recordsView } from "./commons-records-view";
-import { hospitalPricesApi, hospitalPricesView } from "./commons-hospital-prices";
+import { hospitalPricesApi, hospitalPricesView, priceRowAddress } from "./commons-hospital-prices";
 import { hospitalRateSchedulesView, publishedRateSchedules, rateSchedulesRoute, rateSchedulesView } from "./commons-rate-schedules";
 import type { DirectoryContext } from "./coverage-institutions";
 import { startDestination } from "./commons-start";
@@ -351,7 +351,7 @@ function mapping() {
     },
     hospital_prices: {
       description: "Hospital price transparency files (machine-readable standard charge files) for the region: the file directory, one file's summary, its billing codes, and the published rows for one exact code. Rows are the publisher's own cells. Each file links to its hospital card (/hospitals/{file id}) and its drug ratios (/drug-prices?file=).",
-      parameters: { county: "Optional county, name or FIPS.", file: "Price file id (16 hex).", sha256: "Optional pin; a different current file answers 409.", browse: "codes, rows or file.", code: "An exact billing code as the file writes it.", uncoded: "1 for rows without a code.", page: "0-based page of codes.", size: "Rows per page, 1–50." },
+      parameters: { county: "Optional county, name or FIPS.", file: "Price file id (16 hex).", sha256: "Optional pin; a different current file answers 409.", browse: "codes, rows or file.", code: "An exact billing code as the file writes it.", uncoded: "1 for rows without a code.", page: "0-based page of codes.", size: "Rows per page, 1–50.", record: "One row by its number, n. Send file, sha256 and the row's shard (or the page's shard) with it. A code or other filter sent as well answers 301 with the row's own address.", shard: "The file part that holds the row or continues a list." },
     },
     hospital_rate_schedules: { description: "Published inpatient rate schedules tied to their hospital price-file records. No parameters." },
     irs_filings: { description: "Reviewed IRS Form 990 hospital filings.", parameters: { object_id: "18-digit e-file object id.", return_id: "Return id.", fiscal_end_year: "Four-digit year.", facility_county: "County name or FIPS." } },
@@ -457,6 +457,8 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
     return serveFilingIndex(request, env, undefined, db);
   }
   if (!readOnly && !(method === "POST" && (route === "/observations" || route === "/places"))) return problem(405, "method_not_allowed", "Use GET, or POST for observations and places.");
+  const row = route === "/hospital-prices" && priceRowAddress(url.searchParams, true);
+  if (row) return new Response(null, { status: 301, headers: { ...headers, "cache-control": "public, max-age=86400", location: row } });
   if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/coverage" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/") || isCodeMeaningRoute(route) || isUnifiedRoute(route))) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
@@ -1428,6 +1430,9 @@ export async function serveCommonsPage(request: Request, env: CommonsEnv, origin
   const url = new URL(request.url);
   const earlier = earlierAddress(url.searchParams);
   if (earlier) return new Response(null, { status: 302, headers: { location: earlier, "cache-control": "no-store" } });
+  // The page reads a measure or place list before its view, so only a plain price address is a row.
+  const row = url.searchParams.get("view") === "prices" && !url.searchParams.get("measure") && !url.searchParams.get("places") && priceRowAddress(url.searchParams);
+  if (row) return new Response(null, { status: 301, headers: { location: row, "cache-control": "public, max-age=86400" } });
   return buildCommonsPage(request, env, origin, nonce, nav, cache);
 }
 

@@ -268,6 +268,9 @@ test("generated machine documents advertise the canonical live domain", () => {
     assert.equal(/scrape|ingested from|rss adapter/i.test(document), false);
   }
   assert.ok(robots.includes(`Sitemap: ${origin}/sitemap.xml`));
+  assert.equal(robots, readFileSync(join(root, "public/robots.txt"), "utf8"));
+  // Both groups, since a named crawler reads only its own.
+  for (const rule of ["Disallow: /discover/data?*record=", "Disallow: /api/data/v1/hospital-prices?*record="]) assert.equal(robots.split("\n").filter(line => line === rule).length, 2);
   assert.ok(llms.includes(`${origin}/discover/works`));
   assert.doesNotMatch(llms, /\/feed\.(?:json|xml)/);
 });

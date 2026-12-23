@@ -87,6 +87,8 @@
 .price-detail .commons-shortcuts a { font-weight: 600; text-decoration: none; padding-block: .4rem; }
 .price-detail .commons-shortcuts a:hover { text-decoration: underline; }
 .price-detail .code-counts { max-width: 42rem; }
+.price-detail .row-json { margin-block: 0 1.1rem; }
+.price-detail .row-json button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .price-detail .charge { display: flex; justify-content: space-between; gap: 1rem; }
 .price-detail .charge b { font-weight: 600; }
 .charge-list .compact-label { display: none; }

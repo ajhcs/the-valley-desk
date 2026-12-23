@@ -57,6 +57,20 @@ function link(params: Record<string, string> = {}, json = false) {
   for (const [key, value] of Object.entries(params)) if (value !== "") qs.set(key, value);
   return (json ? api : pagePath) + (qs.size ? "?" + qs : "");
 }
+const rowPosition = /^(0|[1-9][0-9]{0,8})$/;
+/**
+ * A price row has one page and one JSON address: its file, revision, record and shard. Rows were once
+ * linked again under every code, list and county that led to them, which gave crawlers over 100 million
+ * addresses to follow. Those addresses lead here without a database or storage read.
+ */
+export function priceRowAddress(params: URLSearchParams, json = false) {
+  if (!["code", "uncoded", "browse", "size", "offset", "county"].some(key => params.has(key))) return "";
+  if (params.has("browse") && params.get("browse") !== "rows" || params.has("code") && params.has("uncoded")) return "";
+  const [file, sha256, record, shard] = ["file", "sha256", "record", "shard"].map(key => params.get(key) ?? "") as [string, string, string, string];
+  if (!/^[a-f0-9]{16}$/.test(file) || !digest.test(sha256) || !rowPosition.test(record) || !rowPosition.test(shard)) return "";
+  const kept = json ? [] : ["variant", "payer_page"].filter(key => rowPosition.test(params.get(key) ?? "")).map(key => [key, params.get(key)!]);
+  return link({ file, sha256, record, shard, ...Object.fromEntries(kept) }, json);
+}
 function integer(params: URLSearchParams, key: string, fallback: number, max = 1_000_000_000) {
   const value = params.get(key);
   if (!value) return fallback;
@@ -337,11 +351,12 @@ async function priceData(
     const first = await sourceRows(shard);
     const match = withNumber(first, record);
     if (match) return { ...result, rows: [match] };
-    if (filtered && first.length && record > first.number(first.length - 1)) {
-      const candidates: number[] = [];
+    // Without a code there is no list of shards to narrow the search, so it covers the rest of the file.
+    if (first.length && record > first.number(first.length - 1)) {
+      const candidates: number[] = [], most = filtered ? 49 : meta.shard_count;
       for (const [lo, hi] of matches.shards) {
-        for (let s = Math.max(shard + 1, lo); s <= hi && candidates.length < 49; s++) candidates.push(s);
-        if (candidates.length === 49) break;
+        for (let s = Math.max(shard + 1, lo); s <= hi && candidates.length < most; s++) candidates.push(s);
+        if (candidates.length === most) break;
       }
       let lo = 0, hi = candidates.length - 1;
       while (lo <= hi) {
@@ -648,8 +663,7 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
   if (selected >= Math.max(1, variants.length)) throw new PriceRequestError(404, "Charge variant unavailable.");
   const variant = variants[selected], payers = variant?.payers || [], perPage = 15;
   if (payerPage && payerPage * perPage >= payers.length) throw new PriceRequestError(404, "Payer page unavailable.");
-  const filter: Record<string, string> = params.has("code") ? { code: params.get("code")! } : params.has("uncoded") ? { uncoded: "1" } : {};
-  const position = { ...base, ...filter, browse: "rows", record: String(row.n), shard: String(data.shard) };
+  const position: Record<string, string> = { file: base.file!, sha256: base.sha256!, record: String(row.n), shard: String(data.shard) };
   const codes = row.c.map(([c, type]) => `${type ? html(type) + " " : ""}${anchor(c, { ...base, code: c })} ${codeMeaning(c, "Look up meaning")}`).join("<br>");
   const options = variants.map((v, i) => `<option value="${i}"${selected === i ? " selected" : ""}>${i + 1}${v.fields.setting ? " · " + html(scalar(v.fields.setting)) : ""}</option>`).join("");
   const variantForm = variants.length > 1 ? `<form id="charge-variant" class="data-filters" action="${pagePath}#charge-variant"><input type="hidden" name="view" value="prices">
@@ -669,8 +683,10 @@ function rowDetail(data: ReadPage, params: URLSearchParams, row: Item, base: Rec
     const { code_information, standard_charges, ...fields } = JSON.parse(row.v);
     if (Object.keys(fields).length) itemFields = sourceFields(fields);
   }
+  // A button, not a link: following it is a reader's choice, so crawlers do not fetch every row twice.
+  const rowJson = `<form class="row-json" action="${api}">${Object.entries(position).map(([k, v]) => `<input type="hidden" name="${k}" value="${html(v)}">`).join("")}<button>Published price fields (JSON)</button></form>`;
   return `<h2>${source}${row.n}</h2>
-    <p>${codes || "Uncoded item"}${payers.length ? `<br><a href="#payer-rates">Payer rates (${count(payers.length)})</a>` : ""}<br>${anchor("Published price fields (JSON)", position, true)}</p>
+    <p>${codes || "Uncoded item"}${payers.length ? `<br><a href="#payer-rates">Payer rates (${count(payers.length)})</a>` : ""}</p>${rowJson}
     ${itemFields}${variantForm}${variant ? sourceFields(orderedFields) : "<p>No standard-charge entries supplied for this item.</p>"}
     ${payers.length ? `<section id="payer-rates"><h3>Published payer rates</h3><p>${count(payers.length)} ${payers.length === 1 ? "entry" : "entries"} for this charge variant</p>
       ${payerTable(payers.slice(payerPage * perPage, (payerPage + 1) * perPage))}
@@ -694,7 +710,6 @@ function filePage(data: ReadPage, params: URLSearchParams, drugFiles: Set<string
     body = `<h2 id="price-results">Service codes</h2><div class="table-scroll code-counts"><table class="data-table"><thead><tr><th scope="col">Published code</th><th class="num" scope="col">Source items</th></tr></thead><tbody>
       ${data.codes!.map(([value, n]) => `<tr><th scope="row">${anchor(value, { ...base, code: value })}</th><td class="num">${count(n)}</td></tr>`).join("")}</tbody></table></div>`;
   } else if (data.mode === "rows") {
-    const filter = { ...(code ? { code } : {}), ...(uncoded ? { uncoded } : {}) };
     // Search the literal across systems. A publisher's service code is
     // not enough to infer the vocabulary, even when it looks like CPT.
     const search = " " + codeMeaning(code, "Search billing codes");
@@ -704,7 +719,7 @@ function filePage(data: ReadPage, params: URLSearchParams, drugFiles: Set<string
       <tbody role="rowgroup">${data.rows.map((r) => {
         const preview = itemPreview(r, data.columns || null, summary.layout);
         const label = (summary.format === "csv" ? "CSV record " : "JSON item ") + r.n;
-        return `<tr role="row"><th role="rowheader" scope="row">${anchor(label, { ...base, ...filter, record: String(r.n), shard: String(r.shard ?? data.shard) })}</th>
+        return `<tr role="row"><th role="rowheader" scope="row">${anchor(label, { file: base.file, sha256: base.sha256!, record: String(r.n), shard: String(r.shard ?? data.shard) })}</th>
           <td role="cell">${r.c.map(([v, t]) => {
             const text = [t, v].filter(Boolean).join(" ");
             return codeMeaning(v, text) || html(text);
@@ -720,7 +735,8 @@ function filePage(data: ReadPage, params: URLSearchParams, drugFiles: Set<string
     <p>${count(summary.row_count - summary.uncoded_count)} of ${count(summary.row_count)} items have service codes.
       ${summary.uncoded_count ? "Browse uncoded items separately to see charges a code search would miss." : ""}</p>
     <p>Check the unit, setting and plan for each rate. A listed price alone cannot tell you what you will owe.</p></section>` : "";
-  return head + codeForm(base, code) + nav + audit + body + `<p>${previous}${data.next ? anchor(data.mode === "codes" ? "Next codes →" : "Next price items →", data.next, false, "#price-results") + " · " : ""}${anchor("Page JSON", query, true)}</p>`;
+  const paging = data.mode === "record" ? "" : `<p>${previous}${data.next ? anchor(data.mode === "codes" ? "Next codes →" : "Next price items →", data.next, false, "#price-results") + " · " : ""}${anchor("Page JSON", query, true)}</p>`;
+  return head + codeForm(base, code) + nav + audit + body + paging;
 }
 
 export async function hospitalPricesView(db: CommonsDb, params: URLSearchParams, get: ReadObject = key => getHospitalPriceObject(key, db.prices)) {

@@ -56,7 +56,7 @@ In `hospital-price-facts-v1`, each item retains its original logical locator and
 
 ## Paging exact codes
 
-A filtered page can span several source shards. Follow the returned `next` link until it is null, even after a short page. Keep `file`, the returned `sha256` and the code or uncoded filter when requesting a detail. Use `record=row.n` and `shard=row.shard ?? page.shard`. Existing page-start locators also work within the maximum page span. Unfiltered pages keep their original shard boundaries.
+A filtered page can span several source shards. Follow the returned `next` link until it is null, even after a short page. Request a detail with `file`, the returned `sha256`, `record=row.n` and `shard=row.shard ?? page.shard`. That is the row's only address. Requests that add a code, uncoded filter, county or list position answer 301 with it. A page-start shard also works, because the reader searches the later shards of the file. Unfiltered pages keep their original shard boundaries.
 
 The primary reader visits up to 12 matching shards in source order. The optional private index groups sparse exact-code matches into blocks of at most 1,000,000 uncompressed bytes. It uses the same row numbers and continuation positions. Large groups, uncoded results and failed auxiliary reads use the primary reader. A failed primary read stops the request.
 
