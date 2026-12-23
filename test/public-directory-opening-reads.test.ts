@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../worker.js";
+import { servePublicDirectory } from "../src/ingest/public-directory";
+import { createDirectoryCatalog } from "../src/ingest/public-directory-data";
 import { directoryNav } from "../src/ingest/public-directory-kinds";
+import { optionsFor } from "../src/ingest/public-directory-research";
+import { projectRecordsSql } from "../src/ingest/public-directory-store";
 
 const study = {
   id: "NCT00000001", title: "Cardiac care study", type: "OBSERVATIONAL", status: "COMPLETED", phases: [],
@@ -258,4 +262,109 @@ test("a data page reads its own data without waiting for the masthead", async (t
     { ...env, VALLEY_DATA_DB: { prepare: () => ({ ...empty, bind: () => empty }) } }, {});
   assert.match(await response.text(), /<nav class="desk-primary[^]*?kind=study/);
   assert.equal(together, true);
+});
+
+test("a directory list reads visible results while the project catalog is loading", async (t) => {
+  const { env, get } = directory(t);
+  const db = env.VALLEY_DESK_DB;
+  const prepare = db.prepare;
+  const readingResults = Promise.withResolvers<void>();
+  let catalogOverlapped = false;
+  db.prepare = (sql) => {
+    const statement = prepare(sql);
+    if (sql.includes("FROM research_summary_kinds WHERE scope_field=?")) readingResults.resolve();
+    if (sql !== projectRecordsSql) return statement;
+    return { ...statement, async all() {
+      const timeout = AbortSignal.timeout(500);
+      catalogOverlapped = await Promise.race([
+        readingResults.promise.then(() => true),
+        new Promise<boolean>((resolve) => timeout.addEventListener("abort", () => resolve(false), { once: true })),
+      ]);
+      return statement.all();
+    } };
+  };
+  assert.equal(await get("/api/directory/listings"), 200);
+  assert.equal(catalogOverlapped, true);
+});
+
+test("the visible listings API does not build the project catalog's HTML facets", async (t) => {
+  const { env } = directory(t);
+  const catalog = { ...createDirectoryCatalog([]), publishedEntities: () => { throw new Error("Unexpected facets"); } };
+  const origin = "https://example.org";
+  const response = await servePublicDirectory(new Request(origin + "/api/directory/listings"), env.VALLEY_DESK_DB as never,
+    origin, undefined, catalog, true);
+  assert.equal(response.status, 200);
+  const body = await response.json() as { listings: { record: { id: string } }[] };
+  assert.ok(body.listings.some(({ record }) => record.id === paper.id));
+});
+
+test("directory facets retain the registry institution and exclude withdrawn software", () => {
+  const catalog = createDirectoryCatalog(["Registry ID", "EXAMPLE University", "Ｅｘａｍｐｌｅ　Ｌａｂ", "Other Clinic"].map((institution, index) => ({
+    id: String(index + 1), institution, name: institution, label: "Listed" as const,
+    code: "https://github.com/example/toolkit-" + index, purpose: "Clinical care", topic: "Clinical care",
+  })));
+  const refs = [{ id: "registry-id", name: "Example University", aliases: ["Example Lab"], sites: [] }];
+  assert.deepEqual([...optionsFor(catalog, new Set(), refs).institution.values()], ["Other Clinic", "Example University"]);
+  assert.deepEqual([...optionsFor(catalog, new Set(["4"]), refs).institution.values()], ["Example University"]);
+});
+
+test("concurrent pages share the removal read only within their own revision", { timeout: 5000 }, async t => {
+  const { env, get, calls, sqlite } = directory(t);
+  const db = env.VALLEY_DESK_DB;
+  const batch = db.batch;
+  const blocked = Promise.withResolvers<void>(), entered = Promise.withResolvers<void>(), joined = Promise.withResolvers<void>();
+  let openingCount = 0;
+  let removalReads = 0;
+  db.batch = async statements => {
+    const result = await batch(statements);
+    if (statements.some(s => /FROM research_institutions/.test(s.sql)) && ++openingCount === 8) joined.resolve();
+    if (statements.some(s => sharedRemoval(s.sql)) && ++removalReads === 1) {
+      entered.resolve();
+      await blocked.promise;
+    }
+    return result;
+  };
+  const sharedRemoval = (sql: string) => /^SELECT github_id FROM public_directory_removals$/.test(sql);
+  const requests = Array.from({ length: 8 }, (_, i) => get("/discover/works?page=" + (i + 1)));
+  await entered.promise;
+  try {
+    // Eight distinct cache misses each check the revision. A newer revision
+    // must not wait for, or consume, the blocked result.
+    await joined.promise;
+    assert.equal(removalReads, 1);
+    sqlite.exec("INSERT INTO public_directory_removals(github_id) VALUES('77')");
+    assert.equal(await get("/api/directory/projects/77"), 410);
+    assert.equal(removalReads, 2);
+  } finally { blocked.resolve(); }
+  assert.deepEqual(await Promise.all(requests), Array(8).fill(200));
+  assert.equal(await get("/api/directory/projects/77?check=1"), 410);
+  assert.equal(removalReads, 2);
+  assert.equal(calls.flat().filter(sql => revisionSql.test(sql)).length, 10);
+  assert.equal(calls.flat().filter(sql => sql.startsWith("SELECT id,record FROM research_listings WHERE kind='project'")).length, 1);
+});
+
+test("a failed shared removal lookup closes every page and the next request tries again", async t => {
+  const { env, get, calls, fail } = directory(t);
+  const db = env.VALLEY_DESK_DB;
+  const prior = db.batch;
+  db.batch = async statements => {
+    if (statements[0]?.sql.includes("public_directory_removals")) await new Promise(resolve => setTimeout(resolve, 30));
+    return prior(statements);
+  };
+  fail.sql = /^SELECT github_id FROM public_directory_removals$/;
+  const responses = await Promise.all(Array.from({ length: 8 }, (_, i) => get("/discover/works?page=" + (i + 1))));
+  assert.deepEqual(responses, Array(8).fill(503));
+  assert.equal(calls.flat().filter(sql => fail.sql!.test(sql)).length, 2, "one batch and one live fallback");
+  fail.sql = undefined;
+  assert.equal(await get("/discover/works?page=1"), 200);
+});
+
+test("overlapping details share only the project removals and retain their own visibility", async t => {
+  const { sqlite, get, calls } = directory(t);
+  sqlite.prepare("INSERT INTO study_removals(id) VALUES(?)").run(study.id);
+  const paths = records.flatMap(({ api, unknown }) => [api, api.replace(/[^/]+$/, unknown)]);
+  assert.deepEqual(await Promise.all(paths.map(path => get(path))), [200, 404, 410, 404, 200, 404]);
+  assert.equal(calls.flat().filter(sql => sql === "SELECT github_id FROM public_directory_removals").length, 1);
+  for (const { removals } of records)
+    assert.equal(calls.flat().filter(sql => sql.includes(removals + " WHERE id=?")).length, 2);
 });

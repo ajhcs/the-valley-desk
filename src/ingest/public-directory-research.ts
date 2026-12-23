@@ -71,12 +71,14 @@ export const facetSlug = (name: string) =>
     ?.join("-") ?? "";
 type SqlValue = string | number;
 type ReadQuery = [sql: string, ...args: SqlValue[]];
-type QueryResult = { results: unknown[]; success?: boolean };
-type Prepared = {
+export type QueryResult = { results: unknown[]; success?: boolean; meta?: { rows_read?: number; duration?: number } };
+export type Prepared = {
   bind?(...args: SqlValue[]): Prepared;
   all(): Promise<QueryResult>;
 };
 export type ResearchDb = {
+  /** Stable binding for sharing revision-checked state across request-local observers. */
+  identity?: ResearchDb;
   projections?: ProjectionCache;
   prepare(sql: string): Prepared;
   batch?(statements: Prepared[]): Promise<QueryResult[]>;
@@ -275,8 +277,14 @@ export function institutionFor(refs: Institution[], value: string) {
 }
 export function optionsFor(catalog: DirectoryCatalog, removed: Set<string>, refs: Institution[]): Options {
   const options: Options = { institution: new Map(), topic: new Map(), county: new Map() };
-  for (const entity of catalog.publishedEntities(removed)) {
-    if (entity.kind === "institution" && institutionFor(refs, entity.name)) continue;
+  const registryNames = new Set<string>();
+  for (const ref of refs) {
+    registryNames.add(facetSlug(ref.id));
+    registryNames.add(facetSlug(ref.name));
+    for (const alias of ref.aliases) registryNames.add(facetSlug(alias));
+  }
+  for (const entity of catalog.publishedEntities(removed, fields)) {
+    if (entity.kind === "institution" && registryNames.has(facetSlug(entity.name))) continue;
     if (entity.kind !== "lab") options[entity.kind].set(entity.slug, entity.name);
   }
   for (const ref of refs) options.institution.set(ref.id, ref.name);
@@ -290,7 +298,7 @@ export const dateBound = (value?: string | null) =>
   value && /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(value) ? value : "";
 export const searchCountCap = 2000;
 
-function searchSource(params: URLSearchParams, refs: Institution[], cap = searchCountCap) {
+function searchSource(params: URLSearchParams, refs: Institution[], cap = searchCountCap, indexedRecruiting = false) {
   const where: string[] = [];
   const args: string[] = [];
   // The same filters written against the listing row `l`, for the relevance-ordered page.
@@ -397,14 +405,19 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
   if (kind === "project" && params.get("paper") === "1")
     recordFilter((row) => `(coalesce(json_extract(${row},'$.paper'),'')<>'' OR coalesce(json_array_length(${row},'$.papers'),0)>0)`);
   const site = kind === "study" && params.get("site")?.trim().slice(0, 120);
-  if (site) {
-    // A multi-site study must have one matching facility in a selected county.
+  const recruiting = kind === "study" && params.get("local_recruiting") === "1";
+  const recruitingIndex = indexedRecruiting && recruiting && !site && !terms?.length && !facetQueries.length
+    && !params.getAll("county").some(Boolean);
+  if ((site || recruiting) && !recruitingIndex) {
+    // County, free text and status must all describe the same registry site.
     const counties = params.getAll("county").filter(Boolean).slice(0, 15).map(facetSlug);
-    const local = counties.length ? " AND lower(json_extract(s.value,'$.county')) IN (SELECT value FROM json_each(?))" : "";
-    recordFilter((row) => `EXISTS (SELECT 1 FROM json_each(${row},'$.sites') s
-      WHERE instr(lower(coalesce(json_extract(s.value,'$.facility'),'') || ' ' ||
-        coalesce(json_extract(s.value,'$.city'),'') || ' ' || coalesce(json_extract(s.value,'$.zip'),'')),lower(?))>0${local})`,
-      site, ...(counties.length ? [JSON.stringify(counties)] : []));
+    const conditions: string[] = [];
+    if (recruiting) conditions.push("json_extract(s.value,'$.status')='RECRUITING'");
+    if (site) conditions.push(`instr(lower(coalesce(json_extract(s.value,'$.facility'),'') || ' ' ||
+        coalesce(json_extract(s.value,'$.city'),'') || ' ' || coalesce(json_extract(s.value,'$.zip'),'')),lower(?))>0`);
+    if (counties.length) conditions.push("lower(json_extract(s.value,'$.county')) IN (SELECT value FROM json_each(?))");
+    recordFilter((row) => `EXISTS (SELECT 1 FROM json_each(${row},'$.sites') s WHERE ${conditions.join(" AND ")})`,
+      ...(site ? [site] : []), ...(counties.length ? [JSON.stringify(counties)] : []));
   }
   // Optional date bounds: added_from/added_to on the listing date, date_from/date_to on the
   // published or last-push date. A bound is YYYY, YYYY-MM or YYYY-MM-DD and is inclusive.
@@ -420,10 +433,10 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
         to.push("l." + column + "<>'' AND l." + column + "<=?"), toArgs.push(before + "~");
     }
   }
-  const from = " FROM research_visible" + (where.length ? " WHERE " + where.join(" AND ") : "");
+  const from = (recruitingIndex ? recruitingFrom : " FROM research_visible") + (where.length ? " WHERE " + where.join(" AND ") : "");
   // Only one facet value and/or a kind: stored counts answer the totals, and a large scope can
   // be read in listing order instead of being collected and sorted.
-  const stored = simple && where.length === conditions ? { scope, kind } : undefined;
+  const stored = !recruitingIndex && simple && where.length === conditions ? { scope, kind } : undefined;
   const relevance =
     // Institution names need no separate match here: each listing's institution IDs are in its
     // indexed keywords, so a search for "health" already finds listings at Jefferson Health.
@@ -464,7 +477,34 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
         }
       : undefined;
   const paired = !terms?.length && facetQueries.length === 2 && scopes.length === 2;
-  return { from, args, facetCount: facetQueries.length, intersection, scopes, paired, stored, relevance, byKind };
+  // Pair pages cover only the resolved facets and an optional single kind.
+  // Date ranges and record predicates change the result even when paired is true.
+  const pair = paired && where.length === conditions && kind !== "__datasets"
+    ? [...scopes].sort((a, b) => a.field < b.field ? -1 : 1).flatMap(s => [s.field, s.value]).concat(kind)
+    : undefined;
+  // A single facet without stored totals can still use the listing index.
+  // The facet predicate uses the same normalized values as the collecting query.
+  const orderedFacet = !terms?.length && facetQueries.length === 1 && !stored && where.length === conditions && kind !== "__datasets"
+    ? { filter: faceted[0]!.replace("l.id", "o.id"), args: facetedArgs, kind }
+    : undefined;
+  return { from, args, facetCount: facetQueries.length, intersection, scopes, paired, stored, relevance, byKind, pair, orderedFacet };
+}
+
+// Keep the candidate set first and evaluate current visibility on every read.
+const recruitingFrom = " FROM research_study_recruiting CROSS JOIN research_visible USING(id)";
+const recruitingOrder = (from: string, order: string) =>
+  from.startsWith(recruitingFrom) && order === "activity DESC,id" ? "recruiting_activity DESC,id" : order;
+
+async function withRecruitingIndex<T>(params: URLSearchParams, read: (indexed: boolean) => Promise<T>): Promise<T> {
+  if (params.get("kind") === "study" && params.get("local_recruiting") === "1") {
+    try {
+      return await read(true);
+    } catch (error) {
+      // The previous database schema remains readable during rollout and rollback.
+      if (!(error instanceof Error) || !/no such table: (?:main\.)?research_study_recruiting\b/i.test(error.message)) throw error;
+    }
+  }
+  return read(false);
 }
 
 /** The sampled institution list must use the same scope as the ranked result set. */
@@ -476,13 +516,17 @@ export const rankedMatches = (params: URLSearchParams, refs: Institution[]) => s
  * for a facet with no stored total, when they are at most a twentieth of the directory. Both
  * forms return the same rows, so without stored totals the facet form stays.
  */
-async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSource>) {
+async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSource>, checkSnapshot = false) {
   const { from, args, byKind, paired, scopes } = source;
-  if (!byKind && !paired) return { from, args };
+  const probe = !source.relevance && (paired || (source.facetCount > 2 && scopes.length === source.facetCount));
+  if (!byKind && !probe && !checkSnapshot) return { from, args };
   try {
-    const sizes = await rows<{ scope_field: string; scope_value: string; kind: string; n: number }>(
+    // Fetch the current generation alongside the planner's size estimates. Only a
+    // complete, still-visible snapshot permits reusing exact counts across pages.
+    const stamp = checkSnapshot ? ",(SELECT generation FROM research_current_snapshot) generation" : "";
+    const sizes = await rows<{ scope_field: string; scope_value: string; kind: string; n: number; generation?: string | null }>(
       db,
-      "SELECT scope_field,scope_value,kind,n FROM research_summary_kinds WHERE (scope_field='' AND scope_value='')" +
+      `SELECT scope_field,scope_value,kind,n${stamp} FROM research_summary_kinds WHERE (scope_field='' AND scope_value='')` +
         scopes.map(() => " OR (scope_field=? AND scope_value=?)").join(""),
       ...scopes.flatMap((s) => [s.field, s.value]),
     );
@@ -491,27 +535,29 @@ async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSour
         .filter((row) => row.scope_field === field && row.scope_value === value && (!only || only.includes(row.kind)))
         .reduce((sum, row) => sum + row.n, 0);
     const everything = size("", "");
+    const generation = sizes[0]?.generation;
     const ofKind = size("", "", byKind?.kinds);
     const smaller = scopes.length
       ? ofKind < Math.min(...scopes.map((s) => size(s.field, s.value)))
       : ofKind * 20 <= everything;
-    if (byKind && everything && smaller) return { from: byKind.from, args: byKind.args };
-    // For two single-valued facets, probe the larger one by its full
-    // (field,value,id) key for each smaller match.
-    // paired excludes text searches, so the two pairs lead the bindings.
-    if (paired) {
-      const [a, b] = scopes.map(s => size(s.field, s.value));
-      if (a && b) {
-        const [small, large] = a < b ? scopes : [...scopes].reverse();
+    if (byKind && everything && smaller) return { from: byKind.from, args: byKind.args, everything, generation };
+    // Probe larger single-valued facets by their full (field,value,id) key.
+    // Without a selective first facet, keep the multi-way INTERSECT.
+    if (probe) {
+      const ranked = scopes.map(scope => ({ scope, n: size(scope.field, scope.value) })).reverse().sort((a, b) => a.n - b.n);
+      const [first, ...rest] = ranked;
+      if (first?.n && (paired || first.n * 4 <= rest[rest.length - 1]!.n)) {
+        const probes = rest.map(() => ` AND EXISTS (SELECT 1 FROM research_facets other
+          WHERE other.field=? AND other.value=? AND other.id=f.id)`).join("");
         return {
           from: from.replace(source.intersection, `id IN (SELECT f.id FROM research_facets f
-            WHERE f.field=? AND f.value=? AND EXISTS (SELECT 1 FROM research_facets other
-              WHERE other.field=? AND other.value=? AND other.id=f.id))`),
-          args: [small.field, small.value, large.field, large.value, ...args.slice(4)],
+            WHERE f.field=? AND f.value=?${probes})`),
+          args: [...ranked.flatMap(({ scope }) => [scope.field, scope.value]), ...args.slice(scopes.length * 2)],
+          everything,
         };
       }
     }
-    return { from, args };
+    return { from, args, everything, generation };
   } catch {
     return { from, args };
   }
@@ -585,11 +631,13 @@ async function storedCounts(db: ResearchDb, scope: Scope | undefined, kind: stri
     );
     const everything = found[0]?.everything;
     if (!everything) return undefined;
+    const ofKind = found[0].of_kind ?? 0;
     return {
       everything,
       generation: found[0].generation,
       // A kind that is most of the directory is spread through every listing order.
-      commonKind: !!kind && (found[0].of_kind ?? 0) * 2 > everything,
+      commonKind: !!kind && ofKind * 2 > everything,
+      kindFirst: !!scope && !!kind && ofKind < found.reduce((sum, row) => sum + row.n, 0),
       counts: found.filter((row) => !kind || row.kind === kind).map(({ kind, n, works }) => ({ kind, n, works })),
     };
   });
@@ -631,15 +679,52 @@ function orderedScan(
  * Sorts ids alone and reads records for the page shown. Sorting whole records made SQLite hold
  * every earlier one in memory: 184 MB for a late page of a 40,000-paper institution in a local copy.
  */
+const pageByIds = (columns: string, ids: string, order: string) =>
+  `SELECT ${columns} FROM (${ids}) CROSS JOIN research_listings USING(id) ORDER BY ${order}`;
+
 const sortedPage = (columns: string, from: string, order: string, limit: string, cursor = "") =>
   / WHERE /.test(from)
-    ? `SELECT ${columns} FROM (SELECT id${from}${cursor && " AND " + cursor} ORDER BY ${order} LIMIT ${limit} OFFSET ?) CROSS JOIN research_listings USING(id) ORDER BY ${order}`
+    ? pageByIds(columns, `SELECT id${from}${cursor && " AND " + cursor} ORDER BY ${recruitingOrder(from, order)} LIMIT ${limit} OFFSET ?`, order)
     : // Unfiltered lists already follow an index and sort nothing.
       `SELECT ${columns}${from}${cursor && " WHERE " + cursor} ORDER BY ${order} LIMIT ${limit} OFFSET ?`;
 
 /** Ids kept together for a filtered list, in order: 100 pages of 24. */
 const idBlock = 2400;
 const keptSeconds = 86_400;
+
+/** The order index supplies candidate ids. Probe facets before looking up current visibility. */
+function orderedIds(column: string, order: string, filter: string | undefined, kind: string) {
+  const where = [
+    ...(filter ? [filter] : []),
+    "v.id=o.id",
+    // CROSS JOIN fixes the order. The ID lookup can also constrain kind on
+    // research_filter_order before doing removal and visibility checks.
+    ...(kind ? ["v.kind=?"] : []),
+  ];
+  return `SELECT o.id FROM (SELECT id,${column} FROM research_listings) o CROSS JOIN research_visible v WHERE ${where.join(" AND ")} ORDER BY ${order}`;
+}
+
+function shortTail(
+  stored: { scope?: Scope; kind: string },
+  known: { everything: number; generation: string | null },
+  total: number,
+  offset: number,
+  column: string,
+  limit: number,
+) {
+  const after = Math.max(0, total - offset - limit);
+  // A few dense pages at the older end can read far fewer IDs than a kept block.
+  // Do not do this for sparse scopes or when filling a block amortizes a long walk.
+  if (!known.generation || total < 6000 || total * 8 < known.everything || after >= offset || after >= 120) return;
+  const { scope, kind } = stored;
+  const facet = scope ? "EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=o.id) AND " : "";
+  const guard = "(SELECT generation FROM research_current_snapshot)=?";
+  const sql = orderedIds(column, `o.${column} ASC,o.id DESC`, facet + guard, kind) + " LIMIT ? OFFSET ?";
+  return {
+    sql,
+    args: [...(scope ? [scope.field, scope.value] : []), known.generation, ...(kind ? [kind] : []), Math.min(limit, total - offset), after],
+  };
+}
 
 /**
  * Ids of one run of a long list, read from the nearer end: the last page is linked from every page,
@@ -648,26 +733,39 @@ const keptSeconds = 86_400;
  * for it took ten times the pages. (The `original` order still reads rows.) A smaller list is cheaper to
  * collect and sort; over 580 timed reads the factor 3 cost 7% more than always choosing right.
  */
-async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, everything: number, total: number, column: string, start: number) {
+async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, known: NonNullable<Awaited<ReturnType<typeof storedCounts>>>, total: number, column: string, start: number) {
   const size = Math.min(idBlock, total - start), after = total - start - size;
   const fromEnd = after < start, skip = fromEnd ? after : start;
   const named = column === "title", text = named ? " COLLATE NOCASE" : "";
   const by = (row: string) => `${row}${column}${text} ${named === fromEnd ? "DESC" : "ASC"},${row}id ${fromEnd ? "DESC" : "ASC"}`;
+  // A saved run covers the same sort, scope and membership as the live counts.
+  // Do not use a partial run or cross generations, even on a cold cache fill.
   const { scope, kind } = source.stored!;
+  if (known.generation && (column === "activity" || column === "added") && total >= 5000) {
+    const idsColumn = column === "added" ? "added_ids" : "ids";
+    try {
+      const [row] = await rows<{ ids: string }>(db,
+        `SELECT ${idsColumn} ids FROM research_list_pages
+         WHERE field=? AND value=? AND kind=? AND block=? AND generation=?
+         AND generation=(SELECT generation FROM research_current_snapshot)`,
+        scope?.field ?? "", scope?.value ?? "", kind, start / idBlock, known.generation);
+      if (row) {
+        const saved: unknown = JSON.parse(row.ids);
+        if (Array.isArray(saved) && saved.length === size && saved.every(id => typeof id === "string" && id)
+            && new Set(saved).size === size) return saved as string[];
+      }
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && !/no such table:.*research_list_pages/i.test(String(error))) throw error;
+    }
+  }
   let list: { sql: string; args: string[] };
-  if (total * total * 3 > (skip + size) * everything) {
-    const where = [
-      ...(scope ? ["EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=o.id)"] : []),
-      "v.id=o.id",
-      ...(kind ? ["+v.kind=?"] : []),
-    ];
+  if (total * total * 3 > (skip + size) * known.everything) {
     list = {
-      // CROSS JOIN fixes the order: the sorted index first, then each listing's visibility.
-      sql: `SELECT o.id FROM (SELECT id,${column} FROM research_listings) o CROSS JOIN research_visible v WHERE ${where.join(" AND ")} ORDER BY ${by("o.")}`,
+      sql: orderedIds(column, by("o."), scope && "EXISTS(SELECT 1 FROM research_facets f WHERE f.field=? AND f.value=? AND f.id=o.id)", kind),
       args: [...(scope ? [scope.field, scope.value] : []), ...(kind ? [kind] : [])],
     };
   } else {
-    const { from, args } = await filterSource(db, source);
+    const { from, args } = (known.kindFirst ? source.byKind : undefined) ?? source;
     list = { sql: `SELECT id${from} ORDER BY ${by("")}`, args };
   }
   const ids = (await rows<{ id: string }>(db, list.sql + " LIMIT ? OFFSET ?", ...list.args, size, skip)).map(({ id }) => id);
@@ -678,14 +776,91 @@ async function idRun(db: ResearchDb, source: ReturnType<typeof searchSource>, ev
 const currentGeneration = async (db: ResearchDb) =>
   (await rows<{ generation: string }>(db, "SELECT generation FROM research_current_snapshot"))[0]?.generation;
 
-/** One sitemap file: each listing's id and the day it was last checked, which reads every record. Kept until the directory changes. */
+/** Only complete, current summary counts may replace the live sitemap counts. */
+export async function sitemapCounts(db: ResearchDb, kinds: string[]) {
+  const counts = new Map<string, number>();
+  if (kinds.length) {
+    try {
+      const stored = await rows<{ kind: string; n: number }>(db,
+        "SELECT kind,n FROM research_summary_kinds WHERE scope_field='' AND scope_value='' AND EXISTS(SELECT 1 FROM research_current_snapshot)");
+      for (const row of stored) if (Number.isSafeInteger(row.n) && row.n > 0) counts.set(row.kind, row.n);
+    } catch (error) {
+      if (!/no such table:.*research_(summary_kinds|current_snapshot)/i.test(String(error))) throw error;
+    }
+  }
+  for (const kind of kinds) {
+    if (counts.has(kind)) continue;
+    const [row] = await rows<{ n: number }>(db, "SELECT count(*) n FROM research_visible WHERE kind=?", kind);
+    counts.set(kind, row.n);
+  }
+  return counts;
+}
+
+type SitemapRow = { id: string; checked: string | null };
+
+/** Seek to a saved boundary in the visible index. Keep the live offset for older or changing directories. */
 export function sitemapPart(db: ResearchDb, kind: "publication" | "study" | "dataset", size: number, part: number) {
-  return cachedProjection(db.projections, "directory-sitemap", [kind, size, part], () => currentGeneration(db), () =>
-    rows<{ id: string; checked: string | null }>(db,
-      "SELECT id,json_extract(record,'$.checked') checked FROM research_visible WHERE kind=? ORDER BY id LIMIT ? OFFSET ?", kind, size, (part - 1) * size), keptSeconds);
+  return cachedProjection(db.projections, "directory-sitemap", [kind, size, part], () => currentGeneration(db), async () => {
+    const select = "SELECT id,json_extract(record,'$.checked') checked FROM research_visible WHERE kind=?";
+    if (size === 5000 && part > 1) {
+      try {
+        const page = await rows<SitemapRow>(db,
+          select + ` AND id>=(SELECT first_id FROM research_sitemap_starts WHERE kind=? AND part=?
+            AND generation=(SELECT generation FROM research_current_snapshot)) ORDER BY id LIMIT ?`,
+          kind, kind, part, size);
+        if (page.length) return page;
+      } catch (error) {
+        if (!/no such table:.*research_(sitemap_starts|current_snapshot)/i.test(String(error))) throw error;
+      }
+    }
+    return rows<SitemapRow>(db, select + " ORDER BY id LIMIT ? OFFSET ?", kind, size, (part - 1) * size);
+  }, keptSeconds);
 }
 
 type PageRow = { kind: ListingKind; record: string; id: string; activity: string; added: string };
+
+/** Read a page's visible records and validate its snapshot in the same statement. */
+async function storedPairPage(db: ResearchDb, pair: string[], offset: number, added: boolean, feed = false) {
+  const block = Math.floor(offset / idBlock);
+  const length = feed ? 25 : 24;
+  const ids = added ? "added_ids" : "ids";
+  const crosses = feed && offset % idBlock + length > idBlock;
+  // Only the feed's lookahead can cross a block boundary. It needs one extra ID.
+  const next = crosses ? `LEFT JOIN research_pair_pages n ON n.pair=p.pair AND n.kind=p.kind AND n.block=p.block+1
+    AND n.generation=p.generation AND json_array_length(n.${ids})=min(${idBlock},p.total-(p.block+1)*${idBlock})` : "";
+  const id = `json_extract(p.ids,'$[' || (p.start+i-p.block*${idBlock}) || ']')`;
+  const listing = crosses ? `CASE WHEN p.start+i >= (p.block+1)*${idBlock} THEN json_extract(n.${ids},'$[0]') ELSE ${id} END` : id;
+  try {
+    const found = await rows<Pick<PageRow, "kind"> & { record: string | null; counts: string; total: number; start: number }>(db, `
+      WITH RECURSIVE saved AS MATERIALIZED (
+        SELECT pair,kind,block,generation,counts,${ids} ids FROM research_pair_pages
+        WHERE pair=json_array(?,?,?,?) AND kind=? AND block<=?
+          AND generation=(SELECT generation FROM research_current_snapshot)
+        ORDER BY block DESC LIMIT 1
+      ), summary AS MATERIALIZED (
+        SELECT *,CAST(? AS INTEGER) wanted,(SELECT sum(json_extract(value,'$.n')) FROM json_each(counts)) total FROM saved
+      ), page AS MATERIALIZED (
+        SELECT *,${feed ? "wanted" : "min(wanted,((total-1)/24)*24)"} start FROM summary
+        WHERE block=min(wanted/${idBlock},(total-1)/${idBlock})
+          AND json_array_length(ids)=min(${idBlock},total-block*${idBlock})
+      ), slots(i) AS (
+        VALUES(0) UNION ALL SELECT i+1 FROM slots WHERE i+1<${length}
+      )
+      SELECT p.counts,p.total,p.start,v.kind,v.record FROM page p
+      ${next} LEFT JOIN slots ON p.start+i<p.total
+      LEFT JOIN research_visible v ON v.id=${listing}
+      ORDER BY i`, ...pair, block, offset);
+    const row = found[0];
+    if (!row) return;
+    const items = found.flatMap(item => item.record === null ? [] : [readListing({ kind: item.kind, record: item.record })]);
+    // An outdated or incomplete block must fall back to the live intersection.
+    if (items.length !== Math.max(0, Math.min(length, row.total - row.start))) return;
+    return { counts: JSON.parse(row.counts) as KindCount[], total: row.total, page: row.start / 24 + 1, items };
+  } catch (error) {
+    // Older installations still use the live intersection until their first refresh.
+    if (!/no such table:\s*(?:main\.)?research_(?:pair_pages|current_snapshot)\b/i.test(String(error))) throw error;
+  }
+}
 
 /** The listings with these ids, in this order. Read through research_visible, so kept ids never show a withdrawn record. */
 async function listingsById(db: ResearchDb, ids: string[]) {
@@ -698,19 +873,37 @@ async function listingsById(db: ResearchDb, ids: string[]) {
 function readListing(row: { kind: Listing["kind"]; record: string }): Listing {
   return { kind: row.kind, record: JSON.parse(row.record) };
 }
-export async function researchFeed(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
-  const source = searchSource(params, refs);
+export function researchFeed(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
+  return withRecruitingIndex(params, (indexed) => researchFeedFrom(db, params, refs, indexed));
+}
+
+async function researchFeedFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], indexed: boolean) {
+  const source = searchSource(params, refs, searchCountCap, indexed);
   const { stored } = source;
   const page = pageNumber(params);
+  const offset = (page - 1) * 24;
+  if (source.pair) {
+    const saved = await storedPairPage(db, source.pair, offset, true, true);
+    if (saved) return { page, items: saved.items.slice(0, 24), hasMore: saved.items.length > 24 };
+  }
   const known = stored && (stored.scope || stored.kind) ? await storedCounts(db, stored.scope, stored.kind) : undefined;
+  const total = known?.counts.reduce((sum, row) => sum + row.n, 0) ?? 0;
+  // Read the last 25 in Added order when the current totals make a short reverse
+  // walk possible. Keep the feed's original page number, including empty pages.
+  const tail = known && offset < total && shortTail(stored!, known, total, offset, "added", 25);
+  if (tail) {
+    const result = await rows<PageRow>(db, pageByIds("kind,record", tail.sql, "added DESC,id"), ...tail.args);
+    if (result.length === Math.min(25, total - offset))
+      return { page, items: result.slice(0, 24).map(readListing), hasMore: result.length > 24 };
+  }
   const scan =
-    known && orderedScan(stored!, known, known.counts.reduce((sum, row) => sum + row.n, 0), "added DESC,id", page * 24 + 1);
-  const { from, args } = scan ? source : await filterSource(db, source);
+    known && orderedScan(stored!, known, total, "added DESC,id", page * 24 + 1);
+  const { from, args } = known ? ((known.kindFirst && source.byKind) || source) : await filterSource(db, source);
   const result = await rows<{ kind: Listing["kind"]; record: string }>(
     db,
     scan ? "SELECT kind,record" + scan.sql + " LIMIT 25 OFFSET ?" : sortedPage("kind,record", from, "added DESC,id", "25"),
     ...(scan ? scan.args : args),
-    (page - 1) * 24,
+    offset,
   );
   return { page, items: result.slice(0, 24).map(readListing), hasMore: result.length > 24 };
 }
@@ -725,7 +918,11 @@ const updatedKinds: ListingKind[] = ["project", "study", "regional-data"];
  * release) on or before `today`, newest first, read from the activity index so the cost follows
  * the page shown. Nothing is counted; one extra row tells whether another page follows.
  */
-export async function researchByActivity(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string) {
+export function researchByActivity(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string) {
+  return withRecruitingIndex(params, (indexed) => researchByActivityFrom(db, params, refs, today, indexed));
+}
+
+async function researchByActivityFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], today: string, indexed: boolean) {
   const mode = activityMode(params);
   const page = Math.min(pageNumber(params), activityPages);
   const kind = params.get("kind");
@@ -737,7 +934,7 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   filters.delete("sort");
   // Readers see source dates only. The date a record was added stays in the feed and the API.
   const column = "activity";
-  const source = searchSource(filters, refs);
+  const source = searchSource(filters, refs, searchCountCap, indexed);
   const { stored } = source;
   const order = column + " DESC,id";
   // A check by the Desk is not an update at the source. Restrict updates to sources
@@ -761,7 +958,7 @@ export async function researchByActivity(db: ResearchDb, params: URLSearchParams
   const columns = `SELECT kind,record,${column} AS day`;
   const sql = scan
     ? columns + scan.sql.replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
-    : columns + from + (from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + order;
+    : columns + from + (from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + recruitingOrder(from, order);
   const result = await rows<{ kind: Listing["kind"]; record: string; day: string }>(
     db,
     sql + " LIMIT 25 OFFSET ?",
@@ -868,6 +1065,17 @@ function readInsight(found: InsightRow[]): MatchInsight {
  */
 export async function matchInsight(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = insightCap): Promise<MatchInsight | undefined> {
   const source = searchSource(params, refs, cap);
+  if (source.pair && cap === insightCap) {
+    try {
+      const [saved] = await rows<{ insights: string }>(db, `
+        SELECT insights FROM research_pair_insights
+        WHERE pair=json_array(?,?,?,?) AND kind=?
+          AND generation=(SELECT generation FROM research_current_snapshot)`, ...source.pair);
+      if (saved) return readInsight(JSON.parse(saved.insights));
+    } catch (error) {
+      if (!/no such table:\s*(?:main\.)?research_(?:pair_insights|current_snapshot)\b/i.test(String(error))) throw error;
+    }
+  }
   const columns = (row: string) =>
     `SELECT ${row}id id,${row}kind kind,${row}group_id group_id,substr(${row}activity,1,4) year,(${row}kind='publication' AND json_extract(${row}record,'$.open_access.url') IS NOT NULL) open`;
   const { matches, args } = source.relevance
@@ -899,13 +1107,13 @@ export function takeCursor(params: URLSearchParams): ListingCursor | undefined {
 export const groupSample = 400;
 
 /**
- * Page one needs at most 24 records, a sample of 400 listings or exact facets for up to 600.
- * Keep the original count cutoff in index order. Below it we already have all matches.
- * At overflow, rank the full set separately so a better match beyond 2,001 can still win.
- * Compute the sample size and position over at most 601 ranked IDs. Repeated
- * scalar counts of ranked inside each facet can exceed SQLite's subquery
- * limit when a search also filters by site, county and registry status.
- * Never put record JSON into the intermediate result.
+ * Preserve the count cutoff in index order. If it overflows, FTS can stream matches
+ * from the entire index in score order, but cannot break ties by listing ID.
+ * Fetch a margin beyond the group sample. Only use that window if every tie at
+ * the sample boundary fits. Otherwise sort all matches by score and ID.
+ *
+ * LIMIT 0 keeps SQLite from scanning the unused branches. Only fetch record JSON
+ * for the page and for exact insights, never for the ranking intermediates.
  */
 export async function rankedOverview(db: ResearchDb, params: URLSearchParams, refs: Institution[]) {
   const sort = params.get("sort");
@@ -917,27 +1125,43 @@ export async function rankedOverview(db: ResearchDb, params: URLSearchParams, re
     | { field: "record"; kind: ListingKind; record: string }
     | { field: "count"; value: ListingKind; n: number; works: number }
     | InsightRow;
+  const probeSize = groupSample + 160;
+  const sampleLimit = `CASE WHEN n>${insightCap} THEN ${groupSample} ELSE ${insightCap} END`;
   const sql = `WITH candidate AS NOT MATERIALIZED (
       SELECT v.id,v.kind,v.group_id,s.rank score${search.matches}),
     counted AS MATERIALIZED (SELECT * FROM candidate LIMIT ${searchCountCap + 1}),
+    totals AS MATERIALIZED (
+      SELECT kind,count(*) n,count(DISTINCT group_id) works FROM counted GROUP BY kind),
+    size AS MATERIALIZED (SELECT coalesce(sum(n),0) n FROM totals),
+    probe AS MATERIALIZED (
+      SELECT id,group_id,score FROM candidate ORDER BY score
+      LIMIT (SELECT CASE WHEN n>${searchCountCap} THEN ${probeSize} ELSE 0 END FROM size)),
+    boundary AS MATERIALIZED (
+      SELECT CASE WHEN count(*)<${probeSize} THEN 1 ELSE
+        (SELECT score FROM probe ORDER BY score LIMIT 1 OFFSET ${groupSample - 1})<max(score) END complete FROM probe),
+    fallback AS MATERIALIZED (
+      SELECT id,group_id,score FROM candidate ORDER BY score,id
+      LIMIT (SELECT CASE WHEN complete THEN 0 ELSE ${groupSample} END FROM boundary)),
+    within_cap AS MATERIALIZED (
+      SELECT id,group_id,score FROM counted ORDER BY score,id
+      LIMIT (SELECT CASE WHEN n>${searchCountCap} THEN 0 ELSE ${sampleLimit} END FROM size)),
     ranked AS MATERIALIZED (
-      SELECT id,group_id,score FROM counted WHERE (SELECT count(*) FROM counted)<=${searchCountCap}
+      SELECT id,group_id,score FROM within_cap
       UNION ALL
-      SELECT id,group_id,score FROM candidate WHERE (SELECT count(*) FROM counted)>${searchCountCap}
-      ORDER BY score,id LIMIT ${insightCap + 1}),
+      SELECT id,group_id,score FROM probe WHERE (SELECT complete FROM boundary)
+      UNION ALL
+      SELECT id,group_id,score FROM fallback
+      ORDER BY score,id LIMIT (SELECT ${sampleLimit} FROM size)),
     page AS MATERIALIZED (SELECT id,score FROM ranked ORDER BY score,id LIMIT 24),
-    selected AS MATERIALIZED (
-      SELECT id,group_id,count(*) OVER () n,row_number() OVER (ORDER BY score,id) pos FROM ranked),
     m AS MATERIALIZED (
       SELECT t.id,t.group_id,l.kind,substr(l.activity,1,4) year,
         (l.kind='publication' AND json_extract(l.record,'$.open_access.url') IS NOT NULL) open
-      FROM selected t LEFT JOIN research_listings l ON l.id=t.id AND t.n BETWEEN 3 AND ${insightCap}
-      WHERE t.n<=${insightCap} OR t.pos<=${groupSample}),
+      FROM ranked t LEFT JOIN research_listings l ON l.id=t.id AND (SELECT n FROM size) BETWEEN 3 AND ${insightCap}),
     facets AS (${insightSql})
     SELECT 'record' field,p.id value,NULL n,l.kind,l.record,p.score,NULL works
       FROM page p JOIN research_listings l ON l.id=p.id
     UNION ALL SELECT field,value,n,NULL,NULL,NULL,NULL FROM facets
-    UNION ALL SELECT 'count',kind,count(*),NULL,NULL,NULL,count(DISTINCT group_id) FROM counted GROUP BY kind
+    UNION ALL SELECT 'count',kind,n,NULL,NULL,NULL,works FROM totals
     ORDER BY field,score,value`;
   const data = await rows<OverviewRow>(db, sql, ...search.args);
   const counts: KindCount[] = [], items: Listing[] = [], facets: InsightRow[] = [];
@@ -959,7 +1183,11 @@ export async function rankedOverview(db: ResearchDb, params: URLSearchParams, re
   };
 }
 
-export async function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap, cursor?: ListingCursor): Promise<{
+export function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap = searchCountCap, cursor?: ListingCursor) {
+  return withRecruitingIndex(params, (indexed) => researchQueryFrom(db, params, refs, cap, cursor, indexed));
+}
+
+async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap: number, cursor: ListingCursor | undefined, indexed: boolean, tryTail = true): Promise<{
   items: Listing[];
   counts: KindCount[];
   page: number;
@@ -967,7 +1195,7 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
   more?: boolean;
   cursors?: { first: string; last: string };
 }> {
-  const source = searchSource(params, refs, cap);
+  const source = searchSource(params, refs, cap, indexed);
   const { facetCount, stored, relevance } = source;
   const sort = params.get("sort");
   if (relevance && (!sort || sort === "relevance")) {
@@ -1033,6 +1261,9 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
     // Reuse identical public lists across directory routes and API clients.
     // Key on resolved filters, including aliases, before choosing a query plan.
     const inputs = [source.from, source.args, order];
+    const pair = sortColumn === "activity" || sortColumn === "added" ? source.pair : undefined;
+    const saved = pair && await storedPairPage(db, pair, (requested - 1) * 24, sortColumn === "added");
+    if (saved) return saved;
     if (requested > 1 && db.projections) {
       // Every page counts and sorts all the matches, so past page one keep the ids around it.
       const block = Math.floor(((requested - 1) * 24) / idBlock);
@@ -1054,10 +1285,26 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
   }
   const known = stored ? await storedCounts(db, stored.scope, stored.kind) : undefined;
   // With stored counts the choice waits until the listing order is known to need it.
-  let { from, args } = known ? source : await filterSource(db, source);
-  const counts =
-    known?.counts ??
-    (await rows<KindCount>(db, "SELECT kind,count(*) n,count(DISTINCT group_id) works" + from + " GROUP BY kind", ...args));
+  const union = source.orderedFacet && source.orderedFacet.args.length > 2;
+  const plan = known ? undefined : await filterSource(db, source, !!db.projections && union);
+  let { from, args } = plan ?? source;
+  const countSql = "SELECT kind,count(*) n,count(DISTINCT group_id) works" + from + " GROUP BY kind";
+  // The first page of a live search has a fixed offset. Unless its count can
+  // change the ordering plan, request the records alongside the exact totals.
+  if (!known && !source.orderedFacet && pageNumber(params) === 1 && db.batch) {
+    const [counts, items] = await batchRows<[KindCount, Pick<PageRow, "kind" | "record">]>(db, [
+      [countSql, ...args],
+      [sortedPage("kind,record", from, order, "24"), ...args, 0],
+    ]);
+    return { items: items.map(readListing), counts, page: 1, total: counts.reduce((sum, row) => sum + row.n, 0) };
+  }
+  const countMatches = () => rows<KindCount>(db, countSql, ...args);
+  // A listing can belong to both counties. Count the union once, including
+  // distinct works, and reuse it across sorts and pages of the resolved filter.
+  const counts = known?.counts ?? (plan?.generation
+    ? await cachedProjection(db.projections, "directory-union-counts", [source.from, source.args],
+        async () => plan.generation, countMatches)
+    : await countMatches());
   const total = counts.reduce((sum, row) => sum + row.n, 0);
   const pages = Math.max(1, Math.ceil(total / 24));
   // A cursor needs stored totals for the page count and a date column that is never empty of a
@@ -1084,17 +1331,46 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
   };
   const read = backward ? `${sortColumn} ASC,id DESC` : order;
   const scan = known && orderedScan(stored!, known, total, read, keyed ? 24 : page * 24, beyond(""));
+  const offset = (page - 1) * 24;
+  const tail = tryTail && known && !keyed && dated && page === pages && shortTail(stored!, known, total, offset, sortColumn, 24);
+  if (tail) {
+    const result = await rows<{ kind: ListingKind; record: string; id: string; at: string }>(
+      db, pageByIds(`kind,record,id,${sortColumn} at`, tail.sql, order), ...tail.args);
+    if (result.length === Math.min(24, total - offset))
+      return { items: result.map(readListing), counts, page, total, ...cursors(result) };
+    // If membership changed after loading totals, resolve the page against the
+    // current data instead of using an offset calculated from the old total.
+    return researchQueryFrom(db, params, refs, cap, cursor, indexed, false);
+  }
   // Reaching one page of a long list means sorting every match or stepping over every earlier one.
   // Keep the ids around it for the pages beside it. Page one, and the first pages in index order,
   // are cheap. The counts above were read with the generation that the kept ids belong to.
   if (known && !keyed && db.projections && page > 1 && total > 1000 && (!scan || page > 20)) {
-    const first = (page - 1) * 24, block = Math.floor(first / idBlock);
+    const block = Math.floor(offset / idBlock), start = block * idBlock;
     const ids = await cachedProjection(db.projections, "directory-list", [stored, order, block], async () => known.generation,
-      () => idRun(db, source, known.everything, total, sortColumn, block * idBlock), keptSeconds);
-    const result = await listingsById(db, ids.slice(first - block * idBlock, first - block * idBlock + 24));
+      () => idRun(db, source, known, total, sortColumn, start), keptSeconds);
+    const result = await listingsById(db, ids.slice(offset - start, offset - start + 24));
     return { items: result.map(readListing), counts, page, total, ...cursors(result.map((row) => ({ id: row.id, at: row[sortColumn as "activity" | "added"] }))) };
   }
-  if (known && !scan) ({ from, args } = await filterSource(db, source));
+  if (known?.kindFirst && !scan && source.byKind) ({ from, args } = source.byKind);
+  const ordered = source.orderedFacet;
+  // The exact live total is already available. For a broad union, use the index
+  // near either end of the list. Rare values and deep middle pages still use the
+  // facet index and sort ids before reading records.
+  const size = Math.min(24, total - offset), after = total - offset - size;
+  const nearer = Math.min(offset, after);
+  const everything = plan?.everything;
+  // At the observed match rate, walking the listing index should visit less than
+  // half the matches the collecting plan would sort. Also require a dense scope:
+  // dates can be clustered, and the directory-wide rate is only an estimate.
+  if (ordered && dated && everything && total >= 6000 && total * 8 >= everything
+      && 2 * (nearer + size) * everything < total * total) {
+    const indexOrder = after < offset ? `o.${sortColumn} ASC,o.id DESC` : `o.${sortColumn} DESC,o.id`;
+    const ids = orderedIds(sortColumn, indexOrder, ordered.filter, ordered.kind) + " LIMIT ? OFFSET ?";
+    const result = await rows<PageRow>(db, pageByIds("kind,record", ids, order),
+      ...ordered.args, ...(ordered.kind ? [ordered.kind] : []), size, nearer);
+    return { items: result.map(readListing), counts, page, total };
+  }
   // The whole directory has nothing to collect first, so its cursor starts the index scan too.
   const collected = beyond(/ WHERE /.test(from) ? "+" : "");
   const result = await rows<{ kind: Listing["kind"]; record: string; id: string; at: string }>(
@@ -1104,7 +1380,7 @@ export async function researchQuery(db: ResearchDb, params: URLSearchParams, ref
       : sortedPage(`kind,record,id,${sortColumn} at`, from, read, "?", collected?.sql),
     ...(scan ? scan.args : [...args, ...(collected?.args ?? [])]),
     toEnd ? total - 24 * (pages - 1) || 24 : 24,
-    keyed ? 0 : (page - 1) * 24,
+    keyed ? 0 : offset,
   );
   // A cursor whose listing has since left the list can run past either end; the page number still says where to read.
   if (keyed && !result.length && total) return researchQuery(db, params, refs, cap);
@@ -1184,10 +1460,31 @@ const studyNames: Record<string, string> = {
 export function registryLabel(value: string) {
   return studyNames[value] ?? value.toLowerCase().replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
 }
-function studyRecord(study: ClinicalStudy, words?: string[]) {
+/** The registry's study status applies across all sites, including those outside this region. */
+export function regionalRecruitment(study: Pick<ClinicalStudy, "sites" | "status">) {
+  const sites = study.sites ?? [];
+  const recruiting = sites.filter(site => site.status === "RECRUITING").length;
+  if (recruiting) {
+    const marked = sites.length === 1 ? "One Delaware Valley site marked recruiting"
+      : `${count(recruiting)} of ${count(sites.length)} Delaware Valley sites marked recruiting`;
+    return study.status === "RECRUITING" ? marked : `${marked}. Confirm with the study team.`;
+  }
+  if (study.status !== "RECRUITING") return "";
+  if (!sites.some(site => site.status)) return "Regional site status unavailable";
+  return "No listed Delaware Valley site marked recruiting";
+}
+function studyRecord(study: ClinicalStudy, words?: string[], filter?: URLSearchParams) {
+  const local = regionalRecruitment(study);
+  const counties = filter?.getAll("county").filter(Boolean).slice(0, 15).map(facetSlug) ?? [];
+  const needle = filter?.get("site")?.trim().slice(0, 120).toLowerCase() || "";
+  const matches = filter ? (study.sites ?? []).filter(s => s.status === "RECRUITING" &&
+    (!counties.length || counties.includes(facetSlug(s.county))) &&
+    [s.facility, s.city, s.zip].join(" ").toLowerCase().includes(needle)) : [];
+  const locations = matches.map(s => [s.facility, s.city, s.state, s.zip].filter(Boolean).join(", ") || s.county + " County");
   return `<li class="record record-study">
     <h3 class="record-title"><a href="${studyPath(study.id)}">${markedTitle(study.title, words)}</a></h3>
-    <p class="study-status">Registry status <strong>${html(registryLabel(study.status))}</strong></p>
+    <p class="study-status">Registry status <strong>${html(registryLabel(study.status))}</strong>${local ? " · " + html(local) : ""}</p>
+    ${locations.length ? `<p class="study-status"><strong>Recruiting site</strong> · ${html(locations[0]!)}${locations.length > 1 ? ` · <a href="${studyPath(study.id)}#local-sites">${locations.length - 1} more matching</a>` : ""}</p>` : ""}
     ${cardMeta(kindIcon("study", registryLabel(study.type)), [
       `<span class="nowrap">${html(study.id)}</span>`,
       ...sourceDates(["First posted", study.first_posted], ["Updated", study.last_updated]),
@@ -1485,9 +1782,9 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
     ["Access", `${accessTag(d.access)}<span class="access-explain">${html(level?.explain ?? "")}</span>`],
     [ids.length === 1 ? "ID" : "IDs", `${ids.map(accessionLink).join(", ")} ${copyRecordText(citation)}`],
     ["Repository", externalLink(d.url, d.repository) || html(d.repository)],
-    ["Contents", contents],
-    ["License", d.license ? html(d.license) : '<span class="muted">Not stated in the record</span>'],
-    ["Released", partialDate(d.released)],
+    ["Contents", contents || '<span class="muted">Size and format unavailable</span>'],
+    ["License", d.license ? html(d.license) : '<span class="muted">Not stated in the record</span>. Check the repository’s reuse terms.'],
+    ["Released", partialDate(d.released) || '<span class="muted">No release date on record</span>'],
     ["How to cite", `<ol class="cite-list">${cite.map((c) => `<li>${c}</li>`).join("")}</ol>`],
   ];
   return `<article class="frame page record-page dataset-page">
@@ -1549,6 +1846,7 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
     ["Registry updated", partialDate(study.last_updated) || "Not stated"],
     ["Registry ID", externalLink(study.source, study.id) || html(study.id)],
   ];
+  const local = regionalRecruitment(study);
   const facts: [string, string][] = [
     ["Phase", html(phases.join(" · "))],
     ["Conditions", html(study.conditions.join("; "))],
@@ -1560,7 +1858,8 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
       <p class="record-kind">${kindIcon("study", registryLabel(study.type))}</p>
       <h1>${html(study.title)}</h1>
       <dl class="study-registry">${registry.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-      <h2 class="sites-heading">Delaware Valley sites</h2>
+      <h2 class="sites-heading" id="local-sites">Delaware Valley sites</h2>
+      ${local ? `<p>${html(local)}</p>` : ""}
       ${study.sites.length ? `<ul class="plain-list study-sites">${study.sites.map((site) => `<li>${html(site.facility)}<span class="muted"> · ${html(site.city)}, ${html(site.state)} · ${html(site.county)} County${site.status ? " · " + html(registryLabel(site.status)) : ""}</span></li>`).join("")}</ul>`
         : "<p>The registry lists no named sites in the region.</p>"}
       <p class="muted">The registry reports study and site status. Contact the study team to confirm current local availability.</p>
@@ -1586,9 +1885,10 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
   </article>`;
 }
 /** Listing cards. With `words`, the words searched for are marked in each title. */
-export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>, projectDate?: "activity" | "original") {
+export function renderListingCards(items: Listing[], catalog: DirectoryCatalog, words?: string[], commons?: ReadonlySet<string>, projectDate?: "activity" | "original", localSites?: URLSearchParams) {
   return `<ol class="records" data-view="full">${items.map((item) => projectDate && item.kind === "project"
     ? projectRecord(catalog, item.record, words, projectDate)
+    : localSites && item.kind === "study" ? studyRecord(item.record, words, localSites)
     : card(item, catalog, words, commons?.has(item.record.id))).join("")}</ol>`;
 }
 
@@ -1842,7 +2142,8 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       .join("");
   } else {
     const projectDate = params.get("kind") === "project" ? (params.get("sort") === "original" ? "original" : "activity") : undefined;
-    list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons, projectDate)}`;
+    const localSites = params.get("kind") === "study" && params.get("local_recruiting") === "1" ? params : undefined;
+    list = `<h2 class="sr-only">Listings</h2>${renderListingCards(data.items, catalog, words, commons, projectDate, localSites)}`;
   }
   const kinds: ListingKind[] = [...(publicationsAvailable ? ["publication" as const] : []), "project", ...(studiesAvailable ? ["study" as const] : []), ...(datasetsAvailable ? ["dataset" as const] : []), ...(regionalDataAvailable ? ["regional-data" as const] : [])];
   const filters = (
@@ -1885,7 +2186,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   const intent = [...dates.chips];
   if (current && path === browsePath && words?.length) {
     const broader = new URLSearchParams(params);
-    for (const key of ["kind", "page", "status", "site", "language", "license", "owner", "paper"]) broader.delete(key);
+    for (const key of ["kind", "page", "status", "site", "local_recruiting", "language", "license", "owner", "paper"]) broader.delete(key);
     if (current === "project" && !dateBound(params.get("date_to"))) broader.delete("date_from");
     const name = current === "study" ? "Studies" : templates[current].plural;
     intent.unshift(`<a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>`);
@@ -1893,18 +2194,20 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   }
   let priority = "";
   if (current === "study" && !byDate) {
-    const separateSites = params.getAll("institution").some(Boolean) && (params.get("site")?.trim() || params.getAll("county").some(Boolean));
+    const localOnly = params.get("local_recruiting") === "1";
+    const separateSites = params.getAll("institution").some(Boolean) && (localOnly || params.get("site")?.trim() || params.getAll("county").some(Boolean));
     const statuses = ["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION",
       "COMPLETED", "SUSPENDED", "TERMINATED", "WITHDRAWN", "AVAILABLE", "NO_LONGER_AVAILABLE",
       "TEMPORARILY_NOT_AVAILABLE", "APPROVED_FOR_MARKETING", "WITHHELD", "UNKNOWN"];
     priority = `<div class="study-filters">
       <div class="filter-controls">
+        ${select("local_recruiting", "Local recruiting status", [["1", "Recruiting near me"]], "Any local site status")}
         ${select("status", "Registry status", statuses.map((s) => [s, registryLabel(s)]), "Any study status")}
         <label class="site-filter"><span class="sr-only">Local site, city or ZIP code</span>
           <input form="research-form" type="search" name="site" placeholder="Local site, city or ZIP" maxlength="120" value="${html(params.get("site") ?? "")}"></label>
         <button class="button secondary" type="submit" form="research-form">Apply</button>
       </div>
-      <p class="group-scope">${separateSites ? "The location may match a different site in the same study. " : ""}Registry status covers the whole study. Recruitment can vary by site.</p>
+      <p class="group-scope">${separateSites ? "The location may match a different site in the same study. " : ""}${localOnly ? "Enter a city or ZIP, or choose a county. Only matching Delaware Valley sites marked recruiting are included. Confirm availability with the study team." : "Registry status covers the whole study. Recruitment can vary by site."}</p>
     </div>`;
   }
   if (software) {

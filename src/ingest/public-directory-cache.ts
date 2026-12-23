@@ -14,6 +14,7 @@ export const cacheSeconds = 300;
 const keyOrigin = "https://directory-cache.invalid";
 const original = "x-directory-cache-control";
 const nonceHeader = "x-directory-nonce";
+export const detailVersionHeader = "x-directory-detail-version";
 // The edge cache does not vary on custom request headers, so the variant is part of the key and
 // the Vary header is set aside while stored.
 const varyHeader = "x-directory-vary";
@@ -81,20 +82,24 @@ export async function dataVersion(db: Db | undefined, build: string) {
       if (!/no such (?:column: response_revision|table: directory_project_revision)\b/i.test(String(error))) throw error;
       result = await legacyVersion(db);
     }
-    const [row] = result.results ?? [];
-    if (result.success === false || !row || typeof row !== "object") return undefined;
-    const projectRevision = "projectRevision" in row ? row.projectRevision : undefined;
-    // A missing row on a migrated database prevents serving an unverifiable cached response.
-    if ("projectRevision" in row && (typeof projectRevision !== "string" || !projectRevision)) return undefined;
-    if ("responseRevision" in row && (typeof row.responseRevision !== "string" || !row.responseRevision)) return undefined;
-    return {
-      response: await digest(build + "\n" + JSON.stringify(row)),
-      projectRevision: typeof projectRevision === "string" ? projectRevision : undefined,
-      revision: revisionOf(row),
-    };
+    if (result.success === false) return undefined;
+    return await versionFromRow(result.results?.[0], build);
   } catch {
     return undefined;
   }
+}
+
+export async function versionFromRow(row: unknown, build: string) {
+  if (!row || typeof row !== "object") return undefined;
+  const projectRevision = "projectRevision" in row ? row.projectRevision : undefined;
+  // A missing row on a migrated database prevents serving an unverifiable cached response.
+  if ("projectRevision" in row && (typeof projectRevision !== "string" || !projectRevision)) return undefined;
+  if ("responseRevision" in row && (typeof row.responseRevision !== "string" || !row.responseRevision)) return undefined;
+  return {
+    response: await digest(build + "\n" + JSON.stringify(row)),
+    projectRevision: typeof projectRevision === "string" ? projectRevision : undefined,
+    revision: revisionOf(row),
+  };
 }
 
 export function cacheKey(request: Request, version: string, variant: string) {
@@ -110,6 +115,7 @@ export async function fromCache(cached: Response, nonce: string | undefined) {
   const vary = headers.get(varyHeader);
   headers.delete(original);
   headers.delete(nonceHeader);
+  headers.delete(detailVersionHeader);
   headers.delete(varyHeader);
   if (vary) headers.set("vary", vary);
   headers.delete("age");

@@ -72,3 +72,64 @@ test("a part cut short at any point is refused", () => {
     assert.throws(() => rowPart(text.slice(0, end), code), SyntaxError, `${end} ${code}`);
   }
 });
+
+test("an otherwise valid selected row cannot hide malformed code syntax in a matching row", () => {
+  const damaged = '{"rows":[{"n":1,"c":[["A","CPT"]],"v":["safe"]},{"n":2,"c":[["A","CPT"],],"v":["bad header"]},{"n":3,"c":[["A","CPT"]],"v":["safe end"]}]}';
+  assert.throws(() => rowPart(damaged, "A").items(0, 1), SyntaxError);
+});
+
+test("rank columns preserve sparse row values, code quirks, gaps and untouched JSON strings", async () => {
+  const { zstdCompressSync } = await import("node:zlib");
+  const { columnRowPart } = await import("../src/data/hospital-price-columns");
+  const csv = [
+    4, [2, 2, 4, 1], [[["a\"b/é", null]], [], [["01", "CPT"]]], [1, 0, [2, 1, 2, 2]],
+    true, [[0, ""], [1, "0.010", [3, "7.23%"]], [2, ["0.00", "0"], [0, 0, 1, 0, 0]], [3, ["first", "2", "3", "4", "5"]]], 5,
+  ];
+  const check = (data: unknown, selected: Partial<{ code: string; uncoded: boolean; format: "csv" | "json"; columns: number | null }> = {},
+    inflatedOffset = 0) => {
+    const content = Buffer.from(JSON.stringify(data));
+    return columnRowPart(zstdCompressSync(content), {
+      code: "", uncoded: false, format: "csv", columns: 4,
+      inflatedBytes: content.length + inflatedOffset, expectedRows: 5, ...selected,
+    });
+  };
+  const part = check(csv, { code: 'a"b/é' });
+  assert.deepEqual([part.number(0), part.number(1), part.number(2)], [4, 8, 11]);
+  assert.deepEqual(part.items(0, 2), [
+    { n: 4, c: [['a"b/é', null]], v: ["", "0.010", "0.00", "first"] },
+    { n: 8, c: [['a"b/é', null]], v: ["", "7.23%", "0", "3"] },
+  ]);
+  assert.deepEqual(part.items(-1)[0]!.v, ["", "0.010", "0.00", "5"]);
+  assert.deepEqual(check(csv, { code: "01" }).items(0), [
+    { n: 9, c: [["01", "CPT"]], v: ["", "0.010", "0.00", "4"] },
+  ]);
+  assert.equal(check(csv, { code: "1" }).length, 0);
+  assert.equal(check(csv, { uncoded: true }).number(0), 5);
+  const json = csv.slice();
+  const raw = '{ "minimum": "0.000", "rate": "1.05%", "negotiated": [1, 2] }';
+  json[4] = false;
+  json[5] = [0, raw];
+  assert.equal(check(json, { format: "json", columns: null }).items(1, 2)[0]!.v, raw);
+  for (const [slot, invalid] of [[0, Number.MAX_SAFE_INTEGER], [1, [3, 1, 2, 2]], [3, [0, -1]], [6, 3]] as const) {
+    const malformed = csv.slice();
+    malformed[slot] = invalid;
+    assert.throws(() => check(malformed));
+  }
+  assert.throws(() => check(csv, { columns: 3 }));
+  assert.throws(() => check(csv, {}, -1));
+  assert.throws(() => check(csv, {}, 1));
+});
+
+test("production packing and Worker selection distinguish null defaults, null exceptions, and empty strings", async () => {
+  const { packPriceBlock } = await import("../scripts/regional-data/hospital-full-prices/price-block.mjs");
+  const { columnRowPart } = await import("../src/data/hospital-price-columns");
+  const fixture: { rows: Item[] } = { rows: Array.from({ length: 20 }, (_, index) => ({
+    n: 20 + index,
+    c: index === 1 || index === 17 ? [["001", null]] : [],
+    v: [index === 17 ? "" : null, index === 1 ? null : "", index === 17 ? null : "0.010"],
+  })) };
+  const { packed, inflatedLength } = packPriceBlock(fixture, true);
+  const part = columnRowPart(packed, { code: "001", uncoded: false, format: "csv", columns: 3,
+    inflatedBytes: inflatedLength, expectedRows: fixture.rows.length });
+  assert.deepEqual(part.items(0), [fixture.rows[1], fixture.rows[17]]);
+});

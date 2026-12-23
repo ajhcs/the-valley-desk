@@ -65,6 +65,11 @@ export const directoryQueryParameters: Parameter[] = [
   },
   exactField("study", "status", "Overall registry status. Local site availability can differ.", "RECRUITING"),
   {
+    name: "local_recruiting", kind: "study",
+    description: "Set to 1 for a Delaware Valley site marked recruiting. The same site must match any site text and selected county. Independent of overall status. On /listings this applies only with kind=study.",
+    schema: { type: "string", enum: ["1"] },
+  },
+  {
     name: "site", kind: "study",
     description: "Substring of a local study facility name, city or ZIP code, ignoring ASCII case. When county is supplied, the same site must be in one of the selected counties. A match does not confirm availability. On /listings this applies only with kind=study.",
     schema: { type: "string", maxLength: 120, examples: ["Camden", "19104"] },

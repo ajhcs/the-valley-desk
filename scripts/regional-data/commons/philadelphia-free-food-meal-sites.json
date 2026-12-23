@@ -41,5 +41,107 @@
   "required_fields": [
     "site_name",
     "address"
-  ]
+  ],
+  "reviewed_points": {
+    "195": {
+      "name": "Katie’s Cupboard at Tabor",
+      "address": "4860 N Howard street",
+      "city": "",
+      "zip": "19120",
+      "county": "42101",
+      "category": "Food Site",
+      "when": {
+        "Status": "Active",
+        "Program": "Caring for Friends Food Site"
+      },
+      "lat": 40.0244856,
+      "lon": -75.1253383,
+      "source": "City of Philadelphia",
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/free_meal_sites/FeatureServer/0",
+      "source_id": "195",
+      "precision": "City-published program site point, entrance unspecified",
+      "evidence": "https://www.taborphila.org/katies-cupboard",
+      "checked": "2026-12-20"
+    },
+    "314": {
+      "name": "KleinLife Rhawnhurst",
+      "address": "2101 Strahle Street",
+      "city": "",
+      "zip": "19152",
+      "county": "42101",
+      "category": "Senior Meal Site",
+      "when": {
+        "Status": "Active",
+        "Program": "PCA"
+      },
+      "lat": 40.0660914,
+      "lon": -75.0484177,
+      "source": "City of Philadelphia",
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/free_meal_sites/FeatureServer/0",
+      "source_id": "314",
+      "precision": "City-published program site point, entrance unspecified",
+      "evidence": "https://kleinlife.org/wp-content/uploads/2025/12/KLR26_JanFebUpdate.pdf",
+      "checked": "2026-12-20"
+    },
+    "2": {
+      "name": "Lutheran Settlement House",
+      "address": "1340 Frankford Ave",
+      "city": "",
+      "zip": "19125",
+      "county": "42101",
+      "category": "Food Site",
+      "when": {
+        "Status": "Active",
+        "Program": "Nutritional Development Services"
+      },
+      "lat": 39.9713793,
+      "lon": -75.1346897,
+      "source": "City of Philadelphia",
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/free_meal_sites/FeatureServer/0",
+      "source_id": "2",
+      "precision": "City-published program site point, entrance unspecified",
+      "evidence": "https://lutheransettlement.org/who-we-are/contact-information/",
+      "checked": "2026-12-20"
+    },
+    "217": {
+      "name": "Memorial Tabernacle Church",
+      "address": "2249 W Hunting Park Ave",
+      "city": "",
+      "zip": "19140",
+      "county": "42101",
+      "category": "General Meal Site",
+      "when": {
+        "Status": "Active",
+        "Program": "Office of Homeless Services"
+      },
+      "lat": 40.010428,
+      "lon": -75.1663059,
+      "source": "City of Philadelphia",
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/free_meal_sites/FeatureServer/0",
+      "source_id": "217",
+      "precision": "City-published program site point, entrance unspecified",
+      "evidence": "https://www.phila.gov/food/",
+      "checked": "2026-12-20"
+    },
+    "196": {
+      "name": "Trinity Memorial Church",
+      "address": "2212 Spruce Street",
+      "city": "",
+      "zip": "19103",
+      "county": "42101",
+      "category": "Food Site",
+      "when": {
+        "Status": "Active",
+        "Program": "Caring for Friends Food Site"
+      },
+      "lat": 39.9483949,
+      "lon": -75.1782471,
+      "source": "City of Philadelphia",
+      "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/free_meal_sites/FeatureServer/0",
+      "source_id": "196",
+      "precision": "City-published program site point, entrance unspecified",
+      "evidence": "https://trinityat22nd.org/",
+      "checked": "2026-12-20"
+    }
+  }
 }

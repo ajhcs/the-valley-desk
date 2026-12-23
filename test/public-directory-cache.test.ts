@@ -303,13 +303,32 @@ test("directory responses are cached per data version and stay correct after rem
     const paperPath = "/discover/publication/pmid%3A990000001";
     const paper = await get(paperPath);
     assert.equal(paper.status, 200);
-    assert.deepEqual(batches, [2, 3], "the paper and its removal are read together, then links and versions");
+    assert.deepEqual(batches, [3, 3], "one trip for the paper, removal and revision, then links and versions");
     assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /publication(_removal)?;dur/, "the paper needs no separate read");
     assert.match(paper.headers.get("server-timing") ?? "", /relationships;dur=[\d.]+/);
     assert.doesNotMatch(paper.headers.get("server-timing") ?? "", /nearby/);
     assert.match(await paper.text(), /href="\/discover\/institution\/fixture-institute\?kind=publication&amp;topic=medical-imaging&amp;sort=activity">Recent [^<]+ publications from [^<]+<\/a><\/p>/);
     assert.doesNotMatch(await (await get(paperPath)).text(), /<h2>Recent [^<]*publications from/, "no heading without a list");
-    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "hit");
+    queries = 0;
+    const cachedPaper = await get(paperPath);
+    assert.equal(cachedPaper.headers.get("x-directory-cache"), "hit");
+    assert.equal(cachedPaper.headers.has("x-directory-detail-version"), false);
+    assert.equal(queries, 1, "a hit only checks the live revision");
+    const entry = [...cache.entries].find(([url]) => url.endsWith(paperPath))![1];
+    assert.ok(entry.headers.has("x-directory-detail-version"));
+    entry.headers.delete("x-directory-detail-version");
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "miss", "a stored page without a revision is ignored");
+    const otherVersion = "a4ff9273-845b-409e-83d3-22889bfa29b0";
+    const otherBuild = () => worker.fetch(new Request(origin + paperPath),
+      { ...env, CF_VERSION_METADATA: { id: otherVersion } }, {});
+    const changed = await otherBuild();
+    assert.equal(changed.headers.get("x-directory-cache"), "miss");
+    assert.ok((await changed.text()).includes("/_directory-assets/" + otherVersion + "/"));
+    const otherHit = await otherBuild();
+    assert.equal(otherHit.headers.get("x-directory-cache"), "hit");
+    const otherHtml = await otherHit.text();
+    assert.ok(otherHtml.includes(`nonce="${nonceOf(otherHit)}"`) && !otherHtml.includes(nonceOf(changed)!));
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), "miss", "a canary cannot serve the stable build's page or vice versa");
     sqlite.exec("INSERT INTO publication_removals(id) VALUES('pmid:990000001')");
     assert.equal((await get(paperPath)).status, 410);
     sqlite.exec("DELETE FROM publication_removals WHERE id='pmid:990000001'");
@@ -346,6 +365,7 @@ test("directory responses are cached per data version and stay correct after rem
 
     // Without a readable version the cache is skipped and the page still renders.
     sqlite.exec("DELETE FROM directory_project_revision");
+    assert.equal((await get(paperPath)).headers.get("x-directory-cache"), null);
     const uncached = await get("/discover/works?q=tissue");
     assert.equal(uncached.status, 200);
     assert.equal(uncached.headers.get("x-directory-cache"), null);

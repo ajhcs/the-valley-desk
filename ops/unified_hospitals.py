@@ -265,7 +265,8 @@ CAMPUS_TYPES = {
     "Long-term acute care hospital campus": "long_term",
 }
 CITY_FIXES = {"392027": "Philadelphia"}  # POS gives the neighbourhood, Lawncrest
-QUALITY_TRACKS = ("hospital-quality", "hospital-quality-linked")
+QUALITY_TRACKS = ("hospital-quality", "hospital-quality-linked", "hospital-quality-ipf",
+                  "hospital-quality-irf", "hospital-quality-ltch")
 
 
 def indexed_file_sites(root):

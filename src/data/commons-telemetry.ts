@@ -40,6 +40,8 @@ export type CommonsTrace = {
   dataRowsRead: number;
   dataQueries: number;
   dataFailures: number;
+  /** At most one SELECT can wait for an import and try again per request. */
+  dataImportRetries?: number;
   /** Queries sent and not yet answered. */
   dataWaiting: number;
   /** The slowest query as the Worker waited for it, and the time D1 itself reports for that query. */
@@ -48,12 +50,15 @@ export type CommonsTrace = {
   dataFaults: Partial<Record<DataFault, number>>;
   retries: number;
   attempts: PriceAttempt[];
+  filingCheck?: { requests: number; ids: number; owner: boolean; ms: number };
+  filingTransportFallback?: boolean;
+  filingUnavailable?: "overload" | "timeout" | "queue";
   mode?: "directory" | "record" | "code" | "uncoded" | "rows" | "codes" | "file";
 };
 
 const views = new Set(["prices", "coverage", "records", "hospital-coverage", "hospital-index", "hospitals",
   "history", "comparisons", "infections", "explore", "finances", "sites", "measures", "start", "340b", "drug-prices", "codes"]);
-const routes = new Set(["hospital-prices", "records", "coverage", "hospital-coverage", "observations",
+const routes = new Set(["hospital-prices", "filing-index", "records", "coverage", "hospital-coverage", "observations",
   "places", "datasets", "geographies", "history", "explorer", "provenance", "hospital-finances",
   "code-meanings", "codes", "drug-prices", "code-context", "search", "resolve", "hospitals", "340b", "counties"]);
 
@@ -101,7 +106,7 @@ export async function observeCommons(request: Request, run: (trace: CommonsTrace
   } finally {
     clearTimeout(waiting);
     // Include recovered failures. Routine requests are sampled to bound log volume.
-    const fault = status >= 500 || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
+    const fault = status >= 500 || trace.filingTransportFallback || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
     const elapsedMs = Date.now() - start;
     const always = fault || elapsedMs >= slowMs;
     const probe = await releaseCheck(request, checkDigest);

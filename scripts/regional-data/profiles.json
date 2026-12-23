@@ -182,7 +182,8 @@
   "regional:pa-hospitals-2025": {
     "platform": "arcgis",
     "layer": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6",
-    "region": "COUNTY IN ('Bucks','Chester','Delaware','Montgomery','Philadelphia')",
+    "layer_name": "DOH Hospitals 202612",
+    "region": "UPPER(COUNTY) IN ('BUCKS','CHESTER','DELAWARE','MONTGOMERY','PHILADELPHIA')",
     "item": false
   },
   "regional:pa-influenza-rsv-cases-2026-2027": {

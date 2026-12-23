@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage the code meanings, drug price ratios and context for D1 (migrations-data/0009).
 
-    python3 -B ops/code_meanings_d1.py OUT --generation N [--loaded YYYY-MM-DD]
+    python3 -B ops/code_meanings_d1.py OUT --generation N [--loaded YYYY-MM-DD] [--overlay INPUTS]
 
 OUT must be empty or absent. It receives numbered insert files for generation N, `flip.sql`,
 `prune.sql` and `receipt.json`. Apply the insert files in order, then `flip.sql`, then check that
@@ -9,17 +9,20 @@ OUT must be empty or absent. It receives numbered insert files for generation N,
 generation being served (read it with `SELECT generation FROM code_meaning_release`).
 
 Every row is precomputed here so the Worker only reads by key. The same inputs and arguments give
-byte-identical files.
+byte-identical files. INPUTS supplies replacement files relative to the code-meanings directory.
 
 Each drug page is one row (release about.page_rows = 1): a drug_price_drugs row carries the drug's page head
 (limits by quarter, coinsurance, NDCs) and every hospital file's rollup; the context section 'price-file' holds one
 row per price file with its header and drugs; the section 'drug-overview' holds the overview (band, limit index,
-compact drug list, county medians, file index). drug_price_files and drug_price_lines stay for the payer-line page.
+compact drug list, county medians, file index). Large pages use gzip. If a compressed context page exceeds one row, its remaining parts are stored with a dedicated key prefix.
+Drug price files and price lines stay available for the payer-line page.
 A negotiated median never includes self-pay, Medigap or military lines (plan_group self_pay_supplemental).
 Price-file CCN and county come from ops/unified_hospitals.py and the 340B status from
 context/program_340b/out/file-status.json, so the drug pages and the unified hospital cards agree.
 """
 import argparse
+from base64 import b64encode
+import gzip
 import hashlib
 import json
 import os
@@ -83,13 +86,18 @@ def dumps(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
-def read_json(path):
-    with open(CODE / path, encoding="utf-8") as handle:
+def source_file(path, overlay):
+    replacement = overlay / path if overlay is not None else None
+    return replacement if replacement is not None and replacement.is_file() else CODE / path
+
+
+def read_json(path, overlay=None):
+    with source_file(path, overlay).open(encoding="utf-8") as handle:
         return json.load(handle)
 
 
-def read_lines(path):
-    with open(CODE / path, encoding="utf-8") as handle:
+def read_lines(path, overlay=None):
+    with source_file(path, overlay).open(encoding="utf-8") as handle:
         return [json.loads(line) for line in handle if line.strip()]
 
 
@@ -107,15 +115,15 @@ LICENSED_FIELDS = frozenset({"group", "label", "label_source", "range", "drg", "
                              "versions", "sources"})
 
 
-def code_rows():
-    rbcs = read_json("out/rbcs.json")
-    rxnorm = read_json("out/rxnorm.json")
-    products = {p.pop("id"): p for p in read_lines("out/fda-products.jsonl")}
+def code_rows(overlay=None):
+    rbcs = read_json("out/rbcs.json", overlay)
+    rxnorm = read_json("out/rxnorm.json", overlay)
+    products = {p.pop("id"): p for p in read_lines("out/fda-products.jsonl", overlay)}
     ndcs, codes = defaultdict(list), defaultdict(list)
-    for edge in read_lines("out/edges.jsonl"):
+    for edge in read_lines("out/edges.jsonl", overlay):
         ndcs[edge["from"]].append({"ndc": edge["to"].split(":", 1)[1], "terms": edge["terms"]})
         codes[edge["to"]].append({"code": edge["from"], "terms": edge["terms"]})
-    for row in read_lines("out/codes.jsonl"):
+    for row in read_lines("out/codes.jsonl", overlay):
         key = row.pop("key")
         system, code = key.split(":", 1)
         if system == "CPT" and ("descriptor" in row or "short_descriptor" in row):
@@ -137,7 +145,10 @@ def code_rows():
 
 
 NOT_NEGOTIATED_GROUP = "self_pay_supplemental"   # drug_prices.PLAN_GROUPS: never part of a negotiated median
-PAGE_LIMIT = 80_000   # a page row is served whole: one read, never split (see fit())
+PAGE_PLAIN_LIMIT = 64_000  # leave room for literal escaping in uncompressed pages
+PAGE_LIMIT = 90_000  # compressed base64 needs no literal escaping
+PAGE_CHUNK_SIZE = PAGE_LIMIT - 256
+PAGE_PARTS_LIMIT = 64
 STATUS_340B = frozenset({"participating", "future", "ended", "none", "outside_region", "unmapped"})
 # Page rows store each rollup as an array in this order and the Worker serves it as an object with these keys,
 # the shape drug_price_files.kinds has. That keeps the largest page row near 60 KB.
@@ -268,18 +279,18 @@ def limit_index(quarters, by_drug):
                      "with a limit in every quarter at one billing code and one dosage."}
 
 
-def drug_rows(code_index):
-    drug_set = read_json("drugs/drug-set.json")
-    summary = read_json("drugs/summary.json")
-    conventions = read_json("drugs/conventions.json")
-    files = {f["id"]: f for f in read_json("price-files.json")["files"]}
-    estimates = read_json("context/hcris/out/estimated-cost-ratios.json")
-    ccr = read_json("context/hcris/out/drug-ccr.json")
-    quality = read_json("context/quality/out/hospital-quality.json")
-    status = {f["file"]: f for f in read_json("context/program_340b/out/file-status.json")["files"]}
-    quarters, limit_pages = limits(read_json("context/patient_cost/out/medicare-coinsurance.json"))
+def drug_rows(code_index, overlay=None):
+    drug_set = read_json("drugs/drug-set.json", overlay)
+    summary = read_json("drugs/summary.json", overlay)
+    conventions = read_json("drugs/conventions.json", overlay)
+    files = {f["id"]: f for f in read_json("price-files.json", overlay)["files"]}
+    estimates = read_json("context/hcris/out/estimated-cost-ratios.json", overlay)
+    ccr = read_json("context/hcris/out/drug-ccr.json", overlay)
+    quality = read_json("context/quality/out/hospital-quality.json", overlay)
+    status = {f["file"]: f for f in read_json("context/program_340b/out/file-status.json", overlay)["files"]}
+    quarters, limit_pages = limits(read_json("context/patient_cost/out/medicare-coinsurance.json", overlay))
     unified = unified_files()
-    lines = read_lines("drugs/hospital-drug-ratios.jsonl")
+    lines = read_lines("drugs/hospital-drug-ratios.jsonl", overlay)
     by_pair = defaultdict(list)
     for line in lines:
         by_pair[(line["drug"], line["file"])].append(line)
@@ -326,7 +337,7 @@ def drug_rows(code_index):
     # Code facts for each drug's page head (HCPCS descriptors are CMS public text; CPT never has one here).
     billing = {c for d in drug_set["drugs"] for c in d["billing_codes"]}
     ndc_edges = defaultdict(list)
-    for edge in read_lines("out/edges.jsonl"):
+    for edge in read_lines("out/edges.jsonl", overlay):
         system, code = edge["from"].split(":", 1)
         if system in ("HCPCS", "CPT") and code in billing and edge["to"].startswith("NDC:"):
             ndc_edges[code].append(edge)
@@ -483,7 +494,7 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
     yield ("drug-overview", "", ""), overview
 
 
-def context_rows():
+def context_rows(overlay=None):
     def keyed(items, fields, collection, section):
         seen, out = defaultdict(int), []
         for index, item in enumerate(items):
@@ -495,7 +506,7 @@ def context_rows():
         return out
 
     for section, path, splits in CONTEXT:
-        document = read_json(path)
+        document = read_json(path, overlay)
         rows, meta = [], {}
         if "" in splits:
             rows = [("files", k, v) for k, v in sorted(document.items())]
@@ -564,27 +575,57 @@ COLUMNS = {
 }
 
 
-def stage(out, generation, loaded):
+def compress_page(body):
+    payload = dumps(body).encode()
+    if len(payload) <= PAGE_PLAIN_LIMIT:
+        return None
+    return b64encode(gzip.compress(payload, mtime=0)).decode("ascii")
+
+
+def pack_page(body, label):
+    """Keep a drug detail page in one keyed row."""
+    encoded = compress_page(body)
+    if encoded is None:
+        return body
+    packed = {"gzip_page": encoded}
+    size = len(dumps(packed).encode())
+    if size > PAGE_LIMIT:
+        raise LoadError(f"{label}: a compressed page row of {size} bytes exceeds {PAGE_LIMIT}")
+    return packed
+
+
+def pack_context_pages(pages):
+    for (section, collection, key), body in pages:
+        encoded = compress_page(body)
+        if encoded is None:
+            yield (section, collection, key), body
+            continue
+        chunks = [encoded[i:i + PAGE_CHUNK_SIZE] for i in range(0, len(encoded), PAGE_CHUNK_SIZE)]
+        extra = len(chunks) - 1
+        if extra > PAGE_PARTS_LIMIT:
+            raise LoadError(f"{section}/{collection}/{key}: a compressed page exceeds {PAGE_PARTS_LIMIT} extra rows")
+        head = {"gzip_page": chunks[0]}
+        if extra:
+            head["gzip_page_parts"] = extra
+        yield (section, collection, key), head
+        for index, chunk in enumerate(chunks[1:], 1):
+            yield (section, f"~page:{collection}:{key}", f"{index:03d}"), {"gzip_page": chunk}
+
+
+def stage(out, generation, loaded, overlay=None, expected_release=None):
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         raise LoadError(f"{out} is not empty")
     out.mkdir(parents=True, exist_ok=True)
-    code_list = list(code_rows())
-    drugs, files, lines, ratio_summary, pages = drug_rows(dict(code_list))
-    for (section, collection, key), body in pages:
-        size = len(dumps(body).encode())
-        if size > PAGE_LIMIT:
-            raise LoadError(f"{section}/{collection}/{key}: a page row of {size} bytes exceeds {PAGE_LIMIT}")
-    for key, rank, body in drugs:
-        size = len(dumps(body).encode())
-        if size > PAGE_LIMIT:
-            raise LoadError(f"drug {key[0]}: a page row of {size} bytes exceeds {PAGE_LIMIT}")
+    code_list = list(code_rows(overlay))
+    drugs, files, lines, ratio_summary, pages = drug_rows(dict(code_list), overlay)
+    context = list(context_rows(overlay))
     tables = {
         "code_meanings": code_list,
-        "drug_price_drugs": [((k[0], rank), b) for k, rank, b in drugs],
+        "drug_price_drugs": [((k[0], rank), pack_page(b, f"drug {k[0]}")) for k, rank, b in drugs],
         "drug_price_files": files,
         "drug_price_lines": lines,
-        "code_meaning_context": list(context_rows()) + pages,
+        "code_meaning_context": context + list(pack_context_pages(pages)),
     }
     digest = hashlib.sha256()
     counts, written, chunk, chunk_size, number = {}, [], [], 0, 0
@@ -624,7 +665,7 @@ def stage(out, generation, loaded):
         flush()
     revision = digest.hexdigest()
     sections = {}
-    for (section, collection, _key), body in tables["code_meaning_context"]:
+    for (section, collection, _key), body in context + pages:
         if collection == "":
             sections[section] = {"collections": body["collections"], "about": body.get("about")}
     systems = sorted({system for (system, _code), _body in tables["code_meanings"]})
@@ -635,6 +676,12 @@ def stage(out, generation, loaded):
              "plan_groups": ratio_summary.get("plan_groups"), "page_rows": 1,
              "source": "scripts/regional-data/code-meanings"}
     checks = " AND ".join(f"(SELECT COUNT(*) FROM {t} WHERE generation={generation})={counts[t]}" for t in TABLES)
+    if expected_release is not None:
+        old_generation, old_revision = expected_release
+        if old_generation == generation:
+            raise LoadError("the staged generation must differ from the expected active generation")
+        checks += (f" AND EXISTS(SELECT 1 FROM code_meaning_release WHERE id=1 AND generation={old_generation} "
+                   f"AND revision={literal(old_revision)})")
     flip = (f"INSERT INTO code_meaning_release(id,generation,revision,loaded,about) "
             f"SELECT 1,{generation},{literal(revision)},{literal(loaded)},{literal(dumps(about))} WHERE {checks} "
             f"ON CONFLICT(id) DO UPDATE SET generation=excluded.generation,revision=excluded.revision,"
@@ -648,6 +695,8 @@ def stage(out, generation, loaded):
     receipt = {"generation": generation, "loaded": loaded, "revision": revision, "counts": counts,
                "files": {name: hashlib.sha256((out / name).read_bytes()).hexdigest() for name in files_out},
                "order": files_out}
+    if expected_release is not None:
+        receipt["expected_active"] = {"generation": old_generation, "revision": old_revision}
     (out / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
 
@@ -657,14 +706,25 @@ def main(argv=None):
     parser.add_argument("out")
     parser.add_argument("--generation", type=int, required=True)
     parser.add_argument("--loaded", default=None, help="load date, YYYY-MM-DD (default: today, UTC)")
+    parser.add_argument("--overlay", type=Path, help="directory of replacements relative to the code-meanings input directory")
+    parser.add_argument("--expect-active", nargs=2, metavar=("GENERATION", "REVISION"),
+                        help="require this active generation and revision before switching the release pointer")
     args = parser.parse_args(argv)
     if args.generation < 1:
         parser.error("--generation must be positive")
+    if args.overlay is not None and not args.overlay.is_dir():
+        parser.error("--overlay must be a directory")
     if args.loaded is None:
         from datetime import datetime, timezone
         args.loaded = datetime.now(timezone.utc).date().isoformat()
+    expected_release = None
+    if args.expect_active is not None:
+        old_generation, old_revision = args.expect_active
+        if not old_generation.isdecimal() or int(old_generation) < 1 or not old_revision:
+            parser.error("--expect-active requires a positive integer generation and a revision")
+        expected_release = (int(old_generation), old_revision)
     try:
-        receipt = stage(args.out, args.generation, args.loaded)
+        receipt = stage(args.out, args.generation, args.loaded, args.overlay, expected_release)
     except LoadError as error:
         print(f"code_meanings_d1: {error}", file=sys.stderr)
         return 2

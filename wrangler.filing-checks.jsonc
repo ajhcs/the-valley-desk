@@ -1,0 +1,21 @@
+{
+  "name": "the-valley-desk-filing-checks",
+  "account_id": "1e5f92087e779df50f3f3546a0eed22e",
+  "main": "src/data/filing-coordinator.ts",
+  "compatibility_date": "2026-08-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "FILING_CHECKS", "class_name": "FilingChecks" }]
+  },
+  "migrations": [
+    { "tag": "filings-v1", "new_sqlite_classes": ["FilingChecks"] }
+  ],
+  "d1_databases": [
+    {
+      "binding": "VALLEY_DATA_DB",
+      "database_name": "valley-desk-data",
+      "database_id": "3343624a-7ade-478e-aee9-dae5225e24ee"
+    }
+  ]
+}

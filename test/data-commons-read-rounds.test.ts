@@ -112,6 +112,8 @@ test("one source's records in a county are found by their own index, in id order
   assert.ok(plans.some(p => p.includes("commons_records_county_source")), plans.join());
   assert.deepEqual(await ids(own + "&after=r1&size=1"), ["r3"]);
   assert.ok(plans.some(p => p.includes("commons_records_county_source")), plans.join());
+  assert.deepEqual(await ids(own + "&subject_id=facility:1&after=r1&size=1"), ["r3"]);
+  assert.ok(plans.some(p => p.includes("commons_records_direct")), plans.join());
   assert.deepEqual(await ids("track=quality&source_id=b"), ["r2", "r4", "r6", "r8"]);
   assert.match(text, /ORDER BY r\.id/);
 });

@@ -97,7 +97,7 @@ class DailyDirectoryTests(unittest.TestCase):
             d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", bookmark=lambda: "bookmark",
                                  listings=lambda kind: projects if kind == "project" else {},
                                  rows=lambda _, label: [{"n": 1}] if label == "summary marker" else
-                                 [] if label.endswith("removals") else [{"enabled": 1}],
+                                 [] if label.endswith("removals") or label == "directory summary progress" else [{"enabled": 1}],
                                  inbox=lambda: iter([{"id": 5, "kind": "suggestion", "item_type": "publication",
                                                       "url": "https://pubmed.ncbi.nlm.nih.gov/12345678/"}]),
                                  current="live")
@@ -125,6 +125,7 @@ class DailyDirectoryTests(unittest.TestCase):
                     patch.object(daily, "snapshot", return_value="snapshot"), \
                     patch("sizing.Source.query", side_effect=search) as query, \
                     patch.object(daily, "review_discovery", side_effect=review_after_commit), \
+                    patch.object(daily, "apply_load", side_effect=lambda d1, sql, *_: d1.execute("--file", sql, "test")), \
                     patch.object(daily, "report"):
                 clock.now.return_value = day
                 self.assertEqual(daily.run(state, d1, plan=False, scheduled=True), 0)
@@ -195,7 +196,7 @@ class DailyDirectoryTests(unittest.TestCase):
             (state / "discovery-sources.json").write_text('{"review_institutional_sources":true}')
             d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", listings=lambda *_: {},
                                  rows=lambda _, label: [{"n": 1}] if label == "summary marker" else
-                                 [] if label.endswith("removals") else [{"enabled": 1}],
+                                 [] if label.endswith("removals") or label == "directory summary progress" else [{"enabled": 1}],
                                  revision=lambda: "live", execute=Mock())
             with patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
                     patch.object(daily, "refresh_projects", return_value=({}, 0, {})), \
@@ -239,7 +240,7 @@ class DailyDirectoryTests(unittest.TestCase):
             cursor.write_text('{"loaded_through":"2026-11-24"}')
             (state / "production-rows-read.json").write_text('{"inbox_available":true}')
             d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123",
-                                 rows=lambda *_: [{"enabled": 1}], revision=lambda: "live")
+                                 rows=lambda _, label: {"directory summary progress": [], "summary marker": [{"n": 1}]}.get(label, [{"enabled": 1}]), revision=lambda: "live")
             with patch.object(daily, "datetime") as clock, patch.object(daily, "live_checks"), \
                     patch.object(daily, "collect", return_value=(bad, [], set())) as collect, \
                     patch.object(daily, "prepare_load") as load, patch.object(daily, "report"):
@@ -263,7 +264,7 @@ class DailyDirectoryTests(unittest.TestCase):
             def bookmark(self): return "bookmark"
             def listings(self, kind): return {}
             def rows(self, sql, label):
-                return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}]}.get(label, [{"name": "reader_inbox"}])
+                return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}], "directory summary progress": []}.get(label, [{"name": "reader_inbox"}])
             def execute(self, flag, path, label):
                 self.current = re.findall(r"UPDATE research_summary_kinds SET first='([^']+)'", Path(path).read_text())[-1]
                 return [{"success": True}]
@@ -292,7 +293,7 @@ class DailyDirectoryTests(unittest.TestCase):
                         raise result
                     return result
 
-                with patch.object(daily, "collect", side_effect=collected), patch.object(daily, "live_checks", return_value={}), \
+                with patch.object(daily, "apply_load", side_effect=lambda d1, sql, *_: not d1.execute("--file", sql, "test")), patch.object(daily, "collect", side_effect=collected), patch.object(daily, "live_checks", return_value={}), \
                         patch.object(daily, "snapshot", return_value={}), patch.object(daily, "report"), \
                         patch.object(daily, "supplemental_refresh"), patch.object(daily, "command", side_effect=lists) as call:
                     self.assertEqual(daily.run(state, FakeD1(), plan=False, scheduled=False), 0)
@@ -336,18 +337,6 @@ class DailyDirectoryTests(unittest.TestCase):
             statuses = daily_d1.live_checks(Path("."), "123", records=records)
         self.assertEqual(len(statuses), 8)
         self.assertTrue(all(status == 200 for status in statuses.values()))
-
-    def test_missing_import_result_is_recovered_only_by_the_exact_d1_revision(self):
-        def execute(*_):
-            raise RuntimeError("Import polling returned no final result")
-
-        d1 = SimpleNamespace(execute=execute, revision=lambda: "committed", unmeasured=set())
-        self.assertTrue(daily.apply_load(d1, Path("load.sql"), "committed"))
-        self.assertEqual(d1.unmeasured, {"directory load and summary"})
-
-        d1.revision = lambda: "previous"
-        with self.assertRaisesRegex(RuntimeError, "no final result"):
-            daily.apply_load(d1, Path("load.sql"), "committed")
 
     def test_five_percent_is_inclusive_and_removals_count(self):
         before = {str(i): {} for i in range(20)}
@@ -522,6 +511,9 @@ class SummaryMarkerTests(unittest.TestCase):
 
     DATASET = "regional:example"
 
+    def setUp(self):
+        self.enterContext(patch("daily_summary.sleep"))
+
     class LocalD1:
         def __init__(self, db, *, commit=True, lose_response=False):
             self.db, self.commit, self.lose_response = db, commit, lose_response
@@ -537,9 +529,18 @@ class SummaryMarkerTests(unittest.TestCase):
         def execute(self, flag, path, label):
             self.refreshes += 1
             if self.commit:
-                self.db.executescript(Path(path).read_text())
-            if self.lose_response or not self.commit:
+                try:
+                    if flag == "--file":
+                        self.db.executescript("BEGIN;\n" + Path(path).read_text() + "\nCOMMIT;")
+                    else:
+                        self.db.execute(path)
+                        self.db.commit()
+                except sqlite3.Error:
+                    self.db.rollback()
+                    raise
+            if not self.commit or (self.lose_response and (flag == "--file" or label.endswith("-checkpoint"))):
                 raise RuntimeError("Not currently importing anything")
+            return [{"success": True}]
 
     def database(self):
         db = sqlite3.connect(":memory:")
@@ -577,6 +578,34 @@ class SummaryMarkerTests(unittest.TestCase):
     def marker(self, db):
         return db.execute(daily.SUMMARY_MARKER).fetchone()[0]
 
+    def test_mirrored_facet_counts_respect_visibility_versions_and_dataset_only_pairs(self):
+        db = self.database()
+        db.execute("UPDATE dataset_visibility SET enabled=1")
+        for identifier, kind, group_id, topics in (
+                ("first", "publication", "group", ["a", "b"]),
+                ("second", "publication", "group", ["a", "b"]),
+                ("removed", "publication", "removed", ["a", "c"]),
+                ("data", "dataset", "data", ["a", "c"])):
+            facets = json.dumps({"county": ["camden"], "topic": topics})
+            db.execute("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) "
+                       "VALUES(?,?,'Example','2026-12-01','','',?,'','{}',?)", (identifier, kind, group_id, facets))
+        db.execute("INSERT INTO publication_removals(id) VALUES('removed')")
+        for enabled in (1, 0):
+            db.execute("UPDATE dataset_visibility SET enabled=?", (enabled,))
+            db.executescript(daily.summary_sql("current"))
+            for table, exclude in (("research_summary_facets", ""), ("research_summary_facets_without_datasets",
+                                                                     " AND v.kind<>'dataset'")):
+                with self.subTest(visible=enabled, table=table):
+                    direct = db.execute(
+                        "SELECT s.field,s.value,f.field,f.value,count(DISTINCT v.group_id) FROM research_facets s "
+                        "JOIN research_visible v ON v.id=s.id JOIN research_facets f ON f.id=s.id "
+                        "WHERE s.field IN ('county','institution','topic') AND f.field IN ('county','institution','topic')"
+                        + exclude + " GROUP BY 1,2,3,4").fetchall()
+                    self.assertGreater(len(direct), 0)
+                    self.assertCountEqual(db.execute(f"SELECT * FROM {table} WHERE scope_field<>''").fetchall(), direct)
+                    self.assertEqual(db.execute(f"SELECT n FROM {table} WHERE scope_field='' AND field='topic' "
+                                                "AND value='a'").fetchone(), (1 + int(enabled and not exclude),))
+
     def test_a_changed_publisher_date_clears_the_marker_and_the_run_restores_it(self):
         db = self.database()
         self.assertEqual(self.marker(db), 1)
@@ -607,6 +636,103 @@ class SummaryMarkerTests(unittest.TestCase):
         self.assertEqual([n["kind"] for n in notices], ["failed"])
         self.assertIn("counts are not current", notices[0]["text"])
         self.assertEqual(self.marker(db), 0)
+
+    def test_frozen_load_resumes_from_last_shard_and_recounts_after_membership_change(self):
+        from hashlib import sha256
+
+        for invalidate in (False, True):
+            with self.subTest(invalidate=invalidate), tempfile.TemporaryDirectory() as directory:
+                db = self.database()
+                d1 = self.LocalD1(db)
+                frozen = Path(directory) / "load.sql"
+                # An audit row detects replaying a listing-side statement.
+                db.execute("CREATE TABLE import_audit(note TEXT)")
+                frozen.write_text("INSERT INTO import_audit VALUES('loaded');\n" + daily.summary_sql("next"))
+                digest = sha256(frozen.read_bytes()).hexdigest()
+                execute = d1.execute
+                first_attempt = []
+
+                def interrupted(flag, path, label):
+                    first_attempt.append(label.rsplit(" ", 1)[-1])
+                    result = execute(flag, path, label)
+                    if label.endswith(" pair-03"):
+                        raise RuntimeError("storage operation timed out")
+                    return result
+
+                d1.execute = interrupted
+                with self.assertRaisesRegex(RuntimeError, "storage operation timed out"):
+                    daily.apply_load(d1, frozen, "next", "live-revision")
+                self.assertEqual(d1.revision(), "live-revision")
+                self.assertEqual(d1.rows(daily.PROGRESS, "")[0]["step"], 3)
+                self.assertEqual(self.marker(db), 1)
+                if invalidate:
+                    self.check(db, "2026-12-16", "2026-12-15")
+                    self.assertEqual(self.marker(db), 0)
+                replay = []
+
+                def resume(flag, path, label):
+                    replay.append(label.rsplit(" ", 1)[-1])
+                    result = execute(flag, path, label)
+                    if label.endswith(" publish"):
+                        raise RuntimeError("Lost final response")
+                    return result
+
+                d1.execute = resume
+                self.assertTrue(daily.apply_load(d1, frozen, "next", "live-revision"))
+                self.assertEqual(replay[0], "base" if invalidate else "pair-03")
+                self.assertEqual(db.execute("SELECT count(*) FROM import_audit").fetchone()[0], 1)
+                self.assertEqual(d1.revision(), "next")
+                self.assertEqual(self.marker(db), 1)
+                self.assertEqual(d1.rows(daily.PROGRESS, ""), [])
+                self.assertEqual(sha256(frozen.read_bytes()).hexdigest(), digest)
+
+    def test_paced_single_scope_blocks_match_direct_refresh_and_resume(self):
+        db = self.database()
+        facets = json.dumps({"institution": ["upenn"], "topic": ["clinical-care"], "county": ["philadelphia"]})
+        db.executemany("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) "
+                       "VALUES(?,'publication','Example',?,?, '',?,'','{}',?)",
+                       ((str(i), str(i % 7), str(i % 11), str(i), facets) for i in range(5001)))
+        db.executescript(daily.summary_sql("baseline"))
+        def projections():
+            return (db.execute("SELECT field,value,kind,block,ids,added_ids FROM research_list_pages "
+                               "ORDER BY 1,2,3,4").fetchall(),
+                    db.execute("SELECT kind,part,first_id FROM research_sitemap_starts ORDER BY 1,2").fetchall())
+        expected = projections()
+        self.assertEqual(len(expected[0]), 24)
+        self.assertEqual(len(expected[1]), 2)
+        db.executescript("DROP TABLE research_list_pages; DROP TABLE research_sitemap_starts;")
+        d1 = self.LocalD1(db)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "load.sql"
+            path.write_text(daily.summary_sql("next"))
+            execute = d1.execute
+
+            def interrupted(flag, content, label):
+                result = execute(flag, content, label)
+                if flag == "--command" and "INSERT OR REPLACE INTO research_list_pages_next" in content:
+                    raise RuntimeError("timeout after block commit")
+                return result
+
+            d1.execute = interrupted
+            with self.assertRaisesRegex(RuntimeError, "timeout after block commit"):
+                daily.apply_load(d1, path, "next", "baseline")
+            self.assertEqual(d1.revision(), "baseline")
+            d1.execute = execute
+            daily.apply_load(d1, path, "next", "baseline")
+            self.assertEqual(d1.revision(), "next")
+            self.assertEqual(projections(), expected)
+            self.assertEqual(db.execute("SELECT count(*) FROM research_list_pages "
+                                        "WHERE generation<>(SELECT generation FROM research_current_snapshot)").fetchone()[0], 0)
+
+    def test_initial_refresh_seeds_the_missing_directory_revision(self):
+        db = self.database()
+        db.execute("DELETE FROM research_summary_kinds WHERE scope_field IN ('data','snapshot')")
+        d1 = self.LocalD1(db)
+        self.assertIsNone(d1.revision())
+        receipt, notices = self.keep(d1)
+        self.assertEqual((receipt["summary"], notices), ("refreshed", []))
+        self.assertRegex(d1.revision(), r"^[0-9a-f]{32}$")
+        self.assertEqual(self.marker(db), 1)
 
     def test_unknown_marker_does_not_claim_live_scans_or_start_an_import(self):
         d1 = Mock()
@@ -733,12 +859,19 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
             def revision(self): return self.current
             def bookmark(self): return "bookmark"
             def rows(self, sql, label):
-                return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}]}.get(label, [{"name": "reader_inbox"}])
+                return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}], "directory summary progress": []}.get(label, [{"name": "reader_inbox"}])
             def listings(self, kind): return {}
             def execute(self, flag, path, label):
                 if self.commit:
                     self.current = re.findall(r"UPDATE research_summary_kinds SET first='([^']+)'", Path(path).read_text())[-1]
                 raise RuntimeError("Lost response")
+        def apply(d1, sql, revision, _base_revision):
+            try:
+                d1.execute("--file", sql, "test")
+            except RuntimeError:
+                if d1.revision() != revision:
+                    raise
+                return True
         def fake_collect(d1, state, run_dir, day, first, last, receipt):
             receipt["dataset_through"] = "2026-11-23T00:00:00Z"
             return {"project": {}, "publication": {}, "study": {}, "dataset": {}}, [], set()
@@ -756,7 +889,7 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
                     if committed:
                         self.assertIn("manual-complete", (state / "daily.log").read_text())
 
-                with patch.object(daily, "collect", side_effect=fake_collect), patch.object(daily, "live_checks", return_value={}), patch.object(daily, "snapshot", return_value={}), patch.object(daily, "report"), patch.object(daily, "supplemental_refresh", side_effect=supplemental) as refresh:
+                with patch.object(daily, "apply_load", side_effect=apply), patch.object(daily, "collect", side_effect=fake_collect), patch.object(daily, "live_checks", return_value={}), patch.object(daily, "snapshot", return_value={}), patch.object(daily, "report"), patch.object(daily, "supplemental_refresh", side_effect=supplemental) as refresh:
                     code = daily.run(state, FakeD1(committed), plan=False, scheduled=False)
                 refresh.assert_called_once()
                 self.assertEqual(code, 0 if committed else 1)

@@ -1,4 +1,5 @@
 import type { CommonsDb } from "./commons";
+import { activeCodeFilings, groupCodeFilings, missingFilingSchema, type Posting } from "./commons-code-filings";
 import { QueryError, toCsv } from "./commons-query";
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
 
@@ -23,6 +24,7 @@ const slugPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const textLimit = 200;
 const lineLimit = 500;
 const drugsLimit = 10;
+const pagePartsLimit = 64;
 const headers = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -52,15 +54,34 @@ const fileLinks = (origin: string, drug: string | undefined, file: unknown) => t
 } } : {};
 const parse = (row: Body) => JSON.parse(row.body) as Record<string, unknown>;
 
+/** The loader compresses large materialized pages to keep each page in one D1 row. */
+async function parsePage(row: Body, loadParts?: (count: number) => Promise<string[]>) {
+  const body = parse(row);
+  if (typeof body.gzip_page !== "string") return body;
+  let encoded = body.gzip_page;
+  if (body.gzip_page_parts !== undefined) {
+    const count = body.gzip_page_parts;
+    if (!loadParts || typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > pagePartsLimit) {
+      throw new Error("Invalid compressed drug-price page.");
+    }
+    encoded += (await loadParts(count)).join("");
+  }
+  const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).json() as Record<string, unknown>;
+}
+
 async function rows<T>(db: CommonsDb, sql: string, ...args: unknown[]) {
   return (await db.prepare(sql).bind(...args).all<T>()).results;
 }
+
+const missingGlossary = (error: unknown) => error instanceof Error && /no such table: (?:main\.)?code_meaning_release\b/i.test(error.message);
 
 async function release(db: CommonsDb): Promise<Release | undefined> {
   try {
     return (await db.prepare("SELECT generation,revision,loaded,about FROM code_meaning_release WHERE id=1").all<Release>()).results[0];
   } catch (error) {
-    if (error instanceof Error && /no such table: (?:main\.)?code_meaning_release\b/i.test(error.message)) return undefined;
+    if (missingGlossary(error)) return undefined;
     throw error;
   }
 }
@@ -96,14 +117,84 @@ function system(value: string | undefined, about: Record<string, unknown>) {
  * that cannot be found through the public name index. */
 export async function exactCodeMatches(db: CommonsDb, code: string) {
   if (!codePattern.test(code)) return [];
-  const current = await release(db);
-  if (!current) return [];
-  const systems = JSON.parse(current.about).systems ?? defaultSystems;
-  const found = await rows<Body & { system: string; code: string }>(db,
-    `SELECT system,code,body FROM code_meanings WHERE generation=?
-     AND system IN (SELECT value FROM json_each(?)) AND code=? ORDER BY system`,
-    current.generation, JSON.stringify(systems), code.toUpperCase());
-  return found.map(r => ({ ...parse(r), system: r.system, code: r.code }));
+  try {
+    const found = await rows<Body & { system: string; code: string }>(db,
+      `SELECT DISTINCT c.system,c.code,c.body FROM code_meaning_release r
+       CROSS JOIN json_each(coalesce(nullif(r.about -> '$.systems','null'),?2)) s
+       CROSS JOIN code_meanings c ON c.generation=r.generation AND c.system=s.value AND c.code=?1
+       WHERE r.id=1 ORDER BY c.system`, code.toUpperCase(), JSON.stringify(defaultSystems));
+    return found.map(r => ({ ...parse(r), system: r.system, code: r.code }));
+  } catch (error) {
+    if (missingGlossary(error)) return [];
+    throw error;
+  }
+}
+
+/** Read the glossary entry and its live price filings in the same statement.
+ * Emit filings as separate rows to avoid duplicating a large definition or
+ * packing all of a code's filings into one D1 row. */
+export async function readCodePanel(db: CommonsDb, sys: string, code: string) {
+  type Header = Release & { body: string | null; priced: number | null; listed: string | null };
+  type Read = (Header & { posting: null }) | { posting: string };
+  const query = (filings: boolean) => rows<Read>(db, `WITH active AS MATERIALIZED (
+    SELECT r.generation,r.revision,r.loaded,r.about,c.body,
+      CASE WHEN c.system IN ('HCPCS','CPT') THEN EXISTS(
+        SELECT 1 FROM drug_price_drugs d WHERE d.generation=r.generation AND d.drug=c.code
+      ) END AS priced,
+      CASE WHEN c.system='NDC' AND json_array_length(c.body,'$.asp_hcpcs')>0 THEN (
+        SELECT json_group_array(m.code) FROM code_meanings m
+        WHERE m.generation=r.generation AND m.system='HCPCS'
+          AND m.code IN (SELECT value FROM json_each(c.body,'$.asp_hcpcs'))
+      ) END AS listed
+    FROM code_meaning_release r LEFT JOIN code_meanings c ON c.generation=r.generation AND c.system=?1 AND c.code=?2
+    WHERE r.id=1
+  )
+  SELECT *, NULL posting FROM active
+  ${filings ? `UNION ALL
+  SELECT NULL,NULL,NULL,NULL,NULL,NULL,NULL, json_object('file_id',file_id,'sha256',sha256,'raw',raw,'publisher',publisher,
+    'reported_name',reported_name,'locations',locations,'updated',updated)
+    FROM (${activeCodeFilings} ORDER BY file_id,raw)
+    WHERE EXISTS (SELECT 1 FROM active WHERE body IS NOT NULL)` : ''}`, sys, code, ...(filings ? [`${sys}:${code}`] : []));
+  let found: Read[];
+  try {
+    try { found = await query(true); }
+    catch (error) {
+      if (!missingFilingSchema(error)) throw error;
+      found = await query(false);
+    }
+  } catch (error) {
+    if (missingGlossary(error)) return undefined;
+    throw error;
+  }
+  const header = found.find(row => row.posting === null);
+  if (!header) return undefined;
+  const { body: encoded, priced, listed, posting: _, ...current } = header;
+  system(sys, JSON.parse(current.about));
+  if (encoded === null) return { current };
+  const body = JSON.parse(encoded) as Json;
+  if (listed !== null) body.listed_hcpcs = JSON.parse(listed);
+  const postings = found.flatMap(row => row.posting === null ? [] : [JSON.parse(row.posting) as Posting]);
+  return { current, body: { system: sys, code, ...body, ...(priced ? { has_drug_prices: true } : {}) },
+    filings: groupCodeFilings(postings) };
+}
+
+/** The landing page needs the live index count and its original audit summary. */
+export async function readCodeIndex(db: CommonsDb) {
+  try {
+    const [row] = await rows<Release & { body: string | null }>(db, `SELECT r.generation,r.about,c.body
+      FROM code_meaning_release r LEFT JOIN code_meaning_context c ON c.generation=r.generation
+        AND c.section='code-outcomes' AND c.collection='' AND c.key=''
+      WHERE r.id=1`);
+    if (!row) return { about: {}, summary: {} };
+    const about = JSON.parse(row.about) as Json;
+    const sections = (about.context_sections ?? {}) as Json;
+    const summary = row.body !== null && "code-outcomes" in sections
+      ? await parseContextPage(db, row.generation, "code-outcomes", "", "", { body: row.body }) : {};
+    return { about, summary };
+  } catch (error) {
+    if (missingGlossary(error)) return { about: {}, summary: {} };
+    throw error;
+  }
 }
 
 /** The smallest string greater than every string starting with prefix (codes are ASCII). */
@@ -188,6 +279,112 @@ function drugList(raw: string) {
 const contextRow = async (db: CommonsDb, generation: number, section: string, collection: string, key: string) =>
   (await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? AND key=?", generation, section, collection, key))[0];
 
+function contextChunks(parts: (Body & { key: string | number })[], count: number) {
+  if (parts.length !== count) throw new Error("Incomplete compressed drug-price page.");
+  return parts.map((part, i) => {
+    const { gzip_page: chunk } = parse(part);
+    if (part.key !== String(i + 1).padStart(3, "0") || typeof chunk !== "string") {
+      throw new Error("Invalid compressed drug-price page part.");
+    }
+    return chunk;
+  });
+}
+
+function parseContextPage(db: CommonsDb, generation: number, section: string, collection: string, key: string, row: Body) {
+  return parsePage(row, async (count) => {
+    const parts = await rows<Body & { key: string }>(db,
+      "SELECT key,body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? ORDER BY key LIMIT ?",
+      generation, section, `~page:${collection}:${key}`, count + 1);
+    return contextChunks(parts, count);
+  });
+}
+
+function drugFilePage(body: Json) {
+  const { drugs, kind_columns: columns, ...head } = body;
+  return { head, drugs: withKinds(drugs, columns) };
+}
+
+const drugPageGeneration = "COALESCE(json_type(r.about,'$.page_rows') IN ('integer','real') AND json_extract(r.about,'$.page_rows')=1,0)";
+
+/** One database round trip for SSR. The release, page and any dependent rows come from one snapshot. */
+async function drugPricePageRows(db: CommonsDb, join: string, payload: string, extra: string, ...args: unknown[]) {
+  // Separate result rows keep large, compressed page chunks inside D1's per-row limit.
+  const sql = `SELECT 0 AS part,'' AS key,${payload} AS body,
+    ${drugPageGeneration} AND json_type(r.about,'$.bands') IS NOT NULL AS published
+    FROM code_meaning_release r
+    ${join}
+    WHERE r.id=1
+    ${extra}`;
+  try {
+    return await rows<{ body: string | null; part: number; key: string | number; published: 0 | 1 }>(db, sql, ...args);
+  } catch (error) {
+    if (error instanceof Error && /no such table: (?:main\.)?code_meaning_release\b/i.test(error.message)) return [];
+    throw error;
+  }
+}
+
+function selectedDrugPriceRows(db: CommonsDb, drug: string | undefined, file: string | undefined) {
+  if (drug && file) {
+    return drugPricePageRows(db,
+      "LEFT JOIN drug_price_files p ON p.generation=r.generation AND p.drug=? AND p.file=?", "p.body",
+      `UNION ALL SELECT 1,seq,body,0 FROM (
+         SELECT l.seq,l.body FROM drug_price_lines l
+         WHERE l.generation=(
+           SELECT r.generation FROM code_meaning_release r WHERE r.id=1 AND EXISTS (
+             SELECT 1 FROM drug_price_files p WHERE p.generation=r.generation AND p.drug=? AND p.file=?
+           )
+         ) AND l.drug=? AND l.file=?
+         ORDER BY l.seq LIMIT ?
+       )`, drug, file, drug, file, drug, file, lineLimit + 1);
+  }
+  if (drug) {
+    return drugPricePageRows(db,
+      "LEFT JOIN drug_price_drugs p ON p.generation=r.generation AND p.drug=?", "p.body", "", drug);
+  }
+  const [section, collection, key] = file ? ["price-file", "files", file] : ["drug-overview", "", ""];
+  // Older generations have no complete HTML file page. A known file is still different from an unknown file.
+  const payload = file ? `COALESCE(p.body,(SELECT '{}' FROM drug_price_files INDEXED BY drug_price_files_file
+    WHERE NOT ${drugPageGeneration} AND generation=r.generation AND file=? LIMIT 1))` : "p.body";
+  return drugPricePageRows(db,
+    `LEFT JOIN code_meaning_context p ON ${drugPageGeneration} AND p.generation=r.generation AND p.section=? AND p.collection=? AND p.key=?`,
+    payload,
+    `UNION ALL SELECT 1,key,body,0 FROM (
+       SELECT p.key,p.body FROM code_meaning_context p
+       WHERE p.generation=(
+         SELECT r.generation FROM code_meaning_release r WHERE r.id=1 AND ${drugPageGeneration} AND EXISTS (
+           SELECT 1 FROM code_meaning_context h WHERE h.generation=r.generation AND h.section=? AND h.collection=? AND h.key=?
+             AND json_type(h.body,'$.gzip_page_parts') IS NOT NULL
+         )
+       ) AND p.section=? AND p.collection=?
+       ORDER BY p.key LIMIT ?
+     )`, ...(file ? [file] : []), section, collection, key, section, collection, key,
+    section, `~page:${collection}:${key}`, pagePartsLimit + 1);
+}
+
+/** The four browser views only need the selected drug, hospital file or overview. */
+export async function readDrugPricePage(db: CommonsDb, drug: string | undefined, file: string | undefined, origin: string) {
+  const result = await selectedDrugPriceRows(db, drug, file);
+  const head = result.find(row => row.part === 0);
+  if (!head) return { status: 503 as const };
+  if (head.body === null) return { status: drug || file ? 404 as const : 503 as const };
+  const row = { body: head.body };
+  const extra = result.filter((row): row is typeof row & Body => row.part === 1 && row.body !== null)
+    .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  if (drug && file) {
+    return { status: 200 as const, body: { ...parse(row), ...payerLinesPage(extra) } };
+  }
+  if (!head.published) return { status: 503 as const };
+  if (drug) return { status: 200 as const, body: drugPage(await parsePage(row), origin) };
+  const body = await parsePage(row, async (count) => contextChunks(extra, count));
+  if (!file) return { status: 200 as const, body: overviewPage(body) };
+  const page = drugFilePage(body);
+  return { status: 200 as const, body: { ...page.head, file, drugs: page.drugs } };
+}
+
+function payerLinesPage(lines: Body[]) {
+  return { lines: lines.slice(0, lineLimit).map(parse), truncated: lines.length > lineLimit };
+}
+
 async function drugPrices(db: CommonsDb, generation: number, about: Record<string, unknown>, route: string, params: URLSearchParams, origin: string) {
   const parts = route.split("/").slice(2).map(decodeURIComponent);
   const { references, rule, band, bands, plan_groups } = about;
@@ -202,7 +399,7 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
       // One keyed read per drug, in a single statement on the primary key.
       const found = await rows<Body & { drug: string }>(db,
         `SELECT drug,body FROM drug_price_drugs WHERE generation=? AND drug IN (${wanted.map(() => "?").join(",")})`, generation, ...wanted);
-      const byCode = new Map(found.map((r) => [r.drug, parse(r)]));
+      const byCode = new Map(await Promise.all(found.map(async (r) => [r.drug, await parsePage(r)] as const)));
       const list = wanted.filter((d) => byCode.has(d)).map((d) => {
         const page = drugPage(byCode.get(d)!, origin);
         return { ...page.drug, files: page.files } as Json & { files: Json[] };
@@ -219,8 +416,7 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
       if (pages) {
         const row = await contextRow(db, generation, "price-file", "files", file);
         if (!row) return notFound("No ratios for this price file.");
-        const { drugs: fileDrugs, kind_columns: columns, ...head } = parse(row);
-        const list = withKinds(fileDrugs, columns);
+        const { head, drugs: list } = drugFilePage(await parseContextPage(db, generation, "price-file", "files", file, row));
         if (wantsCsv(params)) return csvOf(list.map((d) => ({ ...d, file })), ["drug", "file", "rank", "brand"], `drug-prices-${file}`);
         return answer({ ...head, file, drugs: list, references, band, bands, links: fileLinks(origin, undefined, file).links });
       }
@@ -233,13 +429,13 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
     }
     const overview = pages ? await contextRow(db, generation, "drug-overview", "", "") : undefined;
     if (overview) {
-      const page = overviewPage(parse(overview));
+      const page = overviewPage(await parseContextPage(db, generation, "drug-overview", "", "", overview));
       if (wantsCsv(params)) return csvOf(page.drugs, ["rank", "code", "brand", "generic"], "drug-prices");
       return answer({ ...page, references, rule, band, bands, plan_groups });
     }
     // Key order, then rank order here: sorting fifty rows in SQL doubles the rows read.
     const drugs = await rows<Body & { rank: number }>(db, "SELECT rank,body FROM drug_price_drugs WHERE generation=? ORDER BY drug", generation);
-    const list = drugs.sort((a, b) => a.rank - b.rank).map(parse);
+    const list = await Promise.all(drugs.sort((a, b) => a.rank - b.rank).map((row) => parsePage(row)));
     if (wantsCsv(params)) return csvOf(list, ["rank", "code", "brand", "generic"], "drug-prices");
     return answer({ drugs: list, references, rule, band });
   }
@@ -251,7 +447,7 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
     if (!head) return notFound("This drug is not in the drug set.");
     let page: { drug: Json; files: Json[] };
     if (pages) {
-      page = drugPage(parse(head), origin);
+      page = drugPage(await parsePage(head), origin);
     } else {
       const files = await rows<Body>(db, "SELECT body FROM drug_price_files WHERE generation=? AND drug=? ORDER BY file", generation, code);
       page = { drug: parse(head), files: files.map(parse).map((f) => ({ ...f, ...fileLinks(origin, code, f.file) })) };
@@ -263,9 +459,9 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
   const [head] = await rows<Body>(db, "SELECT body FROM drug_price_files WHERE generation=? AND drug=? AND file=?", generation, code, file);
   if (!head) return notFound("No ratios for this drug in this price file.");
   const lines = await rows<Body>(db, "SELECT body FROM drug_price_lines WHERE generation=? AND drug=? AND file=? ORDER BY seq LIMIT ?", generation, code, file, lineLimit + 1);
-  const kept = lines.slice(0, lineLimit).map(parse);
-  if (wantsCsv(params)) return csvOf(kept, ["seq", "payer", "plan", "plan_type", "kind", "ratio"], `drug-prices-${code}-${file}`);
-  return answer({ ...parse(head), ...fileLinks(origin, undefined, file), lines: kept, truncated: lines.length > lineLimit, references });
+  const page = payerLinesPage(lines);
+  if (wantsCsv(params)) return csvOf(page.lines, ["seq", "payer", "plan", "plan_type", "kind", "ratio"], `drug-prices-${code}-${file}`);
+  return answer({ ...parse(head), ...fileLinks(origin, undefined, file), ...page, references });
 }
 
 async function context(db: CommonsDb, generation: number, about: Record<string, unknown>, params: URLSearchParams, origin: string) {
@@ -275,14 +471,15 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
   if (!(section in sections)) return notFound("Unknown section.");
   const collection = text(params, "collection");
   const key = text(params, "key");
+  if (collection?.startsWith("~page:")) return notFound("Unknown collection.");
   if (!collection) {
     if (key) throw new QueryError("Name a collection with key.");
     const [row] = await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection='' AND key=''", generation, section);
-    return row ? answer({ section, ...parse(row) }) : notFound("Unknown section.");
+    return row ? answer({ section, ...await parseContextPage(db, generation, section, "", "", row) }) : notFound("Unknown section.");
   }
   if (key) {
     const [row] = await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? AND key=?", generation, section, collection, key);
-    return row ? answer({ section, collection, key, item: parse(row) }) : notFound("No item with this key.");
+    return row ? answer({ section, collection, key, item: await parseContextPage(db, generation, section, collection, key, row) }) : notFound("No item with this key.");
   }
   const n = size(params);
   const start = text(params, "after") ?? "";
@@ -292,7 +489,8 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
   if (!found.length && !start) return notFound("Unknown collection.");
   const page = found.slice(0, n);
   const next = found.length > n ? page.at(-1)!.key : null;
-  return answer({ section, collection, items: page.map((r) => ({ key: r.key, item: parse(r) })), next_after: next,
+  const items = await Promise.all(page.map(async (r) => ({ key: r.key, item: await parseContextPage(db, generation, section, collection, r.key, r) })));
+  return answer({ section, collection, items, next_after: next,
     next: next ? origin + "/api/data/v1/code-context?" + new URLSearchParams({ section, collection, after: next, size: String(n) }) : null });
 }
 
@@ -341,8 +539,8 @@ export async function codeMeaningsData(db: CommonsDb, path: string, origin: stri
 }
 
 /** One release lookup per rendered page, even when its sections read concurrently. */
-export function codeReader(db: CommonsDb, origin: string) {
-  const snapshot = release(db);
+export function codeReader(db: CommonsDb, origin: string, current?: Release) {
+  const snapshot = current ?? release(db);
   return async (path: string) => {
     const current = await snapshot;
     const url = new URL(origin + "/api/data/v1" + path);

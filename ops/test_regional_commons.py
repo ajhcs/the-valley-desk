@@ -2,7 +2,9 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import regional_commons as c
 
@@ -17,6 +19,86 @@ def database():
 
 DATASET = {'id': 'regional:x', 'title': 'X', 'publisher': 'P', 'source_url': 'https://example.org', 'license': None,
            'citation': 'Cite X', 'notice': 'Source: P.', 'kind': 'observations', 'source_updated': '2026-11-01', 'revision': 'r1'}
+
+
+class PennsylvaniaHospitalRelease(unittest.TestCase):
+    identifier = 'regional:pa-hospitals-2025'
+
+    def setUp(self):
+        self.config = json.loads((c.ROOT / 'scripts/regional-data/profiles.json').read_text())[self.identifier]
+        self.mapping = c.mappings()[self.identifier]
+        self.record = next(row for row in json.loads((c.ROOT / 'scripts/regional-data/seed.json').read_text())
+                           if row['id'] == self.identifier)
+        self.layer_name = self.config['layer_name']
+        self.fields = [{'name': key, 'type': 'esriFieldTypeOID' if key == 'OBJECTID' else 'esriFieldTypeString'}
+                       for key in self.mapping['fields']]
+        common = {'STREET': '123 Main St', 'CITY': 'Philadelphia', 'ZIP_CODE': 19104, 'LATITUDE': 39.9,
+                  'LONGITUDE': -75.2, 'TELEPHONE': '', 'WEBSITE': '', 'CERTAINTY': '00'}
+        self.rows = [{**common, 'OBJECTID': 11, 'ID': ' 001234 ', 'NAME': 'Licensed Site', 'COUNTY': 'PHILADELPHIA'},
+                     {**common, 'OBJECTID': 12, 'ID': ' ', 'NAME': 'VA Site A', 'COUNTY': 'Philadelphia'},
+                     {**common, 'OBJECTID': 13, 'ID': None, 'NAME': 'VA Site B', 'COUNTY': 'PHILADELPHIA'}]
+        self.publisher_count = len(self.rows)
+
+    def fetch(self, url, **_):
+        query = parse_qs(urlsplit(url).query)
+        if 'where' not in query:
+            return {'name': self.layer_name, 'fields': self.fields}
+        if query['where'] == ['1=1']:
+            return {'count': self.publisher_count + 10}
+        self.assertEqual(query['where'], ["UPPER(COUNTY) IN ('BUCKS','CHESTER','DELAWARE','MONTGOMERY','PHILADELPHIA')"])
+        if query.get('returnCountOnly') == ['true']:
+            return {'count': self.publisher_count}
+        if 'resultOffset' in query:
+            self.assertEqual(query.get('outFields'), [','.join(self.mapping['fields'])])
+            self.assertEqual(query.get('orderByFields'), ['OBJECTID'])
+        return {'features': [{'attributes': row} for row in self.rows]}
+
+    def build(self):
+        today = date(2026, 12, 20)
+        profile = c.profiles.harvest(self.identifier, self.config, today, self.fetch)
+        return c.build(self.identifier, self.mapping, self.config, self.record, profile, self.fetch, today.isoformat())
+
+    def test_stable_facility_id_and_release_local_blank_id_rows(self):
+        _, _, _, sites = self.build()
+        self.assertEqual([row['id'] for row in sites], ['001234', 'pasda:202612:objectid:12', 'pasda:202612:objectid:13'])
+        self.assertEqual([row['county'] for row in sites], ['42101'] * 3)
+        self.assertEqual(sites[0]['attributes']['Facility ID'], '001234')
+        for object_id, row in zip(('12', '13'), sites[1:]):
+            self.assertNotIn('Facility ID', row['attributes'])
+            self.assertEqual(row['attributes']['PASDA layer row ID (December 2026)'], object_id)
+
+    def test_address_conflict_is_bound_to_the_publisher_fields(self):
+        self.rows[0].update(ID='24810101', **self.mapping['address_reviews']['24810101']['when'])
+        place = self.build()[3][0]
+        self.assertEqual((place['city'], place['zip']), ('MALVERN', '19355'))
+        self.assertIn('Philadelphia, PA 19145', place['attributes']['Address review'])
+        self.rows[0]['ZIP_CODE'] = '19145'
+        self.assertNotIn('Address review', self.build()[3][0]['attributes'])
+
+    def test_release_replacement_and_partial_results_fail_before_loading(self):
+        today = date(2026, 12, 20)
+        profile = c.profiles.harvest(self.identifier, self.config, today, self.fetch)
+        self.layer_name = 'DOH Hospitals 202701'
+        with self.assertRaisesRegex(c.profiles.ProfileError, 'review the new release'):
+            self.build()
+        with self.assertRaisesRegex(c.profiles.ProfileError, 'review the new release'):
+            c.build(self.identifier, self.mapping, self.config, self.record, profile, self.fetch, today.isoformat())
+        self.layer_name = self.config['layer_name']
+        self.rows.pop()
+        with self.assertRaisesRegex(c.CommonsError, 'place query count changed'):
+            self.build()
+
+    def test_missing_field_and_duplicate_keys_fail_before_loading(self):
+        zip_code = self.rows[1].pop('ZIP_CODE')
+        with self.assertRaisesRegex(c.CommonsError, 'publisher fields changed: ZIP_CODE'):
+            self.build()
+        self.rows[1]['ZIP_CODE'] = zip_code
+        self.rows[2]['OBJECTID'] = self.rows[1]['OBJECTID']
+        with self.assertRaisesRegex(c.CommonsError, 'place projection lost rows'):
+            self.build()
+        self.rows[2]['OBJECTID'] = 'invalid'
+        with self.assertRaisesRegex(c.CommonsError, 'valid ArcGIS object ID'):
+            self.build()
 
 
 class ReleaseIds(unittest.TestCase):
@@ -314,6 +396,43 @@ class HospitalQuality(unittest.TestCase):
 
 
 class Loading(unittest.TestCase):
+    def test_program_point_requires_matching_listing_and_yields_to_publisher(self):
+        key = 'regional:philadelphia-free-food-meal-sites'
+        mapping = c.mappings()[key]
+        point = mapping['reviewed_points']['195']
+        row = {'objectid': 195, 'site_name': point['name'], 'address': point['address'],
+               'zip_code': point['zip'], 'category_type': point['category'],
+               'status': 'Active', 'category': point['when']['Program']}
+
+        def mapped(**changes):
+            return c.places(mapping, [{**row, **changes}], key)[0]
+
+        self.assertEqual(mapped()['lat'], point['lat'])
+        self.assertEqual(mapped()['attributes']['Coordinate source URL'], point['url'])
+        for change in ({'address': 'Elsewhere'}, {'category': 'Other'}, {'site_name': 'Replacement'},
+                       {'objectid': 69}, {'status': 'Permanently Closed'}):
+            self.assertIsNone(mapped(**change)['lat'])
+        self.assertIn('permanently closed', mapped(status='Permanently Closed')['attributes']['Address review'])
+        self.assertEqual(mapped(y=39.99, x=-75.1)['lat'], 39.99)
+        self.assertNotIn('Coordinate source', mapped(y=39.99, x=-75.1)['attributes'])
+
+    def test_inserts_respect_encoded_sql_size_and_row_count(self):
+        rows = [{'name': f"Site {i}'s " + 'é' * 24000} for i in range(5)]
+        statements = c.insert('sites', ['name'], rows)
+        self.assertEqual(len(statements), 3)
+        self.assertTrue(all(len(s.encode('utf-8')) <= 100_000 for s in statements))
+        self.assertEqual(len(c.insert('sites', ['name'], rows, batch=1)), 5)
+        db = sqlite3.connect(':memory:')
+        try:
+            db.execute('CREATE TABLE sites (name TEXT)')
+            db.executescript('\n'.join(statements))
+            self.assertEqual(db.execute('SELECT name FROM sites ORDER BY rowid').fetchall(),
+                             [(r['name'],) for r in rows])
+        finally:
+            db.close()
+        with self.assertRaisesRegex(c.CommonsError, 'one row'):
+            c.insert('sites', ['name'], [{'name': 'é' * 50000}])
+
     def test_dataset_sql_replaces_one_dataset_atomically(self):
         db = database()
         mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'value': '2023'}, 'measure': {'columns': [{'field': 'v', 'label': "Ratio's value"}]}}

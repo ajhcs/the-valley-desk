@@ -132,9 +132,12 @@ test("publication figures drive the home page, the publications landing page, fi
 
     const { content: activity } = await researchActivityView(env as never);
     assert.match(activity, /<dt>Cross-county<\/dt><dd><strong>10<\/strong>/);
+    assert.match(activity, /Of 20 with a county/);
+    assert.match(activity, /10 works have no county on record/);
+    assert.match(activity, /15 with a link/);
     assert.match(activity, /<h2>Publications by month<\/h2>/);
     assert.match(activity, /is a partial month/);
-    for (const heading of ["Topics", "Institutions", "Journals"]) assert.match(activity, new RegExp(`<section class="bar-list"><h3>${heading}</h3>`));
+    for (const heading of ["Topics", "Institutions", "Venues"]) assert.match(activity, new RegExp(`<section class="bar-list"><h3>${heading}</h3>`));
     assert.match(activity, /<a href="\/discover\/works\?kind=publication&amp;institution=fixture-institute">Fictional Estuary Research Institute<\/a><span class="bar-n">30<\/span>/);
     assert.match(activity, /<span class="bar-name">Delta Letters<\/span><span class="bar-n">6<\/span>/);
     assert.match(activity, /<a href="\/discover\/works\?kind=publication">Publications<\/a><span class="bar-n">30<\/span>/);
@@ -161,19 +164,19 @@ test("publication figures drive the home page, the publications landing page, fi
     assert.match(search, new RegExp(`href="/discover/institution/fixture-institute\\?q=tissue&amp;county=camden">Fictional Estuary Research Institute</a> <span class="n">${matched.length}</span>`));
     assert.match(search, /Distinct works per institution among the \d+ matches/);
     assert.match(search, /class="mini-bars" role="img" aria-label="Publications by year: /);
-    assert.match(search, new RegExp(`${Math.round((matched.filter((p) => p.open_access).length / matched.length) * 100)}% of publications open access`));
-    assert.doesNotMatch(search, /Most active:/, "a search already names its institutions");
+    assert.match(search, new RegExp(`${matched.filter((p) => p.open_access).length} of ${matched.length} publications have a free full-text link`));
+    assert.doesNotMatch(search, /Most listings/, "a search already names its institutions");
     assert.match(search, /<mark>[Tt]issue<\/mark>/);
     // The county filter is in use, so it offers every county without counts; the others are counted.
     assert.match(search, /<option value="chester">Chester<\/option>/);
     assert.match(search, /<option value="fixture-college">Fictional Delta College \(\d+\)<\/option>/);
     // A filtered view without search words leads with the most active institutions.
     const filtered = await text("/discover/works?kind=publication&county=camden");
-    assert.match(filtered, /<p class="insight"><span><b>Most active:<\/b> <a href="\/discover\/works\?kind=publication&amp;county=camden&amp;institution=fixture-institute">Fictional Estuary Research Institute<\/a> <span class="n">20<\/span>/);
+    assert.match(filtered, /<p class="insight"><span><b>Most listings<\/b> · <a href="\/discover\/works\?kind=publication&amp;county=camden&amp;institution=fixture-institute">Fictional Estuary Research Institute<\/a> <span class="n">20<\/span>/);
 
     const connections = await text("/discover/connections");
     assert.match(connections, /<h1>Connections<\/h1>/);
-    assert.match(connections, /<dt>Cross-county publications<\/dt><dd><strong>10<\/strong><span>50% of those that name a county<\/span>/);
+    assert.match(connections, /<dt>Cross-county publications<\/dt><dd><strong>10<\/strong><span>50\.0% of 20 with a county<\/span>/);
     assert.match(connections, /<caption class="sr-only">Publications shared between each pair of counties<\/caption>/);
     assert.match(connections, /<th scope="row"><a href="\/discover\/county\/camden">Camden<\/a><\/th>/);
     assert.match(connections, /<caption class="sr-only">Publications shared between each pair of institutions<\/caption>/);

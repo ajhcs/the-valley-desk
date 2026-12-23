@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "cms-ltch-quality-2026-09",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/fp6g-2gsn"
+    ]
+  }
+]

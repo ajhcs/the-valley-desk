@@ -3,7 +3,13 @@
 const pages = new Set(["publication", "study", "dataset", "institution", "county", "topic", "lab", "work", "works", "new", "regional-data"]);
 
 /** A fixed page name. Paths and queries are never logged. */
-function pageName(path: string) {
+export function pageName(path: string) {
+  if (path === "/sitemap.xml") return "sitemapIndex";
+  if (path.startsWith("/discover/sitemap/")) return "sitemapPart";
+  if (path.startsWith("/api/directory/")) {
+    const name = path.split("/")[3];
+    return ["listings", "publications", "studies", "datasets", "projects", "regional-data"].includes(name) ? "api-" + name : "api";
+  }
   if (path === "/") return "home";
   if (path.startsWith("/api/")) return "api";
   const name = path.split("/")[2] ?? "";

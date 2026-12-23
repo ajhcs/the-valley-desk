@@ -121,13 +121,49 @@ function valuesByReturn(rows: Value[]) {
 type CmsReport = { measure_id: string; geo_id: string; name: string; county_fips: string; period: string; other: string; value: number | null; suppressed: number };
 type CmsSource = { measure_id: string; id: string; source_url: string; notice: string; citation: string };
 type Facility = { name: string; geoId: string; counties: Set<string>; reports: Map<string, CmsReport[]> };
+const populations = new Map([
+  ["all", "All available reports"],
+  ["reported", "This measure in all three files"],
+  ["complete", "All six measures in all three files"],
+]);
+
+function periodDays(period: string) {
+  const [start, end] = period.split("/");
+  if (!start || !end) return null;
+  const days = 1 + (Date.parse(end) - Date.parse(start)) / 86400000;
+  return Number.isInteger(days) && days > 0 ? days : null;
+}
+
+// Never construct a complete report by borrowing a field from a different filing.
+function reportKey(row: CmsReport) {
+  return JSON.stringify([row.geo_id, row.measure_id.split("/")[0], row.period, row.other]);
+}
+const reported = (r: CmsReport) => !r.suppressed && typeof r.value === "number";
+
+function providerChange(facility: Facility, fields: string[]) {
+  const reports: CmsReport[] = [];
+  for (const field of fields) {
+    const rows = facility.reports.get(field);
+    if (!rows?.length || !rows.every(reported)) return { reason: "Missing amount or report" };
+    if (rows.length !== 1) return { reason: "Multiple reports in one file" };
+    const row = rows[0]!;
+    if (![365, 366].includes(periodDays(row.period) ?? 0)) return { reason: "Nonannual or unknown fiscal period" };
+    const last = reports.at(-1);
+    if (last && Date.parse(row.period.slice(0, 10)) - Date.parse(last.period.slice(11)) !== 86400000)
+      return { reason: "Fiscal periods overlap or have a gap" };
+    reports.push(row);
+  }
+  return { amount: reports.at(-1)!.value! - reports[0]!.value! };
+}
 
 function financeParams(params: URLSearchParams) {
   const metric = params.get("cms_metric") || "net-patient-revenue";
   const county = params.get("cms_county") || "";
   if (!cmsMetrics.has(metric)) throw new QueryError("Choose a CMS cost-report measure from the hospital finances page.");
   if (county && !Object.hasOwn(countyNames, county)) throw new QueryError("Choose one of the nine facility counties.");
-  return { metric, county };
+  const cohort = params.get("cms_cohort") || "all";
+  if (!populations.has(cohort)) throw new QueryError("Choose all reports, this measure in every file, or all six measures in every file.");
+  return { metric, county, cohort };
 }
 
 /** The county decisions behind one cost report; null when the identity rows are not loaded. A report without a decision is unresolved. */
@@ -154,22 +190,32 @@ function facilityNotes(identity: CostReportCounties | null, facility: Facility) 
 }
 
 async function comparisonData(db: Db, all: All, params: URLSearchParams) {
-  const { metric, county } = financeParams(params);
+  const { metric, county, cohort } = financeParams(params);
   const fields = cmsReleases.map((dataset) => `${dataset}/${metric}`);
-  const marks = fields.map(() => "?").join(",");
+  const requested = cohort === "complete" ? cmsReleases.flatMap(id => [...cmsMetrics.keys()].map(key => id + "/" + key)) : fields;
+  const marks = requested.map(() => "?").join(",");
   const [sources, reports, identity] = await Promise.all([
     all<CmsSource>(db as never, `SELECT m.id AS measure_id,d.id,d.source_url,d.citation,d.notice FROM measures m
-      JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (${marks}) AND m.unit='USD' ORDER BY m.id`, ...fields),
+      JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (${marks}) AND m.unit='USD' ORDER BY m.id`, ...requested),
     all<CmsReport>(db as never, `SELECT o.measure_id,o.geo_id,g.name,o.county_fips,o.period,o.other,o.value,o.suppressed
       FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id IN (${marks})
-      AND g.type='facility'${county ? " AND o.county_fips=?" : ""} ORDER BY o.geo_id,o.measure_id,o.period,o.other`, ...fields, ...(county ? [county] : [])),
+      AND g.type='facility' AND o.sex='' AND o.race='' AND o.age=''${county ? " AND o.county_fips=?" : ""} ORDER BY o.geo_id,o.measure_id,o.period,o.other`, ...requested, ...(county ? [county] : [])),
     costReportCounties(db as unknown as CommonsDb),
   ]);
   const sourceIds = new Set(sources.map((source) => source.measure_id));
+  const displaySources = sources.filter(source => fields.includes(source.measure_id));
+  const complete = new Map<string, Set<string>>();
+  if (cohort === "complete") {
+    for (const row of reports) {
+      if (!reported(row) || !sourceIds.has(row.measure_id) || !row.other || !periodDays(row.period)) continue;
+      const key = reportKey(row);
+      if (!complete.has(key)) complete.set(key, new Set());
+      complete.get(key)!.add(row.measure_id);
+    }
+  }
   const facilities = new Map<string, Facility>();
-  let lo = 0, hi = 0;
   for (const row of reports) {
-    if (!sourceIds.has(row.measure_id)) continue;
+    if (!sourceIds.has(row.measure_id) || !fields.includes(row.measure_id)) continue;
     let facility = facilities.get(row.geo_id);
     if (!facility) {
       facility = { name: row.name, geoId: row.geo_id, counties: new Set(), reports: new Map() };
@@ -179,33 +225,35 @@ async function comparisonData(db: Db, all: All, params: URLSearchParams) {
     const series = facility.reports.get(row.measure_id);
     if (series) series.push(row);
     else facility.reports.set(row.measure_id, [row]);
-    if (!row.suppressed && typeof row.value === "number") {
-      lo = Math.min(lo, row.value);
-      hi = Math.max(hi, row.value);
-    }
   }
-  const latest = sources.at(-1);
+  const latest = displaySources.at(-1);
   // A CCN can have more than one report in one file. Give each its period and never select or sum them.
   const rankValue = (facility: Facility) => {
     const last = latest && facility.reports.get(latest.measure_id);
     return last?.length === 1 && !last[0]!.suppressed && last[0]!.value !== null ? last[0]!.value : -Infinity;
   };
-  const sorted = [...facilities.values()].sort((a, b) => rankValue(b) - rankValue(a) || a.name.localeCompare(b.name) || a.geoId.localeCompare(b.geoId));
+  const sorted = [...facilities.values()].filter(f => cohort === "all" || fields.every(field =>
+    f.reports.get(field)?.some(row => reported(row) && (cohort !== "complete" || complete.get(reportKey(row))?.size === cmsMetrics.size))
+  )).sort((a, b) => rankValue(b) - rankValue(a) || a.name.localeCompare(b.name) || a.geoId.localeCompare(b.geoId));
+  const values = sorted.flatMap(f => [...f.reports.values()].flat().filter(reported).map(r => r.value!));
+  const lo = Math.min(0, ...values), hi = Math.max(0, ...values);
+  const changes = new Map(sorted.map(f => [f.geoId, providerChange(f, fields)]));
   // A CCN can file multiple reports, including reports without a usable amount.
   const providersWithValue = sorted.filter((facility) => [...facility.reports.values()].some(
     (rows) => rows.some((row) => !row.suppressed && typeof row.value === "number")
   )).length;
-  return { metric, county, sources, sorted, providersWithValue, lo, hi, identity };
+  return { metric, county, cohort, candidates: facilities.size, sources: displaySources, sorted, providersWithValue, lo, hi, identity, changes };
 }
 
 async function facilityComparison(db: Db, all: All, paths: { commons: string; api: string }, params: URLSearchParams) {
   const commons = paths.commons;
-  const { metric, county, sources, sorted, providersWithValue, lo, hi, identity } = await comparisonData(db, all, params);
+  const { metric, county, cohort, candidates, sources, sorted, providersWithValue, lo, hi, identity, changes } = await comparisonData(db, all, params);
   const options = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
   const form = `<form class="finance-controls" method="get" action="${commons}#facilities">
     <input type="hidden" name="view" value="finances">
     <label>Measure<select name="cms_metric">${[...cmsMetrics].map(([slug, text]) => `<option value="${slug}"${metric === slug ? " selected" : ""}>${text}</option>`).join("")}</select></label>
     <label>Facility county<select name="cms_county"><option value="">All nine counties</option>${options.map(([id, name]) => `<option value="${id}"${county === id ? " selected" : ""}>${html(name)}</option>`).join("")}</select></label>
+    <label>Providers<select name="cms_cohort">${[...populations].map(([id, text]) => `<option value="${id}"${id === cohort ? " selected" : ""}>${text}</option>`).join("")}</select></label>
     <button type="submit" class="button primary">Compare</button></form>`;
   if (!sources.length) return `<section id="facilities" class="finance-compare"><h2>Hospital cost reports</h2>${form}<p>No CMS cost-report file is available for this measure.</p></section>`;
   const fileYear = (source: CmsSource) => source.id.slice(-4);
@@ -221,6 +269,12 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
   const toggle = new URLSearchParams({ view: "finances", cms_metric: metric });
   if (county) toggle.set("cms_county", county);
   if (!showAll) toggle.set("cms_rows", "all");
+  if (cohort !== "all") for (const params of [comparison, download, toggle]) params.set("cms_cohort", cohort);
+  const paired = [...changes.values()].filter(change => change.amount !== undefined);
+  const analysis = cohort === "all" ? "" : `<div class="finance-cohort"><strong>${sorted.length} of ${candidates} providers</strong> meet the rule in each CMS file from 2022 through 2024.
+    ${cohort === "complete" ? "All six dollar measures must appear together on a report in each file. " : ""}
+    All reports for qualifying providers remain visible. ${paired.length} have one reported amount in each of three consecutive 365- or 366-day periods.
+    ${paired.length ? `From the first to last file, ${paired.filter(c => c.amount! > 0).length} increased, ${paired.filter(c => c.amount! < 0).length} decreased and ${paired.filter(c => c.amount === 0).length} were unchanged.` : ""}</div>`;
   const position = (value: number) => hi === lo ? 0 : Math.round(1000 * (value - lo) / (hi - lo)) / 10;
   const bar = (value: number) => `<svg class="finance-meter" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true"><line class="finance-track" x2="100" y1="2.5" y2="2.5"/><line class="finance-amount${value < 0 ? " negative" : ""}" x1="${position(0)}" x2="${position(value)}" y1="2.5" y2="2.5"/>${lo < 0 ? `<path class="finance-zero" d="M${position(0)} 0v5"/>` : ""}</svg>`;
   function reportCell(source: CmsSource, facility: Facility) {
@@ -232,7 +286,8 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
       raw.set("from_finances", comparison.toString());
       const description = `${facility.name}, ${label}, ${exact}, period ${row.period.replace("/", " to ")}, CMS report ${row.other}`;
       const [begin, end] = row.period.split("/");
-      const period = begin && end ? `${ended(begin)}–${ended(end)}` : row.period;
+      const days = periodDays(row.period);
+      const period = (begin && end ? `${ended(begin)}–${ended(end)}` : row.period) + (days && days < 365 ? ` · Short period (${days} days)` : "");
       return `<div class="finance-value"><a href="${commons}?${html(raw.toString())}" title="${html(description)}" aria-label="${html(description)}">${typeof row.value === "number" && !row.suppressed ? compact(row.value, "USD") : exact}</a>
         ${typeof row.value === "number" && !row.suppressed ? bar(row.value) : ""}<small>${html(period)}</small>${reportCounty(identity, row)?.status === "unresolved" ? `<small>${unresolvedFlag}</small>` : ""}</div>`;
     }).join("") : '<span class="finance-missing">No report</span>'}</td>`;
@@ -242,12 +297,14 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
       const ccn = facility.geoId.replace(/^facility:/, "");
       const { notes, unresolved, profile } = facilityNotes(identity, facility);
       const id = profile ? `<a href="${commons}?${html(new URLSearchParams({ view: "hospital-coverage", site: profile }).toString())}#site-checklist">CCN ${html(ccn)}</a>` : `CCN ${html(ccn)}`;
-      return `<tr${unresolved ? ' data-county="unresolved"' : ""}><th scope="row">${html(facility.name)}<small>${id} · ${html([...facility.counties].join(", "))}</small>${notes.length || unresolved ? `<small>${unresolved ? unresolvedFlag + (notes.length ? " · " : "") : ""}${html(notes.join(" · "))}</small>` : ""}</th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`;
+      const change = changes.get(facility.geoId)!;
+      const delta = cohort === "all" ? "" : `<small>${change.amount === undefined ? "Change unavailable · " + change.reason : "2022–24 change " + (change.amount > 0 ? "+" : "") + money(change.amount)}</small>`;
+      return `<tr${unresolved ? ' data-county="unresolved"' : ""}><th scope="row">${html(facility.name)}<small>${id} · ${html([...facility.counties].join(", "))}</small>${delta}${notes.length || unresolved ? `<small>${unresolved ? unresolvedFlag + (notes.length ? " · " : "") : ""}${html(notes.join(" · "))}</small>` : ""}</th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`;
     }).join("")}</tbody></table>`;
   const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>Each amount links to its report and fiscal period. Bars share one dollar scale. Providers with a single report and a published amount in the ${fileYear(latest)} file lead the list, from highest to lowest. Multiple reports for one CCN in a file appear separately.${identity ? ` County decisions include the filed county, CMS provider-file county and reviewed address. “County unresolved” means no reviewed record confirms the county. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
   return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 class="sr-only" id="cms-title">Hospital cost reports</h2>${form}
     <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyLabel(county)) + " County · " : ""}${label}</h3><span>Nominal USD · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
-    ${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider (CCN)" : "providers (CCNs)"} · ${providersWithValue} with a reported amount in at least one file.</p>${table}` : '<p>No facility reports match this county and measure.</p>'}
+    ${analysis}${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider (CCN)" : "providers (CCNs)"} · ${providersWithValue} with a reported amount in at least one file.</p>${table}` : '<p>No facility reports match this selection. Try all available reports.</p>'}
     ${sorted.length > 6 ? `<a class="finance-toggle" href="${commons}?${html(toggle.toString())}#facilities">${showAll ? "Show first 6 providers" : `Show all ${sorted.length} providers`}</a>` : ""}${sourcesNote}</section>`;
 }
 
@@ -371,13 +428,13 @@ async function profile(db: Db, all: All, ein: string, paths: { commons: string; 
 
 const exportColumns = ["file_year", "dataset_id", "measure_id", "ccn", "facility", "report_record", "period_start", "period_end", "value", "value_status",
   "county_fips", "county", "county_status", "county_flag", "county_method", "county_evidence_url", "filed_county", "provider_file_county", "provider_file_decision",
-  "linked_site_counties", "county_note"];
+  "linked_site_counties", "county_note", "cohort", "period_days", "change_2022_2024", "change_unavailable_reason"];
 
 /** /api/data/v1/hospital-finances: the facility comparison's rows, one per report value, with each report's county decision and flag. */
 export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchParams) {
   const format = params.get("format") || "json";
   if (format !== "json" && format !== "csv") throw new QueryError("Choose JSON or CSV.");
-  const { metric, county, sources, sorted, providersWithValue, identity } = await comparisonData(db, all, params);
+  const { metric, county, cohort, candidates, sources, sorted, providersWithValue, identity, changes } = await comparisonData(db, all, params);
   const rows = sorted.flatMap((facility) => sources.flatMap((source) => (facility.reports.get(source.measure_id) ?? []).map((row) => {
     const decided = reportCounty(identity, row);
     const [start, end] = row.period.split("/");
@@ -394,6 +451,8 @@ export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchPar
       provider_file_decision: decided?.provider?.decision ?? null,
       linked_site_counties: identity ? [...(identity.providers.get(ccn)?.counties ?? [])].sort().join("; ") : null,
       county_note: decided?.located?.note || null,
+      cohort, period_days: periodDays(row.period), change_2022_2024: changes.get(facility.geoId)?.amount ?? null,
+      change_unavailable_reason: changes.get(facility.geoId)?.reason ?? null,
     };
   })));
   const ccn = params.get("ccn");
@@ -405,7 +464,7 @@ export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchPar
     "content-disposition": `attachment; filename="hospital-cost-reports-${metric}${county ? "-" + county : ""}.csv"`, "access-control-expose-headers": "x-data-notice", "x-data-notice": notice } });
   return Response.json({
     measure: metric, label: cmsMetrics.get(metric), facility_county: county || null, identity_loaded: Boolean(identity),
-    facilities: sorted.length, providers_with_value: providersWithValue, reports: new Set(rows.map((r) => r.dataset_id + ":" + r.report_record)).size,
+    cohort, candidate_providers: candidates, facilities: sorted.length, providers_with_value: providersWithValue, reports: new Set(rows.map((r) => r.dataset_id + ":" + r.report_record)).size,
     unresolved_reports: new Set(rows.filter((r) => r.county_status === "unresolved").map((r) => r.dataset_id + ":" + r.report_record)).size,
     sources: sources.map((s) => ({ dataset_id: s.id, measure_id: s.measure_id, source_url: s.source_url, citation: s.citation, notice: s.notice })),
     rows,

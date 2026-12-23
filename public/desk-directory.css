@@ -80,7 +80,7 @@
 }
 @media (max-width: 33rem) {
   .study-filters .filter-controls { padding-bottom: 0; }
-  .study-filters .filter-controls > label:first-child { grid-column: 1/-1; }
+  .study-filters .filter-controls > label:not(.site-filter) { grid-column: 1/-1; }
   .study-filters .filter-controls { grid-template-columns: minmax(0, 1fr) auto; }
   .research-page :is(.study-filters, .software-filters) :is(input, button) { min-height: 44px; }
   .software-filters .activity-filter { grid-column: 1 / -1; }

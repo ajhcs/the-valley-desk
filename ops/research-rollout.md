@@ -104,6 +104,14 @@ Use this section for a directory already on 0058. The migration applies only to 
 
 The geography API returns at most 5,000 entries per page. If the response includes `next_from`, pass that value in `from` with the same county and type until the field disappears. Large observation and place filters continue to accept up to 300 values per list.
 
+### Cold directory filters
+
+The main database refresh in `ops/research-summary.sql` builds `research_pair_pages` and `research_pair_insights` before marking the snapshot complete. Use the updated refresh in each import runner. A directory already on 0059 needs no further schema migration for these two tables. A refresh creates them. The previous Worker can ignore them on rollback.
+
+For two distinct filters from county, institution and topic, the page index stores both date orders in blocks of 2,400 IDs. A single kind and the combined list each have their own counts and ordered IDs. Sidebar figures cover 3–600 matches. The Worker checks the current generation, fetches records through the visibility view and falls back to live queries when the summary is absent or invalidated. The selected order, kind, record fields, dates, search and multi-select predicates still determine eligibility.
+
+Rehearse a complete refresh on the isolated copy. Check the largest ID arrays, SQL duration, extra storage and rows written. Compare HTML and JSON pages 1, 100, 101 and a page past the end with direct queries, including publication versions. Withdraw a visible listing on the copy and confirm it disappears immediately and stays absent after refresh. Refresh reads and writes count against savings. Measure the number of distinct eligible cold lookups between refreshes and test imports separately from steady-state traffic.
+
 ### Traffic monitoring
 
 Run `python3 -B ops/commons_traffic.py YYYY-MM-DD` for a completed UTC day with `CLOUDFLARE_ZONE_ID` set to the site zone and `CLOUDFLARE_API_TOKEN` supplied by the environment with zone analytics read access. The command requests aggregate counts only. Compare equivalent weekdays across the site, the Commons page and the data API. The bot subset uses the same user-agent pattern as the initial review. It cannot identify individual people or classify all automation. Check D1 reads, writes and Worker CPU separately over the same interval. No traffic is blocked.
@@ -111,3 +119,13 @@ Run `python3 -B ops/commons_traffic.py YYYY-MM-DD` for a completed UTC day with 
 ## AI referrals and citations
 
 See [measurement and evidence](ai-audience.md) for the browser report, optional migration 0060 and citation imports.
+
+### Deep pages, sitemaps and read monitoring
+
+The directory refresh builds `research_list_pages` for the whole directory, publications, studies and individual institution, topic and county filters with at least 5,000 matches. A kind within a filter must itself reach 5,000. Each row holds up to 2,400 IDs in both activity and added order. The Worker still reads the selected records through `research_visible`. Other orders, searches, cursors and unsupported filters keep their existing paths.
+
+The sitemap index uses current kind totals. Numbered files seek to the first ID recorded in `research_sitemap_starts` for each 5,000 records. A missing generation, table, block or starting position falls back to the live lookup. Regional data keeps its own checked-date join.
+
+Install `ops/daily_summary.py` and `ops/research-summary.sql` together. The guarded runner builds both new tables alongside the existing pair tables in paced, restartable batches. It verifies coverage and publishes all four together. The previous Worker ignores the additive tables. A rollback can restore the previous Worker first. A refresh by an older runner leaves the new projections stale and the generation check disables them.
+
+Look for `directory_reads` in Worker logs. These events cover the public directory handler. They exclude Commons database reads. The Worker logs every request with at least 5,000 measured rows, a D1 error, a server error or at least five seconds elapsed, and samples 1% of the rest. Group by route, cache and operation. Weight routine events by the reciprocal of sampleRate for estimates. The rows and dbMs fields sum reported statement metadata including batch members. Missing metadata increments missing. Failed calls without results increment failures and have unknown cost. Shared work is counted on the request that issued it. Elapsed time can differ from summed D1 duration. No SQL, raw request URLs, search terms or user identifiers are included in these events.

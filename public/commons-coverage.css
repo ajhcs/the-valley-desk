@@ -31,6 +31,13 @@
 .cv-summary .figure-source { margin: .65rem 0; }
 .cv-summary > strong { display: block; color: var(--accent); font: 500 clamp(3.6rem, 6.5vw, 5.6rem)/1.1 var(--serif); letter-spacing: -.04em; margin: .3rem 0; }
 .cv-count { font-weight: 650; font-size: 1.14rem; }
+.cv-insight { max-width: 48ch; margin: .5rem 0; font-size: .95rem; line-height: 1.5; }
+.cv-lists { margin-top: 1rem; }
+.cv-lists table { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.cv-lists :is(th,td) { text-align: right; border-bottom: 1px solid var(--line); padding: .6rem .35rem; }
+.cv-lists th:first-child { text-align: left; padding-left: 0; }
+.cv-lists tbody th { font-weight: 500; }
+.cv-lists p { margin: .4rem 0; font-size: .92rem; }
 .cv-summary .figure-source p, .cv-summary > a { display: block; margin-top: .6rem; }
 .cv-counties h2 { margin: 0 0 .55rem; }
 .cv-counties a { display: grid; grid-template-columns: 6.6rem minmax(1rem,1fr) 6rem 4.1rem; align-items: center;
@@ -71,6 +78,9 @@
   .cv-counties a { min-height: 2.4rem; }
 }
 @media (max-width: 560px) {
+  .cv-lists table { font-size: .82rem; }
+  .cv-lists :is(th,td) { padding-inline: .18rem; }
+  .cv-lists thead th:not(:first-child) { white-space: nowrap; }
   .cv .comparison-menu { gap: 0 1rem; }
   .cv .comparison-menu a { min-height: 38px; font-size: .88rem; }
   .cv-controls :is(select,input) { font-size: 1rem; }
@@ -89,3 +99,22 @@
 .cv-question { display: none; margin: .8rem 0; font-weight: 600; }
 .cv-question a { font-size: .9rem; font-weight: 400; margin-left: .4rem; }
 #cv-results:target .cv-question { display: block; }
+
+.cv-overview :is(h2,p) { margin: .3rem 0; }
+.cv-overview p { max-width: 64ch; font-size: 1rem; line-height: 1.45; }
+.cv-index, .cv-hospital-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: clamp(2rem,5vw,5rem); }
+.cv-index { margin: 1.25rem 0; }
+.cv-index section, .cv-hospital-summary { padding: 1.15rem 0; border-top: 1px solid var(--field); }
+.cv-index section div { display: flex; flex-wrap: wrap; gap: .45rem 1.15rem; margin-top: .75rem; }
+.cv-index a, .cv-hospital-summary a { font-size: 1rem; text-decoration: underline; text-underline-offset: .18em; }
+.cv-hospital-summary { border-top: 2px solid var(--text); }
+.cv-hospital-summary strong { display: block; font: 600 clamp(1.4rem,2.4vw,2rem)/1.3 var(--serif); }
+.cv-hospital-summary div:first-child a { display: inline-block; margin: .5rem 1.2rem 0 0; }
+.cv-hospital-summary .cv-progress { display: grid; align-items: center; gap: .9rem; grid-template-columns: 5.6rem 1fr 5.1rem; padding: .45rem 0; text-decoration: none; }
+.cv-progress progress { width: 100%; height: 1.15rem; accent-color: var(--accent); }
+.cv-progress b { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.cv-progress:hover span { text-decoration: underline; }
+@media(max-width: 700px) {
+  .cv-index, .cv-hospital-summary { grid-template-columns: minmax(0,1fr); }
+  .cv-hospital-summary { row-gap: 1rem; }
+}

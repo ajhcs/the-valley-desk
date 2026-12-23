@@ -42,6 +42,8 @@ test("a suppressed value reads as suppressed, with no number, on every surface",
   t.after(() => db.close());
   const read = await surfaces(env).read("county:34007", "2023");
   assert.equal(cell(read.table, "Camden"), "Suppressed");
+  assert.equal(read.json.observations[0].value_status, "suppressed");
+  assert.match(read.profile, /publisher withheld the estimate/);
   assert.match(read.profile, /<p class="measure-value"><strong>Suppressed<\/strong>/);
   assert.deepEqual([read.json.observations[0].value, read.json.observations[0].suppressed], [null, 1]);
   assert.equal(read.csv.trim().split("\n")[1], "county:34007,2023,,1,regional:cdc-swc5-untb");
@@ -60,11 +62,22 @@ test("a value the publisher left blank reads as not reported, never as zero", as
     INSERT INTO observations VALUES('${measure}','county:42017','2023','','','','',NULL,NULL,NULL,0,'42017');`);
   const read = await surfaces(env).read("county:42017", "2023");
   assert.equal(cell(read.table, "Bucks"), "Not reported");
+  assert.equal(read.json.observations[0].value_status, "not_reported");
+  assert.match(read.table, /Why values are missing/);
   assert.match(read.profile, /<strong>Not reported<\/strong>/);
   assert.deepEqual([read.json.observations[0].value, read.json.observations[0].suppressed], [null, 0]);
   assert.equal(read.csv.trim().split("\n")[1], "county:42017,2023,,0,regional:cdc-swc5-untb");
   assert.equal(read.assistant.observations[0].value, null);
   assert.deepEqual([read.trace.value.value, read.trace.value.suppressed], [null, false]);
+  db.exec("UPDATE observations SET low=0,high=6 WHERE geo_id='county:42017'");
+  const bounds = await surfaces(env).read("county:42017", "2023");
+  assert.equal(bounds.json.observations[0].value_status, "bounds_only");
+  assert.equal(cell(bounds.table, "Bucks"), "Limits only");
+  assert.match(bounds.profile, /without a point estimate/);
+  db.exec("UPDATE observations SET value=0 WHERE geo_id='county:42017'");
+  const zero = await surfaces(env).read("county:42017", "2023");
+  assert.equal(zero.json.observations[0].value_status, "reported");
+  assert.equal(cell(zero.table, "Bucks"), "0");
 });
 
 test("a corrected value shows only the correction; the earlier value is reachable only as of its release", async (t) => {

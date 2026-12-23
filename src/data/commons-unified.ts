@@ -157,10 +157,13 @@ async function search(db: CommonsDb, generation: number, params: URLSearchParams
   if (!match) throw new QueryError("q needs a word of two or more letters, or a number.");
   const kind = oneOf(params, "kind", kinds);
   const county = countyParam(params);
+  const system = text(params, "system", /^[A-Z0-9-]{2,16}$/);
+  if (system && kind !== "code") throw new QueryError("A code system requires kind=code.");
   const n = size(params, 20, 50);
   const where = ["generation=?"]; const args: unknown[] = [generation];
   if (kind) { where.push("kind=?"); args.push(kind); }
   if (county) { where.push("county_fips=?"); args.push(county); }
+  if (system) { where.push("id>=? AND id<?"); args.push(system + ":", system + ";"); }
   const sql = (table: string) => `SELECT kind,id,name,county_fips FROM ${table} WHERE ${table} MATCH ? AND ${where.join(" AND ")} ORDER BY bm25(${table},10.0,2.0)*weight LIMIT ?`;
   type Hit = { kind: string; id: string; name: string; county_fips: string | null };
   let hits: Hit[] = [];

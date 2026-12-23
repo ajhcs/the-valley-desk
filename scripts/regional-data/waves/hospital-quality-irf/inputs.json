@@ -1,0 +1,14 @@
+[
+  {
+    "file": "irf-pa.json",
+    "sha256": "d5bb39fd9220441184a4d327aeab769453646df083108fc41dea45a15e6bc28a"
+  },
+  {
+    "file": "irf-nj.json",
+    "sha256": "b7d02bd6d1e98d73ea35f4c0fa171f94821e70286b52fa5e36354e94e5be2097"
+  },
+  {
+    "file": "irf-de.json",
+    "sha256": "d6911539f2526f8e05eceaa2bdb377aff5a2957dc98ea715aa8bef8180a3d9e5"
+  }
+]

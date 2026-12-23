@@ -1,0 +1,14 @@
+[
+  {
+    "file": "ltch-pa.json",
+    "sha256": "0be0c68f1f224880d85adc6ebcd7f1183c3bc126336e0ac84c268157cb91e05f"
+  },
+  {
+    "file": "ltch-nj.json",
+    "sha256": "d2939f2af54b974899e19cbd87a96f47eadefabe92c80a49170ddc6ed5c2a290"
+  },
+  {
+    "file": "ltch-de.json",
+    "sha256": "6575738742578451faab5d27cd91e98fbe7daf7d32703abfe99f26ea185208eb"
+  }
+]

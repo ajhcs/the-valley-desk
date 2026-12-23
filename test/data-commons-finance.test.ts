@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { serveCommonsApi, serveCommonsPage } from "../src/data/commons";
+import { cmsMetrics } from "../src/data/commons-finance";
 
 function fixture() {
   const sql = new DatabaseSync(":memory:");
@@ -41,8 +42,39 @@ function fixture() {
     const data = await response.json() as { facilities: number; providers_with_value: number };
     return [data.facilities, data.providers_with_value];
   };
-  return { sql, get, counts };
+  return { sql, get, counts, addDataset, addMeasure, value };
 }
+
+test("three-file cohorts require reported values from one fiscal report per release and comparable periods for change", async (t) => {
+  const { sql, get, counts, addDataset, addMeasure, value } = fixture();
+  t.after(() => sql.close());
+  assert.equal((await get("&cms_cohort=invalid")).status, 400);
+  assert.deepEqual(await counts("&cms_cohort=reported"), [0, 0]);
+  const metric = "net-income-from-service-to-patients";
+  const middle = "cms-hospital-cost-report-2023";
+  addDataset.run("regional:" + middle, "2023", "CMS", "CMS 2023");
+  addMeasure.run(middle + "/" + metric, "regional:" + middle, "Net income");
+  value("2023", "001", "h1-mid", 0, "42101");
+  assert.deepEqual(await counts("&cms_cohort=reported"), [1, 1]);
+  assert.deepEqual(await counts("&cms_cohort=complete"), [0, 0]);
+  for (const year of [2022, 2023, 2024]) {
+    const dataset = "cms-hospital-cost-report-" + year;
+    for (const [key, label] of cmsMetrics) {
+      if (key === metric) continue;
+      addMeasure.run(dataset + "/" + key, "regional:" + dataset, label);
+      sql.prepare("INSERT INTO observations SELECT ?,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations WHERE geo_id='facility:001' AND measure_id=?")
+        .run(dataset + "/" + key, dataset + "/" + metric);
+    }
+  }
+  assert.deepEqual(await counts("&cms_cohort=complete"), [1, 1]);
+  assert.match(await (await get("&cms_cohort=complete")).text(), /2022–24 change -\$100/);
+  sql.exec("UPDATE observations SET other='split' WHERE measure_id='cms-hospital-cost-report-2023/total-assets'");
+  assert.deepEqual(await counts("&cms_cohort=complete"), [0, 0]);
+  sql.exec("UPDATE observations SET other='h1-mid',suppressed=1 WHERE other='split'");
+  assert.deepEqual(await counts("&cms_cohort=complete"), [0, 0]);
+  sql.exec("UPDATE observations SET period='2023-08-01/2024-07-31' WHERE other='h1-mid'");
+  assert.match(await (await get("&cms_cohort=reported")).text(), /Fiscal periods overlap or have a gap/);
+});
 
 test("cost report comparisons keep release years, CCNs and separate reports, including missing and suppressed amounts", async (t) => {
   const { sql, get, counts } = fixture();

@@ -17,7 +17,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          # Tests run the directory's SQL in Node's bundled SQLite, so the version is pinned. Node 22
+          # fails either way: 22.23.3 (SQLite 3.51.3) skips the wrong number of rows when a filter
+          # matches twice, and 22.24.0 (3.54.1) rejects the ranked search as nested too deep.
+          node-version: "24.22.0"
           cache: npm
       - name: Locked install
         run: npm ci
@@ -54,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24.22.0"
           cache: npm
       - name: Locked install
         run: npm ci

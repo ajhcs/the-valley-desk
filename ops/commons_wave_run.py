@@ -158,7 +158,8 @@ def nightly(state, out, today, config, receipt, d1):
         datasets_path = out.parent / 'commons/commons-receipt.json'
         datasets = json.loads(datasets_path.read_text()) if datasets_path.exists() else {}
         schedules = {key: {'status': row['status'], 'check_days': 1, 'max_age_days': 7,
-                           'loaded_on': row.get('loaded_on', today if row['status'] == 'loaded' else None)}
+                           'loaded_on': row.get('loaded_on', today if row['status'] == 'loaded' else None),
+                           **({'source_change': row['source_change']} if 'source_change' in row else {})}
                      for key, row in datasets.items()}
         ledger = source_ledger.update(state, commons_wave_data.WAVES, today, result, automatic, calendar, schedules)
         due = set(ledger['due_files'])

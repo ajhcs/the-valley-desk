@@ -1,0 +1,206 @@
+{
+  "009": {
+    "title": "BONE MARROW TRANSPLANT",
+    "year": 2010
+  },
+  "015": {
+    "title": "AUTOLOGOUS BONE MARROW TRANSPLANT",
+    "year": 2011
+  },
+  "129": {
+    "title": "MAJOR HEAD & NECK PROCEDURES W CC/MCC OR MAJOR DEVICE",
+    "year": 2020
+  },
+  "130": {
+    "title": "MAJOR HEAD & NECK PROCEDURES W/O CC/MCC",
+    "year": 2020
+  },
+  "131": {
+    "title": "CRANIAL/FACIAL PROCEDURES W CC/MCC",
+    "year": 2020
+  },
+  "132": {
+    "title": "CRANIAL/FACIAL PROCEDURES W/O CC/MCC",
+    "year": 2020
+  },
+  "133": {
+    "title": "OTHER EAR, NOSE, MOUTH & THROAT O.R. PROCEDURES W CC/MCC",
+    "year": 2020
+  },
+  "134": {
+    "title": "OTHER EAR, NOSE, MOUTH & THROAT O.R. PROCEDURES W/O CC/MCC",
+    "year": 2020
+  },
+  "222": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITH CARDIAC CATHETERIZATION WITH AMI, HF OR SHOCK WITH MCC",
+    "year": 2023
+  },
+  "223": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITH CARDIAC CATHETERIZATION WITH AMI, HF OR SHOCK WITHOUT MCC",
+    "year": 2023
+  },
+  "224": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITH CARDIAC CATHETERIZATION WITHOUT AMI, HF OR SHOCK WITH MCC",
+    "year": 2023
+  },
+  "225": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITH CARDIAC CATHETERIZATION WITHOUT AMI, HF OR SHOCK WITHOUT MCC",
+    "year": 2023
+  },
+  "226": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITHOUT CARDIAC CATHETERIZATION WITH MCC",
+    "year": 2023
+  },
+  "227": {
+    "title": "CARDIAC DEFIBRILLATOR IMPLANT WITHOUT CARDIAC CATHETERIZATION WITHOUT MCC",
+    "year": 2023
+  },
+  "230": {
+    "title": "OTHER CARDIOTHORACIC PROCEDURES W/O CC/MCC",
+    "year": 2016
+  },
+  "237": {
+    "title": "MAJOR CARDIOVASC PROCEDURES W MCC",
+    "year": 2015
+  },
+  "238": {
+    "title": "MAJOR CARDIOVASC PROCEDURES W/O MCC",
+    "year": 2015
+  },
+  "246": {
+    "title": "PERCUTANEOUS CARDIOVASCULAR PROCEDURES WITH DRUG-ELUTING STENT WITH MCC OR 4+ ARTERIES OR STENTS",
+    "year": 2023
+  },
+  "247": {
+    "title": "PERCUTANEOUS CARDIOVASCULAR PROCEDURES WITH DRUG-ELUTING STENT WITHOUT MCC",
+    "year": 2023
+  },
+  "248": {
+    "title": "PERCUTANEOUS CARDIOVASCULAR PROCEDURES WITH NON-DRUG-ELUTING STENT WITH MCC OR 4+ ARTERIES OR STENTS",
+    "year": 2023
+  },
+  "249": {
+    "title": "PERCUTANEOUS CARDIOVASCULAR PROCEDURES WITH NON-DRUG-ELUTING STENT WITHOUT MCC",
+    "year": 2023
+  },
+  "338": {
+    "title": "APPENDECTOMY WITH COMPLICATED PRINCIPAL DIAGNOSIS WITH MCC",
+    "year": 2023
+  },
+  "339": {
+    "title": "APPENDECTOMY WITH COMPLICATED PRINCIPAL DIAGNOSIS WITH CC",
+    "year": 2023
+  },
+  "340": {
+    "title": "APPENDECTOMY WITH COMPLICATED PRINCIPAL DIAGNOSIS WITHOUT CC/MCC",
+    "year": 2023
+  },
+  "341": {
+    "title": "APPENDECTOMY WITHOUT COMPLICATED PRINCIPAL DIAGNOSIS WITH MCC",
+    "year": 2023
+  },
+  "342": {
+    "title": "APPENDECTOMY WITHOUT COMPLICATED PRINCIPAL DIAGNOSIS WITH CC",
+    "year": 2023
+  },
+  "343": {
+    "title": "APPENDECTOMY WITHOUT COMPLICATED PRINCIPAL DIAGNOSIS WITHOUT CC/MCC",
+    "year": 2023
+  },
+  "453": {
+    "title": "COMBINED ANTERIOR AND POSTERIOR SPINAL FUSION WITH MCC",
+    "year": 2024
+  },
+  "454": {
+    "title": "COMBINED ANTERIOR AND POSTERIOR SPINAL FUSION WITH CC",
+    "year": 2024
+  },
+  "455": {
+    "title": "COMBINED ANTERIOR AND POSTERIOR SPINAL FUSION WITHOUT CC/MCC",
+    "year": 2024
+  },
+  "459": {
+    "title": "SPINAL FUSION EXCEPT CERVICAL WITH MCC",
+    "year": 2024
+  },
+  "460": {
+    "title": "SPINAL FUSION EXCEPT CERVICAL WITHOUT MCC",
+    "year": 2024
+  },
+  "484": {
+    "title": "MAJOR JOINT & LIMB REATTACHMENT PROC OF UPPER EXTREMITY W/O CC/MCC",
+    "year": 2014
+  },
+  "490": {
+    "title": "BACK & NECK PROC EXC SPINAL FUSION W CC/MCC OR DISC DEVICE/NEUROSTIM",
+    "year": 2014
+  },
+  "491": {
+    "title": "BACK & NECK PROC EXC SPINAL FUSION W/O CC/MCC",
+    "year": 2014
+  },
+  "685": {
+    "title": "ADMIT FOR RENAL DIALYSIS",
+    "year": 2018
+  },
+  "691": {
+    "title": "URINARY STONES W ESW LITHOTRIPSY W CC/MCC",
+    "year": 2019
+  },
+  "692": {
+    "title": "URINARY STONES W ESW LITHOTRIPSY W/O CC/MCC",
+    "year": 2019
+  },
+  "765": {
+    "title": "CESAREAN SECTION W CC/MCC",
+    "year": 2018
+  },
+  "766": {
+    "title": "CESAREAN SECTION W/O CC/MCC",
+    "year": 2018
+  },
+  "767": {
+    "title": "VAGINAL DELIVERY W STERILIZATION &/OR D&C",
+    "year": 2018
+  },
+  "774": {
+    "title": "VAGINAL DELIVERY W COMPLICATING DIAGNOSES",
+    "year": 2018
+  },
+  "775": {
+    "title": "VAGINAL DELIVERY W/O COMPLICATING DIAGNOSES",
+    "year": 2018
+  },
+  "777": {
+    "title": "ECTOPIC PREGNANCY",
+    "year": 2018
+  },
+  "778": {
+    "title": "THREATENED ABORTION",
+    "year": 2018
+  },
+  "780": {
+    "title": "FALSE LABOR",
+    "year": 2018
+  },
+  "781": {
+    "title": "OTHER ANTEPARTUM DIAGNOSES W MEDICAL COMPLICATIONS",
+    "year": 2018
+  },
+  "782": {
+    "title": "OTHER ANTEPARTUM DIAGNOSES W/O MEDICAL COMPLICATIONS",
+    "year": 2018
+  },
+  "984": {
+    "title": "PROSTATIC O.R. PROCEDURE UNRELATED TO PRINCIPAL DIAGNOSIS W MCC",
+    "year": 2017
+  },
+  "985": {
+    "title": "PROSTATIC O.R. PROCEDURE UNRELATED TO PRINCIPAL DIAGNOSIS W CC",
+    "year": 2017
+  },
+  "986": {
+    "title": "PROSTATIC O.R. PROCEDURE UNRELATED TO PRINCIPAL DIAGNOSIS W/O CC/MCC",
+    "year": 2017
+  }
+}

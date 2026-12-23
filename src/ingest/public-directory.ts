@@ -1,3 +1,5 @@
+import { DirectoryReads } from "./public-directory-reads";
+import { pageName } from "./public-directory-timings";
 import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
 import type { CommonsDb } from "../data/commons";
 import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
@@ -29,6 +31,7 @@ import {
   regionalShortcuts,
   registryLabel,
   rows,
+  sitemapCounts,
   sitemapPart,
   batchRows,
   optionsFor,
@@ -88,12 +91,12 @@ import {
   type DirectoryProject,
 } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav, type DirectoryView } from "./public-directory-page";
-import { directoryKinds, navFor, optionalRows, readKinds, sharedReads, visibleKindsSql, type SharedReads, type VisibleKinds } from "./public-directory-kinds";
+import { directoryKinds, hasOpeningReads, navFor, optionalRows, readKinds, sharedReads, visibleKindsSql, type SharedReads, type VisibleKinds } from "./public-directory-kinds";
 import { activeGroups, groupList, insightLine, partnerList, partners, pickSimilar, similarCandidates, similarListings } from "./public-directory-discover";
 import {
   bridgingListings, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
 } from "./public-directory-publications";
-import { cacheKey, dataVersion, defaultCache, forCache, fromCache, type CacheStore } from "./public-directory-cache";
+import { cacheKey, dataVersion, defaultCache, detailVersionHeader, forCache, fromCache, responseRevisionSql, versionFromRow, type CacheStore } from "./public-directory-cache";
 import { readProject, readProjectCatalog } from "./public-directory-store";
 import { DirectoryTimings } from "./public-directory-timings";
 import { renderResultsRegion } from "./public-directory-results";
@@ -118,6 +121,12 @@ type ProjectRemoval = { github_id: string };
 type InstitutionRecord = { record: string };
 
 const parseInstitutions = (records: InstitutionRecord[]): Institution[] => records.map((row) => JSON.parse(row.record));
+
+const sharedOptions = new WeakMap<SharedReads, {
+  catalog: ReturnType<typeof createDirectoryCatalog>;
+  refs: Institution[];
+  options: ReturnType<typeof optionsFor>;
+}>();
 
 export async function institutionRefs(db: ResearchDb): Promise<Institution[]> {
   return parseInstitutions(await rows<InstitutionRecord>(db, institutionRecordsSql));
@@ -255,7 +264,8 @@ const datasetStateSql = "SELECT (SELECT enabled FROM dataset_visibility WHERE id
 const datasetSql = "SELECT record FROM research_visible WHERE kind='dataset' AND id=?";
 
 type DatasetState = { enabled: number | null; removed: number };
-type OpeningRows = [ProjectRemoval, VisibleKinds, InstitutionRecord, { id: string }, DatasetState, InstitutionRecord];
+type DetailRows = [{ id: string }, DatasetState, InstitutionRecord];
+type OpeningRows = [ProjectRemoval, VisibleKinds, InstitutionRecord, ...DetailRows];
 
 /** The one paper, study or dataset a page or API path names, or nothing if the path names none. */
 function detailRecord(path: string): { kind: "publication" | "study" | "dataset"; id: string } | undefined {
@@ -284,20 +294,36 @@ const institutionPaths = new Set<string>(["/", browsePath, newPath, feedPath, co
 const showsInstitutions = (path: string) => institutionPaths.has(path) || scopedRoute.test(path) ||
   path.startsWith("/discover/study/") || path.startsWith("/discover/dataset/");
 
-/** Every read whose arguments the path alone decides, in one database call. It leaves out what this Worker
- *  already holds for the request's revision. */
-function openingReads(path: string, held: SharedReads | undefined) {
-  const detail = detailRecord(path);
+function detailQueries(detail: ReturnType<typeof detailRecord>): Parameters<typeof batchRows<DetailRows>>[1] {
   const only = (kind: string, sql: string): [string, string] | null => detail?.kind === kind ? [sql, detail.id] : null;
+  return [
+    only("publication", paperRemovalSql) ?? only("study", studyRemovalSql),
+    only("dataset", datasetStateSql),
+    only("publication", paperSql) ?? only("study", studySql) ?? only("dataset", datasetSql),
+  ];
+}
+
+/** Read the named record and its removal in the same snapshot as the live revision.
+ *  On older schemas or a failed batch the caller uses the normal version and opening reads. */
+async function detailVersion(db: RemovalDb, detail: NonNullable<ReturnType<typeof detailRecord>>, build: string) {
+  const [removals, dataset, records, versions] = await batchRows<[...DetailRows, unknown]>(db, [
+    ...detailQueries(detail), [responseRevisionSql],
+  ]);
+  const version = await versionFromRow(versions[0], build);
+  return version?.revision ? { version, fetched: { removals, dataset, records } } : undefined;
+}
+type FetchedDetail = NonNullable<Awaited<ReturnType<typeof detailVersion>>>["fetched"];
+
+/** Leave out any reads already made for this request or held for its revision. */
+function openingReads(path: string, held: SharedReads | undefined, fetched?: FetchedDetail) {
+  const detail = detailRecord(path);
   return {
     detail,
     queries: [
-      held?.removed ? null : [projectRemovalsSql],
+      held?.removed || held?.loadingRemovals ? null : [projectRemovalsSql],
       held?.kinds ? null : [visibleKindsSql],
       showsInstitutions(path) && !held?.institutions ? [institutionRecordsSql] : null,
-      only("publication", paperRemovalSql) ?? only("study", studyRemovalSql),
-      only("dataset", datasetStateSql),
-      only("publication", paperSql) ?? only("study", studySql) ?? only("dataset", datasetSql),
+      ...detailQueries(fetched ? undefined : detail),
     ] as Parameters<typeof batchRows<OpeningRows>>[1],
   };
 }
@@ -488,7 +514,7 @@ async function datasetPapers(db: ResearchDb, d: Dataset): Promise<DatasetPaper[]
  * With regional data the query starts from the two kinds' listings: they are a small part of the
  * directory, and starting from the facets reads every facet row of every kind.
  */
-async function datasetFacetChoices(db: ResearchDb, names: Names, regional = false, kind?: string | null) {
+async function datasetFacetChoices(db: ResearchDb, readNames: () => Promise<Names>, regional = false, kind?: string | null) {
   const source = !regional || kind === "dataset" ? "SELECT id,record FROM research_visible WHERE kind='dataset'"
     : kind === "regional-data" ? "SELECT id,record FROM research_visible WHERE kind='regional-data'"
     : "SELECT id,record FROM research_visible WHERE kind='dataset' UNION ALL SELECT id,record FROM research_visible WHERE kind='regional-data'";
@@ -506,6 +532,7 @@ async function datasetFacetChoices(db: ResearchDb, names: Names, regional = fals
       UNION ALL SELECT 'regional-data',json_extract(record,'$.publisher'),json_extract(record,'$.granularity'),
         json_extract(record,'$.time_span'),count(*) FROM research_visible WHERE kind='regional-data' GROUP BY 2,3,4`] : null,
   ]);
+  const names = await readNames();
   const regionalChoices = (name: "publisher" | "granularity" | "time_span", label: string, all: string) => ({
     name, label, all, choices: [...new Set(groups.flatMap((g) => g[name] ? [g[name]!] : []))].sort().map((v): [string, string] => [v, v]),
   });
@@ -552,9 +579,16 @@ export async function servePublicDirectory(
 ): Promise<Response> {
   if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
   const timings = new DirectoryTimings(cache.timings === true, new URL(request.url).pathname);
+  const reads = new DirectoryReads();
+  const start = performance.now();
+  let response: Response | undefined;
   try {
-    return await cachedDirectory(request, db, origin, nonce, catalog, publicationsEnabled, cache, timings);
-  } finally { timings.stop(); }
+    response = await cachedDirectory(request, db && reads.observe(db), origin, nonce, catalog, publicationsEnabled, cache, timings, reads);
+    return response;
+  } finally {
+    timings.stop();
+    reads.finish(pageName(new URL(request.url).pathname), response, performance.now() - start);
+  }
 }
 
 async function cachedDirectory(
@@ -566,6 +600,7 @@ async function cachedDirectory(
   publicationsEnabled: boolean,
   cache: DirectoryCacheOptions,
   timings: DirectoryTimings,
+  reads: DirectoryReads,
 ): Promise<Response> {
   const store = cache.store ?? defaultCache();
   // A result page may consult the separate Commons catalog. Such pages cannot
@@ -577,21 +612,40 @@ async function cachedDirectory(
       return cache.commonsDb!.prepare(sql);
     },
   };
-  const render = (projectRevision?: string, version?: string, revision?: string) =>
+  const render = (projectRevision?: string, version?: string, revision?: string, fetched?: FetchedDetail) =>
     renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, cache.commons === true, commonsDb,
-      store && version && publicationsEnabled ? { store, build: version, waitUntil: cache.waitUntil } : undefined);
+      store && version && publicationsEnabled ? { store, build: version, directoryDb: db?.identity ?? db, observe: reads.projection, waitUntil: cache.waitUntil } : undefined, fetched);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
   if (request.method !== "GET" || !store || liveRegional) return timings.finish(await render());
-  const version = await timings.measure("version", () => dataVersion(db, `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`));
+  const build = `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`;
+  const variant = request.headers.get(fragmentHeader) === "results" ? "fragment" : "page";
+  const match = (key: Request) => timings.measure("edge", () => store.match(key).catch(() => undefined));
+  // Check for a stored detail before choosing the D1 batch. Its private version must still
+  // match the current build, origin, flags and live revisions before we use the response.
+  const path = new URL(request.url).pathname.replace(/\/$/, "");
+  const detail = publicationsEnabled && db?.batch ? detailRecord(path) : undefined;
+  const detailKey = detail && cacheKey(request, "detail-v1", variant);
+  const stored = detailKey && await match(detailKey);
+  // Cold requests still batch the record with all opening reads and share one
+  // removal lookup. Once warm, only the record and the live revision are needed.
+  const combined = detail && db && !stored && hasOpeningReads(db.identity ?? db, showsInstitutions(path))
+    ? await timings.measure("version", () => detailVersion(db, detail, build).catch(() => undefined))
+    : undefined;
+  const version = combined?.version ?? await timings.measure("version", () => dataVersion(db, build));
   if (!version) return timings.finish(await render());
-  const key = cacheKey(request, version.response, request.headers.get(fragmentHeader) === "results" ? "fragment" : "page");
-  const cached = await timings.measure("edge", () => store.match(key).catch(() => undefined));
-  if (cached) return timings.finish(await fromCache(cached, nonce));
-  const response = await render(version.projectRevision, version.response, version.revision);
+  const key = detailKey ?? cacheKey(request, version.response, variant);
+  const cached = detailKey ? stored : await match(key);
+  if (cached && (!detailKey || cached.headers.get(detailVersionHeader) === version.response)) {
+    return timings.finish(await fromCache(cached, nonce));
+  }
+  const response = await render(version.projectRevision, version.response, version.revision, combined?.fetched);
   if (consultedCommons) return timings.finish(response);
   if (response.status === 200 && response.headers.get("x-directory-project-source") !== "fallback") {
-    const saving = forCache(response, nonce).then((copy) => store.put(key, copy)).catch(() => undefined);
+    const saving = forCache(response, nonce).then((copy) => {
+      if (detailKey) copy.headers.set(detailVersionHeader, version.response);
+      return store.put(key, copy);
+    }).catch(() => undefined);
     if (cache.waitUntil) cache.waitUntil(saving);
     else await saving;
   }
@@ -614,6 +668,7 @@ async function renderPublicDirectory(
   commons = false,
   commonsDb?: CommonsDb,
   projections?: ResearchDb["projections"],
+  prefetched?: FetchedDetail,
 ): Promise<Response> {
   const head = request.method === "HEAD";
   const { pathname, search, searchParams } = new URL(request.url);
@@ -651,16 +706,43 @@ async function renderPublicDirectory(
   const redirect = (path: string) => new Response(null, { status: 308, headers: { ...noStore, location: path } });
 
   let removed: Set<string>;
-  const held = publicationsEnabled && revision && db ? sharedReads(db, revision) : undefined;
-  const opening = openingReads(path, held);
+  const held = publicationsEnabled && revision && db ? sharedReads(db.identity ?? db, revision) : undefined;
+  const opening = openingReads(path, held, prefetched);
   // Use the existing individual reads if this batch cannot run. Removals still fail closed.
-  const preflight = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
-    ? await timings.measure("preflight", () => batchRows<OpeningRows>(db, opening.queries).catch(() => undefined))
+  const batch = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
+    ? timings.measure("preflight", () => batchRows<OpeningRows>(db, opening.queries).catch(() => undefined))
     : undefined;
+  // Each request has already checked its own revision. Only share the validated
+  // project ids for that binding and revision. Detail reads stay with their caller.
+  const readRemovals = async () => {
+    const result = await batch;
+    return result ? projectRemovalIds(result[0]) : timings.measure("removals", () => removalIds(db));
+  };
+  try {
+    if (!held) removed = await readRemovals();
+    else if (held.removed) removed = held.removed;
+    else if (held.loadingRemovals) removed = await held.loadingRemovals;
+    else {
+      const loading = readRemovals();
+      held.loadingRemovals = loading;
+      // Keep the initiating request alive if its client disconnects during D1 I/O.
+      try {
+        projections?.waitUntil?.(loading.catch(() => undefined));
+        removed = held.removed = await loading;
+      } finally {
+        delete held.loadingRemovals;
+      }
+    }
+  } catch (error) {
+    console.error("directory_unavailable", "removals", String(error));
+    return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
+  }
+
+  const preflight = await batch;
   // The named record with its own removal, when the batch read them.
-  const fetched = opening.detail && preflight
+  const fetched = prefetched ?? (opening.detail && preflight
     ? { removals: preflight[3], dataset: preflight[4], records: preflight[5] }
-    : undefined;
+    : undefined);
   const institutions = async () => {
     const refs = held?.institutions ?? (preflight && showsInstitutions(path)
       ? parseInstitutions(preflight[2])
@@ -668,14 +750,6 @@ async function renderPublicDirectory(
     if (held) held.institutions = refs;
     return refs;
   };
-  try {
-    removed = held?.removed ?? (preflight ? projectRemovalIds(preflight[0]) : await timings.measure("removals", () => removalIds(db)));
-    if (held) held.removed = removed;
-  } catch (error) {
-    console.error("directory_unavailable", "removals", String(error));
-    return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
-  }
-
   // When publications are disabled, every directory read must exclude their associated
   // collections too. Stored kind and partner summaries aggregate those collections, so force direct counts.
   // This wrapper applies only to read queries issued below; cache versioning uses the real DB.
@@ -686,6 +760,7 @@ async function renderPublicDirectory(
     prepare(sql) {
       if (!publicationsEnabled) sql = sql.replace(/\bresearch_visible\b/g, "(SELECT * FROM research_visible WHERE kind IN ('project','regional-data'))");
       if (bypassSummaries) sql = sql.replace(/\bresearch_summary_kinds\b/g, "(SELECT * FROM research_summary_kinds WHERE 0)")
+        .replace(/\bresearch_pair_(pages|insights)\b/g, "(SELECT * FROM research_pair_$1 WHERE 0)")
         .replace(/\bresearch_summary_partners\b/g, "(SELECT * FROM research_summary_partners WHERE 0)")
         .replace(/\bresearch_summary_dataset_partners\b/g, "(SELECT * FROM research_summary_dataset_partners WHERE 0)");
       return db!.prepare(sql);
@@ -697,6 +772,9 @@ async function renderPublicDirectory(
   const regionalList = path === regionalDataApi;
   const datasetList = path === datasetsApi;
   const datasetsLanding = path === datasetsPath;
+  const scoped = scopedRoute.exec(path);
+  const catalogsAndLists = scoped || path === browsePath || path === newPath || path === feedPath ||
+    combinedApi || path === publicationsApi || path === studiesApi || datasetList || datasetsLanding;
   const detail = path.startsWith(publicationPath) || path.startsWith(publicationsApi + "/");
   const xml = (value: string, type = "application/xml") =>
     new Response(head ? null : value, { headers: { ...noStore, ...projectSource(), "content-type": type + "; charset=utf-8" } });
@@ -705,6 +783,7 @@ async function renderPublicDirectory(
   let linked: { title: string; url: string }[] = [];
   let mentions: { title: string; url: string }[] = [];
   let research: Listing[] = [];
+  let catalogReady: Promise<void> | undefined;
   try {
     let regionalEnabled: boolean | undefined;
     const visible = preflight?.[1][0];
@@ -725,11 +804,21 @@ async function renderPublicDirectory(
     }
     if (!suppliedCatalog && !regionalList && !path.startsWith(regionalDataApi + "/") && !path.startsWith("/discover/regional-data/") && path !== methodPath && path !== "/llms.txt" &&
         (path !== "/sitemap.xml" && !path.startsWith("/discover/sitemap/") || path === "/discover/sitemap/directory.xml")) {
-      const endCatalog = timings.start("catalog");
-      const result = await readProjectCatalog(db!, projectRevision);
-      endCatalog(result.fallback ? "fallback" : result.cached ? "warm" : "cold");
-      catalog = result.catalog;
-      source = result.fallback ? "fallback" : "d1";
+      const loadCatalog = async () => {
+        const endCatalog = timings.start("catalog");
+        const result = await readProjectCatalog(db!, projectRevision, undefined, projections?.waitUntil);
+        endCatalog(result.fallback ? "fallback" : result.cached ? "warm" : "cold");
+        catalog = result.catalog;
+        source = result.fallback ? "fallback" : "d1";
+      };
+      if (catalogsAndLists) {
+        // Querying visible records only needs institution references. The catalog
+        // can load in parallel, then apply project removals when shaping the response.
+        catalogReady = loadCatalog();
+        catalogReady.catch(() => undefined);
+      } else {
+        await loadCatalog();
+      }
     }
     if (path.startsWith("/discover/study/") || path.startsWith(studiesApi + "/")) {
       const id = decode(path.slice((studyApi ? studiesApi : "/discover/study").length + 1));
@@ -924,28 +1013,15 @@ async function renderPublicDirectory(
       const partSize = 5000;
       const namespace = ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
       if (decodedPublicPath(path) === "/sitemap.xml") {
-        const [row] = hasPubs
-          ? await rows<{ n: number }>(
-              researchDb,
-              "SELECT count(*) n FROM research_visible WHERE kind='publication'",
-            )
-          : [{ n: 0 }];
-        const parts = [
-          "directory",
-          ...Array.from({ length: Math.ceil(row.n / partSize) }, (_, i) => String(i + 1)),
+        const collections = [
+          ...(hasPubs ? [["publication", ""]] : []),
+          ...(hasStudies ? [["study", "studies-"]] : []),
+          ...(hasDatasets ? [["dataset", "datasets-"]] : []),
+          ...(hasRegionalData ? [["regional-data", "regional-data-"]] : []),
         ];
-        if (hasStudies) {
-          const [{ n }] = await rows<{ n: number }>(researchDb, "SELECT count(*) n FROM research_visible WHERE kind='study'");
-          parts.push(...Array.from({ length: Math.ceil(n / partSize) }, (_, i) => "studies-" + (i + 1)));
-        }
-        if (hasDatasets) {
-          const [{ n }] = await rows<{ n: number }>(researchDb, "SELECT count(*) n FROM research_visible WHERE kind='dataset'");
-          parts.push(...Array.from({ length: Math.ceil(n / partSize) }, (_, i) => "datasets-" + (i + 1)));
-        }
-        if (hasRegionalData) {
-          const [{ n }] = await rows<{n:number}>(researchDb, "SELECT count(*) n FROM research_visible WHERE kind='regional-data'");
-          parts.push(...Array.from({length: Math.ceil(n / partSize)}, (_, i) => "regional-data-" + (i + 1)));
-        }
+        const counts = await sitemapCounts(researchDb, collections.map(([kind]) => kind));
+        const parts = ["directory", ...collections.flatMap(([kind, stem]) =>
+          Array.from({ length: Math.ceil(counts.get(kind)! / partSize) }, (_, i) => stem + (i + 1)))];
         return xml(
           `<sitemapindex${namespace}>${parts.map((p) => `<sitemap><loc>${html(origin + prefix + p + ".xml")}</loc></sitemap>`).join("")}</sitemapindex>`,
         );
@@ -1004,8 +1080,9 @@ async function renderPublicDirectory(
       const [summary, refs, types] = await Promise.all([
         summarize(researchDb), institutions(),
         hasDatasets ? rows<{ value: string; name: string | null; n: number }>(researchDb,
-          `SELECT f.value,max(json_extract(v.record,'$.data_type')) name,count(DISTINCT v.group_id) n FROM research_visible v
-           CROSS JOIN research_facets f ON f.id=v.id WHERE v.kind='dataset' AND f.field='datatype' GROUP BY f.value ORDER BY n DESC,f.value`) : [],
+          `SELECT f.value,max(json_extract(v.record,'$.data_type')) name,count(DISTINCT v.group_id) n
+           FROM research_facets f CROSS JOIN research_visible v ON v.id=f.id
+           WHERE f.field='datatype' AND v.kind='dataset' GROUP BY f.value ORDER BY n DESC,f.value`) : [],
       ]);
       return page(
         {
@@ -1052,7 +1129,6 @@ async function renderPublicDirectory(
         200,
       );
     }
-    const scoped = scopedRoute.exec(path);
     let refs: Institution[] = [];
     const needsRefs =
       scoped || path === newPath || path === feedPath || combinedApi || pubApi || studyApi || datasetList || regionalList || datasetsLanding || (path === browsePath && (hasPubs || hasRegionalData));
@@ -1088,11 +1164,23 @@ async function renderPublicDirectory(
       ((hasPubs || hasRegionalData) &&
         ((path === browsePath && (!projectFilters || searchParams.get("kind") === "publication")) || scoped))
     ) {
-      if (pubApi && !hasPubs) return json(() => ({ error: "publication_not_found" }), 404);
-      if (studyApi && !hasStudies) return json(() => ({ error: "study_not_found" }), 404);
-      if (regionalList && !hasRegionalData) return json(() => ({ error: "not_found" }), 404);
-      if (datasetList && !hasDatasets) return json(() => ({ error: "dataset_not_found" }), 404);
-      const options = optionsFor(catalog, removed, refs);
+      const missingKind = pubApi && !hasPubs ? "publication_not_found"
+        : studyApi && !hasStudies ? "study_not_found"
+        : regionalList && !hasRegionalData ? "not_found"
+        : datasetList && !hasDatasets ? "dataset_not_found" : undefined;
+      if (missingKind) {
+        await catalogReady;
+        return json(() => ({ error: missingKind }), 404);
+      }
+      let requestOptions: ReturnType<typeof optionsFor> | undefined;
+      const readOptions = () => {
+        if (requestOptions) return requestOptions;
+        const shared = held && sharedOptions.get(held);
+        if (shared?.catalog === catalog && shared.refs === refs) return shared.options;
+        requestOptions = optionsFor(catalog, removed, refs);
+        if (held && source !== "fallback") sharedOptions.set(held, { catalog, refs, options: requestOptions });
+        return requestOptions;
+      };
       // The page's place in the list is read once and kept out of every link the page builds.
       const cursor = takeCursor(searchParams);
       const params = new URLSearchParams(searchParams);
@@ -1103,7 +1191,10 @@ async function renderPublicDirectory(
       }
       // "Other science" has no topic feed, and HTML views do not offer it as a topic filter.
       const nonHealth = params.getAll("topic").filter((t) => !healthTopic(t));
-      if (nonHealth.length && path === feedPath) return page({ kind: "not-found" }, 404);
+      if (nonHealth.length && path === feedPath) {
+        await catalogReady;
+        return page({ kind: "not-found" }, 404);
+      }
       if (nonHealth.length && !api && !pubApi) {
         const kept = params.getAll("topic").filter((t) => healthTopic(t));
         params.delete("topic");
@@ -1121,19 +1212,22 @@ async function renderPublicDirectory(
       // A landing page is the unfiltered first page. Every other combination is a search result.
       const filtered = [...searchParams.keys()].some((key) => key !== "page");
       const pageNo = Number(searchParams.get("page")) > 1;
-      let scope: { field: ScopeField; slug: string; name: string; ref?: Institution } | undefined;
+      let scope: { field: ScopeField; slug: string; value: string; ref?: Institution } | undefined;
       if (scoped) {
         const field = scoped[1] as ScopeField,
           value = decode(scoped[2]);
-        if (field === "topic" && !healthTopic(value)) return page({ kind: "not-found" }, 404);
+        if (field === "topic" && !healthTopic(value)) {
+          await catalogReady;
+          return page({ kind: "not-found" }, 404);
+        }
         const ref = field === "institution" ? institutionFor(refs, value) : undefined;
         params.set(field, ref?.id ?? value);
-        const name = ref?.name ?? options[field].get(value) ?? (field === "topic" ? namesFor(refs, options).topic(value) : value);
-        scope = { field, slug: ref?.id ?? value, name: field === "county" ? name + " County" : name, ref };
+        scope = { field, slug: ref?.id ?? value, value, ref };
       }
       if (path === feedPath && (hasPubs || hasRegionalData)) {
+        const [list] = await Promise.all([researchFeed(researchDb, params, refs), catalogReady]);
         return xml(
-          rss(origin, params, await researchFeed(researchDb, params, refs), options),
+          rss(origin, params, list, readOptions()),
           "application/rss+xml",
         );
       }
@@ -1160,16 +1254,35 @@ async function renderPublicDirectory(
       // Stored counts for the header and filters need nothing from the list, so they are read together.
       const showsCounts = hasPubs && !daily && !datasetsLanding && !api && path !== feedPath;
       const stored = showsCounts ? storedScope(params, refs) : undefined;
-      const heading = scope && landing
+      const headingSummary = scope && landing
+        ? summarize(researchDb, { field: scope.field, value: scope.slug }) : undefined;
+      const heading = scope && headingSummary
         ? Promise.all([
-            summarize(researchDb, { field: scope.field, value: scope.slug }),
+            headingSummary,
             scope.field === "institution" ? partners(researchDb, scope.slug) : [],
+            scope.field === "topic" && hasRegionalData
+              ? headingSummary.then((summary) => summary.kinds["regional-data"]?.works
+                  ? relatedRegionalData(researchDb, scope.slug) : undefined)
+              : undefined,
           ])
         : undefined;
-      const storedSummary = heading?.then(([summary]) => summary)
+      const storedSummary = headingSummary
         ?? (stored && !stored.kind ? summarize(researchDb, stored.scope) : undefined);
+      const publicationFilters = stored?.kind === "publication" && !stored.scope
+        ? timings.measure("figures", () => publicationFigures(researchDb, figureFields.filters))
+        : undefined;
+      const datasetChoices = datasetsLanding
+        ? datasetFacetChoices(researchDb, async () => {
+            await catalogReady;
+            return namesFor(refs, readOptions());
+          }, hasRegionalData, params.get("kind"))
+        : undefined;
       // The list is awaited first. If it fails, the page fails with the list's own error.
+      heading?.catch(() => undefined);
       storedSummary?.catch(() => undefined);
+      publicationFilters?.catch(() => undefined);
+      datasetChoices?.catch(() => undefined);
+      if (!hasPubs && !hasRegionalData) await catalogReady;
       const result: Results = daily
         ? { items: daily.items, counts: [], page: daily.page, total: 0 }
         : (hasPubs || hasRegionalData)
@@ -1180,25 +1293,23 @@ async function renderPublicDirectory(
               }
               return researchQuery(researchDb, query, refs, undefined, api ? undefined : cursor);
             })
-          : projectQuery(catalog, removed, params, options, refs);
-      if (scoped && !result.total && !options[scoped[1] as keyof typeof options].has(params.get(scoped[1])!))
-        return page({ kind: "not-found" }, 404);
+          : projectQuery(catalog, removed, params, readOptions(), refs);
       if (pubApi || combinedApi || studyApi || datasetList || regionalList) {
         const publicationIds = result.items.flatMap((i) =>
           i.kind === "publication" ? [i.record.published_as, i.record.preprint_of].filter(Boolean) : [],
         );
-        const visibleVersions = new Set(
+        const [versions, regionalRecords] = await Promise.all([
           publicationIds.length
-            ? (
-                await rows<{ id: string }>(
-                  researchDb,
-                  "SELECT id FROM research_visible WHERE id IN (SELECT value FROM json_each(?))",
-                  JSON.stringify(publicationIds),
-                )
-              ).map((r) => r.id)
+            ? rows<{ id: string }>(
+                researchDb,
+                "SELECT id FROM research_visible WHERE id IN (SELECT value FROM json_each(?))",
+                JSON.stringify(publicationIds),
+              )
             : [],
-        );
-        const regionalRecords = await regionalDataRecords(researchDb, result.items.flatMap(i => i.kind === "regional-data" ? [i.record] : []));
+          regionalDataRecords(researchDb, result.items.flatMap(i => i.kind === "regional-data" ? [i.record] : [])),
+          catalogReady,
+        ]);
+        const visibleVersions = new Set(versions.map((row) => row.id));
         const regionalById = new Map(regionalRecords.map(r => [r.id,r]));
         const listings = result.items.map((i) =>
           i.kind === "regional-data" ? {kind:i.kind,record:regionalById.get(i.record.id)!} : i.kind === "project"
@@ -1225,15 +1336,24 @@ async function renderPublicDirectory(
           total_pages: Math.ceil(result.total / 24),
         }));
       }
+      await catalogReady;
+      const options = readOptions();
+      if (scoped && !result.total && !options[scoped[1] as keyof typeof options].has(params.get(scoped[1])!))
+        return page({ kind: "not-found" }, 404);
       if (path === feedPath)
         return xml(
           rss(origin, params, { ...result, hasMore: result.page * 24 < result.total }, options),
           "application/rss+xml",
         );
       const names = namesFor(refs, options);
+      const scopeName = scope && (scope.ref?.name ?? options[scope.field].get(scope.value) ??
+        (scope.field === "topic" ? names.topic(scope.value) : scope.value)) + (scope.field === "county" ? " County" : "");
+      const shortcuts = !head && commons && hasRegionalData && commonsDb
+        ? regionalShortcuts(commonsDb, result.items)
+        : undefined;
       const now = new Date();
       const feed = daily ? activityFeed(params) : feedUrl(datasetsLanding ? query : params);
-      const choices = datasetsLanding ? await datasetFacetChoices(researchDb, names, hasRegionalData, params.get("kind")) : undefined;
+      const choices = await datasetChoices;
       const described = describeQuery(
         datasetsLanding ? new URLSearchParams([...params, ["kind", "dataset"]]) : params,
         names, path === newPath, choices?.repositories, hasRegionalData,
@@ -1258,29 +1378,28 @@ async function renderPublicDirectory(
         header = landing
           ? `<header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav><h1>Datasets</h1>${commons && hasRegionalData ? `<p class="entity-commons"><a href="${dataCommonsPath}">Data Commons ${icon("arrow")}</a></p>` : ""}</header>`
           : filteredHeader(crumbs, described);
-      } else if (scope) {
+      } else if (scope && scopeName !== undefined) {
+        const name = scopeName;
         const county = counties.find((c) => facetSlug(c.name) === scope.slug);
-        const place = county ? `${scope.name}, ${county.state === "NJ" ? "New Jersey" : "Pennsylvania"}` : scope.name;
-        crumbs.push([scope.name, path]);
+        const place = county ? `${name}, ${county.state === "NJ" ? "New Jersey" : "Pennsylvania"}` : name;
+        crumbs.push([name, path]);
         about =
           scope.field === "institution"
-            ? organizationSchema(scope.ref, scope.name, origin, refs)
+            ? organizationSchema(scope.ref, name, origin, refs)
             : scope.field === "county"
               ? { "@type": "AdministrativeArea", name: place, containedInPlace: { "@type": "State", name: county?.state === "NJ" ? "New Jersey" : "Pennsylvania" } }
-              : { "@type": "Thing", name: scope.name };
+              : { "@type": "Thing", name };
         title =
           scope.field === "institution"
-            ? `${scope.name}: ${hasStudies || hasDatasets ? "healthcare research" : "healthcare publications and research software"}`
+            ? `${name}: ${hasStudies || hasDatasets ? "healthcare research" : "healthcare publications and research software"}`
             : scope.field === "topic"
-              ? `${scope.name} research in the Delaware Valley`
+              ? `${name} research in the Delaware Valley`
               : `Healthcare research in ${place}`;
         if (heading) {
-          const [summary, shared] = await heading;
-          const dataset = scope.field === "topic" && hasRegionalData && summary.kinds["regional-data"]?.works
-            ? await relatedRegionalData(researchDb, scope.slug) : undefined;
+          const [summary, shared, dataset] = await heading;
           const built = entityHeader({
             ...scope, refs, summary, names, now, feed, commons: commons && hasRegionalData,
-            dataset, partners: shared, name: scope.field === "county" ? place : scope.name,
+            dataset, partners: shared, name: scope.field === "county" ? place : name,
           });
           header = built.header;
           const body = partnerList(shared, names) + built.index;
@@ -1330,9 +1449,8 @@ async function renderPublicDirectory(
           Object.fromEntries((["institution", "topic", "county"] as const).map((field) => [field, new Map(facets[field].map((row) => [row.value, row.n]))]));
         if (storedSummary && stored && !stored.kind) {
           counts = tallies((await storedSummary).facets);
-        } else if (stored && stored.kind === "publication" && !stored.scope) {
-          const figures = await timings.measure("figures", () =>
-            publicationFigures(researchDb, figureFields.filters));
+        } else if (publicationFilters) {
+          const figures = await publicationFilters;
           if (figures) {
             counts = tallies({ institution: figures.institutions, topic: figures.topics, county: figures.counties });
           }
@@ -1386,8 +1504,7 @@ async function renderPublicDirectory(
             studiesAvailable: hasStudies,
             datasetsAvailable: hasDatasets,
             regionalDataAvailable: hasRegionalData,
-            commons: !head && commons && hasRegionalData && commonsDb
-              ? await regionalShortcuts(commonsDb, result.items) : undefined,
+            commons: await shortcuts,
             software: path === browsePath && params.get("kind") === "project" && (hasPubs || hasRegionalData)
               ? { projects: catalog.projects(removed), refs } : undefined,
             scope: scoped?.[1],
@@ -1403,7 +1520,7 @@ async function renderPublicDirectory(
                 }
               : {}),
           }),
-          feed: { title: scope ? `Additions: ${scope.name}` : datasetsLanding ? "Dataset additions" : "Directory additions", href: feed },
+          feed: { title: scopeName !== undefined ? `Additions: ${scopeName}` : datasetsLanding ? "Dataset additions" : "Directory additions", href: feed },
           breadcrumbs: crumbs.length > 1 ? crumbs : undefined,
           schema: {
             "@type": "CollectionPage",
@@ -1427,6 +1544,7 @@ async function renderPublicDirectory(
         200,
       );
     }
+    await catalogReady;
     if (hasPubs && path.startsWith(detailPrefix)) {
       const id = decode(path.slice(detailPrefix.length));
       const project = catalog.project(id, removed);
@@ -1456,6 +1574,7 @@ async function renderPublicDirectory(
       }
     }
   } catch (error) {
+    await catalogReady?.catch(() => undefined);
     console.error("directory_unavailable", path, String(error));
     return unavailable();
   }

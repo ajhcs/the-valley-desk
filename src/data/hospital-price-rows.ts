@@ -1,4 +1,4 @@
-export type Item = { n: number; c: [string, string | null][]; v: string[] | string };
+export type Item = { n: number; c: [string, string | null][]; v: (string | null)[] | string };
 /** The chosen rows of one file part, in file order. Values are parsed only for the rows asked for. */
 export type RowPart = { length: number; number(index: number): number; items(from: number, to?: number): Item[] };
 
@@ -20,7 +20,7 @@ function onlyRows(text: string) {
 
 /**
  * A part holds up to 5,000 rows and a page shows a few, so parsing all of it was most of a page's
- * CPU time. Rows are {"n":…,"c":[[code,type]],"v":…} and hold only strings and lists of strings.
+ * CPU time. Rows are {"n":…,"c":[[code,type]],"v":…} and hold strings or lists of strings and nulls.
  * A quote inside a JSON string is escaped, so `{"n":` occurs only where a row begins and `,"v":`
  * only where its values do. A part that is not laid out exactly this way is parsed whole.
  */

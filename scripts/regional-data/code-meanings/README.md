@@ -284,3 +284,35 @@ Each response also reads the one `code_meaning_release` row. Its revision is the
 Until the flip, readers keep the old generation and its cached responses. Tests: `python3 -B -m unittest discover -s ops -p 'test_regional_code_meanings_d1.py'` and `test/data-commons-code-meanings.test.ts`, which fails if any route's statement plans a table scan or a temporary sort.
 
 First load: generation 1 on December 16, 2026, revision `071432f0…`. It has 149,144 rows: 70,836 codes, 50 drugs, 1,911 drug–hospital rollups, 68,899 payer lines and 7,448 context items. Bookmark taken beforehand: `00000156-00000000-00005142-a579d4eeb89b34f0f2d8ee99afaf212b`.
+
+## Links from billing codes to published prices
+
+`price_links.py` joins the reviewed price catalogue to the price-file code indexes. It checks the pinned baseline scan against the existing glossary, scans new or changed indexed filings, and verifies each raw token against its file’s published exact-code index. A link is evidence of a file-level occurrence. A file can serve multiple locations, and the price reader searches the reported token across systems. The generated files contain no native hospital files, local charge labels, lookup-only indexes, or restricted descriptors.
+
+The builder takes the pinned vocabulary archive folder, a previous `observe.py` output with its receipt, the full-field and facts-only `hospital-prices/v1` projection directories, and a fresh private output directory. The scan inventory must match the glossary snapshot. The full projection uses the group-index catalogue pin unless an operator supplies a reviewed SHA-256 via `--full-catalog-sha256`. The facts catalogue must match `facts-release.json`.
+
+```bash
+python3 -B scripts/regional-data/code-meanings/price_links.py RAW OBSERVE.jsonl.gz FIELDS FACTS PROJECTION
+python3 -B ops/code_price_links.py stage PROJECTION LOAD --generation N --expected-active PREVIOUS --loaded YYYY-MM-DD
+```
+
+Migration `migrations-data/0015_code_price_links.sql` creates the independent link generation. Apply `0016_seal_code_price_links.sql` to protect sealed data before staging. Use `0` for `PREVIOUS` on the first release. Keep the production ingestion lock and verified database rollback point for a live change. Apply `prepare.sql`, each numbered `staging/*.sql`, and `seal.sql` through the transactional inline D1 query path, with every file passed as its own command. Each statement bundle is below 90,000 bytes. The currently served generation remains selected. A generation number belongs to one fixed manifest. A staging batch can be replayed while that manifest is open. Sealing verifies totals and freezes the candidate’s rows.
+
+Run every `LOAD/readback/*.sql` as a D1 read and capture its JSON result as the matching `RESPONSES/NAME.json`. The verifier checks candidate state, exact sorted row content for every range, and that the previous generation stayed selected. It emits `LOAD/activate.sql` only after full D1 readback. For SQLite rehearsal use `--sqlite`, which emits `activate.local.sql` and a separate local receipt.
+
+```bash
+python3 -B ops/code_price_links.py verify LOAD --responses RESPONSES
+```
+
+Apply `activate.sql` as one inline command and read back `generation`, `revision` and `loaded` from `code_price_link_release` where `id=1`. The activation and rollback commands require an exact preceding generation. Keep the previous sealed generation for rollback. On a first release, `rollback.sql` clears the active pointer. On a later release, it restores the previous pointer. Both operations retain all staged rows. The price records and current active source state determine which links readers see. On a file withdrawal or digest change, stale postings stop returning links without waiting for a new crosswalk.
+
+### Optional NDC additions
+
+The projection’s `new-meanings.jsonl` and `new-meaning-refs.json` hold newly observed vocabulary entries and references separately. `ops/code_price_ndc.py` builds an opt-in `overlay/` for the regular glossary loader. Use the combined overlay and a new glossary generation to install the supplement with any drug-data updates. An existing drug overlay may be provided as `--base-overlay`. The new overlay retains the other input files and replaces only the code, FDA product, and RxNorm inputs.
+
+```bash
+python3 -B ops/code_price_ndc.py PROJECTION SUPPLEMENT --generation N --expected-active PREVIOUS --base-overlay DRUG_OVERLAY
+python3 -B ops/code_meanings_d1.py GLOSSARY_LOAD --generation N --overlay SUPPLEMENT/overlay
+```
+
+Omit `--base-overlay` for a glossary-only change. Use either the combined overlay or the bounded `SUPPLEMENT/staging/` delta files. The separate delta files only populate an inactive glossary candidate. They cannot flip its release. If composing an inactive candidate manually, update the glossary receipt, exact counts, and revision to include the appended NDC rows before flipping. Do not apply the delta on top of the combined overlay. Existing shared FDA and RxNorm references are preserved, and new reference objects are carried only when a new code uses them.

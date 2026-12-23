@@ -1,0 +1,30 @@
+{
+  "version": {
+    "generation": 20261221,
+    "revision": "2ae2452b1820030dff5c3149392f91be62f9b936520f1091bc28a1701de91a92",
+    "sha256": "7c9de42bd5cfb88a4346ab2e10ee4dcded6f0cd44f86eea81ba4a35463db4232",
+    "files": 77,
+    "codes": 77026,
+    "links": 950312,
+    "bytes": 269435
+  },
+  "filingMetadataSha256": "35de829485b7977efe4a7ce7a035a822b41030799d9d8efc478776a1086ccbd1",
+  "glossary": {
+    "generation": 4,
+    "revision": "6178b758f2c3c2af72f8a96f84a26efd54962057be6af907699953c7a6a138df",
+    "systems": [
+      "APC",
+      "APR-DRG",
+      "CDT",
+      "CPT",
+      "HCPCS",
+      "HIPPS",
+      "ICD10CM",
+      "ICD10PCS",
+      "MS-DRG",
+      "NDC",
+      "RC",
+      "TRIS-DRG"
+    ]
+  }
+}

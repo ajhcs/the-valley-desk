@@ -142,11 +142,19 @@ def arcgis_query(layer, **params):
     return layer + '/query?' + urlencode({**params, 'f': 'json'})
 
 
-def arcgis(config, fetch, today):
-    layer = config['layer'].rstrip('/')
-    meta = fetch(layer + '?f=json')
+def arcgis_layer(config, fetch):
+    meta = fetch(config['layer'].rstrip('/') + '?f=json')
     if 'error' in meta:
         raise ProfileError('ArcGIS layer error')
+    expected = config.get('layer_name')
+    if expected and meta.get('name') != expected:
+        raise ProfileError(f'ArcGIS layer changed from {expected!r} to {meta.get("name")!r}; review the new release')
+    return meta
+
+
+def arcgis(config, fetch, today):
+    layer = config['layer'].rstrip('/')
+    meta = arcgis_layer(config, fetch)
     where = config.get('region') or '1=1'
     fields = [field(f.get('name'), f.get('alias'), f.get('type'))
               for f in meta.get('fields', []) if not GEOMETRY.match(str(f.get('name', ''))) and f.get('type') != 'esriFieldTypeGeometry']
@@ -166,6 +174,7 @@ def arcgis(config, fetch, today):
     profile = {
         'publisher_created': created,
         'publisher_updated': updated,
+        'layer_name': meta.get('name'),
         'fields': fields, 'row_count': total, 'regional_row_count': regional,
         'sample': arcgis_query(layer, where=where, outFields='*', returnGeometry='false', resultRecordCount=5),
         'query': arcgis_query(layer, where=where, outFields='*', returnGeometry='false'),
@@ -332,7 +341,7 @@ def validate_config(profiles, ids):
             raise ProfileError(f'{identifier}: invalid period')
 
 
-def harvest(identifier, config, today, fetch=default_fetch):
+def harvest(identifier, config, today, fetch=default_fetch, *, check_sample=True):
     """Return one dataset's public profile. Raises on any source or validation failure."""
     adapter = ADAPTERS[config['platform']]
     profile = adapter(config, fetch, today)
@@ -353,7 +362,7 @@ def harvest(identifier, config, today, fetch=default_fetch):
         except ValueError:
             # The data's own dates are out of range; show no period rather than a wrong one.
             start = end = None
-    if profile.get('sample') and config['platform'] not in ('csv', 'document'):
+    if check_sample and profile.get('sample') and config['platform'] not in ('csv', 'document'):
         sample = fetch(profile['sample'])
         rows = (sample.get('features') if isinstance(sample, dict) and 'features' in sample
                 else sample.get('rows') if isinstance(sample, dict) and 'rows' in sample
@@ -369,6 +378,7 @@ def harvest(identifier, config, today, fetch=default_fetch):
         'regional_row_count': profile.get('regional_row_count'),
         'period_start': start, 'period_end': end,
         'sample': profile.get('sample'), 'queries': queries, 'note': profile.get('note'),
+        **({'layer_name': profile['layer_name']} if profile.get('layer_name') else {}),
         **({'csv_skip': profile['csv_skip']} if profile.get('csv_skip') else {}),
     }
 

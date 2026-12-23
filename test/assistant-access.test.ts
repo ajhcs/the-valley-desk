@@ -81,7 +81,7 @@ test("clinical studies honor staged visibility, show registry evidence and disap
     const html = await (await get(env, detail)).text();
     assert.match(html, /Example clinic.*Philadelphia County.*Active not recruiting/);
     assert.match(html, /<p class="record-kind"><span class="kind">[\s\S]*?Observational study<\/span><\/p>/);
-    assert.match(html, /<h1>Example cardiac care study<\/h1>\s*<dl class="study-registry"><div><dt>Registry status<\/dt><dd>Completed<\/dd>.*Registry updated.*2026-11-18.*Registry ID.*NCT00000001.*<\/dl>\s*<h2 class="sites-heading">Delaware Valley sites<\/h2>/);
+    assert.match(html, /<h1>Example cardiac care study<\/h1>\s*<dl class="study-registry"><div><dt>Registry status<\/dt><dd>Completed<\/dd>.*Registry updated.*2026-11-18.*Registry ID.*NCT00000001.*<\/dl>\s*<h2 class="sites-heading" id="local-sites">Delaware Valley sites<\/h2>/);
     assert.match(html, /confirm current local availability/);
     assert.match(html, /clinicaltrials\.gov\/study\/NCT00000001/);
     assert.equal((await (await get(env, "/api/directory/studies/" + id)).json()).study.id, id);
@@ -652,22 +652,26 @@ test("regional facets reflect visibility and removals without cached contributio
     sqlite.exec(readFileSync("migrations/0047_clinical_studies.sql", "utf8"));
     sqlite.exec(readFileSync("migrations/0050_datasets.sql", "utf8"));
     sqlite.exec(readFileSync("migrations/0052_regional_data.sql", "utf8"));
-    sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)").run(
-      "regional:facet-test", "regional-data", "Facet test", "2026-11-01", "2026-11-01", "Unique topic", "regional:facet-test", "", JSON.stringify({ topic: "Unique topic" }),
-      JSON.stringify({ topic: ["unique-topic"], county: ["philadelphia"] }),
-    );
+    const add = sqlite.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)");
+    for (const id of ["regional:facet-test", "regional:facet-test-other"])
+      add.run(
+        id, "regional-data", "Facet test", "2026-11-01", "2026-11-01", "Unique topic", id, "", JSON.stringify({ topic: "Unique topic" }),
+        JSON.stringify({ topic: ["unique-topic"], county: ["philadelphia"] }),
+      );
     const topics = async () => (await call(env, "list_topics_and_counties")).structuredContent;
     sqlite.exec("UPDATE regional_data_visibility SET enabled=1");
-    assert.equal((await topics()).topics.find((t: {name: string}) => t.name === "Unique topic").listings, 1);
+    assert.equal((await topics()).topics.find((t: {name: string}) => t.name === "Unique topic").listings, 2);
     sqlite.exec("UPDATE regional_data_visibility SET enabled=0");
     assert.equal((await topics()).topics.some((t: {name: string}) => t.name === "Unique topic"), false);
     env.PUBLICATIONS_PUBLIC_ENABLED = "false";
     sqlite.exec("UPDATE regional_data_visibility SET enabled=1");
-    assert.equal((await topics()).topics.find((t: {name: string}) => t.name === "Unique topic").listings, 1);
+    assert.equal((await topics()).topics.find((t: {name: string}) => t.name === "Unique topic").listings, 2);
     env.PUBLICATIONS_PUBLIC_ENABLED = "true";
     sqlite.exec("DELETE FROM research_listings WHERE kind='publication'");
-    assert.equal((await topics()).topics.find((t: {name: string}) => t.name === "Unique topic").listings, 1);
+    assert.equal((await topics()).topics.find((t: {name: string}) => t.name === "Unique topic").listings, 2);
     sqlite.exec("INSERT INTO regional_data_removals(id) VALUES('regional:facet-test')");
+    assert.equal((await topics()).topics.find((t: {name: string}) => t.name === "Unique topic").listings, 1);
+    sqlite.exec("INSERT INTO regional_data_removals(id) VALUES('regional:facet-test-other')");
     assert.equal((await topics()).topics.some((t: {name: string}) => t.name === "Unique topic"), false);
     env.PUBLICATIONS_PUBLIC_ENABLED = "true";
     assert.equal((await topics()).topics.some((t: {name: string}) => t.name === "Unique topic"), false);

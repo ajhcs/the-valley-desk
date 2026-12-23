@@ -84,21 +84,28 @@ export const NAMED_CRAWLERS = [
   "Google-Extended", "Applebot-Extended", "CCBot", "Amazonbot", "meta-externalagent",
 ];
 
+/** Hospital price files hold tens of millions of rows. The code and list pages, and their JSON, carry the same rows. */
+const ROW_RULES = ["Disallow: /discover/data?*record=", "Disallow: /api/data/v1/hospital-prices?*record="];
+
 export function robotsTxt(origin = publicOrigin()): string {
   return [
     "# The Valley Desk welcomes search engines and AI assistants.",
     "# Public pages may be crawled, indexed, quoted and cited, including by AI search,",
     "# answer and model-training crawlers. Please link the page you cite.",
     `# Site guide for language-model tools: ${origin}/llms.txt`,
+    "# Please skip the pages for single hospital price rows. The price file and",
+    "# billing code pages, and their JSON, list the same rows.",
     "",
     "User-agent: *",
     "Allow: /",
     "Disallow: /lab",
+    ...ROW_RULES,
     "",
     "# The same rules, stated for named crawlers.",
     ...NAMED_CRAWLERS.map((agent) => `User-agent: ${agent}`),
     "Allow: /",
     "Disallow: /lab",
+    ...ROW_RULES,
     "",
     `Sitemap: ${origin}/sitemap.xml`,
     "",

@@ -1,5 +1,7 @@
 """Stages the committed code-meaning outputs and loads them into the D1 schema with sqlite3."""
+from base64 import b64decode
 import glob
+import gzip
 import json
 import os
 import sqlite3
@@ -18,6 +20,18 @@ ROOT = HERE.parent
 
 def apply(db, path):
     db.executescript(Path(path).read_text(encoding="utf-8"))
+
+
+class PackedPage(unittest.TestCase):
+    def test_oversize_page_round_trips_in_one_bounded_row(self):
+        small = {"drugs": [[1, "J9271", "Keytruda"]]}
+        self.assertIs(loader.pack_page(small, "test"), small)
+        large = {"drugs": [[i, f"J{i:04d}", "Hôpital d’exemple"] for i in range(5_000)]}
+        self.assertGreater(len(loader.dumps(large).encode()), loader.PAGE_LIMIT)
+        packed = loader.pack_page(large, "test")
+        self.assertLessEqual(len(loader.dumps(packed).encode()), loader.PAGE_LIMIT)
+        self.assertEqual(json.loads(gzip.decompress(b64decode(packed["gzip_page"]))), large)
+        self.assertEqual(loader.pack_page(large, "test"), packed)
 
 
 class StagedLoad(unittest.TestCase):

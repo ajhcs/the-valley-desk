@@ -2,7 +2,7 @@
   "id": "regional:nj-naloxone365",
   "include": true,
   "license_basis": "data.nj.gov follows the State of New Jersey terms (https://www.nj.gov/nj/legal.shtml): 'anyone may view, copy or distribute State information found here without obligation to the State'; information is provided as is; seals and logos are not used.",
-  "notice": "Source: New Jersey Department of Health via the NJOIT Open Data Center (data.nj.gov), provided as is.",
+  "notice": "New Jersey Department of Human Services via the NJOIT Open Data Center (data.nj.gov), provided as is. For reviewed address points, see Coordinate source and Coordinate precision in the record details.",
   "kind": "places",
   "name": "pharmacy_name",
   "address": "address",
@@ -17,5 +17,12 @@
   "required_fields": [
     "pharmacy_name",
     "county"
+  ],
+  "source_files": [
+    {
+      "path": "scripts/regional-data/nj-coordinates/verified.json",
+      "sha256": "ce89b17de9122e7623675dbec2b1b463ec7b6864864ac3d71f33cea3c258f939",
+      "role": "reviewed place coordinates"
+    }
   ]
 }

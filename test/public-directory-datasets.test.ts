@@ -291,8 +291,10 @@ test("dataset JSON, sitemap and removals", async () => {
     const part = await d.text("/discover/sitemap/datasets-1.xml");
     assert.match(part, /<url><loc>https:\/\/thevalleydesk.org\/discover\/dataset\/geo%3AGSE990001<\/loc><lastmod>2026-11-20<\/lastmod><\/url>/);
     assert.equal([...part.matchAll(/<url>/g)].length, 6);
+    assert.match(await d.text("/"), /datatype=gene-expression">\s*<span>Gene expression<\/span><span class="door-count">1<\/span>/);
 
     d.sqlite.prepare("INSERT INTO dataset_removals(id) VALUES(?)").run(geo);
+    assert.doesNotMatch(await d.text("/"), /datatype=gene-expression/);
     d.queries.length = 0;
     const withdrawn = await d.text("/discover/datasets");
     assert.doesNotMatch(withdrawn, /value="gene-expression(?:-omnibus)?"|tissue expression atlas/);

@@ -30,7 +30,7 @@ function commons() {
 test("the filter grammar compiles to bounded, parameterized SQL and rejects unsafe or unanchored queries", () => {
   const filters = { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "m" } }, { op: "in", content: { field: "county", value: ["Camden", "42101"] } }, { op: "not", content: { field: "value", value: "missing" } }] };
   const compiled = compile("observations", filters);
-  assert.equal(compiled.sql, "(o.measure_id = ? AND o.county_fips IN (?,?) AND o.value IS NOT NULL)");
+  assert.equal(compiled.sql, "(o.measure_id = ? AND o.county_fips IN (?,?) AND CASE WHEN o.suppressed=0 THEN o.value END IS NOT NULL)");
   assert.deepEqual(compiled.args, ["m", "34007", "42101"]);
   assert.equal(compiled.anchored, true);
   assert.match(compile("observations", { op: "=", content: { field: "dataset_id", value: "regional:x" } }).sql, /measure_id IN \(SELECT id FROM measures WHERE dataset_id=\?\)/);
@@ -177,9 +177,10 @@ test("the explorer finds measures, shows values with their source notice, and li
   const { env } = commons();
   const text = async (path: string) => (await worker.fetch(new Request("https://thevalleydesk.org" + path), env, {})).text();
   const landing = await text("/discover/data?q=diabetes");
-  assert.match(landing, /aria-label="Data Commons tools"/);
+  assert.match(landing, /<nav class="commons-sections" aria-label="Data Commons"><a href="\/discover\/data" aria-current="location">Regional data<\/a>/);
+  assert.match(landing, /<nav class="commons-tabs" aria-label="Regional data">[\s\S]*?view=measures" aria-current="page"/);
   assert.match(landing, /href="\/discover\/data\?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv">Diagnosed diabetes/);
-  assert.match(landing, /Hospitals<\/a>/);
+  assert.match(landing, /view=hospital-index">Hospital care<\/a>/);
   const page = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&county=Camden&county=Philadelphia&sort=value");
   assert.match(page, /<h1>Diagnosed diabetes among adults \(Age-adjusted prevalence\)<\/h1>/);
   assert.match(page, /<th scope="row">Philadelphia<\/th><td>Philadelphia<\/td><td>2022<\/td><td class="num">13.1<\/td><td class="num">12–14.2<\/td>/);
@@ -199,6 +200,28 @@ test("the explorer finds measures, shows values with their source notice, and li
   assert.match(await text("/discover/data?measure=nope"), /not in the data commons/);
   const unavailable = await worker.fetch(new Request("https://thevalleydesk.org/discover/data"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {});
   assert.equal(unavailable.status, 503);
+});
+
+test("the Commons nav carries readers from Hospitals to the regional tools and marks their location", async () => {
+  const { env } = commons();
+  const get = async (path: string) => {
+    const response = await worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
+    assert.equal(response.status, 200);
+    const page = await response.text();
+    assert.doesNotMatch(page, /All tools/);
+    return page;
+  };
+  const hospitals = await get("/discover/data?view=hospital-index");
+  assert.match(hospitals, /view=hospital-index" aria-current="location">Hospital care<\/a>/);
+  assert.match(hospitals, /<nav class="hospital-nav" aria-label="Hospital data">[\s\S]*?view=hospital-index" aria-current="page"/);
+
+  const regionalEntry = /<a href="([^"]+)">Regional data<\/a>/.exec(hospitals)![1]!;
+  const regional = await get(regionalEntry);
+  assert.match(regional, /href="\/discover\/data" aria-current="location">Regional data<\/a>/);
+  const sitesEntry = /<a href="([^"]+view=sites)">[\s\S]*?<\/svg>Service sites<\/a>/.exec(regional)![1]!;
+  const sites = await get(sitesEntry);
+  assert.match(sites, /href="\/discover\/data" aria-current="location">Regional data<\/a>/);
+  assert.match(sites, /<nav class="commons-tabs" aria-label="Regional data">[\s\S]*?view=sites" aria-current="page"/);
 });
 
 test("the PLACES example returns both counties and historical values stay in their own release", async () => {
@@ -296,14 +319,14 @@ test("PLACES pages name the CDC release and the BRFSS survey year, list the newe
   const groups = (page: string) => [...page.matchAll(/<section class="catalog-source">([\s\S]*?)<\/section>/g)].map((m) => m[1]);
   const [newer, older] = groups(landing);
   assert.match(newer, /<h3>PLACES County Data, 2025 release<\/h3>/);
-  assert.match(newer, /measure=cdc-swc5-untb%2Fdiabetes[\s\S]*?<small>3 counties · BRFSS survey year 2022 to 2023 · % · 4 rows<\/small>/);
+  assert.match(newer, /measure=cdc-swc5-untb%2Fdiabetes[\s\S]*?BRFSS survey year<\/span>2022 to 2023[\s\S]*?Geography<\/span>3 counties[\s\S]*?Unit<\/span>%[\s\S]*?Rows<\/span>4/);
   assert.match(older, /<h3>PLACES County Data 2024 release<\/h3>/);
-  assert.match(older, /measure=cdc-fu4u-a9bh%2Fdiabetes[\s\S]*?<small>1 county · BRFSS survey year 2022 · % · 1 row<\/small>/);
+  assert.match(older, /measure=cdc-fu4u-a9bh%2Fdiabetes[\s\S]*?BRFSS survey year<\/span>2022[\s\S]*?Geography<\/span>1 county[\s\S]*?Unit<\/span>%[\s\S]*?Rows<\/span>1/);
   db.exec("UPDATE datasets SET title='PLACES county' WHERE id='regional:cdc-swc5-untb'");
-  assert.match(await text("/discover/data?q=diabetes"), /<h3>PLACES county<\/h3><p>CDC · CDC release 2025/);
+  assert.match(await text("/discover/data?q=diabetes"), /<h3>PLACES county<\/h3><p class="catalog-credit"><span>CDC<\/span>\s*<span>CDC release 2025<\/span>/);
   const [poverty] = groups(await text("/discover/data?q=poverty"));
   assert.match(poverty, /<h3>Poverty<\/h3>/);
-  assert.match(poverty, /<small>1 county · Period 2020-2024 · people · 1 row<\/small>/);
+  assert.match(poverty, /Period<\/span>2020-2024[\s\S]*?Geography<\/span>1 county[\s\S]*?Unit<\/span>people[\s\S]*?Rows<\/span>1/);
 
   const current = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv");
   assert.match(current, /<strong>CDC release 2025 · BRFSS survey year 2022\/2023\.<\/strong> The year beside each value is the BRFSS survey year, not the CDC release year\. CSV and JSON give it as <code>period<\/code>; <code>dataset_id<\/code> \(regional:cdc-swc5-untb\) identifies the release\./);

@@ -42,22 +42,24 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
     race: { sql: "o.race", type: "text", description: "Race or ethnicity stratum.", facet: true },
     age: { sql: "o.age", type: "text", description: "Age stratum.", facet: true },
     other: { sql: "o.other", type: "text", description: "Other publisher dimensions, such as estimate type, report number or IRS return reference.", facet: true },
-    value: { sql: "o.value", type: "number", description: "Null when the publisher omits or suppresses the value or reports only a range.", sortable: true },
+    value: { sql: "CASE WHEN o.suppressed=0 THEN o.value END", type: "number", description: "Null when the publisher omits or suppresses the value or reports only a range.", sortable: true },
     low: { sql: "o.low", type: "number", description: "Lower confidence limit or range bound." },
     high: { sql: "o.high", type: "number", description: "Upper confidence limit or range bound." },
     suppressed: { sql: "o.suppressed", type: "number", description: "1 when the publisher suppressed the value." },
+    value_status: { sql: "CASE WHEN o.suppressed<>0 THEN 'suppressed' WHEN o.value IS NOT NULL THEN 'reported' WHEN o.low IS NOT NULL OR o.high IS NOT NULL THEN 'bounds_only' ELSE 'not_reported' END",
+      type: "text", description: "Availability in this release: reported (including zero), suppressed, bounds_only or not_reported.", facet: true },
   },
   places: {
     dataset_id: { sql: "p.dataset_id", type: "text", description: "Regional dataset id.", facet: true },
-    id: { sql: "p.id", type: "text", description: "The publisher's id for the site." },
+    id: { sql: "p.id", type: "text", description: "Site identifier for this list. Some identifiers apply to one edition only." },
     name: { sql: "p.name", type: "text", description: "Site name.", sortable: true },
     category: { sql: "p.category", type: "text", description: "Publisher category.", facet: true, sortable: true },
     address: { sql: "p.address", type: "text", description: "Street address." },
     city: { sql: "p.city", type: "text", description: "City or municipality.", facet: true, sortable: true },
     zip: { sql: "p.zip", type: "text", description: "ZIP code.", facet: true },
     county: { sql: "p.county_fips", type: "text", description: "County: a name such as Bucks, or its FIPS code.", facet: true, sortable: true },
-    lat: { sql: "p.lat", type: "number", description: "Latitude (WGS 84), when published." },
-    lon: { sql: "p.lon", type: "number", description: "Longitude (WGS 84), when published." },
+    lat: { sql: "p.lat", type: "number", description: "Latitude (WGS 84) from the publisher or a reviewed location match." },
+    lon: { sql: "p.lon", type: "number", description: "Longitude (WGS 84) from the publisher or a reviewed location match." },
     date: { sql: "p.date", type: "text", description: "The publisher's date for the record, such as a sample date.", sortable: true },
     attributes: { sql: "p.attributes", type: "text", description: "Other public attributes, as a JSON object." },
   },
@@ -130,6 +132,8 @@ function compileFilter(entity: Entity, filter: unknown, packed: boolean) {
     if (!spec || leaf.field === "attributes") throw new QueryError(`Unknown field "${leaf.field}". See /api/data/v1/_mapping.`);
     if (op === "is" || op === "not") {
       if (leaf.value !== "missing") throw new QueryError(`"${op}" takes the value "missing".`);
+      // A filing without a source county stores the empty string and presents it as null.
+      if (entity === "observations" && leaf.field === "county") return `nullif(o.county_fips,'') IS ${op === "is" ? "" : "NOT "}NULL`;
       return `${spec.sql} IS ${op === "is" ? "" : "NOT "}NULL`;
     }
     if (op === "in" || op === "exclude") {

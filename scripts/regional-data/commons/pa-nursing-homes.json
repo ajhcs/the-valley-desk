@@ -30,5 +30,23 @@
     "facility_id_number",
     "facility_name",
     "county"
-  ]
+  ],
+  "reviewed_points": {
+    "21610201.00000000": {
+      "name": "Wyndmoor Hills Rehabilitation and Nursing Center",
+      "address": "8601 Stenton Ave.",
+      "city": "Wyndmoor",
+      "zip": "19038",
+      "county": "42091",
+      "category": "Nursing home",
+      "lat": 40.08263,
+      "lon": -75.2033,
+      "source": "Pennsylvania Department of Health",
+      "url": "https://data.pa.gov/resource/xgn8-z9eg.json",
+      "source_id": "21610201.00000000",
+      "precision": "PA Department of Health facility feature point, entrance unspecified",
+      "evidence": "https://apps.health.pa.gov/NCFFacilities/NCFOwnerLicensePull_202612.aspx",
+      "checked": "2026-12-20"
+    }
+  }
 }

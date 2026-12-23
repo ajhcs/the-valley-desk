@@ -70,9 +70,9 @@ test("catalog pagination reaches every measure and preserves old bookmarked offs
   t.after(() => sqlite.close());
   const initial = await get("view=measures");
   assert.match(initial, /Showing 1–40 of 5,214/);
-  assert.match(initial, /<p class="catalog-common-scope">County · Period 2024 to 2025 · %<\/p>/);
-  assert.match(initial, /class="catalog-measure-index"/);
-  assert.equal(initial.match(/Period 2024 to 2025/g)?.length, 1);
+  assert.match(initial, /<table class="catalog-measure-index"/);
+  assert.match(initial, /<th scope="col">Period<\/th>/);
+  assert.equal(initial.match(/class="catalog-field">Period<\/span>2024 to 2025/g)?.length, 40);
   assert.match(initial, /rel="next" href="[^"]*measures_from=40"/);
   assert.doesNotMatch(initial, /measure=annual-0041"/);
   const legacy = await get("view=measures&measures_page=2");
@@ -89,7 +89,7 @@ test("topic counts and click targets keep query, geography and dataset while swi
   t.after(() => sqlite.close());
   const page = await get("q=local&geo_type=county&dataset=regional%3Atwo&topic=Economy");
   assert.match(page, /<h2>1 measure<\/h2>/);
-  assert.match(page, /Second publisher · <a/);
+  assert.match(page, /<span>Second publisher<\/span>\s+<a/);
   assert.match(page, /measure=g1"/);
   assert.doesNotMatch(page, /measure=g[23]"/);
   assert.match(page, /view=measures&amp;q=local&amp;geo_type=county&amp;dataset=regional%3Atwo&amp;topic=Income">\s*<span>Income<\/span><b>1<\/b>/);
@@ -116,8 +116,8 @@ test("the catalog combines topic case variants and verifies shared county covera
   assert.doesNotMatch(page, />Health outcomes</);
   assert.match(page, /<summary>All topics \(1\)<\/summary>/);
   assert.match(page, /<h2>3 measures<\/h2>/);
-  assert.match(page, /9 counties · Period 2024 · % · 9 rows per measure · except where shown/);
-  assert.equal(page.match(/9 rows/g)?.length, 1);
-  assert.match(page, /measure=g3">Local jobs<\/a><small>8 counties<\/small>/);
+  assert.equal(page.match(/class="catalog-field">Geography<\/span>9 counties/g)?.length, 2);
+  assert.match(page, /measure=g3">Local jobs<\/a>.*?class="catalog-field">Period<\/span>2024.*?class="catalog-field">Geography<\/span>8 counties/s);
+  assert.equal(page.match(/class="catalog-field">Rows<\/span>9/g)?.length, 3);
   assert.equal(sqlite.prepare("SELECT topic FROM measures WHERE id='g2'").get()?.topic, "Health outcomes");
 });

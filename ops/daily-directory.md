@@ -150,8 +150,22 @@ service disables the weekly timer after the first scheduled run with a verified
 publications load. The existing weekly state and cursor remain available.
 
 The runner keeps the D1 Time Travel bookmark and import digest in the run
-receipt. A pending import is retried only against the same directory revision,
-and a committed load resumes at its checks. The snapshot branch
+receipt. It verifies the original `load.sql` digest before deriving smaller
+transaction files. The first transaction applies the listing changes and the
+ordinary summaries together. Facet-pair pages and insights are then built
+serially into staging tables under that snapshot's generation. During the fill,
+pair requests can use live queries. The final transaction checks the generation
+and row totals, swaps both tables and stamps the directory revision.
+
+The runner sends each data shard as a single repeatable query, then records
+a checkpoint with the same revision and generation guard. It waits at least
+three seconds between shards. A retry against the same directory revision
+repeats any shard whose checkpoint did not commit. If a
+removal or visibility change invalidates the staged generation, the runner
+recounts the updated directory and restarts the pair fill without replaying the
+listing or inbox decisions. A lost import response is accepted only after
+reading its committed checkpoint from D1. The cursor and verified snapshot
+advance after final publication and live readback. The snapshot branch
 `data/directory-snapshots` contains public listing projections only. A verified
 import can fast-forward it again on the same day when a retry adds changes.
 Identical same-day snapshots are reused.

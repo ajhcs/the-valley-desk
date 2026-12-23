@@ -1,9 +1,10 @@
 import { icon, iconSymbols, iconUse, type IconName } from "../ingest/public-directory-icons";
-import { count, html, searchInput } from "../ingest/public-directory-ui";
+import { count, dateText, html, searchInput } from "../ingest/public-directory-ui";
 import { recordTrackLabel } from "./commons-records-view";
 import type { CommonsDb } from "./commons";
 import { QueryError, countyNames } from "./commons-query";
 import { countyParam, hospitalCsv, hospitalDirectoryData, unifiedReader } from "./commons-unified";
+import { comparisonBar, hospitalReadmissions, readmissionComparison } from "./commons-hospital-comparison";
 
 // The Hospitals page and one page per hospital, both read from the unified Commons cards
 // (the same answers as /api/data/v1/hospitals), so the page and the API never disagree.
@@ -40,6 +41,113 @@ function select(name: string, label: string, choices: readonly (readonly [string
 
 const anchors: Record<string, string> = { prices: "prices", drug_prices: "drugs", program_340b: "program-340b", quality: "quality", finances: "finances" };
 const available = (row: Row, key: string) => Boolean((row.data as Row | undefined)?.[key]);
+const isComparing = (params: URLSearchParams) => params.has("hospital_a") || params.has("hospital_b");
+const reportingHospital = (row: Row) => (row.status === "open" || row.status === "listed") && !row.parent &&
+  typeof row.county_fips === "string" && Object.hasOwn(countyNames, row.county_fips) &&
+  typeof row.ccn === "string" && /^[0-9A-Z]{6}$/.test(row.ccn) && row.id === "facility:" + row.ccn;
+
+function hospitalRatings(cards: [Row, Row]) {
+  const quality = cards.map(card => card.quality as Row | null | undefined);
+  const dates = quality.map(row => typeof row?.release === "string" ? dateText(row.release) : "");
+  const ratings = quality.map(row => typeof row?.stars === "number" && Number.isInteger(row.stars) && row.stars >= 1 && row.stars <= 5 ? row.stars : undefined);
+  const sameRelease = !!dates[0] && quality[0]?.release === quality[1]?.release;
+  const sameType = typeof quality[0]?.hospital_type === "string" && !!quality[0].hospital_type && quality[0].hospital_type === quality[1]?.hospital_type;
+  const comparable = sameRelease && sameType && ratings.every(n => n !== undefined);
+  return `<section aria-labelledby="hc-ratings-h">
+    <h3 id="hc-ratings-h">Overall hospital rating</h3>
+    <p class="hc-context"><a href="https://data.cms.gov/provider-data/dataset/xubh-q36u">CMS Care Compare</a>${sameRelease ? " · Released " + html(dates[0]!) : ""}.
+      ${comparable ? "Both ratings use the same release and a five-star scale."
+        : "A chart requires published ratings from the same release for the same hospital type."}</p>
+    <div class="hc-pair">${cards.map((card, i) => `<div class="hc-rating">
+      <span>${html(displayName(String(card.name)))}</span>
+      ${ratings[i] === undefined ? '<p class="hc-absence">No CMS rating reported</p>'
+        : `<p class="hc-number">${ratings[i]} <span>of 5 stars</span></p>${comparable ? comparisonBar(ratings[i], 5) : ""}`}
+      ${!sameRelease && dates[i] ? `<span class="hc-period">Released ${html(dates[i]!)}</span>` : ""}</div>`).join("")}</div>
+  </section>`;
+}
+
+function hospitalComparisonSources(card: Row) {
+  const quality = card.quality as Row | undefined;
+  const files = (card.price_files as Row[] | undefined) ?? [];
+  const program = card.program_340b as Row | undefined;
+  const id = String(card.id);
+  const path = hospitalPath(id);
+  return `<div class="hc-source-column">
+    <h4>${html(displayName(String(card.name)))}</h4>
+    ${links([["Quality and safety", quality ? path + "#quality" : null],
+      ["Cost reports", (card.links as Row | undefined)?.finances ? path + "#finances" : null],
+      ["340B records", program && program.status !== "none" ? path + "#program-340b" : null],
+      ["Hospital profile", path]])}
+    ${files.length ? `<ul class="hc-files">${files.map(file => {
+      const key = encodeURIComponent(String(file.id));
+      const date = typeof file.updated === "string" ? dateText(file.updated) : "";
+      const name = displayName(String(file.name));
+      const publisher = typeof file.publisher_name === "string" ? displayName(file.publisher_name) : "";
+      const provenance = [publisher !== name ? publisher : "", date && "File updated " + date].filter(Boolean).join(" · ");
+      return `<li><strong>${html(name)}</strong>${provenance ? `<span>${html(provenance)}</span>` : ""}
+        ${links([["Price file", `${base}?view=prices&file=${key}`],
+          ["Drug prices", file.drug_prices_href ? `${base}?view=drug-prices&file=${key}` : null]])}</li>`;
+    }).join("")}</ul>` : `<p class="hc-context">No indexed hospital price file.</p>`}
+  </div>`;
+}
+
+async function comparisonPanel(db: CommonsDb, params: URLSearchParams, origin: string, roster: Row[], filters: URLSearchParams) {
+  const path = html(`${base}?${filters}`);
+  const options = roster.filter(reportingHospital)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), "en", { sensitivity: "base" }) || String(a.ccn).localeCompare(String(b.ccn)));
+  const fields = ["hospital_a", "hospital_b"] as const;
+  const selected = fields.map(key => options.find(row => row.id === params.get(key)));
+  const unknown = fields.some((key, i) => params.get(key) && !selected[i]);
+  let results = "";
+  if (unknown) {
+    results = `<p class="hc-feedback" role="status">Choose an open reporting hospital in the Delaware Valley for each slot.</p>`;
+  } else if (selected[0] && selected[1]) {
+    if (selected[0].id === selected[1].id) {
+      results = `<p class="hc-feedback" role="status">Choose two different reporting hospitals.</p>`;
+    } else {
+      const ids: [string, string] = [String(selected[0].id), String(selected[1].id)];
+      const read = unifiedReader(db, origin);
+      const [left, right, readings] = await Promise.all([
+        read("/hospitals/" + encodeURIComponent(ids[0])),
+        read("/hospitals/" + encodeURIComponent(ids[1])),
+        hospitalReadmissions(db, ids).catch(() => undefined),
+      ]);
+      const cards: [Row, Row] = [left.body, right.body];
+      if (left.status !== 200 || right.status !== 200 || cards.some((card, i) => card.id !== ids[i] || !reportingHospital(card))) {
+        results = `<p class="hc-feedback" role="status">These hospital records could not be compared. Refresh or choose a different pair.</p>`;
+      } else {
+        const hospitals = cards.map(card => ({ id: String(card.id), name: displayName(String(card.name)) })) as [{ id: string; name: string }, { id: string; name: string }];
+        results = `<div class="hc-results">
+          <div class="hc-pair hc-hospitals">${cards.map((card, i) => `<div>
+            <a href="${html(hospitalPath(hospitals[i]!.id))}">${html(hospitals[i]!.name)}</a>
+            <p>${[card.county ? card.county + " County" : "", typeLabels[String(card.type)], "CCN " + card.ccn].filter(Boolean).map(x => html(String(x))).join(" · ")}</p>
+          </div>`).join("")}</div>
+          ${hospitalRatings(cards)}
+          ${readings ? readmissionComparison(readings, hospitals) : '<p class="hc-feedback" role="status">CMS readmission records could not be loaded. Try again shortly.</p>'}
+          <section aria-labelledby="hc-source-h"><h3 id="hc-source-h">Hospital filings and records</h3>
+          <p class="hc-context">Price and drug links open each publisher’s file. A reporting hospital can have more than one campus or file.</p>
+          <div class="hc-pair hc-sources">${cards.map(hospitalComparisonSources).join("")}</div></section>
+        </div>`;
+      }
+    }
+  }
+  return `<section class="hc-panel" id="compare-hospitals" aria-labelledby="hc-h">
+    <h2 id="hc-h">Compare two hospitals</h2>
+    <p class="hc-context">Choose two reporting hospitals to compare CMS quality measures and find their price and drug files. Campuses that report together share a hospital entry.</p>
+    ${options.length >= 2 ? `<form class="hc-form" method="get" action="${base}#compare-hospitals">
+      ${[...filters].map(([name, value]) => `<input type="hidden" name="${html(name)}" value="${html(value)}">`).join("")}
+      ${fields.map((key, i) => `<label><span>Hospital ${i + 1}</span><select name="${key}" required>
+        <option value="">Choose a hospital</option>${options.map(row => `<option value="${html(String(row.id))}"${row === selected[i] ? " selected" : ""}>
+          ${html(displayName(String(row.name)) + " · " + row.county)}</option>`).join("")}
+      </select></label>`).join("")}
+      <button class="button primary" type="submit">Compare</button>
+      ${isComparing(params) ? `<a href="${path}#compare-hospitals">Clear pair</a>` : ""}
+    </form>` : filters.get("view") === "hospital-index"
+      ? `<p class="hc-feedback"><a href="${base}?view=compare#compare-hospitals">Choose from every open reporting hospital</a>.</p>`
+      : `<p class="hc-feedback" role="status">The list of open reporting hospitals is unavailable.</p>`}
+    ${results}
+  </section>`;
+}
 
 function marks(row: Row, name: string) {
   const path = hospitalPath(String(row.id));
@@ -83,7 +191,7 @@ async function selection(db: CommonsDb, params: URLSearchParams, origin: string)
   const byName = (a: Row, b: Row) => String(a.name).localeCompare(String(b.name));
   list.sort(sort === "county" ? (a, b) => String(a.county).localeCompare(String(b.county)) || byName(a, b)
     : sort === "stars" ? (a, b) => (Number(b.stars ?? -1) - Number(a.stars ?? -1)) || byName(a, b) : byName);
-  return { list, candidates, matched: data.matches, q, county, type, has, show, sort };
+  return { list, candidates, roster: data.rows, matched: data.matches, q, county, type, has, show, sort };
 }
 
 export async function hospitalDirectoryCsv(db: CommonsDb, params: URLSearchParams, origin: string) {
@@ -95,15 +203,22 @@ export async function hospitalDirectoryCsv(db: CommonsDb, params: URLSearchParam
 export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchParams, origin: string) {
   const selected = await selection(db, params, origin);
   if (!selected) return { status: 200, title: "Hospitals", content: `<h1>Hospitals</h1><p>The hospital list is being loaded. Try again shortly.</p>` };
-  const { list, candidates, matched, q, county, type, has, show, sort } = selected;
+  const { list, candidates, roster, matched, q, county, type, has, show, sort } = selected;
   const cleared = `${base}?view=hospital-index`;
+  const filterValues = { q, county, type, has, show: show === "open" ? "" : show, sort: sort === "name" ? "" : sort };
+  const filters = new URLSearchParams({ view: "hospital-index" });
+  for (const [key, value] of Object.entries(filterValues)) if (value) filters.set(key, value);
+  const picked = { hospital_a: params.get("hospital_a") ?? "", hospital_b: params.get("hospital_b") ?? "" };
+  const selectedFields = Object.entries(picked).filter(([, value]) => /^facility:[0-9A-Z]{6}$/.test(value));
+  const clearFilters = new URLSearchParams([["view", "hospital-index"], ...selectedFields]);
   const url = (changes: Record<string, string>) => {
-    const query = new URLSearchParams({ view: "hospital-index" });
-    for (const [key, val] of Object.entries({ q, county, type, has, show: show === "open" ? "" : show, sort: sort === "name" ? "" : sort, ...changes })) {
-      if (val) query.set(key, val);
-    }
+    const query = new URLSearchParams(filters);
+    for (const [key, value] of selectedFields) query.set(key, value);
+    for (const [key, value] of Object.entries(changes)) if (value) query.set(key, value); else query.delete(key);
     return html(`${base}?${query}`);
   };
+  const comparisonRoster = q && isComparing(params) ? (await hospitalDirectoryData(db, "", origin))?.rows ?? [] : roster;
+  const comparison = await comparisonPanel(db, params, origin, comparisonRoster, filters);
   const items = list.map((r) => {
     const name = displayName(String(r.name));
     const match = matched.get(String(r.id));
@@ -112,7 +227,9 @@ export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchPara
       [r.city, r.county && (!county || r.status === "unit") ? r.county + " County" : ""].filter(Boolean).join(", "),
       q && `CCN\u00a0${r.ccn}`, Number(r.sites) > 1 ? `${r.sites} campuses` : "", stars(r.stars),
       r.status === "closed" ? "Closed" : "", extra].filter(Boolean).map(v => html(String(v))).join(" · ");
-    return `<li class="hd-row"><div><a class="hd-name" href="${html(hospitalPath(String(r.id)))}">${html(name)}</a><p class="hd-meta">${meta}</p></div>${marks(r, name)}</li>`;
+    const compare = reportingHospital(r)
+      ? `<a class="hd-compare" href="${url({ hospital_a: String(r.id), hospital_b: "" })}#compare-hospitals" aria-label="${html("Compare " + name)}">Compare</a>` : "";
+    return `<li class="hd-row"><div><a class="hd-name" href="${html(hospitalPath(String(r.id)))}">${html(name)}</a><p class="hd-meta">${meta}</p>${compare}</div>${marks(r, name)}</li>`;
   }).join("");
   const counties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
   const campuses = list.filter(r => r.status === "unit").length;
@@ -129,6 +246,7 @@ export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchPara
     <h1 class="sr-only">Hospitals</h1>
     <form id="research-form" class="research-search" action="${base}" method="get" role="search">
       <input type="hidden" name="view" value="hospital-index">
+      ${selectedFields.map(([key, value]) => `<input type="hidden" name="${key}" value="${html(value)}">`).join("")}
       ${searchInput(q, "Find a hospital, campus or CCN", { accessibleLabel: "Hospital, campus, city, CCN or 340B ID", maxLength: 160 })}
     </form>
     <div class="filter-row" id="research-filters"><div class="filter-controls">
@@ -138,11 +256,12 @@ export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchPara
       ${select("show", "Show", showChoices, show)}
       ${select("sort", "Sort by", sortChoices, sort)}
       <div class="hd-actions">
-        ${url({}) !== cleared ? `<a class="filter-clear" href="${cleared}">Clear</a>` : ""}
-        <a class="hd-csv" href="${url({ format: "csv" })}" download aria-label="Download results as CSV">CSV</a>
+        ${filters.size > 1 ? `<a class="filter-clear" href="${html(`${base}?${clearFilters}`)}">Clear</a>` : ""}
+        <a class="hd-csv" href="${url({ format: "csv", hospital_a: "", hospital_b: "" })}" download aria-label="Download results as CSV">CSV</a>
       </div>
       <button class="button secondary filter-submit" type="submit" form="research-form">Apply</button>
     </div></div>
+    ${comparison}
     <section class="hd-results" aria-label="Hospitals">
       <div class="hd-head"><h2>${summary}${county ? " in " + html(countyNames[county]!) + " County" : ""}</h2>
         ${candidates.length ? `<div>${has ? `<small class="hd-caption">${candidates.length === 1 ? "Available data" : "Availability across all " + count(candidates.length) + " entries"}</small>` : ""}<div class="hd-coverage">${coverage}</div></div>` : ""}</div>
@@ -297,16 +416,20 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
     <p class="hp-crumbs"><a href="${base}?view=hospital-index">Hospitals</a> › <a href="${base}?view=hospital-index&amp;county=${html(String(c.county_fips))}">${html(String(c.county))} County</a></p>
     <h1>${html(name)}</h1>
     ${facts.length ? `<p class="hp-facts">${facts.map(f => html(f)).join(" · ")}</p>` : ""}${parent}
+    ${reportingHospital(src) ? `<p><a href="${base}?view=compare&amp;hospital_a=${encodeURIComponent(String(src.id))}#compare-hospitals">
+      ${via ? "Compare the reporting hospital" : "Compare with another hospital"}</a></p>` : ""}
     ${tiles ? `<div class="hp-tiles">${tiles}</div>` : ""}
     <div class="hp-body"><div>${quality}${prices}${finances}</div><div>${program}${history}${sources}</div></div>
   </div>` };
 }
 
 
-/** Comparisons across hospitals, which used to be separate tabs. */
-export function hospitalCompareView(params: URLSearchParams) {
+export async function hospitalCompareView(db: CommonsDb, params: URLSearchParams, origin: string) {
   const county = countyParam(params) ?? "";
   const c = (key: string) => county ? `&${key}=${county}` : "";
+  const roster = (await hospitalDirectoryData(db, "", origin))?.rows ?? [];
+  const filters = new URLSearchParams({ view: "compare", ...(county ? { county } : {}) });
+  const comparison = await comparisonPanel(db, params, origin, roster, filters);
   const items: [IconName, string, string, string][] = [
     ["hospital-finances", "Finances", `${base}?view=finances${c("cms_county")}`, "Revenue, margins and tax filings"],
     ["hospital-quality", "Overall star ratings", `${base}?view=hospitals&source=${encodeURIComponent("hospital-quality:cms-hospital-overall-stars-2026-11")}${c("county")}`, "CMS Care Compare, November 2026"],
@@ -318,7 +441,9 @@ export function hospitalCompareView(params: URLSearchParams) {
     ["institution", "Licensed sites", `${base}?view=hospital-sites${c("county")}`, "State rosters for inpatient and outpatient care"],
   ];
   return { status: 200, title: "Compare hospitals", content: `<div class="hospital-compare">
-    <h1>Compare hospitals</h1>
+    <h1 class="sr-only">Compare hospitals</h1>
+    ${comparison}
+    <h2 class="hc-related-h">More ways to compare</h2>
     <ul class="hc-list">${items.map(([glyph, label, href, note]) => `<li><a href="${html(href)}">${icon(glyph)}<span><strong>${html(label)}</strong><small>${html(note)}</small></span></a></li>`).join("")}</ul>
   </div>` };
 }

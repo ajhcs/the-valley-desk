@@ -37,6 +37,9 @@
     "OPS_ACCESS_ISSUER": "https://snowy-breeze-ef37.cloudflareaccess.com",
     "OPS_ACCESS_AUDIENCE": "d96a04c61d789e78abd6349b0db197b92f2c1298e72398246a640ef7ca9028cd",
     "BUILD_SHA": "dev",
+    "VALLEY_PRICE_GROUP_RELEASE": "hospital-prices-42398a14e4981db615edf850",
+    "VALLEY_PRICE_COLUMN_RELEASE": "hospital-price-columns-fcc519dada3007260a867bc6",
+    "VALLEY_FILING_INDEX_RELEASE": "2ae2452b1820030dff5c3149392f91be62f9b936520f1091bc28a1701de91a92",
     "AI_LANDINGS_ENABLED": "true",
     "PUBLICATIONS_PUBLIC_ENABLED": "true",
     "DIRECTORY_PUBLIC_ENABLED": "true",
@@ -62,6 +65,11 @@
   "r2_buckets": [
     { "binding": "VALLEY_PRICE_BUCKET", "bucket_name": "the-valley-desk-prices" }
   ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "FILING_CHECKS", "class_name": "FilingChecks", "script_name": "the-valley-desk-filing-checks" }
+    ]
+  },
   "d1_databases": [
     {
       "binding": "VALLEY_DESK_DB",

@@ -240,19 +240,25 @@ export function mapPoint(lat: number, lon: number) {
   return { x: (p.x - mapFit.x) * mapFit.scale, y: (mapFit.y - p.y) * mapFit.scale };
 }
 
-/** Sites as dots over the county outlines. */
-export function siteMap(sites: { name: string; lat: number | null; lon: number | null; note?: string }[], options: { name: string; caption?: string }) {
+export function sitePosition(lat: number | null, lon: number | null) {
+  if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
   const [, , w, h] = countyViewBox.split(" ").map(Number) as [number, number, number, number];
+  const p = mapPoint(lat, lon);
+  if (p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h) return p;
+}
+
+/** Sites as dots over the county outlines. */
+export function siteMap(sites: { name: string; lat: number | null; lon: number | null; note?: string; index?: number }[], options: { name: string; caption?: string }) {
   const dots = sites.flatMap((site) => {
-    if (typeof site.lat !== "number" || typeof site.lon !== "number") return [];
-    const p = mapPoint(site.lat, site.lon);
-    if (p.x < 0 || p.y < 0 || p.x > w || p.y > h) return [];
+    const p = sitePosition(site.lat, site.lon);
+    if (!p) return [];
     const tip = site.note ? `${site.name}\n${site.note}` : site.name;
-    return [`<circle class="viz-dot" cx="${n(p.x)}" cy="${n(p.y)}" r="2.6" data-tip="${html(tip)}"><title>${html(tip.replace("\n", " · "))}</title></circle>`];
+    const dot = `<circle class="viz-dot" cx="${n(p.x)}" cy="${n(p.y)}" r="2.6" data-tip="${html(tip)}"><title>${html(tip.replace("\n", " · "))}</title></circle>`;
+    return [site.index === undefined ? dot : `<a id="pin-${site.index}" tabindex="-1" href="#address-${site.index}" aria-label="${html(site.name)}">${dot}</a>`];
   });
   if (!dots.length) return "";
   const outlines = Object.values(countyGeometry).map((county) => `<path d="${county.path}" fill-rule="evenodd"/>`).join("");
-  return figure("sites", `<svg viewBox="${countyViewBox}" role="img" aria-label="${html(options.name)}"><g class="viz-outlines">${outlines}</g>${dots.join("")}</svg>`, options.caption ?? "");
+  return figure("sites", `<svg viewBox="${countyViewBox}" role="${sites.some(s => s.index !== undefined) ? "group" : "img"}" aria-label="${html(options.name)}"><g class="viz-outlines">${outlines}</g>${dots.join("")}</svg>`, options.caption ?? "");
 }
 
 export type GridCell = { state: "efile" | "scan" | "unverified"; amended?: boolean; href?: string; tip: string };

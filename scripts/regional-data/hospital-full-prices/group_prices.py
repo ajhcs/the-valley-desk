@@ -33,7 +33,8 @@ def source_tags(pins):
             raise ValueError("Invalid price release manifest")
     if fields["tag"] != pins["legacy_release"]:
         raise ValueError("Unexpected price fields release")
-    if facts["catalogSha256"] != pins["facts_catalog_sha256"] or facts.get("r2Only") is not True:
+    if (facts["tag"] != pins["facts_release"] or facts["catalogSha256"] != pins["facts_catalog_sha256"]
+            or facts.get("r2Only") is not True):
         raise ValueError("Unexpected private price facts release")
     return [fields["tag"], facts["tag"]]
 
@@ -150,7 +151,9 @@ def group_file(task):
 
 
 def build(fields, facts, output, workers):
-    pins = json.loads((HERE.parent / "hospital-coverage/price-corpus.json").read_bytes())
+    # The coverage report has its own observation date. Group only the exact
+    # pair of projections approved for the active price reader.
+    pins = json.loads((HERE / "group-inputs.json").read_bytes())
     sources = source_tags(pins)
     output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:

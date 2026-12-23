@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { researchQuery, sitemapPart } from "../src/ingest/public-directory-research";
+import { DirectoryReads } from "../src/ingest/public-directory-reads";
+import { pageName } from "../src/ingest/public-directory-timings";
+import { researchQuery, sitemapPart, sitemapCounts, batchRows, type Prepared } from "../src/ingest/public-directory-research";
 
 /** 2,600 papers and 1,200 studies in one county: lists longer than one kept run of ids, and a kind small enough to be collected and sorted. */
 function directory(t: test.TestContext) {
@@ -59,11 +61,16 @@ test("a nearby page of a long list neither sorts nor searches again", async (t) 
     await get(list + "&page=22");
     queries.length = 0;
     assert.equal((await get(list + "&page=23")).items.length, 24);
-    assert.ok(!queries.some((sql) => /MATCH|OFFSET|MATERIALIZED/.test(sql)), list + ": " + queries.join("\n"));
+    if (list.includes("&topic=")) {
+      assert.equal(queries.length, 1, list);
+      assert.match(queries[0]!, /research_pair_pages/);
+    } else {
+      assert.ok(!queries.some((sql) => /MATCH|OFFSET|MATERIALIZED/.test(sql)), list + ": " + queries.join("\n"));
+    }
   }
-  // The first page is one read, as before.
+  // A sort outside the activity summary still reads the first page directly.
   queries.length = 0;
-  await get("county=camden&topic=clinical-care");
+  await get("county=camden&topic=clinical-care&sort=name");
   assert.ok(!queries.some((sql) => sql.includes("json_each")));
 });
 
@@ -145,4 +152,104 @@ test("a withdrawn record is not shown from kept ids even under a current generat
   const { items } = await get("county=camden&page=22");
   assert.equal(items.length, 23);
   assert.ok(!items.some(({ record }) => record.id === first!.record.id));
+});
+
+test("nearby cold pages share sorted ids and still load their own visible records", { timeout: 5000 }, async t => {
+  const { queries, kept, get, db } = directory(t);
+  const paths = [2, 3, 4, 5].map(page => "county=camden&topic=clinical-care&sort=name&page=" + page);
+  const gate = Promise.withResolvers<void>();
+  let misses = 0;
+  const store = {
+    ...kept.projections.store,
+    async match() {
+      if (++misses === paths.length) gate.resolve();
+      await gate.promise;
+      return undefined;
+    },
+  };
+  const shared = { ...db, projections: { ...kept.projections, directoryDb: db, store } };
+  const results = await Promise.all(paths.map(path => get(path, shared)));
+  assert.equal(queries.filter(sql => sql.includes("WITH matches AS")).length, 1);
+  assert.equal(queries.filter(sql => sql.includes("id IN (SELECT value FROM json_each")).length, paths.length);
+  for (const [i, path] of paths.entries())
+    assert.deepEqual(JSON.parse(JSON.stringify(results[i])), JSON.parse(JSON.stringify(await get(path, db))));
+});
+
+test("nightly blocks and sitemap seeks preserve order and fall back after withdrawals and partial refreshes", async (t) => {
+  const { sqlite, refresh, queries, entries, kept, db, same } = directory(t);
+  sqlite.exec(`
+    INSERT INTO research_listings SELECT 'extra:'||id,kind,title,added,activity,topic,work_id,keywords,
+      json_set(record,'$.id','extra:'||id),facets FROM research_listings WHERE kind='publication';
+  `);
+  refresh();
+  const counts = () => sitemapCounts(db, ["publication", "study"]);
+  assert.equal((await counts()).get("publication"), 5200);
+  assert.equal((await counts()).get("study"), 1200);
+  assert.ok(!queries.some(q => q.startsWith("SELECT count(*)")));
+  for (const filter of ["kind=publication", "county=camden", "county=camden&kind=publication"]) {
+    for (const sort of ["activity", "added"]) {
+      for (const page of [22, 100, 101, 200, 201]) {
+        await same(`${filter}&sort=${sort}&page=${page}`);
+      }
+    }
+  }
+  assert.ok(queries.some(q => q.includes("FROM research_list_pages")));
+  const parts = () => sitemapPart(kept, "publication", 5000, 2);
+  const page = await parts();
+  assert.equal(page.length, 200);
+  assert.ok(queries.some(q => q.includes("FROM research_sitemap_starts")));
+  assert.deepEqual(page.map(x => x.id), sqlite.prepare("SELECT id FROM research_visible WHERE kind='publication' ORDER BY id LIMIT 5000 OFFSET 5000").all().map(x => x.id));
+
+  // Deliberately keep the cache store through a withdrawal and visibility change.
+  sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(page[0]!.id);
+  sqlite.exec("UPDATE study_visibility SET enabled=0");
+  assert.equal((await counts()).get("publication"), 5199);
+  assert.equal((await counts()).get("study"), 0);
+  assert.deepEqual((await parts()).map(x => x.id), page.slice(1).map(x => x.id));
+  await same("kind=publication&page=101");
+  refresh();
+  for (const change of [
+    "UPDATE research_list_pages SET ids='[]'",
+    "UPDATE research_list_pages SET ids='invalid'",
+    "UPDATE research_list_pages SET generation='old'; UPDATE research_sitemap_starts SET generation='old'",
+    "DROP TABLE research_list_pages; DROP TABLE research_sitemap_starts",
+  ]) {
+    sqlite.exec(change);
+    entries.clear();
+    await same("kind=publication&page=101");
+    assert.deepEqual((await parts()).map(x => x.id), page.slice(1).map(x => x.id));
+  }
+  refresh();
+  sqlite.exec("DELETE FROM research_summary_kinds WHERE scope_field='' AND kind='publication'");
+  assert.equal((await counts()).get("publication"), 5199);
+});
+
+test("directory read events count each batch result once without emitting paths, SQL or binds", async (t) => {
+  const log = t.mock.method(console, "log", () => {});
+  const reads = new DirectoryReads();
+  const source = {
+    prepare(sql: string) {
+      return { bind(_secret: string | number) { return this; }, all: async () => ({
+        results: [], meta: { rows_read: sql.includes("research_search") ? 5100 : 1, duration: 2 },
+      }) };
+    },
+    batch: async (statements: Prepared[]) => Promise.all(statements.map(item => item.all())),
+  };
+  const observed = reads.observe(source);
+  assert.equal(observed.identity, source);
+  await batchRows(observed, [["SELECT private FROM research_search WHERE id=?", "sensitive"], null, ["SELECT revision FROM directory_project_revision"]]);
+  await observed.prepare("SELECT record FROM research_visible").all();
+  reads.projection("hit");
+  reads.finish(pageName("/discover/institution/sensitive"), new Response("", { headers: { "x-directory-cache": "miss" } }), 20);
+  assert.equal(log.mock.calls.length, 1);
+  const event = (log.mock.calls[0]!.arguments as unknown[])[0] as any;
+  assert.equal(event.route, "institution");
+  assert.equal(event.cache, "miss");
+  assert.equal(event.sampleRate, 1);
+  assert.equal(event.queries, 3);
+  assert.equal(event.rows, 5102);
+  assert.equal(event.operations.fullText.rows, 5100);
+  assert.equal(event.dbMs, 6);
+  assert.equal(event.projections.hit, 1);
+  assert.doesNotMatch(JSON.stringify(event), /private|sensitive|SELECT|discover/);
 });

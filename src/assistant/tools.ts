@@ -1207,8 +1207,14 @@ async function facets(context: ToolContext) {
     }
     // Regional counts must never come from the memo: visibility and removals can change immediately.
     if (await regionalDataEnabled(db)) {
+      // Read the small regional-data kind before probing its visibility and facets.
       regionalCounts = await rows<Count>(db!,
-        "SELECT f.field field,f.value value,count(*) n,CASE WHEN f.field='topic' THEN max(json_extract(v.record,'$.topic')) END name FROM research_listings l JOIN research_facets f ON f.id=l.id JOIN research_visible v ON v.id=l.id WHERE l.kind='regional-data' AND f.field IN ('institution','topic','county') GROUP BY f.field,f.value");
+        `SELECT f.field,f.value,count(*) n,CASE WHEN f.field='topic' THEN max(json_extract(v.record,'$.topic')) END name
+         FROM research_listings l INDEXED BY research_kind
+         CROSS JOIN research_visible v ON v.id=l.id
+         CROSS JOIN research_facets f ON f.id=l.id
+         WHERE l.kind='regional-data' AND f.field IN ('institution','topic','county')
+         GROUP BY f.field,f.value`);
     }
     if (counts) {
       counts = counts.map((row) => ({ ...row }));

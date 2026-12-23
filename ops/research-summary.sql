@@ -13,8 +13,6 @@ DELETE FROM research_summary_kinds;
 CREATE TABLE research_summary_facets(
  scope_field TEXT NOT NULL, scope_value TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL, n INTEGER NOT NULL,
  PRIMARY KEY(scope_field,scope_value,field,value)) WITHOUT ROWID;
-INSERT INTO research_summary_facets SELECT '','',f.field,f.value,count(DISTINCT v.group_id) FROM research_facets f JOIN research_visible v ON v.id=f.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
-INSERT INTO research_summary_facets SELECT s.field,s.value,f.field,f.value,count(DISTINCT v.group_id) FROM research_facets s JOIN research_visible v ON v.id=s.id JOIN research_facets f ON f.id=s.id WHERE s.field IN ('institution','topic','county') AND f.field IN ('institution','topic','county') GROUP BY s.field,s.value,f.field,f.value;
 INSERT INTO research_summary_kinds SELECT s.field,s.value,v.kind,count(DISTINCT v.group_id),min(nullif(v.activity,'')),max(nullif(v.activity,'')),max(nullif(v.added,'')),count(*) FROM research_facets s JOIN research_visible v ON v.id=s.id WHERE s.field IN ('institution','topic','county') GROUP BY s.field,s.value,v.kind
 -- Stamp the exact snapshot counted above. Migration 0059 clears the stamp on any
 -- subsequent membership change, even one during the remainder of this refresh.
@@ -24,8 +22,34 @@ DROP TABLE IF EXISTS research_summary_facets_without_datasets;
 CREATE TABLE research_summary_facets_without_datasets(
  scope_field TEXT NOT NULL, scope_value TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL, n INTEGER NOT NULL,
  PRIMARY KEY(scope_field,scope_value,field,value)) WITHOUT ROWID;
-INSERT INTO research_summary_facets_without_datasets SELECT '','',f.field,f.value,count(DISTINCT v.group_id) FROM research_facets f JOIN research_visible v ON v.id=f.id WHERE v.kind<>'dataset' AND f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
-INSERT INTO research_summary_facets_without_datasets SELECT s.field,s.value,f.field,f.value,count(DISTINCT v.group_id) FROM research_facets s JOIN research_visible v ON v.id=s.id JOIN research_facets f ON f.id=s.id WHERE v.kind<>'dataset' AND s.field IN ('institution','topic','county') AND f.field IN ('institution','topic','county') GROUP BY s.field,s.value,f.field,f.value;
+-- Ordinary facet counts have two visibility projections. Count both from
+-- the same visible memberships, then mirror symmetric scoped facet pairs.
+DROP TABLE IF EXISTS research_summary_facet_work;
+CREATE TABLE research_summary_facet_work(
+ sf TEXT NOT NULL, sv TEXT NOT NULL, ff TEXT NOT NULL, fv TEXT NOT NULL,
+ n INTEGER NOT NULL, nd INTEGER NOT NULL,
+ PRIMARY KEY(sf,sv,ff,fv)
+) WITHOUT ROWID;
+INSERT INTO research_summary_facet_work
+ SELECT '','',f.field,f.value,count(DISTINCT v.group_id),
+        count(DISTINCT CASE WHEN v.kind<>'dataset' THEN v.group_id END)
+ FROM research_facets f JOIN research_visible v ON v.id=f.id
+ WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
+INSERT INTO research_summary_facet_work
+ SELECT s.field,s.value,f.field,f.value,count(DISTINCT v.group_id),
+        count(DISTINCT CASE WHEN v.kind<>'dataset' THEN v.group_id END)
+ FROM research_facets s JOIN research_facets f ON f.id=s.id
+ JOIN research_visible v ON v.id=s.id
+ WHERE s.field IN ('institution','topic','county') AND f.field IN ('institution','topic','county')
+   AND (s.field,s.value)<=(f.field,f.value)
+ GROUP BY s.field,s.value,f.field,f.value;
+INSERT INTO research_summary_facets
+ SELECT sf,sv,ff,fv,n FROM research_summary_facet_work
+ UNION ALL SELECT ff,fv,sf,sv,n FROM research_summary_facet_work WHERE sf<>'' AND (sf,sv)<>(ff,fv);
+INSERT INTO research_summary_facets_without_datasets
+ SELECT sf,sv,ff,fv,nd FROM research_summary_facet_work WHERE nd>0
+ UNION ALL SELECT ff,fv,sf,sv,nd FROM research_summary_facet_work WHERE nd>0 AND sf<>'' AND (sf,sv)<>(ff,fv);
+DROP TABLE research_summary_facet_work;
 -- Institutions that share listings, for "Shares the most research with" on institution pages.
 -- A unit and its parent, and a university and its own health system, are one system and never
 -- count as partners of each other. A partner is named at its top level, so a medical school's
@@ -149,6 +173,114 @@ DROP TABLE research_summary_publication_base;
 -- Listings published, pushed, updated or released in the seven days before this refresh: the
 -- home page's "new or updated this week". Only full dates count; a year or month is too coarse.
 INSERT INTO research_summary_kinds SELECT 'week','',kind,count(DISTINCT group_id),date('now','-6 days'),date('now'),max(activity),count(*) FROM research_visible WHERE length(activity)=10 AND activity>=date('now','-6 days') AND activity<=date('now') GROUP BY kind;
+-- Facet pairs in the two default orders. Pages use activity and JSON clients use added.
+-- Keep 100 pages of ids per row. Counts are by kind, including distinct works per kind.
+-- The 0059 generation ties every row to the exact membership, even during refresh.
+CREATE TABLE IF NOT EXISTS research_pair_pages(
+ pair TEXT NOT NULL, kind TEXT NOT NULL, block INTEGER NOT NULL, generation TEXT NOT NULL,
+ counts TEXT NOT NULL, ids TEXT NOT NULL, added_ids TEXT NOT NULL, PRIMARY KEY(pair,kind,block)) WITHOUT ROWID;
+DELETE FROM research_pair_pages;
+INSERT INTO research_pair_pages
+WITH members AS MATERIALIZED (
+ SELECT json_array(a.field,a.value,b.field,b.value) pair,v.kind,v.id,v.activity,v.added,v.group_id
+ FROM research_facets a JOIN research_facets b ON b.id=a.id AND a.field<b.field
+ JOIN research_visible v ON v.id=a.id
+ WHERE a.field IN ('county','institution') AND b.field IN ('institution','topic')
+), totals AS MATERIALIZED (
+ SELECT pair,kind,count(*) n,count(DISTINCT group_id) works FROM members GROUP BY pair,kind
+), counts AS (
+ SELECT pair,kind,json_array(json_object('kind',kind,'n',n,'works',works)) summary FROM totals
+ UNION ALL
+ SELECT pair,'',json_group_array(json_object('kind',kind,'n',n,'works',works) ORDER BY n DESC,kind)
+ FROM totals GROUP BY pair
+), ranked AS MATERIALIZED (
+ SELECT pair,kind,id,
+  row_number() OVER (PARTITION BY pair,kind ORDER BY activity DESC,id)-1 position,
+  row_number() OVER (PARTITION BY pair,kind ORDER BY added DESC,id)-1 added_position
+ FROM (SELECT pair,kind,id,activity,added FROM members UNION ALL SELECT pair,'',id,activity,added FROM members)
+), blocks AS (
+ SELECT pair,kind,position/2400 block,json_group_array(id ORDER BY position) ids
+ FROM ranked GROUP BY pair,kind,position/2400
+), added_blocks AS (
+ SELECT pair,kind,added_position/2400 block,json_group_array(id ORDER BY added_position) added_ids
+ FROM ranked GROUP BY pair,kind,added_position/2400
+)
+SELECT blocks.pair,blocks.kind,blocks.block,s.first,summary,ids,added_ids
+FROM blocks JOIN added_blocks USING(pair,kind,block) JOIN counts USING(pair,kind)
+JOIN research_summary_kinds s ON s.scope_field='snapshot' AND s.scope_value='' AND s.kind='directory';
+-- First-page filter choices and publication figures for lists within insightCap.
+-- Such a list fits entirely in block zero. Keep the same distinct-work semantics
+-- as matchInsight, including publications grouped with their preprints.
+CREATE TABLE IF NOT EXISTS research_pair_insights(
+ pair TEXT NOT NULL, kind TEXT NOT NULL, generation TEXT NOT NULL, insights TEXT NOT NULL,
+ PRIMARY KEY(pair,kind)) WITHOUT ROWID;
+DELETE FROM research_pair_insights;
+INSERT INTO research_pair_insights
+WITH m AS MATERIALIZED (
+ SELECT p.pair,p.kind selection,v.id,v.kind,v.group_id,substr(v.activity,1,4) year,
+  (v.kind='publication' AND json_extract(v.record,'$.open_access.url') IS NOT NULL) open
+ FROM research_pair_pages p CROSS JOIN json_each(p.ids) j CROSS JOIN research_visible v
+ WHERE p.block=0 AND json_array_length(p.ids) BETWEEN 3 AND 600 AND v.id=j.value
+), figures AS (
+ SELECT m.pair,m.selection,f.field,f.value,count(DISTINCT m.group_id) n
+ FROM m JOIN research_facets f ON f.id=+m.id
+ WHERE +f.field IN ('institution','topic','county') GROUP BY m.pair,m.selection,f.field,f.value
+ UNION ALL SELECT pair,selection,'year',year,count(DISTINCT group_id)
+ FROM m WHERE kind='publication' AND year<>'' GROUP BY pair,selection,year
+ UNION ALL SELECT pair,selection,'open','',count(DISTINCT group_id) FROM m WHERE open GROUP BY pair,selection
+ UNION ALL SELECT pair,selection,'publications','',count(DISTINCT group_id) FROM m WHERE kind='publication' GROUP BY pair,selection
+)
+SELECT f.pair,f.selection,p.generation,
+ json_group_array(json_object('field',f.field,'value',f.value,'n',f.n) ORDER BY f.field,f.value)
+FROM figures f JOIN research_pair_pages p ON p.pair=f.pair AND p.kind=f.selection AND p.block=0
+GROUP BY f.pair,f.selection;
+-- Deep lists and sitemap positions. Build these before the final ready marker.
+-- Keep both orders for large individual scopes, with and without a kind filter.
+CREATE TABLE IF NOT EXISTS research_list_pages(
+ field TEXT NOT NULL, value TEXT NOT NULL, kind TEXT NOT NULL, block INTEGER NOT NULL,
+ generation TEXT NOT NULL, ids TEXT NOT NULL, added_ids TEXT NOT NULL,
+ PRIMARY KEY(field,value,kind,block)) WITHOUT ROWID;
+DELETE FROM research_list_pages;
+INSERT INTO research_list_pages
+WITH scopes AS (
+ SELECT scope_field field,scope_value value,kind FROM research_summary_kinds
+ WHERE scope_field IN ('institution','topic','county') AND n>=5000
+ UNION ALL
+ SELECT scope_field,scope_value,'' FROM research_summary_kinds
+ WHERE scope_field IN ('institution','topic','county') GROUP BY scope_field,scope_value HAVING sum(n)>=5000
+), members AS (
+ SELECT s.field,s.value,s.kind,v.id,v.activity,v.added FROM scopes s
+ CROSS JOIN research_facets f ON f.field=s.field AND f.value=s.value
+ CROSS JOIN research_visible v ON v.id=f.id AND (s.kind='' OR v.kind=s.kind)
+ UNION ALL
+ SELECT '','','',id,activity,added FROM research_visible
+ UNION ALL
+ SELECT '','',kind,id,activity,added FROM research_visible WHERE kind IN ('publication','study')
+), ranked AS MATERIALIZED (
+ SELECT field,value,kind,id,
+  row_number() OVER (PARTITION BY field,value,kind ORDER BY activity DESC,id)-1 pos,
+  row_number() OVER (PARTITION BY field,value,kind ORDER BY added DESC,id)-1 added_pos
+ FROM members
+), blocks AS (
+ SELECT field,value,kind,pos/2400 block,json_group_array(id ORDER BY pos) ids
+ FROM ranked GROUP BY field,value,kind,pos/2400
+), added_blocks AS (
+ SELECT field,value,kind,added_pos/2400 block,json_group_array(id ORDER BY added_pos) added_ids
+ FROM ranked GROUP BY field,value,kind,added_pos/2400
+)
+SELECT field,value,b.kind,block,s.first,ids,added_ids
+FROM blocks b JOIN added_blocks USING(field,value,kind,block)
+JOIN research_summary_kinds s ON s.scope_field='snapshot' AND s.scope_value='' AND s.kind='directory';
+CREATE TABLE IF NOT EXISTS research_sitemap_starts(
+ kind TEXT NOT NULL, part INTEGER NOT NULL, generation TEXT NOT NULL, first_id TEXT NOT NULL,
+ PRIMARY KEY(kind,part)) WITHOUT ROWID;
+DELETE FROM research_sitemap_starts;
+INSERT INTO research_sitemap_starts
+SELECT v.kind,1+pos/5000,s.first,v.id
+FROM (SELECT kind,id,row_number() OVER (PARTITION BY kind ORDER BY id)-1 pos
+ FROM research_visible WHERE kind IN ('publication','study','dataset')) v
+JOIN research_summary_kinds s ON s.scope_field='snapshot' AND s.scope_value='' AND s.kind='directory'
+WHERE pos%5000=0;
 -- Written last: its presence tells the pages that the refresh finished.
 INSERT INTO research_summary_kinds SELECT '','',kind,count(DISTINCT group_id),min(nullif(activity,'')),max(nullif(activity,'')),max(nullif(added,'')),count(*) FROM research_visible GROUP BY kind;
 -- Metadata-only updates can keep every total and date unchanged.

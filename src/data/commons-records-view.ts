@@ -31,6 +31,9 @@ const trackNames: Record<string, string> = {
   "hospital-quality": "Hospital quality and patient surveys",
   "hospital-quality-linked": "Quality reports for linked providers",
   "hospital-quality-va": "Veterans Affairs care comparisons",
+  "hospital-quality-ipf": "Inpatient psychiatric quality measures",
+  "hospital-quality-irf": "Inpatient rehabilitation quality measures",
+  "hospital-quality-ltch": "Long-term care hospital quality measures",
   "hospital-safety-grades": "Hospital safety grades and surveys",
   "hospital-credit": "Hospital credit ratings and financing",
   "hospital-credit-filings": "Hospital bond disclosures in public filings",
@@ -318,6 +321,20 @@ function relatedView(track: string | undefined, sourceId: string | undefined) {
   return "";
 }
 const homeLink = `<a href="${base}">Data Commons</a>`;
+function missingResult(row: Row) {
+  if (row.status !== "suppressed" && row.status !== "unavailable") return "";
+  const note = field(row, "footnote");
+  const reasons = new Map([
+    ["1", "Too few eligible cases for CMS to publish a result."],
+    ["5", "CMS has no result for this reporting period."],
+    ["7", "No cases qualified for this measure."],
+  ]);
+  const reason = row.track === "hospital-quality-ipf" ? reasons.get(note) : undefined;
+  const fallback = row.status === "suppressed" ? "The publisher withheld this result." : "The reviewed release has no result for this record.";
+  const footnote = reason ? externalLink("https://data.cms.gov/provider-data/topics/hospitals/about-data", "CMS footnote " + note)
+    : note && note !== "-" ? "Publisher footnote " + html(note) : "";
+  return `<p>${reason ?? fallback} A missing result does not count as zero.${footnote ? " " + footnote : ""}</p>`;
+}
 export function recordDetail(row: Row, source: SourceRow, selection: Selection, backLink?: { href: string; label: string }) {
   const title = recordTitle(row), h = highlight(row);
   const back = { ...selection, id: undefined };
@@ -337,8 +354,9 @@ export function recordDetail(row: Row, source: SourceRow, selection: Selection, 
     : "";
   return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${backLink ? `<a href="${html(backLink.href)}">${html(backLink.label)}</a>` : `<a data-results-back href="${html(pageUrl(back))}#record-${encodeURIComponent(row.id)}">Back to records</a>`}</p>
     <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyLabel(row.county_fips)) + " County" : ""}</p>
-    ${field(row, "measure_label", "industry_title") ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
+    ${field(row, "measure_label", "industry_title") && field(row, "measure_label", "industry_title") !== h.label ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
     <div class="rr-result"><span>${html(h.label)}</span><strong>${html(h.value)}</strong></div>
+    ${missingResult(row)}
     ${extractActions ? `<div class="hospital-actions">${extractActions}</div>
       <p>The standardized extract covers ${html(field(row, "file_scope_name") || "the hospital or campus named by Hospital Ledger")}. The hospital’s original file may cover additional locations.</p>` : ""}
     ${scopeNote ? `<p class="rr-meta">${html(scopeNote)}</p>` : ""}

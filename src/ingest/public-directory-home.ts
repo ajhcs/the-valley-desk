@@ -79,6 +79,7 @@ function countyMap(layers: Layer[], unit: string) {
       </svg>
       <figcaption class="map-key">Listings
         ${["0", "1–99", "100–999", "1,000–4,999", "5,000+"].map((range, i) => `<span data-tone="${i}">${range}</span>`).join("")}
+        <small>Listings can appear in several counties. Those without a county are off the map.</small>
       </figcaption>
     </figure>`;
 }
@@ -135,7 +136,7 @@ export function renderDirectoryHome(
       "All datasets", regional ? { name: "Regional data", href: kindPath("regional-data") } : undefined) : "",
     door("project", "Software", "By language", software, "All software"),
     has("study") ? door("study", "Clinical studies", "By county", rowsOf("county", "study", (value) => names!.county(value)).slice(0, 5), "All clinical studies",
-      { name: "Listed as recruiting", href: filtered("study", "status", "RECRUITING") }) : "",
+      { name: "Recruiting near me", href: filtered("study", "local_recruiting", "1") }) : "",
   ].filter(Boolean);
 
   const unit = research ? "listings" : "projects";

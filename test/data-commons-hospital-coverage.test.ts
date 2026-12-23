@@ -85,6 +85,84 @@ test("a held or unloaded wave withdraws the source, links and identifiers from e
   } finally {db.close();}
 });
 
+test("the checklist reads only reported facts whose active source and exact scope match the site and domain", async () => {
+  const {db, d1} = fixture();
+  try {
+    const priceSource = "hospital-evidence-regional-ibx-tic-institutional-price-facts";
+    const archive = "https://example.org/unreachable-archive.gz";
+    const qualitySource = "hospital-evidence-quality";
+    db.prepare("INSERT INTO hospital_coverage_domains VALUES ('prices','Prices',2)").run();
+    const loadSource = (id: string, title: string, href: string) => {
+      db.prepare("INSERT INTO hospital_coverage_sources VALUES (?,'hospital-evidence',?,?)").run(id,title,href);
+      db.prepare("INSERT INTO commons_sources VALUES ('hospital-evidence',?,?,?,?,?,NULL,'2026-12-21','r',12,1)").run(id,title,title,href,"https://example.org/terms");
+    };
+    loadSource(priceSource,"Issuer filing","https://example.org/publisher");
+    loadSource(qualitySource,"State health department","https://example.org/quality");
+    loadSource("hospital-evidence-other","Unmatched publisher","https://example.org/other");
+    const match = (source_id: string, scope: string, evidence_url: string) =>
+      ({source_id, subject_id:"pa:1", scope, evidence_url, record_url:evidence_url, availability:"values"});
+    db.prepare("UPDATE hospital_coverage_sites SET domains=? WHERE id='pa:1'").run(JSON.stringify({
+      quality:{status:"matched",matches:[match(qualitySource,"provider","https://example.org/quality")]},
+      energy:{status:"no_match",matches:[]},
+      prices:{status:"matched",matches:[match(priceSource,"site",archive)]},
+    }));
+    db.exec("UPDATE hospital_coverage_sites SET domains=json_set(domains,'$.prices',json('{\"status\":\"no_match\",\"matches\":[]}')) WHERE id='nj:2'");
+    const insert = db.prepare("INSERT INTO commons_records VALUES (?,'hospital-evidence',?,?,'hospital-site',?,?,?,?,?,?,?,?,?)");
+    const record = (id: string, source: string, subject: string, kind: string, fields: object, status = "reported", evidence = "https://example.org/quality") =>
+      insert.run(id,source,subject,kind,"2024","2025",null,status,id,evidence,"Source row 4",JSON.stringify(fields));
+    const quality = {measure:"Reported incidents",value:0,unit:"incidents",reporting_scope:"provider",notes:"Counts include several locations.",
+      details:{denominator:354,denominator_unit:"patients"}};
+    record("right",qualitySource,"pa:1","hospital-quality-evidence",quality);
+    record("wrong-scope",qualitySource,"pa:1","hospital-quality-evidence",{...quality,measure:"Wrong scope",reporting_scope:"site"});
+    record("wrong-domain",qualitySource,"pa:1","hospital-capacity-evidence",{...quality,measure:"Wrong domain"});
+    record("wrong-site",qualitySource,"nj:2","hospital-quality-evidence",{...quality,measure:"Wrong site"});
+    record("wrong-source","hospital-evidence-other","pa:1","hospital-quality-evidence",{...quality,measure:"Wrong source"});
+    record("suppressed",qualitySource,"pa:1","hospital-quality-evidence",{...quality,measure:"Suppressed measure"},"suppressed");
+    record("archive",priceSource,"pa:1","hospital-price-evidence",{
+      measure:"Negotiated inpatient bundle rate",value:1520.14,unit:"USD per inpatient bundle",reporting_scope:"site",
+      notes:"The payer file does not assign this amount to a particular plan.",
+      details:{billing_code_type:"MS-DRG",billing_code:"57",file_last_updated_on:"2026-09-30",index_release:"2026-11",
+        payer:"Independence Blue Cross",network:"Independence PPO",setting:"inpatient",
+        facility_scope_note:"Applies to the named rehabilitation unit.",provider_ccn:"390035",
+        payer_index_affiliations:[{issuer:"Independence Assurance Company",index_url:"https://example.org/issuer-index.json"}]},
+    },"reported",archive);
+    let reads = 0, holdDuringRead = false;
+    const traced: CommonsDb = { prepare(sql) {
+      if (sql.includes("r.track='hospital-evidence'")) {
+        reads++;
+        if (holdDuringRead) db.prepare("UPDATE commons_sources SET active=0 WHERE source_id=?").run(qualitySource);
+      }
+      return d1.prepare(sql);
+    } };
+    const page = (query: Record<string,string>) => hospitalCoverageView(traced,new URLSearchParams(query)).then(r => r.content);
+    assert.doesNotMatch(await page({}), /Reported incidents|Negotiated inpatient bundle rate/);
+    assert.equal(reads,0);
+    const all = await page({site:"pa:1"});
+    assert.equal(reads,1);
+    assert.match(all,/Reported incidents[\s\S]*?<strong>0<\/strong> <span>incidents/);
+    assert.match(all,/Provider reporting unit scope/);
+    assert.match(all,/354 patients/);
+    assert.match(all,/Period <time datetime="2024">2024<\/time> to <time datetime="2025">2025<\/time>/);
+    assert.doesNotMatch(all,/Wrong scope|Wrong domain|Wrong site|Wrong source|Suppressed measure/);
+    assert.match(all,/<strong>\$1,520\.14<\/strong> <span>per inpatient bundle/);
+    assert.match(all,/MS-DRG 57 <span>inpatient<\/span>/);
+    assert.match(all,/Independence PPO/);
+    assert.match(all,/Applies to the named rehabilitation unit/);
+    assert.match(all,/Archived file dated <time/);
+    assert.match(all,/https:\/\/example.org\/issuer-index.json/);
+    assert.doesNotMatch(all,/href="[^"]*unreachable-archive|code=0?57/);
+    const justQuality = await page({site:"pa:1",domain:"quality"});
+    assert.match(justQuality,/Reported incidents/);
+    assert.doesNotMatch(justQuality,/Negotiated inpatient bundle rate/);
+    assert.equal(reads,2);
+    holdDuringRead = true;
+    assert.doesNotMatch(await page({site:"pa:1",domain:"quality"}),/Reported incidents/);
+    assert.equal(reads,3);
+    await page({site:"pa:1",domain:"quality"});
+    assert.equal(reads,3);
+  } finally { db.close(); }
+});
+
 test("price-corpus links follow their inventory hold and numeric sources follow the loaded dataset", async () => {
   const {db,d1} = fixture();
   try {

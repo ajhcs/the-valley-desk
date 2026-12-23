@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { serveCommonsApi } from "../src/data/commons";
 import worker from "../worker.js";
 
@@ -345,4 +346,61 @@ test("query_drug_prices reads several drugs and the overview from page rows", as
   assert.equal(overview.structuredContent.drugs.length, 2);
   assert.equal(overview.structuredContent.by_county, undefined);
   assert.equal((await call({ drugs: "J9271", drug: "J9271" })).isError, true);
+});
+
+test("compressed drug pages preserve JSON and CSV with the same keyed reads", async t => {
+  const { sql, api, statements } = fixture(t, true, true);
+  const routes = [
+    "/drug-prices",
+    "/drug-prices?format=csv",
+    "/drug-prices/J9271",
+    "/drug-prices?drugs=J0897,J9271",
+    `/drug-prices?file=${fileA}`,
+    "/code-context?section=drug-overview",
+    `/code-context?section=price-file&collection=files&key=${fileA}`,
+    "/code-context?section=price-file&collection=files",
+  ];
+  const saved = new Map<string, { text: string; reads: number }>();
+  for (const route of routes) {
+    statements.length = 0;
+    const response = await api(route);
+    assert.equal(response.status, 200, route);
+    saved.set(route, { text: await response.text(), reads: statements.reduce((count, stmt) => count + stmt.rows, 0) });
+  }
+  const pack = (text: string) => body({ gzip_page: gzipSync(text).toString("base64") });
+  const contexts = sql.prepare("SELECT section,collection,key,body FROM code_meaning_context WHERE generation=2 AND section IN ('drug-overview','price-file')").all() as
+    { section: string; collection: string; key: string; body: string }[];
+  const writeContext = sql.prepare("UPDATE code_meaning_context SET body=? WHERE generation=2 AND section=? AND collection=? AND key=?");
+  for (const row of contexts) writeContext.run(pack(row.body), row.section, row.collection, row.key);
+  const drugs = sql.prepare("SELECT drug,body FROM drug_price_drugs WHERE generation=2").all() as { drug: string; body: string }[];
+  const writeDrug = sql.prepare("UPDATE drug_price_drugs SET body=? WHERE generation=2 AND drug=?");
+  for (const row of drugs) writeDrug.run(pack(row.body), row.drug);
+
+  for (const route of routes) {
+    statements.length = 0;
+    const response = await api(route);
+    assert.equal(response.status, 200, route);
+    assert.deepEqual({ text: await response.text(), reads: statements.reduce((count, stmt) => count + stmt.rows, 0) }, saved.get(route), route);
+  }
+});
+
+
+test("an oversize drug overview reads its remaining parts by key", async t => {
+  const { sql, api, statements } = fixture(t, true, true);
+  const before = await (await api("/drug-prices")).json();
+  const page = sql.prepare("SELECT body FROM code_meaning_context WHERE section='drug-overview' AND generation=2").get() as { body: string };
+  const encoded = gzipSync(page.body).toString("base64");
+  const cut = Math.floor(encoded.length / 2);
+  sql.prepare("UPDATE code_meaning_context SET body=? WHERE section='drug-overview' AND generation=2")
+    .run(body({ gzip_page: encoded.slice(0, cut), gzip_page_parts: 1 }));
+  sql.prepare("INSERT INTO code_meaning_context VALUES (2,'drug-overview','~page::','001',?)")
+    .run(body({ gzip_page: encoded.slice(cut) }));
+
+  statements.length = 0;
+  const after = await api("/drug-prices");
+  assert.equal(after.status, 200);
+  assert.deepEqual(await after.json(), before);
+  assert.equal(statements.reduce((count, stmt) => count + stmt.rows, 0), 3);
+  assert.ok(statements.some(stmt => stmt.args.includes("~page::") && stmt.rows === 1));
+  assert.equal((await api("/code-context?section=drug-overview&collection=~page::")).status, 404);
 });

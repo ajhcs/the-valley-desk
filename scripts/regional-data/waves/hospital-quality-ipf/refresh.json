@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "cms-ipf-quality-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/q9vs-r7wp"
+    ]
+  }
+]

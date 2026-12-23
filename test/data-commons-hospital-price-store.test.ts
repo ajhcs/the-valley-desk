@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import test from "node:test";
+import type { CommonsTrace } from "../src/data/commons-telemetry";
 import { createHospitalPriceReader } from "../src/data/hospital-price-store";
 
 const hash = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
@@ -32,6 +33,138 @@ test("price release objects require the pinned index, exact range and content di
   await assert.rejects(read(key), /verification failed/);
   const alteredIndex = createHospitalPriceReader({ ...release, bucketHashes: Array(32).fill("0".repeat(64)) }, async () => new Response(index));
   await assert.rejects(alteredIndex(key), /index verification failed/);
+});
+
+test("verified price locations survive index eviction and each object read verifies its bytes", async () => {
+  const bytes = gzipSync('{"rows":[{"n":4}]}');
+  const entry = [0, 7, bytes.length, hash(bytes)];
+  const keys = Array.from({ length: 32 }, (_, bucket) => {
+    for (let i = 0; ; i++) {
+      const key = "hospital-prices/v1/files/example/rows/" + bucket + "-" + i + ".json.gz";
+      if (parseInt(hash(key).slice(0, 2), 16) % 32 === bucket) return key;
+    }
+  });
+  const indexes = keys.map(key => gzipSync(JSON.stringify({ [key]: entry })));
+  const release = { version: 1, tag: "hospital-prices-" + "a".repeat(24), bucketHashes: indexes.map(hash) };
+  let indexRequests = 0;
+  let objectBytes = bytes;
+  const read = createHospitalPriceReader(release, async (url, init) => {
+    const index = /index-(\d\d)\.bin$/.exec(String(url));
+    if (index) {
+      indexRequests++;
+      return new Response(indexes[Number(index[1])]);
+    }
+    assert.match(String(url), /\/hospital-prices-a{24}\/data-\d\d-000\.pack$/);
+    assert.equal(new Headers(init?.headers).get("Range"), `bytes=7-${bytes.length + 6}`);
+    return new Response(objectBytes, { status: 206, headers: { "content-range": `bytes 7-${bytes.length + 6}/999` } });
+  });
+  // The reader owns a snapshot of its release pins.
+  release.tag = "hospital-prices-" + "c".repeat(24);
+  release.bucketHashes[0] = "0".repeat(64);
+  for (const key of keys) assert.deepEqual(Buffer.from((await read(key))!), bytes);
+  assert.equal(indexRequests, 32);
+  assert.deepEqual(Buffer.from((await read(keys[0]))!), bytes);
+  objectBytes = bytes.subarray(0, bytes.length - 1);
+  await assert.rejects(read(keys[0]), /object verification failed/);
+  objectBytes = Buffer.alloc(bytes.length);
+  await assert.rejects(read(keys[0]), /object verification failed/);
+  assert.equal(indexRequests, 32);
+
+  const differentRelease = createHospitalPriceReader(release, async () => new Response(indexes[0]));
+  await assert.rejects(differentRelease(keys[0]), /index verification failed/);
+});
+
+test("the location cache evicts its least recently used entry at its limit", async () => {
+  const payload = Uint8Array.of(1);
+  const entry = [0, 0, payload.length, hash(payload)];
+  const keysByBucket: string[][] = Array.from({ length: 32 }, () => []);
+  for (let i = 0; i < 1400; i++) {
+    const key = "hospital-prices/v1/files/example/rows/" + i + ".json.gz";
+    keysByBucket[parseInt(hash(key).slice(0, 2), 16) % 32].push(key);
+  }
+  const [oldest, refreshed] = keysByBucket[0];
+  const evictIndexes = keysByBucket.slice(1, 9).map(keys => keys[0]);
+  const fillers = keysByBucket.slice(1).flatMap(keys => keys.slice(1)).slice(0, 1015);
+  assert.equal(fillers.length, 1015);
+  const index = gzipSync(JSON.stringify(Object.fromEntries(
+    [oldest, refreshed, ...fillers, ...evictIndexes].map(key => [key, entry]),
+  )));
+  const release = { version: 1, tag: "hospital-prices-" + "a".repeat(24), bucketHashes: Array(32).fill(hash(index)) };
+  let indexReads = 0;
+  const ctx = { bucket: { async get(_key: string, options?: { range: { offset: number; length: number } }) {
+    if (options) return { body: new Response(payload).body! };
+    indexReads++;
+    return { body: new Response(index).body! };
+  } } };
+  const read = createHospitalPriceReader(release, async () => { throw Error("unexpected network"); });
+  for (const key of [oldest, refreshed, ...fillers, refreshed, ...evictIndexes]) {
+    assert.deepEqual(await read(key, ctx), payload);
+  }
+  const afterFill = indexReads;
+  assert.deepEqual(await read(refreshed, ctx), payload);
+  assert.equal(indexReads, afterFill);
+  assert.deepEqual(await read(oldest, ctx), payload);
+  assert.equal(indexReads, afterFill + 1);
+});
+
+test("overlapping reads share a cold index only within their request and retry after failure", { timeout: 5000 }, async () => {
+  const meta = "hospital-prices/v1/files/example/meta.json.gz";
+  const codes = "hospital-prices/v1/files/example/codes/16.json.gz";
+  const payload = Uint8Array.of(1);
+  const entry = [0, 0, payload.length, hash(payload)];
+  const index = gzipSync(JSON.stringify({ [meta]: entry, [codes]: entry }));
+  const release = { version: 1, tag: "hospital-prices-" + "a".repeat(24), bucketHashes: Array(32).fill(hash(index)), r2Only: true };
+  const read = createHospitalPriceReader(release, async () => { throw Error("unexpected network"); });
+  const bothCold = Promise.withResolvers<void>();
+  const corrupt = Promise.withResolvers<Uint8Array<ArrayBuffer>>();
+  const retryStarted = Promise.withResolvers<void>();
+  const retried = Promise.withResolvers<Uint8Array<ArrayBuffer>>();
+  let cold = 0;
+  let stage = "";
+  let indexReads = 0;
+  let retrying = false;
+  const trace: CommonsTrace = {
+    get stage() { return stage; },
+    set stage(value) {
+      stage = value;
+      if (value === "release_index" && ++cold === 2) bothCold.resolve();
+    },
+    dataRowsRead: 0, dataQueries: 0, dataFailures: 0, dataWaiting: 0,
+    dataSlowestMs: 0, dataSlowestRunMs: 0, dataFaults: {}, retries: 0, attempts: [],
+  };
+  const first = { trace, bucket: { async get(key: string, options?: { range: { offset: number; length: number } }) {
+    if (options) return { body: new Response(payload).body! };
+    assert.ok(key.endsWith("/index-14.bin"));
+    indexReads++;
+    if (!retrying) return { body: new Response(await corrupt.promise).body! };
+    retryStarted.resolve();
+    return { body: new Response(await retried.promise).body! };
+  } } };
+  const initial = Promise.allSettled([read(meta, first), read(codes, first)]);
+  await bothCold.promise;
+  corrupt.resolve(Uint8Array.of(0));
+  assert.deepEqual((await initial).map(result => result.status), ["rejected", "rejected"]);
+  assert.equal(indexReads, 1);
+  assert.equal(trace.attempts.filter(attempt => attempt.result === "digest").length, 1);
+
+  retrying = true;
+  const retry = read(meta, first);
+  await retryStarted.promise;
+  let secondIndexReads = 0;
+  const second = { bucket: { async get(key: string, options?: { range: { offset: number; length: number } }) {
+    if (options) return { body: new Response(payload).body! };
+    assert.ok(key.endsWith("/index-14.bin"));
+    secondIndexReads++;
+    return { body: new Response(index).body! };
+  } } };
+  try {
+    assert.deepEqual(await read(codes, second), payload);
+    assert.equal(secondIndexReads, 1);
+  } finally {
+    retried.resolve(Uint8Array.from(index));
+  }
+  assert.deepEqual(await retry, payload);
+  assert.equal(indexReads, 2);
 });
 
 function storageFixture() {
@@ -108,6 +241,66 @@ test("one transient retry per request, with no retry for bad ranges, holds or co
   });
   assert.deepEqual(Buffer.from((await successful(key, { store }))!), bytes);
   assert.equal(calls, 5);
+});
+
+test("private price reads recover from a rejected get or interrupted body and log only fixed diagnostics", async t => {
+  const { observeCommons } = await import("../src/data/commons-telemetry");
+  const logs: unknown[] = [];
+  t.mock.method(console, "log", (record: unknown) => logs.push(record));
+  for (const fault of ["transport", "body_transport"]) {
+    const { key, bytes, index, release, store, cached } = storageFixture();
+    const calls: { key: string; range?: { offset: number; length: number } }[] = [];
+    const reader = createHospitalPriceReader({ ...release, r2Only: true }, async () => assert.fail("read public fallback"));
+    const result = await observeCommons(new Request("https://example.org/api/data/v1/hospital-prices?code=secret-code"), async trace => {
+      const result = await reader(key, { store, trace, bucket: { async get(key, options) {
+        calls.push({ key, range: options?.range });
+        if (!options && calls.length === 1 && fault === "transport") throw Error("secret-provider-message");
+        if (options && calls.length === 2 && fault === "body_transport") {
+          return { body: new ReadableStream<Uint8Array>({
+            start(controller) { controller.enqueue(bytes.subarray(0, 7)); },
+            pull() { throw Error("secret-body-message"); },
+          }) };
+        }
+        return { body: new Response(options ? bytes : index).body! };
+      } } });
+      return new Response(result);
+    });
+    assert.deepEqual(Buffer.from(await result.arrayBuffer()), bytes);
+    assert.equal(cached.size, 2);
+    assert.equal(calls.length, 3);
+    assert.deepEqual(calls[fault === "transport" ? 0 : 1], calls[fault === "transport" ? 1 : 2]);
+    const output = JSON.stringify(logs.pop());
+    assert.match(output, /"retries":1/);
+    assert.match(output, new RegExp('"source":"r2"[^}]+"result":"' + fault + '"'));
+    if (fault === "body_transport") assert.match(output, /"result":"body_transport"[^}]+"bytes":7/);
+    assert.doesNotMatch(output, /secret|private-locator|example\.org/);
+  }
+});
+
+test("private integrity faults do not retry and a private retry spends the shared backing budget", async () => {
+  const { key, bytes, index, release } = storageFixture();
+  for (const corrupt of [null, bytes.subarray(0, bytes.length - 1), Buffer.alloc(bytes.length), Buffer.alloc(bytes.length + 1)]) {
+    let reads = 0;
+    const reader = createHospitalPriceReader({ ...release, r2Only: true }, async () => assert.fail("read public fallback"));
+    await assert.rejects(reader(key, { bucket: { async get(_key, options) {
+      reads++;
+      if (!options) return { body: new Response(index).body! };
+      return corrupt && { body: new Response(corrupt).body! };
+    } } }), /Private price facts unavailable/);
+    assert.equal(reads, 2);
+  }
+
+  const calls: string[] = [];
+  const reader = createHospitalPriceReader(release, async () => {
+    calls.push("public range");
+    return new Response(null, { status: 503 });
+  });
+  await assert.rejects(reader(key, { bucket: { async get(_key, options) {
+    calls.push(options ? "private range" : "private index");
+    if (calls.length === 1 || options) throw Error("disconnected");
+    return { body: new Response(index).body! };
+  } } }), /range unavailable/);
+  assert.deepEqual(calls, ["private index", "private index", "private range", "public range"]);
 });
 
 test("bad storage falls back only to verified bytes and diagnostics exclude sensitive strings", async t => {
