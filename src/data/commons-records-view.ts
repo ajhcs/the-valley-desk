@@ -57,7 +57,7 @@ const trackNames: Record<string, string> = {
   "hospital-history-research": "Hospital births, closures and system statements",
   "hospital-locations": "Hospital locations in and near the region",
   "medicare-advantage": "Medicare Advantage plan enrollment",
-  "nursing-homes": "Nursing home staffing and ownership",
+  "nursing-homes": "Nursing home staffing, ownership and star ratings",
 };
 const sourceLabels: Record<string, string> = {
   "bls-qcew-annual": "Employment and wages by industry",
@@ -323,6 +323,10 @@ function renderField(value: unknown, key: string): string {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) return value.length ? `<ul>${value.map((item) => `<li>${renderField(item, key)}</li>`).join("")}</ul>` : '<span class="muted">None listed</span>';
   if (isObject(value)) {
+    if ("stars" in value) {
+      const rated = typeof value.stars === "number" ? `${value.stars} of 5 stars` : "Not rated";
+      return html([rated + (value.lowered_by_cms === true ? ", lowered by CMS" : ""), value.cms_reason].filter(Boolean).join(". "));
+    }
     // A measured value stays visible while its field locator, footnotes and other metadata can expand.
     if ("value" in value && typeof value.unit === "string") {
       const { value: amount, unit, ...metadata } = value;

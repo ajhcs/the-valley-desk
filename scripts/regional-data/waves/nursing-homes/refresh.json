@@ -4,7 +4,8 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://data.cms.gov/data.json"
+      "https://data.cms.gov/data.json",
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/4pq5-n9py"
     ]
   }
 ]

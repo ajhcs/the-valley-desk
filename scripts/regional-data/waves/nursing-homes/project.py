@@ -6,8 +6,10 @@ Reads from a CACHE folder (downloaded from data.cms.gov, see sources.json):
   SNF_Enrollments_2026.11.12.csv        Skilled Nursing Facility enrollments
   SNF_All_Owners_2026.11.12.csv         Skilled Nursing Facility all owners (cp1252)
   CostReportsnf_Final_22.csv, _23, _24  Skilled Nursing Facility cost reports (beds)
+  NH_ProviderInfo_Nov2026.csv           Provider Information (star ratings), dataset 4pq5-n9py of the Provider Data Catalog
 and geocodes.csv beside this script (Census geocoder results, reviewed against the PBJ county).
-Nothing here comes from Care Compare star ratings: the Provider Data Catalog refused automated requests.
+Rating columns and footnote codes follow the CMS data dictionary updated November 2026 (Tables 2 and 15):
+https://data.cms.gov/provider-data/sites/default/files/data_dictionaries/nursing_home/NH_Data_Dictionary.pdf
 Usage: python3 project.py CACHE_DIR
 """
 import csv
@@ -21,6 +23,54 @@ COUNTY = {('PA', '017'): '42017', ('PA', '029'): '42029', ('PA', '045'): '42045'
           ('NJ', '005'): '34005', ('NJ', '007'): '34007', ('NJ', '015'): '34015', ('NJ', '021'): '34021'}
 DATA = 'https://data.cms.gov/provider-data/topics/nursing-homes'
 URL = 'https://data.cms.gov/quality-of-care/payroll-based-journal-daily-nurse-staffing'
+
+PROVIDER_INFO = 'NH_ProviderInfo_Nov2026.csv'
+RATINGS_DATE = '2026-11-01'  # the file's processing date; a newer file needs its own periods in RATINGS_BASIS
+RATINGS = {'overall': 'Overall Rating', 'health_inspection': 'Health Inspection Rating', 'staffing': 'Staffing Rating',
+           'quality_measures': 'QM Rating'}
+# CMS footnote text (data dictionary Table 15) for the codes that can sit beside a rating.
+FOOTNOTES = {
+    '1': 'Newly certified nursing home with less than 12-15 months of data available, or opened less than 6 months ago with no '
+         'data to submit or claims for this measure.',
+    '2': 'Not enough data available to calculate a star rating.',
+    '18': 'This facility is not rated due to a history of serious quality issues and is included in the special focus facility program.',
+    '20': 'The accuracy of the data for this rating could not be validated by CMS.',
+    '23': 'This facility did not submit staffing data.',
+    '24': 'This facility reported a high number of days without a registered nurse onsite.',
+    '25': 'The accuracy of the staffing data for this measure could not be validated by CMS.'}
+UNRATED = {'1', '2', '18', '20'}
+# Beside one star, these codes mean CMS lowered the rating for the stated reason instead of scoring the measures
+# (Five-Star Technical Users' Guide, September 2026, the scoring exceptions for staffing and quality measures).
+LOWERED = {'staffing': {'23', '24', '25'}, 'quality_measures': {'20'}}
+# Periods: Nursing Home Data Collection Intervals (qmdc-9999), November 2026. Method: the Technical Users' Guide.
+RATINGS_BASIS = ("Health inspection stars compare a home with others in its own state. Staffing uses hours for April to June 2026 and "
+                 "turnover for April 2025 to March 2026. Quality measures use periods between October 2023 and June 2026. The overall "
+                 "rating starts from health inspections and can rise or fall with staffing and quality measures.")
+
+
+def rating(row, name):
+    """One star rating. A blank stays null with the CMS reason, and one star set by CMS is marked as lowered."""
+    stars, code = row[RATINGS[name]], row[RATINGS[name] + ' Footnote']
+    lowered = stars == '1' and code in LOWERED.get(name, ())
+    if not (code in UNRATED if not stars else stars in ('1', '2', '3', '4', '5') and (not code or lowered)):
+        raise SystemExit(f"{row['CMS Certification Number (CCN)']}: unexpected {name} rating {stars!r} with footnote {code!r}")
+    out = {'stars': int(stars) if stars else None}
+    if code:
+        out.update({'cms_footnote': code, 'cms_reason': FOOTNOTES[code]})
+    if lowered:
+        out['lowered_by_cms'] = True
+    return out
+
+
+def star_ratings(ccn, providers):
+    """The CMS ratings for one CMS Certification Number, with the file they come from."""
+    row = providers.get(ccn)
+    if row and row['Processing Date'] != RATINGS_DATE:
+        raise SystemExit(f"{ccn}: unexpected processing date {row['Processing Date']!r}")
+    return {**{name: rating(row, name) if row else {'stars': None} for name in RATINGS},
+            **({} if row else {'note': 'This home is not in the CMS Provider Information file.'}),
+            'processing_date': RATINGS_DATE, 'basis': RATINGS_BASIS, 'source': 'CMS Provider Information, November 2026',
+            'cms_dataset_url': 'https://data.cms.gov/provider-data/dataset/4pq5-n9py'}
 
 
 def rows(path, enc='utf-8-sig'):
@@ -86,6 +136,7 @@ def main():
                 if p not in beds or key > beds[p][0]:
                     beds[p] = (key, r)
     geo = {r['ccn']: r for r in rows(HERE / 'geocodes.csv')}
+    providers = {r['CMS Certification Number (CCN)']: r for r in rows(cache / PROVIDER_INFO)}
     out = []
     for p in sorted(meta):
         name, city, state, fips, county_name = meta[p]
@@ -135,7 +186,7 @@ def main():
             'position_precision': 'address-range interpolation; approximate' if located else None,
             'position_note': None if located else ('geocoder found no match' if g and not g['lat'] else
                                                    'geocoder match was in another county; withheld' if g else 'no enrollment address'),
-            'star_ratings': 'not collected: Care Compare provider files refused automated requests'})
+            'star_ratings': star_ratings(p, providers)})
         out.append({'id': f'nursing-homes:{p}', 'source_id': 'cms-nursing-home-staffing-ownership', 'subject_id': f'facility:{p}',
                     'subject_type': 'facility', 'record_type': 'nursing-home', 'period_start': '2026-04-01', 'period_end': '2026-06-30',
                     'county_fips': fips, 'status': 'reported', 'source_record_id': p, 'source_url': URL,
@@ -143,7 +194,11 @@ def main():
                     'fields': fields})
     (HERE / 'records-cms-nursing-home-staffing-ownership.jsonl').write_text(
         ''.join(json.dumps(r, ensure_ascii=False, allow_nan=False) + '\n' for r in out), encoding='utf-8')
-    print(len(out), 'nursing homes')
+    print(len(out), 'nursing homes;', len(meta.keys() - providers.keys()), 'not in the CMS ratings file')
+    for name in RATINGS:
+        given = [r['fields']['star_ratings'][name] for r in out]
+        print(f"{name}: {sum(g['stars'] is not None for g in given)} rated, {sum(g['stars'] is None for g in given)} unrated, "
+              f"{sum('lowered_by_cms' in g for g in given)} lowered by CMS")
 
 
 if __name__ == '__main__':

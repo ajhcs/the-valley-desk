@@ -164,3 +164,22 @@ test("an impossible or repeated injury report and a whole-university return say 
   assert.match((await read("id=a:hours")).content, /<p class="rr-caution">Not usable for rates: 9 hours each<\/p>/);
   assert.match((await read("id=a:bond")).content, /<p class="rr-caution">Return of the whole university<\/p>/);
 });
+
+test("nursing home star ratings show missing and lowered ratings with the CMS reason", async (t) => {
+  const { read, db } = fixture();
+  t.after(() => db.close());
+  db.prepare("INSERT INTO commons_sources VALUES(?,?,?,?,?,?,NULL,'2026-12-24','r',?,1)")
+    .run("nursing-homes", "cms-nursing-home-staffing-ownership", "CMS", "Medicare nursing homes", "https://example.org/homes", "https://example.org/reuse", 2);
+  const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  const rows = readFileSync("scripts/regional-data/waves/nursing-homes/records-cms-nursing-home-staffing-ownership.jsonl", "utf8").trim().split("\n").map((row) => JSON.parse(row));
+  for (const row of rows.filter((r) => ["315324", "395753"].includes(r.source_record_id))) {
+    insert.run(row.id, "nursing-homes", row.source_id, row.subject_id, row.subject_type, row.record_type, row.period_start, row.period_end,
+      row.county_fips, row.status, row.source_record_id, row.source_url, row.source_locator, JSON.stringify(row.fields));
+  }
+  const unrated = (await read("id=nursing-homes%3A315324")).content;
+  assert.match(unrated, /<dt>Overall<\/dt><dd>Not rated\. This facility is not rated due to a history of serious quality issues/);
+  const lowered = (await read("id=nursing-homes%3A395753")).content;
+  assert.match(lowered, /<dt>Overall<\/dt><dd>4 of 5 stars<\/dd>/);
+  assert.match(lowered, /<dt>Staffing<\/dt><dd>1 of 5 stars, lowered by CMS\. The accuracy of the staffing data/);
+  assert.match(lowered, /Open CMS dataset/);
+});
