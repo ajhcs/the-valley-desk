@@ -1,0 +1,28 @@
+{
+  "id": "regional:cms-dialysis-facilities",
+  "include": true,
+  "license_basis": "CMS public-data reuse guidance at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data. The file contains public provider data and no patient records.",
+  "notice": "Source: Centers for Medicare & Medicaid Services, Dialysis Facility - Listing by Facility, October 2026 release. A star rating rests on data for January 2022 to December 2025, or on 2024 performance where CMS says a clinic's 2025 results are unavailable. Medicare certification does not establish that a clinic is accepting patients. Map points come from the U.S. Census Bureau geocoder and the New Jersey Office of GIS.",
+  "kind": "places",
+  "publisher_release_date": "2026-10-28",
+  "reviewed_table": "cms-dialysis-facilities.csv.gz",
+  "expected_counties": [
+    "42017",
+    "42029",
+    "42045",
+    "42091",
+    "42101",
+    "34005",
+    "34007",
+    "34015",
+    "34021"
+  ],
+  "expected_rows": 130,
+  "limitations": [
+    "Only Medicare-certified clinics are listed.",
+    "Star ratings with different bases are not directly comparable: 61 use the CMS collection period January 2022 to December 2025 and 62 use 2024 performance.",
+    "Seven clinics have no star rating.",
+    "Stations are the number at the clinic, not the number available.",
+    "Two clinics have no map point."
+  ]
+}

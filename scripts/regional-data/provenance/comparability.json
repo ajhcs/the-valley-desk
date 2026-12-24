@@ -418,6 +418,10 @@
   "regional:wqp-water-quality-results": {
    "scope": "area",
    "period_kind": "calendar-year"
+  },
+  "regional:cms-dialysis-facilities": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
   }
  },
  "trend_rules": {

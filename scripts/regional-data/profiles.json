@@ -622,5 +622,10 @@
     "platform": "document",
     "url": "https://www.nj.gov/oag/njcares/",
     "last_modified": false
+  },
+  "regional:cms-dialysis-facilities": {
+    "platform": "document",
+    "url": "https://data.cms.gov/provider-data/dataset/23ew-n7w9",
+    "last_modified": false
   }
 }

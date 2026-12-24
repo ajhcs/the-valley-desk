@@ -66,6 +66,7 @@ APPROVED_METADATA_URLS = {
     'https://data.cms.gov/provider-data/dataset/632h-zaca',
     'https://data.cms.gov/provider-data/dataset/xubh-q36u',
     'https://data.cms.gov/provider-data/dataset/dgck-syfz',
+    'https://data.cms.gov/provider-data/dataset/23ew-n7w9',
     'https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv',
     'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/NeighborhoodFoodRetail/FeatureServer/0?f=json',
     'https://data.hrsa.gov/topics/health-centers/',

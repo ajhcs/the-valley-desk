@@ -16,6 +16,7 @@ SERVICE_LISTS = {
     'regional:pa-hospitals-2025', 'regional:pa-nursing-homes', 'regional:hrsa-health-center-sites',
     'regional:nj-acute-care-facilities', 'regional:nj-naloxone365',
     'regional:philadelphia-free-food-meal-sites', 'regional:cms-opioid-treatment-program-providers-2026-12-01',
+    'regional:cms-dialysis-facilities',
 }
 
 
