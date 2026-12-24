@@ -404,5 +404,8 @@ def qualify_repository(project_url, root, day, association=None, *, source=None)
         if error.code != 404:
             raise
     if association.get('county'):
-        row.update(county=association['county'], countyBasis=association['countyBasis'])
+        row['county'] = association['county']
+        # Older roster entries can document a county without a typed basis.
+        if association.get('countyBasis') is not None:
+            row['countyBasis'] = association['countyBasis']
     return row, None

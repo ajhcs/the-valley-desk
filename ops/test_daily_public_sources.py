@@ -15,6 +15,29 @@ spec.loader.exec_module(module)
 
 
 class RefreshTests(unittest.TestCase):
+    def test_new_project_preserves_county_without_inventing_a_basis(self):
+        root = Path(__file__).resolve().parents[1]
+        account = {"owner": {"login": "lab", "kind": "organization", "name": None},
+                   "source": "https://github.com/lab", "institution": None,
+                   "connection": "Regional roster", "county": "Philadelphia"}
+        repo = {"id": 42, "name": "health", "full_name": "lab/health", "private": False,
+                "size": 12, "archived": False, "stargazers_count": 0,
+                "description": "Analyze public health survey data."}
+        for basis in (None, "profile", "institution"):
+            with self.subTest(basis=basis), patch.object(module, "_github", return_value={"content": ""}):
+                prior = dict(account)
+                if basis:
+                    prior["countyBasis"] = basis
+                association = module.roster_from_public({"1": prior})["lab"]
+                row, reason = module.qualify_repository("https://github.com/lab/health", root,
+                                                        "2026-12-19", association, source=repo)
+                self.assertIsNone(reason)
+                self.assertEqual(row["county"], "Philadelphia")
+                if basis:
+                    self.assertEqual(row["countyBasis"], basis)
+                else:
+                    self.assertNotIn("countyBasis", row)
+
     def test_discovery_rechecks_older_pushed_repositories_and_deduplicates_both_searches(self):
         def candidate(identity, created, pushed):
             return {"id": identity, "created_at": created, "pushed_at": pushed,
