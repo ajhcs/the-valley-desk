@@ -45,14 +45,31 @@ class NursingHomeRatings(unittest.TestCase):
     def test_the_records_hold_the_counts_the_readme_states(self):
         path = FOLDER / 'records-cms-nursing-home-staffing-ownership.jsonl'
         ratings = {r['fields']['ccn']: r['fields']['star_ratings'] for r in map(json.loads, path.read_text().splitlines())}
-        self.assertEqual(len(ratings), 241)
+        self.assertEqual(len(ratings), 244)
         self.assertFalse([ccn for ccn, r in ratings.items() if 'note' in r])
         unrated = {(ccn, name) for ccn, r in ratings.items() for name in project.RATINGS if r[name]['stars'] is None}
-        self.assertEqual(unrated, {('315324', name) for name in project.RATINGS} | {('395782', 'quality_measures')})
+        self.assertEqual(unrated, {('315324', name) for name in project.RATINGS} | {('395782', 'quality_measures'), ('315297', 'staffing')})
         self.assertTrue(all(ratings[ccn][name]['cms_reason'] for ccn, name in unrated))
         self.assertEqual({(ccn, name) for ccn, r in ratings.items() for name in project.RATINGS if 'lowered_by_cms' in r[name]},
-                         {('395277', 'quality_measures'), ('395282', 'quality_measures'), ('395753', 'staffing')})
-        self.assertEqual(Counter(r['overall']['stars'] for r in ratings.values()), {5: 78, 4: 48, 3: 42, 2: 47, 1: 25, None: 1})
+                         {('395277', 'quality_measures'), ('395282', 'quality_measures'), ('395258', 'staffing'), ('395753', 'staffing'),
+                          ('396076', 'staffing')})
+        self.assertEqual(Counter(r['overall']['stars'] for r in ratings.values()), {5: 78, 4: 48, 3: 42, 2: 47, 1: 28, None: 1})
+
+    def test_a_home_without_staffing_hours_is_kept_with_the_cms_reason(self):
+        listed = {**provider('395001'), 'State': 'PA', 'County/Parish': 'Bucks', 'Provider Name': 'HOME', 'City/Town': 'BRISTOL',
+                  'Reported Staffing Footnote': '23'}
+        found = project.homes_without_hours({'395001': listed, '395002': {**listed, 'County/Parish': 'Berks'}, '395003': listed}, {'395003'})
+        self.assertEqual(list(found), ['395001'])
+        self.assertIn('did not submit staffing data', found['395001'][1])
+        with self.assertRaises(SystemExit):
+            project.homes_without_hours({'395001': {**listed, 'Reported Staffing Footnote': ''}}, set())
+        path = FOLDER / 'records-cms-nursing-home-staffing-ownership.jsonl'
+        homes = {r['fields']['ccn']: r['fields'] for r in map(json.loads, path.read_text().splitlines())}
+        without = {ccn for ccn, f in homes.items() if f.get('staffing_note')}
+        self.assertEqual(without, {'315297', '395258', '396076'})
+        for ccn, fields in homes.items():
+            for name in ('staffing_days_reported', 'average_daily_census', 'total_nurse_hours_per_resident_day', 'staffing_basis'):
+                self.assertEqual(fields[name] is None, ccn in without, (ccn, name))
 
 
 if __name__ == '__main__':

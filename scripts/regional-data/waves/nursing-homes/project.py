@@ -25,6 +25,7 @@ DATA = 'https://data.cms.gov/provider-data/topics/nursing-homes'
 URL = 'https://data.cms.gov/quality-of-care/payroll-based-journal-daily-nurse-staffing'
 
 PROVIDER_INFO = 'NH_ProviderInfo_Nov2026.csv'
+PROVIDER_INFO_URL = 'https://data.cms.gov/provider-data/dataset/4pq5-n9py'
 RATINGS_DATE = '2026-11-01'  # the file's processing date; a newer file needs its own periods in RATINGS_BASIS
 RATINGS = {'overall': 'Overall Rating', 'health_inspection': 'Health Inspection Rating', 'staffing': 'Staffing Rating',
            'quality_measures': 'QM Rating'}
@@ -43,6 +44,13 @@ UNRATED = {'1', '2', '18', '20'}
 # (Five-Star Technical Users' Guide, September 2026, the scoring exceptions for staffing and quality measures).
 LOWERED = {'staffing': {'23', '24', '25'}, 'quality_measures': {'20'}}
 # Periods: Nursing Home Data Collection Intervals (qmdc-9999), November 2026. Method: the Technical Users' Guide.
+# Why a home CMS lists has no hours in the staffing file, by its Reported Staffing Footnote.
+NO_HOURS = {
+    '6': 'This facility submitted data that did not meet the criteria required to calculate a staffing measure.',
+    '23': FOOTNOTES['23']}
+COUNTY_NAMES = {('PA', 'Bucks'): '42017', ('PA', 'Chester'): '42029', ('PA', 'Delaware'): '42045', ('PA', 'Montgomery'): '42091',
+                ('PA', 'Philadelphia'): '42101', ('NJ', 'Burlington'): '34005', ('NJ', 'Camden'): '34007',
+                ('NJ', 'Gloucester'): '34015', ('NJ', 'Mercer'): '34021'}
 RATINGS_BASIS = ("Health inspection stars compare a home with others in its own state. Staffing uses hours for April to June 2026 and "
                  "turnover for April 2025 to March 2026. Quality measures use periods between October 2023 and June 2026. The overall "
                  "rating starts from health inspections and can rise or fall with staffing and quality measures.")
@@ -70,7 +78,22 @@ def star_ratings(ccn, providers):
     return {**{name: rating(row, name) if row else {'stars': None} for name in RATINGS},
             **({} if row else {'note': 'This home is not in the CMS Provider Information file.'}),
             'processing_date': RATINGS_DATE, 'basis': RATINGS_BASIS, 'source': 'CMS Provider Information, November 2026',
-            'cms_dataset_url': 'https://data.cms.gov/provider-data/dataset/4pq5-n9py'}
+            'cms_dataset_url': PROVIDER_INFO_URL}
+
+
+def homes_without_hours(providers, staffed):
+    """Homes CMS lists in the nine counties that the staffing file leaves out, with the CMS reason."""
+    found = {}
+    for ccn, row in providers.items():
+        fips = COUNTY_NAMES.get((row['State'], row['County/Parish']))
+        if not fips or ccn in staffed:
+            continue
+        code = row['Reported Staffing Footnote']
+        if code not in NO_HOURS:
+            raise SystemExit(f'{ccn}: not in the staffing file, with unexpected staffing footnote {code!r}')
+        found[ccn] = ((row['Provider Name'], row['City/Town'], row['State'], fips, row['County/Parish']),
+                      f'No hours in the Payroll Based Journal file for April 1 to June 30, 2026. CMS: {NO_HOURS[code]}')
+    return found
 
 
 def rows(path, enc='utf-8-sig'):
@@ -113,6 +136,9 @@ def main():
         s['aide'] += float(r['Hrs_CNA']) + float(r['Hrs_NAtrn']) + float(r['Hrs_MedAide'])
         s['contract'] += sum(float(r[k]) for k in ('Hrs_RNDON_ctr', 'Hrs_RNadmin_ctr', 'Hrs_RN_ctr', 'Hrs_LPNadmin_ctr', 'Hrs_LPN_ctr',
                                                   'Hrs_CNA_ctr', 'Hrs_NAtrn_ctr', 'Hrs_MedAide_ctr'))
+    providers = {r['CMS Certification Number (CCN)']: r for r in rows(cache / PROVIDER_INFO)}
+    no_hours = homes_without_hours(providers, set(meta))
+    meta.update({p: home for p, (home, _) in no_hours.items()})
     form = {r['Provider Number']: r for r in rows(cache / 'Form_671_Q3_2026.csv') if r['Provider Number'] in meta}
     enroll = {r['CCN']: r for r in rows(cache / 'SNF_Enrollments_2026.11.12.csv') if r['CCN'] in meta}
     by_enrollment = {r['ENROLLMENT ID']: p for p, r in enroll.items()}
@@ -136,7 +162,6 @@ def main():
                 if p not in beds or key > beds[p][0]:
                     beds[p] = (key, r)
     geo = {r['ccn']: r for r in rows(HERE / 'geocodes.csv')}
-    providers = {r['CMS Certification Number (CCN)']: r for r in rows(cache / PROVIDER_INFO)}
     out = []
     for p in sorted(meta):
         name, city, state, fips, county_name = meta[p]
@@ -149,7 +174,7 @@ def main():
         per = lambda k: round(s[k] / census, 2) if census else None
         fields = {
             'facility_name_as_reported': name, 'ccn': p, 'city': city, 'state': state, 'county_name': county_name,
-            'staffing_days_reported': int(s['days']), 'average_daily_census': round(census / s['days'], 1),
+            'staffing_days_reported': int(s['days']) or None, 'average_daily_census': round(census / s['days'], 1) if s['days'] else None,
             'rn_hours_per_resident_day': per('rn'), 'rn_care_hours_per_resident_day': per('rn_care'),
             'lpn_hours_per_resident_day': per('lpn'), 'nurse_aide_hours_per_resident_day': per('aide'),
             'total_nurse_hours_per_resident_day': round((s['rn'] + s['lpn'] + s['aide']) / census, 2) if census else None,
@@ -160,6 +185,8 @@ def main():
             'beds_fiscal_year_end': iso(b[1]['Fiscal Year End Date']) if b else None,
             'beds_note': None if b else 'no skilled nursing facility cost report found for 2022-2024',
         }
+        if p in no_hours:
+            fields.update({'staffing_basis': None, 'staffing_note': no_hours[p][1]})
         if f:
             fields.update({
                 'ownership_type': f['Ownership Type'], 'certification_date': f['Certification Date'] or None,
@@ -173,28 +200,37 @@ def main():
                            'enrolled_organization': e['ORGANIZATION NAME'], 'organization_structure': e['ORGANIZATION TYPE STRUCTURE'] or None,
                            'for_profit_flag': {'P': 'for profit', 'N': 'non profit'}.get(e['PROPRIETARY NONPROFIT'], 'not stated'),
                            'enrollment_release': '2026-11'})
+        elif p in no_hours:
+            fields.update({'address': providers[p]['Provider Address'], 'zip': providers[p]['ZIP Code']})
         if o:
             named = {org['name'] for org in o['orgs'] if org['name']}
             fields.update({'owner_organizations': o['orgs'][:40], 'owner_organization_count': len(named),
                            'owner_entries_without_a_name': sum(not org['name'] for org in o['orgs']),
                            'owner_individuals_by_role': dict(sorted(o['people'].items()))})
+        elif p in no_hours:
+            fields['owner_note'] = 'not in the Medicare skilled nursing facility enrollment files'
         else:
             fields['owner_note'] = 'not in the Medicare skilled nursing facility enrollment files (Medicaid-only or not enrolled as a SNF)'
         fields.update({
             'latitude': float(g['lat']) if located else None, 'longitude': float(g['lon']) if located else None,
-            'position_source': 'U.S. Census Bureau geocoder, address of the Medicare enrollment' if located else None,
+            'position_source': f"U.S. Census Bureau geocoder, address of the {'Medicare enrollment' if e else 'CMS Provider Information file'}" if located else None,
             'position_precision': 'address-range interpolation; approximate' if located else None,
             'position_note': None if located else ('geocoder found no match' if g and not g['lat'] else
                                                    'geocoder match was in another county; withheld' if g else 'no enrollment address'),
             'star_ratings': star_ratings(p, providers)})
+        # A home without hours is dated by the CMS file that lists it, not by the staffing quarter.
+        start, end = (RATINGS_DATE, RATINGS_DATE) if p in no_hours else ('2026-04-01', '2026-06-30')
         out.append({'id': f'nursing-homes:{p}', 'source_id': 'cms-nursing-home-staffing-ownership', 'subject_id': f'facility:{p}',
-                    'subject_type': 'facility', 'record_type': 'nursing-home', 'period_start': '2026-04-01', 'period_end': '2026-06-30',
-                    'county_fips': fips, 'status': 'reported', 'source_record_id': p, 'source_url': URL,
-                    'source_locator': f'PBJ daily nurse staffing 2026 Q2, provider {p}; Form 671 Q3 2026; SNF enrollments and owners 2026-11',
+                    'subject_type': 'facility', 'record_type': 'nursing-home', 'period_start': start, 'period_end': end,
+                    'county_fips': fips, 'status': 'reported', 'source_record_id': p,
+                    'source_url': PROVIDER_INFO_URL if p in no_hours else URL,
+                    'source_locator': (f'Provider Information November 2026, provider {p}; Form 671 Q3 2026' + ('; SNF enrollments and owners 2026-11' if e else '')
+                                       if p in no_hours else
+                                       f'PBJ daily nurse staffing 2026 Q2, provider {p}; Form 671 Q3 2026; SNF enrollments and owners 2026-11'),
                     'fields': fields})
     (HERE / 'records-cms-nursing-home-staffing-ownership.jsonl').write_text(
         ''.join(json.dumps(r, ensure_ascii=False, allow_nan=False) + '\n' for r in out), encoding='utf-8')
-    print(len(out), 'nursing homes;', len(meta.keys() - providers.keys()), 'not in the CMS ratings file')
+    print(len(out), 'nursing homes;', len(no_hours), 'without staffing hours;', len(meta.keys() - providers.keys()), 'not in the CMS ratings file')
     for name in RATINGS:
         given = [r['fields']['star_ratings'][name] for r in out]
         print(f"{name}: {sum(g['stars'] is not None for g in given)} rated, {sum(g['stars'] is None for g in given)} unrated, "
