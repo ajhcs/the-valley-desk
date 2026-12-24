@@ -1,0 +1,18 @@
+{
+  "id": "regional:philadelphia-vital-citywide",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use. Citywide values for Philadelphia County from the City's Vital_Mortality_Cty, Vital_Natality_Cty, Vital_Population_Cty and Vital_Social_Determinants_Cty layers (all years and causes the City publishes; mortality 2012-2025, births 2011-2025, population 2000-2025). The birth and death data were supplied by the Bureau of Health Statistics and Research, Pennsylvania Department of Health, Harrisburg, Pennsylvania. The Pennsylvania Department of Health specifically disclaims responsibility for any analyses, interpretations or conclusions.",
+  "kind": "observations",
+  "publisher_release_date": "2026-10-01",
+  "reviewed_table": "philadelphia-vital-citywide.csv.gz",
+  "limitations": [
+    "Suppression follows the City's rule (Vital Statistics Technical Notes, 10.17.24): counts under 10 for any group are replaced by -99999 and flagged suppressed; rates and percentages built on counts of 10 to 19 are flagged unreliable. The Commons stores the first as withheld and marks the second with 'unreliable' in the further-split field.",
+    "Years marked Preliminary (2025 deaths and births) are the state's preliminary files and are replaced when final data arrive about 18 months after year end; the mark is kept in the further-split field.",
+    "Where the City repeats a social-determinants row exactly, one copy is kept. The City's 'rank' column for leading causes of death is not loaded.",
+    "The cause of death is in the further-split field with the estimate type, in the same form as the district file, so a county row and a district row can be set side by side."
+  ],
+  "drop_other": [
+    "Final"
+  ]
+}

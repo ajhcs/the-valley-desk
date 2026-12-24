@@ -26,6 +26,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import sys
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_EVEN
@@ -33,6 +34,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CODE = ROOT / "scripts/regional-data/code-meanings"
+DATE_CORRECTIONS = ROOT / "scripts/regional-data/waves/hospital-prices/date-corrections.json"
+UNDATED_DAY = "2026-12-15"   # drug_prices.py compares an undated file with the quarter in effect on this day
 STATEMENT_LIMIT = 95_000   # D1 refuses statements over 100,000 bytes
 FILE_LIMIT = 4_000_000
 TABLES = ("code_meanings", "drug_price_drugs", "drug_price_files", "drug_price_lines", "code_meaning_context")
@@ -44,8 +47,9 @@ NOTICE = ("CPT codes are listed with their Restructured BETOS category only; CPT
 # Collections not named stay in the section's description row. "drop" leaves a field out (it is served elsewhere).
 CONTEXT = (
     ("code-outcomes", "out/summary.json", {"by_file": "dict"}),
-    ("drug-ratios", "drugs/summary.json", {"regional_by_drug": "drop"}),
+    ("drug-ratios", "drugs/summary.json", {"regional_by_drug": "drop", "amounts_by_drug": "drop"}),
     ("file-conventions", "drugs/conventions.json", {"": "dict"}),
+    ("shared-drugs", "drugs/shared-drugs.json", {"groups": "dict"}),
     ("price-files", "price-files.json", {"files": ["id"]}),
     ("county-population", "context/population/out/county-population.json", {"counties": ["fips"]}),
     ("county-burden", "context/disease/out/county-burden.json", {"counties": "dict", "cancer": "dict", "places": "dict"}),
@@ -74,13 +78,15 @@ class LoadError(Exception):
 
 def unmarked(body):
     """A context item that copies a drug's Part B names gets the same cleanup as the drug rows."""
-    if not isinstance(body, dict) or not any(isinstance(body.get(k), str) and body[k].endswith("*") for k in ("brand", "generic")):
+    if not isinstance(body, dict) or not any(isinstance(body.get(k), str) and unmark(body[k]) != body[k] for k in ("brand", "generic")):
         return body
-    return {**body, "brand": unmark(body.get("brand")), "generic": unmark(body.get("generic")), "cms_asterisk": True}
+    marked = any((body.get(k) or "").endswith("*") for k in ("brand", "generic"))
+    return {**body, "brand": unmark(body.get("brand")), "generic": unmark(body.get("generic")), **({"cms_asterisk": True} if marked else {})}
 
 
 def unmark(name):
-    return name.rstrip("*").strip() or None if name else name
+    """The drug name without the footnote mark and without its own billing code: 'Cefepime (J0692)' is 'Cefepime'."""
+    return re.sub(r"\s*\([A-Z]?\d{4,5}\)$", "", name.rstrip("*").strip()) or None if name else name
 
 def dumps(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -185,9 +191,42 @@ def packed(kinds):
     return {kind: [value[c] for c in KIND_COLUMNS] for kind, value in kinds.items()}
 
 
+# Price files of hospitals outside the nine counties: (county FIPS, name with state). Penn Medicine Princeton Medical Center is in Plainsboro.
+OUTSIDE_COUNTY = {"6003faeadb2be3b5": ("34023", "Middlesex County, NJ")}
+MIN_PUBLISHERS = 3   # D135: a regional figure rests on at least three publishers; below that only the count is stored
+
+
+def limited(stat):
+    """A regional kind {publishers, median_ratio, min_ratio, max_ratio} with fewer than MIN_PUBLISHERS keeps its count only."""
+    if stat["publishers"] >= MIN_PUBLISHERS:
+        return stat
+    return {"publishers": stat["publishers"]}
+
+
+SHARED_GROUP = "commercial_other"   # the plan group a hospital comparison names (D056)
+
+
+def shared_by_file(table, publisher, outside=frozenset()):
+    """Per price file: the drugs it lists in one plan group, and how many of them at least three publishers list (files of
+    hospitals outside the nine counties do not count), so a comparison with the region rests on drugs the hospitals share.
+    Read from drugs/shared-drugs.json (a bit mask per drug); publisher maps a file id to its publisher."""
+    files, group = table["files"], table["groups"][SHARED_GROUP]
+    out = {f: {"plan_group": SHARED_GROUP, "listed": 0, "with_three_publishers": 0} for f in files}
+    for info in group.values():
+        mask = int(info["mask"], 16)
+        enough = len({publisher[f] for i, f in enumerate(files) if mask >> i & 1 and f not in outside}) >= MIN_PUBLISHERS
+        for i, f in enumerate(files):
+            if mask >> i & 1:
+                out[f]["listed"] += 1
+                out[f]["with_three_publishers"] += enough
+    return out
+
+
 def by_publisher_median(values):
     """The summary's regional rule: each publisher counts once (median of its line medians), then the median."""
     medians = [Decimal(median(v)) for v in values.values()]
+    if len(medians) < MIN_PUBLISHERS:
+        return {"min": None, "median": None, "max": None, "publishers": len(medians)}
     return {"min": str(min(medians)), "median": median(medians), "max": str(max(medians)), "publishers": len(medians)}
 
 
@@ -243,8 +282,25 @@ def unified_files():
     return {fid: {**card, "county_fips": homes.get(fid)} for fid, card in cards.items()}
 
 
+def covers(head, fips):
+    """Whether a price file counts in a county: its home county or any county the filing covers."""
+    return head["county_fips"] == fips or fips in (head.get("counties") or ())
+
+
+def quarter_for(day, quarters):
+    """The payment-limit quarter a file dated `day` is compared with (the rule in drug_prices.py)."""
+    start = day[:5] + f"{(int(day[5:7]) - 1) // 3 * 3 + 1:02d}"
+    return max((q for q in quarters if q <= start), default=None)
+
+
+def coinsurance_of(q):
+    return {"quarter": q["quarter"], "per_unit": q["coinsurance_per_unit"], "pct": q["coinsurance_pct"],
+            "deductible": q["part_b_deductible"], "deductible_applies": q["deductible_applies"],
+            "rule": q["rule"], "dosage": q["dosage"]}
+
+
 def limits(coinsurance):
-    """Quarter limits and the latest coinsurance from context/patient_cost (the drug's billing codes, by quarter)."""
+    """Quarter limits and coinsurance from context/patient_cost (the drug's billing codes, by quarter)."""
     quarters = [q["quarter"] for q in coinsurance["quarters"]]
     by_drug = {}
     for drug in coinsurance["drugs"]:
@@ -256,9 +312,8 @@ def limits(coinsurance):
         by_drug[drug["code"]] = {
             "latest_limit": {k: latest[k] for k in ("quarter", "payment_limit", "dosage", "limit_basis", "billing_code")} if latest else None,
             "limits_by_quarter": series,
-            "coinsurance": {"quarter": latest["quarter"], "per_unit": latest["coinsurance_per_unit"], "pct": latest["coinsurance_pct"],
-                            "deductible": latest["part_b_deductible"], "deductible_applies": latest["deductible_applies"],
-                            "rule": latest["rule"], "dosage": latest["dosage"]} if latest else None,
+            "coinsurance": coinsurance_of(latest) if latest else None,
+            "coinsurance_by_quarter": [coinsurance_of(rows[q]) for q in quarters if q in rows],
         }
     return quarters, by_drug
 
@@ -279,11 +334,28 @@ def limit_index(quarters, by_drug):
                      "with a limit in every quarter at one billing code and one dosage."}
 
 
+def ratio_listing(overlay=None):
+    """The filings the drug ratios are built from (77), kept apart from price-files.json, the original 75-file audit that
+    src/data/commons-drug-prices.ts imports. An overlay built before that split carries them as its own price-files.json."""
+    if overlay is not None and (overlay / "price-files.json").exists() and not (overlay / "drugs/price-files.json").exists():
+        return "price-files.json"
+    return "drugs/price-files.json"
+
+
+def price_lists(lines):
+    """File id → a list id. Hospitals of one system often post the same list, and one list is one source, not several."""
+    digests = defaultdict(list)
+    for line in lines:
+        digests[line["file"]].append(dumps({k: v for k, v in line.items() if k != "file"}))
+    return {file: hashlib.sha256("\n".join(sorted(rows)).encode()).hexdigest()[:12] for file, rows in digests.items()}
+
+
 def drug_rows(code_index, overlay=None):
     drug_set = read_json("drugs/drug-set.json", overlay)
     summary = read_json("drugs/summary.json", overlay)
     conventions = read_json("drugs/conventions.json", overlay)
-    files = {f["id"]: f for f in read_json("price-files.json", overlay)["files"]}
+    dates = {d["file"]: d["last_updated_on"] for d in json.loads(DATE_CORRECTIONS.read_text())["dates"].values()}
+    files = {f["id"]: {**f, "updated": f["updated"] or dates.get(f["id"])} for f in read_json(ratio_listing(overlay), overlay)["files"]}
     estimates = read_json("context/hcris/out/estimated-cost-ratios.json", overlay)
     ccr = read_json("context/hcris/out/drug-ccr.json", overlay)
     quality = read_json("context/quality/out/hospital-quality.json", overlay)
@@ -294,6 +366,7 @@ def drug_rows(code_index, overlay=None):
     by_pair = defaultdict(list)
     for line in lines:
         by_pair[(line["drug"], line["file"])].append(line)
+    list_ids = price_lists(lines)
     known = {d["code"] for d in drug_set["drugs"]}
     unknown = {drug for drug, _ in by_pair} - known
     if unknown:
@@ -309,7 +382,8 @@ def drug_rows(code_index, overlay=None):
                                        "cms_asterisk": any((d[k] or "").endswith("*") for k in ("brand", "generic"))}
                                       for d in drug_set["drugs"]]}
     names = {d["code"]: {k: d[k] for k in ("rank", "brand", "generic")} for d in drug_set["drugs"]}
-    regional = summary["regional_by_drug"]
+    regional = {drug: {kind: limited(stat) if isinstance(stat, dict) else stat for kind, stat in kinds.items()}
+                for drug, kinds in summary["regional_by_drug"].items()}
     awp = {code: "awp" in (regional.get(code) or {}).get("limit_basis", ())
            or ((limit_pages.get(code) or {}).get("latest_limit") or {}).get("limit_basis") == "awp" for code in known}
 
@@ -329,9 +403,21 @@ def drug_rows(code_index, overlay=None):
         if p340["program_340b"] not in STATUS_340B:
             raise LoadError(f"{fid}: unknown 340B status {p340['program_340b']}")
         heads[fid] = {"file": fid, "name": meta["name"], "display_name": shown[fid], "publisher": meta["publisher"],
-                      "updated": meta["updated"], "ccn": ccn, "county_fips": card.get("county_fips"),
+                      "updated": meta["updated"], "price_list": list_ids.get(fid), "limit_quarter": quarter_for(meta["updated"] or UNDATED_DAY, quarters), "ccn": ccn, "county_fips": card.get("county_fips"),
                       "in_region": p340["in_region"], "convention": conventions.get(fid, {}).get("decision"),
+                      "manual_verdict": (conventions.get(fid, {}).get("manual_check") or {}).get("verdict"),
                       "program_340b": p340["program_340b"]}
+        # D034, D120, D286: every county the filing covers, the name the hospital filed under, and a closing date.
+        if card.get("counties"):
+            heads[fid]["counties"] = card["counties"]
+        if card.get("filed_as"):
+            heads[fid]["filed_as"] = card["filed_as"]
+        if (card.get("hospital_closed") or {}).get("label"):
+            heads[fid]["closed"] = "Closed " + card["hospital_closed"]["label"]
+        if p340["in_region"] is False:
+            # D202: the unified card may place the file in the county of a second location; the filing's own hospital is outside.
+            heads[fid]["county_fips"] = OUTSIDE_COUNTY.get(fid, (None, None))[0]
+            heads[fid]["outside_county"] = OUTSIDE_COUNTY.get(fid, (None, "outside the nine counties"))[1]
     cost = {(f["id"], d["drug"]): d["estimated_cost_ratio"] for f in estimates["files"] for d in f["drugs"]}
 
     # Code facts for each drug's page head (HCPCS descriptors are CMS public text; CPT never has one here).
@@ -360,7 +446,7 @@ def drug_rows(code_index, overlay=None):
                 ndcs.append({"billing_code": c, "ndc": ndc, "files": (code_index.get(("NDC", ndc)) or {}).get("files", 0),
                              **{k: term.get(k) for k in ("pkg_qty", "pkg_size", "bill_units", "bill_units_pkg", "hcpcs_dosage")},
                              "quarters": term.get("quarters")})
-        page = limit_pages.get(code) or {"latest_limit": None, "limits_by_quarter": [], "coinsurance": None}
+        page = limit_pages.get(code) or {"latest_limit": None, "limits_by_quarter": [], "coinsurance": None, "coinsurance_by_quarter": []}
         hospital_files = []
         for (drug, fid), group in sorted(by_pair.items()):
             if drug != code:
@@ -374,10 +460,13 @@ def drug_rows(code_index, overlay=None):
                                             "updated": files[fid]["updated"], "convention": heads[fid]["convention"],
                                             "ccn": heads[fid]["ccn"], "county_fips": heads[fid]["county_fips"],
                                             "program_340b": heads[fid]["program_340b"], "latest_limit": page["latest_limit"],
+                                            "limit_quarter": heads[fid]["limit_quarter"],
+                                            "limit_used": next((q for q in page["limits_by_quarter"] if q["quarter"] == heads[fid]["limit_quarter"]), None),
                                             "estimated_cost_ratio": cost.get((fid, code)), "kinds": kinds}))
             for seq, line in enumerate(group):
                 line_rows.append(((code, fid, seq), {k: v for k, v in line.items() if k not in ("drug", "file")}))
-        body = {**entry, "awp": awp[code], "regional": regional.get(code), "price_files": len(hospital_files),
+        body = {**entry, "awp": awp[code], "regional": regional.get(code), "price_files": sum(1 for f in hospital_files if f["in_region"] is not False),
+                "amounts": (summary.get("amounts_by_drug") or {}).get(code),
                 "system": system, "descriptor": row.get("descriptor") if system == "HCPCS" else None,
                 "rbcs": row.get("rbcs") if isinstance(row.get("rbcs"), dict) else None,
                 "in_price_files": {"files": row.get("files"), "rows": row.get("occurrence_rows"), "reported_as": row.get("reported_as")},
@@ -400,6 +489,8 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
                  "drug cost-to-charge, quality, estimated cost, 340B status) and every drug it lists, in Part B rank order. "
                  "Served by /api/data/v1/drug-prices?file=.",
         "collections": {"files": len(per_file)}, "source_path": "scripts/regional-data/code-meanings"}
+    shared = shared_by_file(read_json("drugs/shared-drugs.json"), {f: m["publisher"] for f, m in files.items()},
+                            {f for f in files if heads[f]["in_region"] is False})
     for fid in sorted(per_file):
         head, p340 = heads[fid], status[fid]
         ccn = head["ccn"]
@@ -409,7 +500,8 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
         q = stars.get(ccn or "")
         op = ((q or {}).get("op_35") or {}).get("OP_35_ADM")
         body = {**head,
-                "convention": {"decision": head["convention"], "drugs_tested": (conventions.get(fid) or {}).get("drugs_tested")},
+                "convention": {"decision": head["convention"], "drugs_tested": (conventions.get(fid) or {}).get("drugs_tested"),
+                               **manual_check(conventions.get(fid))},
                 "ccn_basis": p340["ccn_basis"],
                 "drug_ccr": {"value": est["drug_ccr"], "fiscal_year_end": est["ccr_fiscal_year_end"]} if est else
                             {"value": report["drug_ccr"], "fiscal_year_end": report["fiscal_year_end"]} if report else None,
@@ -421,6 +513,7 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
                 "estimated_cost_reason": None if est else est_skipped.get(fid, "no cost report mapped"),
                 "program_340b": {"status": p340["program_340b"], "entity_id": p340["entity_id"], "sites": p340["sites"],
                                  "dsh_pct": p340["dsh_pct"], "dsh_period_end": p340["dsh_period_end"]},
+                "shared_drugs": shared.get(fid),
                 "kind_columns": list(KIND_COLUMNS), "drugs": sorted(per_file[fid], key=lambda d: d["rank"])}
         yield ("price-file", "files", fid), body
 
@@ -435,15 +528,16 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
         code, r = d["code"], regional.get(d["code"]) or {}
         latest = (limit_pages.get(code) or {}).get("latest_limit") or {}
         entry = {"rank": d["rank"], "code": code, "brand": d["brand"], "generic": d["generic"], "awp": awp[code],
-                 "spending_2024": d["spending_2024"], "price_files": sum(1 for (drug, _f) in by_pair if drug == code),
+                 "spending_2024": d["spending_2024"], "price_files": sum(1 for (drug, f) in by_pair if drug == code and heads[f]["in_region"] is not False),
                  "limit": latest.get("payment_limit"), "dosage": latest.get("dosage"), "limit_quarter": latest.get("quarter")}
         for prefix, key in (("neg", "negotiated"), ("commercial", "negotiated_other"), ("medicare", "negotiated_medicare"),
                             ("medicaid", "negotiated_medicaid"), ("cash", "cash"), ("gross", "gross")):
             if r.get(key):
-                entry[prefix + "_median"] = r[key]["median_ratio"]
                 entry[prefix + "_publishers"] = r[key]["publishers"]
-                if prefix in ("neg", "cash", "gross"):
-                    entry[prefix + "_min"], entry[prefix + "_max"] = r[key]["min_ratio"], r[key]["max_ratio"]
+                if "median_ratio" in r[key]:
+                    entry[prefix + "_median"] = r[key]["median_ratio"]
+                    if prefix in ("neg", "cash", "gross"):
+                        entry[prefix + "_min"], entry[prefix + "_max"] = r[key]["min_ratio"], r[key]["max_ratio"]
         e = estimate_by_drug.get(code)
         if e:
             entry.update({"cost_min": e["min"], "cost_median": e["median"], "cost_max": e["max"], "cost_hospitals": e["hospitals"]})
@@ -454,10 +548,10 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
     neg_medians = [Decimal(e["neg_median"]) for e in with_neg]
     by_county = {}
     for fips in sorted(COUNTIES):
-        county_files = sorted(f for f in per_file if heads[f]["county_fips"] == fips)
+        county_files = sorted(f for f in per_file if covers(heads[f], fips) and heads[f]["in_region"] is not False)
         pools = defaultdict(lambda: defaultdict(list))
         for (drug, fid), group in by_pair.items():
-            if heads[fid]["county_fips"] != fips:
+            if not covers(heads[fid], fips) or heads[fid]["in_region"] is False:
                 continue
             for line in group:
                 if line["kind"] == "negotiated" and line["plan_group"] != NOT_NEGOTIATED_GROUP:
@@ -466,7 +560,9 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
         by_county[fips] = {"name": COUNTIES[fips][0], "state": COUNTIES[fips][1], "files": len(county_files),
                            "negotiated": {drug: [s[c] for c in COUNTY_COLUMNS] for drug, s in stats.items()}}
     region = estimates["region"]
-    payer_lines = sum(len(g) for g in by_pair.values())
+    outside = {f for f in files if heads[f]["in_region"] is False}
+    regional_files = set(per_file) - outside
+    payer_lines = sum(len(g) for (_, f), g in by_pair.items() if f not in outside)
     overview = {
         "about": "The drug-price overview page: band figures, the Part B limit index, one compact entry per drug in rank "
                  "order (stored as columns and rows; a null is no value), negotiated medians by county (the summary's "
@@ -479,7 +575,8 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
             "drugs_with_negotiated": len(with_neg), "drugs_with_ratio": sum(1 for e in compact if any(k in e for k in ("neg_median", "cash_median", "gross_median"))),
             "negotiated_median_drug": median(neg_medians) if neg_medians else None,
             "negotiated_below_1": [e["code"] for e in with_neg if Decimal(e["neg_median"]) < 1],
-            "files": len(files), "files_with_ratios": len(per_file), "payer_lines": payer_lines,
+            "files": len(files) - len(outside), "files_with_ratios": len(regional_files),
+            "price_lists": len({heads[f]["price_list"] for f in regional_files}), "payer_lines": payer_lines,
             "limit_index": limit_index(quarters, limit_pages),
         },
         "estimated_cost": {"label": estimates["label"], "hospitals": region.get("hospitals"),
@@ -488,8 +585,8 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
         "drugs": {"columns": columns, "rows": [[e.get(c) for c in columns] for e in compact]},
         "county_columns": list(COUNTY_COLUMNS),
         "by_county": by_county,
-        "files": [{k: heads[f][k] for k in ("file", "display_name", "ccn", "county_fips", "program_340b")}
-                  for f in sorted(per_file, key=lambda f: (heads[f]["display_name"].casefold(), f))],
+        "files": [{k: heads[f][k] for k in ("file", "display_name", "ccn", "county_fips", "counties", "closed", "program_340b") if k in heads[f]}
+                  for f in sorted(regional_files, key=lambda f: (heads[f]["display_name"].casefold(), f))],
     }
     yield ("drug-overview", "", ""), overview
 
@@ -612,6 +709,14 @@ def pack_context_pages(pages):
             yield (section, f"~page:{collection}:{key}", f"{index:03d}"), {"gzip_page": chunk}
 
 
+def manual_check(convention):
+    """A file the automatic unit test could not decide and a person checked: shown as 'checked by hand'."""
+    check = (convention or {}).get("manual_check")
+    if not check:
+        return {}
+    return {"manual_check": {k: check[k] for k in ("label", "verdict", "drugs_with_clear_reading", "drugs_listed") if k in check}}
+
+
 def stage(out, generation, loaded, overlay=None, expected_release=None):
     out = Path(out)
     if out.exists() and any(out.iterdir()):
@@ -671,7 +776,10 @@ def stage(out, generation, loaded, overlay=None, expected_release=None):
     systems = sorted({system for (system, _code), _body in tables["code_meanings"]})
     # page_rows tells the Worker that drug rows carry their files and that the price-file and drug-overview
     # page rows exist, so one keyed read serves each drug page (an older generation is read the old way).
-    about = {"counts": counts, "systems": systems, "context_sections": sections, "notice": NOTICE, "references": ratio_summary["references"],
+    counts_by_system = {}
+    for (system, _code), _body in tables["code_meanings"]:
+        counts_by_system[system] = counts_by_system.get(system, 0) + 1   # D176: a code total is never shown without its parts
+    about = {"counts": counts, "counts_by_system": dict(sorted(counts_by_system.items())), "systems": systems, "context_sections": sections, "notice": NOTICE, "references": ratio_summary["references"],
              "rule": ratio_summary["rule"], "band": ratio_summary["band"], "bands": ratio_summary.get("bands"),
              "plan_groups": ratio_summary.get("plan_groups"), "page_rows": 1,
              "source": "scripts/regional-data/code-meanings"}

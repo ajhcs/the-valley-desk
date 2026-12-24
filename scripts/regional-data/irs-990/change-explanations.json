@@ -1,0 +1,360 @@
+{
+  "charity_care_and_medicaid": {
+    "201212849349301151": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201213199349301461": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201231299349301438": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201241329349301849": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201241329349302044": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201331349349305318": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201443179349303609": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201503209349304680": {
+      "schedule_o_checked": true,
+      "text": "The filer says New Jersey expanded Medicaid in January 2014, which moved patients out of charity care, and cut charity care funding by $148 million from July 2014."
+    },
+    "201921339349300702": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202031969349302808": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202101329349303260": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202311359349305831": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202321359349308462": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202343179349306639": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202501299349303070": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202501349349303935": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202521349349308267": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202601319349302245": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202611339349308571": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202611349349300946": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    }
+  },
+  "named_organizations": {
+    "221773439": {
+      "looked_at": "Medicaid line, years ended June 2020 to June 2025: $39.9, $30.6, $4.9, $20.6, $11.2, $5.7 million. Schedule O of the 2020 to 2025 returns was read.",
+      "name": "Kennedy University Hospital",
+      "return_id": "202621339349308052",
+      "text": "Filer gives no reason"
+    },
+    "223548695": {
+      "looked_at": "Charity care $46.9 million (2018), $72.4 million (2022), $108.7 million (2023), $161.6 million (2024) with the Medicaid line at zero. Schedule O of the 2022, 2023 and 2024 returns was read.",
+      "name": "Capital Health System",
+      "return_id": "202523189349311227",
+      "text": "Filer gives no reason"
+    },
+    "230469150": {
+      "looked_at": "Opening balance, year ended June 2024: $413.9 million closing against $548.2 million reopened.",
+      "name": "Chester County Hospital",
+      "return_id": "202501349349311255",
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "232825878": {
+      "looked_at": "Medicaid line $17.6 million (2019), zero for four years, $7.8 million, $55.9 million. Schedule O of the 2020 to 2025 returns was read; it gives its cost method (total expenses over total gross charges) but no reason for the changes.",
+      "name": "Temple University Hospital",
+      "return_id": "202601319349302245",
+      "text": "Filer gives no reason"
+    },
+    "465338502": {
+      "looked_at": "Medicaid line $42.0 million, $67.3 million, $187.9 million. Schedule O of the 2022 to 2025 returns was read.",
+      "name": "Albert Einstein Healthcare Network",
+      "return_id": "202611339349308571",
+      "text": "Filer gives no reason"
+    }
+  },
+  "restated_opening": {
+    "201201369349300630": {
+      "schedule_o_checked": true,
+      "text": "The filer says it adjusted the opening balances in place of amending its prior return, to match its audited statements."
+    },
+    "201211369349301296": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201221329349302247": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201303199349304450": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201311359349302491": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201331339349300413": {
+      "schedule_o_checked": true,
+      "text": "The filer says it corrected the fair value of its interest rate swaps in the prior year and changed Part X to match."
+    },
+    "201401339349303090": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "201411339349300726": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201411359349304636": {
+      "schedule_o_checked": true,
+      "text": "The filer says it restated its June 30, 2012 balances for reclassifications, with no change to net assets."
+    },
+    "201421299349300437": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201421339349302062": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "201511319349301421": {
+      "schedule_o_checked": true,
+      "text": "The filer says the opening balances were adjusted to reflect changes in its audited financial statements."
+    },
+    "201541339349301709": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "201641329349303954": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "201741299349302689": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "201801289349301210": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201811319349305006": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "201811349349302551": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were reclassified to match the current audited statements."
+    },
+    "201813189349304906": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201821349349305152": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were reclassified to match the current presentation, with no effect on net assets."
+    },
+    "201841349349301579": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "202021979349302487": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202021979349302662": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "202141339349305419": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were reclassified to match the current presentation, with no effect on net assets."
+    },
+    "202241339349303694": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "202431739349300043": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "202501349349311255": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "202503219349324655": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202541349349311679": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "202601349349304980": {
+      "schedule_o_checked": true,
+      "text": "The filer says certain prior-year balances were restated to match the current presentation."
+    },
+    "202621339349308052": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    }
+  },
+  "total_community_benefits": {
+    "201211309349300206": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201212849349301151": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201213199349301461": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201231369349304048": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201301199349300745": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201341359349301394": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201421359349302202": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201503209349304680": {
+      "schedule_o_checked": true,
+      "text": "The filer says New Jersey expanded Medicaid in January 2014, which moved patients out of charity care, and cut charity care funding by $148 million from July 2014."
+    },
+    "201531339349302918": {
+      "schedule_o_checked": true,
+      "text": "The filer says IRS instructions changed for fiscal 2014: restricted research grants must now be subtracted. It reports no change in its activities."
+    },
+    "201541349349309034": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201621379349303482": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201641349349301679": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201701329349301835": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201731309349302873": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201740969349300629": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201811309349300041": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201921339349300702": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201930919349300423": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "201943199349306544": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202021959349302437": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202031959349303338": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202231049349301118": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202231339349303038": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202311329349301021": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202330139349300608": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202441359349307644": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202501299349303070": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202530929349300413": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    },
+    "202611349349300946": {
+      "schedule_o_checked": true,
+      "text": "Filer gives no reason"
+    }
+  }
+}

@@ -52,3 +52,7 @@ Public CI uses fictional examples. For the real records, follow the [private ver
 - published records are in the nine counties, have an affected site and have a confirmed stage.
 
 `npm run test:regional-data` runs it.
+
+## Publishers
+
+`publishers.json` gives one name and one kind for each publisher spelling in the reviewed events (88 spellings, 77 publishers). The loader writes the one name to `history_sources.publisher`.

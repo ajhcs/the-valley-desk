@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "cms-nursing-home-staffing-ownership",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/data.json"
+    ]
+  }
+]

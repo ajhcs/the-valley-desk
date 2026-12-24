@@ -1,0 +1,227 @@
+{
+ "2021-01": {
+  "asp_data_quarter": "3Q20",
+  "effective_from": "2021-01-01",
+  "effective_to": "2021-03-31",
+  "file": "january-2021-asp-pricing-file.zip",
+  "file_revised": "2021-11-23",
+  "preliminary": false,
+  "quarter": "2021-01"
+ },
+ "2021-04": {
+  "asp_data_quarter": "4Q20",
+  "effective_from": "2021-04-01",
+  "effective_to": "2021-06-30",
+  "file": "april-2021-asp-pricing-file.zip",
+  "file_revised": "2022-03-01",
+  "preliminary": false,
+  "quarter": "2021-04"
+ },
+ "2021-07": {
+  "asp_data_quarter": "1Q21",
+  "effective_from": "2021-07-01",
+  "effective_to": "2021-09-30",
+  "file": "july-2021-asp-pricing-file.zip",
+  "file_revised": "2022-06-02",
+  "preliminary": false,
+  "quarter": "2021-07"
+ },
+ "2021-10": {
+  "asp_data_quarter": "2Q21",
+  "effective_from": "2021-10-01",
+  "effective_to": "2021-12-31",
+  "file": "october-2021-asp-pricing-file.zip",
+  "file_revised": "2022-06-02",
+  "preliminary": false,
+  "quarter": "2021-10"
+ },
+ "2022-01": {
+  "asp_data_quarter": "3Q21",
+  "effective_from": "2022-01-01",
+  "effective_to": "2022-03-31",
+  "file": "january-2022-asp-pricing-file.zip",
+  "file_revised": "2022-06-02",
+  "preliminary": false,
+  "quarter": "2022-01"
+ },
+ "2022-04": {
+  "asp_data_quarter": "4Q21",
+  "effective_from": "2022-04-01",
+  "effective_to": "2022-06-30",
+  "file": "april-2022-asp-pricing-file.zip",
+  "file_revised": "2022-12-02",
+  "preliminary": false,
+  "quarter": "2022-04"
+ },
+ "2022-07": {
+  "asp_data_quarter": "1Q22",
+  "effective_from": "2022-07-01",
+  "effective_to": "2022-09-30",
+  "file": "july-2022-asp-pricing-file.zip",
+  "file_revised": "2023-06-02",
+  "preliminary": false,
+  "quarter": "2022-07"
+ },
+ "2022-10": {
+  "asp_data_quarter": "2Q22",
+  "effective_from": "2022-10-01",
+  "effective_to": "2022-12-31",
+  "file": "october-2022-asp-pricing-file.zip",
+  "file_revised": "2023-06-22",
+  "preliminary": false,
+  "quarter": "2022-10"
+ },
+ "2023-01": {
+  "asp_data_quarter": "3Q22",
+  "effective_from": "2023-01-01",
+  "effective_to": "2023-03-31",
+  "file": "january-2023-asp-pricing-file.zip",
+  "file_revised": "2023-12-06",
+  "preliminary": false,
+  "quarter": "2023-01"
+ },
+ "2023-04": {
+  "asp_data_quarter": "4Q22",
+  "effective_from": "2023-04-01",
+  "effective_to": "2023-06-30",
+  "file": "april-2023-asp-pricing-file.zip",
+  "file_revised": "2024-02-23",
+  "preliminary": false,
+  "quarter": "2023-04"
+ },
+ "2023-07": {
+  "asp_data_quarter": "1Q23",
+  "effective_from": "2023-07-01",
+  "effective_to": "2023-09-30",
+  "file": "july-2023-asp-pricing-file.zip",
+  "file_revised": "2024-06-05",
+  "preliminary": false,
+  "quarter": "2023-07"
+ },
+ "2023-10": {
+  "asp_data_quarter": "2Q23",
+  "effective_from": "2023-10-01",
+  "effective_to": "2023-12-31",
+  "file": "october-2023-asp-pricing-file.zip",
+  "file_revised": "2024-10-10",
+  "preliminary": false,
+  "quarter": "2023-10"
+ },
+ "2024-01": {
+  "asp_data_quarter": "3Q23",
+  "effective_from": "2024-01-01",
+  "effective_to": "2024-03-31",
+  "file": "january-2024-asp-pricing-file.zip",
+  "file_revised": "2024-12-05",
+  "preliminary": false,
+  "quarter": "2024-01"
+ },
+ "2024-04": {
+  "asp_data_quarter": "4Q23",
+  "effective_from": "2024-04-01",
+  "effective_to": "2024-06-30",
+  "file": "april-2024-asp-pricing-file.zip",
+  "file_revised": "2025-03-07",
+  "preliminary": false,
+  "quarter": "2024-04"
+ },
+ "2024-07": {
+  "asp_data_quarter": "1Q24",
+  "effective_from": "2024-07-01",
+  "effective_to": "2024-09-30",
+  "file": "july-2024-asp-pricing-file.zip",
+  "file_revised": "2025-05-27",
+  "preliminary": false,
+  "quarter": "2024-07"
+ },
+ "2024-10": {
+  "asp_data_quarter": "2Q24",
+  "effective_from": "2024-10-01",
+  "effective_to": "2024-12-31",
+  "file": "october-2024-asp-pricing-file.zip",
+  "file_revised": "2025-05-27",
+  "preliminary": false,
+  "quarter": "2024-10"
+ },
+ "2025-01": {
+  "asp_data_quarter": "3Q24",
+  "effective_from": "2025-01-01",
+  "effective_to": "2025-03-31",
+  "file": "january-2025-asp-pricing-file-03_11_25-final-file.zip",
+  "file_revised": "2025-12-09",
+  "preliminary": false,
+  "quarter": "2025-01"
+ },
+ "2025-04": {
+  "asp_data_quarter": "4Q24",
+  "effective_from": "2025-04-01",
+  "effective_to": "2025-06-30",
+  "file": "april-2025-asp-pricing-file.zip",
+  "file_revised": "2026-02-25",
+  "preliminary": false,
+  "quarter": "2025-04"
+ },
+ "2025-07": {
+  "asp_data_quarter": "1Q25",
+  "effective_from": "2025-07-01",
+  "effective_to": "2025-09-30",
+  "file": "july-2025-asp-pricing-file.zip",
+  "file_revised": "2026-02-25",
+  "preliminary": false,
+  "quarter": "2025-07"
+ },
+ "2025-10": {
+  "asp_data_quarter": "2Q25",
+  "effective_from": "2025-10-01",
+  "effective_to": "2025-12-31",
+  "file": "october-2025-asp-pricing-final-file.zip",
+  "file_revised": "2026-08-20",
+  "preliminary": false,
+  "quarter": "2025-10"
+ },
+ "2026-01": {
+  "asp_data_quarter": "3Q25",
+  "effective_from": "2026-01-01",
+  "effective_to": "2026-03-31",
+  "file": "january-2026-medicare-part-b-payment-limit-files.zip",
+  "file_revised": "2026-12-02",
+  "preliminary": false,
+  "quarter": "2026-01"
+ },
+ "2026-04": {
+  "asp_data_quarter": "4Q25",
+  "effective_from": "2026-04-01",
+  "effective_to": "2026-06-30",
+  "file": "april-2026-medicare-part-b-payment-limit-files-final-file.zip",
+  "file_revised": "2026-12-18",
+  "preliminary": false,
+  "quarter": "2026-04"
+ },
+ "2026-07": {
+  "asp_data_quarter": "1Q26",
+  "effective_from": "2026-07-01",
+  "effective_to": "2026-09-30",
+  "file": "july-2026-medicare-part-b-payment-limit-files.zip",
+  "file_revised": "2026-12-02",
+  "preliminary": false,
+  "quarter": "2026-07"
+ },
+ "2026-10": {
+  "asp_data_quarter": "2Q26",
+  "effective_from": "2026-10-01",
+  "effective_to": "2026-12-31",
+  "file": "october-2026-medicare-part-b-payment-limit-files-final.zip",
+  "file_revised": null,
+  "preliminary": false,
+  "quarter": "2026-10"
+ },
+ "2027-01": {
+  "asp_data_quarter": "3Q26",
+  "effective_from": "2027-01-01",
+  "effective_to": "2027-03-31",
+  "file": "january-2027-asp-drug-payment-limit-files-preliminary-file.zip",
+  "file_revised": null,
+  "preliminary": true,
+  "quarter": "2027-01"
+ }
+}

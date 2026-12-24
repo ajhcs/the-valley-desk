@@ -4,7 +4,7 @@ export const opioidTreatmentSites = "regional:cms-opioid-treatment-program-provi
 export const siteTitles: Record<string, string> = {
   "regional:pa-hospitals-2025": "Pennsylvania hospitals",
   "regional:pa-nursing-homes": "Pennsylvania nursing homes",
-  "regional:nj-acute-care-facilities": "New Jersey acute-care facilities",
+  "regional:nj-acute-care-facilities": "New Jersey licensed health care facilities",
   "regional:nj-naloxone365": "New Jersey Naloxone365 pharmacies",
   "regional:philadelphia-free-food-meal-sites": "Philadelphia food and meal sites",
   "regional:hrsa-health-center-sites": "HRSA health center sites",

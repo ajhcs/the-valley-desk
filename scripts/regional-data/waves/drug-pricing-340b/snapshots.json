@@ -1,0 +1,221 @@
+{
+ "about": "Dated copies of the HRSA OPAIS covered entity export. HRSA keeps none. The ClinX repository keeps a full copy on 2026-11-23 and 2026-12-01 and a change file for each later day; days 2026-12-02 is missing there.",
+ "source": "https://github.com/WillBerchtold/clinx-340b-registry",
+ "licence": "CC BY 4.0 (data), records themselves are HRSA public records; credit \"340B registry history, ClinX, retrieved 2026-12-23, CC BY 4.0.\"",
+ "pinned_hrsa_exports": {
+  "2026-12-10": "9a1aea9e2d021e302fff043c1e367b7d4be249fc976d14cc4881fec6613918aa",
+  "2026-12-23": "16fc8ebae0dd4e271a2d0cc08ea7c4e54c0009c87fa2d701c572c8b0911c8074"
+ },
+ "snapshots": [
+  {
+   "date": "2026-11-23",
+   "entities": 95160,
+   "source_sha256": "6540b66cdd6f7932123f27e670e821eef498cd3975ce574b72ad7a7a65f283f3",
+   "source_bytes": 278299569,
+   "kind": "full copy"
+  },
+  {
+   "date": "2026-11-24",
+   "entities": 95160,
+   "source_sha256": "ef0ebcde80651b993a377950b258138281a5bc3defb2280986db1e78c7fbced2",
+   "source_bytes": 278303576,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-11-25",
+   "entities": 95161,
+   "source_sha256": "c717e2bbe11af3808f5ca5297ad6bdcc6567377df0626529163b639172ea769d",
+   "source_bytes": 278363397,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-11-26",
+   "entities": 95161,
+   "source_sha256": "b2d1edc0700234d57c133e02a9859b702c297a0116e05929012460c8c6679a6e",
+   "source_bytes": 278405109,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-11-27",
+   "entities": 95161,
+   "source_sha256": "21af1155b6bb4e8cf0180c3db4630972685886f430095acc1d9725803b005e42",
+   "source_bytes": 278405149,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-11-28",
+   "entities": 95161,
+   "source_sha256": "01708fdbe56516847237345fe61656a1f4a38555e533a977e5b0714fc6c56dfc",
+   "source_bytes": 278405149,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-11-29",
+   "entities": 95161,
+   "source_sha256": "5eaca2c3d25903cd4aeab64519f7fd284f2e60b37f2d134052ea64aa16c24d3d",
+   "source_bytes": 278405149,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-11-30",
+   "entities": 95161,
+   "source_sha256": "82f3de56148f0750db4e60fef3acc4d6febe0630bd7f917c066dc8829fdb0a18",
+   "source_bytes": 278405430,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-01",
+   "entities": 95164,
+   "source_sha256": "faef253b4f7f8120b54a3448aa06e574b58fefb449500bb99feb2ab717be99e4",
+   "source_bytes": 278413370,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-03",
+   "entities": 95166,
+   "source_sha256": "fb0627470bc33bdba70079298f14ebc2179ec3123e35cfbfe54fbb0ef594cc10",
+   "source_bytes": 278438742,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-04",
+   "entities": 95168,
+   "source_sha256": "3a16c76c22e84f90715c44e818458a5b8208832cabf48bdd8c54a8ea94078d4c",
+   "source_bytes": 278449870,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-05",
+   "entities": 95171,
+   "source_sha256": "c8238882258033400183dc1dc30761b944ae36d05d3a2c9b73abfc8ab0250594",
+   "source_bytes": 278478881,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-06",
+   "entities": 95171,
+   "source_sha256": "5bb4240cb26557394a3899c4d76ed99d1ed170578321e4e6e5363eaf0df3ebf8",
+   "source_bytes": 278478881,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-07",
+   "entities": 95171,
+   "source_sha256": "eb5b3b976d2b61fa14b671b9460ba51c26a90e92fd9651f571ee32a05008fbfc",
+   "source_bytes": 278478881,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-08",
+   "entities": 95172,
+   "source_sha256": "2eb35dd3dcfbd54c7e22934cb3a0675d767236663373d2e7a3f025d44a743898",
+   "source_bytes": 278508028,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-09",
+   "entities": 95172,
+   "source_sha256": "ad47eb4c59c2289105b35fd594a2d28f9a6a79eb0b668c64dbb57603a8167f18",
+   "source_bytes": 278510050,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-10",
+   "entities": 95173,
+   "source_sha256": "9a1aea9e2d021e302fff043c1e367b7d4be249fc976d14cc4881fec6613918aa",
+   "source_bytes": 278518177,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-11",
+   "entities": 95175,
+   "source_sha256": "406703008b19bb124a8c1d4adce3a791973c8468e5b5af5048e4bb04f23178b4",
+   "source_bytes": 278572362,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-12",
+   "entities": 95176,
+   "source_sha256": "246835f1633acbaba28873bff918b1e50aa6bdfc2e0e14d66b8de8e1354df793",
+   "source_bytes": 278878831,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-13",
+   "entities": 95176,
+   "source_sha256": "3caf721cd5e320a1b35aaefcf5e5d8e7c41b0a84cc67622dbd0b01c5df647b71",
+   "source_bytes": 278879071,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-14",
+   "entities": 95176,
+   "source_sha256": "08343ce40aa74d43b274868d156151d4b0fe4ba2918a97817f3c01829323492d",
+   "source_bytes": 278879071,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-15",
+   "entities": 95177,
+   "source_sha256": "2a86eb4287fe77d56afe92b020749419d5d751514b632b653d6b930df7df0ac5",
+   "source_bytes": 278949116,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-16",
+   "entities": 95180,
+   "source_sha256": "0c45cdc230c68bc3f21d08ad2d910bf9a5ea0106b7a87dbd37f5a7758e1c7b34",
+   "source_bytes": 278975170,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-17",
+   "entities": 95180,
+   "source_sha256": "32aee5bdd49ad8cce2baef5782b6891290f0dc955885797e7862789cb82fa932",
+   "source_bytes": 278999044,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-18",
+   "entities": 95180,
+   "source_sha256": "ba84481c19dcb256ce51086743c3e6a5fc05b7379cc6856bdf583f9e30790e9d",
+   "source_bytes": 279003771,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-19",
+   "entities": 95180,
+   "source_sha256": "dc40a0ac922500ccce7d7e625a50c292738013ca2abe4321fee071233563df57",
+   "source_bytes": 279008677,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-20",
+   "entities": 95180,
+   "source_sha256": "0096ae1a288977daf3a0c93b81dba99270afb212b84c404fbeae5a4e68150d6d",
+   "source_bytes": 279008837,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-21",
+   "entities": 95180,
+   "source_sha256": "c8426a82e5719b73327893c11fd23b256fd120bf0eeab87c908d2a99c7aab43e",
+   "source_bytes": 279008837,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-22",
+   "entities": 95180,
+   "source_sha256": "7d6d01926ea3128a8b7d689ac043cb8b048cdb31d892cb4da2daf9debf32bd15",
+   "source_bytes": 279004352,
+   "kind": "daily change file"
+  },
+  {
+   "date": "2026-12-23",
+   "entities": 95180,
+   "source_sha256": "16fc8ebae0dd4e271a2d0cc08ea7c4e54c0009c87fa2d701c572c8b0911c8074",
+   "source_bytes": 279002055,
+   "kind": "daily change file"
+  }
+ ]
+}

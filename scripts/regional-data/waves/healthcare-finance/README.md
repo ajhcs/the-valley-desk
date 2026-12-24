@@ -1,0 +1,5 @@
+# Healthcare finance
+
+CMS cost-report records for the 2022 and 2023 releases are rebuilt by `project.py --cost-reports-only` from the kept source lines. Each record now carries `days_covered` (fiscal end minus start plus one) and `period_length` ("short" under 350 days, "long" over 380, else "about twelve months"). When net patient revenue is blank, net income from service to patients is stored as missing with `missing_reason` (the file prints the whole expense as a loss). All eleven earlier releases (2011-2021), the 2024 release, days covered, beds and review marks are in the reviewed table `scripts/regional-data/tables/cms-hospital-cost-report-history.csv.gz`.
+
+Compensation (Form 990 Part VII, Schedule J) rows: the first 23 filers' calendar 2024 are in `records.jsonl`; every other filer-year (calendar 2019 to 2025) is in `records-irs-form-990-compensation-2019-2021.jsonl`, `-2022-2023.jsonl` and `-2024-2025.jsonl` (split under the validator's 12 MB file limit). Built by `irs-990/derived_tables.py`; per-filer coverage and the reason where fewer than five years exist is in `irs-990/pay-coverage.json`.

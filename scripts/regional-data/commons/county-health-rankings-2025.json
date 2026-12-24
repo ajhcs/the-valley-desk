@@ -1,32 +1,14 @@
 {
   "id": "regional:county-health-rankings-2025",
   "include": true,
-  "license_basis": "Owner decision 2026-12-01 to load for non-profit public health use under the County Health Rankings & Roadmaps terms (https://www.countyhealthrankings.org/terms-use), with their citation and no implied affiliation or endorsement.",
-  "notice": "Source: University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps 2025. www.countyhealthrankings.org. Used for non-profit public health purposes; no affiliation with or endorsement by CHR&R is implied.",
+  "license_basis": "Owner decision 2026-12-01 to load County Health Rankings & Roadmaps data for non-profit public health use under their terms (https://www.countyhealthrankings.org/terms-use), with their citation and no implied affiliation or endorsement.",
+  "notice": "Source: University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps. www.countyhealthrankings.org. Used for non-profit public health purposes; no affiliation with or endorsement by CHR&R is implied. Nine counties, Pennsylvania, New Jersey and the United States. Percentages are shown as percent (publisher fraction x 100); provider rates per 100,000 residents. 'modeled' marks estimates produced by statistical models. Method, direction, unit and the publisher's warning on comparing states are in county-health-rankings-measures.json. Compare counties across the two states only with the publisher's caution (2025 Limitations of Data Comparability Across States). 2025 annual release (analytic_data2025_v3.csv, 90 measures; Living Wage is blank in the file). Replaces the county-only mapping once the loader reads reviewed tables.",
   "kind": "observations",
-  "geography": {
-    "type": "county",
-    "code": "fipscode"
-  },
-  "measure": {
-    "patterns": [
-      {
-        "pattern": "(v\\d{3})_rawvalue",
-        "key": "{1}",
-        "low": "{1}_cilow",
-        "high": "{1}_cihigh",
-        "label_replace": [
-          [
-            " raw value$",
-            ""
-          ]
-        ]
-      }
-    ],
-    "topic": "County health"
-  },
-  "required_fields": [
-    "fipscode",
-    "v001_rawvalue"
-  ]
+  "publisher_release_date": "2025-11-19",
+  "reviewed_table": "county-health-rankings-2025.csv.gz",
+  "measure_limitations": {
+    "v181": [
+      "For Burlington, Camden and Mercer counties the published range ends exactly at the value (Burlington 1.777 with range 1.399 to 1.777; Camden 0.938 with 0.938 to 2.039; Mercer 4.490 with 2.820 to 4.490), so the range does not surround the value. The figures are loaded as the publisher gives them; how the library range is made has not been confirmed with the publisher. Library reporting periods and methods of counting visits differ across states."
+    ]
+  }
 }

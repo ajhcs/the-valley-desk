@@ -14,7 +14,8 @@ from regional_commons import COUNTIES  # noqa: E402
 ROOT = OPS.parent
 CARD_KEYS = {"id", "ccn", "name", "names", "county_fips", "county", "state", "sites", "identifiers", "price_files",
              "drug_prices", "program_340b", "quality", "records", "links", "type", "type_label", "status",
-             "terminated_on", "termination_reason", "parent", "parent_name", "successor", "city", "beds", "counties"}
+             "terminated_on", "termination_reason", "parent", "parent_name", "successor", "city", "beds", "counties",
+             "short_name", "closed", "filed_as", "reports_under", "bed_counts", "covers"}
 LINK_KEYS = {"records", "finances", "history", "coverage", "institutions", "drug_prices", "hospital_prices",
              "program_340b", "contract_pharmacies"}
 
@@ -35,7 +36,9 @@ class UnifiedHospitals(unittest.TestCase):
     def setUpClass(cls):
         cls.data = unified.build(ROOT)
         cls.entities = {(k, i): b for k, i, b in cls.data["entities"]}
-        cls.hospitals = {i: b for (k, i), b in cls.entities.items() if k == "hospital"}
+        cls.all_hospitals = {i: b for (k, i), b in cls.entities.items() if k == "hospital"}
+        cls.hospitals = {i: b for i, b in cls.all_hospitals.items() if b["ccn"]}   # cards for a Medicare number
+        cls.no_number = {i: b for i, b in cls.all_hospitals.items() if not b["ccn"]}
         cls.files = {i: b for (k, i), b in cls.entities.items() if k == "price-file"}
         cls.identity = commons_identity.build_identity()
 
@@ -50,7 +53,7 @@ class UnifiedHospitals(unittest.TestCase):
             self.assertEqual(set(card), CARD_KEYS)
             self.assertEqual(set(card["links"]), LINK_KEYS)
             self.assertIsNone(card["program_340b"])
-            self.assertEqual(set(card["identifiers"]), {"ein", "npi_count", "id_340b"})
+            self.assertEqual(set(card["identifiers"]), {"ein", "npi_count", "id_340b", "va_station"})
 
     def test_status_matches_cms_hospital_list(self):
         # 77 hospitals in the nine counties hold an active Medicare agreement (POS Q3 2026), 46 of them acute or cancer.
@@ -90,7 +93,7 @@ class UnifiedHospitals(unittest.TestCase):
 
     def test_list_rows_carry_filters(self):
         rows = [b for k, i, c, key, b in self.data["items"] if k == "list"]
-        self.assertEqual(len(rows), len(self.hospitals))
+        self.assertEqual(len(rows), len(self.all_hospitals))
         for row in rows:
             self.assertEqual(set(row["data"]), {"prices", "drug_prices", "finances", "quality", "program_340b"})
             self.assertIn(row["status"], {"open", "closed", "program", "unit"})
@@ -167,10 +170,10 @@ class UnifiedHospitals(unittest.TestCase):
 
     def test_hospital_list_keys(self):
         rows = [(key, body) for kind, id_, collection, key, body in self.data["items"] if kind == "list"]
-        self.assertEqual(len(rows), len(self.hospitals))
+        self.assertEqual(len(rows), len(self.all_hospitals))
         for key, body in rows:
             county, name, ccn = key.split(":")
-            self.assertEqual((county, ccn), (body["county_fips"], body["ccn"]))
+            self.assertEqual((county, ccn), (body["county_fips"], body["ccn"] or body["id"].removeprefix("site:").replace(":", "-")))
             self.assertIsNone(body["has_340b"])
         camden = [b["id"] for k, b in rows if "34007:" <= k < "34007;"]
         self.assertEqual(sorted(camden), sorted(h for h, c in self.hospitals.items() if c["county_fips"] == "34007"))
@@ -219,6 +222,134 @@ class UnifiedHospitals(unittest.TestCase):
                 sites.setdefault(alias, set()).add(id_)
         self.assertEqual([a for a, ids in sites.items() if len(ids) > 1], [])
         self.assertEqual(sites["pa:campus-jefferson-bucks"], {"facility:390115A"})
+
+    def test_yes_no_answers_are_true_false_or_null(self):  # D204
+        for card in self.hospitals.values():
+            for key in ("emergency_services", "birthing_friendly"):
+                if card["quality"]:
+                    self.assertIn(card["quality"].get(key), (True, False, None), (card["ccn"], key))
+        self.assertIs(self.hospitals["facility:390111"]["quality"]["emergency_services"], True)  # Care Compare said "Yes"
+        self.assertEqual([unified.yes_no(v) for v in ("Yes", "No", True, False, None, "Not Available")],
+                         [True, False, True, False, None, None])
+
+    def test_one_display_name_and_filed_names(self):  # D120, D286
+        h = self.hospitals
+        self.assertEqual(h["facility:390111"]["name"], "Hospital of the University of Pennsylvania")
+        filed = {f["name"] for f in h["facility:390111"]["filed_as"]}
+        self.assertIn("HOSPITAL OF UNIV OF PENNSYLVANIA", filed)
+        self.assertNotIn("Hospital of the University of Pennsylvania", filed)
+        self.assertEqual(h["facility:310014"]["name"], "Cooper Norcross University Hospital")  # owner's ruling 6
+        self.assertIn("COOPER UNIVERSITY HOSPITAL", h["facility:310014"]["names"])             # still searchable
+        self.assertEqual(h["facility:390196"]["name"], "Fox Chase Cancer Center")
+        self.assertEqual(h["facility:392050"]["name"], "Good Shepherd Penn Partners Specialty Hospital")
+        shouting = [b["ccn"] for b in h.values() if b["name"] == b["name"].upper() and len(b["name"]) > 6]
+        self.assertEqual(shouting, [])
+        file_ = self.files["e7c8f3b80224a039"]
+        self.assertEqual(file_["display_name"], "Hospital of the University of Pennsylvania")
+        self.assertIn("Trustees", file_["filed_as"])
+
+    def test_closed_label_and_date(self):  # D030
+        crozer = self.hospitals["facility:390180"]
+        self.assertEqual((crozer["status"], crozer["closed"]["on"], crozer["closed"]["basis"]), ("closed", "2025-05-02", "closed"))
+        self.assertEqual(self.hospitals["facility:390080"]["closed"]["basis"], "medicare_ended")  # Jeanes: only CMS's date
+        self.assertTrue(all(b["closed"] for b in self.hospitals.values() if b["status"] == "closed"))
+        self.assertTrue(all(not b["closed"] for b in self.hospitals.values() if b["status"] in ("open", "unit")))
+        county = self.entities[("county", "42045")]
+        self.assertNotIn("facility:390180", {x["id"] for x in county["hospitals"]})
+        self.assertIn("facility:390180", {x["id"] for x in county["former_hospitals"]})
+        self.assertTrue(self.files["8be7c26cda03ff45"]["hospital_closed"] is None)
+
+    def test_campuses_covered_by_a_medicare_number(self):  # D003, D014
+        temple = {c["name"] for c in self.hospitals["facility:390027"]["covers"]["campuses"]}
+        covers = self.hospitals["facility:390027"]["covers"]
+        self.assertEqual(covers["count"], 4)  # campuses; the two outpatient departments are listed apart
+        self.assertEqual(sorted(c["kind"] for c in covers["campuses"]).count("outpatient"), 2)
+        self.assertIn("Temple University Hospital – Jeanes Campus", temple)
+        einstein = {c["site_id"] for c in self.hospitals["facility:390142"]["covers"]["campuses"]}
+        self.assertIn("pa:campus-moss-magee-elkins-park", einstein)  # the unit's site is covered by its parent's number
+        self.assertEqual(self.hospitals["facility:39T111"]["reports_under"], "facility:390111")
+        self.assertIsNone(self.hospitals["facility:390180"]["covers"])  # closed
+        aston = {c["site_id"] for c in self.hospitals["facility:390431"]["covers"]["campuses"]}
+        self.assertIn("pa:campus-christianacare-aston", aston)
+
+    def test_quality_periods(self):  # D001
+        periods = {p["label"]: p for p in self.hospitals["facility:390111"]["quality"]["periods"]}
+        self.assertEqual((periods["Deaths and complications"]["start"], periods["Deaths and complications"]["end"]), ("2022-07-01", "2025-06-30"))
+        self.assertEqual(periods["Excess readmissions"]["start"], "2021-07-01")
+        self.assertIn("several periods", self.hospitals["facility:390111"]["quality"]["rating_note"])
+
+    def test_bed_counts_name_their_sources(self):  # D226
+        card = self.hospitals["facility:390027"]
+        self.assertEqual(card["bed_counts"]["certified"]["count"], 891)
+        self.assertEqual(card["bed_counts"]["certified"]["source"], "CMS Provider of Services")
+        self.assertEqual(card["bed_counts"]["cost_report"]["hospital"], 761)
+        for b in self.hospitals.values():
+            gap = (b["bed_counts"] or {}).get("gap")
+            if gap:
+                self.assertGreater(abs(gap["beds"]), 50)
+                self.assertTrue(gap["reason"].strip())
+                self.assertEqual(gap["explained"], gap["kind"] != "open")
+        self.assertEqual(self.hospitals["facility:390111"]["bed_counts"]["gap"]["kind"], "open")
+
+    def test_checked_ownership(self):  # D231
+        lourdes = self.hospitals["facility:310029"]["quality"]["ownership_checked"]
+        self.assertEqual((lourdes["value"], lourdes["medicare"], lourdes["status"]), ("Nonprofit", "Government - State", "corrected"))
+        virtua = {self.hospitals[f"facility:{c}"]["quality"]["ownership_checked"]["value"] for c in ("310022", "310029", "310057", "310061")}
+        self.assertEqual(virtua, {"Nonprofit"})
+        for b in self.hospitals.values():
+            if b["status"] == "open" and b["quality"]:
+                self.assertIn("ownership_checked", b["quality"], b["ccn"])
+
+    def test_va_comparison_records_reach_the_hospital(self):  # D224
+        for ccn, station in (("39009F", "va-station:642"), ("39004F", "va-station:542")):
+            card = self.hospitals[f"facility:{ccn}"]
+            self.assertEqual(card["identifiers"]["va_station"], [station])
+            self.assertEqual(card["records"]["by_track"]["hospital-quality-va"], 1145)
+            self.assertEqual(card["records"]["subjects"]["hospital-quality-va"], station)
+            self.assertIn((station, "hospital", f"facility:{ccn}"), [tuple(a) for a in self.data["aliases"]])
+        item = [b for k, i, c, key, b in self.data["items"] if (k, i, c, key) == ("hospital", "facility:39009F", "records", "hospital-quality-va")][0]
+        self.assertIn("subject_id=va-station:642", item["href"])
+
+    def test_open_hospitals_without_a_medicare_number_have_cards(self):
+        self.assertEqual(sorted(self.no_number), ["site:nj:state-ann-klein", "site:pa:14650101", "site:pa:24500101",
+                                                  "site:pa:39520100", "site:pa:51290101"])
+        girard = self.no_number["site:pa:24500101"]
+        self.assertEqual((girard["name"], girard["status"], girard["county"]), ("Behavioral Wellness Center at Girard", "open", "Philadelphia"))
+        self.assertTrue(girard["no_medicare_number"].startswith("No Medicare number."))
+        self.assertEqual(girard["bed_counts"]["licensed"]["count"], 85)
+        self.assertEqual([f["id"] for f in self.no_number["site:pa:39520100"]["price_files"]], ["f1eda1147bd4ed13"])
+        aliases = {(a, i) for a, k, i in self.data["aliases"]}
+        self.assertIn(("pa:24500101", "site:pa:24500101"), aliases)
+        self.assertIn(("14650101", "site:pa:14650101"), aliases)
+        rows = {b["id"]: b for k, i, c, key, b in self.data["items"] if k == "list"}
+        self.assertIsNone(rows["site:pa:51290101"]["ccn"])
+        found = {s["id"] for s in self.data["search"] if s["kind"] == "hospital"}
+        self.assertLessEqual(set(self.no_number), found)
+        counties = {i: b for (k, i), b in self.entities.items() if k == "county"}
+        self.assertNotIn("site:pa:24500101", {h["id"] for h in counties["42101"]["hospitals"]})  # counted by Medicare number
+
+    def test_names_print_once_and_naturally(self):  # coordinator pass 2
+        hup = self.hospitals["facility:390111"]
+        self.assertEqual([f["name"] for f in hup["price_files"]], ["Hospital of the University of Pennsylvania"])
+        filed = [f["name"] for f in hup["filed_as"]]
+        self.assertFalse([n for n in filed if unified.same_name(n) == unified.same_name(hup["name"])])
+        self.assertEqual(unified.same_name("Hospital of the University of Pennsylvania, The"), unified.same_name(hup["name"]))
+        names = {c["name"] for c in hup["covers"]["campuses"]}
+        self.assertIn("Hospital of the University of Pennsylvania", names)
+        self.assertFalse([n for n in names if n.lower().endswith(", the")])
+        temple = [f["name"] for f in self.hospitals["facility:390027"]["filed_as"]]
+        self.assertFalse([n for n in temple if "Campus" in n])   # state licence names of campuses are not filed names
+        sources = {s for f in hup["filed_as"] for s in f["sources"]}
+        self.assertNotIn("CMS Care Compare file", sources)
+
+    def test_bed_reasons_are_plain(self):
+        for b in self.hospitals.values():
+            gap = (b["bed_counts"] or {}).get("gap")
+            if gap:
+                self.assertNotRegex(gap["reason"], r"\d{4}-\d\d-\d\d|\b\d{4,}\b(?! beds in)|Medicare certifies")
+        hup = self.hospitals["facility:390111"]["bed_counts"]["gap"]["reason"]
+        self.assertTrue(hup.startswith("The cost report counts 220 more beds than Medicare certified."))
+        self.assertTrue(hup.endswith("The records we hold do not say why."))
 
     def test_search_rows(self):
         weights = {"hospital": 1.0, "county": 0.9, "price-file": 0.6}

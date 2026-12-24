@@ -1,0 +1,17 @@
+{
+  "id": "regional:wqp-water-quality-results",
+  "include": true,
+  "license_basis": "Water Quality Portal results are provided by USGS, EPA and the states and tribes that contribute them; the portal states that data are public (https://www.waterqualitydata.us/portal_userguide/ and https://www.waterqualitydata.us/data-policy/ ).",
+  "notice": "Source: Water Quality Portal (USGS, EPA and the National Water Quality Monitoring Council), results for 14 health-relevant analytes in the nine counties, retrieved 2026-12-23. County-by-year counts, medians, maxima and reporting limits per water type, sample fraction and unit basis. Medians use measured results only. These are lake, river and well samples, not tap water.",
+  "kind": "observations",
+  "publisher_release_date": "2026-12-23",
+  "reviewed_table": "wqp-water-quality-results.csv.gz",
+  "limitations": [
+    "Samples are where agencies chose to sample; counts say how much was measured, not how much contamination exists.",
+    "Of 240,230 results read, 233,848 are summarised and 6,382 are left out: 2,393 have no usable unit (1,751 blank, 629 'none', 4 bare 'mpn', 9 '#/ml'), 2,813 are outside the nine counties or not water samples (soil moisture, deposition), 498 are censored or non-numeric values such as '>2419', and 678 are in units that cannot be compared (mg/kg, ug/g, ueq/L). No unit is guessed.",
+    "Units are never mixed in one measure. Spellings of one unit are merged (for example 'mpn/100 ml' and 'MPN/100mL'). CFU, MPN, plain counts and '#/100mL' stay apart, as do mg/L, mg/L as N and mg/L as NO3: an analyte with several units has one measure per unit, named with a unit suffix (for example wqp-e-coli-cfu-max).",
+    "Medians use measured results only and run high when most results are below detection (70% of lead results are).",
+    "These are lake, river and well samples, not tap water.",
+    "Pennsylvania DEP's own water sample layer is a separate dataset (regional:pa-water-quality-samples) and is only partly in the Water Quality Portal."
+  ]
+}

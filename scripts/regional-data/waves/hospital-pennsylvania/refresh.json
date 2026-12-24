@@ -11,6 +11,17 @@
     ]
   },
   {
+    "source_id": "phc4-hospital-performance-2025",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.phc4.org/reports-library/",
+      "https://www.phc4.org/reports/hospital-performance-report-2025/",
+      "https://www.phc4.org/wp-content/uploads/HPR2025-Results-by-Hospital.pdf",
+      "https://www.phc4.org/wp-content/uploads/HPR2025-Heart-Failure-Details.xlsx"
+    ]
+  },
+  {
     "source_id": "phc4-hospital-finance-2025",
     "mode": "review",
     "interval_days": 30,

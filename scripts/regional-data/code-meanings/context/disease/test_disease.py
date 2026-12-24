@@ -151,7 +151,9 @@ class Categories(unittest.TestCase):
                 self.assertIn(m, spec.PLACES_MEASURES, cid)
         drug_set = json.load(open(b.DRUG_SET, encoding="utf-8"))
         codes = {d["code"] for d in drug_set["drugs"]}
-        self.assertEqual(codes, set(spec.DRUG_LABELS) | set(spec.SKIN_SUBSTITUTES))
+        # The disease context covers the original 113-drug panel; drugs added later (647 in all) have none yet.
+        self.assertLessEqual(set(spec.DRUG_LABELS) | set(spec.SKIN_SUBSTITUTES), codes)
+        self.assertEqual(len(codes), 647)
 
 
 class SplParsing(unittest.TestCase):

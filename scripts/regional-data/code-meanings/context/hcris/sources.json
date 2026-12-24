@@ -42,18 +42,18 @@
     "url": "https://downloads.cms.gov/FILES/HCRIS/HOSP10FY2025.ZIP"
   },
   {
-    "bytes": 19569,
+    "bytes": 18739,
     "effective_period": "Indexed on 2026-12-15",
     "id": "price-files",
     "kind": "reused",
-    "license_basis": "Repository file built from public sources under their own recorded licences; The 75 indexed price files: id, name, publisher.",
+    "license_basis": "Repository file built from public sources under their own recorded licences; The 77 indexed price files: id, name, publisher.",
     "publisher": "The Valley Desk Commons API",
     "retrieved": "2026-12-15",
-    "reused_from": "code-meanings/price-files.json",
-    "sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4"
+    "reused_from": "code-meanings/drugs/price-files.json",
+    "sha256": "4bce17aebf1d8c864b1700635295f4fc6ab57f49dad5dc63bac4e4efd97980a6"
   },
   {
-    "bytes": 36433918,
+    "bytes": 48080011,
     "effective_period": "Price files dated 2025-2026",
     "id": "hospital-drug-ratios",
     "kind": "reused",
@@ -61,7 +61,7 @@
     "publisher": "Valley Desk code meanings, Phase 2",
     "retrieved": "2026-12-16",
     "reused_from": "code-meanings/drugs/hospital-drug-ratios.jsonl",
-    "sha256": "790021c0b94a3fbed2206c405387fca8efdf4bbde8b0daaf77e777e17af037bb"
+    "sha256": "3b28b5213fae2d10fd4173af9718e250af7f4a464d79e25df1be28caaef55dd8"
   },
   {
     "bytes": 49030,

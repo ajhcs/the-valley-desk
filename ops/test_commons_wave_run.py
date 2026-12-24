@@ -44,7 +44,7 @@ class PublisherProbes(unittest.TestCase):
             self.assertEqual(result['attempted'], 3)
             fetch.assert_called_once()
             self.assertFalse(collected)
-        calendar = review_calendar('2026-12-17')
+        calendar = review_calendar('2026-12-30')
         self.assertEqual([row['group'] for row in calendar if row['due']], ['340B'])
         files = [row for row in calendar if row['group'] == 'MRF']
         self.assertEqual(len({row['id'] for row in files}), 91)

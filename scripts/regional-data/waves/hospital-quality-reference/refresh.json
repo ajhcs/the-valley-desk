@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "cms-footnote-crosswalk-2026-11",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://data.cms.gov/provider-data/dataset/y9us-9xdf"
+    ]
+  },
+  {
+    "source_id": "cms-irf-footnotes-2026-09",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://data.cms.gov/provider-data/dataset/v9e4-nwhh"
+    ]
+  },
+  {
+    "source_id": "cms-measure-population-2026-11",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://data.cms.gov/provider-data/topics/hospitals"
+    ]
+  }
+]

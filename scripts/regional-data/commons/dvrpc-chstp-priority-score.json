@@ -1,6 +1,7 @@
 {
   "id": "regional:dvrpc-chstp-priority-score",
   "include": true,
+  "publisher_release_date": "2026-04-10",
   "license_basis": "DVRPC lists unrestricted internal and external sharing without a data sharing agreement (https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score). Its dataset metadata (https://arcgis.dvrpc.org/dvrpc/sharing/rest/content/items/0f597b8e9e754a1e9b87fad8c92c764c/info/metadata/metadata.xml?format=default) names the DVRPC Data License (https://catalog.dvrpc.org/dvrpc_data_license.html), CDLA Permissive 2.0 (https://cdla.dev/permissive-2-0/) for Overture Maps, and public domain for federal sources.",
   "notice": "Source: Delaware Valley Regional Planning Commission (DVRPC). DVRPC provides these data as is for planning purposes. Contains Overture Maps data under CDLA Permissive 2.0 (https://cdla.dev/permissive-2-0/). Geography: 2020 Census block groups. Their ids are not comparable id-for-id with datasets on 2010 block group boundaries. Period: every value is labelled 2024, the year of DVRPC's analysis. Its inputs are 2018–2022 ACS estimates, 2023 DVRPC travel models and 2024 Overture Maps places. Decile ranks run from 1 to 10 and are whole-number averages of decile groups, so many block groups share a value. They are not orderings. Vulnerable population rank: 10 = most households in poverty, households with a person with a disability and people 65 or older. Transit access need rank: 10 = least transit access. DVRPC sets block groups with no transit value to 10. Access gap: vulnerable population rank minus the rank of essential services and jobs in the block group. The layer publishes the field eta_score, which equals the access gap multiplied by the transit access need rank (observed range −90 to 80; higher = higher priority). DVRPC's metadata names its priority score chstp_score and does not document eta_score. The 45-minute measures use DVRPC's AM transit travel matrix between travel analysis zones, area-weighted to block groups. 168 block groups with zero population still receive ranks and a score.",
   "kind": "observations",
@@ -63,8 +64,8 @@
       },
       {
         "field": "eta_score",
-        "label": "eta_score: access gap × transit access need rank",
-        "unit": "score",
+        "label": "Transit priority score (access gap times transit access need)",
+        "unit": "score, higher means higher priority (range -90 to 80)",
         "description": "The field eta_score as published in the layer. In every record it equals access_gap_rank multiplied by transit_access_rank, the computation DVRPC's code and metadata name chstp_score. DVRPC's metadata does not document eta_score. Observed range −90 to 80. Higher = higher priority."
       }
     ],
@@ -79,5 +80,9 @@
     "access_gap_rank",
     "transit_access_rank",
     "eta_score"
+  ],
+  "limitations": [
+    "The priority score multiplies two decile-based ranks: access gap (vulnerable population rank minus essential services rank, -9 to 8) and transit access need (1 to 10, 10 = least access). A positive score means the block group has both more vulnerable residents than services and poor transit access, so higher is higher priority. A negative score means the access gap is negative (services rank above vulnerable population rank) with poor transit access, so lower priority; zero means no access gap. Inputs: ACS 2018-2022 block group counts, 2023 travel models, 2024 Overture places; the layer is labelled 2024 for DVRPC's analysis year.",
+    "The count of health places comes from Overture Maps, an online map, so a block group with 0 may have none or may have places missing from the map. It is also normal for a small residential area to have none. Checked on 2026-12-24 against the addresses held for federally funded health center sites and Pennsylvania hospitals: 6 of the 87 Philadelphia block groups that hold one of these sites show a count of 0 (6.9%), and 8 of 155 across the nine counties (5.2%). Pharmacy addresses were not held for Philadelphia, so the false-zero share is at least this."
   ]
 }

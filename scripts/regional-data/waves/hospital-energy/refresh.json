@@ -72,5 +72,21 @@
       "https://www.energy.gov/cmei/femp/eisa-federal-covered-facility-management-and-benchmarking-data",
       "https://ctsedwweb.ee.doe.gov/ctsdataanalysis/DataDownload"
     ]
+  },
+  {
+    "source_id": "portfolio-manager-emission-factors",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://portfoliomanager.energystar.gov/pdf/reference/Emissions.pdf"
+    ]
+  },
+  {
+    "source_id": "portfolio-manager-property-hospital-links",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://opendataphilly.org/datasets/large-building-energy-benchmarking-data/"
+    ]
   }
 ]

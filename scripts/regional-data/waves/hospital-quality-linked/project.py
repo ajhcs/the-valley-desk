@@ -47,7 +47,10 @@ def project(cache, roster):
     sites = {s['site_id']:s for s in map(json.loads,(roster/'sites.jsonl').read_text().splitlines())}
     accepted = set()
     for item in map(json.loads,(roster/'identities.jsonl').read_text().splitlines()):
-        if item['namespace']=='cms-ccn' and sites[item['site_id']]['in_hospital_denominator']:
+        # Providers with a roster county are projected by waves/hospital-quality itself (since
+        # 2026-12-23, Inspira Mullica Hill and Ancora moved there); only the rest stay linked.
+        if item['namespace']=='cms-ccn' and sites[item['site_id']]['in_hospital_denominator'] \
+                and item['identifier'] not in quality.ROSTER_COUNTY:
             accepted.add(item['identifier'])
     specs = json.loads((BASE/'inputs.json').read_text())
     extra = json.loads((HERE/'inputs.json').read_text())

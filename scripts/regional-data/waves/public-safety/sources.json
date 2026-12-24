@@ -4,6 +4,15 @@
     "publisher": "New Jersey State Police",
     "title": "2023 Uniform Crime Report",
     "url": "https://nj.gov/njsp/ucr/pdf/current/20250416_2023_Uniform_Crime_Report.xlsx",
-    "reuse_evidence_url": "https://www.nj.gov/nj/legal.shtml"
+    "reuse_evidence_url": "https://www.nj.gov/nj/legal.shtml",
+    "attribution": "New Jersey State Police"
+  },
+  {
+    "source_id": "fbi-return-a-county-index-crime",
+    "publisher": "U.S. Federal Bureau of Investigation, Uniform Crime Reporting Program",
+    "title": "Return A master files 2021-2025 and Law Enforcement Employees data (Crime Data Explorer downloads)",
+    "url": "https://cde.ucr.cjis.gov/LATEST/webapp/#/pages/downloads",
+    "reuse_evidence_url": "https://www.fbi.gov/services/cjis/ucr",
+    "attribution": "U.S. Federal Bureau of Investigation, Uniform Crime Reporting Program"
   }
 ]

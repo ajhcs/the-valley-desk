@@ -19,6 +19,8 @@ import { measurementAttributes } from "./public-impact-traffic";
 import { supportersBand } from "./public-support-band";
 import { directoryAssetPath } from "./public-directory-assets";
 import { countyGlyphShapes } from "./public-directory-glyph";
+import { topicDefinitions, topicModel } from "./public-directory-topics";
+import { repeatedName } from "./public-directory-software-names";
 
 type DatasetCollections = "dataset" | "regional-data" | "both";
 export type DirectoryView =
@@ -143,12 +145,13 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
     : project.countyBasis === "profile" ? " (GitHub profile location)" : "";
   const county = project.county && `<span class="meta-item">${icon("place")}${entityLink(catalog, "county", project.county, `${project.county} County`)}${countyBasis ? `<span class="muted">${countyBasis}</span>` : ""}</span>`;
   const account = githubAccount(project);
+  const repeated = repeatedName(project.id);
   const tags = project.topics?.map(tag => `<a href="${facetHref("tag", tag)}">${html(tag)}</a>`).join(" · ");
   const pushed = timestamp(project.pushed);
   const updated = timestamp(project.updated);
   const created = timestamp(project.created);
   const facts = [
-    ["License", project.license && `<a href="${facetHref("license", project.license)}">${html(project.license)}</a>`],
+    ["License", [project.license && `<a href="${facetHref("license", project.license)}">${html(project.license)}</a>`, project.license_note && html(project.license_note)].filter(Boolean).join(" · ")],
     ["Repository metadata updated", updated],
     ["GitHub stars at capture", project.stars != null ? count(project.stars) : ""],
     ["GitHub topics", tags],
@@ -163,6 +166,7 @@ function projectDetail(catalog: DirectoryCatalog, { project, related, now, linke
     <header class="record-head">
       <p class="record-kind">${kindIcon("software", "Software")}${project.language ? `<a href="${facetHref("language", project.language)}">${html(project.language)}</a>` : ""}${created ? `<span>Created on GitHub ${created}</span>` : ""}${pushed ? `<span>Code pushed ${pushed}</span>` : ""}</p>
       <h1>${html(project.name)}</h1>
+      ${repeated ? `<p class="record-place">${html(repeated.owner)}${repeated.line ? " · " + repeated.line : ""}</p>` : ""}
       <p class="lede">${html(project.purpose)}</p>
       ${place || county ? `<p class="record-place">${place}${county || ""}</p>` : ""}
       ${repositoryState ? `<p class="archive-mark detail-archive">${html(repositoryState)}</p>` : ""}
@@ -242,8 +246,25 @@ function methodology(publications = false, studies = false, datasets = false, re
       <p>The directory points to groups, never to individual people. Bylines show author names as the source records them, and there are no pages or searches that gather one person’s work.</p>
       <p><strong>Similar research</strong> on a publication, clinical study or software page lists other regional listings that share the record’s distinctive subject words: its subject terms or conditions and the less common words of its title. Common words and indexing tags such as “Humans” or “Adult” are ignored. Similarity is a text match, not a judgment about quality or a claim that the work is connected.</p>
       <p><strong>Who works on this in the region</strong> appears beside a search. It counts the institutions and counties named on the 400 listings that best match the search, or on all matches when there are fewer.</p>
-      <p><strong>Shares the most research with</strong> on an institution page counts the publications and clinical studies that also name another regional institution outside the first institution’s own system. A school and its university, or a university and its own health system, count as one system. These counts are refreshed with each data load.</p>
+      <p><strong>Shares the most research with</strong> on an institution page counts the publications and clinical studies that also name another regional institution outside the first institution’s own schools, units and hospitals. A school counts with its university. A health system and its university are separate institutions: Penn Medicine and the University of Pennsylvania, Jefferson Health and Thomas Jefferson University, Temple Health and Temple University each list the other as a partner. These counts are refreshed with each data load.</p>
       <p>Searches are ordered by relevance by default, using the full-text ranking of titles and subject terms.</p>
+    </section>` : ""}
+    ${publications ? `<section id="counting">
+      <h2>How papers are counted</h2>
+      <ul>
+        <li><strong>One article, one count.</strong> A preprint and its journal version count once. So does an article printed in several journals, such as a society guideline: printings share a work when the title, a shared author and the year agree. Letters answering an article stay separate.</li>
+        <li><strong>Paper types.</strong> Articles, reviews, trial reports, editorials, case reports, letters and conference abstracts all count as papers. The publications list has a paper type filter.</li>
+        <li><strong>Institutions.</strong> A medical school counts with its university. A health system and its hospitals count apart from the university, so a paper that names both counts once for each.</li>
+        <li><strong>Sites in the region.</strong> A paper enters the directory only through an author address in the nine counties. For institutions that also have sites elsewhere, such as Rutgers, Merck and Johnson &amp; Johnson, a count is papers from its sites in the region, not all of its work.</li>
+        <li><strong>Recent months.</strong> Papers reach the directory weeks after they are published, so the current month and the month before it are still filling in.</li>
+        <li><strong>Free full text.</strong> The figure has three kinds: open licence, accepted manuscript and free to read only. A work counts once, in the most open kind it has.</li>
+        <li><strong>Subject headings.</strong> Heading counts changed abruptly in spring 2024 in the source data. The share of papers carrying Female rose from 17% in late 2023 to 39% by mid-2024, Male from 13% to 36%, and Stroke fell from about 1.0% to 0.6%. No source gives an exact date, and the share of recent papers falls again because newer papers are not yet indexed. A rise or fall in a heading across 2024 can come from the labelling and not from the research.</li>
+      </ul>
+    </section>
+    <section id="topics">
+      <h2>How topics are assigned</h2>
+      <p>Each paper has one of nine topics. A language model (${html(topicModel)}) assigns it from the title, the journal and up to eight subject headings or keywords; for a generic supplement title it also reads a short abstract excerpt. A subject heading such as Medical Imaging or Public Health decides when the title says the same thing. A paper with no headings is labelled from its title and journal alone. A person has checked no sample of these labels, so no agreement rate is published.</p>
+      <dl class="definition-list">${topicDefinitions.map(([name, covers]) => `<div><dt>${html(name)}</dt><dd>${html(covers[0].toUpperCase() + covers.slice(1))}.</dd></div>`).join("")}</dl>
     </section>` : ""}
     <section id="regional-evidence">
       <h2>Regional evidence</h2><p>For scholarly work, a Verified affiliation names the institution and a regional place, or a single-site regional institution. Listed indicates an indexer assignment or an institution match with an uncertain site. Company affiliations require a stated regional site. A county requires evidence placing the affiliation there. On multi-institution papers, filters match the institutions and counties recorded for the work. Follow the affiliation source to identify the site. A byline reports names as published.</p>

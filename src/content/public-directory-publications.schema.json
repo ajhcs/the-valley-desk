@@ -141,6 +141,15 @@
           },
           "regional": {
             "type": "boolean"
+          },
+          "institutions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/institutionId"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Listed institutions named in this author's own affiliations."
           }
         }
       },
@@ -194,7 +203,112 @@
       "items": {
         "$ref": "#/$defs/text"
       },
-      "maxItems": 12,
+      "uniqueItems": true,
+      "description": "Every MeSH heading the National Library of Medicine assigned, in source order."
+    },
+    "major_terms": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      },
+      "uniqueItems": true,
+      "description": "The headings marked as main subjects of the paper."
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      },
+      "uniqueItems": true,
+      "description": "Author keywords that do not repeat a heading."
+    },
+    "indexing": {
+      "enum": [
+        "awaiting",
+        "not indexed"
+      ],
+      "description": "Why a paper in PubMed has no headings."
+    },
+    "issn_l": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{3}[\\dX]$"
+    },
+    "funders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      },
+      "uniqueItems": true
+    },
+    "citations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "source",
+        "checked"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {
+          "$ref": "#/$defs/text"
+        },
+        "checked": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "cites": {
+      "$ref": "#/$defs/linkedPapers",
+      "description": "Directory papers in this paper's reference list."
+    },
+    "cited_here": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "papers"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "papers": {
+          "$ref": "#/$defs/linkedPapers"
+        }
+      },
+      "description": "Directory papers that cite this one. The newest are listed when there are many."
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "url"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "correction",
+              "addendum",
+              "expression of concern",
+              "retraction",
+              "removal",
+              "withdrawal"
+            ]
+          },
+          "url": {
+            "$ref": "#/$defs/url"
+          }
+        }
+      },
       "uniqueItems": true
     },
     "label": {
@@ -289,6 +403,26 @@
     }
   },
   "$defs": {
+    "linkedPapers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/publicationId"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
     "text": {
       "type": "string",
       "minLength": 1,

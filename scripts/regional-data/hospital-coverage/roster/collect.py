@@ -15,7 +15,7 @@ WAVES = HERE.parents[1] / "waves"
 PA = {"Bucks": "42017", "Chester": "42029", "Delaware": "42045", "Montgomery": "42091", "Philadelphia": "42101"}
 NJ = {"Burlington": "34005", "Camden": "34007", "Gloucester": "34015", "Mercer": "34021"}
 PA_BASE = "https://sais.health.pa.gov/CommonPOC/content/publiccommonpoc/"
-GIS = "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6"
+GIS = "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/5"
 NJ_DATA = "https://data.nj.gov/resource/mrzk-zrvp.json"
 NJ_PORTAL = "https://healthapps.nj.gov/facilities/acSetSearch.aspx?by=name"
 PECOS = "https://data.cms.gov/sites/default/files/2026-11/68a679e0-ec3c-4c6f-98cf-566084547755/Hospital_Enrollments_2026.11.12.csv"
@@ -97,7 +97,7 @@ def parse_pa(text, county, gis):
             place = gis[state_id]
             if place["COUNTY"] != county or str(place["ZIP_CODE"]) != zipcode or place["STREET"].split()[0] != address.split()[0]:
                 raise ValueError(f"Unverified PA directory identity: {name}")
-            url, locator = pa_directory(county), f"Hospital directory, {county} County, {name}; PA DOH hospital GIS ID_NUMBER {state_id}"
+            url, locator = pa_directory(county), f"Hospital directory, {county} County, {name}; PA DOH hospital GIS ID {state_id}"
         kind = "program" if "TRANSPLANT CENT" in name else "hospital"
         sites.append(site("pa:" + state_id, name, "PA", PA[county], address, city, zipcode, "Hospital" if kind == "hospital" else "Transplant program",
                           status.lower(), kind, kind == "hospital" and status.lower() == "open", url, locator, state_id))
@@ -120,7 +120,7 @@ def csv_rows(path):
 
 
 def regional_sites(cache):
-    gis = {r["attributes"]["ID_NUMBER"]: r["attributes"] for r in json.loads((cache / "pa.json").read_text())["features"]}
+    gis = {str(r["attributes"].get("ID") or r["attributes"]["ID_NUMBER"]): r["attributes"] for r in json.loads((cache / "pa.json").read_text())["features"]}
     sites, ids = [], []
     for county in PA:
         sites.extend(parse_pa((cache / f"pa-dir-{county}.html").read_text(encoding="latin1"), county, gis))

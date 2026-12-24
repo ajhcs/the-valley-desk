@@ -13,7 +13,7 @@
     "columns": [
       {
         "field": "overdose_deaths",
-        "label": "Overdose deaths (0 means fewer than 10, suppressed)",
+        "label": "Overdose deaths",
         "unit": "deaths",
         "period_field": "overdose_year",
         "suppress_values": [
@@ -46,5 +46,8 @@
     "overdose_deaths",
     "calendar_year",
     "overdose_year"
+  ],
+  "limitations": [
+    "The City publishes 0 where there are fewer than 10 overdose deaths in a ZIP code; the Commons stores those values as withheld, not as zero, and shows no value. Outreach, test-strip and naloxone counts are for the calendar years in the City's file; overdose deaths are for 2024 (overdose_year)."
   ]
 }

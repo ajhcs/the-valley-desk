@@ -1,0 +1,522 @@
+{
+ "checked_by": "Claude Sonnet 5.5 agent, lane nonprofit-returns",
+ "checked_on": "2026-12-23",
+ "method": "Each public-copy return was compared with the member of the IRS yearly e-file ZIP having the same object id: SHA-256 first; if different, every XML leaf (path and value) except ReturnHeader/BuildTS.",
+ "held_returns_from_public_copies": 335,
+ "with_irs_original_found": 186,
+ "without_irs_original": 149,
+ "result_over_all_with_original": {
+  "same-values-different-bytes": 41,
+  "byte-identical": 145
+ },
+ "without_original_breakdown": {
+  "2011-2016: the IRS yearly index and ZIP files start in 2017 (apps.irs.gov answers 404 for 2011-2016)": 130,
+  "2026: the IRS ZIP member exists but is compressed with Deflate64, which the reader used here cannot open": 16,
+  "2017: object id not found in the IRS ZIP directories read": 3
+ },
+ "sample_rule": "The 20 returns with the lowest SHA-256 of the object id among those with an IRS original",
+ "sample": [
+  {
+   "object_id": "201711359349304206",
+   "filer": "Abington Memorial Hospital",
+   "ein": "231352152",
+   "period_end": "2016-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201711359349304206_public.xml",
+   "public_copy_sha256": "5596d0e45094663986c5c45b2186f454fcf2dce4ea47c3bf4e117fb6d2fdda7b",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2017/download990xml_2017_2.zip",
+   "irs_member": "201711359349304206_public.xml",
+   "irs_sha256": "5cf22990e2cf07a8183ebb4645196de6ef1533bda4e206b1955012d3c9fc4750",
+   "result": "same-values-different-bytes",
+   "headline_totals_public_copy": {
+    "total_revenue": 770619642,
+    "total_expenses": 735279244,
+    "total_assets_end_of_year": 795270504,
+    "total_liabilities_end_of_year": 749692851
+   },
+   "headline_totals_irs": {
+    "total_revenue": 770619642,
+    "total_expenses": 735279244,
+    "total_assets_end_of_year": 795270504,
+    "total_liabilities_end_of_year": 749692851
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "201801349349306090",
+   "filer": "St. Mary Medical Center",
+   "ein": "231913910",
+   "period_end": "2017-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201801349349306090_public.xml",
+   "public_copy_sha256": "3c6733ea332f6e58ca45af578aebe32ed1f69ed439ae2c662e7dfad5359bab4a",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2018/download990xml_2018_1.zip",
+   "irs_member": "201801349349306090_public.xml",
+   "irs_sha256": "57da5277316f9cb23ce2469c0fb3e806659fe69ea5e745f66964e978fa5bcb58",
+   "result": "same-values-different-bytes",
+   "headline_totals_public_copy": {
+    "total_revenue": 441701980,
+    "total_expenses": 400341094,
+    "total_assets_end_of_year": 795844746,
+    "total_liabilities_end_of_year": 153996934
+   },
+   "headline_totals_irs": {
+    "total_revenue": 441701980,
+    "total_expenses": 400341094,
+    "total_assets_end_of_year": 795844746,
+    "total_liabilities_end_of_year": 153996934
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202321329349302012",
+   "filer": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+   "ein": "311538725",
+   "period_end": "2022-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202321329349302012_public.xml",
+   "public_copy_sha256": "39461a653fbe4c9e30c0f41abae0b0baa37f47086912e5cba5315fe6d5012586",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2023/2023_TEOS_XML_05A.zip",
+   "irs_member": "2023_TEOS_XML_05A/202321329349302012_public.xml",
+   "irs_sha256": "39461a653fbe4c9e30c0f41abae0b0baa37f47086912e5cba5315fe6d5012586",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 784912302,
+    "total_expenses": 779404037,
+    "total_assets_end_of_year": 826767681,
+    "total_liabilities_end_of_year": 152892943
+   },
+   "headline_totals_irs": {
+    "total_revenue": 784912302,
+    "total_expenses": 779404037,
+    "total_assets_end_of_year": 826767681,
+    "total_liabilities_end_of_year": 152892943
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202041929349300239",
+   "filer": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+   "ein": "232810852",
+   "period_end": "2019-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202041929349300239_public.xml",
+   "public_copy_sha256": "c853fb46a91571f6869d7a04bf6ddf17f79c6015d7f918353816f57195dbd13d",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2020/download990xml_2020_7.zip",
+   "irs_member": "202041929349300239_public.xml",
+   "irs_sha256": "c853fb46a91571f6869d7a04bf6ddf17f79c6015d7f918353816f57195dbd13d",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 880172032,
+    "total_expenses": 830318445,
+    "total_assets_end_of_year": 724452524,
+    "total_liabilities_end_of_year": 284266225
+   },
+   "headline_totals_irs": {
+    "total_revenue": 880172032,
+    "total_expenses": 830318445,
+    "total_assets_end_of_year": 724452524,
+    "total_liabilities_end_of_year": 284266225
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202141339349301814",
+   "filer": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+   "ein": "232810852",
+   "period_end": "2020-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202141339349301814_public.xml",
+   "public_copy_sha256": "c6ec60442b42f9d0b7bf9775e34ea2c7d24954902d44b69d3237ea1b70ad3a8a",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2021/2021_TEOS_XML_01A.zip",
+   "irs_member": "2021Redo_allCycles/202141339349301814_public.xml",
+   "irs_sha256": "c6ec60442b42f9d0b7bf9775e34ea2c7d24954902d44b69d3237ea1b70ad3a8a",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 973479342,
+    "total_expenses": 906629443,
+    "total_assets_end_of_year": 812689177,
+    "total_liabilities_end_of_year": 294631027
+   },
+   "headline_totals_irs": {
+    "total_revenue": 973479342,
+    "total_expenses": 906629443,
+    "total_assets_end_of_year": 812689177,
+    "total_liabilities_end_of_year": 294631027
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202203189349316680",
+   "filer": "Virtua Willingboro Hospital, Inc.",
+   "ein": "223612265",
+   "period_end": "2021-12-31",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202203189349316680_public.xml",
+   "public_copy_sha256": "18bccca68ee04a3afe73a411b719f03e30c79934c981793001b5c28ed2a709f6",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2022/2022_TEOS_XML_02A.zip",
+   "irs_member": "Cycles_202242_202252/202203189349316680_public.xml",
+   "irs_sha256": "18bccca68ee04a3afe73a411b719f03e30c79934c981793001b5c28ed2a709f6",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 110694930,
+    "total_expenses": 104226852,
+    "total_assets_end_of_year": 89579299,
+    "total_liabilities_end_of_year": 80265152
+   },
+   "headline_totals_irs": {
+    "total_revenue": 110694930,
+    "total_expenses": 104226852,
+    "total_assets_end_of_year": 89579299,
+    "total_liabilities_end_of_year": 80265152
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202341359349307259",
+   "filer": "Thomas Jefferson University Hospitals, Inc.",
+   "ein": "232829095",
+   "period_end": "2022-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202341359349307259_public.xml",
+   "public_copy_sha256": "fd8fc93cb5fe61eb0347ec0f4470855ce9fa89f8c37be1bc7fb0fc53fac6bf72",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2023/2023_TEOS_XML_05A.zip",
+   "irs_member": "2023_TEOS_XML_05A/202341359349307259_public.xml",
+   "irs_sha256": "fd8fc93cb5fe61eb0347ec0f4470855ce9fa89f8c37be1bc7fb0fc53fac6bf72",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 2256094686,
+    "total_expenses": 2285713992,
+    "total_assets_end_of_year": 2298395893,
+    "total_liabilities_end_of_year": 1039710663
+   },
+   "headline_totals_irs": {
+    "total_revenue": 2256094686,
+    "total_expenses": 2285713992,
+    "total_assets_end_of_year": 2298395893,
+    "total_liabilities_end_of_year": 1039710663
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202111349349303221",
+   "filer": "Thomas Jefferson University Hospitals, Inc.",
+   "ein": "232829095",
+   "period_end": "2020-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202111349349303221_public.xml",
+   "public_copy_sha256": "cbe2372141f505b5d60f7dafc27faa6a068841a404e6a02c88b862223e12f00b",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2021/2021_TEOS_XML_01A.zip",
+   "irs_member": "2021Redo_allCycles/202111349349303221_public.xml",
+   "irs_sha256": "cbe2372141f505b5d60f7dafc27faa6a068841a404e6a02c88b862223e12f00b",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 2044774183,
+    "total_expenses": 2044194505,
+    "total_assets_end_of_year": 1697773320,
+    "total_liabilities_end_of_year": 587653976
+   },
+   "headline_totals_irs": {
+    "total_revenue": 2044774183,
+    "total_expenses": 2044194505,
+    "total_assets_end_of_year": 1697773320,
+    "total_liabilities_end_of_year": 587653976
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202143169349305309",
+   "filer": "Virtua Willingboro Hospital, Inc.",
+   "ein": "223612265",
+   "period_end": "2020-12-31",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202143169349305309_public.xml",
+   "public_copy_sha256": "c6ac6349fc0dbf56cff30c2c605f9be4e6e550b6ed2717b16aa4d22a1bbe007a",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2021/2021_TEOS_XML_01A.zip",
+   "irs_member": "2021Redo_allCycles/202143169349305309_public.xml",
+   "irs_sha256": "c6ac6349fc0dbf56cff30c2c605f9be4e6e550b6ed2717b16aa4d22a1bbe007a",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 112069403,
+    "total_expenses": 110260704,
+    "total_assets_end_of_year": 82138667,
+    "total_liabilities_end_of_year": 81203999
+   },
+   "headline_totals_irs": {
+    "total_revenue": 112069403,
+    "total_expenses": 110260704,
+    "total_assets_end_of_year": 82138667,
+    "total_liabilities_end_of_year": 81203999
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202341329349302069",
+   "filer": "Trustees of the University of Pennsylvania",
+   "ein": "231352685",
+   "period_end": "2022-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202341329349302069_public.xml",
+   "public_copy_sha256": "c0aeef00a27936b711aec6bc7f2c10df90afd2dfec322071346cceb4f4364e04",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2023/2023_TEOS_XML_05A.zip",
+   "irs_member": "2023_TEOS_XML_05A/202341329349302069_public.xml",
+   "irs_sha256": "c0aeef00a27936b711aec6bc7f2c10df90afd2dfec322071346cceb4f4364e04",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 11078595000,
+    "total_expenses": 8255789000,
+    "total_assets_end_of_year": 32016287000,
+    "total_liabilities_end_of_year": 7356455000
+   },
+   "headline_totals_irs": {
+    "total_revenue": 11078595000,
+    "total_expenses": 8255789000,
+    "total_assets_end_of_year": 32016287000,
+    "total_liabilities_end_of_year": 7356455000
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202201369349303045",
+   "filer": "Thomas Jefferson University Hospitals, Inc.",
+   "ein": "232829095",
+   "period_end": "2021-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202201369349303045_public.xml",
+   "public_copy_sha256": "aa113425e90dba401402a7a46f81f056de9a24e4c94f0694ef15f4a7f7b86b79",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2022/2022_TEOS_XML_01A.zip",
+   "irs_member": "2022Redo_cycle01_41/202201369349303045_public.xml",
+   "irs_sha256": "aa113425e90dba401402a7a46f81f056de9a24e4c94f0694ef15f4a7f7b86b79",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 2239693583,
+    "total_expenses": 2108720212,
+    "total_assets_end_of_year": 2037031607,
+    "total_liabilities_end_of_year": 677531895
+   },
+   "headline_totals_irs": {
+    "total_revenue": 2239693583,
+    "total_expenses": 2108720212,
+    "total_assets_end_of_year": 2037031607,
+    "total_liabilities_end_of_year": 677531895
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202301359349303105",
+   "filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+   "ein": "231352191",
+   "period_end": "2022-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202301359349303105_public.xml",
+   "public_copy_sha256": "cf1f49a293fe4a3719c157886b219893302935a9ba30262b6e257dd71e578f2d",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2023/2023_TEOS_XML_05A.zip",
+   "irs_member": "2023_TEOS_XML_05A/202301359349303105_public.xml",
+   "irs_sha256": "cf1f49a293fe4a3719c157886b219893302935a9ba30262b6e257dd71e578f2d",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 236019053,
+    "total_expenses": 230941322,
+    "total_assets_end_of_year": 110873464,
+    "total_liabilities_end_of_year": 142113657
+   },
+   "headline_totals_irs": {
+    "total_revenue": 236019053,
+    "total_expenses": 230941322,
+    "total_assets_end_of_year": 110873464,
+    "total_liabilities_end_of_year": 142113657
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202341329349301614",
+   "filer": "Holy Redeemer Health System",
+   "ein": "231534300",
+   "period_end": "2022-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202341329349301614_public.xml",
+   "public_copy_sha256": "74e07a29a4ed0e10b3b5a48fff8761a5b29e4e32d826e752ffaab68e728106c6",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2023/2023_TEOS_XML_05A.zip",
+   "irs_member": "2023_TEOS_XML_05A/202341329349301614_public.xml",
+   "irs_sha256": "74e07a29a4ed0e10b3b5a48fff8761a5b29e4e32d826e752ffaab68e728106c6",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 323772009,
+    "total_expenses": 329464431,
+    "total_assets_end_of_year": 697200629,
+    "total_liabilities_end_of_year": 440728629
+   },
+   "headline_totals_irs": {
+    "total_revenue": 323772009,
+    "total_expenses": 329464431,
+    "total_assets_end_of_year": 697200629,
+    "total_liabilities_end_of_year": 440728629
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202031219349301218",
+   "filer": "The Children's Hospital of Philadelphia",
+   "ein": "231352166",
+   "period_end": "2019-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202031219349301218_public.xml",
+   "public_copy_sha256": "da8f81d975f873e6ea4547f791612a75da915da718d18f58876d91286ef1a961",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2020/download990xml_2020_5.zip",
+   "irs_member": "202031219349301218_public.xml",
+   "irs_sha256": "8086c81a6258a41ebc91624a5b023310c094a39c553929ac189886841ac8f7ac",
+   "result": "same-values-different-bytes",
+   "headline_totals_public_copy": {
+    "total_revenue": 2619803328,
+    "total_expenses": 2300467207,
+    "total_assets_end_of_year": 4834943856,
+    "total_liabilities_end_of_year": 1613536157
+   },
+   "headline_totals_irs": {
+    "total_revenue": 2619803328,
+    "total_expenses": 2300467207,
+    "total_assets_end_of_year": 4834943856,
+    "total_liabilities_end_of_year": 1613536157
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202441359349307644",
+   "filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+   "ein": "231352191",
+   "period_end": "2023-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202441359349307644_public.xml",
+   "public_copy_sha256": "7360bbe13260334e9f44ec9023e87a1768c82b76fa968017c1159a0e69623f7a",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2024/2024_TEOS_XML_05A.zip",
+   "irs_member": "2024_TEOS_XML_05A/202441359349307644_public.xml",
+   "irs_sha256": "7360bbe13260334e9f44ec9023e87a1768c82b76fa968017c1159a0e69623f7a",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 226196343,
+    "total_expenses": 228909758,
+    "total_assets_end_of_year": 87304077,
+    "total_liabilities_end_of_year": 120358848
+   },
+   "headline_totals_irs": {
+    "total_revenue": 226196343,
+    "total_expenses": 228909758,
+    "total_assets_end_of_year": 87304077,
+    "total_liabilities_end_of_year": 120358848
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "201801349349303770",
+   "filer": "Thomas Jefferson University Hospitals, Inc.",
+   "ein": "232829095",
+   "period_end": "2017-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201801349349303770_public.xml",
+   "public_copy_sha256": "654b1b1962089ca7b7aece86dcb0417a0b3fdfd08a7cd43f89db262b3ead487a",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2018/download990xml_2018_1.zip",
+   "irs_member": "201801349349303770_public.xml",
+   "irs_sha256": "354a2995ff1d197501867e245476947f338ac8156192d01cfdb7129c957e5a7b",
+   "result": "same-values-different-bytes",
+   "headline_totals_public_copy": {
+    "total_revenue": 1746632863,
+    "total_expenses": 1694350172,
+    "total_assets_end_of_year": 2091726673,
+    "total_liabilities_end_of_year": 896816881
+   },
+   "headline_totals_irs": {
+    "total_revenue": 1746632863,
+    "total_expenses": 1694350172,
+    "total_assets_end_of_year": 2091726673,
+    "total_liabilities_end_of_year": 896816881
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "201741299349301824",
+   "filer": "Holy Redeemer Health System",
+   "ein": "231534300",
+   "period_end": "2016-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201741299349301824_public.xml",
+   "public_copy_sha256": "595b4c917d351eb0e46dc67bc8396db688eaf0389a6da4fa18d12c2788e6cbfd",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2017/download990xml_2017_6.zip",
+   "irs_member": "201741299349301824_public.xml",
+   "irs_sha256": "a7f9fe1415e2653392308197216733b1fe58050db0dfe5ddd9972747c6b31523",
+   "result": "same-values-different-bytes",
+   "headline_totals_public_copy": {
+    "total_revenue": 258697463,
+    "total_expenses": 274019698,
+    "total_assets_end_of_year": 423979183,
+    "total_liabilities_end_of_year": 221906412
+   },
+   "headline_totals_irs": {
+    "total_revenue": 258697463,
+    "total_expenses": 274019698,
+    "total_assets_end_of_year": 423979183,
+    "total_liabilities_end_of_year": 221906412
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "201841349349301579",
+   "filer": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+   "ein": "232810852",
+   "period_end": "2017-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201841349349301579_public.xml",
+   "public_copy_sha256": "35008f6f32c8f63eabac1386cd3d8e9659328f91edcc8debd7f7ea87acc5e50e",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2018/download990xml_2018_6.zip",
+   "irs_member": "201841349349301579_public.xml",
+   "irs_sha256": "35008f6f32c8f63eabac1386cd3d8e9659328f91edcc8debd7f7ea87acc5e50e",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 690075776,
+    "total_expenses": 694507524,
+    "total_assets_end_of_year": 700348859,
+    "total_liabilities_end_of_year": 361990959
+   },
+   "headline_totals_irs": {
+    "total_revenue": 690075776,
+    "total_expenses": 694507524,
+    "total_assets_end_of_year": 700348859,
+    "total_liabilities_end_of_year": 361990959
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "202221369349309192",
+   "filer": "Main Line Hospitals, Inc.",
+   "ein": "231352160",
+   "period_end": "2021-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/202221369349309192_public.xml",
+   "public_copy_sha256": "5b8b42c8884983b899c85749b9b275ee50d231aa4ac34818b7eeebd08e3e3699",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2022/2022_TEOS_XML_01A.zip",
+   "irs_member": "2022Redo_cycle01_41/202221369349309192_public.xml",
+   "irs_sha256": "5b8b42c8884983b899c85749b9b275ee50d231aa4ac34818b7eeebd08e3e3699",
+   "result": "byte-identical",
+   "headline_totals_public_copy": {
+    "total_revenue": 1511439236,
+    "total_expenses": 1395653568,
+    "total_assets_end_of_year": 3495864750,
+    "total_liabilities_end_of_year": 1164262987
+   },
+   "headline_totals_irs": {
+    "total_revenue": 1511439236,
+    "total_expenses": 1395653568,
+    "total_assets_end_of_year": 3495864750,
+    "total_liabilities_end_of_year": 1164262987
+   },
+   "headline_totals_equal": true
+  },
+  {
+   "object_id": "201731309349302518",
+   "filer": "St. Mary Medical Center",
+   "ein": "231913910",
+   "period_end": "2016-06-30",
+   "public_copy_url": "https://gt990datalake-rawdata.s3.amazonaws.com/EfileData/XmlFiles/201731309349302518_public.xml",
+   "public_copy_sha256": "33c39eaf97ed9ec6fc949549e8bd420053acfbf6c6067bb257e17af47f0f6d37",
+   "irs_zip": "https://apps.irs.gov/pub/epostcard/990/xml/2017/download990xml_2017_5.zip",
+   "irs_member": "201731309349302518_public.xml",
+   "irs_sha256": "ed1318c5ba7b2089cebb7dd045439523acba37b37b4c9894759c36c7a3787312",
+   "result": "same-values-different-bytes",
+   "headline_totals_public_copy": {
+    "total_revenue": 448613629,
+    "total_expenses": 400901245,
+    "total_assets_end_of_year": 715399045,
+    "total_liabilities_end_of_year": 157374516
+   },
+   "headline_totals_irs": {
+    "total_revenue": 448613629,
+    "total_expenses": 400901245,
+    "total_assets_end_of_year": 715399045,
+    "total_liabilities_end_of_year": 157374516
+   },
+   "headline_totals_equal": true
+  }
+ ],
+ "sample_all_headline_totals_equal": true,
+ "sample_value_differences": 0
+}

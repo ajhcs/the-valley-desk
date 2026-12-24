@@ -71,6 +71,24 @@ MEDICAID_WORDS = (r"medicaid|\bchip\b|medical assistance|\bchc\b|community healt
                   r"keystone family|keystone mercy|americhoice")
 COMMERCIAL_WORDS = r"commercial|\baca\b|exchange|\bqhp\b|ambetter|indemnity|shbp|pebtf|employee benefit"
 
+PACE_WORDS = r"\bpace\b|\blife\b|living independently"
+STATED_MEDICARE_WORDS = MEDICARE_WORDS + r"|med adv"
+STATED_MEDICAID_WORDS = MEDICAID_WORDS + r"|managed medicaid|amerihealth caritas"
+
+
+def stated_type(payer, plan):
+    """The plan type the payer or plan text itself states: 'medicare' (also PACE/LIFE), 'medicaid', 'other'
+    (commercial or exchange) or None when the text states none of them. Used where the insurer cannot be matched
+    to an enrollment table: that does not make the plan type unknown."""
+    text = norm(payer) + " | " + norm(plan)
+    for kind, words in (("medicare", STATED_MEDICARE_WORDS), ("medicare", PACE_WORDS),
+                        ("medicaid", STATED_MEDICAID_WORDS), ("other", COMMERCIAL_WORDS)):
+        m = re.search(words, text)
+        if m:
+            return kind, m.group(0)
+    return None, None
+
+
 # Medicare Advantage parent organisation (CMS CPSC "Parent Organization") for each insurer id.
 MA_PARENT = {
     "independence": "Independence Health Group, Inc.",
@@ -197,7 +215,7 @@ def payer_id(payer, plan):
 # military lines are one group, never part of a negotiated median and never a commercial line here.
 RATIOS_PLAN_GROUPS = {"other": "commercial_other", "medicare": "medicare", "medicaid": "medicaid",
                       "self_pay": "self_pay_supplemental", "supplement": "self_pay_supplemental",
-                      "military": "self_pay_supplemental"}
+                      "military": "self_pay_supplemental", "unknown": "unknown"}
 SELF_PAY_SUPPLEMENTAL = "self_pay_supplemental"
 SELF_PAY_SUPPLEMENTAL_REASONS = {
     "self_pay": "Self-pay, charity care or undiscounted charges: not a plan contract",

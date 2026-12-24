@@ -9,6 +9,7 @@ import { serveDirectorySearch } from "../src/ingest/public-directory-search";
 function fixture() {
   const sql = new DatabaseSync(":memory:");
   sql.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  sql.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019
   sql.exec(`
     INSERT INTO geographies VALUES('county:34007','county','34007','Camden','34007');
     INSERT INTO geographies VALUES('tract:34007000100','tract','34007000100','Tract 1','34007');
@@ -16,7 +17,7 @@ function fixture() {
   `);
   const addDataset = sql.prepare("INSERT INTO datasets VALUES(?,?,'Publisher','https://example.com/','','Citation',?,'observations','2026-12-01',NULL,1,'r1')");
   const addMeasure = sql.prepare("INSERT INTO measures VALUES(?,?,?,?,'Health',?,?,?,?,1)");
-  const addRow = sql.prepare("INSERT INTO observations VALUES(?,?,?,'','','',?,?,?,?,0,?)");
+  const addRow = sql.prepare("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES(?,?,?,'','','',?,?,?,?,0,?)");
   const chr = "county-health-rankings-2025";
   addDataset.run("regional:" + chr, "2025 County Health Rankings National Data", "CHR credit");
   addMeasure.run(chr + "/v060", "regional:" + chr, "Diabetes Prevalence", "", "v060", '["county"]', null, null);
@@ -66,7 +67,7 @@ test("search groups PLACES releases by geography and adjustment before paging an
   assert.match(page, /Search the original wording/);
   assert.doesNotMatch(page, /Next measures/);
   assert.equal(page.match(/<strong>9\.9%<\/strong>/g)?.length, 4);
-  sql.exec("INSERT INTO observations VALUES('county-health-rankings-2025/v060','county:34007','','Female','','','',0.909,NULL,NULL,0,'34007')");
+  sql.exec("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('county-health-rankings-2025/v060','county:34007','','Female','','','',0.909,NULL,NULL,0,'34007')");
   assert.doesNotMatch(await ask("Diabetes in Camden County"), /10\.1%|90\.9%/);
 });
 
@@ -103,7 +104,7 @@ test("the 2025 rankings use reviewed source years, rates and denominators withou
   assert.match(displayUnit(prefix + "v129", "").unit, /per 1,000 live births/);
   assert.match(displayUnit(prefix + "v005", "").unit, /per 100,000 Medicare/);
   sql.exec(`INSERT INTO measures VALUES('county-health-rankings-2025/v004','regional:county-health-rankings-2025','Primary Care Physicians','','Health','v004','["county"]',NULL,NULL,1);
-    INSERT INTO observations VALUES('county-health-rankings-2025/v004','county:34007','','','','','',0.000719,0.00069,0.000801,0,'34007')`);
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('county-health-rankings-2025/v004','county:34007','','','','','',0.000719,0.00069,0.000801,0,'34007')`);
   const page = await detail(prefix + "v004", { county: "Camden" });
   assert.match(page, /<strong>71\.9<\/strong>.*Interval 69–80\.1.*per 100,000 residents · 2021 · 2025 release/s);
   assert.match(page, /Source rates per resident.*0\.000719.*0\.00069–0\.000801/s);
@@ -118,7 +119,7 @@ test("a year in search resolves a documented snapshot without inventing annual d
   assert.match(page, /measure=cdc-fu4u-a9bh%2Fdiabetes-ageadjprv&amp;period=2022&amp;county=Camden/);
   assert.doesNotMatch(await ask("Diabetes in Camden County 2025"), /10\.1%/);
   sql.exec(`INSERT INTO measures VALUES('county-health-rankings-2025/v147','regional:county-health-rankings-2025','Life Expectancy','','Health','v147','["county"]',NULL,NULL,1);
-    INSERT INTO observations VALUES('county-health-rankings-2025/v147','county:34007','','','','','',76,NULL,NULL,0,'34007')`);
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('county-health-rankings-2025/v147','county:34007','','','','','',76,NULL,NULL,0,'34007')`);
   assert.match(await ask("Life expectancy in Camden"), /76 years.*2020–2022/s);
   assert.doesNotMatch(await ask("Life expectancy in Camden 2022"), /76 years/);
 });

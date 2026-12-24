@@ -7,6 +7,9 @@ import licensedSources from "../../scripts/regional-data/code-meanings/vocab_ext
 import { codeExample } from "./commons-code-examples";
 import { ndcDirectoryNotice, ndcPackageName, rxnormNotice } from "./ndc-package-names";
 
+/** The MS-DRG version in force since October 1, 2026. */
+const currentGrouper = 44;
+
 type Row = Record<string, unknown>;
 type Link = { label: string; href: string };
 type Fact = { label: string; value: string; note?: string };
@@ -156,7 +159,7 @@ export function codeConcept(system: string, code: string, body: Row): CodeConcep
     const grouper = str(body.drg) || code.split("-")[0] || "";
     const severityName = severityNames[severity] ?? "";
     title = editorial || "Inpatient stay group";
-    titleBasis = editorial ? "Broad clinical grouping" : "Hospital stay classification";
+    titleBasis = editorial ? "Plain meaning by The Valley Desk · broad clinical grouping" : "Hospital stay classification";
     fact("Base group", grouper, str(body.mdc) ? `Major diagnostic category ${str(body.mdc)}` : undefined);
     if (severityName) fact("Severity of illness", `${severityName} · level ${severity} of 4`, "The last digit identifies the severity level within this group.");
     const versions = strings(body.versions);
@@ -187,6 +190,9 @@ export function codeConcept(system: string, code: string, body: Row): CodeConcep
       fact("Historical code", String(previous.year), "This definition predates the current payment tables. Check the filing year before comparing amounts.");
       links.push({ href: historySources[String(previous.year) as keyof typeof historySources].url, label: `CMS fiscal year ${previous.year} Table 5 (ZIP)` });
     }
+    // Grouper version 44 is fiscal year 2027. A code whose newest version is older is no longer assigned.
+    const version = system === "MS-DRG" ? Number(latest?.key) : NaN;
+    if (Number.isInteger(version) && version < currentGrouper) fact("Retired", `After fiscal year ${version + 1983}`, `Version ${version} was its last. Hospitals may still list it.`);
     const type = str(latest?.value.type);
     const category = str(latest?.value.mdc);
     fact("Case type", type === "SURG" ? "Surgical" : type === "MED" ? "Medical" : "", category ? `Major diagnostic category ${category}` : undefined);
@@ -253,7 +259,7 @@ export function codeConcept(system: string, code: string, body: Row): CodeConcep
     pin(body.source, "CMS Outpatient Prospective Payment System Pricer");
   } else if (system === "RC" || system === "CDT") {
     title = editorial || (system === "RC" ? "Institutional charge" : "Dental service");
-    titleBasis = editorial ? "Broad service grouping" : undefined;
+    titleBasis = editorial ? "Plain meaning by The Valley Desk · broad service grouping" : undefined;
     fact(system === "RC" ? "Revenue code family" : "Dental code range", str(body.group) || str(body.range));
   }
   if (str(rbcs.id)) {
@@ -264,7 +270,7 @@ export function codeConcept(system: string, code: string, body: Row): CodeConcep
   const example = codeExample(system, code);
   if (example) {
     title = example.title;
-    titleBasis = "The Valley Desk’s plain-language explanation";
+    titleBasis = "Plain meaning by The Valley Desk";
     links.unshift(example.source);
   }
   if (vocabulary) links.push(vocabulary.source);

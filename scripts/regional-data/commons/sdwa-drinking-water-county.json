@@ -1,0 +1,16 @@
+{
+  "id": "regional:sdwa-drinking-water-county",
+  "include": true,
+  "license_basis": "EPA open data: U.S. Government works; EPA data license https://edg.epa.gov/epa_data_license.html. Source: EPA ECHO Safe Drinking Water Act bulk download (SDWIS Federal). PFAS: EPA UCMR 5 occurrence data (https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule), a U.S. Government work.",
+  "notice": "Source: U.S. EPA ECHO, SDWIS Federal bulk download, quarter 2026Q3. County counts of active public water systems, people served by community systems, violations beginning each year 2016 to 2026 and community systems whose latest lead 90th percentile is above the federal action level. A system serving several counties is counted in each; people served are summed over systems and can be counted twice where systems overlap. PFAS at the tap: results of EPA's fifth Unregulated Contaminant Monitoring Rule (UCMR 5), samples collected 2023 to 2026 at the entry point to the distribution system, in nanograms per litre; only systems required to test have results; 'detected' means at or above the method reporting level. Not a statement that a result is above or below any legal limit.",
+  "kind": "observations",
+  "publisher_release_date": "2026-10-14",
+  "reviewed_table": "sdwa-drinking-water-county.csv.gz",
+  "limitations": [
+    "A system serving several counties is counted in each of them, so county rows must not be added across counties.",
+    "People served are summed over systems and can be counted twice where systems overlap.",
+    "Violations are counted by the year the non-compliance period began; 'health-based' is the file's own flag.",
+    "PFAS 'detected' means at or above the method reporting level; only systems required to test under UCMR 5 have results."
+  ],
+  "other_dimensions": "(Community|Non-transient|Transient) .*"
+}

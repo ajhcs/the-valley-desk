@@ -4,25 +4,93 @@
  "datasets": {
   "regional:acs-2024-commute": {
    "series": "census-acs-5-year",
-   "edition": "2020-2024 5-year estimates"
+   "edition": "2015-2019 and 2020-2024 5-year, and 1-year estimates",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "89d02c59793435d10a7071fc49550746bcb67c997b97c34de5e04d8c2901bc20",
+     "note": "The 2020 to 2024 county and tract rows are kept. Rows were added for six earlier survey periods, the nation, both states, the region's municipalities and 2010 census tracts."
+    }
+   ]
   },
   "regional:acs-2024-disability": {
    "series": "census-acs-5-year",
-   "edition": "2020-2024 5-year estimates"
+   "edition": "2015-2019 and 2020-2024 5-year, and 1-year estimates",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "213a0a2bbec24df0261c6eb21e7795925a581835934e4d873277381c310b960d",
+     "note": "The 2020 to 2024 county and tract rows are kept. Rows were added for six earlier survey periods, the nation, both states, the region's municipalities and 2010 census tracts."
+    }
+   ]
   },
   "regional:acs-2024-health-insurance": {
    "series": "census-acs-5-year",
-   "edition": "2020-2024 5-year estimates"
+   "edition": "2015-2019 and 2020-2024 5-year, and 1-year estimates",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "95cdc00926a03aee6bf6a6aba57da77ae7b9726ecf119b39acca93596cf23678",
+     "note": "The 2020 to 2024 county and tract rows are kept. Rows were added for six earlier survey periods, the nation, both states, the region's municipalities and 2010 census tracts."
+    }
+   ]
   },
   "regional:acs-2024-poverty": {
    "series": "census-acs-5-year",
-   "edition": "2020-2024 5-year estimates"
+   "edition": "2015-2019 and 2020-2024 5-year, and 1-year estimates",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "78bda58d988ebd46838d62b999cc691d20fd55b1e37ad72ec92c0002e95a1d06",
+     "note": "The 2020 to 2024 county and tract rows are kept. Rows were added for six earlier survey periods, the nation, both states, the region's municipalities and 2010 census tracts."
+    }
+   ]
   },
   "regional:acs-2024-rent-burden": {
    "series": "census-acs-5-year",
-   "edition": "2020-2024 5-year estimates"
+   "edition": "2015-2019 and 2020-2024 5-year, and 1-year estimates",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "ae21046b51c117eb95e2251f33eb689dfc0b35db06311d2232cafb71bc73ee98",
+     "note": "The 2020 to 2024 county and tract rows are kept. Rows were added for six earlier survey periods, the nation, both states, the region's municipalities and 2010 census tracts."
+    }
+   ]
   },
   "regional:acs-2024-vehicle-access": {
+   "series": "census-acs-5-year",
+   "edition": "2015-2019 and 2020-2024 5-year, and 1-year estimates",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "137ed1870df5bf00521e2a818c60ccea1f7833931a519352c6e4a42b8877cce0",
+     "note": "The 2020 to 2024 county and tract rows are kept. Rows were added for six earlier survey periods, the nation, both states, the region's municipalities and 2010 census tracts."
+    }
+   ]
+  },
+  "regional:acs-age-sex": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-disability-by-race": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-income": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-language": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-poverty-by-race": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-poverty-by-race-age": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-race-ethnicity": {
+   "series": "census-acs-5-year",
+   "edition": "2020-2024 5-year estimates"
+  },
+  "regional:acs-school-enrollment": {
    "series": "census-acs-5-year",
    "edition": "2020-2024 5-year estimates"
   },
@@ -50,9 +118,17 @@
    "series": "cdc-kn79-hsxy",
    "edition": ""
   },
+  "regional:cdc-overdose-injury-series": {
+   "series": "cdc-overdose-injury",
+   "edition": "2026 files"
+  },
   "regional:cdc-p56q-jrxg": {
    "series": "cdc-p56q-jrxg",
    "edition": ""
+  },
+  "regional:cdc-places-place-2024-2025": {
+   "series": "cdc-places",
+   "edition": "2024 and 2025 releases"
   },
   "regional:cdc-psx4-wq38": {
    "series": "cdc-psx4-wq38",
@@ -61,6 +137,10 @@
   "regional:cdc-swc5-untb": {
    "series": "cdc-places-county",
    "edition": "PLACES 2025 release"
+  },
+  "regional:census-tract-lookup": {
+   "series": "census-tract-lookup",
+   "edition": "2020 Census tracts"
   },
   "regional:cms-hospital-cost-report-2022": {
    "series": "cms-hospital-cost-report",
@@ -77,6 +157,10 @@
    "edition": "2024 file (October 2026 posting)",
    "file_sha256": "bde32414133a7b4ae0bb092654f805ad9d20335764cb4f91feeb4ca129c4e782"
   },
+  "regional:cms-hospital-cost-report-history": {
+   "series": "cms-hospital-cost-report",
+   "edition": "2011-2024 releases (October 2026 posting)"
+  },
   "regional:cms-hospital-hai-2026-11": {
    "series": "cms-hospital-hai-2026-11",
    "edition": ""
@@ -87,23 +171,62 @@
   },
   "regional:cms-hospital-patient-experience-2026-11": {
    "series": "cms-hospital-patient-experience-2026-11",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "187f6f8c05957abde2d0e61e307bfbbb8797c2fab8d41bc65f7a47ea62c0c682",
+     "note": "One hospital was added: Inspira Medical Center Mullica Hill (Medicare number 310069), which is in Gloucester County."
+    }
+   ]
   },
   "regional:cms-hospital-readmissions-2026-11": {
    "series": "cms-hospital-readmissions-2026-11",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "1d877c77e67df76adc4aebd16cc0c9238bc5023559c8e796c827642990ef6e57",
+     "note": "One hospital was added: Inspira Medical Center Mullica Hill (Medicare number 310069), which is in Gloucester County."
+    }
+   ]
   },
   "regional:cms-opioid-treatment-program-providers-2026-12-01": {
    "series": "cms-opioid-treatment-program-providers-2026-12-01",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "f2553b9526af3cd248af03932378aecb171db5a73f862c63570753bc73c05bbe",
+     "note": "The new settings change names, positions or labels only. Any difference in rows is the publisher's."
+    }
+   ]
   },
   "regional:county-health-rankings-2025": {
    "series": "county-health-rankings",
-   "edition": "2025 release"
+   "edition": "2025 release",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "80b3c780401ffbe1e6d4020b56cb19a461289a476d87b8431ee9437da0825e7d",
+     "note": "Rows for the nation, New Jersey and Pennsylvania were added, along with a stated blank for each measure a county has no value for. Each measure now carries the years of its own source. Published values did not change: 50 measures now show as percentages instead of shares, and 4 as rates per 100,000 instead of per person."
+    }
+   ]
+  },
+  "regional:county-health-rankings-history": {
+   "series": "county-health-rankings",
+   "edition": "2020-2024 releases and trend file"
+  },
+  "regional:county-health-rankings-supplement-2026": {
+   "series": "county-health-rankings",
+   "edition": "March 2026 supplement"
   },
   "regional:dvrpc-2050-population-employment-forecasts": {
    "series": "dvrpc-2050-population-employment-forecasts",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 128,
+     "to": 144,
+     "note": "16 more rows: the 2025 to 2050 population and household forecast rows for Delaware County, Pennsylvania (8 years in each of 2 measures) were missing because the publisher labels the county 42046 instead of 42045. The mapping now identifies the county by name and state. Production held 128 rows for 8 counties; the new release holds 144 for 9."
+    }
+   ]
   },
   "regional:dvrpc-chstp-priority-score": {
    "series": "dvrpc-chstp-priority-score",
@@ -113,21 +236,69 @@
    "series": "dvrpc-regional-health-indicators",
    "edition": ""
   },
+  "regional:economy-trends": {
+   "series": "county-economy",
+   "edition": ""
+  },
+  "regional:food-sites-region": {
+   "series": "food-sites-region",
+   "edition": ""
+  },
   "regional:hrsa-health-center-sites": {
    "series": "hrsa-health-center-sites",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "ce1c5344642bf582651bc4c53356fa2655cefdfd9531957ae7cbe131d4fdf0d4",
+     "note": "The new settings change names, positions or labels only. Any difference in rows is the publisher's."
+    }
+   ]
   },
   "regional:irs-990-hospital-filings": {
    "series": "irs-990-hospital-filings",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "1de31fc9a7bc979761f4cba474c5aafead86fd610f9cdd3b6ceaf10b5b248a1d",
+     "note": "484 returns were added, taking the filing organizations from 23 to 58. Earlier returns keep their amounts."
+    }
+   ]
   },
   "regional:nj-acute-care-facilities": {
    "series": "nj-acute-care-facilities",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "8aa23cce48b17694a1145ddb4cc0ae5bfdd23571d7138f2e8507caa467106401",
+     "note": "The new settings change names, positions or labels only. Any difference in rows is the publisher's."
+    }
+   ]
+  },
+  "regional:nj-bloodlead-surveillance": {
+   "series": "nj-bloodlead",
+   "edition": "State fiscal years 2018–2025"
   },
   "regional:nj-naloxone365": {
    "series": "nj-naloxone365",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "41fca236fb1d16eea05678a9fbf001ea75a3d93a10d90284e917fdef29018214",
+     "note": "The new settings change names, positions or labels only. Any difference in rows is the publisher's."
+    }
+   ]
+  },
+  "regional:nj-overdose-deaths": {
+   "series": "nj-overdose-deaths",
+   "edition": "2012–2025 tables"
+  },
+  "regional:nj-respiratory-ed-county-nssp": {
+   "series": "cdc-nssp-ed-visits",
+   "edition": "2026-12-23 build"
+  },
+  "regional:nj-respiratory-lab-county": {
+   "series": "nj-respiratory-lab",
+   "edition": "2017–2022 weekly reports"
   },
   "regional:pa-estimated-drug-overdose-deaths": {
    "series": "pa-estimated-drug-overdose-deaths",
@@ -135,7 +306,13 @@
   },
   "regional:pa-hospitals-2025": {
    "series": "pa-hospitals",
-   "edition": "December 2026 PASDA hospital list"
+   "edition": "December 2026 PASDA hospital list",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "c87938e7fd9ede6e303b3db4790243ed67ee43cbbde39cd2e18c793df31f2aa3",
+     "note": "The state's December 2026 list adds Haven Behavioral Hospital of West Chester, Encompass Lower Providence, Encompass Concordville and ChristianaCare West Grove, and leaves out Crozer-Chester Medical Center and Delaware County Memorial Hospital."
+    }
+   ]
   },
   "regional:pa-influenza-rsv-cases-2026-2027": {
    "series": "pa-influenza-rsv",
@@ -153,9 +330,28 @@
    "series": "pa-nursing-homes",
    "edition": ""
   },
+  "regional:pa-respiratory-cases-2025-2026": {
+   "series": "pa-respiratory-cases",
+   "edition": "2025-2026 season"
+  },
+  "regional:pa-vitals-births-deaths": {
+   "series": "pa-vital-statistics",
+   "edition": "1990–2025 tables"
+  },
   "regional:pa-water-quality-samples": {
    "series": "pa-water-quality-samples",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 21343,
+     "to": 21311,
+     "note": "32 fewer rows. The loader changed on 2026-12-13 (pull request 144) to identify each sample by its sample ID and keep one row for each of the 47 sample IDs the publisher lists twice (the repeated rows differ only in the monitoring point's name and object ID). That alone removes 47 rows if all 47 were in the earlier file; the other change, 15 more rows, would then be the publisher's, and the 2026-12-08 load kept no copy of the publisher's file, so this is not confirmed and the 15 are not individually identified."
+    },
+    {
+     "mapping_sha256": "0539ff48053b53de16db1fc8b7b1f032143d5d70c1dff29a9ef168dee402dbbf",
+     "note": "The new settings only add notes on dates and positions. Any difference in rows is the publisher's."
+    }
+   ]
   },
   "regional:philadelphia-child-blood-lead": {
    "series": "philadelphia-child-blood-lead",
@@ -165,13 +361,34 @@
    "series": "philadelphia-covid-vaccinations",
    "edition": ""
   },
+  "regional:philadelphia-district-coverage": {
+   "series": "philadelphia-district-coverage",
+   "edition": ""
+  },
+  "regional:philadelphia-district-population": {
+   "series": "philadelphia-district-population",
+   "edition": ""
+  },
   "regional:philadelphia-free-food-meal-sites": {
    "series": "philadelphia-free-food-meal-sites",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "9808d5f5786ec408ab8461a3fdb61e3c12a1dcf8bbb369d7c3f670e28ce6c47c",
+     "note": "Only sites the City lists as active are kept. On 2026-12-24 it listed 342 of 401 as active and 59 as permanently closed."
+    }
+   ]
   },
   "regional:philadelphia-health-of-the-city": {
    "series": "philadelphia-health-of-the-city",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 2513,
+     "to": 4998,
+     "note": "More rows because the loader changed on 2026-12-13 (pull request 144): the leading cause of death, drug category, shooting type, blood lead level, air quality, smoke type, Candida auris case type and syphilis transmission groups are now kept apart as their own groups. Before, rows that differ only in those groups shared one key and only the first was kept. The City's table did not change (source date 2025-04-03 in both loads)."
+    }
+   ]
   },
   "regional:philadelphia-heat-vulnerability": {
    "series": "philadelphia-heat-vulnerability",
@@ -183,19 +400,54 @@
   },
   "regional:philadelphia-overdose-deaths-outreach": {
    "series": "philadelphia-overdose-deaths-outreach",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "fdd168f3a84d3f5f6cbeee185597409860c064c29e93f4edb97ccb7b9d29ca93",
+     "note": "The new settings change names, positions or labels only. Any difference in rows is the publisher's."
+    }
+   ]
   },
   "regional:philadelphia-vacant-property-indicators": {
    "series": "philadelphia-vacant-property-indicators",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 9453,
+     "to": 9426,
+     "note": "27 fewer rows. The publisher's table was updated between the loads (source date 2026-12-06, then 2026-12-13) and the mapping did not change between them. Which rows went was not recorded: the 2026-12-07 load kept no copy of the publisher's file, so the reason for the 27 is the publisher's list change, not proven row by row."
+    },
+    {
+     "mapping_sha256": "0d1f6b275b950ee7e89474a29f222bf4ddbcc120e8d4f53d0499dd8e51953e27",
+     "note": "The City's list changes between loads. The new settings add reviewed fields to each property and leave none out."
+    }
+   ]
+  },
+  "regional:philadelphia-vital-citywide": {
+   "series": "philadelphia-vital-statistics",
+   "edition": "October 2026 release"
   },
   "regional:philadelphia-vital-mortality": {
    "series": "philadelphia-vital-mortality",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 11960,
+     "to": 11892,
+     "note": "Fewer rows because the loader changed on 2026-12-13 (pull request 144): the 68 combinations of measure, place, year and group that the City repeats with different numbers are now withheld instead of keeping one of the numbers. Checked 2026-12-24 against the release's own provenance, which records 68 withheld combinations. The City's table did not change (source date 2026-10-01 in both loads)."
+    }
+   ]
   },
   "regional:philadelphia-vital-natality": {
    "series": "philadelphia-vital-natality",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 2700,
+     "to": 2642,
+     "note": "Fewer rows because the loader changed on 2026-12-13 (pull request 144): the 58 combinations of measure, place, year and group that the City repeats with different numbers are now withheld instead of keeping one of the numbers. Checked 2026-12-24 against the release's own provenance, which records 58 withheld combinations. The City's table did not change (source date 2026-10-01 in both loads)."
+    }
+   ]
   },
   "regional:philadelphia-vital-population": {
    "series": "philadelphia-vital-population",
@@ -204,6 +456,18 @@
   "regional:philadelphia-vital-social-determinants": {
    "series": "philadelphia-vital-social-determinants",
    "edition": ""
+  },
+  "regional:sdwa-drinking-water-county": {
+   "series": "sdwa-drinking-water",
+   "edition": "2026 Q3 file"
+  },
+  "regional:sdwa-drinking-water-systems": {
+   "series": "sdwa-drinking-water",
+   "edition": "2026 Q3 file"
+  },
+  "regional:wqp-water-quality-results": {
+   "series": "water-quality-portal",
+   "edition": "retrieved 2026-12-23"
   }
  },
  "series": {
@@ -326,14 +590,24 @@
     "regional:acs-2024-health-insurance",
     "regional:acs-2024-poverty",
     "regional:acs-2024-rent-burden",
-    "regional:acs-2024-vehicle-access"
+    "regional:acs-2024-vehicle-access",
+    "regional:acs-age-sex",
+    "regional:acs-disability-by-race",
+    "regional:acs-income",
+    "regional:acs-language",
+    "regional:acs-poverty-by-race",
+    "regional:acs-poverty-by-race-age",
+    "regional:acs-race-ethnicity",
+    "regional:acs-school-enrollment"
    ],
    "vintages": [
+    "2015-2019",
     "2020-2024"
    ],
    "combinations": {
-    "within_vintage": "valid: all six tables are the 2020-2024 5-year estimates on 2020 tracts.",
-    "overlapping_5_year": "withheld: the Census Bureau advises against comparing overlapping 5-year periods; the Commons holds one vintage, so no such pair exists today."
+    "within_vintage": "valid: every table is from the same survey years and drawn on the same tracts.",
+    "overlapping_5_year": "withheld: the Census Bureau advises against comparing overlapping 5-year periods; the two vintages held, 2015-2019 and 2020-2024, do not overlap.",
+    "one_year": "one-year estimates (2019, 2021-2024) cover the counties, the states and the nation only, and are never compared with 5-year estimates. No 2020 one-year file was published."
    }
   }
  },

@@ -8,7 +8,7 @@ import unicodedata
 
 from institutions import load_reference
 from metadata import authorship, source_url, title_of
-from project import orcid, plain
+from project import ancestors, orcid, plain
 
 
 def norm(value):
@@ -448,7 +448,7 @@ def source_map(item, rules):
         name = plain(clean(person["name"]))
         if not name or NON_BYLINE.fullmatch(norm(name)):
             continue
-        regional = False
+        regional, institutions = False, set()
         for affiliation in person["affiliations"]:
             text = clean(affiliation)
             if not provenance_filter(name, text, owners[text]):
@@ -459,6 +459,7 @@ def source_map(item, rules):
             for institution, areas in hits:
                 regional = True
                 direct.add(institution)
+                institutions.add(institution)
                 counties.update(areas)
                 evidence.append(
                     {
@@ -468,8 +469,9 @@ def source_map(item, rules):
                         "affiliation": text,
                     }
                 )
-        validated.append({"name": name, "orcid": orcid(person), "regional": regional})
-    parents = {rules.inst[x]["parent"] for x in direct if rules.inst[x]["parent"]} - direct
+        validated.append({"name": name, "orcid": orcid(person), "regional": regional,
+                          **({"institutions": sorted(institutions)} if institutions else {})})
+    parents = ancestors(direct, rules.inst)
     parents -= excluded - direct
     return {
         "source": source_url(provider, record),

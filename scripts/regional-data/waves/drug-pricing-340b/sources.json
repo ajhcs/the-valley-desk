@@ -1,7 +1,7 @@
 [
   {
     "source_id": "hrsa-340b-hospitals",
-    "title": "340B Drug Pricing Program hospital registrations and contract pharmacies, OPAIS daily export of December 10, 2026",
+    "title": "340B Drug Pricing Program hospital registrations and contract pharmacies, OPAIS daily export of December 23, 2026",
     "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
     "url": "https://340bopais.hrsa.gov/Reports",
     "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
@@ -9,7 +9,7 @@
   },
   {
     "source_id": "hrsa-340b-other-entities",
-    "title": "340B Drug Pricing Program health center, clinic and grantee registrations and contract pharmacies, OPAIS daily export of December 10, 2026",
+    "title": "340B Drug Pricing Program health center, clinic and grantee registrations and contract pharmacies, OPAIS daily export of December 23, 2026",
     "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
     "url": "https://340bopais.hrsa.gov/Reports",
     "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
@@ -17,10 +17,50 @@
   },
   {
     "source_id": "hrsa-340b-outside-entities",
-    "title": "340B Drug Pricing Program contract pharmacies in the region used by covered entities registered outside it, OPAIS daily export of December 10, 2026",
+    "title": "340B Drug Pricing Program contract pharmacies in the region used by covered entities registered outside it, OPAIS daily export of December 23, 2026",
     "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
     "url": "https://340bopais.hrsa.gov/Reports",
     "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
     "attribution": "Health Resources and Services Administration, Office of Pharmacy Affairs, 340B Office of Pharmacy Affairs Information System (OPAIS). Registration data are submitted by covered entities and maintained by HRSA. Contact names and telephone numbers are not republished."
+  },
+  {
+    "source_id": "hrsa-340b-outside-hospitals",
+    "title": "340B Drug Pricing Program registrations and contract pharmacies of six hospitals registered outside the nine counties, OPAIS daily export of December 23, 2026",
+    "publisher": "Health Resources and Services Administration, Office of Pharmacy Affairs",
+    "url": "https://340bopais.hrsa.gov/Reports",
+    "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
+    "attribution": "Health Resources and Services Administration, Office of Pharmacy Affairs, 340B Office of Pharmacy Affairs Information System (OPAIS). Registration data are submitted by covered entities and maintained by HRSA. Contact names and telephone numbers are not republished."
+  },
+  {
+    "source_id": "hrsa-340b-export-history",
+    "publisher": "ClinX (a copy of HRSA's public registry export, people removed)",
+    "title": "340B registry history: dated daily copies of the HRSA OPAIS export, 2026-11-23 to 2026-12-23",
+    "url": "https://github.com/WillBerchtold/clinx-340b-registry",
+    "reuse_evidence_url": "https://raw.githubusercontent.com/WillBerchtold/clinx-340b-registry/main/LICENSE-DATA",
+    "attribution": "340B registry history, ClinX, retrieved 2026-12-23, CC BY 4.0. The records are HRSA Office of Pharmacy Affairs public records; ClinX removes the people. HRSA keeps no earlier exports. Where the two differ, HRSA's registry governs."
+  },
+  {
+    "source_id": "hrsa-340b-prior-participation",
+    "publisher": "Health Resources and Services Administration; Centers for Medicare & Medicaid Services",
+    "title": "Hospitals with proof of earlier 340B participation and no registration in the current OPAIS export",
+    "url": "https://340bopais.hrsa.gov/Reports",
+    "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
+    "attribution": "HRSA OPAIS export checked for the CMS certification number; evidence from the CMS 340B remedy final rule (CMS-1793-F, Addendum AAA) and HRSA covered entity audit results."
+  },
+  {
+    "source_id": "hrsa-340b-pharmacy-parents",
+    "publisher": "Securities and Exchange Commission (EDGAR); Health Resources and Services Administration",
+    "title": "Parent company of each pharmacy company name on regional 340B contracts, from SEC Exhibit 21 subsidiary lists",
+    "url": "https://www.sec.gov/search-filings",
+    "reuse_evidence_url": "https://www.sec.gov/about/developer-resources",
+    "attribution": "SEC EDGAR Exhibit 21 lists (CVS, Walgreens, Cigna, UnitedHealth, Elevance, Rite Aid, Walmart, Option Care); company names from HRSA OPAIS, retrieved 2026-12-23."
+  },
+  {
+    "source_id": "hrsa-340b-pharmacy-status",
+    "publisher": "Health Resources and Services Administration; National Plan and Provider Enumeration System; press reports",
+    "title": "Store status of active 340B contracts naming Rite Aid, Eckerd or Thrift Drug",
+    "url": "https://npiregistry.cms.hhs.gov/api/",
+    "reuse_evidence_url": "https://npiregistry.cms.hhs.gov/api-page",
+    "attribution": "HRSA OPAIS export of 2026-12-23; NPPES registry API retrieved 2026-12-23; Rite Aid closing reported by Bisnow and Total Retail, October 2025."
   }
 ]

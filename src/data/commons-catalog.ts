@@ -1,4 +1,4 @@
-import { displayUnit, rankingMeta } from "./commons-units";
+import { displayUnit, rankingMeta, unitWithEstimate } from "./commons-units";
 import { httpsUrl } from "../ingest/public-directory-data";
 import { rows } from "../ingest/public-directory-research";
 import { html, count } from "../ingest/public-directory-ui";
@@ -100,7 +100,7 @@ function measureGroups(catalog: Catalog, visible: Set<string>) {
       return `<tr><th scope="row">${link}</th>
         <td class="catalog-period"><span class="catalog-field">${periodName}</span>${html(period)}</td>
         <td class="catalog-area"><span class="catalog-field">Geography</span>${html(area)}</td>
-        <td class="catalog-unit"><span class="catalog-field">Unit</span>${html(displayUnit(m.id, m.unit).unit || "Not stated")}</td>
+        <td class="catalog-unit"><span class="catalog-field">Unit</span>${html(unitWithEstimate(m.dataset_id, displayUnit(m.id, m.unit).unit) || "Not stated")}</td>
         <td class="catalog-rows"><span class="catalog-field">Rows</span>${count(m.n)}</td></tr>`;
     });
     return `<section class="catalog-source">
@@ -126,6 +126,9 @@ export async function measureCatalog(catalog: Catalog) {
     <span>${range}</span>
     ${from + size < total ? `<a rel="next" href="${browseUrl(catalog, from + size)}">Next measures</a>` : ""}
   </nav>` : "";
+  const apart = found.apart;
+  const counted = [apart?.tax_form_lines ? `${count(apart.tax_form_lines)} ${apart.tax_form_lines === 1 ? "is an IRS Form 990 line" : "are IRS Form 990 lines"}` : "",
+    apart?.earlier_places_releases ? `${count(apart.earlier_places_releases)} ${apart.earlier_places_releases === 1 ? "is" : "are"} from earlier PLACES releases` : ""].filter(Boolean).join(" · ");
   const empty = total
     ? `<p class="catalog-empty">This page is beyond the ${title} in this selection. <a href="${browseUrl(catalog, Math.floor((total - 1) / size) * size)}">Open the last page</a>.</p>`
     : `<p class="catalog-empty">No measures match these filters. <a href="${reset}">Browse all measures</a>.</p>`;
@@ -143,7 +146,7 @@ export async function measureCatalog(catalog: Catalog) {
     content: `<div class="measure-catalog">
       <h1>Explore measures</h1>${searchForm}
       <div class="catalog-layout"><div class="catalog-results">
-        <header class="catalog-tally"><h2>${title}</h2>${range ? `<span>Showing ${range}</span>` : ""}</header>
+        <header class="catalog-tally"><h2>${title}</h2>${counted ? `<span>${counted}</span>` : ""}${range ? `<span>Showing ${range}</span>` : ""}</header>
         ${catalog.filtered ? `<div class="catalog-selection"><ul aria-label="Applied filters">${selectedFilters.map(filter => `<li>${html(filter!)}</li>`).join("")}</ul><a href="${reset}">Clear filters</a></div>` : ""}
         ${measures.length ? measureGroups(catalog, visible) : empty}${pager}
       </div>${topicPlot(catalog)}</div>

@@ -20,6 +20,7 @@ def database(*, backfill=None):
     if backfill:
         db.executescript(backfill)
     db.executescript((ROOT / 'migrations-data/0007_value_provenance.sql').read_text())
+    db.executescript((ROOT / 'migrations-data/0019_value_marks.sql').read_text())
     return db
 
 
@@ -92,6 +93,17 @@ class Releases(unittest.TestCase):
             MAPPING['measure']['columns'][0]['moe'] = 'rate_moe'
         self.assertEqual([r[0] for r in db.execute('SELECT release_seq FROM commons_measure_provenance ORDER BY 1')], [1, 2])
 
+    def test_a_mark_that_changes_is_archived_with_the_value_it_described(self):
+        db = database()
+        marked = {**MAPPING, 'quality': {'field': 'flag', 'marks': {'P': 'preliminary'}}}
+        for revision, flag in (('r1', 'P'), ('r2', '')):
+            measures, records = c.observations(marked, [{**row('42101', '2025', '10'), 'flag': flag}], 'regional:x')
+            dataset = {**DATASET, 'revision': revision}
+            described = p.describe('regional:x', marked, SOURCE, dataset, measures, records, [], '2026-12-23')
+            db.executescript(c.dataset_sql(dataset, measures, records, [], '2026-12-23', provenance=described))
+        self.assertEqual(db.execute('SELECT value,marks FROM observations').fetchall(), [(10, '')])
+        self.assertEqual(db.execute('SELECT value,marks,release_id FROM commons_value_versions').fetchall(), [(10, 'preliminary', 'regional:x@r1')])
+
     def test_backfilled_release_takes_the_values_it_published(self):
         # A database loaded before 0007: its datasets become backfilled releases.
         db = sqlite3.connect(':memory:')
@@ -100,6 +112,7 @@ class Releases(unittest.TestCase):
         measures, records = c.observations(MAPPING, [row('42101', '2023', '10')], 'regional:x')
         db.executescript(c.dataset_sql({**DATASET, 'revision': 'r0'}, measures, records, [], '2026-11-20'))
         db.executescript((ROOT / 'migrations-data/0007_value_provenance.sql').read_text())
+        db.executescript((ROOT / 'migrations-data/0019_value_marks.sql').read_text())
         self.assertEqual(db.execute('SELECT id,seq,recorded_by,status FROM commons_releases').fetchone(), ('regional:x@r0', 1, 'backfill', 'current'))
         # Reloading the same revision describes the backfilled release without adding one.
         load(db, [row('42101', '2023', '10')], 'r0', '2026-11-25')
@@ -283,7 +296,7 @@ class SourceFiles(unittest.TestCase):
         # No file is listed twice, whether by url or by path, in any mapping's release.
         sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
         for identifier, mapping in c.mappings().items():
-            listed = p.source_files(*p.source_location(sources[identifier], mapping))
+            listed = p.source_files(*p.source_location(sources.get(identifier, {}), mapping))
             where = [p.location(f) for f in listed if p.location(f)]
             self.assertEqual(len(where), len(set(where)), identifier)
 
@@ -599,6 +612,7 @@ class GeographyCleanup(unittest.TestCase):
         measures, records = c.observations(acs, [{'g': '42101000200', 'v': '5'}], 'regional:acs')
         db.executescript(c.dataset_sql({**DATASET, 'id': 'regional:acs', 'revision': 'a0'}, measures, records, [], '2026-12-01'))
         db.executescript((ROOT / 'migrations-data/0007_value_provenance.sql').read_text())
+        db.executescript((ROOT / 'migrations-data/0019_value_marks.sql').read_text())
         self.load_heat(db, 'tract-2010', 'r1', '2026-12-14', value='1.6')
         db.executescript(cleanup_sql())
         first = sorted(db.execute('SELECT * FROM commons_value_versions'))

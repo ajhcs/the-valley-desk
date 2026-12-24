@@ -324,6 +324,11 @@ input, select { accent-color: var(--accent); }
 .record-head .muted { margin-top: .35rem; font-size: .9rem; }
 .record-place { margin-top: .5rem; }
 .record-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.1rem; }
+.paper-notices { margin-top: .75rem; }
+details.byline > summary, .paper-authors > summary, .more-names > summary { cursor: pointer; }
+.paper-authors { margin-top: 1rem; }
+.paper-authors > summary, .more-names > summary, .related details > summary { color: var(--accent); }
+.related details { margin-top: .6rem; }
 .retracted-notice { margin-top: .75rem; padding: .5rem .75rem; border-left: 3px solid var(--alternate-4); background: var(--surface); }
 .detail-archive { margin-top: .6rem; }
 .record-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); margin-top: 1.5rem; }

@@ -26,6 +26,7 @@ import xlsx_rows  # noqa: E402
 RAW = Path("/workspace/build/builderbob/tvd-code-meanings-20261215/raw")
 OUT = HERE / "out"
 RATIOS = HERE.parent.parent / "drugs" / "hospital-drug-ratios.jsonl"
+AGGREGATE_PAYER = "Aggregate of reported contracts"
 
 COUNTIES = {
     "42017": ("PA", "Bucks"), "42029": ("PA", "Chester"), "42045": ("PA", "Delaware"),
@@ -601,9 +602,13 @@ def build_commercial(data):
 def build_payer_map(ma, medicaid, commercial, ratios_bytes):
     names = Counter()
     files = defaultdict(set)
+    aggregated = 0
     for line in ratios_bytes.decode("utf-8").splitlines():
         r = json.loads(line)
         if r["kind"] != "negotiated":
+            continue
+        if r["payer"] == AGGREGATE_PAYER:  # look-up-only files name a plan type, not an insurer
+            aggregated += 1
             continue
         key = (r["payer"], r["plan"], r["plan_type"])
         names[key] += 1
@@ -647,7 +652,7 @@ def build_payer_map(ma, medicaid, commercial, ratios_bytes):
                   "contracts and are left out of negotiated medians."),
         "ratios_sha256": hashlib.sha256(ratios_bytes).hexdigest(),
         "summary": {
-            "names": len(entries), "negotiated_rows": total_rows,
+            "names": len(entries), "negotiated_rows": total_rows, "lookup_only_aggregate_rows": aggregated,
             "names_by_status": dict(sorted(status_names.items())),
             "rows_by_status": dict(sorted(status_rows.items())),
             "row_share_by_status": {k: share(v, total_rows) for k, v in sorted(status_rows.items())},
@@ -660,13 +665,28 @@ def build_payer_map(ma, medicaid, commercial, ratios_bytes):
     }
 
 
+def line_differs(line, payer, plan, ptype, ratios_group):
+    """The map's line of business puts the name in another plan group than the ratio file does.
+
+    'unknown' is a plan type that no text states, so there is nothing to differ from. Line 'other' means the map
+    has no line for the insurer (transplant, correctional and behavioral networks): the ratio group stands only
+    where the payer or plan text itself states that plan type."""
+    if ratios_group == "unknown":
+        return False
+    if rules.ratios_group_for(line) == ratios_group:
+        return False
+    if line == "other":
+        return rules.stated_type(payer, plan)[0] != (ptype or "other")
+    return True
+
+
 def map_one(payer, plan, ptype, parents, se, cms_plans, pa_comm, nj_comm, original_medicare):
     pid = rules.payer_id(payer, plan)
     line = rules.line_of_business(pid, payer, plan, ptype)
     text = rules.norm(payer) + " | " + rules.norm(plan)
     ratios_group = rules.RATIOS_PLAN_GROUPS[ptype or "other"]
     out = {"payer_id": pid, "line": line, "ratios_plan_group": ratios_group,
-           "line_differs_from_ratios": rules.ratios_group_for(line) != ratios_group,
+           "line_differs_from_ratios": line_differs(line, payer, plan, ptype, ratios_group),
            "status": "unclear", "group": None, "reason": None}
 
     def clear(group, reason=None):

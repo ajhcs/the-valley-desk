@@ -34,6 +34,7 @@
       "step": "Run the bounded Philadelphia query to inspect a sample record.",
       "url": "https://data.cdc.gov/resource/swc5-untb.json?%24where=locationid%3D%2742101%27&%24limit=1",
       "caveats": [
+        "Counties differ by measure: 70 of the 80 loaded measures have rows only in the 4 New Jersey counties (Burlington, Camden, Gloucester and Mercer) and 10 have rows in all nine, so a Pennsylvania county has no value for most measures here (counted from the loaded rows, 2026-12-24).",
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
         "The 2025 release uses 2023 or 2022 BRFSS survey data; review confidence intervals and geographic boundaries before comparisons.",
         "New Jersey values use the 2023 BRFSS, or the 2022 BRFSS where a measure is drawn from that survey year. For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable."
@@ -78,6 +79,7 @@
       "step": "Run the bounded Philadelphia query to inspect a sample record.",
       "url": "https://data.cdc.gov/resource/cwsq-ngmh.json?%24where=countyfips%3D%2742101%27&%24limit=1",
       "caveats": [
+        "Counties differ by measure: 35 of the 40 loaded measures have rows only in the 4 New Jersey counties (Burlington, Camden, Gloucester and Mercer) and 5 have rows in all nine, so a Pennsylvania county has no value for most measures here (counted from the loaded rows, 2026-12-24).",
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
         "The 2025 release uses 2023 or 2022 BRFSS survey data; review confidence intervals and geographic boundaries before comparisons.",
         "New Jersey values use the 2023 BRFSS, or the 2022 BRFSS where a measure is drawn from that survey year. For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable."
@@ -122,6 +124,7 @@
       "step": "Run the bounded Philadelphia query to inspect a sample record.",
       "url": "https://data.cdc.gov/resource/eav7-hnsx.json?%24where=stateabbr%3D%27PA%27+AND+locationname%3D%27Philadelphia%27&%24limit=1",
       "caveats": [
+        "Counties differ by measure: 70 of the 80 loaded measures have rows only in the 4 New Jersey counties (Burlington, Camden, Gloucester and Mercer) and 10 have rows in all nine, so a Pennsylvania county has no value for most measures here (counted from the loaded rows, 2026-12-24).",
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
         "The 2025 release uses 2023 or 2022 BRFSS survey data; review confidence intervals and geographic boundaries before comparisons.",
         "New Jersey values use the 2023 BRFSS, or the 2022 BRFSS where a measure is drawn from that survey year. For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable."
@@ -166,6 +169,7 @@
       "step": "Run the bounded Philadelphia query to inspect a 2022 BRFSS diabetes estimate.",
       "url": "https://data.cdc.gov/resource/fu4u-a9bh.json?%24where=locationid%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
       "caveats": [
+        "Counties differ by measure: 14 of the 80 loaded measures have rows only in the 4 New Jersey counties (Burlington, Camden, Gloucester and Mercer) and 66 have rows in all nine, so a Pennsylvania county has no value for most measures here (counted from the loaded rows, 2026-12-24).",
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
         "The 2024 release uses 2021 and 2022 BRFSS data. The Pennsylvania portion of the release has 33 measures, and the New Jersey portion has 40."
       ],
@@ -209,6 +213,7 @@
       "step": "Run the bounded Philadelphia query to inspect a 2022 BRFSS diabetes estimate.",
       "url": "https://data.cdc.gov/resource/ai6z-tcin.json?%24where=countyfips%3D%2742101%27+AND+measureid%3D%27DIABETES%27&%24limit=1",
       "caveats": [
+        "Counties differ by measure: 7 of the 40 loaded measures have rows only in the 4 New Jersey counties (Burlington, Camden, Gloucester and Mercer) and 33 have rows in all nine, so a Pennsylvania county has no value for most measures here (counted from the loaded rows, 2026-12-24).",
         "Estimates are model-based; they cannot detect the effects of local interventions and should not be used for program or policy evaluation.",
         "The 2024 release uses 2021 and 2022 BRFSS data. The Pennsylvania portion of the release has 33 measures, and the New Jersey portion has 40."
       ],
@@ -450,7 +455,7 @@
   {
     "id": "regional:philadelphia-tree-canopy-change",
     "title": "PPR Tree Canopy",
-    "summary": "Tree canopy change in Philadelphia between 2008 and 2018 and separate 2015 canopy outlines and points.",
+    "summary": "Link only: not loaded into the Data Commons; open the publisher's page. Tree canopy change in Philadelphia between 2008 and 2018 and separate 2015 canopy outlines and points.",
     "publisher": "City of Philadelphia",
     "portal": "OpenDataPhilly",
     "url": "https://opendataphilly.org/datasets/ppr-tree-canopy/",
@@ -521,11 +526,11 @@
   },
   {
     "id": "regional:acs-2024-health-insurance",
-    "title": "ACS 2020–2024: Types of Health Insurance Coverage by Age (B27010)",
-    "summary": "American Community Survey 5-year estimates for health insurance coverage by age. Universe: Civilian noninstitutionalized population.",
+    "title": "ACS: Types of health insurance coverage by age (B27010), 2015–2019, 2020–2024 and one-year",
+    "summary": "American Community Survey estimates for types of health insurance coverage by age. Universe: Civilian noninstitutionalized population. Counted as people. Counties, tracts, 351 towns, Pennsylvania, New Jersey and the United States for 2020–2024; counties, 2010 tracts, states and nation for 2015–2019; one-year figures for 2019 and 2021–2024.",
     "publisher": "U.S. Census Bureau",
     "portal": "American Community Survey Summary File",
-    "url": "https://api.census.gov/data/2024/acs/acs5/groups/B27010.html",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
     "topic": "Public health",
     "counties": [
       "Bucks",
@@ -538,37 +543,36 @@
       "Gloucester",
       "Mercer"
     ],
-    "granularity": "County and other available geographies",
-    "time_span": "2020–2024",
-    "update_cadence": null,
+    "granularity": "County, tract, county subdivision (town), state and nation",
+    "time_span": "2015–2019, 2019, 2020–2024, 2021–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
     "access": "open",
-    "license": null,
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
     "formats": [
       "Pipe-delimited text"
     ],
-    "api": {
-      "url": "https://api.census.gov/data/2024/acs/acs5",
-      "type": "Census Data API"
-    },
+    "api": null,
     "how_to_use": {
-      "step": "Download the table file and match county GEO_ID values with the geography file.",
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
       "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b27010.dat",
       "caveats": [
-        "Estimates are survey estimates; review margins of error and table universe before comparing places or periods.",
-        "A Census API key is required for API requests; the summary file can be downloaded without one."
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
       ],
-      "citation": "U.S. Census Bureau, 2020–2024 American Community Survey 5-Year Estimates, table B27010."
+      "citation": "U.S. Census Bureau, American Community Survey, table B27010."
     },
     "added": "2026-11-24",
-    "checked": "2026-11-24"
+    "checked": "2026-12-23"
   },
   {
     "id": "regional:acs-2024-poverty",
-    "title": "ACS 2020–2024: Poverty Status in the Past 12 Months by Sex by Age (B17001)",
-    "summary": "American Community Survey 5-year estimates for poverty status by sex and age. Universe: Population for whom poverty status is determined.",
+    "title": "ACS: Poverty status in the past 12 months by sex by age (B17001), 2015–2019, 2020–2024 and one-year",
+    "summary": "American Community Survey estimates for poverty status in the past 12 months by sex by age. Universe: Population for whom poverty status is determined. Counted as people. Counties, tracts, 351 towns, Pennsylvania, New Jersey and the United States for 2020–2024; counties, 2010 tracts, states and nation for 2015–2019; one-year figures for 2019 and 2021–2024.",
     "publisher": "U.S. Census Bureau",
     "portal": "American Community Survey Summary File",
-    "url": "https://api.census.gov/data/2024/acs/acs5/groups/B17001.html",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
     "topic": "Public health",
     "counties": [
       "Bucks",
@@ -581,37 +585,36 @@
       "Gloucester",
       "Mercer"
     ],
-    "granularity": "County and other available geographies",
-    "time_span": "2020–2024",
-    "update_cadence": null,
+    "granularity": "County, tract, county subdivision (town), state and nation",
+    "time_span": "2015–2019, 2019, 2020–2024, 2021–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
     "access": "open",
-    "license": null,
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
     "formats": [
       "Pipe-delimited text"
     ],
-    "api": {
-      "url": "https://api.census.gov/data/2024/acs/acs5",
-      "type": "Census Data API"
-    },
+    "api": null,
     "how_to_use": {
-      "step": "Download the table file and match county GEO_ID values with the geography file.",
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
       "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b17001.dat",
       "caveats": [
-        "Estimates are survey estimates; review margins of error and table universe before comparing places or periods.",
-        "A Census API key is required for API requests; the summary file can be downloaded without one."
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
       ],
-      "citation": "U.S. Census Bureau, 2020–2024 American Community Survey 5-Year Estimates, table B17001."
+      "citation": "U.S. Census Bureau, American Community Survey, table B17001."
     },
     "added": "2026-11-24",
-    "checked": "2026-11-24"
+    "checked": "2026-12-23"
   },
   {
     "id": "regional:acs-2024-rent-burden",
-    "title": "ACS 2020–2024: Gross Rent as a Percentage of Household Income in the Past 12 Months (B25070)",
-    "summary": "American Community Survey 5-year estimates for gross rent as a percentage of household income. Universe: Renter-occupied housing units.",
+    "title": "ACS: Gross rent as a percentage of household income (B25070), 2015–2019, 2020–2024 and one-year",
+    "summary": "American Community Survey estimates for gross rent as a percentage of household income. Universe: Renter-occupied housing units. Counted as renter households. Counties, tracts, 351 towns, Pennsylvania, New Jersey and the United States for 2020–2024; counties, 2010 tracts, states and nation for 2015–2019; one-year figures for 2019 and 2021–2024.",
     "publisher": "U.S. Census Bureau",
     "portal": "American Community Survey Summary File",
-    "url": "https://api.census.gov/data/2024/acs/acs5/groups/B25070.html",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
     "topic": "Public health",
     "counties": [
       "Bucks",
@@ -624,37 +627,36 @@
       "Gloucester",
       "Mercer"
     ],
-    "granularity": "County and other available geographies",
-    "time_span": "2020–2024",
-    "update_cadence": null,
+    "granularity": "County, tract, county subdivision (town), state and nation",
+    "time_span": "2015–2019, 2019, 2020–2024, 2021–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
     "access": "open",
-    "license": null,
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
     "formats": [
       "Pipe-delimited text"
     ],
-    "api": {
-      "url": "https://api.census.gov/data/2024/acs/acs5",
-      "type": "Census Data API"
-    },
+    "api": null,
     "how_to_use": {
-      "step": "Download the table file and match county GEO_ID values with the geography file.",
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
       "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25070.dat",
       "caveats": [
-        "Estimates are survey estimates; review margins of error and table universe before comparing places or periods.",
-        "A Census API key is required for API requests; the summary file can be downloaded without one."
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
       ],
-      "citation": "U.S. Census Bureau, 2020–2024 American Community Survey 5-Year Estimates, table B25070."
+      "citation": "U.S. Census Bureau, American Community Survey, table B25070."
     },
     "added": "2026-11-24",
-    "checked": "2026-11-24"
+    "checked": "2026-12-23"
   },
   {
     "id": "regional:acs-2024-commute",
-    "title": "ACS 2020–2024: Means of Transportation to Work (B08301)",
-    "summary": "American Community Survey 5-year estimates for means of transportation to work. Universe: Workers 16 years and over.",
+    "title": "ACS: Means of transportation to work (B08301), 2015–2019, 2020–2024 and one-year",
+    "summary": "American Community Survey estimates for means of transportation to work. Universe: Workers 16 years and over. Counted as workers. Counties, tracts, 351 towns, Pennsylvania, New Jersey and the United States for 2020–2024; counties, 2010 tracts, states and nation for 2015–2019; one-year figures for 2019 and 2021–2024.",
     "publisher": "U.S. Census Bureau",
     "portal": "American Community Survey Summary File",
-    "url": "https://api.census.gov/data/2024/acs/acs5/groups/B08301.html",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
     "topic": "Public health",
     "counties": [
       "Bucks",
@@ -667,37 +669,36 @@
       "Gloucester",
       "Mercer"
     ],
-    "granularity": "County and other available geographies",
-    "time_span": "2020–2024",
-    "update_cadence": null,
+    "granularity": "County, tract, county subdivision (town), state and nation",
+    "time_span": "2015–2019, 2019, 2020–2024, 2021–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
     "access": "open",
-    "license": null,
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
     "formats": [
       "Pipe-delimited text"
     ],
-    "api": {
-      "url": "https://api.census.gov/data/2024/acs/acs5",
-      "type": "Census Data API"
-    },
+    "api": null,
     "how_to_use": {
-      "step": "Download the table file and match county GEO_ID values with the geography file.",
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
       "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08301.dat",
       "caveats": [
-        "Estimates are survey estimates; review margins of error and table universe before comparing places or periods.",
-        "A Census API key is required for API requests; the summary file can be downloaded without one."
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
       ],
-      "citation": "U.S. Census Bureau, 2020–2024 American Community Survey 5-Year Estimates, table B08301."
+      "citation": "U.S. Census Bureau, American Community Survey, table B08301."
     },
     "added": "2026-11-24",
-    "checked": "2026-11-24"
+    "checked": "2026-12-23"
   },
   {
     "id": "regional:acs-2024-disability",
-    "title": "ACS 2020–2024: Sex by Age by Disability Status (B18101)",
-    "summary": "American Community Survey 5-year estimates for disability status by sex and age. Universe: Civilian noninstitutionalized population.",
+    "title": "ACS: Sex by age by disability status (B18101), 2015–2019, 2020–2024 and one-year",
+    "summary": "American Community Survey estimates for sex by age by disability status. Universe: Civilian noninstitutionalized population. Counted as people. Counties, tracts, 351 towns, Pennsylvania, New Jersey and the United States for 2020–2024; counties, 2010 tracts, states and nation for 2015–2019; one-year figures for 2019 and 2021–2024.",
     "publisher": "U.S. Census Bureau",
     "portal": "American Community Survey Summary File",
-    "url": "https://api.census.gov/data/2024/acs/acs5/groups/B18101.html",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
     "topic": "Public health",
     "counties": [
       "Bucks",
@@ -710,34 +711,33 @@
       "Gloucester",
       "Mercer"
     ],
-    "granularity": "County and other available geographies",
-    "time_span": "2020–2024",
-    "update_cadence": null,
+    "granularity": "County, tract, county subdivision (town), state and nation",
+    "time_span": "2015–2019, 2019, 2020–2024, 2021–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
     "access": "open",
-    "license": null,
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
     "formats": [
       "Pipe-delimited text"
     ],
-    "api": {
-      "url": "https://api.census.gov/data/2024/acs/acs5",
-      "type": "Census Data API"
-    },
+    "api": null,
     "how_to_use": {
-      "step": "Download the table file and match county GEO_ID values with the geography file.",
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
       "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b18101.dat",
       "caveats": [
-        "Estimates are survey estimates; review margins of error and table universe before comparing places or periods.",
-        "A Census API key is required for API requests; the summary file can be downloaded without one."
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
       ],
-      "citation": "U.S. Census Bureau, 2020–2024 American Community Survey 5-Year Estimates, table B18101."
+      "citation": "U.S. Census Bureau, American Community Survey, table B18101."
     },
     "added": "2026-11-24",
-    "checked": "2026-11-24"
+    "checked": "2026-12-23"
   },
   {
     "id": "regional:nj-contaminated-sites",
     "title": "Known Contaminated Site List for New Jersey",
-    "summary": "Sites where soil or groundwater contamination has been confirmed at or above applicable standards.",
+    "summary": "Link only: not loaded into the Data Commons (the state's data agreement requires keeping its metadata and coordinate system, which a harmonized copy cannot do); open the publisher's page. Sites where soil or groundwater contamination has been confirmed at or above applicable standards.",
     "publisher": "New Jersey Department of Environmental Protection",
     "portal": "NJDEP Open Data",
     "url": "https://gisdata-njdep.opendata.arcgis.com/datasets/b167bb2ae09c43f8ab9e954700be45d9_0/explore",
@@ -791,7 +791,7 @@
     "time_span": null,
     "update_cadence": "Weekly",
     "access": "open",
-    "license": null,
+    "license": "Not stated by the publisher",
     "formats": [
       "JSON"
     ],
@@ -830,7 +830,7 @@
     "time_span": null,
     "update_cadence": null,
     "access": "open",
-    "license": null,
+    "license": "Not stated by the publisher",
     "formats": [
       "JSON"
     ],
@@ -868,7 +868,7 @@
     "time_span": null,
     "update_cadence": null,
     "access": "open",
-    "license": null,
+    "license": "Not stated by the publisher",
     "formats": [
       "JSON"
     ],
@@ -907,7 +907,7 @@
     "time_span": null,
     "update_cadence": null,
     "access": "open",
-    "license": null,
+    "license": "Not stated by the publisher",
     "formats": [
       "JSON"
     ],
@@ -1072,7 +1072,7 @@
   {
     "id": "regional:dvrpc-regional-health-indicators",
     "title": "Regional Health Indicators",
-    "summary": "Census tract indicators associated with health outcomes, derived from 2024 CDC PLACES and American Community Survey 5-year estimates (2019–2023), each with its percentile rank within the county, the region and the state.",
+    "summary": "Census tract indicators associated with health outcomes. 33 of the 46 are copies of the 2024 CDC PLACES tract estimates (crude prevalence divided by 100, so a proportion); the rest come from American Community Survey 5-year estimates (2019–2023). Each has its percentile rank within the county, the region and the state.",
     "publisher": "Delaware Valley Regional Planning Commission",
     "portal": "DVRPC Data Catalog",
     "url": "https://catalog.dvrpc.org/dataset/regional-health-indicators",
@@ -1092,7 +1092,7 @@
     "time_span": "2024 CDC PLACES; 2019–2023 ACS 5-year estimates",
     "update_cadence": "As needed",
     "access": "open",
-    "license": null,
+    "license": "No License Provided (catalog field); Use Limitations: Unrestricted, can be shared internally and externally without data sharing agreement",
     "formats": [
       "JSON",
       "GeoJSON",
@@ -1107,8 +1107,9 @@
       "step": "Run the bounded query to inspect the high blood pressure estimate and regional percentile for one Philadelphia tract.",
       "url": "https://arcgis.dvrpc.org/portal/rest/services/demographics/regional_health_indicators/FeatureServer/0/query?where=geoid+LIKE+%2742101%25%27&outFields=geoid%2Cbphigh_prv%2Cbphigh_pct_reg&returnGeometry=false&resultRecordCount=1&f=json",
       "caveats": [
+        "Counties differ by measure: 7 of the 46 loaded measures have rows only in the 4 New Jersey counties (Burlington, Camden, Gloucester and Mercer) and 39 have rows in all nine, so a Pennsylvania county has no value for most measures here (counted from the loaded rows, 2026-12-24).",
         "Field suffixes: _prv is the prevalence or estimate, and _pct_cty, _pct_reg and _pct_st are percentile ranks within the county, region and state.",
-        "The health estimates come from CDC PLACES and are model-based; they inherit the limits of that source.",
+        "The health estimates are CDC PLACES 2024 tract estimates copied unchanged (divided by 100). They are model-based, so do not count a PLACES measure and its copy here as two findings.",
         "The catalog states no license for this dataset and lists its use limitations as unrestricted."
       ],
       "citation": "Delaware Valley Regional Planning Commission. Regional Health Indicators."
@@ -1139,7 +1140,7 @@
     "time_span": "2024 analysis using 2018–2022 ACS estimates, 2023 travel models and 2024 Overture Maps",
     "update_cadence": "As needed",
     "access": "open",
-    "license": "DVRPC Data License and Overture Maps CDLA Permissive 2.0",
+    "license": "No License Provided (catalog field); Use Limitations: Unrestricted, can be shared internally and externally without data sharing agreement",
     "formats": [
       "JSON",
       "GeoJSON",
@@ -1275,7 +1276,7 @@
     "time_span": "October 4, 2026 through the most recent reported Saturday",
     "update_cadence": "Weekly",
     "access": "open",
-    "license": "Public Domain U.S. Government",
+    "license": "Open Data Commons Open Database License",
     "formats": [
       "JSON"
     ],
@@ -1299,8 +1300,8 @@
   },
   {
     "id": "regional:nj-acute-care-facilities",
-    "title": "Acute-Care Facilities",
-    "summary": "Licensed acute-care facilities in New Jersey, with facility type, licensed name, address, county and licensed bed total.",
+    "title": "New Jersey Licensed Health Care Facilities",
+    "summary": "Licensed health care facilities in New Jersey (the Department of Health titles its list Acute-Care Facilities): 13 general acute-care hospitals and 252 others such as ambulatory care, dialysis, ambulatory surgery, hospice and home health sites, with facility type, licensed name, address, county and licensed bed total.",
     "publisher": "New Jersey Department of Health",
     "portal": "NJOIT Open Data Center",
     "url": "https://data.nj.gov/Health/Acute-Care-Facilities/mrzk-zrvp",
@@ -1315,7 +1316,7 @@
     "time_span": null,
     "update_cadence": "Quarterly",
     "access": "open",
-    "license": null,
+    "license": "Not stated by the publisher",
     "formats": [
       "JSON"
     ],
@@ -1358,7 +1359,7 @@
     "time_span": null,
     "update_cadence": "Daily",
     "access": "open",
-    "license": null,
+    "license": "No usage limitations stated (HRSA Data Warehouse)",
     "formats": [
       "CSV",
       "XLSX"
@@ -1402,7 +1403,7 @@
     "time_span": "2025 release",
     "update_cadence": null,
     "access": "open",
-    "license": null,
+    "license": "CHR&R Terms of Use: non-profit, educational, research or public-health use; all rights reserved otherwise",
     "formats": [
       "CSV",
       "SAS",
@@ -1442,7 +1443,7 @@
     "time_span": "December 2026",
     "update_cadence": null,
     "access": "open",
-    "license": null,
+    "license": "No access constraints; required statement: data provided by the Division of Health Informatics, Pennsylvania Department of Health, which disclaims responsibility for analysis",
     "formats": [
       "JSON",
       "GeoJSON",
@@ -1451,12 +1452,12 @@
       "KMZ"
     ],
     "api": {
-      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6",
+      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/5",
       "type": "ArcGIS REST"
     },
     "how_to_use": {
       "step": "Run the query to count hospitals in each of the five Pennsylvania counties.",
-      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
+      "url": "https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/5/query?where=UPPER%28COUNTY%29+IN+%28%27BUCKS%27%2C%27CHESTER%27%2C%27DELAWARE%27%2C%27MONTGOMERY%27%2C%27PHILADELPHIA%27%29&groupByFieldsForStatistics=COUNTY&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22n%22%7D%5D&f=json",
       "caveats": [
         "The CERTAINTY field records geocoding accuracy: 00 rooftop, 01 street, 04 ZIP centroid, 99 not geocoded.",
         "PASDA publishes dated snapshots. A row without a Facility ID can be located by its ArcGIS row ID within this edition.",
@@ -1471,7 +1472,7 @@
   {
     "id": "regional:pa-birth-standard-output",
     "title": "Pennsylvania Birth Statistics Standard Output Reports",
-    "summary": "These reports contain various tables of birth statistics organized by levels of geography available and the primary topic for each report.",
+    "summary": "Link only: not loaded into the Data Commons (the reports are published as PDF); open the publisher's page. These reports contain various tables of birth statistics organized by levels of geography available and the primary topic for each report.",
     "publisher": "Pennsylvania Department of Health",
     "portal": "Pennsylvania Health Statistics",
     "url": "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics/birth-statistics",
@@ -1504,7 +1505,7 @@
   {
     "id": "regional:pa-county-injury-profiles",
     "title": "2024 County Injury Profiles",
-    "summary": "This report provides detailed county-specific hospitalization data.",
+    "summary": "Link only: not loaded into the Data Commons (the report is published as PDF); open the publisher's page. This report provides detailed county-specific hospitalization data.",
     "publisher": "Pennsylvania Department of Health",
     "portal": "Pennsylvania Health Statistics",
     "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/healthstatistics/behavioralstatistics/injurystatistics/documents/2024%20county%20injury%20profile.pdf",
@@ -1664,7 +1665,7 @@
     ],
     "granularity": "CMS Certification Number and hospital fiscal reporting period",
     "time_span": "CMS 2024 report release. Fiscal start and end dates vary by reporting provider.",
-    "license": null,
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
     "formats": [
       "CSV",
       "JSON"
@@ -1703,12 +1704,11 @@
       "Philadelphia",
       "Burlington",
       "Camden",
-      "Gloucester",
       "Mercer"
     ],
     "granularity": "Filing organization EIN and tax period",
     "time_span": "Verified tax periods ending in 2010–2025, with coverage varying by filing organization",
-    "license": null,
+    "license": "U.S. Government public information (no licence statement on the download page)",
     "formats": [
       "CSV index",
       "ZIP (XML filings)",
@@ -1751,7 +1751,7 @@
     ],
     "granularity": "Facility ID × Measure ID × Start Date / End Date",
     "time_span": "2023-07-01/2025-06-30",
-    "license": null,
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
     "formats": [
       "CSV"
     ],
@@ -1768,11 +1768,11 @@
   },
   {
     "id": "regional:acs-2024-vehicle-access",
-    "title": "ACS 2020–2024: Household Size by Vehicles Available (B08201)",
-    "summary": "Household Size by Vehicles Available. Universe: Households.",
+    "title": "ACS: Household size by vehicles available (B08201), 2015–2019, 2020–2024 and one-year",
+    "summary": "American Community Survey estimates for household size by vehicles available. Universe: Households. Counted as households. Counties, tracts, 351 towns, Pennsylvania, New Jersey and the United States for 2020–2024; counties, 2010 tracts, states and nation for 2015–2019; one-year figures for 2019 and 2021–2024.",
     "publisher": "U.S. Census Bureau",
     "portal": "American Community Survey Summary File",
-    "url": "https://api.census.gov/data/2024/acs/acs5/groups/B08201.html",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
     "topic": "Public health",
     "counties": [
       "Bucks",
@@ -1785,29 +1785,28 @@
       "Gloucester",
       "Mercer"
     ],
-    "granularity": "County and census tract",
-    "time_span": "2020–2024",
-    "update_cadence": null,
+    "granularity": "County, tract, county subdivision (town), state and nation",
+    "time_span": "2015–2019, 2019, 2020–2024, 2021–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
     "access": "open",
-    "license": null,
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
     "formats": [
       "Pipe-delimited text"
     ],
-    "api": {
-      "url": "https://api.census.gov/data/2024/acs/acs5",
-      "type": "Census Data API"
-    },
+    "api": null,
     "how_to_use": {
-      "step": "Download the table file and match county GEO_ID values with the geography file.",
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
       "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat",
       "caveats": [
-        "Estimates are survey estimates; review margins of error and table universe before comparing places or periods.",
-        "A Census API key is required for API requests; the summary file can be downloaded without one."
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
       ],
-      "citation": "U.S. Census Bureau, 2020–2024 American Community Survey 5-Year Estimates, table B08201."
+      "citation": "U.S. Census Bureau, American Community Survey, table B08201."
     },
     "added": "2026-12-02",
-    "checked": "2026-12-02"
+    "checked": "2026-12-23"
   },
   {
     "access": "open",
@@ -1833,7 +1832,7 @@
     ],
     "granularity": "CMS Certification Number and hospital fiscal reporting period",
     "time_span": "CMS 2022 report release. Fiscal start and end dates vary by reporting provider.",
-    "license": null,
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
     "formats": [
       "CSV"
     ],
@@ -1873,7 +1872,7 @@
     ],
     "granularity": "CMS Certification Number and hospital fiscal reporting period",
     "time_span": "CMS 2023 report release. Fiscal start and end dates vary by reporting provider.",
-    "license": null,
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
     "formats": [
       "CSV"
     ],
@@ -1912,7 +1911,7 @@
     ],
     "granularity": "Facility ID × Measure ID × Start Date / End Date",
     "time_span": "2025-01-01/2025-12-31",
-    "license": null,
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
     "formats": [
       "CSV"
     ],
@@ -1950,7 +1949,7 @@
     ],
     "granularity": "Facility ID",
     "time_span": null,
-    "license": null,
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
     "formats": [
       "CSV"
     ],
@@ -1988,7 +1987,7 @@
     ],
     "granularity": "Facility ID × HCAHPS Measure ID × Start Date / End Date",
     "time_span": "2025-01-01/2025-12-31",
-    "license": null,
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
     "formats": [
       "CSV"
     ],
@@ -2002,8 +2001,1119 @@
       "citation": "Centers for Medicare & Medicaid Services (CMS). Patient survey (HCAHPS) - Hospital. November 12, 2026 release."
     }
   },
-{"id":"regional:cdc-psx4-wq38","title":"Mapping Injury, Overdose, and Violence – County","summary":"County-of-residence death counts and rates for drug overdose, suicide, homicide and firearm injuries from the National Vital Statistics System.","publisher":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control","portal":"CDC Data","url":"https://data.cdc.gov/d/psx4-wq38","topic":"Public health","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia","Burlington","Camden","Gloucester","Mercer"],"granularity":"county","time_span":"2019 onward, annual and trailing 12 months","update_cadence":"monthly","access":"open","license":"U.S. Government Works","formats":["CSV","JSON"],"api":{"url":"https://data.cdc.gov/resource/psx4-wq38.json","type":"Socrata"},"how_to_use":{"step":"Open Philadelphia County's latest rows. Use the intent and period fields to select comparable measures.","url":"https://data.cdc.gov/resource/psx4-wq38.json?%24where=geoid%3D%2742101%27&%24order=data_as_of+DESC&%24limit=5","caveats":["Small counts may be suppressed and some rates are modeled. Use the reported confidence intervals and follow the data dictionary before comparing regions.","Trailing 12-month periods can differ by indicator. Use the date range shown for each row."],"citation":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control. Mapping Injury, Overdose, and Violence Dashboard, December 7, 2026 release. County dataset."},"added":"2026-12-08","checked":"2026-12-08"},
-{"id":"regional:cdc-4day-mt2f","title":"Mapping Injury, Overdose, and Violence – Census Tract","summary":"Deaths and death rates from drug overdose, suicide, homicide and firearm injuries by census tract or group of tracts of residence.","publisher":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control","portal":"CDC Data","url":"https://data.cdc.gov/d/4day-mt2f","topic":"Public health","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia","Burlington","Camden","Gloucester","Mercer"],"granularity":"census tract or tract group","time_span":"2022 onward, annual and trailing 12 months","update_cadence":"monthly","access":"open","license":"U.S. Government Works","formats":["CSV","JSON"],"api":{"url":"https://data.cdc.gov/resource/4day-mt2f.json","type":"Socrata"},"how_to_use":{"step":"Open publisher records for tract reporting areas beginning with a Delaware Valley tract.","url":"https://data.cdc.gov/resource/4day-mt2f.json?%24where=name+like+%2742017%25%27+OR+name+like+%2742029%25%27+OR+name+like+%2742045%25%27+OR+name+like+%2742091%25%27+OR+name+like+%2742101%25%27+OR+name+like+%2734005%25%27+OR+name+like+%2734007%25%27+OR+name+like+%2734015%25%27+OR+name+like+%2734021%25%27&%24limit=5","caveats":["A published geography can combine several census tracts. Do not assign a grouped value to each component tract.","Small counts may be suppressed and some rates are modeled. Keep publisher-geography identifiers and the reported confidence intervals.","Trailing 12-month periods can differ by indicator. Use the date range shown for each row."],"citation":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control. Mapping Injury, Overdose, and Violence Dashboard, December 7, 2026 release. Census tract dataset."},"added":"2026-12-08","checked":"2026-12-08"},
-{"id":"regional:pa-nursing-homes","title":"Nursing Homes Current Statewide Health","summary":"Pennsylvania Department of Health nursing home facility locations and identifiers, with county and coordinates when supplied.","publisher":"Pennsylvania Department of Health","portal":"PA Open Data","url":"https://data.pa.gov/d/xgn8-z9eg","topic":"Clinical care","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia"],"granularity":"facility","time_span":"Current facility roster, updated December 1, 2026","update_cadence":"monthly","access":"open","license":"Open Data Pennsylvania unrestricted reuse policy","formats":["CSV","GeoJSON","JSON"],"api":{"url":"https://data.pa.gov/resource/xgn8-z9eg.json","type":"Socrata"},"how_to_use":{"step":"Open a small Philadelphia County sample of facility names, IDs, addresses and coordinates.","url":"https://data.pa.gov/resource/xgn8-z9eg.json?%24select=facility_name%2Cfacility_id_number%2Cstreet%2Ccity%2Ccounty%2Clatitude%2Clongitude&%24where=upper%28county%29%3D%27PHILADELPHIA%27&%24limit=5","caveats":["Pennsylvania labels this dataset preliminary. Confirm facility details with the publisher before relying on them."],"citation":"Pennsylvania Department of Health. Nursing Homes Current Statewide Health. PA Open Data, updated December 1, 2026."},"added":"2026-12-08","checked":"2026-12-08"},
-{"id":"regional:cms-opioid-treatment-program-providers-2026-12-01","title":"CMS Opioid Treatment Program Providers, December 1, 2026 release","summary":"Medicare-enrolled opioid treatment program locations from the December 1 CMS release, with published provider identifiers, addresses and enrollment dates.","publisher":"Centers for Medicare & Medicaid Services","portal":"CMS Data","url":"https://data.cms.gov/provider-characteristics/medicare-provider-supplier-enrollment/opioid-treatment-program-providers","topic":"Clinical care","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia","Burlington","Camden","Gloucester","Mercer"],"granularity":"provider location","time_span":"November 22–28, 2026","update_cadence":null,"access":"open","license":"U.S. Government Works","formats":["CSV","JSON"],"api":{"url":"https://data.cms.gov/data-api/v1/dataset/418eeacb-1ed1-4b47-a39a-c22bcf047927/data","type":"CMS Data API"},"how_to_use":{"step":"Browse the regional sites in the Commons or download the original CMS release.","url":"https://data.cms.gov/sites/default/files/2026-12/f72f45eb-7a3e-4aaa-bfef-c0818f741e9e/OPIOID_TREATMENT_PROGRAM_PROVIDERS_11302026.csv","caveats":["Address matches establish regional geography. Census geocoder points are approximate, and some sites have no coordinates.","The CMS release covers Medicare enrollment. An enrollment date does not establish treatment availability."],"citation":"Centers for Medicare & Medicaid Services. Opioid Treatment Program Providers, December 1, 2026 release."},"added":"2026-12-08","checked":"2026-12-08"}
+  {"id":"regional:cdc-psx4-wq38","title":"Mapping Injury, Overdose, and Violence – County","summary":"County-of-residence death counts and rates for drug overdose, suicide, homicide and firearm injuries from the National Vital Statistics System.","publisher":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control","portal":"CDC Data","url":"https://data.cdc.gov/d/psx4-wq38","topic":"Public health","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia","Burlington","Camden","Gloucester","Mercer"],"granularity":"county","time_span":"2019 onward, annual and trailing 12 months","update_cadence":"monthly","access":"open","license":"U.S. Government Works","formats":["CSV","JSON"],"api":{"url":"https://data.cdc.gov/resource/psx4-wq38.json","type":"Socrata"},"how_to_use":{"step":"Open Philadelphia County's latest rows. Use the intent and period fields to select comparable measures.","url":"https://data.cdc.gov/resource/psx4-wq38.json?%24where=geoid%3D%2742101%27&%24order=data_as_of+DESC&%24limit=5","caveats":["Small counts may be suppressed and some rates are modeled. Use the reported confidence intervals and follow the data dictionary before comparing regions.","Trailing 12-month periods can differ by indicator. Use the date range shown for each row."],"citation":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control. Mapping Injury, Overdose, and Violence Dashboard, December 7, 2026 release. County dataset."},"added":"2026-12-08","checked":"2026-12-08"},
+  {"id":"regional:cdc-4day-mt2f","title":"Mapping Injury, Overdose, and Violence – Census Tract","summary":"Deaths and death rates from drug overdose, suicide, homicide and firearm injuries by census tract or group of tracts of residence.","publisher":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control","portal":"CDC Data","url":"https://data.cdc.gov/d/4day-mt2f","topic":"Public health","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia","Burlington","Camden","Gloucester","Mercer"],"granularity":"census tract or tract group","time_span":"2022 onward, annual and trailing 12 months","update_cadence":"monthly","access":"open","license":"U.S. Government Works","formats":["CSV","JSON"],"api":{"url":"https://data.cdc.gov/resource/4day-mt2f.json","type":"Socrata"},"how_to_use":{"step":"Open publisher records for tract reporting areas beginning with a Delaware Valley tract.","url":"https://data.cdc.gov/resource/4day-mt2f.json?%24where=name+like+%2742017%25%27+OR+name+like+%2742029%25%27+OR+name+like+%2742045%25%27+OR+name+like+%2742091%25%27+OR+name+like+%2742101%25%27+OR+name+like+%2734005%25%27+OR+name+like+%2734007%25%27+OR+name+like+%2734015%25%27+OR+name+like+%2734021%25%27&%24limit=5","caveats":["A published geography can combine several census tracts. Do not assign a grouped value to each component tract.","Small counts may be suppressed and some rates are modeled. Keep publisher-geography identifiers and the reported confidence intervals.","Trailing 12-month periods can differ by indicator. Use the date range shown for each row."],"citation":"Centers for Disease Control and Prevention, National Center for Injury Prevention and Control. Mapping Injury, Overdose, and Violence Dashboard, December 7, 2026 release. Census tract dataset."},"added":"2026-12-08","checked":"2026-12-08"},
+  {"id":"regional:pa-nursing-homes","title":"Nursing Homes Current Statewide Health","summary":"Pennsylvania Department of Health nursing home facility locations and identifiers, with county and coordinates when supplied.","publisher":"Pennsylvania Department of Health","portal":"PA Open Data","url":"https://data.pa.gov/d/xgn8-z9eg","topic":"Clinical care","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia"],"granularity":"facility","time_span":"Current facility roster, updated December 1, 2026","update_cadence":"monthly","access":"open","license":"Open Data Pennsylvania unrestricted reuse policy","formats":["CSV","GeoJSON","JSON"],"api":{"url":"https://data.pa.gov/resource/xgn8-z9eg.json","type":"Socrata"},"how_to_use":{"step":"Open a small Philadelphia County sample of facility names, IDs, addresses and coordinates.","url":"https://data.pa.gov/resource/xgn8-z9eg.json?%24select=facility_name%2Cfacility_id_number%2Cstreet%2Ccity%2Ccounty%2Clatitude%2Clongitude&%24where=upper%28county%29%3D%27PHILADELPHIA%27&%24limit=5","caveats":["Pennsylvania labels this dataset preliminary. Confirm facility details with the publisher before relying on them."],"citation":"Pennsylvania Department of Health. Nursing Homes Current Statewide Health. PA Open Data, updated December 1, 2026."},"added":"2026-12-08","checked":"2026-12-08"},
+  {"id":"regional:cms-opioid-treatment-program-providers-2026-12-01","title":"CMS Opioid Treatment Program Providers, December 1, 2026 release","summary":"Medicare-enrolled opioid treatment program locations from the December 1 CMS release, with published provider identifiers, addresses and enrollment dates.","publisher":"Centers for Medicare & Medicaid Services","portal":"CMS Data","url":"https://data.cms.gov/provider-characteristics/medicare-provider-supplier-enrollment/opioid-treatment-program-providers","topic":"Clinical care","counties":["Bucks","Chester","Delaware","Montgomery","Philadelphia","Burlington","Camden","Gloucester","Mercer"],"granularity":"provider location","time_span":"November 22–28, 2026","update_cadence":null,"access":"open","license":"U.S. Government Works","formats":["CSV","JSON"],"api":{"url":"https://data.cms.gov/data-api/v1/dataset/418eeacb-1ed1-4b47-a39a-c22bcf047927/data","type":"CMS Data API"},"how_to_use":{"step":"Browse the regional sites in the Commons or download the original CMS release.","url":"https://data.cms.gov/sites/default/files/2026-12/f72f45eb-7a3e-4aaa-bfef-c0818f741e9e/OPIOID_TREATMENT_PROGRAM_PROVIDERS_11302026.csv","caveats":["Address matches establish regional geography. Census geocoder points are approximate, and some sites have no coordinates.","The CMS release covers Medicare enrollment. An enrollment date does not establish treatment availability."],"citation":"Centers for Medicare & Medicaid Services. Opioid Treatment Program Providers, December 1, 2026 release."},"added":"2026-12-08","checked":"2026-12-08"},
+  {
+    "id": "regional:cms-hospital-cost-report-history",
+    "title": "Hospital Provider Cost Report, 2011–2024 releases with days covered and review marks",
+    "summary": "Every Medicare hospital cost report CMS has published (2011 through 2024 releases) for hospitals in the nine counties: patient revenue, operating expense, other income, net income, total assets, charity and uncompensated care, days covered by each report, and beds and days under each of CMS's separate definitions. Short and long reports, figures to review and reports with no patient revenue are marked.",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "portal": "CMS Data",
+    "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+    "topic": "Clinical care",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "CMS Certification Number and hospital fiscal reporting period (report number in the `other` field)",
+    "time_span": "Reports with fiscal years beginning 2010 through 2024; each row carries its own start and end dates. CMS had published no 2025 release as of 2026-12-23.",
+    "update_cadence": null,
+    "access": "open",
+    "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+    "formats": [
+      "CSV",
+      "JSON"
+    ],
+    "api": {
+      "url": "https://data.cms.gov/data-api/v1/dataset/bcddce31-68ff-4475-9024-77f6eb3a1e96/data",
+      "type": "CMS Data API (2024 release; earlier releases have their own dataset ids in the catalogue)"
+    },
+    "how_to_use": {
+      "step": "Pick a hospital (CCN) and compare reports only when days covered is about 365; use net income from all sources or the calculated total margin for profitability, not patient-care revenue minus operating expense.",
+      "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+      "caveats": [
+        "Patient-care revenue minus all operating expense leaves out all other income (investments, donations, research, parent-system income); it is not a margin.",
+        "Reports under 350 or over 380 days are marked short or long. A review mark means the filed figure changed more than threefold from the previous year or differs by more than half from the Pennsylvania state report; it is shown as filed.",
+        "Where net patient revenue is blank, figures derived from it are missing.",
+        "CMS prints four bed counts (hospital, with separately numbered units, adults and pediatrics) and matching bed days; use days and beds from the same definition. These are not the certified beds on a hospital card or a state's licensed beds."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services. Hospital Provider Cost Report public use files, 2011–2024 releases, data.cms.gov. Days covered, flags and margin calculated by The Valley Desk."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:economy-trends",
+    "title": "County economy trends: jobs, pay, output, income and new business applications, 2015-2025",
+    "summary": "Nine counties with Pennsylvania, New Jersey and the United States for comparison.",
+    "publisher": "U.S. Bureau of Labor Statistics; U.S. Bureau of Economic Analysis; U.S. Census Bureau",
+    "portal": "BLS, BEA and Census Bureau",
+    "url": "https://www.bls.gov/cew/",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, state and nation",
+    "time_span": "2015–2025",
+    "update_cadence": null,
+    "access": "open",
+    "license": "U.S. Government Works",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Compare by workplace jobs, not residents. Use applications per week, not yearly counts (52 or 53 weeks). Withheld cells are empty.",
+      "url": "https://www.bls.gov/cew/",
+      "caveats": [
+        "Jobs and pay are counted where people work; income is counted where people live.",
+        "Current dollars are not adjusted for inflation; real output is in chained 2017 dollars.",
+        "Business applications are a yearly sum of 52 or 53 weeks: compare applications per week.",
+        "Withheld cells are empty, never zero."
+      ],
+      "citation": "U.S. BLS, QCEW; U.S. BEA, CAGDP1 and CAINC1 (2026-12-02); U.S. Census Bureau, Business Formation Statistics."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:county-health-rankings-history",
+    "title": "County Health Rankings, earlier releases and trend file",
+    "summary": "Releases 2020-2024 and the 15-measure trend file.",
+    "publisher": "University of Wisconsin Population Health Institute",
+    "portal": "County Health Rankings & Roadmaps",
+    "url": "https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, state and nation",
+    "time_span": "2010–2022, by measure",
+    "update_cadence": null,
+    "access": "open",
+    "license": "CHR&R Terms of Use: non-profit, educational, research or public-health use; all rights reserved otherwise",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Trend lines only from four or more comparable periods; respect 'new trend starts here' marks.",
+      "url": "https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation",
+      "caveats": [
+        "Modeled estimates are marked and carry state-level effects, so differences across the Pennsylvania and New Jersey line may be overstated.",
+        "Each measure states its own years; a release year is not a survey year.",
+        "Trend lines need the publisher's own trend file; values from different releases can use different methods."
+      ],
+      "citation": "University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps, 2020-2025 releases and trend data."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:county-health-rankings-supplement-2026",
+    "title": "County Health Rankings supplemental data release, March 2026",
+    "summary": "50 measures updated after the 2025 annual release.",
+    "publisher": "University of Wisconsin Population Health Institute",
+    "portal": "County Health Rankings & Roadmaps",
+    "url": "https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, state and nation",
+    "time_span": "2017–2025, by measure",
+    "update_cadence": null,
+    "access": "open",
+    "license": "CHR&R Terms of Use: non-profit, educational, research or public-health use; all rights reserved otherwise",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Do not mix with the 2025 annual values in one comparison.",
+      "url": "https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation",
+      "caveats": [
+        "Modeled estimates are marked and carry state-level effects, so differences across the Pennsylvania and New Jersey line may be overstated.",
+        "Each measure states its own years; a release year is not a survey year.",
+        "Do not mix with the 2025 annual values in one comparison."
+      ],
+      "citation": "University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps, Supplemental Data Release, 2026-03-25."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:philadelphia-vital-citywide",
+    "title": "Philadelphia citywide vital statistics: deaths, births and population",
+    "summary": "Philadelphia County values for deaths by cause (2012-2025), births (2011-2025), resident population by age, sex and race (2000-2025) and social determinants, with the City's suppression and unreliable flags and preliminary marks.",
+    "publisher": "City of Philadelphia, Department of Public Health (data from the Pennsylvania Department of Health)",
+    "portal": "OpenDataPhilly",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/",
+    "topic": "Public health",
+    "counties": [
+      "Philadelphia"
+    ],
+    "granularity": "City (Philadelphia County)",
+    "time_span": "2000–2025",
+    "update_cadence": null,
+    "access": "open",
+    "license": "City of Philadelphia License",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Filter every stratum: cause and estimate type are in the further-split field. Values marked unreliable rest on 10 to 19 events. 2025 values are preliminary. Use these as the city total; district sums are smaller because some deaths cannot be placed in a district.",
+      "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/",
+      "caveats": [
+        "Unreliable values rest on 10 to 19 events.",
+        "2025 values are preliminary.",
+        "District counts add to less than the city total because some deaths cannot be placed in a district."
+      ],
+      "citation": "City of Philadelphia, Vital Statistics (citywide mortality, natality, population), released 2026-10-01. Data supplied by the Bureau of Health Statistics and Research, Pennsylvania Department of Health, which disclaims responsibility for analyses, interpretations or conclusions."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:philadelphia-district-population",
+    "title": "Philadelphia planning district population, 2010, 2020 and calculated 5-year estimates",
+    "summary": "Population of the 18 planning districts: the City's 2010 and 2020 census counts and calculated sums of ACS 5-year tract totals for 2008-2012 through 2020-2024.",
+    "publisher": "City of Philadelphia (2010, 2020 counts); U.S. Census Bureau ACS 5-year estimates summed by the Valley Desk",
+    "portal": "OpenDataPhilly",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/",
+    "topic": "Public health",
+    "counties": [
+      "Philadelphia"
+    ],
+    "granularity": "Planning district",
+    "time_span": "2008–2024",
+    "update_cadence": null,
+    "access": "open",
+    "license": "City of Philadelphia License",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Calculated rows (marked in the further-split field) are 5-year averages with 90% bounds; do not subtract them from census counts. Use them to check or rebuild rates only with the stated limits.",
+      "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/",
+      "caveats": [
+        "Calculated rows are 5-year averages with 90% bounds. Do not subtract them from census counts."
+      ],
+      "citation": "City of Philadelphia, Vital Statistics population metrics; U.S. Census Bureau, American Community Survey 5-year estimates table B01003 (tracts), summed to planning districts by the Valley Desk."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:philadelphia-district-coverage",
+    "title": "How many Philadelphia districts report each death and birth figure",
+    "summary": "For each district metric, cause, group and year: districts with a published value, unreliable, withheld, and the sum of published district counts.",
+    "publisher": "Valley Desk (calculated from City of Philadelphia vital statistics flags)",
+    "portal": "OpenDataPhilly",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/",
+    "topic": "Public health",
+    "counties": [
+      "Philadelphia"
+    ],
+    "granularity": "City, counting its 18 planning districts",
+    "time_span": "2011–2025",
+    "update_cadence": null,
+    "access": "open",
+    "license": "City of Philadelphia License",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Print 'N of 18 districts' beside any district ranking or sum.",
+      "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/",
+      "caveats": [
+        "These figures count districts, not deaths or births."
+      ],
+      "citation": "Calculated by the Valley Desk from the City of Philadelphia Vital_Mortality_PD and Vital_Natality_PD layers."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:food-sites-region",
+    "title": "Summer meal and commodity food sites outside Philadelphia",
+    "summary": "USDA summer meal sites (2025 season) and Pennsylvania commodity food box sites (2022) in the eight counties outside Philadelphia. The City keeps its own current list.",
+    "publisher": "USDA Food and Nutrition Service",
+    "portal": "USDA Food and Nutrition Service",
+    "url": "https://www.fns.usda.gov/summer/sitefinder",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "Site address and point",
+    "time_span": "2022 and summer 2025",
+    "update_cadence": null,
+    "access": "open",
+    "license": "U.S. Government Works",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "These are program lists from earlier seasons, not confirmed current. Call before visiting.",
+      "url": "https://www.fns.usda.gov/summer/sitefinder",
+      "caveats": [
+        "Not a census of food pantries."
+      ],
+      "citation": "USDA Food and Nutrition Service, Summer Meal Site Finder, 2025; Pennsylvania CSFP sites, 2022."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-age-sex",
+    "title": "ACS 2020–2024: Sex by age (B01001) and median age (B01002)",
+    "summary": "Population by sex and age group, and median age. Universe: total population.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, tract, town, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01001.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, tables B01001, B01002."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-income",
+    "title": "ACS 2020–2024: Household income (B19001), median household income (B19013), per capita income (B19301)",
+    "summary": "Households by income bracket, median household income and per capita income in inflation-adjusted dollars of the last year of the period. Where the Census Bureau withholds a median, it stays empty.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, tract, town, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19001.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, tables B19001, B19013, B19301."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-race-ethnicity",
+    "title": "ACS 2020–2024: Race (B02001) and Hispanic or Latino origin by race (B03002)",
+    "summary": "Total population by race alone, and by Hispanic or Latino origin and race. Universe: total population.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, tract, town, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b02001.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, tables B02001, B03002."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-language",
+    "title": "ACS 2020–2024: Language spoken at home and English ability, collapsed (C16001)",
+    "summary": "Population 5 years and over by language group spoken at home and English ability. The collapsed table is used because the detailed table (B16001) is far larger at tract level.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, tract, town, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c16001.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, table C16001."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-school-enrollment",
+    "title": "ACS 2020–2024: School enrollment by level (B14001) and poverty by school enrollment (B14006)",
+    "summary": "Population 3 years and over by level of school (including college undergraduate and graduate); and poverty status by enrollment. College students living off campus are counted in poverty by the Census Bureau, so poverty for ages 18 to 24 is raised where many students live.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, tract, town, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b14001.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, tables B14001, B14006."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-disability-by-race",
+    "title": "ACS 2020–2024: Disability status by sex and age, by race and ethnicity (B18101A–I)",
+    "summary": "Civilian noninstitutionalized population by disability status and age within each race or ethnicity group.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, tract, town, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b18101a.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, tables B18101A, B18101B, B18101C, B18101D, B18101E, B18101F, B18101G, B18101H, B18101I."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-poverty-by-race",
+    "title": "ACS 2020–2024: Poverty status by race and ethnicity (B17001A–I), totals",
+    "summary": "Population for whom poverty status is determined, below and at or above the poverty level, within each race or ethnicity group. Sex and age detail is in acs-poverty-by-race-age for counties, states and nation (tract-level detail for nine groups would exceed the commons row limit and is too uncertain).",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, tract, town, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b17001a.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, tables B17001A, B17001B, B17001C, B17001D, B17001E, B17001F, B17001G, B17001H, B17001I."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:acs-poverty-by-race-age",
+    "title": "ACS 2020–2024: Poverty status by sex and age, by race and ethnicity (B17001A–I), counties",
+    "summary": "All 59 lines of each race table for counties, states and nation.",
+    "publisher": "U.S. Census Bureau",
+    "portal": "American Community Survey Summary File",
+    "url": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County, state, nation",
+    "time_span": "2020–2024",
+    "update_cadence": "Yearly (one-year in September, five-year in December or January)",
+    "access": "open",
+    "license": "Census Bureau open data (https://www.census.gov/about/policies/open-gov.html)",
+    "formats": [
+      "Pipe-delimited text"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Download the table file and match GEO_ID values with the geography file; the Valley Desk keeps the nine counties, their tracts and 351 towns, Pennsylvania, New Jersey and the United States.",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b17001a.dat",
+      "caveats": [
+        "Survey estimates: review the margin of error (stored as lower and upper values, not cut off at zero) before comparing places or periods.",
+        "Who is counted differs by table; see the universe line printed with each measure.",
+        "The 2015-2019 and 2020-2024 five-year periods do not overlap; 2015-2019 tracts use 2010 boundaries and are not comparable with 2020 tracts.",
+        "One-year estimates (2019, 2021-2024) exist only for places with 65,000 or more people; no 2020 one-year file was released."
+      ],
+      "citation": "U.S. Census Bureau, American Community Survey, tables B17001A, B17001B, B17001C, B17001D, B17001E, B17001F, B17001G, B17001H, B17001I."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:census-tract-lookup",
+    "title": "Census tract to town and neighborhood lookup, with residents and special-use flags (2020 tracts)",
+    "summary": "For every 2020 Census tract in the nine counties: the town(s) it lies in with shares of its 2020 population and land area; for Philadelphia tracts, the planning district and neighborhood; the 2020 Census count; and flags for special-use tracts (98xx), tracts with no residents and tracts with fewer than 50 residents.",
+    "publisher": "U.S. Census Bureau; City of Philadelphia",
+    "portal": "Census block assignment files, 2020 redistricting data, TIGER/Line; City of Philadelphia open data",
+    "url": "https://www.census.gov/geographies/reference-files/time-series/geo/block-assignment-files.html",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "Census tract",
+    "time_span": "2020",
+    "update_cadence": "Each decennial census",
+    "access": "open",
+    "license": "Census Bureau open data; City of Philadelphia open data",
+    "formats": [
+      "Pipe-delimited text",
+      "GeoJSON"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Join on the 11-digit tract GEOID. The wide file census-tract-lookup-wide.csv.gz has one row per tract with display_name.",
+      "url": "https://www2.census.gov/geo/docs/maps-data/data/baf2020/",
+      "caveats": [
+        "Shares are calculated by the Valley Desk from block data and boundary overlap.",
+        "Residents use the ACS civilian noninstitutionalized population, as D043 specifies; the 2020 Census count (which includes group quarters) is given beside it."
+      ],
+      "citation": "U.S. Census Bureau, 2020 Census Block Assignment Files and 2020 Redistricting Data (P.L. 94-171); City of Philadelphia, Planning Districts and Neighborhoods."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:sdwa-drinking-water-systems",
+    "title": "Public drinking water systems in the nine counties: size, source, violations, lead and PFAS",
+    "summary": "Each active public water system that serves one of the nine counties, with the people it serves, health-based violations since 2016, its latest lead test and PFAS results at the plant.",
+    "publisher": "U.S. Environmental Protection Agency",
+    "portal": "EPA ECHO, SDWIS Federal",
+    "url": "https://echo.epa.gov/tools/data-downloads",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "Water system by county served",
+    "time_span": "1980–2026 (violations 2016–2026)",
+    "update_cadence": null,
+    "access": "open",
+    "license": "U.S. Government Works",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Find your water utility on your bill, then look it up by name. A violation is not the same as unsafe water today: check whether it is resolved. Lead is the 90th percentile of home-tap samples, not an average.",
+      "url": "https://echo.epa.gov/tools/data-downloads",
+      "caveats": [
+        "Which counties a system serves is as reported to EPA; a large utility with no county record is missing from that county.",
+        "PFAS results exist only for systems that had to test under UCMR 5, 2023–2026.",
+        "A system serving several counties has a row in each."
+      ],
+      "citation": "U.S. EPA, ECHO SDWA bulk download (SDWIS Federal), quarter 2026Q3; EPA UCMR 5 occurrence data."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:sdwa-drinking-water-county",
+    "title": "Drinking water by county: systems, people served, violations by year, lead and PFAS",
+    "summary": "County totals of public water systems, violations that began each year 2016–2026, community systems above the lead action level and systems that found PFAS.",
+    "publisher": "U.S. Environmental Protection Agency",
+    "portal": "EPA ECHO, SDWIS Federal",
+    "url": "https://echo.epa.gov/tools/data-downloads",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County",
+    "time_span": "2016–2026",
+    "update_cadence": null,
+    "access": "open",
+    "license": "U.S. Government Works",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Compare counties by violations per system or per 100,000 people served, not by raw counts; a system serving several counties is counted in each.",
+      "url": "https://echo.epa.gov/tools/data-downloads",
+      "caveats": [
+        "People served can be counted twice where systems overlap.",
+        "Counts of violations include paperwork violations unless you use the health-based measure."
+      ],
+      "citation": "U.S. EPA, ECHO SDWA bulk download (SDWIS Federal), quarter 2026Q3; UCMR 5."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:wqp-water-quality-results",
+    "title": "Water sample results for lead, arsenic, nitrate, bacteria, PFAS and more, by county and year",
+    "summary": "What agencies measured in the region's streams, lakes and wells: number of results, how many were below detection, the median and highest measured value and the reporting limits.",
+    "publisher": "USGS, U.S. EPA and state agencies via the Water Quality Portal",
+    "portal": "Water Quality Portal",
+    "url": "https://www.waterqualitydata.us/",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County by year, water type and sample fraction",
+    "time_span": "1906–2026",
+    "update_cadence": null,
+    "access": "open",
+    "license": "Public data (Water Quality Portal data policy)",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Read results as what was measured where agencies chose to sample. Check 'not quantified' and the reporting limits before reading a median; surface water, groundwater and dissolved or total fractions are separate rows.",
+      "url": "https://www.waterqualitydata.us/",
+      "caveats": [
+        "Not tap water: see the drinking water tables.",
+        "Medians use measured results only and run high when most results are below detection."
+      ],
+      "citation": "Water Quality Portal (USGS, EPA, NWQMC), retrieved 2026-12-23."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:cdc-places-place-2024-2025",
+    "title": "CDC PLACES: health estimates for every Census place in the nine counties, 2024 and 2025 releases",
+    "summary": "Model-based estimates of 40 health measures (crude and age-adjusted) for the 307 boroughs, cities, towns and census-designated places that lie in or partly in the nine counties, from the 2024 and 2025 PLACES releases.",
+    "publisher": "Centers for Disease Control and Prevention, PLACES",
+    "portal": "data.cdc.gov",
+    "url": "https://data.cdc.gov/resource/eav7-hnsx",
+    "topic": "Public health",
+    "counties": [
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer",
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia"
+    ],
+    "granularity": "Census place (borough, city, town, CDP)",
+    "time_span": "BRFSS survey years 2021-2023 (2024 release: 2021-2022; 2025 release: 2022-2023)",
+    "update_cadence": "Annual (no 2026 release as of 2026-12-23)",
+    "access": "open",
+    "license": "Public Domain",
+    "formats": [
+      "CSV"
+    ],
+    "api": {
+      "type": "Socrata",
+      "url": "https://data.cdc.gov/resource/eav7-hnsx.json"
+    },
+    "how_to_use": {
+      "step": "Pick a measure and one release, then compare places inside the same state only for the 2025 release.",
+      "url": "https://www.cdc.gov/places/",
+      "caveats": [
+        "Modeled estimates, not counts or survey results for a place.",
+        "The 2025 release has 2023 estimates only for New Jersey places; Pennsylvania places carry 2022 estimates for five measures. Pennsylvania did not collect enough 2023 BRFSS interviews to enter CDC's 2023 public data set.",
+        "Never compare a 2024-release value with a 2025-release value."
+      ],
+      "citation": "Centers for Disease Control and Prevention. PLACES: Local Data for Better Health, Place Data (2024 and 2025 releases)."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:cdc-overdose-injury-series",
+    "title": "CDC overdose and injury deaths: county model, states and the nation, 1999–2026",
+    "summary": "Drug overdose death rates for the nine counties from the NCHS model (2003–2021), provisional 12-month overdose counts, and state and national overdose, firearm, suicide and homicide deaths for comparison.",
+    "publisher": "CDC National Center for Health Statistics and National Center for Injury Prevention and Control",
+    "portal": "data.cdc.gov",
+    "url": "https://data.cdc.gov/resource/psx4-wq38",
+    "topic": "Public health",
+    "counties": [
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer",
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia"
+    ],
+    "granularity": "County, state and nation",
+    "time_span": "1999-2026",
+    "update_cadence": "Quarterly (provisional) and annual",
+    "access": "open",
+    "license": "U.S. Government Works",
+    "formats": [
+      "CSV"
+    ],
+    "api": {
+      "type": "Socrata",
+      "url": "https://data.cdc.gov/resource/psx4-wq38.json"
+    },
+    "how_to_use": {
+      "step": "Compare a county with its state and the nation within one definition (see measure labels).",
+      "url": "https://www.cdc.gov/nchs/nvss/vsrr/drug-overdose-data.htm",
+      "caveats": [
+        "Dashboard 'drug overdose' = unintentional or undetermined intent only; NCHS 'drug poisoning' and the provisional counts = all intents including suicide.",
+        "The 2003-2021 county rates are model estimates with 95% intervals and differ from the earlier range-only file that ended in 2016.",
+        "Counts of 1-9 are withheld; dashboard rates for those counties are modeled."
+      ],
+      "citation": "Centers for Disease Control and Prevention. Mapping Injury, Overdose, and Violence; NCHS Drug Poisoning Mortality; VSRR Provisional Drug Overdose Death Counts."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:nj-respiratory-ed-county-nssp",
+    "title": "Emergency visits for flu, RSV and COVID-19 in four New Jersey counties, by week",
+    "summary": "Weekly activity level and trend for influenza, RSV and COVID-19 emergency department visits in Burlington, Camden, Gloucester and Mercer, from CDC syndromic surveillance since October 2022.",
+    "publisher": "Centers for Disease Control and Prevention, National Syndromic Surveillance Program",
+    "portal": "data.cdc.gov",
+    "url": "https://data.cdc.gov/resource/rdmq-nq56",
+    "topic": "Public health",
+    "counties": [
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County (one value per health service area)",
+    "time_span": "2022-10-01 to 2026-12-19",
+    "update_cadence": "Weekly (Fridays)",
+    "access": "open",
+    "license": "Public Domain",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Filter measure ed-flu-level for a county to see weekly activity levels.",
+      "url": "https://data.cdc.gov/resource/rdmq-nq56",
+      "caveats": [
+        "One value covers a whole health service area and is repeated for each county in it.",
+        "Levels and trends are categories, not counts.",
+        "CDC has no data for the area that holds Philadelphia, Bucks, Chester, Delaware and Montgomery."
+      ],
+      "citation": "Centers for Disease Control and Prevention. NSSP Emergency Department Visit Trajectories by State and Sub State Regions."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:nj-respiratory-lab-county",
+    "title": "New Jersey rapid influenza and RSV tests by county, weekly reports 2017-2022",
+    "summary": "Rapid influenza and RSV test counts and positives by county from NJDOH weekly influenza reports (68 reports, October 2017 to December 2022), for the four New Jersey counties and the state total.",
+    "publisher": "New Jersey Department of Health, Communicable Disease Service",
+    "portal": "nj.gov",
+    "url": "https://www.nj.gov/health/cd/statistics/flu-stats/archive.shtml",
+    "topic": "Public health",
+    "counties": [
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County and state",
+    "time_span": "2017-10 to 2022-12 (fall weeks only; incomplete)",
+    "update_cadence": "Closed (county tables ended 2022)",
+    "access": "open",
+    "license": "State of New Jersey terms of use",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Compare tests positive with tests performed for a county in a given week.",
+      "url": "https://www.nj.gov/health/cd/statistics/flu-stats/archive.shtml",
+      "caveats": [
+        "Test counts from participating facilities, not people or cases; 0 tests means none reported.",
+        "Archive covers only some weeks, mostly October to December.",
+        "Since 2023 NJDOH publishes statewide reports only; no county flu, RSV or COVID-19 counts exist for 2023 onward."
+      ],
+      "citation": "New Jersey Department of Health. Influenza Surveillance Reports (archive)."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:pa-respiratory-cases-2025-2026",
+    "title": "Pennsylvania influenza and RSV cases by county, 2025-2026 season",
+    "summary": "Cumulative influenza and RSV case counts for the five Pennsylvania counties, 2025 season start to June 13, 2026, from archive copies of the data.pa.gov file that now shows 2026-2027.",
+    "publisher": "Pennsylvania Department of Health",
+    "portal": "data.pa.gov (Internet Archive copies)",
+    "url": "https://data.pa.gov/Health/Cumulative-Influenza-and-RSV-Case-Counts-by-County/mrpb-ugjv",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia"
+    ],
+    "granularity": "County",
+    "time_span": "2025-09-28 to 2026-06-13",
+    "update_cadence": "Closed (season rolled over)",
+    "access": "open",
+    "license": "Open Data Pennsylvania data policy",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Compare the 2025-2026 running total with the 2026-2027 dataset for the same county.",
+      "url": "https://data.pa.gov/Health/Cumulative-Influenza-and-RSV-Case-Counts-by-County/mrpb-ugjv",
+      "caveats": [
+        "County of the reporting provider; provisional; counties with 1 to 4 cases are redacted.",
+        "Final season total not held; last archive copy is June 13, 2026."
+      ],
+      "citation": "Pennsylvania Department of Health via Open Data Pennsylvania. Cumulative Influenza and RSV Case Counts by County."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:nj-bloodlead-surveillance",
+    "title": "New Jersey childhood blood lead testing and elevated results by county and large municipality, SFY2018-SFY2025",
+    "summary": "Children aged 6-26 months, younger than 6 and younger than 17 with a blood lead test in the state fiscal year, by blood lead level, for the four New Jersey counties, twelve large municipalities and the state, SFY2018-SFY2025.",
+    "publisher": "New Jersey Department of Health, Childhood Lead Program",
+    "portal": "nj.gov",
+    "url": "https://www.nj.gov/health/childhood-lead/",
+    "topic": "Public health",
+    "counties": [
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "county, municipality",
+    "time_span": "SFY2018-SFY2025 (July 1 2017 to June 30 2025)",
+    "update_cadence": "annual",
+    "access": "open",
+    "license": "State of New Jersey terms of use",
+    "formats": [
+      "PDF"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Open the annual report PDF and find Tables 1-5.",
+      "url": "https://www.nj.gov/health/childhood-lead/documents/childhood-lead-2025-annual-report.pdf",
+      "caveats": [
+        "Elevated means 5 µg/dL or more through SFY2024 and 3.5 µg/dL or more in SFY2025.",
+        "Population denominators switch from the 2010 to the 2020 Census at SFY2023.",
+        "Municipalities are only those over 35,000 people."
+      ],
+      "citation": "New Jersey Department of Health, Childhood Lead Program. Childhood Lead Exposure in New Jersey Annual Report, SFY2018-SFY2025."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:pa-vitals-births-deaths",
+    "title": "Pennsylvania births and deaths by county and municipality",
+    "summary": "Resident live births (age of mother, birth weight, trimester of first prenatal visit) and resident deaths (cause, sex, race, age) for Bucks, Chester, Delaware, Montgomery and Philadelphia counties, their municipalities and Pennsylvania.",
+    "publisher": "Pennsylvania Department of Health",
+    "portal": "data.pa.gov and pa.gov Health Statistics",
+    "url": "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics",
+    "topic": "Public health",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia"
+    ],
+    "granularity": "County, municipality, state",
+    "time_span": "Deaths 1990-2023 by county (data.pa.gov) and 2025; births 2018-2025 by county; municipal births 2022-2025 and five-year windows 2018-2022 to 2021-2025; municipal deaths 2025 and 2021-2025",
+    "update_cadence": "Annual",
+    "access": "open",
+    "license": "Open Data Pennsylvania data policy",
+    "formats": [
+      "CSV",
+      "PDF",
+      "JSON"
+    ],
+    "api": {
+      "url": "https://data.pa.gov/resource/smxk-2cca.json",
+      "type": "Socrata (deaths only)"
+    },
+    "how_to_use": {
+      "step": "Pick a measure such as births-low-weight or deaths-all-causes, then a county or municipality and a period.",
+      "url": "https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics",
+      "caveats": [
+        "Counts are by residence. 2024 county deaths by cause were not published separately; the 1990-2023 series ends in 2023 and the Department's 2025 tables use fewer cause groups, so do not draw one line across them.",
+        "Municipal birth-weight and prenatal-care figures are five-year totals.",
+        "Percent rows are calculated here from published counts."
+      ],
+      "citation": "Pennsylvania Department of Health. Death and Birth Statistics, Bureau of Health Statistics and Research."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:nj-overdose-deaths",
+    "title": "New Jersey drug overdose deaths by county, 2012-2025 (medical examiner, NJ CARES, Department of Health)",
+    "summary": "County counts of drug-related deaths confirmed by the medical examiner (2012-2021), suspected drug deaths reported to NJ CARES (2018-2022), and state figures for New Jersey residents from the Department of Health (2022-2025). Burlington, Camden, Gloucester and Mercer counties plus the state total.",
+    "publisher": "NJ Office of the Chief State Medical Examiner; NJ Office of the Attorney General (NJ CARES); NJ Department of Health (SUDORS)",
+    "portal": "nj.gov",
+    "url": "https://www.nj.gov/oag/njcares/",
+    "topic": "Public health",
+    "counties": [
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "County and state",
+    "time_span": "2012–2025, by series",
+    "update_cadence": null,
+    "access": "open",
+    "license": "State of New Jersey terms of use",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Use each series on its own. Medical examiner and NJ CARES counts are not by a stated county basis and are not comparable with Department of Health resident counts, with Pennsylvania's county-of-death counts or with CDC residence counts. Suspected counts were later revised.",
+      "url": "https://www.nj.gov/oag/njcares/",
+      "caveats": [
+        "Use each series on its own: medical examiner, suspected and resident counts are defined differently.",
+        "Medical examiner counts for 2012 and 2013 include suicides.",
+        "The publishers do not say whether a county is where the person lived or died."
+      ],
+      "citation": "NJ Office of the Chief State Medical Examiner, drug-related deaths tables; NJ CARES suspected drug deaths tables; NJ Department of Health SUDORS."
+    },
+    "added": "2026-12-23",
+    "checked": "2026-12-23"
+  }
 ]

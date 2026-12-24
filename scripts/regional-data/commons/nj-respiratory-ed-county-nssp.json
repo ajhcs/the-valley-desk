@@ -1,0 +1,14 @@
+{
+  "id": "regional:nj-respiratory-ed-county-nssp",
+  "include": true,
+  "kind": "observations",
+  "license_basis": "CDC data are public domain (dataset license 'Public Domain' / U.S. Government Works); https://www.cdc.gov/other/agencymaterials.html permits reuse with attribution, a no-endorsement disclaimer, no change to substantive content, and a statement that the material is available free from CDC.",
+  "notice": "Source: CDC National Syndromic Surveillance Program, NSSP Emergency Department Visit Trajectories by State and Sub State Regions (data.cdc.gov rdmq-nq56). Values are reformatted: the publisher's categories become ordinal values and the publisher's word is kept. This use does not imply endorsement by CDC, ATSDR, HHS or the United States Government. The original data are available free at data.cdc.gov. CDC estimates one value per Health Service Area (a group of counties) and repeats it for each county; the values are model-smoothed categories, not county counts or percentages. 'Data Unavailable' means CDC published no value. Mercer is in one health service area and Burlington, Camden and Gloucester in another; CDC gives one value per area. CDC lists every week as \"Data Unavailable\" for the area that holds Bucks, Chester, Delaware, Montgomery and Philadelphia, so those counties have no rows.",
+  "publisher_release_date": "2026-12-23",
+  "reviewed_table": "nj-respiratory-ed-county-nssp.csv.gz",
+  "other_dimensions": "",
+  "drop_other": [
+    "health service area 23",
+    "health service area 126"
+  ]
+}

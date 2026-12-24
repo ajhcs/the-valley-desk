@@ -4,7 +4,7 @@
   "kind": "observations",
   "publisher_release_date": "2026-11-12",
   "license_basis": "CMS Provider Data Catalog publishes this dataset. Public domain reuse and attribution are described at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",
-  "notice": "Source: Centers for Medicare & Medicaid Services (CMS). November 12, 2026 release. The period is the survey start and end date published for each HCAHPS Measure ID. The other field carries CMS score footnote codes. https://data.cms.gov/provider-data/dataset/y9us-9xdf",
+  "notice": "Source: Centers for Medicare & Medicaid Services (CMS). November 12, 2026 release. The period is the survey start and end date published for each HCAHPS Measure ID. The other field carries CMS footnote numbers (https://data.cms.gov/provider-data/dataset/y9us-9xdf); each value's note says how many completed surveys it rests on.",
   "geography": {
     "type": "facility",
     "code": "facility_id",
@@ -49,5 +49,6 @@
     "value",
     "status"
   ],
-  "cms_quality_snapshot": true
+  "cms_quality_snapshot": true,
+  "marks": "count_note"
 }

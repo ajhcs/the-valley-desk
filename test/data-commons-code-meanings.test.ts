@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { codeConcept } from "../src/data/commons-code-concepts";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -275,7 +276,8 @@ test("page rows are served whole, with rollups as objects", async t => {
   assert.equal(overview.figures.negotiated_median_drug, "1.0399");
   assert.deepEqual(overview.drugs, [{ rank: 1, code: "J9271", brand: "Keytruda", neg_median: "1.0456", cost_median: "0.9561" },
     { rank: 2, code: "J0897", brand: "Prolia" }]);
-  assert.deepEqual(overview.by_county["42017"].negotiated.J9271, { median: "1.0399", publishers: 1 });
+  // D135: one publisher is below the minimum of three: the count stays, the median goes.
+  assert.deepEqual(overview.by_county["42017"].negotiated.J9271, { median: null, publishers: 1 });
   assert.deepEqual(overview.band, ["0.25", "40"]);
   assert.deepEqual(overview.bands.gross, ["0.8", "40"]);
   assert.equal(overview.collections, undefined);
@@ -403,4 +405,12 @@ test("an oversize drug overview reads its remaining parts by key", async t => {
   assert.equal(statements.reduce((count, stmt) => count + stmt.rows, 0), 3);
   assert.ok(statements.some(stmt => stmt.args.includes("~page::") && stmt.rows === 1));
   assert.equal((await api("/code-context?section=drug-overview&collection=~page::")).status, 404);
+});
+
+test("a stay group last used in an older version is named as retired, with its last fiscal year", () => {
+  const fact = (key: string) => codeConcept("MS-DRG", "999", { versions: { [key]: { title: "SPINAL FUSION", type: "SURG", mdc: "08" } } })
+    ?.facts.find((f) => f.label === "Retired")?.value;
+  assert.equal(fact("42"), "After fiscal year 2025");
+  assert.equal(fact("43"), "After fiscal year 2026");
+  assert.equal(fact("44"), undefined);
 });

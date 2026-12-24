@@ -139,6 +139,16 @@ class RefreshTests(unittest.TestCase):
             records, _, _ = module.refresh_projects('.', directory, {'123': previous}, set(), '2026-11-23')
         self.assertIsNone(records['123']['license'])
 
+    def test_a_license_read_from_the_repository_lasts_until_github_names_one(self):
+        previous = {'id': '123', 'code': 'https://github.com/owner/repo', 'license': 'MIT', 'license_note': 'From the license file'}
+        for observed, expected in ((None, ('MIT', 'From the license file')), ({'spdxId': 'GPL-3.0'}, ('GPL-3.0', None))):
+            source = {'databaseId': 123, 'isPrivate': False, 'primaryLanguage': None, 'licenseInfo': observed,
+                      'pushedAt': None, 'isArchived': False, 'stargazerCount': 0, 'description': None}
+            response = types.SimpleNamespace(returncode=0, stdout=__import__('json').dumps({'data': {'r0': source}}))
+            with tempfile.TemporaryDirectory() as directory, patch.object(module.subprocess, 'run', return_value=response):
+                records, _, _ = module.refresh_projects('.', directory, {'123': previous}, set(), '2026-11-23')
+            self.assertEqual((records['123']['license'], records['123'].get('license_note')), expected)
+
     def test_refresh_uses_observed_commit_tree_and_removes_missing_files(self):
         previous = {'id': '123', 'code': 'https://github.com/owner/repo', 'citationUrl': 'https://github.com/owner/repo/blob/old/CITATION.cff'}
         source = {'databaseId': 123, 'isPrivate': False, 'primaryLanguage': None, 'licenseInfo': None,

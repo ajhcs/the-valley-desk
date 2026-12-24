@@ -1,0 +1,10 @@
+{
+  "id": "regional:nj-overdose-deaths",
+  "include": true,
+  "kind": "observations",
+  "license_basis": "NJ Office of the Attorney General (NJ CARES), NJ Office of the Chief State Medical Examiner and NJ Department of Health publish these tables on nj.gov. State terms (https://www.nj.gov/nj/legal.shtml): 'anyone may view, copy or distribute State information found here without obligation to the State'; provided as is.",
+  "notice": "Source: NJ Office of the Chief State Medical Examiner (confirmed drug-related deaths, 2012-2021, county tables on nj.gov/oag/njcares), NJ CARES / Attorney General (suspected drug deaths, monthly county tables 2018-2022) and NJ Department of Health SUDORS (state figures for residents, 2022-2025). Values transcribed from the publishers' PDF tables; image-only tables were read by hand and every county column was checked to add to the printed state total. The medical examiner and NJ CARES tables do not say whether the county is the county of death or of residence; the Department of Health SUDORS figures are New Jersey residents by county of residence, unintentional overdoses only, and are not comparable with the medical examiner counts. 'Suspected' counts are preliminary and were revised later. 2012 and 2013 medical examiner totals also include suicides and one homicide. Newer county tables (2023 onward) are published only on njoag.gov, which refused automated access, and the Department of Health county explorer has no download.",
+  "publisher_release_date": "2026-12-18",
+  "reviewed_table": "nj-overdose-deaths.csv.gz",
+  "other_dimensions": ""
+}

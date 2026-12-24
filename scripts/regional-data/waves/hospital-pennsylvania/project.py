@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from openpyxl import load_workbook
 from pypdf import PdfReader
@@ -37,7 +37,7 @@ def inputs(cache):
         if file.exists():
             data = file.read_bytes()
         else:
-            with urlopen(UPLOADS + name, timeout=45) as response:
+            with urlopen(Request(UPLOADS + name, headers={'User-Agent': 'valley-desk-research/1.0'}), timeout=45) as response:
                 data = response.read()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f'{name} differs from the reviewed public release')
@@ -58,6 +58,31 @@ def sheet(cache, name):
 def finance_name(label):
     match = re.fullmatch(r'(.+?)(?:\s+([0-9]+(?:,\s*[0-9]+)*))?', label.strip())
     return match[1], [int(n) for n in match[2].split(',')] if match[2] else []
+
+
+def footnote_text(cache, pdf, page):
+    """The printed footnote list and the NR/NA code meanings on one PDF page of a financial volume."""
+    text = PdfReader(cache / pdf).pages[page - 1].extract_text().split('Transparent Health Care Reporting', 1)[1]
+    text = text.split('No Submission', 1)[0]
+    notes, codes, current = {}, {}, None
+    for line in (l.strip() for l in text.splitlines()):
+        if not line:
+            continue
+        numbered = re.match(r'^(\d+)\.\s+(.*)$', line)
+        coded = re.match(r'^(NA|NR)\s+(.*)$', line)
+        if numbered:
+            current = int(numbered[1])
+            notes[current] = numbered[2]
+        elif coded:
+            current = coded[1]
+            codes[current] = coded[2]
+        elif current is not None:
+            (codes if isinstance(current, str) else notes)[current] += ' ' + line
+    notes = {n: ' '.join(t.split()) for n, t in notes.items()}
+    codes = {c: ' '.join(t.split()) for c, t in codes.items()}
+    if sorted(notes) != list(range(1, len(notes) + 1)) or len(notes) != 14 or sorted(codes) != ['NA', 'NR']:
+        raise ValueError(f'{pdf} page {page}: unexpected footnote list {sorted(notes)} {sorted(codes)}')
+    return notes, codes
 
 
 def location_map(cache):
@@ -85,6 +110,8 @@ def record(source, name, county, key, kind, ref, start, end, url, locator, field
 
 def finance(cache):
     for file, vol, footnotes_page in [(ACUTE, 1, 30), (SPECIALTY, 3, 22)]:
+        pdf = 'FinRprt-2025-Vol-One.pdf' if vol == 1 else 'FinRprt-Vol-Three.pdf'
+        printed_notes, printed_codes = footnote_text(cache, pdf, footnotes_page)
         title, rows = sheet(cache, file)
         for number, row in enumerate(rows[2:], start=3):
             county, label = row[:2] if vol == 1 else row[2:4]
@@ -111,11 +138,15 @@ def finance(cache):
             fields = {key: numeric(i) for key, i in indexes.items()}
             fields.update(fiscal_year_as_reported=2025, volume=vol, report_name_with_footnotes=label,
                           facility_type='General Acute Care Hospital' if vol == 1 else row[0],
-                          footnotes=notes, footnotes_url=UPLOADS + (
+                          footnotes=notes, footnote_texts={str(n): printed_notes[n] for n in notes},
+                          footnote_texts_source=f'{pdf} page {footnotes_page}, footnotes numbered by volume {vol}',
+                          footnotes_url=UPLOADS + (
                               'FinRprt-2025-Vol-One.pdf' if vol == 1 else 'FinRprt-Vol-Three.pdf'
                           ) + f'#page={footnotes_page}',
                           source_missing_codes={key: metrics[i] for key, i in indexes.items()
-                                                if isinstance(metrics[i], str)})
+                                                if isinstance(metrics[i], str)},
+                          source_missing_code_meanings={code: printed_codes[code] for code in sorted(
+                              {metrics[i] for i in indexes.values() if isinstance(metrics[i], str)})})
             yield record('phc4-hospital-finance-2025', name, county, f'vol-{vol}', 'hospital-financial-report',
                          f'{title}, row {number}', None, '2025', UPLOADS + file, f'{title}, row {number}', fields)
 

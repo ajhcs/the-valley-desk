@@ -68,14 +68,15 @@ class CoverageTests(unittest.TestCase):
             self.assertTrue(all(m['scope'] == 'provider' and m['availability'] == 'values' for m in matches))
 
     def test_major_injury_fall_rates_use_provider_counts(self):
-        for program, size in [('irf', 5), ('ltch', 3)]:
+        for program, size, measure in [('irf', 5, 'I_013_01'), ('ltch', 3, 'L_012_01')]:
             path = build.WAVES / ('hospital-quality-' + program) / 'records.jsonl'
-            rows = list(build.read_jsonl(path))
-            self.assertEqual(len(rows), size)
-            for row in rows:
-                fields = row['fields']
-                numerator = int(fields['numerator_as_reported'].replace(',', ''))
-                denominator = int(fields['denominator_as_reported'].replace(',', ''))
+            rows = {r['source_record_id']: r for r in build.read_jsonl(path)}
+            rates = [r for key, r in rows.items() if key.endswith(measure + '_OBS_RATE')]
+            self.assertEqual(len(rates), size)
+            for row in rates:
+                provider, fields = row['source_record_id'].split('|')[0], row['fields']
+                numerator, denominator = (rows[f'{provider}|{measure}_{part}']['fields']['value']
+                                          for part in ('NUMERATOR', 'DENOMINATOR'))
                 self.assertAlmostEqual(fields['value'], 100 * numerator / denominator, delta=.005)
                 self.assertEqual(build.availability(row), 'values')
                 self.assertEqual(build.availability({**row, 'fields': {**fields, 'value': None}}), 'unavailable')
@@ -134,15 +135,13 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(unresolved), len(set(unresolved)))
         self.assertFalse(assigned.intersection(unresolved))
 
-    def test_outside_county_provider_retains_source_geography(self):
-        folder = build.WAVES / 'hospital-quality-linked'
-        observations = list(build.read_jsonl(folder / 'records.jsonl'))
-        self.assertTrue(all(r['county_fips'] is None and r['fields']['county_as_reported'] for r in observations))
-        self.assertTrue(all(r['fields']['reporting_scope'] == 'CMS reporting provider' for r in observations))
-        self.assertEqual(len(observations), len({r['id'] for r in observations}))
-        overall = [r for r in observations if r['record_type'] == 'hospital-overall-stars']
-        inspira = next(r for r in overall if r['subject_id'] == 'facility:310069')
-        self.assertEqual((inspira['fields']['county_as_reported'], inspira['fields']['value']), ('SALEM', 3))
+    def test_provider_with_an_outside_mailing_county_uses_its_roster_county(self):
+        self.assertEqual((build.WAVES / 'hospital-quality-linked' / 'records.jsonl').read_text(), '')
+        observations = [r for path in (build.WAVES / 'hospital-quality').glob('records*.jsonl')
+                        for r in build.read_jsonl(path) if r['subject_id'] == 'facility:310069']
+        self.assertEqual({(r['county_fips'], r['fields']['county_as_reported']) for r in observations}, {('34015', 'SALEM')})
+        inspira = next(r for r in observations if r['record_type'] == 'hospital-overall-stars')
+        self.assertEqual(inspira['fields']['value'], 3)
         links = self.sites['nj:NJ310069']['domains']['quality']['matches']
         result = next(m for m in links if m['source_id'] == inspira['source_id'])
         self.assertEqual((result['subject_id'], result['scope']), ('facility:310069', 'provider'))
@@ -225,7 +224,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(sum(cell['status'] == 'not_applicable' for cell in cells), 45)
 
     def test_numeric_rows_preserve_site_and_provider_identities(self):
-        for source in ('regional:cms-hospital-cost-report-2024', 'regional:cms-hospital-readmissions-2026-11'):
+        for source in ('regional:cms-hospital-cost-report-2024', 'cms-hospital-readmissions-2026-11'):
             entries = [m for site in self.sites.values() for cell in site['domains'].values() for m in cell['matches']
                        if m['source_id'] == source]
             self.assertTrue(entries)

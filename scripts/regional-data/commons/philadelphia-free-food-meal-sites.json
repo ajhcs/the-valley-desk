@@ -2,7 +2,7 @@
   "id": "regional:philadelphia-free-food-meal-sites",
   "include": true,
   "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
-  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use. Positions are the City's map feature points. The table's own x and y columns are blank for 7 sites and differ from the map points by more than 1 km for 70 of 401 (checked 2026-12-24), so they are not used.",
   "kind": "places",
   "key": "objectid",
   "name": "site_name",
@@ -10,12 +10,15 @@
   "address": "address",
   "zip": "zip_code",
   "county": "42101",
-  "lat": "y",
-  "lon": "x",
+  "coordinates": "geometry",
   "attributes": [
     {
       "field": "category",
       "label": "Program"
+    },
+    {
+      "weekly_hours": "hours",
+      "label": "Hours"
     },
     {
       "field": "status",
@@ -36,6 +39,10 @@
     {
       "field": "website",
       "label": "Website"
+    },
+    {
+      "field": "zip_code_exceptions",
+      "label": "ZIP code note"
     }
   ],
   "required_fields": [
@@ -46,7 +53,7 @@
     "195": {
       "name": "Katie’s Cupboard at Tabor",
       "address": "4860 N Howard street",
-      "city": "",
+      "city": "Philadelphia",
       "zip": "19120",
       "county": "42101",
       "category": "Food Site",
@@ -66,7 +73,7 @@
     "314": {
       "name": "KleinLife Rhawnhurst",
       "address": "2101 Strahle Street",
-      "city": "",
+      "city": "Philadelphia",
       "zip": "19152",
       "county": "42101",
       "category": "Senior Meal Site",
@@ -86,7 +93,7 @@
     "2": {
       "name": "Lutheran Settlement House",
       "address": "1340 Frankford Ave",
-      "city": "",
+      "city": "Philadelphia",
       "zip": "19125",
       "county": "42101",
       "category": "Food Site",
@@ -106,7 +113,7 @@
     "217": {
       "name": "Memorial Tabernacle Church",
       "address": "2249 W Hunting Park Ave",
-      "city": "",
+      "city": "Philadelphia",
       "zip": "19140",
       "county": "42101",
       "category": "General Meal Site",
@@ -126,7 +133,7 @@
     "196": {
       "name": "Trinity Memorial Church",
       "address": "2212 Spruce Street",
-      "city": "",
+      "city": "Philadelphia",
       "zip": "19103",
       "county": "42101",
       "category": "Food Site",
@@ -143,5 +150,11 @@
       "evidence": "https://trinityat22nd.org/",
       "checked": "2026-12-20"
     }
-  }
+  },
+  "keep": {
+    "status": [
+      "Active"
+    ]
+  },
+  "city_constant": "Philadelphia"
 }

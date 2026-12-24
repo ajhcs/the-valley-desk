@@ -350,6 +350,22 @@ def release_file_fields(rows, entries):
             fields["full_price_evidence_url"] = decision["terms_url"]
 
 
+def apply_date_corrections(rows):
+    """Where the file itself gave no update date, use the reviewed date and say where it came from (date-corrections.json)."""
+    corrections = json.loads((HERE / "date-corrections.json").read_text())["dates"]
+    for row_ in rows:
+        if row_["record_type"] != "hospital-price-file":
+            continue
+        fix = corrections.get(row_["fields"]["mrf_url"])
+        if fix is None:
+            continue
+        if row_["fields"].get("last_updated_on") not in (None, fix["last_updated_on"]):
+            raise ValueError("The file now states its own date; review " + row_["fields"]["mrf_url"])
+        row_["fields"]["last_updated_on"] = fix["last_updated_on"]
+        row_["fields"]["last_updated_source"] = fix["source"]
+        row_["period_start"] = row_["period_end"] = fix["last_updated_on"]
+
+
 def reviewed_entries():
     entries = json.loads((HERE / "manifest.json").read_text())
     for supplement in sorted((HERE.parent.parent / "hospital-full-prices").glob("*-additions.json")):
@@ -372,6 +388,7 @@ if __name__ == "__main__":
         batches = pool.map(collect, entries, [args.cache] * len(entries))
         all_rows = sorted((r for batch in batches for r in batch), key=lambda r:r["id"])
     release_file_fields(all_rows, entries)
+    apply_date_corrections(all_rows)
     for name, data in (("sources", sources),("refresh", policies)):
         (HERE / (name + ".json")).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     (HERE / "records.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False, separators=(",",":")) + "\n" for r in all_rows))

@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "hospital-system-statements",
+    "publisher": "Hospital systems, county government and news outlets, each named by its link",
+    "title": "Published statements of which system runs a hospital",
+    "url": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-all-owners",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "One quoted sentence and a link for each statement. Medicare ownership by year is in the hospital owner releases."
+  },
+  {
+    "source_id": "hospital-closures",
+    "publisher": "Centers for Medicare & Medicaid Services, with the page quoted for each closure",
+    "title": "Closed hospitals and ended Medicare numbers",
+    "url": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-hospital-non-hospital-facilities",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "Medicare end dates: Provider of Services file, Q3 2026. A Medicare number can end years before or after a hospital closes."
+  },
+  {
+    "source_id": "hospital-births-by-year",
+    "publisher": "Pennsylvania Department of Health, New Jersey Department of Health and Centers for Medicare & Medicaid Services",
+    "title": "Births by hospital and year",
+    "url": "https://data.cms.gov/provider-data/dataset/nrdv-6w8g",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "Each record names its table. The states count different things, so compare years within one state."
+  }
+]

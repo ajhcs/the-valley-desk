@@ -1,0 +1,9 @@
+# Hospital credit and New Jersey hospital financial transparency
+
+`nj-hospital-financial-transparency-2024` (calendar 2022-2024, CY22-24 workbook) and `nj-hospital-financial-transparency-2021` (calendar 2019-2021, in `records-nj-hospital-financial-transparency-2021.jsonl`) hold the New Jersey Department of Health's annual Hospital Financial Transparency Report rows for the 16 licensed hospitals in Burlington, Camden, Gloucester and Mercer counties. Last checked 2026-12-23: https://www.nj.gov/health/hcf/financial-reports/ lists four editions (CY19-21, CY20-22, CY21-23, CY22-24); CY22-24 is the newest and there is no calendar 2025 edition yet.
+
+- 2019 comes from the CY19-21 workbook, 2020 from CY20-22 and 2021 from CY21-23 (the newest edition that carries each year; the CY22-24 edition starts at 2022). The four editions agree on every overlapping hospital-year except Inspira Mullica Hill's net-profit block (CY22-24 and CY21-23 leave 2021-2022 blank where CY19-21 and CY20-22 printed figures); the older figures are kept in `review_note`, never as values.
+- A hospital row whose every money group is zero is a hospital that was closed or had moved (St. Francis Trenton 2023-2024 and Inspira Woodbury 2022-2024 in the 2024 source: five rows; Inspira Woodbury 2020-2021 in the 2021 source: two rows). Those rows have missing money fields, record status `unavailable` and `not_operating.display` "Closed or moved". The spreadsheet error `#DIV/0!` is stored as missing.
+- Capital Health Regional Medical Center 2024 carries a `review_note`: its by-payer split is doubtful (negative Medicaid, 97% uninsured); the total ties to the Medicare cost report within 3.4%.
+
+Reproduce: `python3 collect.py CACHE --output records.jsonl` (full track, needs the other pinned inputs) and `python3 collect_nj_history.py CACHE --output records-nj-hospital-financial-transparency-2021.jsonl` (pins in `inputs-nj-history.json`).

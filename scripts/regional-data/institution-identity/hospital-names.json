@@ -1,0 +1,1811 @@
+{
+ "about": "One display name and one closed date per Medicare number. The filed names stay on each source's own line. closed.basis 'closed' is a reviewed closing date; 'medicare_ended' is the date the Medicare agreement ended, which can differ from the closing by years.",
+ "hospitals": {
+  "310014": {
+   "basis": "names entity cooper-hospital",
+   "cms_name": "COOPER UNIVERSITY HOSPITAL",
+   "name": "Cooper Norcross University Hospital",
+   "short": "Cooper Hospital"
+  },
+  "310021": {
+   "basis": "names entity st-francis-trenton",
+   "closed": {
+    "basis": "closed",
+    "label": "December 21, 2022",
+    "on": "2022-12-21",
+    "source": "stfrancis"
+   },
+   "cms_name": "ST FRANCIS MEDICAL CENTER",
+   "name": "St. Francis Medical Center",
+   "short": "St. Francis Trenton"
+  },
+  "310022": {
+   "basis": "override: names entity covers Voorhees and Marlton; the number is Voorhees",
+   "cms_name": "WEST JERSEY HOSPITAL",
+   "name": "Virtua Voorhees Hospital",
+   "short": "Voorhees"
+  },
+  "310029": {
+   "basis": "names entity virtua-lourdes",
+   "cms_name": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+   "name": "Virtua Our Lady of Lourdes Hospital",
+   "short": "Virtua Lourdes"
+  },
+  "31002F": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 15, 2005",
+    "on": "2005-06-15",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "US ARMY HOSP",
+   "name": "Us Army Hosp",
+   "short": null
+  },
+  "310031": {
+   "basis": "names entity deborah-heart-and-lung-center",
+   "cms_name": "DEBORAH HEART AND LUNG CENTER",
+   "name": "Deborah Heart and Lung Center",
+   "short": "Deborah"
+  },
+  "310044": {
+   "basis": "names entity capital-health-hopewell",
+   "cms_name": "CAPITAL HEALTH MEDICAL CENTER - HOPEWELL",
+   "name": "Capital Health Medical Center – Hopewell",
+   "short": "Capital Hopewell"
+  },
+  "310056": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "December 31, 1995",
+    "on": "1995-12-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ZURBRUGG MEMORIAL HOSPITAL",
+   "name": "Zurbrugg Memorial Hospital",
+   "short": null
+  },
+  "310057": {
+   "basis": "names entity virtua-mount-holly",
+   "cms_name": "VIRTUA MOUNT HOLLY HOSPITAL",
+   "name": "Virtua Mount Holly Hospital",
+   "short": "Virtua Mount Holly"
+  },
+  "310061": {
+   "basis": "names entity virtua-willingboro",
+   "cms_name": "VIRTUA WILLINGBORO HOSPITAL",
+   "name": "Virtua Willingboro Hospital",
+   "short": "Virtua Willingboro"
+  },
+  "310069": {
+   "basis": "names entity inspira-mullica-hill",
+   "cms_name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+   "name": "Inspira Medical Center Mullica Hill",
+   "short": "Inspira Mullica Hill"
+  },
+  "310081": {
+   "basis": "override: closed hospital keeps the name Medicare filed it under; the entity names the later health center",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "December 15, 2019",
+    "on": "2019-12-15",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "INSPIRA MEDICAL CENTER WOODBURY",
+   "name": "Inspira Medical Center Woodbury",
+   "short": "Inspira Woodbury"
+  },
+  "310086": {
+   "basis": "override: names entity is the three-hospital Jefferson New Jersey group; the number files as Stratford",
+   "cms_name": "JEFFERSON STRATFORD HOSPITAL",
+   "name": "Jefferson Stratford Hospital",
+   "short": "Jefferson Stratford"
+  },
+  "310092": {
+   "basis": "names entity capital-health-regional",
+   "cms_name": "CAPITAL HEALTH REGIONAL MEDICAL CENTER",
+   "name": "Capital Health Regional Medical Center",
+   "short": "Capital Regional"
+  },
+  "31010E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 17, 2005",
+    "on": "2005-06-17",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "NEW LISBON STATE COLONY HOSP",
+   "name": "New Lisbon State Colony Hosp",
+   "short": null
+  },
+  "310110": {
+   "basis": "names entity rwj-hamilton",
+   "cms_name": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+   "name": "Robert Wood Johnson University Hospital Hamilton",
+   "short": "RWJ Hamilton"
+  },
+  "310117": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "April 15, 1992",
+    "on": "1992-04-15",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "GARDEN STATE COMMUNITY HOSPITAL",
+   "name": "Garden State Community Hospital",
+   "short": null
+  },
+  "310127": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "August 31, 2006",
+    "on": "2006-08-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "LOURDES SPECIALTY HOSPITAL OF SOUTHERN NEW JERSEY",
+   "name": "Lourdes Specialty Hospital of Southern New Jersey",
+   "short": null
+  },
+  "31013E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 17, 2005",
+    "on": "2005-06-17",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "NEW JERSEY STATE PRISON HOSP",
+   "name": "New Jersey State Prison Hosp",
+   "short": null
+  },
+  "31027E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 17, 2005",
+    "on": "2005-06-17",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "HAMILTON HOSP",
+   "name": "Hamilton Hosp",
+   "short": null
+  },
+  "312016": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1985",
+    "on": "1985-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST LAWRENCE REHABILITATION CENTER",
+   "name": "St. Lawrence Rehabilitation Center",
+   "short": null
+  },
+  "312022": {
+   "basis": "names entity select-willingboro",
+   "cms_name": "SELECT SPECIALTY HOSPITAL-WILLINGBORO",
+   "name": "Select Specialty Hospital – Willingboro",
+   "short": "Select Willingboro"
+  },
+  "313027": {
+   "basis": "names entity lawrence-rehab",
+   "cms_name": "LAWRENCE REHABILITATION HOSPITAL",
+   "name": "Lawrence Rehabilitation Hospital",
+   "short": "Lawrence Rehab"
+  },
+  "313031": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "August 31, 1995",
+    "on": "1995-08-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MEDI PLEX REHAB CAMDEN",
+   "name": "Medi Plex Rehab Camden",
+   "short": null
+  },
+  "313032": {
+   "basis": "names entity kessler-marlton",
+   "cms_name": "KESSLER INSTITUTE FOR REHABILITATION,INC",
+   "name": "Kessler Institute for Rehabilitation – Marlton",
+   "short": "Kessler Marlton"
+  },
+  "313034": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 2006",
+    "on": "2006-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+   "name": "Weisman Childrens Rehabilitation Hospital",
+   "short": null
+  },
+  "313302": {
+   "basis": "names entity weisman",
+   "cms_name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+   "name": "Weisman Children's Rehabilitation Hospital",
+   "short": "Weisman"
+  },
+  "314005": {
+   "basis": "names entity ancora",
+   "cms_name": "ANCORA PSYCH HOSP",
+   "name": "Ancora Psychiatric Hospital",
+   "short": "Ancora"
+  },
+  "314013": {
+   "basis": "names entity trenton-psychiatric",
+   "cms_name": "TRENTON PSYCHIATRIC HOSP",
+   "name": "Trenton Psychiatric Hospital",
+   "short": "Trenton Psychiatric"
+  },
+  "314018": {
+   "basis": "names entity northbrook",
+   "cms_name": "NORTHBROOK BEHAVIORAL HEALTH HOSPITAL",
+   "name": "Northbrook Behavioral Health Hospital",
+   "short": "Northbrook"
+  },
+  "314021": {
+   "basis": "names entity hampton",
+   "cms_name": "HAMPTON BEHAVIORAL HEALTH CENTER",
+   "name": "Hampton Behavioral Health Center",
+   "short": "Hampton"
+  },
+  "314023": {
+   "basis": "names entity buttonwood",
+   "cms_name": "ASPEN HILLS HEALTHCARE CENTER",
+   "name": "Buttonwood Behavioral Health Hospital",
+   "short": "Buttonwood"
+  },
+  "314025": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 2003",
+    "on": "2003-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ANNE KLEIN FORENSIC CENTER",
+   "name": "Anne Klein Forensic Center",
+   "short": null
+  },
+  "319800": {
+   "basis": "names entity, transplant program",
+   "cms_name": "OUR LADY OF LOURDES MEDICAL CENTER",
+   "name": "Virtua Our Lady of Lourdes Hospital – Transplant Program",
+   "short": "Virtua Lourdes"
+  },
+  "390007": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 9, 1998",
+    "on": "1998-11-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ALLEGHENY UNIVERSITY HOSP - ELKINS PRK",
+   "name": "Allegheny University Hosp - Elkins Prk",
+   "short": null
+  },
+  "390012": {
+   "basis": "names entity jefferson-lansdale",
+   "cms_name": "JEFFERSON LANSDALE HOSPITAL",
+   "name": "Jefferson Lansdale Hospital",
+   "short": "Lansdale"
+  },
+  "390020": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "March 31, 1988",
+    "on": "1988-03-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "UNIVERSITY MED CNTR",
+   "name": "University Med Cntr",
+   "short": null
+  },
+  "390021": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 23, 1992",
+    "on": "1992-01-23",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MEDICAL COLLEGE HOSPITALS - LAWNDALE",
+   "name": "Medical College Hospitals - Lawndale",
+   "short": null
+  },
+  "390022": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 15, 2004",
+    "on": "2004-06-15",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST AGNES MEDICAL CENTER",
+   "name": "St. Agnes Medical Center",
+   "short": null
+  },
+  "390023": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 29, 2009",
+    "on": "2009-06-29",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "NORTHEASTERN HOSPITAL",
+   "name": "Northeastern Hospital",
+   "short": null
+  },
+  "390024": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "July 14, 2006",
+    "on": "2006-07-14",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "WILLS EYE HOSPITAL",
+   "name": "Wills Eye Hospital",
+   "short": null
+  },
+  "390025": {
+   "basis": "names entity kensington",
+   "cms_name": "KENSINGTON HOSPITAL",
+   "name": "Kensington Hospital",
+   "short": "Kensington"
+  },
+  "390026": {
+   "basis": "names entity temple-chestnut-hill",
+   "cms_name": "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL",
+   "name": "Temple Health – Chestnut Hill Hospital",
+   "short": "Chestnut Hill"
+  },
+  "390027": {
+   "basis": "names entity temple-university-hospital",
+   "cms_name": "TEMPLE UNIVERSITY HOSPITAL",
+   "name": "Temple University Hospital",
+   "short": "Temple Hospital"
+  },
+  "390035": {
+   "basis": "override: names entity also covers the Quakertown campus",
+   "cms_name": "ST LUKE'S HOSPITAL - UPPER BUCKS CAMPUS",
+   "name": "St. Luke's Hospital – Upper Bucks Campus",
+   "short": "St. Luke's Upper Bucks"
+  },
+  "390047": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 9, 1998",
+    "on": "1998-11-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ALLEGHENY UNIV HOSP - MAIN CAMPUS",
+   "name": "Allegheny Univ Hosp - Main Campus",
+   "short": null
+  },
+  "39004F": {
+   "basis": "names entity coatesville-va",
+   "cms_name": "COATESVILLE VA MEDICAL CENTER",
+   "name": "Coatesville VA Medical Center",
+   "short": "Coatesville VA"
+  },
+  "390051": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 9, 1998",
+    "on": "1998-11-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "HAHNEMANN UNIVERSITY HOSPITAL",
+   "name": "Hahnemann University Hospital",
+   "short": null
+  },
+  "390057": {
+   "basis": "names entity st-lukes-grand-view",
+   "cms_name": "ST LUKE'S HOSPITAL - GRAND VIEW CAMPUS",
+   "name": "St. Luke's Grand View Campus",
+   "short": "Grand View"
+  },
+  "390059": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "August 6, 1993",
+    "on": "1993-08-06",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "COOPER HOSPITAL  - CENTER CITY",
+   "name": "Cooper Hospital  - Center City",
+   "short": null
+  },
+  "390069": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "March 10, 1999",
+    "on": "1999-03-10",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "DELAWARE VALLEY MEDICAL CENTER",
+   "name": "Delaware Valley Medical Center",
+   "short": null
+  },
+  "390070": {
+   "basis": "names entity lower-bucks",
+   "cms_name": "LOWER BUCKS HOSPITAL",
+   "name": "Lower Bucks Hospital",
+   "short": "Lower Bucks"
+  },
+  "390076": {
+   "basis": "names entity brandywine",
+   "closed": {
+    "basis": "closed",
+    "label": "January 31, 2022",
+    "on": "2022-01-31",
+    "source": "snapshot-history"
+   },
+   "cms_name": "BRANDYWINE HOSPITAL",
+   "name": "Brandywine Hospital",
+   "short": "Brandywine"
+  },
+  "390077": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "August 17, 1990",
+    "on": "1990-08-17",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST JOSEPHS HOSPITAL",
+   "name": "St. Josephs Hospital",
+   "short": null
+  },
+  "390080": {
+   "basis": "override: closed hospital keeps the name Medicare filed it under; the entity names the Temple campus",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "February 1, 2020",
+    "on": "2020-02-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "JEANES HOSPITAL",
+   "name": "Jeanes Hospital",
+   "short": "Jeanes"
+  },
+  "390081": {
+   "basis": "names entity delaware-county-memorial",
+   "closed": {
+    "basis": "closed",
+    "label": "November 2022",
+    "on": "2022-11",
+    "source": "snapshot-history"
+   },
+   "cms_name": "DELAWARE COUNTY MEMORIAL HOSPITAL",
+   "name": "Delaware County Memorial Hospital",
+   "short": "DCMH"
+  },
+  "390083": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 2000",
+    "on": "2000-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "JOHN F KENNEDY MEMORIAL HOSPITAL",
+   "name": "John F Kennedy Memorial Hospital",
+   "short": null
+  },
+  "390087": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1986",
+    "on": "1986-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "OXFORD HOSPIAL",
+   "name": "Oxford Hospial",
+   "short": null
+  },
+  "390088": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "July 1, 1999",
+    "on": "1999-07-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "GERMANTOWN HOSPITAL & COMM HLTH SVCS",
+   "name": "Germantown Hospital & Comm Hlth Svcs",
+   "short": null
+  },
+  "39008F": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1997",
+    "on": "1997-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "US NAVAL HOSP",
+   "name": "Us Naval Hosp",
+   "short": null
+  },
+  "390097": {
+   "basis": "names entity holy-redeemer",
+   "cms_name": "HOLY REDEEMER HOSPITAL AND MEDICAL CENTER",
+   "name": "Holy Redeemer Hospital",
+   "short": "Holy Redeemer"
+  },
+  "39009F": {
+   "basis": "names entity philadelphia-va-medical-center",
+   "cms_name": "PHILADELPHIA VA MEDICAL CENTER",
+   "name": "Philadelphia VA Medical Center",
+   "short": "Philadelphia VA"
+  },
+  "390108": {
+   "basis": "names entity montgomery-hospital",
+   "closed": {
+    "basis": "closed",
+    "label": "2012",
+    "on": "2012",
+    "source": "snapshot-roster"
+   },
+   "cms_name": "MONTGOMERY HOSPITAL",
+   "name": "Montgomery Hospital",
+   "short": "Montgomery Hospital"
+  },
+  "39010F": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1975",
+    "on": "1975-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "VALLEY FORGE HOSP",
+   "name": "Valley Forge Hosp",
+   "short": null
+  },
+  "390111": {
+   "basis": "names entity hospital-of-the-university-of-pennsylvania",
+   "cms_name": "HOSPITAL OF UNIV OF PENNSYLVANIA",
+   "name": "Hospital of the University of Pennsylvania",
+   "short": "HUP"
+  },
+  "390115": {
+   "basis": "names entity jefferson-northeast",
+   "cms_name": "JEFFERSON HEALTH- NORTHEAST",
+   "name": "Jefferson Health – Northeast",
+   "short": "Jefferson Northeast"
+  },
+  "390116": {
+   "basis": "names entity suburban-community",
+   "closed": {
+    "basis": "closed",
+    "label": "June 30, 2025",
+    "on": "2025-06-30",
+    "source": "snapshot-history"
+   },
+   "cms_name": "SUBURBAN COMMUNITY HOSPITAL",
+   "name": "Suburban Community Hospital",
+   "short": "Suburban"
+  },
+  "390123": {
+   "basis": "names entity pottstown",
+   "cms_name": "POTTSTOWN HOSPITAL",
+   "name": "Pottstown Hospital",
+   "short": "Pottstown"
+  },
+  "390126": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "July 1, 1998",
+    "on": "1998-07-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "NORTHEASTERN HOSPITAL",
+   "name": "Northeastern Hospital",
+   "short": null
+  },
+  "390127": {
+   "basis": "names entity phoenixville",
+   "cms_name": "PHOENIXVILLE HOSPITAL",
+   "name": "Phoenixville Hospital",
+   "short": "Phoenixville"
+  },
+  "390132": {
+   "basis": "names entity st-josephs-hospital",
+   "closed": {
+    "basis": "closed",
+    "label": "2016",
+    "on": "2016",
+    "source": "snapshot-history"
+   },
+   "cms_name": "ST JOSEPH'S HOSPITAL",
+   "name": "St. Joseph's Hospital",
+   "short": "St. Joseph's Hospital"
+  },
+  "390135": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "December 17, 2002",
+    "on": "2002-12-17",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "name": "Roxborough Memorial Hospital",
+   "short": null
+  },
+  "390139": {
+   "basis": "names entity bryn-mawr-hospital",
+   "cms_name": "BRYN MAWR HOSPITAL",
+   "name": "Bryn Mawr Hospital",
+   "short": "Bryn Mawr"
+  },
+  "390142": {
+   "basis": "names entity jefferson-einstein-philadelphia",
+   "cms_name": "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL",
+   "name": "Jefferson Einstein Philadelphia Hospital",
+   "short": "Einstein Philadelphia"
+  },
+  "390148": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1994",
+    "on": "1994-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "COMMUNITY HOSPITAL OF CHESTER",
+   "name": "Community Hospital of Chester",
+   "short": null
+  },
+  "390149": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1995",
+    "on": "1995-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "THOMAS JEFFERSON UNIV HOSP-FORD ROAD",
+   "name": "Thomas Jefferson Univ Hosp-Ford Road",
+   "short": null
+  },
+  "390153": {
+   "basis": "names entity paoli-hospital",
+   "cms_name": "PAOLI HOSPITAL",
+   "name": "Paoli Hospital",
+   "short": "Paoli"
+  },
+  "390155": {
+   "basis": "names entity springfield-hospital",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1996",
+    "on": "1996-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "SPRINGFIELD HOSP",
+   "name": "Springfield Hospital",
+   "short": "Springfield"
+  },
+  "390156": {
+   "basis": "names entity mercy-fitzgerald",
+   "cms_name": "MERCY CATHOLIC MEDICAL CENTER- MERCY FITZGERALD",
+   "name": "Mercy Fitzgerald Hospital",
+   "short": "Mercy Fitzgerald"
+  },
+  "390159": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "May 19, 1994",
+    "on": "1994-05-19",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "SACRED HEART HOSPITAL & REHAB CENTER",
+   "name": "Sacred Heart Hospital & Rehab Center",
+   "short": null
+  },
+  "390167": {
+   "basis": "names entity taylor",
+   "closed": {
+    "basis": "closed",
+    "label": "April 2025",
+    "on": "2025-04",
+    "source": "snapshot-history"
+   },
+   "cms_name": "TAYLOR HOSPITAL",
+   "name": "Taylor Hospital",
+   "short": "Taylor"
+  },
+  "390170": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 9, 1998",
+    "on": "1998-11-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ALLEGHENY UNIV HOSPITALS GRADUATE",
+   "name": "Allegheny Univ Hospitals Graduate",
+   "short": null
+  },
+  "390174": {
+   "basis": "names entity thomas-jefferson-university-hospital",
+   "cms_name": "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+   "name": "Thomas Jefferson University Hospital",
+   "short": "Jefferson Center City"
+  },
+  "390179": {
+   "basis": "names entity chester-county-hospital",
+   "cms_name": "CHESTER COUNTY HOSPITAL",
+   "name": "Chester County Hospital",
+   "short": "Chester County"
+  },
+  "390180": {
+   "basis": "names entity crozer-chester",
+   "closed": {
+    "basis": "closed",
+    "label": "May 2, 2025",
+    "on": "2025-05-02",
+    "source": "snapshot-history"
+   },
+   "cms_name": "CROZER CHESTER MEDICAL CENTER",
+   "name": "Crozer-Chester Medical Center",
+   "short": "Crozer-Chester"
+  },
+  "390195": {
+   "basis": "names entity lankenau",
+   "cms_name": "MAIN LINE HOSPITAL LANKENAU",
+   "name": "Lankenau Medical Center",
+   "short": "Lankenau"
+  },
+  "390196": {
+   "basis": "names entity fox-chase",
+   "cms_name": "HOSPITAL OF THE FOX CHASE CANCER CENTER",
+   "name": "Fox Chase Cancer Center",
+   "short": "Fox Chase"
+  },
+  "390203": {
+   "basis": "names entity doylestown-hospital",
+   "cms_name": "DOYLESTOWN HOSPITAL",
+   "name": "Doylestown Hospital",
+   "short": "Doylestown"
+  },
+  "390204": {
+   "basis": "names entity nazareth",
+   "cms_name": "NAZARETH HOSPITAL",
+   "name": "Nazareth Hospital",
+   "short": "Nazareth"
+  },
+  "390205": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 4, 1996",
+    "on": "1996-09-04",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "METHODIST HOSPITAL",
+   "name": "Methodist Hospital",
+   "short": null
+  },
+  "39020E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1997",
+    "on": "1997-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MALVERN INSTITUTE",
+   "name": "Malvern Institute",
+   "short": null
+  },
+  "390215": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "February 2, 2002",
+    "on": "2002-02-02",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MERCY COMMUNITY HOSPITAL",
+   "name": "Mercy Community Hospital",
+   "short": null
+  },
+  "390220": {
+   "basis": "names entity jennersville",
+   "closed": {
+    "basis": "closed",
+    "label": "December 31, 2021",
+    "on": "2021-12-31",
+    "source": "snapshot-history"
+   },
+   "cms_name": "JENNERSVILLE HOSPITAL",
+   "name": "Jennersville Hospital",
+   "short": "Jennersville"
+  },
+  "390222": {
+   "basis": "names entity riddle-hospital",
+   "cms_name": "RIDDLE MEMORIAL HOSPITAL",
+   "name": "Riddle Hospital",
+   "short": "Riddle"
+  },
+  "390223": {
+   "basis": "names entity penn-presbyterian",
+   "cms_name": "PENN PRESBYTERIAN MEDICAL CENTER",
+   "name": "Penn Presbyterian Medical Center",
+   "short": "Penn Presbyterian"
+  },
+  "390226": {
+   "basis": "names entity pennsylvania-hospital",
+   "cms_name": "PENNSYLVANIA HOSPITAL",
+   "name": "Pennsylvania Hospital",
+   "short": "Pennsylvania Hospital"
+  },
+  "390231": {
+   "basis": "names entity jefferson-abington",
+   "cms_name": "JEFFERSON ABINGTON HOSPITAL",
+   "name": "Jefferson Abington Hospital",
+   "short": "Abington"
+  },
+  "390234": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "July 10, 1990",
+    "on": "1990-07-10",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "METROPOLITAN HOSPITAL-PARKVIEW",
+   "name": "Metropolitan Hospital-Parkview",
+   "short": null
+  },
+  "390235": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 7, 2000",
+    "on": "2000-09-07",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "EPISCOPAL HOSPITAL",
+   "name": "Episcopal Hospital",
+   "short": null
+  },
+  "390245": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 9, 1998",
+    "on": "1998-11-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "PARKVIEW HOSPITAL",
+   "name": "Parkview Hospital",
+   "short": null
+  },
+  "390247": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1999",
+    "on": "1999-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "HOSPITAL OF THE HOME FOR JEWISH AGED",
+   "name": "Hospital of the Home for Jewish Aged",
+   "short": null
+  },
+  "390258": {
+   "basis": "names entity st-mary",
+   "cms_name": "ST MARY MEDICAL CENTER",
+   "name": "St. Mary Medical Center",
+   "short": "St. Mary"
+  },
+  "390260": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 9, 1998",
+    "on": "1998-11-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ALLEGHENY UNIVERSITY HOSPITALS - BUCKS",
+   "name": "Allegheny University Hospitals - Bucks",
+   "short": null
+  },
+  "390272": {
+   "basis": "names entity avenues-valley-forge",
+   "cms_name": "VALLEY FORGE MEDICAL CENTER",
+   "name": "Avenues Recovery Medical Center at Valley Forge",
+   "short": "Avenues Valley Forge"
+  },
+  "390277": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "October 20, 1997",
+    "on": "1997-10-20",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ALLEGHENY UNIV HOSPITALS MT SINAI",
+   "name": "Allegheny Univ Hospitals Mt Sinai",
+   "short": null
+  },
+  "390278": {
+   "basis": "names entity eagleville",
+   "cms_name": "EAGLEVILLE HOSPITAL",
+   "name": "Eagleville Hospital",
+   "short": "Eagleville"
+  },
+  "390280": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1994",
+    "on": "1994-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "GIRARD MEDICAL CENTER",
+   "name": "Girard Medical Center",
+   "short": null
+  },
+  "390284": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 31, 1999",
+    "on": "1999-01-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "SELECT SPECIALTY HOSPITAL - PHILADELPH",
+   "name": "Select Specialty Hospital - Philadelph",
+   "short": null
+  },
+  "390285": {
+   "basis": "names entity graduate-hospital",
+   "closed": {
+    "basis": "closed",
+    "label": "March 31, 2007",
+    "on": "2007-03-31",
+    "source": "snapshot-history"
+   },
+   "cms_name": "GRADUATE HOSPITAL",
+   "name": "Graduate Hospital",
+   "short": "Graduate"
+  },
+  "390286": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 30, 2007",
+    "on": "2007-09-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "WARMINSTER HOSPITAL",
+   "name": "Warminster Hospital",
+   "short": null
+  },
+  "390287": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "August 31, 2004",
+    "on": "2004-08-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MCP MEDICAL CENTER",
+   "name": "Mcp Medical Center",
+   "short": null
+  },
+  "390288": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 8, 2003",
+    "on": "2003-09-08",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "PARKVIEW HOSPITAL",
+   "name": "Parkview Hospital",
+   "short": null
+  },
+  "390289": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "October 31, 2003",
+    "on": "2003-10-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ELKINS PARK HOSPITAL",
+   "name": "Elkins Park Hospital",
+   "short": null
+  },
+  "390290": {
+   "basis": "names entity hahnemann",
+   "closed": {
+    "basis": "closed",
+    "label": "2019",
+    "on": "2019",
+    "source": "snapshot-history"
+   },
+   "cms_name": "HAHNEMANN UNIVERSITY HOSPITAL",
+   "name": "Hahnemann University Hospital",
+   "short": "Hahnemann"
+  },
+  "390293": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 31, 2000",
+    "on": "2000-01-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "SPECIALITY HOSPITAL OF PHILADELPHIA",
+   "name": "Speciality Hospital of Philadelphia",
+   "short": null
+  },
+  "39029E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "December 31, 1995",
+    "on": "1995-12-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "STATE CORRECTIONAL INSTITUTE HOSP",
+   "name": "State Correctional Institute Hosp",
+   "short": null
+  },
+  "390302": {
+   "basis": "names entity barix",
+   "closed": {
+    "basis": "closed",
+    "label": "June 2019",
+    "on": "2019-06",
+    "source": "medicare-end"
+   },
+   "cms_name": "BARIX CLINICS OF PENNSYLVANIA",
+   "name": "Barix Clinics of Pennsylvania",
+   "short": "Barix"
+  },
+  "390304": {
+   "basis": "names entity roxborough",
+   "cms_name": "ROXBOROUGH MEMORIAL HOSPITAL",
+   "name": "Roxborough Memorial Hospital",
+   "short": "Roxborough"
+  },
+  "390308": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "December 31, 2004",
+    "on": "2004-12-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST AGNES LONG TERM CARE HOSPITAL",
+   "name": "St. Agnes Long Term Care Hospital",
+   "short": null
+  },
+  "390309": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "March 12, 2005",
+    "on": "2005-03-12",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "WOMENS MEDICAL HOSPITAL",
+   "name": "Womens Medical Hospital",
+   "short": null
+  },
+  "39030E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "April 14, 1971",
+    "on": "1971-04-14",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "STATE CORRECTIONAL INSTITUTE HOSP",
+   "name": "State Correctional Institute Hosp",
+   "short": null
+  },
+  "390311": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "March 31, 2006",
+    "on": "2006-03-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "LIFECARE HOSPITALS OF CHESTER COUNTY",
+   "name": "Lifecare Hospitals of Chester County",
+   "short": null
+  },
+  "390312": {
+   "basis": "names entity ctca",
+   "closed": {
+    "basis": "closed",
+    "label": "June 2021",
+    "on": "2021-06",
+    "source": "medicare-end"
+   },
+   "cms_name": "CANCER TREATMENT CENTERS OF AMERICA, PHILADELPHIA",
+   "name": "Cancer Treatment Centers of America, Philadelphia",
+   "short": "CTCA"
+  },
+  "390317": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "February 4, 2009",
+    "on": "2009-02-04",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "DSI OF BUCKS COUNTY",
+   "name": "Dsi of Bucks County",
+   "short": null
+  },
+  "39031E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 30, 1999",
+    "on": "1999-09-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST CHRISTOPHERS HOSP FOR CHILDREN",
+   "name": "St. Christophers Hosp for Children",
+   "short": null
+  },
+  "390320": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "March 31, 2009",
+    "on": "2009-03-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "GOOD SHEPHERD PENN PARTNERS",
+   "name": "Good Shepherd Penn Partners",
+   "short": null
+  },
+  "390322": {
+   "basis": "names entity rothman-hospital",
+   "cms_name": "ROTHMAN ORTHOPAEDIC SPECIALTY HOSPITAL LLC",
+   "name": "Rothman Orthopaedic Specialty Hospital",
+   "short": "Rothman Hospital"
+  },
+  "390324": {
+   "basis": "names entity physicians-care-surgical",
+   "cms_name": "PHYSICIANS CARE SURGICAL HOSPITAL",
+   "name": "Physicians Care Surgical Hospital",
+   "short": "Physicians Care"
+  },
+  "390329": {
+   "basis": "names entity jefferson-einstein-montgomery",
+   "cms_name": "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL",
+   "name": "Jefferson Einstein Montgomery Hospital",
+   "short": "Einstein Montgomery"
+  },
+  "39032E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 30, 1999",
+    "on": "1999-09-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+   "name": "Children's Hospital of Philadelphia",
+   "short": null
+  },
+  "390331": {
+   "basis": "names entity wills-eye-hospital",
+   "cms_name": "WILLS EYE HOSPITAL",
+   "name": "Wills Eye Hospital",
+   "short": "Wills Eye"
+  },
+  "39033E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1999",
+    "on": "1999-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "BOOTH MEMORIAL HOSP",
+   "name": "Booth Memorial Hosp",
+   "short": null
+  },
+  "39034E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1990",
+    "on": "1990-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "EYE HOSP OF PHILADELPHIA",
+   "name": "Eye Hosp of Philadelphia",
+   "short": null
+  },
+  "39035E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 30, 1999",
+    "on": "1999-09-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST VINCENTS HOSP FOR WOMEN & CHILDREN",
+   "name": "St. Vincents Hosp for Women & Children",
+   "short": null
+  },
+  "390431": {
+   "basis": "names entity christianacare-west-grove",
+   "cms_name": "CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS",
+   "name": "ChristianaCare Hospital, West Grove",
+   "short": "ChristianaCare West Grove"
+  },
+  "39043E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 30, 1999",
+    "on": "1999-09-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "WILLOW GROVE HOSP",
+   "name": "Willow Grove Hosp",
+   "short": null
+  },
+  "39046E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 30, 1999",
+    "on": "1999-09-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "WAWA HOSP",
+   "name": "Wawa Hosp",
+   "short": null
+  },
+  "39049E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "May 11, 1978",
+    "on": "1978-05-11",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "DUFUR HOSP",
+   "name": "Dufur Hosp",
+   "short": null
+  },
+  "39050E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "July 1, 1966",
+    "on": "1966-07-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MEDICAL COLLEGE OF PENNSYLVANIA HOSPIT",
+   "name": "Medical College of Pennsylvania Hospit",
+   "short": null
+  },
+  "39051E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1997",
+    "on": "1997-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "LIVENGRIN FOUNDATION",
+   "name": "Livengrin Foundation",
+   "short": null
+  },
+  "39052E": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 1, 1997",
+    "on": "1997-01-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "KEYSTONE CENTER",
+   "name": "Keystone Center",
+   "short": null
+  },
+  "392023": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "May 16, 2000",
+    "on": "2000-05-16",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "CHILDREN'S SEASHORE HOUSE",
+   "name": "Children's Seashore House",
+   "short": null
+  },
+  "392026": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "February 28, 2011",
+    "on": "2011-02-28",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "GIRARD MEDICAL CENTER",
+   "name": "Girard Medical Center",
+   "short": null
+  },
+  "392027": {
+   "basis": "names entity kindred-philadelphia",
+   "cms_name": "KINDRED HOSPITAL PHILADELPHIA",
+   "name": "Kindred Hospital Philadelphia",
+   "short": "Kindred Philadelphia"
+  },
+  "392032": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "August 1, 2012",
+    "on": "2012-08-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "KINDRED HOSPITAL - DELAWARE COUNTY",
+   "name": "Kindred Hospital - Delaware County",
+   "short": null
+  },
+  "392046": {
+   "basis": "names entity kindred-south",
+   "closed": {
+    "basis": "closed",
+    "label": "July 2019",
+    "on": "2019-07",
+    "source": "medicare-end"
+   },
+   "cms_name": "KINDRED HOSPITAL SOUTH PHILADELPHIA",
+   "name": "Kindred Hospital South Philadelphia",
+   "short": "Kindred South"
+  },
+  "392048": {
+   "basis": "names entity lifecare-chester",
+   "closed": {
+    "basis": "closed",
+    "label": "May 2019",
+    "on": "2019-05",
+    "source": "medicare-end"
+   },
+   "cms_name": "LIFECARE HOSPITALS OF CHESTER COUNTY",
+   "name": "LifeCare Hospitals of Chester County",
+   "short": "LifeCare"
+  },
+  "392050": {
+   "basis": "names entity good-shepherd-penn-partners",
+   "cms_name": "GOOD SHEPHERD PENN PARTNERS",
+   "name": "Good Shepherd Penn Partners Specialty Hospital",
+   "short": "Good Shepherd Penn"
+  },
+  "393025": {
+   "basis": "names entity bryn-mawr-rehab",
+   "cms_name": "BRYN MAWR REHABILITATION HOSPITAL",
+   "name": "Bryn Mawr Rehab Hospital",
+   "short": "Bryn Mawr Rehab"
+  },
+  "393032": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "May 18, 2008",
+    "on": "2008-05-18",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MONTGOMERY REHAB HOSPITAL OF CHESTNUT HILL",
+   "name": "Montgomery Rehab Hospital of Chestnut Hill",
+   "short": null
+  },
+  "393033": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1992",
+    "on": "1992-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MOSS REHAB HOSP",
+   "name": "Moss Rehab Hosp",
+   "short": null
+  },
+  "393038": {
+   "basis": "names entity moss-magee-center-city",
+   "cms_name": "MAGEE REHABILITATION HOSPITAL",
+   "name": "Jefferson Moss-Magee Rehabilitation Hospital – Center City",
+   "short": "Magee"
+  },
+  "393051": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 2010",
+    "on": "2010-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ANGELA JANE PAVILION REHABILITATION HOSPITAL",
+   "name": "Angela Jane Pavilion Rehabilitation Hospital",
+   "short": null
+  },
+  "393052": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 28, 2006",
+    "on": "2006-11-28",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "WEST CHESTER REHABILITATION HOSPITAL",
+   "name": "West Chester Rehabilitation Hospital",
+   "short": null
+  },
+  "393055": {
+   "basis": "names entity st-mary-rehab",
+   "cms_name": "ST MARY REHABILITATION HOSPITAL",
+   "name": "St. Mary Rehabilitation Hospital",
+   "short": "St. Mary Rehab"
+  },
+  "393057": {
+   "basis": "names entity encompass-concordville",
+   "cms_name": "ENCOMPASS HEALTH REHAB HOSP OF CONCORDVILLE",
+   "name": "Encompass Health Rehabilitation Hospital of Concordville",
+   "short": "Encompass Concordville"
+  },
+  "393300": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1992",
+    "on": "1992-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "CHILDRENS SEASHORE HOUSE",
+   "name": "Childrens Seashore House",
+   "short": null
+  },
+  "393301": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 9, 1998",
+    "on": "1998-11-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST CHRISTOPHERS HOSP FOR CHILDREN",
+   "name": "St. Christophers Hosp for Children",
+   "short": null
+  },
+  "393303": {
+   "basis": "names entity chop",
+   "cms_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+   "name": "Children's Hospital of Philadelphia",
+   "short": "CHOP"
+  },
+  "393305": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "December 15, 1995",
+    "on": "1995-12-15",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "CHILDREN'S REHAB HOSP",
+   "name": "Children's Rehab Hosp",
+   "short": null
+  },
+  "393306": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 13, 2007",
+    "on": "2007-11-13",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "TEMPLE UNIVERSITY CHILDREN'S MED CNTR",
+   "name": "Temple University Children's Med Cntr",
+   "short": null
+  },
+  "393307": {
+   "basis": "names entity st-christophers-hospital",
+   "cms_name": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN",
+   "name": "St. Christopher's Hospital for Children",
+   "short": "St. Christopher's"
+  },
+  "393309": {
+   "basis": "names entity shriners-childrens-philadelphia",
+   "cms_name": "SHRINERS HOSPITALS FOR CHILDREN - PHILADELPHIA",
+   "name": "Shriners Children's Philadelphia",
+   "short": "Shriners Philadelphia"
+  },
+  "394001": {
+   "basis": "names entity norristown-state",
+   "cms_name": "NORRISTOWN STATE HOSPITAL",
+   "name": "Norristown State Hospital",
+   "short": "Norristown State"
+  },
+  "394002": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1998",
+    "on": "1998-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "HAVERFORD STATE HOSP",
+   "name": "Haverford State Hosp",
+   "short": null
+  },
+  "394003": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "November 1, 1989",
+    "on": "1989-11-01",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "PHILADELPHIA STATE HOSP",
+   "name": "Philadelphia State Hosp",
+   "short": null
+  },
+  "394006": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "October 7, 2003",
+    "on": "2003-10-07",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "NORTHWESTERN INSTITUTE OF PHYCHIATRY",
+   "name": "Northwestern Institute of Phychiatry",
+   "short": null
+  },
+  "394007": {
+   "basis": "names entity kirkbride",
+   "closed": {
+    "basis": "closed",
+    "label": "February 2019",
+    "on": "2019-02",
+    "source": "medicare-end"
+   },
+   "cms_name": "KIRKBRIDE CENTER",
+   "name": "Kirkbride Center",
+   "short": "Kirkbride"
+  },
+  "394008": {
+   "basis": "names entity friends",
+   "cms_name": "FRIENDS HOSPITAL",
+   "name": "Friends Hospital",
+   "short": "Friends"
+  },
+  "394023": {
+   "basis": "names entity belmont",
+   "cms_name": "BELMONT BEHAVIORAL HOSPITAL",
+   "name": "Belmont Behavioral Hospital",
+   "short": "Belmont"
+  },
+  "394027": {
+   "basis": "names entity fairmount",
+   "cms_name": "FAIRMOUNT BEHAVIORAL HEALTH SYSTEM",
+   "name": "Fairmount Behavioral Health System",
+   "short": "Fairmount"
+  },
+  "394028": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "June 30, 1988",
+    "on": "1988-06-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "EAGLEVILLE HOSP REHAB CTR",
+   "name": "Eagleville Hosp Rehab Ctr",
+   "short": null
+  },
+  "394031": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "September 30, 2004",
+    "on": "2004-09-30",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "EUGENIA HOSP INC",
+   "name": "Eugenia Hosp INC",
+   "short": null
+  },
+  "394033": {
+   "basis": "names entity mces",
+   "cms_name": "MONTGOMERY COUNTY EMERGENCY SERVICE",
+   "name": "Montgomery County Emergency Service",
+   "short": "MCES"
+  },
+  "394034": {
+   "basis": "names entity horsham-clinic",
+   "cms_name": "HORSHAM CLINIC",
+   "name": "The Horsham Clinic",
+   "short": "Horsham Clinic"
+  },
+  "394035": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "February 10, 1998",
+    "on": "1998-02-10",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "HUNTINGTON HOSP",
+   "name": "Huntington Hosp",
+   "short": null
+  },
+  "394037": {
+   "basis": "CMS name in title case",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "October 31, 2001",
+    "on": "2001-10-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "EASTERN STATE SCHOOL HOSPITAL",
+   "name": "Eastern State School Hospital",
+   "short": null
+  },
+  "394038": {
+   "basis": "names entity foundations",
+   "cms_name": "FOUNDATIONS BEHAVIORAL HEALTH",
+   "name": "Foundations Behavioral Health",
+   "short": "Foundations"
+  },
+  "394049": {
+   "basis": "names entity brooke-glen",
+   "cms_name": "BROOKE GLEN BEHAVIORAL HOSPITAL",
+   "name": "Brooke Glen Behavioral Hospital",
+   "short": "Brooke Glen"
+  },
+  "394053": {
+   "basis": "names entity haven-philadelphia",
+   "cms_name": "HAVEN BEHAVIORAL HOSPITAL OF PHILADELPHIA",
+   "name": "Haven Behavioral Hospital of Philadelphia",
+   "short": "Haven Philadelphia"
+  },
+  "394057": {
+   "basis": "names entity malvern-behavioral",
+   "cms_name": "MALVERN BEHAVIORAL HEALTH",
+   "name": "Malvern Behavioral Health",
+   "short": "Malvern Behavioral"
+  },
+  "394062": {
+   "basis": "names entity haven-west-chester",
+   "cms_name": "HAVEN BEHAVIORAL HOSPITAL OF WEST CHESTER",
+   "name": "Haven Behavioral Hospital of West Chester",
+   "short": "Haven West Chester"
+  },
+  "399805": {
+   "basis": "names entity, transplant program",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "August 25, 2019",
+    "on": "2019-08-25",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "HAHNEMANN UNIVERSITY HOSPITAL TRANSPLANT CENTER",
+   "name": "Hahnemann University Hospital – Transplant Program",
+   "short": "Hahnemann"
+  },
+  "399806": {
+   "basis": "names entity, transplant program",
+   "cms_name": "TEMPLE UNIVERSITY HOSPITAL - TRANSPLANT CENTER",
+   "name": "Temple University Hospital – Transplant Program",
+   "short": "Temple Hospital"
+  },
+  "399808": {
+   "basis": "names entity, transplant program",
+   "cms_name": "HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA",
+   "name": "Hospital of the University of Pennsylvania – Transplant Program",
+   "short": "HUP"
+  },
+  "399810": {
+   "basis": "names entity, transplant program",
+   "cms_name": "THOMAS JEFFERSON UNIVERSITY HOSPITAL TRANSPLANT",
+   "name": "Thomas Jefferson University Hospital – Transplant Program",
+   "short": "Jefferson Center City"
+  },
+  "399811": {
+   "basis": "names entity, transplant program",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "July 31, 2023",
+    "on": "2023-07-31",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "MAIN LINE HOSPITAL LANKENAU TRANSPLANT CENTER",
+   "name": "Lankenau Medical Center – Transplant Program",
+   "short": "Lankenau"
+  },
+  "399812": {
+   "basis": "names entity, transplant program",
+   "cms_name": "CHILDREN'S HOSPITAL OF PHILADELPHIA TRANSPLANT",
+   "name": "Children's Hospital of Philadelphia – Transplant Program",
+   "short": "CHOP"
+  },
+  "399813": {
+   "basis": "names entity, transplant program",
+   "cms_name": "ALBERT EINSTEIN MEDICAL CENTER TRANSPLANT CENTER",
+   "name": "Jefferson Einstein Philadelphia Hospital – Transplant Program",
+   "short": "Einstein Philadelphia"
+  },
+  "399814": {
+   "basis": "names entity, transplant program",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "May 9, 2014",
+    "on": "2014-05-09",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST CHRISTOPHERS HOSPITAL FOR CHILDREN TRANSPLANT",
+   "name": "St. Christopher's Hospital for Children – Transplant Program",
+   "short": "St. Christopher's"
+  },
+  "399816": {
+   "basis": "names entity, transplant program",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "January 16, 2023",
+    "on": "2023-01-16",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "CROZER CHESTER MEDICAL CENTER - TRANSPLANT CENTER",
+   "name": "Crozer-Chester Medical Center – Transplant Program",
+   "short": "Crozer-Chester"
+  },
+  "399818": {
+   "basis": "names entity, transplant program",
+   "closed": {
+    "basis": "medicare_ended",
+    "label": "July 19, 2026",
+    "on": "2026-07-19",
+    "source": "cms-pos-hospitals-2026q3"
+   },
+   "cms_name": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN- TRANSPLANT",
+   "name": "St. Christopher's Hospital for Children – Transplant Program",
+   "short": "St. Christopher's"
+  }
+ }
+}

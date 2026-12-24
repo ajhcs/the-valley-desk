@@ -9,7 +9,7 @@ Phase 1 of the code meaning layer (December 15, 2026) pinned the vocabularies, v
 | File | Contents |
 | --- | --- |
 | `sources.json` | The 35 pinned archives (34 vocabularies plus Part B Spending by Drug for 2024): URL, effective period, byte count, SHA-256, licence basis and notice |
-| `price-files.json` | The 75 indexed price files from the live Commons API on December 15, 2026, with each hospital-reported update date |
+| `price-files.json` | The 77 filings read for drug ratios (indexed price files; 75 on December 15) from the live Commons API on December 15, 2026, with each hospital-reported update date |
 | `out/codes.jsonl` | One row per listed code observed (CPT, HCPCS, MS-DRG, NDC): file count, outcomes and meaning. `occurrence_rows` adds the rows of each occurrence. It double-counts a record that lists the same code under two systems (718 records in this build) |
 | `out/edges.jsonl` | ASP NDC–HCPCS crosswalk pairs touching an observed code, with HCPCS dosage, package size and quantity, and billing units by quarter |
 | `out/rbcs.json`, `out/rxnorm.json`, `out/fda-products.jsonl` | Lookup tables for the RBCS ids, RxNorm concepts and FDA products cited by codes |
@@ -177,8 +177,10 @@ The band in step 3 depends on the amount kind: gross charges 0.8–40, every oth
 
 | File | Contents |
 | --- | --- |
-| `drugs/drug-set.json` | The 113 drugs, their 2024 spending and cumulative share |
-| `drugs/conventions.json` | The per-file slope test: slope, drugs tested, points and decision |
+| `drugs/drug-set.json` | The 647 drugs (the 113-drug panel plus 534 added; see `expansion/README.md`), their 2024 spending and cumulative share |
+| `drugs/conventions.json` | The per-file slope test: slope, drugs tested, points and decision; `manual_check` ('checked by hand') on 26 files |
+| `drugs/shared-drugs.json` | Per plan group and drug, how many price files and publishers have a negotiated rate, with a file bit mask |
+| `plan-group-corrections.json` | The payer map's reviewed plan-type corrections applied by `drug_prices.plan_type` (names the map cannot place are `unknown`) |
 | `drugs/hospital-drug-ratios.jsonl` | One row per file, drug, amount kind, payer and plan: plan type and plan group (negotiated rows), amount count and the median, lowest and highest ratio |
 | `drugs/summary.json` | Inputs, rule constants, bands by amount kind, plan groups, reference lines, counts by basis, method and reason, and regional medians per drug. Each publisher counts once (the median of its files) |
 
@@ -244,6 +246,8 @@ Two independent audits recomputed sampled ratios from the archive rows and the r
 - Ratios outside the band cannot be observed. The band chooses between per-unit and per-package readings of each amount; a payer whose rate is far from ASP could be misread.
 - Some labels in the files are wrong in ways the rows cannot show: a Penn plan's flat per-unit fee labelled "percent of total billed charges", a desensitisation dilution (the description, which the extract does not keep, would show it), and Capital Health Lupron lines priced per 7.5 mg unit with a 22.5 mg kit's NDC.
 - Plan types come from names, not a roster.
+- Penn Medicine Princeton Medical Center is in Middlesex County, outside the nine. Its ratio rows and page stay, but no regional median, count or county figure includes it (`OUTSIDE_REGION` in `drug_prices.py`).
+- `amounts_by_drug` in the summary counts each drug's gross, cash and negotiated amounts in the nine counties: how many were compared, and why each other one was left out.
 - Several listing ids are copies of one hospital's file (Kennedy ×3, Jefferson Northeast ×3, Capital ×2). The regional medians count each publisher once, but `hospital-drug-ratios.jsonl` lists each copy.
 - Abington's 750 drug rows label their J-codes as `CDM` and are not read.
 - Romiplostim rows coded with the retired J2796 (10 mcg) are priced against J2802 (1 mcg). The ratio is right, but they are grouped under J2796.

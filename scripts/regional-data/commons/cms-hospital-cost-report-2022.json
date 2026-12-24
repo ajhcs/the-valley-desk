@@ -1,8 +1,9 @@
 {
   "id": "regional:cms-hospital-cost-report-2022",
   "include": true,
+  "publisher_release_date": "2026-10-05",
   "license_basis": "CMS provides the Hospital Provider Cost Report as a free Public Use File. Its data site describes reuse of U.S. Government works with agency attribution at https://data.cms.gov/about. This mapping uses only the published provider totals.",
-  "notice": "Source: Centers for Medicare & Medicaid Services, 2022 Hospital Provider Cost Report. County is the reporting provider’s location. Where the file’s county cell is blank, “USA” or “U.S.A.”, the county comes from a reviewed match of the CCN, street address and ZIP to a cited public record of the hospital’s location. The same reviewed match replaces a filed county that the location record contradicts: Reading Hospital (CCN 390044), filed under Montgomery, is in West Reading, Berks County, outside the region. Period is the reported fiscal year. Blank fields have no value in the public use file. Values are reformatted. This use does not imply endorsement by CMS.",
+  "notice": "Source: Centers for Medicare & Medicaid Services, 2022 Hospital Provider Cost Report. County is the reporting provider’s location. Where the file’s county cell is blank, “USA” or “U.S.A.”, the county comes from a reviewed match of the CCN, street address and ZIP to a cited public record of the hospital’s location. The same reviewed match replaces a filed county that the location record contradicts: Reading Hospital (CCN 390044), filed under Montgomery, is in West Reading, Berks County, outside the region. Period is the reported fiscal year. Blank fields have no value in the public use file. Values are reformatted. This use does not imply endorsement by CMS. The measure “Patient-care revenue minus all operating expense (other income not included)” is the file’s “Net Income from Service to Patients”: net patient revenue less total operating expense, with no research, teaching, pharmacy, investment, donation or parent-system income. It is not a margin and should not be ranked or called net income. Where net patient revenue is blank the file still prints this figure (the expense as a loss); that figure is not revenue-based and the cost-report history table (regional:cms-hospital-cost-report-history) holds it as missing. Report periods are not always twelve months; the history table records the days each report covers and marks short and long reports.",
   "kind": "observations",
   "geography": {
     "type": "facility",
@@ -53,13 +54,13 @@
       },
       {
         "field": "Less Total Operating Expense",
-        "label": "Less Total Operating Expense",
+        "label": "Total operating expense",
         "unit": "USD",
         "topic": "Hospital finances"
       },
       {
         "field": "Net Income from Service to Patients",
-        "label": "Net Income from Service to Patients",
+        "label": "Patient-care revenue minus all operating expense (other income not included)",
         "unit": "USD",
         "topic": "Hospital finances"
       },

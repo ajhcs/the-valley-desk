@@ -1,0 +1,523 @@
+{
+ "checked_on": "2026-12-23",
+ "rule": "every Form 990 period ProPublica lists for a filer in the roster or the added filers that is not among the loaded returns",
+ "count": 35,
+ "earlier_than_2010_not_listed": 445,
+ "scope": "periods from 2010 on, the first year of the loaded history",
+ "by_listing": {
+  "filings_with_data": 32,
+  "filings_without_data": 3
+ },
+ "rows": [
+  {
+   "ein": "210634484",
+   "filer": "Inspira Medical Centers, Inc.",
+   "tax_period": "201212",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 411096438,
+    "expenses": 379809771,
+    "assets_end": 686048643,
+    "liabilities_end": 349972478
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2013_12_EO%2F21-0634484_990_201212.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "210635001",
+   "filer": "Virtua Our Lady of Lourdes Hospital, Inc.",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 144436506,
+    "expenses": 135983675,
+    "assets_end": 317802603,
+    "liabilities_end": 157207215
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F21-0635001_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "222442036",
+   "filer": "KENNEDY HEALTH SYSTEM INC",
+   "tax_period": "201012",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 570935,
+    "expenses": 397608,
+    "assets_end": 15909252,
+    "liabilities_end": 120929
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2011_12_EO%2F22-2442036_990_201012.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "222442036",
+   "filer": "KENNEDY HEALTH SYSTEM INC",
+   "tax_period": "201112",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 530786,
+    "expenses": 542132,
+    "assets_end": 15634206,
+    "liabilities_end": 70769
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2012_12_EO%2F22-2442036_990_201112.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "222442036",
+   "filer": "KENNEDY HEALTH SYSTEM INC",
+   "tax_period": "201806",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 1827095,
+    "expenses": 695802,
+    "assets_end": 9402246,
+    "liabilities_end": 141792
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=08_2019_prefixes_20-22%2F222442036_201806_990_2019080816551666.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "223612265",
+   "filer": "Virtua Willingboro Hospital, Inc.",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 59406490,
+    "expenses": 57429694,
+    "assets_end": 73400165,
+    "liabilities_end": 131565603
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F22-3612265_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "230596940",
+   "filer": "JEFFERSON HEALTH - NORTHEAST",
+   "tax_period": "202006",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 556050270,
+    "expenses": 520268728,
+    "assets_end": 1140289326,
+    "liabilities_end": 412827024
+   },
+   "image_url_listed": null,
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231352156",
+   "filer": "The American Oncologic Hospital",
+   "tax_period": "201506",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 298124588,
+    "expenses": 258111028,
+    "assets_end": 148446114,
+    "liabilities_end": 136981436
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2016_06_EO%2F23-1352156_990_201506.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231352191",
+   "filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 156497676,
+    "expenses": 155750450,
+    "assets_end": 188061995,
+    "liabilities_end": 241043432
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F23-1352191_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201006",
+   "propublica_listing": "filings_without_data",
+   "what_exists": "scanned paper return image only (no XML)",
+   "propublica_headline_totals_unverified": null,
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2011_06_EO%2F23-1381447_990_201006.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201106",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 7406703,
+    "expenses": 7003600,
+    "assets_end": 4164521,
+    "liabilities_end": 2270327
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2012_06_EO%2F23-1381447_990_201106.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201206",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 7158578,
+    "expenses": 6825359,
+    "assets_end": 4683322,
+    "liabilities_end": 2453714
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2013_06_EO%2F23-1381447_990_201206.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 7251462,
+    "expenses": 7107668,
+    "assets_end": 5715106,
+    "liabilities_end": 3358245
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F23-1381447_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201406",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 8303193,
+    "expenses": 7685207,
+    "assets_end": 5907658,
+    "liabilities_end": 2908007
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2015_06_EO%2F23-1381447_990_201406.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201506",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 7964747,
+    "expenses": 7279125,
+    "assets_end": 6713793,
+    "liabilities_end": 3043235
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2016_07_EO%2F23-1381447_990_201506.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201606",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 8260774,
+    "expenses": 7547983,
+    "assets_end": 7372867,
+    "liabilities_end": 2989504
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F231381447_201606_990_2017061214512611.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201706",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 8851025,
+    "expenses": 8402923,
+    "assets_end": 7831111,
+    "liabilities_end": 3006577
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=08_2018_prefixes_22-23%2F231381447_201706_990_2018080815573046.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "201906",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 8418233,
+    "expenses": 7909703,
+    "assets_end": 6476324,
+    "liabilities_end": 2045211
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_03_2022_prefixes_22-26%2F231381447_201906_990_2022030219688081.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231381447",
+   "filer": "KENSINGTON HOSPITAL",
+   "tax_period": "202006",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 6981074,
+    "expenses": 6709519,
+    "assets_end": 7134964,
+    "liabilities_end": 2411469
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_03_2022_prefixes_22-26%2F231381447_202006_990_2022030219687896.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231894907",
+   "filer": "MONTGOMERY COUNTY EMERGENCY SERVICE INC",
+   "tax_period": "201006",
+   "propublica_listing": "filings_without_data",
+   "what_exists": "scanned paper return image only (no XML)",
+   "propublica_headline_totals_unverified": null,
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2011_03_EO%2F23-1894907_990_201006.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231894907",
+   "filer": "MONTGOMERY COUNTY EMERGENCY SERVICE INC",
+   "tax_period": "201106",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 17399434,
+    "expenses": 17011388,
+    "assets_end": 9206349,
+    "liabilities_end": 1210802
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2012_05_EO%2F23-1894907_990_201106.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "231913910",
+   "filer": "St. Mary Medical Center",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 215054302,
+    "expenses": 189858393,
+    "assets_end": 616576820,
+    "liabilities_end": 225660659
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F23-1913910_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232201344",
+   "filer": "TOWER HEALTH",
+   "tax_period": "201206",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 19243559,
+    "expenses": 41398104,
+    "assets_end": 1398096309,
+    "liabilities_end": 686371752
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2013_06_EO%2F23-2201344_990_201206.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232212638",
+   "filer": "TRINITY HEALTH OF THE MID-ATLANTIC",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 43607005,
+    "expenses": 37861987,
+    "assets_end": 319597763,
+    "liabilities_end": 70207868
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F23-2212638_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232239131",
+   "filer": "JEFFERSON HEALTH - NORTHEAST SYSTEM",
+   "tax_period": "202006",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 1308150,
+    "expenses": 361650,
+    "assets_end": 64168498,
+    "liabilities_end": 61342
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=download990pdf_05_2022_prefixes_01-27%2F232239131_202006_990_2022051820068195.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232384282",
+   "filer": "ST LUKE'S HEALTH NETWORK INC",
+   "tax_period": "201006",
+   "propublica_listing": "filings_without_data",
+   "what_exists": "scanned paper return image only (no XML)",
+   "propublica_headline_totals_unverified": null,
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2011_07_EO%2F23-2384282_990_201006.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232467337",
+   "filer": "Fox Chase Network Inc",
+   "tax_period": "201506",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 2169138,
+    "expenses": 1548192,
+    "assets_end": 2894290,
+    "liabilities_end": 209475
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2016_06_EO%2F23-2467337_990_201506.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232467337",
+   "filer": "Fox Chase Network Inc",
+   "tax_period": "201606",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 1426248,
+    "expenses": 1370884,
+    "assets_end": 3028774,
+    "liabilities_end": 288595
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=IRS%2F232467337_201606_990_2017061214511757.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232467337",
+   "filer": "Fox Chase Network Inc",
+   "tax_period": "201706",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 566471,
+    "expenses": 1107084,
+    "assets_end": 2622732,
+    "liabilities_end": 423166
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=08_2018_prefixes_22-23%2F232467337_201706_990_2018080115556814.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232467337",
+   "filer": "Fox Chase Network Inc",
+   "tax_period": "201806",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 1104123,
+    "expenses": 1462575,
+    "assets_end": 2615593,
+    "liabilities_end": 774479
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=08_2019_prefixes_22-23%2F232467337_201806_990_2019082016582994.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232467337",
+   "filer": "Fox Chase Network Inc",
+   "tax_period": "201906",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 1376693,
+    "expenses": 1260286,
+    "assets_end": 2178234,
+    "liabilities_end": 314775
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=04_2021_prefixes_22-23%2F232467337_201906_990_2021043018046683.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232794121",
+   "filer": "NAZARETH HOSPITAL",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 73406159,
+    "expenses": 72691431,
+    "assets_end": 87202048,
+    "liabilities_end": 68215997
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F23-2794121_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "232814503",
+   "filer": "MAIN LINE HEALTH SYSTEM",
+   "tax_period": "201406",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 40379517,
+    "expenses": 45050250,
+    "assets_end": 229406771,
+    "liabilities_end": 229406771
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2015_06_EO%2F23-2814503_990_201406.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "236000204",
+   "filer": "CITY OF PHILADELPHIA TRUSTEE",
+   "tax_period": "201106",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 9248265,
+    "expenses": 15420267,
+    "assets_end": 120033754,
+    "liabilities_end": 39683192
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2012_06_EO%2F23-6000204_990_201106.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  },
+  {
+   "ein": "465338502",
+   "filer": "Albert Einstein Healthcare Network Group Letter Ruling",
+   "tax_period": "201306",
+   "propublica_listing": "filings_with_data",
+   "what_exists": "ProPublica extracted data for this return (headline totals shown are ProPublica's, not verified here)",
+   "propublica_headline_totals_unverified": {
+    "revenue": 1067640452,
+    "expenses": 1053259352,
+    "assets_end": 1356502000,
+    "liabilities_end": 864571000
+   },
+   "image_url_listed": "https://projects.propublica.org/nonprofits/download-filing?path=2014_06_EO%2F46-5338502_990_201306.pdf",
+   "image_route_result": "projects.propublica.org download-filing answers automated requests with HTTP 403 (Cloudflare challenge); not retrieved"
+  }
+ ]
+}

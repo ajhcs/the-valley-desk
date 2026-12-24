@@ -48,6 +48,13 @@ APPROVED_HOSTS = {'data.cdc.gov', 'data.nj.gov', 'gisdata-njdep.opendata.arcgis.
                   'data.pa.gov', 'catalog.dvrpc.org', 'www.countyhealthrankings.org', 'www.pasda.psu.edu'}
 # Allow exact reviewed URLs where no broader host or path access is needed.
 APPROVED_METADATA_URLS = {
+    'https://www.bls.gov/cew/',
+    'https://www.fns.usda.gov/summer/sitefinder',
+    'https://echo.epa.gov/tools/data-downloads',
+    'https://www.waterqualitydata.us/',
+    'https://www.nj.gov/health/cd/statistics/flu-stats/archive.shtml',
+    'https://www.nj.gov/health/childhood-lead/',
+    'https://www.nj.gov/oag/njcares/',
     'https://www.irs.gov/charities-non-profits/form-990-series-downloads',
     'https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report',
     'https://data.cms.gov/provider-characteristics/medicare-provider-supplier-enrollment/opioid-treatment-program-providers',

@@ -8,6 +8,7 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   const sql = new DatabaseSync(":memory:");
   t.after(() => sql.close());
   sql.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  sql.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019
   const id = "regional:hrsa-health-center-sites";
   sql.prepare("INSERT INTO datasets VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run(id, "Health centers", "HRSA", "https://example.org/sites", null, "Cite HRSA", "HRSA sites.", "places", "2026-12-01", null, 2200, "revision");
   const insert = sql.prepare("INSERT INTO places VALUES(?,?,?,?,?,?,?,?,?,?,?,?)");
@@ -26,7 +27,7 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   const hub = await read("view=sites");
   assert.match(hub, /<h2 id="site-lists-h">Service site lists<\/h2>/);
   assert.match(hub, /<h3><a href="[^"]*places=regional%3Ahrsa-health-center-sites">Health centers<\/a><\/h3><p class="site-publisher">HRSA<\/p>/);
-  assert.match(hub, /Loaded <time datetime="2026-12-01">Dec 1, 2026<\/time>/);
+  assert.match(hub, /Publisher update date not stated/);
   assert.match(hub, /<details class="site-comparison"><summary>Compare all nine counties<\/summary>/);
   assert.match(await read("view=sites&map=1&county=all"), /Show lists only/);
   const combined = await read("view=sites&map=1&county=Bucks");
@@ -72,7 +73,7 @@ test("county comparison cells lead to the same filtered categories, rows and exp
     INSERT INTO commons_releases VALUES('${id}','2026-11-20',2198,'superseded',1),('${id}','2026-12-01',2200,'current',2)`);
   assert.match(await read("places=" + id + "&county=Bucks"), /2 more entries in the full list/);
   sql.exec("UPDATE commons_releases SET status='withdrawn' WHERE seq=1");
-  assert.doesNotMatch(await read("places=" + id), /Last two loads/);
+  assert.doesNotMatch(await read("places=" + id), /Last two versions/);
   sql.exec("INSERT INTO datasets VALUES('regional:pa-nursing-homes','Nursing homes','PA DOH','https://example.org/pa',NULL,'','','places','2026-12-01',NULL,0,'revision')");
   const camden = await read("view=sites&county=Camden");
   assert.match(camden, /Outside coverage/);

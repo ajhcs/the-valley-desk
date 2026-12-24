@@ -19,7 +19,167 @@ daily = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(daily)
 
 
+def extended_study(number, **changes):
+    """One study row in the extended shape of scripts/trials/collect.py."""
+    identifier = f"NCT{number:08d}"
+    row = {
+        "id": identifier, "title": f"Study {number}", "type": "INTERVENTIONAL", "status": "RECRUITING", "phases": ["PHASE2"],
+        "first_posted": "2020-01-02", "last_updated": "2026-12-01", "conditions": ["Asthma"],
+        "sites": [{"facility": "Penn Presbyterian", "city": "Philadelphia", "state": "PA", "zip": "19104",
+                   "county": "Philadelphia", "status": "RECRUITING", "kind": "named", "display_name": "Penn Presbyterian Medical Center",
+                   "flags": [], "institution_ids": ["penn-medicine"], "match": "name"},
+                  {"facility": "Site 12", "city": "Camden", "state": "NJ", "zip": "08103", "county": "Camden",
+                   "status": None, "kind": "placeholder", "display_name": "Site 12", "flags": [], "institution_ids": [], "match": None}],
+        "institutions": ["penn-medicine"], "counties": ["Camden", "Philadelphia"],
+        "source": "https://clinicaltrials.gov/study/" + identifier, "url": "https://clinicaltrials.gov/study/" + identifier,
+        "label": "Verified", "connection": "ClinicalTrials.gov lists a study site in the Delaware Valley.",
+        "added": "2026-11-22", "checked": "2026-12-23",
+        "sponsor": {"name": "Example University", "class": "OTHER"}, "collaborators": [{"name": "NIAID", "class": "NIH"}],
+        "enrollment": {"count": 120, "type": "ESTIMATED"},
+        "age": {"min": "18 Years", "max": None, "min_years": 18.0, "max_years": None, "groups": ["ADULT", "OLDER_ADULT"]},
+        "sex": "ALL", "healthy_volunteers": False, "interventions": [{"type": "DRUG", "name": "Drug A"}],
+        "primary_outcomes": [{"measure": f"Outcome {i}", "time_frame": "1 year"} for i in range(5)],
+        "why_stopped": None, "design": {"allocation": "RANDOMIZED", "masking": "NONE"}, "has_results": False,
+        "conditions_mesh": ["Asthma", "Bronchial Diseases"], "conditions_mesh_ancestors": ["Respiration Disorders"],
+        "start": {"date": "2024-01", "type": "ACTUAL"}, "primary_completion": {"date": "2027-01", "type": "ESTIMATED"},
+        "completion": None, "sites_total": 9, "countries_total": 2, "regional_sites": 2,
+        "placeholder_sites": 1, "institutions_named": ["penn-medicine"], "institutions_credit_trials": [],
+        "institution_counties": ["Philadelphia:penn-medicine"], "stale_recruiting": False, "lead_regional": None,
+        "topic": "Disease research", "topic_basis": ["Bronchial Diseases"], "topic_assigned_by": "rule mesh-v1",
+    }
+    return {**row, **changes}
+
+
 class DailyDirectoryTests(unittest.TestCase):
+    def study_database(self):
+        db = sqlite3.connect(":memory:")
+        db.executescript((daily.ROOT / "ops/directory-removals.sql").read_text())
+        for name in ("0046_research_directory", "0047_clinical_studies", "0063_study_details"):
+            db.executescript((daily.ROOT / "migrations" / (name + ".sql")).read_text())
+        return db
+
+    def load_studies(self, db, rows, *extra):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "studies.jsonl"
+            daily.write_rows(path, rows)
+            result = subprocess.run([sys.executable, "ops/load-research.py", "--studies", str(path), *extra],
+                                    cwd=daily.ROOT, capture_output=True, text=True)
+        if result.returncode:
+            raise ValueError(result.stderr)
+        db.executescript(result.stdout)
+        return result.stdout
+
+    def test_extended_study_rows_split_into_listing_details_and_places(self):
+        db = self.study_database()
+        original = {k: v for k, v in extended_study(1).items() if k in daily.study_records.ORIGINAL}
+        original["sites"] = [{k: v for k, v in s.items() if k in daily.study_records.SITE} for s in original["sites"]]
+        self.load_studies(db, [original])
+        self.assertEqual(db.execute("SELECT count(*) FROM research_study_details").fetchone(), (0,))
+        row = extended_study(1)
+        self.load_studies(db, [row, extended_study(2, institution_counties=["Camden:cooper", "Philadelphia:penn-medicine"],
+                                                  topic=None, topic_assigned_by=None, topic_basis=[])])
+        listing = json.loads(db.execute("SELECT record FROM research_listings WHERE id='NCT00000001'").fetchone()[0])
+        self.assertEqual(listing["sponsor"], {"name": "Example University", "class": "OTHER"})
+        self.assertEqual(listing["enrollment"], {"count": 120, "type": "ESTIMATED"})
+        self.assertEqual((listing["sites_total"], listing["countries_total"]), (9, 2))
+        self.assertEqual([s.get("kind") for s in listing["sites"]], [None, "placeholder"])
+        self.assertEqual(listing["sites"][0]["display_name"], "Penn Presbyterian Medical Center")
+        self.assertNotIn("display_name", listing["sites"][1])
+        for left_out in ("age", "interventions", "primary_outcomes", "conditions_mesh_ancestors", "topic_basis", "design"):
+            self.assertNotIn(left_out, listing)
+        details = json.loads(db.execute("SELECT record FROM research_study_details WHERE id='NCT00000001'").fetchone()[0])
+        self.assertEqual(details["primary_outcomes"], ["Outcome 0", "Outcome 1", "Outcome 2"])
+        self.assertEqual(details["topic_assigned_by"], "rule mesh-v1")
+        self.assertNotIn("conditions_mesh_ancestors", details)
+        self.assertEqual(db.execute("SELECT county,institution FROM research_study_places WHERE study_id='NCT00000002' "
+                                    "ORDER BY 1,2").fetchall(), [("camden", "cooper"), ("philadelphia", "penn-medicine")])
+        keywords = db.execute("SELECT keywords FROM research_listings WHERE id='NCT00000001'").fetchone()[0]
+        self.assertIn("Bronchial Diseases", keywords)
+        self.assertEqual(db.execute("SELECT value FROM research_facets WHERE id='NCT00000001' AND field='topic'").fetchall(),
+                         [("disease-research",)])
+        self.assertEqual(db.execute("SELECT count(*) FROM research_facets WHERE id='NCT00000002' AND field='topic'").fetchone(), (0,))
+        # A replay writes nothing, and a changed row replaces its places.
+        before = db.total_changes
+        self.load_studies(db, [row, extended_study(2, institution_counties=["Camden:cooper", "Philadelphia:penn-medicine"],
+                                                  topic=None, topic_assigned_by=None, topic_basis=[])])
+        self.assertEqual(db.total_changes, before)
+        self.load_studies(db, [extended_study(2, institution_counties=["Camden:cooper"], topic=None,
+                                              topic_assigned_by=None, topic_basis=[])])
+        self.assertEqual(db.execute("SELECT count(*) FROM research_study_places WHERE study_id='NCT00000002'").fetchone(), (1,))
+
+    def test_extended_study_rows_are_checked_strictly(self):
+        db = self.study_database()
+        for name, row in {
+            "unknown key": extended_study(3, eligibility="Adults only"),
+            "contact": extended_study(3, contacts=[{"name": "A. Person"}]),
+            "bad enrollment": extended_study(3, enrollment={"count": -1, "type": "ACTUAL"}),
+            "bad class": extended_study(3, sponsor={"name": "X", "class": "SPACE"}),
+            "unknown topic": extended_study(3, topic="Astrology"),
+            "topic without rule": extended_study(3, topic_assigned_by=None),
+            "bad site kind": extended_study(3, sites=[{**extended_study(3)["sites"][0], "kind": "wizard"}]),
+            "site contact": extended_study(3, sites=[{**extended_study(3)["sites"][0], "contact": "x@example.org"}]),
+        }.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                self.load_studies(db, [row])
+        self.assertEqual(db.execute("SELECT count(*) FROM research_listings").fetchone(), (0,))
+
+    def study_collect(self, rows, baseline, **flags):
+        d1 = SimpleNamespace(rows=lambda _, label: [{"name": "t"}, {"name": "u"}] if label == "study detail schema" else [],
+                             listings=lambda kind: baseline if kind == "study" else {}, inbox=lambda: iter([]))
+        receipt = {"counts": {}}
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            with patch.object(daily, "refresh_projects", return_value=({}, 0, {})), \
+                    patch.object(daily, "discover_projects", return_value=({}, 0)), \
+                    patch.object(daily, "studies", return_value=(rows, 0, set(), 0)) as read, \
+                    patch.object(daily, "roster_from_public", return_value={}), \
+                    patch.object(daily, "gate"), patch.object(daily, "command", return_value=""):
+                deltas, _, _ = daily.collect(d1, stage, stage, "2026-12-24", date(2026, 12, 24), date(2026, 12, 23),
+                                             receipt, **flags)
+        return deltas, receipt, read
+
+    def test_first_extended_night_is_held_above_the_study_change_limit(self):
+        count = daily.STUDY_CHANGE_LIMIT + 1
+        rows = [extended_study(n) for n in range(1, count + 1)]
+        baseline = {row["id"]: daily.study_records.split(row)[0] for row in rows}
+        old = {key: {k: v for k, v in row.items() if k not in ("sponsor", "enrollment", "sites_total", "countries_total", "topic")}
+               for key, row in baseline.items()}
+        for row in old.values():
+            row["sites"] = [{k: v for k, v in s.items() if k in daily.study_records.SITE} for s in row["sites"]]
+        deltas, receipt, read = self.study_collect(rows, old)
+        self.assertTrue(read.call_args.args[3])
+        self.assertEqual(deltas["study"], {})
+        self.assertEqual(receipt["study_hold"]["changed"], count)
+        self.assertIn("--allow-study-update", receipt["study_hold"]["reason"])
+        self.assertEqual(receipt["counts"]["study"]["changed"], 0)
+        deltas, receipt, _ = self.study_collect(rows, old, allow_study_update=True)
+        self.assertEqual(len(deltas["study"]), count)
+        self.assertNotIn("study_hold", receipt)
+        self.assertIn("sponsor", deltas["study"]["NCT00000001"])
+        # Rows already stored in the new shape are unchanged: nothing to hold or load.
+        deltas, receipt, _ = self.study_collect(rows, baseline)
+        self.assertEqual((deltas["study"], receipt.get("study_hold")), ({}, None))
+        # A few changed rows load without the flag.
+        deltas, receipt, _ = self.study_collect(rows[:5] + [extended_study(1, last_updated="2026-12-20")] * 0, {
+            **baseline, "NCT00000001": {**baseline["NCT00000001"], "last_updated": "2026-01-01"}})
+        self.assertEqual(list(deltas["study"]), ["NCT00000001"])
+        self.assertNotIn("study_hold", receipt)
+
+    def test_study_reads_the_extended_file_when_present_and_tables_exist(self):
+        for extended, detail, expected in ((True, True, "extended"), (False, True, "original"), (True, False, "original")):
+            with self.subTest(extended=extended, detail=detail), tempfile.TemporaryDirectory() as directory:
+                run = Path(directory)
+
+                def collector(*args, **kwargs):
+                    folder = run / "clinical"
+                    (folder / "clinical-studies.jsonl").write_text('{"id":"original"}\n')
+                    if extended:
+                        (folder / "clinical-studies-extended.jsonl").write_text('{"id":"extended"}\n')
+                    return json.dumps({"confirmed_outside": [], "candidates": 1, "previous_missing": 0})
+                with patch.object(daily, "command", side_effect=collector):
+                    rows, *_ = daily.studies(run, {}, "2026-12-24", detail)
+                self.assertEqual(rows[0]["id"], expected)
+
     def test_clinical_facility_aliases_are_scoped_to_philadelphia(self):
         from scripts.trials.collect import facility_refs, load_reference, project
 

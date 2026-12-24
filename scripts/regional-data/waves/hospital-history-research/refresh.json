@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "hospital-system-statements",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-all-owners"
+    ]
+  },
+  {
+    "source_id": "hospital-closures",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-hospital-non-hospital-facilities"
+    ]
+  },
+  {
+    "source_id": "hospital-births-by-year",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://data.cms.gov/provider-data/dataset/nrdv-6w8g"
+    ]
+  }
+]

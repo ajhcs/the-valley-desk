@@ -1,0 +1,13 @@
+[
+  {
+    "key": "footnotes",
+    "dataset_id": "y9us-9xdf",
+    "source_id": "cms-footnote-crosswalk-2026-11",
+    "title": "Footnote Crosswalk",
+    "landing": "https://data.cms.gov/provider-data/dataset/y9us-9xdf",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/f29bb7c812e242f6edfef0a4b7d0eaca_1760630713/Footnote_Crosswalk.csv",
+    "release": "2026-11-12",
+    "cache_file": "y9us-9xdf.csv",
+    "sha256": "5214e1468fb04c5cdeac8920f2c446cccaa65e2f6f929424cd228042a52d963e"
+  }
+]

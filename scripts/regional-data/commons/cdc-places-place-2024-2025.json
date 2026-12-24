@@ -1,0 +1,14 @@
+{
+  "id": "regional:cdc-places-place-2024-2025",
+  "include": true,
+  "kind": "observations",
+  "license_basis": "CDC data are public domain / U.S. Government Works (data.cdc.gov license field); https://www.cdc.gov/other/agencymaterials.html permits reuse with attribution, a no-endorsement disclaimer, no change to substantive content, and a statement that the material is available free from CDC.",
+  "notice": "Source: Centers for Disease Control and Prevention, PLACES (data.cdc.gov place data, 2024 release sd8v-uq83 and 2025 release eav7-hnsx). Values are reformatted, not changed, and are available free from data.cdc.gov; this use does not imply endorsement by CDC, ATSDR, HHS or the United States Government. Every value is a model-based small-area estimate from the Behavioral Risk Factor Surveillance System, not a count or a survey result for the place. Each row's period is its BRFSS survey year and its release is named in the row; never compare one release with another. The 2025 release has 2023 survey estimates for the New Jersey places (35 measures) and 2022 estimates for 5 measures. It has no 2023 estimates for any Pennsylvania place: Pennsylvania (and Kentucky) did not collect enough 2023 BRFSS interviews to enter the 2023 public data set (CDC BRFSS 2023 Overview), and CDC's release notes say estimates for the two states were not available for measures based on 2023 data. For Pennsylvania the 2025 release only carries over the five measures that use 2022 data. Lists every Census place (borough, city, town, census-designated place) that lies wholly or partly in the nine counties (309); 307 have estimates. Pine Valley and Tavistock boroughs (Camden County) have none in any PLACES place release. Townships have no place estimates.",
+  "publisher_release_date": "2025-12-12",
+  "reviewed_table": "cdc-places-place-2024-2025.csv.gz",
+  "other_dimensions": "PLACES (2024|2025) release",
+  "drop_other": [
+    "crude prevalence",
+    "age-adjusted prevalence"
+  ]
+}

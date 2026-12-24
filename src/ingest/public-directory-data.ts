@@ -23,6 +23,8 @@ export type DirectoryProject = {
   paper?: string | null;
   language?: string | null;
   license?: string | null;
+  /** Where the license was read, or that the repository states none. */
+  license_note?: string | null;
   readmeUrl?: string | null;
   citationUrl?: string | null;
   updated?: string | null;

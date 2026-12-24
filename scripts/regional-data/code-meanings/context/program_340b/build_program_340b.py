@@ -4,7 +4,7 @@
     python3 -B build_program_340b.py            # write out/file-status.json
     python3 -B build_program_340b.py --check    # compare with a fresh build
 
-Each price file in ../../price-files.json (the 75 files the drug ratios are built from) gets the 340B status
+Each price file in ../../drugs/price-files.json (the 77 files the drug ratios are built from) gets the 340B status
 of the CCN it maps to, read from the OPAIS registrations in the committed 340B waves. The file-to-CCN link and
 the CCN's status are the ones the unified Commons loader serves, so a drug page and a hospital card always
 agree: this script calls ops/unified_hospitals.py (hand-reviewed cost-report crosswalk, new-CCN files, reviewed
@@ -37,7 +37,7 @@ OPS = ROOT / "ops"
 NO_SITES = {"participating": 0, "ended": 0, "future": 0, "total": 0}
 STATUSES = ("participating", "future", "ended", "none", "outside_region", "unmapped")
 INPUTS = (
-    "scripts/regional-data/code-meanings/price-files.json",
+    "scripts/regional-data/code-meanings/drugs/price-files.json",
     "scripts/regional-data/code-meanings/context/hcris/ccn-crosswalk.json",
     "scripts/regional-data/hospital-coverage/roster/identities.jsonl",
     "scripts/regional-data/waves/drug-pricing-340b/records.jsonl",
@@ -141,7 +141,7 @@ def main(argv):
     unified_hospitals, unified_340b = load_builders()
     hospitals = unified_hospitals.build(ROOT)
     p340b = unified_340b.build(ROOT)
-    listing = json.loads((CODE / "price-files.json").read_text(encoding="utf-8"))["files"]
+    listing = json.loads((CODE / "drugs" / "price-files.json").read_text(encoding="utf-8"))["files"]
     drug_files = set()
     with open(CODE / "drugs" / "hospital-drug-ratios.jsonl", encoding="utf-8") as handle:
         for line in handle:

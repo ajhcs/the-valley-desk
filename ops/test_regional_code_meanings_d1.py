@@ -16,6 +16,7 @@ import code_meanings_d1 as loader  # noqa: E402
 from regional_commons import COUNTIES  # noqa: E402
 
 ROOT = HERE.parent
+PRINCETON = "6003faeadb2be3b5"
 
 
 def apply(db, path):
@@ -99,7 +100,7 @@ class StagedLoad(unittest.TestCase):
         self.assertIn('"cms_asterisk":true', text)
 
 
-PAGE_CEILING = 64_000   # bytes: the largest page row is about 55 KB (the overview); D1 statements stop at 100 KB
+
 
 
 class PageRows(unittest.TestCase):
@@ -125,7 +126,22 @@ class PageRows(unittest.TestCase):
         cls.temp.cleanup()
 
     def bodies(self, sql, *args):
-        return [json.loads(b) for (b,) in self.db.execute(sql, args)]
+        """Row bodies; a compressed page that fits one row is unpacked."""
+        out = []
+        for (b,) in self.db.execute(sql, args):
+            body = json.loads(b)
+            if "gzip_page" in body and "gzip_page_parts" not in body:
+                body = json.loads(gzip.decompress(b64decode(body["gzip_page"])))
+            out.append(body)
+        return out
+
+    def overview(self):
+        """The overview page, joined from its head and its ~page parts."""
+        head = json.loads(self.db.execute("SELECT body FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='' AND key=''").fetchone()[0])
+        parts = [head["gzip_page"]] + [json.loads(b)["gzip_page"] for (b,) in self.db.execute(
+            "SELECT body FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='~page::' ORDER BY key")]
+        self.assertEqual(len(parts) - 1, head.get("gzip_page_parts", 0))
+        return json.loads(gzip.decompress(b64decode("".join(parts))))
 
     def test_release_marks_page_rows(self):
         about = json.loads(self.db.execute("SELECT about FROM code_meaning_release").fetchone()[0])
@@ -140,25 +156,102 @@ class PageRows(unittest.TestCase):
         self.assertEqual(self.receipt["counts"]["drug_price_files"], len(pairs))
         page = self.db.execute("SELECT COUNT(*) FROM code_meaning_context WHERE generation=3 AND section='price-file' AND collection='files'").fetchone()[0]
         self.assertEqual(page, len(files))
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM code_meaning_context WHERE generation=3 AND section='drug-overview'").fetchone()[0], 1)
+        # One overview page: its head row plus the parts of the compressed page (the 647-drug overview needs one part).
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='' AND key=''").fetchone()[0], 1)
         for drug in self.bodies("SELECT body FROM drug_price_drugs WHERE generation=3"):
             self.assertEqual(len(drug["files"]), len({f for d, f in pairs if d == drug["code"]}), drug["code"])
-            self.assertEqual(drug["price_files"], len(drug["files"]))
-        overview = self.bodies("SELECT body FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='' AND key=''")[0]
+            self.assertEqual(drug["price_files"], sum(1 for f in drug["files"] if f["in_region"] is not False))
+        overview = self.overview()
         self.assertEqual(len(overview["drugs"]["rows"]), self.receipt["counts"]["drug_price_drugs"])
-        self.assertEqual(overview["figures"]["files_with_ratios"], len(files))
-        self.assertEqual(overview["figures"]["payer_lines"], len(self.lines))
-        self.assertEqual(len(overview["files"]), len(files))
+        # Penn Medicine Princeton is in Middlesex County: its page loads, and no nine-county figure counts it.
+        near = files - {PRINCETON}
+        self.assertEqual(overview["figures"]["files_with_ratios"], len(near))
+        self.assertEqual(overview["figures"]["payer_lines"], sum(1 for l in self.lines if l["file"] in near))
+        self.assertEqual({f["file"] for f in overview["files"]}, near)
         self.assertEqual(sorted(overview["by_county"]), sorted(COUNTIES))
 
+    def test_no_median_below_three_publishers(self):
+        """D135: a drug with fewer than three publishers keeps its count and no median, minimum or maximum, everywhere."""
+        overview = self.overview()
+        columns = overview["drugs"]["columns"]
+        at = {c: i for i, c in enumerate(columns)}
+        hidden = 0
+        for row in overview["drugs"]["rows"]:
+            for prefix in ("neg", "commercial", "medicare", "medicaid", "cash", "gross"):
+                n = row[at[prefix + "_publishers"]] if prefix + "_publishers" in at else None
+                if n is not None and n < 3:
+                    hidden += 1
+                    for part in ("median", "min", "max"):
+                        if prefix + "_" + part in at:
+                            self.assertIsNone(row[at[prefix + "_" + part]], (row[at["code"]], prefix))
+        self.assertGreater(hidden, 100)
+        for county in overview["by_county"].values():
+            for median, publishers in county["negotiated"].values():
+                self.assertEqual(median is None, publishers < 3)
+        figure = overview["figures"]
+        shown = [r for r in overview["drugs"]["rows"] if r[at["neg_median"]] is not None]
+        self.assertEqual(figure["drugs_with_negotiated"], len(shown))
+        for drug in self.bodies("SELECT body FROM drug_price_drugs WHERE generation=3"):
+            for kind, stat in (drug["regional"] or {}).items():
+                if isinstance(stat, dict) and stat["publishers"] < 3:
+                    self.assertEqual(set(stat), {"publishers"}, (drug["code"], kind))
+
+    def test_princeton_is_labelled_middlesex(self):
+        """D202: the outside file names its county, and no regional median counts it."""
+        files = {f["file"]: f for d in self.bodies("SELECT body FROM drug_price_drugs WHERE generation=3") for f in d["files"]}
+        self.assertEqual(files[PRINCETON]["outside_county"], "Middlesex County, NJ")
+        self.assertEqual(files[PRINCETON]["county_fips"], "34023")
+        self.assertFalse(files[PRINCETON]["in_region"])
+
+    def test_identical_price_lists_share_an_id(self):
+        """Hospitals that post the same list are one source; the id follows the ratio rows, not the hospital's name."""
+        rows = {}
+        for line in self.lines:
+            rows.setdefault(line["file"], []).append(json.dumps({k: v for k, v in line.items() if k != "file"}, sort_keys=True))
+        same = {}
+        for file, content in rows.items():
+            same.setdefault(tuple(sorted(content)), set()).add(file)
+        ids = {f["file"]: f["price_list"] for d in self.bodies("SELECT body FROM drug_price_drugs WHERE generation=3") for f in d["files"]}
+        got = {}
+        for file, name in ids.items():
+            got.setdefault(name, set()).add(file)
+        self.assertEqual(sorted(map(sorted, got.values())), sorted(map(sorted, same.values())))
+        self.assertGreater(len(ids), len(got))
+        self.assertEqual(self.overview()["figures"]["price_lists"], len({ids[f] for f in ids if f != PRINCETON}))
+
+    def test_limit_quarter_follows_the_file_date(self):
+        quarters = ["2025-01", "2026-04", "2026-10", "2027-01"]
+        self.assertEqual(loader.quarter_for("2026-11-25", quarters), "2026-10")
+        self.assertEqual(loader.quarter_for("2026-10-01", quarters), "2026-10")
+        self.assertEqual(loader.quarter_for("2026-09-30", quarters), "2026-04")
+        self.assertIsNone(loader.quarter_for("2024-12-31", quarters))
+
+    def test_names_drop_their_own_billing_code(self):
+        self.assertEqual(loader.unmark("Cefepime (J0692)"), "Cefepime")
+        self.assertEqual(loader.unmark("Fasenra*"), "Fasenra")
+        self.assertEqual(loader.unmark("Botox (cosmetic)"), "Botox (cosmetic)")
+        for drug in self.bodies("SELECT body FROM drug_price_drugs WHERE generation=3"):
+            self.assertNotRegex(drug["brand"] or "", r"\([A-Z]?\d{4,5}\)$")
+
     def test_page_rows_fit_one_read(self):
+        """A plain row stays within PAGE_PLAIN_LIMIT (literal escaping) and a compressed row within the loader's
+        PAGE_LIMIT, under the 100 KB D1 statement limit. The drug rows and price-file pages are one row each; only the
+        overview, whose 647 rows compress to about 105 KB, continues in '~page' part rows (the Worker joins them)."""
         largest = 0
         for sql in ("SELECT body FROM drug_price_drugs WHERE generation=3",
                     "SELECT body FROM code_meaning_context WHERE generation=3 AND section IN ('price-file','drug-overview')"):
             for (body,) in self.db.execute(sql):
-                largest = max(largest, len(body.encode()))
-        self.assertLessEqual(largest, PAGE_CEILING)
+                size = len(body.encode())
+                parsed = json.loads(body)
+                limit = loader.PAGE_LIMIT if "gzip_page" in parsed else loader.PAGE_PLAIN_LIMIT
+                self.assertLessEqual(size, limit)
+                self.assertLess(size, 100_000)
+                largest = max(largest, size)
         self.assertGreater(largest, 20_000)   # the rows really carry their pages
+        for sql in ("SELECT body FROM drug_price_drugs WHERE generation=3",
+                    "SELECT body FROM code_meaning_context WHERE generation=3 AND section='price-file'"):
+            for (body,) in self.db.execute(sql):
+                self.assertNotIn("gzip_page_parts", json.loads(body))
 
     def test_negotiated_pools_plan_contracts_only(self):
         columns = None
@@ -166,7 +259,7 @@ class PageRows(unittest.TestCase):
             columns = drug["kind_columns"]
             for f in drug["files"]:
                 kinds = {k: dict(zip(columns, v)) for k, v in f["kinds"].items()}
-                plans = sum(kinds.get(k, {"lines": 0})["lines"] for k in ("negotiated_other", "negotiated_medicare", "negotiated_medicaid"))
+                plans = sum(kinds.get(k, {"lines": 0})["lines"] for k in ("negotiated_other", "negotiated_medicare", "negotiated_medicaid", "negotiated_unknown"))
                 self.assertEqual(kinds.get("negotiated", {"lines": 0})["lines"], plans, (drug["code"], f["file"]))
         # The pooled median at Doylestown leaves out its self-pay, Medigap and TRICARE lines at the gross charge.
         lines = [l for l in self.lines if l["drug"] == "J9271" and l["file"] == "326315ccc4170fef" and l["kind"] == "negotiated"]
@@ -190,12 +283,18 @@ class PageRows(unittest.TestCase):
         self.assertEqual(drug["latest_limit"]["quarter"], drug["limits_by_quarter"][-1]["quarter"])
         self.assertEqual(len(drug["limits_by_quarter"]), 9)
         self.assertEqual(drug["coinsurance"]["pct"], "20.000")
+        self.assertEqual([q["quarter"] for q in drug["coinsurance_by_quarter"]], [q["quarter"] for q in drug["limits_by_quarter"]])
+        self.assertEqual(drug["coinsurance_by_quarter"][-1], drug["coinsurance"])
         self.assertTrue(drug["ndcs"] and all("files" in n for n in drug["ndcs"]))
         self.assertEqual(drug["descriptor"], "Injection, pembrolizumab, 1 mg")
         for vaccine in self.bodies("SELECT body FROM drug_price_drugs WHERE generation=3 AND drug LIKE '9%'"):
             self.assertEqual(vaccine["system"], "CPT")
             self.assertIsNone(vaccine["descriptor"])   # never CPT text
-            self.assertTrue(vaccine["awp"])
+            # The AWP flag follows the payment limit's basis: the 113-drug panel's vaccines are AWP-limited, but
+            # immune globulins and hepatitis vaccines added later (90371, 90375, 90377, 90632...) are ASP-limited.
+            basis = {q["limit_basis"] for q in vaccine["limits_by_quarter"]} | set((vaccine["regional"] or {}).get("limit_basis", ()))
+            self.assertEqual(vaccine["awp"], "awp" in basis, vaccine["code"])
+        self.assertTrue(any(v["awp"] for v in self.bodies("SELECT body FROM drug_price_drugs WHERE generation=3 AND drug LIKE '9%'")))
 
     def test_no_contact_or_address_fields(self):
         banned = {"phone", "telephone", "contact", "contact_name", "address", "street", "street_address", "fax", "email"}
@@ -209,9 +308,10 @@ class PageRows(unittest.TestCase):
                 for v in value:
                     walk(v, where)
         for sql in ("SELECT body FROM drug_price_drugs WHERE generation=3",
-                    "SELECT body FROM code_meaning_context WHERE generation=3 AND section IN ('price-file','drug-overview')"):
+                    "SELECT body FROM code_meaning_context WHERE generation=3 AND section='price-file'"):
             for body in self.bodies(sql):
                 walk(body, sql)
+        walk(self.overview(), "overview")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,35 @@
+[
+  {
+    "key": "pch-complications",
+    "dataset_id": "z8ax-x9j1",
+    "source_id": "cms-pch-complications-unplanned-visits-2026-11",
+    "title": "Complications and Unplanned Hospital Visits - PPS-Exempt Cancer Hospital - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/z8ax-x9j1",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/bc386a698d7a9b8d09bf37a73371a899_1792599667/PCH_Complications_Unplanned_Hospital_Visits_HOSPITAL.csv",
+    "release": "2026-11-12",
+    "cache_file": "z8ax-x9j1.csv",
+    "sha256": "8de9025f6be83962e7849437abafea51736114391870de27ed7f864ced8004aa"
+  },
+  {
+    "key": "patient-experience",
+    "dataset_id": "iy27-wz37",
+    "source_id": "cms-pch-patient-experience-2026-11",
+    "title": "Patient Survey (PCH - HCAHPS) PPS-Exempt Cancer Hospital - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/iy27-wz37",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/155aff6db1e04cbbe1676ce459d71053_1792599720/PCH_HCAHPS_HOSPITAL.csv",
+    "release": "2026-11-12",
+    "cache_file": "iy27-wz37.csv",
+    "sha256": "49d687f1a61b19a80a4be89239d8574c2e152a40779ecca0a097832bc22a1208"
+  },
+  {
+    "key": "pch-engagement",
+    "dataset_id": "1su6-zfft",
+    "source_id": "cms-pch-patient-engagement-2026-11",
+    "title": "Patient Engagement PPS-Exempt Cancer Hospital - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/1su6-zfft",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/1ee80985ad5e9a217dd0208b0e0d4b78_1792600049/PCH_Patient_Engagement_Hospital.csv",
+    "release": "2026-11-12",
+    "cache_file": "1su6-zfft.csv",
+    "sha256": "fc010fdcec6c850f43742f1e5d28b279708bf5c5adc3ddb02661c8194fa9ccf8"
+  }
+]

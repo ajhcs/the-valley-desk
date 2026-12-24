@@ -1,0 +1,11 @@
+[
+    {
+        "source_id": "fda-ndc-cms-asp-crosswalk",
+        "mode": "review",
+        "interval_days": 30,
+        "probes": [
+            "https://open.fda.gov/apis/drug/ndc/",
+            "https://www.cms.gov/medicare/payment/part-b-drugs/asp-pricing-files"
+        ]
+    }
+]

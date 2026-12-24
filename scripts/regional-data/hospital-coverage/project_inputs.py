@@ -80,23 +80,14 @@ def kept_cost_report_rows(year='2024'):
     return summarize(io.StringIO(text,newline=''),spec,mapping)
 
 
-def baseline(cost=None, readmissions=None):
-    """Rows for the 2024 cost report and the readmissions file. Without a cost-report file the rows
-    come from the kept source lines; without a readmissions file its checked-in rows are kept unchanged."""
-    desc = json.loads((REGIONAL/'waves/hospital-quality-linked/inputs.json').read_text())
-    cms_cost = json.loads((REGIONAL/'waves/hospital-utilization/releases.json').read_text())['2024']
-    readmission_spec = next(s for s in desc if s['key']=='readmissions')
-    inputs = [(cost,cms_cost,'cms-hospital-cost-report-2024')] if cost else []
-    if readmissions:
-        inputs.append((readmissions,readmission_spec,'cms-hospital-readmissions-2026-11'))
-    rows = [] if cost else kept_cost_report_rows('2024')
-    for path,spec,name in inputs:
-        mapping = json.loads((REGIONAL/'commons'/(name+'.json')).read_text())
-        rows.extend(dataset_summary(path,spec,mapping))
-    if not readmissions:
-        kept = 'regional:' + readmission_spec['source_id']
-        rows.extend(r for r in map(json.loads,(HERE/'numeric-subjects.jsonl').read_text().splitlines()) if r['source_id']==kept)
-    return rows
+def baseline(cost=None):
+    """Rows for the 2024 cost report, from the file or else its kept source lines. CMS readmissions
+    are reviewed records in `waves/hospital-quality`, which the coverage builder reads directly."""
+    if not cost:
+        return kept_cost_report_rows('2024')
+    spec = json.loads((REGIONAL/'waves/hospital-utilization/releases.json').read_text())['2024']
+    mapping = json.loads((REGIONAL/'commons/cms-hospital-cost-report-2024.json').read_text())
+    return dataset_summary(cost,spec,mapping)
 
 
 def price_summary(catalog_path):
@@ -136,7 +127,6 @@ def main():
     sub = cli.add_subparsers(dest='action',required=True)
     legacy = sub.add_parser('baseline')
     legacy.add_argument('cost_report_2024',type=Path,nargs='?',help='Omit (or give -) to use the kept source lines')
-    legacy.add_argument('cms_readmissions',type=Path,nargs='?',help='Omit to keep the checked-in readmissions rows')
     price = sub.add_parser('prices')
     price.add_argument('public_catalog',type=Path)
     args = cli.parse_args()
@@ -144,7 +134,7 @@ def main():
         (HERE/'price-corpus.json').write_text(json.dumps(price_summary(args.public_catalog),indent=2)+'\n')
     else:
         cost = None if str(args.cost_report_2024 or '-')=='-' else args.cost_report_2024
-        rows = baseline(cost,args.cms_readmissions)
+        rows = baseline(cost)
         (HERE/'numeric-subjects.jsonl').write_text(''.join(json.dumps(row,separators=(',',':'))+'\n' for row in rows))
 
 

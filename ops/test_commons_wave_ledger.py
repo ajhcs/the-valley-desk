@@ -47,7 +47,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(pending['failure']['reason'], 'HTTP failure')
         self.assertEqual(pending['next_due'], '2026-12-18')
         opais = next(row for row in ledger['files'] if row['group'] == '340B')
-        self.assertEqual(len(opais['sources']), 3)
+        self.assertIn('hrsa-340b-outside-hospitals', opais['sources'])
         self.assertIn('340b-contract-pharmacy', opais['covers'])
 
     def test_get_requires_expected_publisher_and_stable_body(self):
@@ -102,14 +102,14 @@ class LedgerTests(unittest.TestCase):
         self.assertTrue(receipt.exists())
         self.assertEqual(len(json.loads(receipt.with_suffix('.ingested.json').read_text())['sha256']), 3)
 
-    def test_opais_requires_all_three_live_groups(self):
+    def test_opais_requires_every_live_group(self):
         db = Mock()
         folder = inputs.data.WAVES / 'drug-pricing-340b'
         sources = inputs.data.source_catalog(folder)
         groups = inputs.data.wave_records(folder, sources)
         db.rows.return_value = [dict(source_id=k, revision=inputs.data.revision(sources[k], sorted(v, key=lambda r:r['id'])),
                                      row_count=len(v), actual=len(v)) for k, v in groups.items()]
-        self.assertEqual(len(inputs.opais_proof(folder, db)), 3)
+        self.assertEqual(set(inputs.opais_proof(folder, db)), set(sources))
         db.rows.return_value[-1]['actual'] -= 1
         with self.assertRaises(ValueError):
             inputs.opais_proof(folder, db)

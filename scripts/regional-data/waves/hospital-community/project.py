@@ -17,13 +17,13 @@ COUNTIES = {
     '42017': 'Bucks', '42029': 'Chester', '42045': 'Delaware', '42091': 'Montgomery',
     '42101': 'Philadelphia',
 }
-PA_LICENSE = 'https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/6/query'
+PA_LICENSE = 'https://mapservices.pasda.psu.edu/server/rest/services/pasda/DepHealth/MapServer/5/query'
 NJ_LICENSE = 'https://data.nj.gov/resource/mrzk-zrvp.json'
 LOCAL_SITES = {
-    'bryn-mawr-rehab': ('pa-hospital:540201', 'Bryn Mawr Rehabilitation Hospital', '42029', PA_LICENSE+'?where=ID_NUMBER%3D%27540201%27&outFields=NAME%2CCOUNTY&f=pjson'),
-    'magee-rehab': ('pa-hospital:135301', 'Magee Rehabilitation Hospital', '42101', PA_LICENSE+'?where=ID_NUMBER%3D%27135301%27&outFields=NAME%2CCOUNTY&f=pjson'),
-    'fox-chase': ('pa-hospital:12901', 'Hospital of Fox Chase Cancer Center', '42101', PA_LICENSE+'?where=ID_NUMBER%3D%2712901%27&outFields=NAME%2CCOUNTY&f=pjson'),
-    'st-mary-rehab': ('pa-hospital:23760101', 'Saint Mary Rehabilitation Hospital', '42017', PA_LICENSE+'?where=ID_NUMBER%3D%2723760101%27&outFields=NAME%2CCOUNTY&f=pjson'),
+    'bryn-mawr-rehab': ('pa-hospital:540201', 'Bryn Mawr Rehabilitation Hospital', '42029', PA_LICENSE+'?where=ID%3D%27540201%27&outFields=NAME%2CCOUNTY&f=pjson'),
+    'magee-rehab': ('pa-hospital:135301', 'Magee Rehabilitation Hospital', '42101', PA_LICENSE+'?where=ID%3D%27135301%27&outFields=NAME%2CCOUNTY&f=pjson'),
+    'fox-chase': ('pa-hospital:12901', 'Hospital of Fox Chase Cancer Center', '42101', PA_LICENSE+'?where=ID%3D%2712901%27&outFields=NAME%2CCOUNTY&f=pjson'),
+    'st-mary-rehab': ('pa-hospital:23760101', 'Saint Mary Rehabilitation Hospital', '42017', PA_LICENSE+'?where=ID%3D%2723760101%27&outFields=NAME%2CCOUNTY&f=pjson'),
     'cherry-hill': ('nj-hospital:NJ10401', 'Jefferson Cherry Hill Hospital', '34007', NJ_LICENSE+'?facid=NJ10401'),
     'washington-township': ('nj-hospital:NJ10802-1', 'Jefferson Washington Township Hospital', '34015', NJ_LICENSE+'?facid=NJ10802-1'),
     'marlton': ('nj-hospital:NJ10302', 'Virtua Marlton Hospital', '34005', NJ_LICENSE+'?facid=NJ10302'),

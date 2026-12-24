@@ -11,6 +11,11 @@ COUNTIES = {
 KINDS = {'university', 'hospital or health system', 'research institute', 'company', 'government', 'nonprofit'}
 FIELDS = {'id', 'name', 'aliases', 'parent', 'kind', 'ror', 'homepage', 'sites', 'outside'}
 HOME_FIELDS = {'homeCounty', 'homeCountySource'}
+# `level` is the kind from the reviewed names file; the other two appear only where they apply.
+LEVEL_FIELDS = {'level'}
+OPTIONAL_FIELDS = {'former', 'joined'}
+LEVELS = {'university', 'school', 'campus', 'unit', 'health system', 'hospital', 'institute', 'foundation',
+          'company', 'government'}
 SITE_FIELDS = {'name', 'place', 'county', 'state', 'source'}
 REFERENCE = Path(__file__).resolve().parents[2] / 'src/content/public-directory-institutions.json'
 
@@ -38,13 +43,25 @@ def validate(rows):
     by_id = {}
     ror_ids = set()
     for row in rows:
-        if not isinstance(row, dict) or row.keys() not in (FIELDS, FIELDS | HOME_FIELDS):
+        base = row.keys() - OPTIONAL_FIELDS if isinstance(row, dict) else set()
+        if not isinstance(row, dict) or base not in tuple(FIELDS | LEVEL_FIELDS | extra for extra in (set(), HOME_FIELDS)):
             raise ValueError('unexpected institution fields')
         slug = row['id']
         if not is_text(slug) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug) or slug in by_id:
             raise ValueError(f'invalid or duplicate institution id {slug!r}')
         if not is_text(row['name']) or not is_text(row['kind']) or row['kind'] not in KINDS:
             raise ValueError(f'{slug}: invalid name or kind')
+        if row['level'] not in LEVELS:
+            raise ValueError(f"{slug}: invalid level")
+        former = row.get('former', [])
+        if not isinstance(former, list) or any(
+                not isinstance(f, dict) or f.keys() != {'name', 'until'} or not is_text(f['name']) or not is_text(f['until'])
+                for f in former):
+            raise ValueError(f'{slug}: invalid former names')
+        joined = row.get('joined')
+        if joined is not None and (not isinstance(joined, dict) or joined.keys() != {'to', 'date'}
+                                   or not is_text(joined['to']) or not is_text(joined['date'])):
+            raise ValueError(f'{slug}: invalid joined')
         aliases = row['aliases']
         if not isinstance(aliases, list) or not all(map(is_text, aliases)) or len(set(aliases)) != len(aliases):
             raise ValueError(f'{slug}: invalid or duplicate aliases')
@@ -78,6 +95,8 @@ def validate(rows):
     if list(by_id) != sorted(by_id):
         raise ValueError('institution records must be sorted by id')
     for slug, row in by_id.items():
+        if 'joined' in row and row['joined']['to'] not in by_id:
+            raise ValueError(f'{slug}: joined institution is not in the reference')
         visited = {slug}
         parent = row['parent']
         while parent is not None:

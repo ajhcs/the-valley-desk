@@ -18,7 +18,7 @@ def file_reviews(today, waves):
         entries.append(dict(group=group, id=key, checked_on=checked, due_on=due, interval_days=interval,
                             due=today >= due, manual_only=manual_only, sha256=digest, **fields))
 
-    # One export supplies registrations AND pharmacy contracts for all three cohorts.
+    # One export supplies registrations AND pharmacy contracts for every 340B source.
     policies = json.loads((waves / 'drug-pricing-340b/refresh.json').read_text())
     add('340B', 'opais-covered-entity-export', opais['retrieved'], min(p['interval_days'] for p in policies),
         True, opais['sha256'], covers=['340b-registration', '340b-contract-pharmacy'],

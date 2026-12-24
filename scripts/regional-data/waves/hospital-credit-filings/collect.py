@@ -16,6 +16,8 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
 FILINGS = ROOT.parents[1] / 'irs-990' / 'filings.json'
+# records.jsonl holds the returns of the first review; later returns are read by bond_register.py into their own partition.
+FIRST_REVIEW = ROOT.parents[1] / 'irs-990' / 'reviewed-amounts-digest.json'
 SOURCE = 'irs-hospital-tax-exempt-bonds'
 TRACK = 'hospital-credit-filings'
 NS = '{http://www.irs.gov/efile}'
@@ -147,7 +149,8 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     args.cache.mkdir(parents=True, exist_ok=True)
-    ledger = [f for f in json.loads(FILINGS.read_text()) if f['source_format'] == 'xml']
+    first = set(json.loads(FIRST_REVIEW.read_text()))
+    ledger = [f for f in json.loads(FILINGS.read_text()) if f['source_format'] == 'xml' and f['return_id'] in first]
     rows = []
     with ThreadPoolExecutor(max_workers=4) as workers:
         for batch in workers.map(lambda f: verified_filing(f, args.cache), ledger):

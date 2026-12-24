@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "price-file-review-2026-12",
+    "publisher": "The Valley Desk review of hospital price files",
+    "title": "Hospital price file dates and where each date came from",
+    "url": "https://thevalleydesk.org/discover/data?view=prices",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Facts read from hospital-published price files; the review and its decisions are the Valley Desk's own."
+  },
+  {
+    "source_id": "price-gap-reasons-2026-12",
+    "publisher": "The Valley Desk review of hospital price files",
+    "title": "Why an open hospital has no insurer drug price: one reason per hospital",
+    "url": "https://thevalleydesk.org/discover/data?view=prices",
+    "reuse_evidence_url": "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals",
+    "attribution": "Each reason comes from a retrieval of the hospital's own file or site on 2026-12-23; responses quoted as received."
+  },
+  {
+    "source_id": "ledger-download-dates-2026-12",
+    "publisher": "The Valley Desk review of hospital price files",
+    "title": "Standardized price downloads: hospital file date, ledger fetch date and a current check",
+    "url": "https://hospitalledger.com/api/prices-index",
+    "reuse_evidence_url": "https://hospitalledger.com/",
+    "attribution": "Hospital Ledger CC0 factual outputs; current hospital file headers read 2026-12-23."
+  }
+]

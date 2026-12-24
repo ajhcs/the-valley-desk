@@ -1,0 +1,137 @@
+{
+ "checked_by": "Claude Sonnet 5.5 agent, lane nonprofit-returns",
+ "checked_on": "2026-12-23",
+ "method": "Page 1 of each IRS PDF rendered to an image and the four totals read by eye, then compared with the reviewed cells in reviewed-scans.json. The PDF SHA-256 was recomputed and equals the reviewed file hash.",
+ "all_match": true,
+ "scans": [
+  {
+   "file": "210635001_201912_990_2022030819703689.pdf",
+   "pdf_sha256_checked": "00237eea1dae137f82ccd6457686f40dca88bd7042478f794a816040a35e5de2",
+   "filer_ein": "210635001",
+   "period_start": "2019-07-01",
+   "period_end": "2019-12-31",
+   "irs_pdf_url": "https://apps.irs.gov/pub/epostcard/cor/210635001_201912_990_2022030819703689.pdf",
+   "pages_with_cells": [
+    1,
+    25,
+    26
+   ],
+   "totals": {
+    "revenue": {
+     "reviewed_value": 162268248,
+     "read_from_pdf": 162268248,
+     "page": 1,
+     "line": "Form 990 Part I line 12 CY",
+     "match": true
+    },
+    "expenses": {
+     "reviewed_value": 160604109,
+     "read_from_pdf": 160604109,
+     "page": 1,
+     "line": "Form 990 Part I line 18 CY",
+     "match": true
+    },
+    "assets": {
+     "reviewed_value": 192401683,
+     "read_from_pdf": 192401683,
+     "page": 1,
+     "line": "Form 990 Part I line 20 EOY",
+     "match": true
+    },
+    "liabilities": {
+     "reviewed_value": 177950663,
+     "read_from_pdf": 177950663,
+     "page": 1,
+     "line": "Form 990 Part I line 21 EOY",
+     "match": true
+    }
+   }
+  },
+  {
+   "file": "221773439_201806_990_2019072516523339.pdf",
+   "pdf_sha256_checked": "401d5f3884a821dca37ed82b92cc2c3d8da8c72acd46985a49cb47f28b68eede",
+   "filer_ein": "221773439",
+   "period_start": "2018-01-01",
+   "period_end": "2018-06-30",
+   "irs_pdf_url": "https://apps.irs.gov/pub/epostcard/cor/221773439_201806_990_2019072516523339.pdf",
+   "pages_with_cells": [
+    1,
+    30,
+    31
+   ],
+   "totals": {
+    "revenue": {
+     "reviewed_value": 336348957,
+     "read_from_pdf": 336348957,
+     "page": 1,
+     "line": "Form 990 Part I line 12 CY",
+     "match": true
+    },
+    "expenses": {
+     "reviewed_value": 278109984,
+     "read_from_pdf": 278109984,
+     "page": 1,
+     "line": "Form 990 Part I line 18 CY",
+     "match": true
+    },
+    "assets": {
+     "reviewed_value": 859356133,
+     "read_from_pdf": 859356133,
+     "page": 1,
+     "line": "Form 990 Part I line 20 EOY",
+     "match": true
+    },
+    "liabilities": {
+     "reviewed_value": 430248133,
+     "read_from_pdf": 430248133,
+     "page": 1,
+     "line": "Form 990 Part I line 21 EOY",
+     "match": true
+    }
+   }
+  },
+  {
+   "file": "223612265_201912_990_2021120619266694.pdf",
+   "pdf_sha256_checked": "cee9ce44eea2cf790edf9b750da7c5380c41c74835957fab3b86851748b365f9",
+   "filer_ein": "223612265",
+   "period_start": "2019-07-01",
+   "period_end": "2019-12-31",
+   "irs_pdf_url": "https://apps.irs.gov/pub/epostcard/cor/223612265_201912_990_2021120619266694.pdf",
+   "pages_with_cells": [
+    1,
+    25,
+    26
+   ],
+   "totals": {
+    "revenue": {
+     "reviewed_value": 58277832,
+     "read_from_pdf": 58277832,
+     "page": 1,
+     "line": "Form 990 Part I line 12 CY",
+     "match": true
+    },
+    "expenses": {
+     "reviewed_value": 59433791,
+     "read_from_pdf": 59433791,
+     "page": 1,
+     "line": "Form 990 Part I line 18 CY",
+     "match": true
+    },
+    "assets": {
+     "reviewed_value": 61730618,
+     "read_from_pdf": 61730618,
+     "page": 1,
+     "line": "Form 990 Part I line 20 EOY",
+     "match": true
+    },
+    "liabilities": {
+     "reviewed_value": 62813540,
+     "read_from_pdf": 62813540,
+     "page": 1,
+     "line": "Form 990 Part I line 21 EOY",
+     "match": true
+    }
+   }
+  }
+ ]
+}

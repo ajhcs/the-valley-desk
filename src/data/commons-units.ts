@@ -135,6 +135,20 @@ export const placesReleases: Record<string, string> = {
   "regional:cdc-fu4u-a9bh": "2024", "regional:cdc-ai6z-tcin": "2024",
 };
 
+/** PLACES releases before the newest one. A search counts a measure and its earlier releases once. */
+export const earlierPlaces = Object.keys(placesReleases).filter((id) => placesReleases[id]! < Object.values(placesReleases).reduce((a, b) => (a > b ? a : b)));
+
+/**
+ * Datasets whose figures are statistical model estimates, not counts or direct survey shares.
+ * PLACES derives each county and tract figure from a state survey plus Census facts about who lives there;
+ * the regional planning commission's health indicators are a copy of PLACES 2024; NCHS gives county drug
+ * poisoning death rates from a model.
+ */
+const modeled = new Set([...Object.keys(placesReleases), "regional:dvrpc-regional-health-indicators", "regional:cdc-p56q-jrxg"]);
+export const modelEstimate = (dataset: string) => modeled.has(dataset);
+/** The unit as a reader sees it, with the model mark beside it where the figure is modelled. */
+export const unitWithEstimate = (dataset: string, unit: string) => modelEstimate(dataset) ? [unit, "model estimate"].filter(Boolean).join(" · ") : unit;
+
 export function observationPeriod(dataset: string, period: string, measureId = "") {
   const survey = placesReleases[dataset];
   if (survey) return (period ? period + " survey" : "Period not stated") + " · " + survey + " release";

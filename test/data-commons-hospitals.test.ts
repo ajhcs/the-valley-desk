@@ -22,7 +22,6 @@ function fixture() {
   const rowInsert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
   for (const [track, ids] of [
     [quality, [stars, experiences]],
-    ["hospital-quality-linked", [stars + "-linked"]],
     ["hospital-safety-grades", [lookup]],
     ["drug-pricing-340b-remedy", [remedy]],
     [disclosures, [issuer, irs]],
@@ -53,7 +52,7 @@ test("hospital source and facility views preserve missing ratings, publication s
   assert.match(overview.content, /Look up a grade at Leapfrog/);
   const source = quality + ":" + stars;
   const full = await read({ source });
-  assert.equal((full.content.match(/class="rr-title"/g) ?? []).length, 67);
+  assert.equal((full.content.match(/class="rr-title"/g) ?? []).length, 69);
   assert.match(full.content, /Unavailable<\/b>/);
   assert.match(full.content, /[1-5] stars<\/b>/);
 
@@ -72,15 +71,17 @@ test("hospital source and facility views preserve missing ratings, publication s
   assert.match(measured.content, /measure_id=/);
   assert.equal((await read({ source, measure_id: String(survey.mid) })).status, 404);
   assert.match(overview.content, /source=hospital-quality%3Acms-hospital-overall-stars-2026-11">Overall hospital stars/);
-  const linked = await read({source:"hospital-quality-linked:"+stars+"-linked",facility:"facility:310069"});
-  assert.equal(linked.status,200);
+  // Medicare files Inspira Mullica Hill under Salem; it is read in Gloucester, where the hospital stands.
+  const inspira = await read({ source, county: "34015", facility: "facility:310069" });
+  assert.equal(inspira.status, 200);
+  assert.match(inspira.content, /3 stars<\/b>/);
   assert.match((await read({ county: "42101" })).content, /<li><a[^>]+>Leapfrog Hospital Safety Grade lookup/);
   const local = await read({county:"42101",source:"hospital-safety-grades:"+lookup});
   assert.match(local.content,/Leapfrog/);
   assert.doesNotMatch(local.content,/publisher:the-leapfrog-group/);
 
 
-  db.prepare("UPDATE commons_sources SET active=0 WHERE source_id IN (?,?,?)").run(stars, stars + "-linked", lookup);
+  db.prepare("UPDATE commons_sources SET active=0 WHERE source_id IN (?,?)").run(stars, lookup);
   assert.equal((await read(selected)).status, 404);
   assert.doesNotMatch((await read()).content, /CMS overall hospital star ratings|Look up a grade at Leapfrog/);
 });

@@ -271,6 +271,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-06e971d670c274fb": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[12] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[12]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-0739899d55b97ec4": {
     "label": "Form 990 · Information Technology / Fundraising amount",
     "paths": [
@@ -359,6 +367,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-09542ad7dea644c6": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[12] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[12]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-095b81825f0d0d83": {
     "label": "Form 990 · Form990 Part VII Section A[52] / Other Compensation",
     "paths": [
@@ -403,6 +419,14 @@
     "label": "Form 990 · Comp Disqual Persons / Fundraising",
     "paths": [
       "IRS990/CompDisqualPersons/Fundraising"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-0ae577a4d325b65a": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[16] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[16]/ExpenseAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -539,6 +563,14 @@
     "label": "Form 990 · Form990 Part VII Section A[42] / Other Compensation",
     "paths": [
       "IRS990/Form990PartVIISectionA[42]/OtherCompensation"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-0f435efcea2441de": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[6] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[6]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -711,6 +743,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-12231d9f42f73489": {
+    "label": "Form 990 · Retained Earnings Endowment Etc / beginning of year",
+    "paths": [
+      "IRS990/RetainedEarningsEndowmentEtc/BOY"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-12514847e3e67913": {
     "label": "Form 990 · Form990 Part VII Section A[84] / Reportable Comp From Related Orgs",
     "paths": [
@@ -763,6 +803,14 @@
     "label": "Form 990 · Form990 Part VII Section A[2] / Reportable Comp From Related Orgs",
     "paths": [
       "IRS990/Form990PartVIISectionA[2]/ReportableCompFromRelatedOrgs"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-137477b41835c260": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[17] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[17]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -951,6 +999,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-16b148b6c5b28899": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[11] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[11]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-16ca56e6f9bce83d": {
     "label": "Form 990 · Form990 Part VII Section AGrp[76] / Other Compensation amount",
     "paths": [
@@ -995,6 +1051,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[36] / Reportable Comp From Org amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[36]/ReportableCompFromOrgAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-17a3e6b18c59d69e": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[10] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[10]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -1247,6 +1311,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-1c8f72a5454391e7": {
+    "label": "Form 990 · Royalties Revenue / Unrelated Business Revenue",
+    "paths": [
+      "IRS990/RoyaltiesRevenue/UnrelatedBusinessRevenue"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-1cc82050619d8b91": {
     "label": "Form 990 · Form990 Part VII Section A[56] / Reportable Comp From Organization",
     "paths": [
@@ -1283,6 +1355,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[10] / Reportable Comp From Rltd Org amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[10]/ReportableCompFromRltdOrgAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-1de0b7f526a3fc9c": {
+    "label": "Form 990 · Program Service Revenue[5] / Exclusion Amount",
+    "paths": [
+      "IRS990/ProgramServiceRevenue[5]/ExclusionAmount"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -1583,6 +1663,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-24eca90538ff9129": {
+    "label": "Form 990 · Net Income Or Loss / Unrelated Business Revenue",
+    "paths": [
+      "IRS990/NetIncomeOrLoss/UnrelatedBusinessRevenue"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-24ee84abe5e31abf": {
     "label": "Form 990 · Net Rental Income Or Loss / Total Revenue Column",
     "paths": [
@@ -1643,6 +1731,14 @@
     "label": "Form 990 · current year Total Prof Fndrsng expense amount",
     "paths": [
       "IRS990/CYTotalProfFndrsngExpnsAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-263b703b9f036c41": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[14] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[14]/ExpenseAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -1723,6 +1819,14 @@
     "label": "Form 990 · Occupancy / Program Services",
     "paths": [
       "IRS990/Occupancy/ProgramServices"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-28bdbce8c81e1c57": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[13] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[13]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -1827,6 +1931,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[5] / Reportable Comp From Org amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[5]/ReportableCompFromOrgAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-2be7a16f45a1e560": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[17] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[17]/ExpenseAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -2007,6 +2119,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-311aeaf91e25f93c": {
+    "label": "Form 990 · Paid In Cap Srpls Land Bldg Eqp Fund / beginning of year",
+    "paths": [
+      "IRS990/PaidInCapSrplsLandBldgEqpFund/BOY"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-31334ec19e161b01": {
     "label": "Form 990 · Advertising / Management And General amount",
     "paths": [
@@ -2091,6 +2211,14 @@
     "label": "Form 990 · Other Revenue Misc[2] / Unrelated Business Revenue",
     "paths": [
       "IRS990/OtherRevenueMisc[2]/UnrelatedBusinessRevenue"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-33b124509067409f": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[14] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[14]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -2207,6 +2335,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-353e4557019615fe": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[8] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[8]/RevenueAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-35712210f0a50921": {
     "label": "Form 990 · Other Employee Benefits / Total",
     "paths": [
@@ -2303,6 +2439,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-3782ac4148b20638": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[7] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[7]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-3810bfcd476ec8a6": {
     "label": "Form 990 · Cash Non Interest Bearing / beginning of year amount",
     "paths": [
@@ -2339,6 +2483,22 @@
     "label": "Form 990 · Form990 Part VII Section A[39] / Reportable Comp From Related Orgs",
     "paths": [
       "IRS990/Form990PartVIISectionA[39]/ReportableCompFromRelatedOrgs"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-38a53988e0ad4046": {
+    "label": "Form 990 · Travel Entrtnmnt Public Officials / Fundraising",
+    "paths": [
+      "IRS990/TravelEntrtnmntPublicOfficials/Fundraising"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-38c8fefa90b5dfdd": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[16] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[16]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -2479,10 +2639,26 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-3c201aba65d62c96": {
+    "label": "Form 990 · Investment Income / Related Or Exempt Function Income",
+    "paths": [
+      "IRS990/InvestmentIncome/RelatedOrExemptFunctionIncome"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-3c3611d63c02451a": {
     "label": "Form 990 · Information Technology / Total amount",
     "paths": [
       "IRS990/InformationTechnologyGrp/TotalAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-3c382768ef463035": {
+    "label": "Form 990 · Net Income Or Loss / Exclusion Amount",
+    "paths": [
+      "IRS990/NetIncomeOrLoss/ExclusionAmount"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -2687,6 +2863,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-3fc56cc916940254": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[4] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[4]/RevenueAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-40332c5a967eef57": {
     "label": "Form 990 · Form990 Part VII Section AGrp[45] / Reportable Comp From Org amount",
     "paths": [
@@ -2739,6 +2923,14 @@
     "label": "Form 990 · Form990 Part VII Section A[78] / Reportable Comp From Organization",
     "paths": [
       "IRS990/Form990PartVIISectionA[78]/ReportableCompFromOrganization"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-420b8454d28a216a": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[4] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[4]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -2823,6 +3015,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-44cb278e6353a047": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[7] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[7]/RevenueAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-4503e08a292c207e": {
     "label": "Form 990 · Form990 Part VII Section AGrp[84] / Reportable Comp From Rltd Org amount",
     "paths": [
@@ -2883,6 +3083,14 @@
     "label": "Form 990 · Receivables From Officers Etc / beginning of year amount",
     "paths": [
       "IRS990/ReceivablesFromOfficersEtcGrp/BOYAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-46c4334806f601c6": {
+    "label": "Form 990 · Activity Other[3] / Revenue",
+    "paths": [
+      "IRS990/ActivityOther[3]/Revenue"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -3131,6 +3339,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[56] / Reportable Comp From Rltd Org amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[56]/ReportableCompFromRltdOrgAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-4a3991e682f38528": {
+    "label": "Form 990 · Activity Other[1] / Expense",
+    "paths": [
+      "IRS990/ActivityOther[1]/Expense"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -3391,6 +3607,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-4f4f5b7e98683281": {
+    "label": "Form 990 · Activity Other[2] / Revenue",
+    "paths": [
+      "IRS990/ActivityOther[2]/Revenue"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-4f561aafef908084": {
     "label": "Form 990 · Total Functional Expenses / Total",
     "paths": [
@@ -3439,6 +3663,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-5057f033a6a095e0": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[6] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[6]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-5070238e6cbfe98f": {
     "label": "Form 990 · Form990 Part VII Section AGrp[19] / Reportable Comp From Org amount",
     "paths": [
@@ -3459,6 +3691,14 @@
     "label": "Form 990 · Investments Other Securities / beginning of year",
     "paths": [
       "IRS990/InvestmentsOtherSecurities/BOY"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-514f0f258f5c5229": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[16] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[16]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -3767,6 +4007,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-58f1513d61b19288": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[9] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[9]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-58fb7bad2d536474": {
     "label": "Form 990 · Total Net Assets Fund Balances / beginning of year",
     "paths": [
@@ -3919,6 +4167,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-5bb23dd70314bd39": {
+    "label": "Form 990 · Retained Earnings Endowment Etc / end of year",
+    "paths": [
+      "IRS990/RetainedEarningsEndowmentEtc/EOY"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-5bc43a3467d22274": {
     "label": "Form 990 · Form990 Part VII Section A[107] / Other Compensation",
     "paths": [
@@ -3955,6 +4211,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[38] / Other Compensation amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[38]/OtherCompensationAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-5d5a20754fcb457f": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[9] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[9]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -4207,6 +4471,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-63250cdd9858cc9e": {
+    "label": "Form 990 · Net Gain Or Loss Investments / Unrelated Business Revenue",
+    "paths": [
+      "IRS990/NetGainOrLossInvestments/UnrelatedBusinessRevenue"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-634ad85f3d6bae27": {
     "label": "Form 990 · Form990 Part VII Section A[59] / Reportable Comp From Related Orgs",
     "paths": [
@@ -4359,6 +4631,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-65f5679595f563a0": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[11] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[11]/RevenueAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-666bfa5756cb310b": {
     "label": "Form 990 · Form990 Part VII Section AGrp[89] / Reportable Comp From Org amount",
     "paths": [
@@ -4495,10 +4775,26 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-69ce49879f3e6071": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[15] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[15]/RevenueAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-69ec91857de1171d": {
     "label": "Form 990 · Fees For Services Legal / Total",
     "paths": [
       "IRS990/FeesForServicesLegal/Total"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-6a654173d2330ef4": {
+    "label": "Form 990 · Paid In Cap Srpls Land Bldg Eqp Fund / end of year",
+    "paths": [
+      "IRS990/PaidInCapSrplsLandBldgEqpFund/EOY"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -4523,6 +4819,14 @@
     "label": "Form 990 · Payments To Affiliates / Fundraising",
     "paths": [
       "IRS990/PaymentsToAffiliates/Fundraising"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-6b021a4f46972bdd": {
+    "label": "Form 990 · Royalties Revenue / Related Or Exempt Function Income",
+    "paths": [
+      "IRS990/RoyaltiesRevenue/RelatedOrExemptFunctionIncome"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -4651,6 +4955,14 @@
     "label": "Form 990 · Fees For Services Accounting / Fundraising amount",
     "paths": [
       "IRS990/FeesForServicesAccountingGrp/FundraisingAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-6df9258e0d3f643a": {
+    "label": "Form 990 · Travel Entrtnmnt Public Officials / Program Services",
+    "paths": [
+      "IRS990/TravelEntrtnmntPublicOfficials/ProgramServices"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -4787,6 +5099,14 @@
     "label": "Form 990 · Form990 Part VII Section A[60] / Reportable Comp From Organization",
     "paths": [
       "IRS990/Form990PartVIISectionA[60]/ReportableCompFromOrganization"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-710a9de408640425": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[12] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[12]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -5079,6 +5399,22 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-7871941dc6937d65": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[17] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[17]/RevenueAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-78950594d8a70097": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[15] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[15]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-78ab0b76403b8cc7": {
     "label": "Form 990 · Other Expenses[3] / Fundraising",
     "paths": [
@@ -5343,6 +5679,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-7e06fd863598135e": {
+    "label": "Form 990 · Cap Stck Trst Prin Current Funds / beginning of year",
+    "paths": [
+      "IRS990/CapStckTrstPrinCurrentFunds/BOY"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-7e24c1514995c4da": {
     "label": "Form 990 · Comp Disqual Persons / Management And General",
     "paths": [
@@ -5423,10 +5767,26 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-7ff3d458954df084": {
+    "label": "Form 990 · Activity Other / Grants",
+    "paths": [
+      "IRS990/ActivityOther/Grants"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-800e05f2f9be6176": {
     "label": "Form 990 · Form990 Part VII Section AGrp[78] / Reportable Comp From Org amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[78]/ReportableCompFromOrgAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-801b6d177a1cc6cf": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[6] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[6]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -5451,6 +5811,14 @@
     "label": "Form 990 · Form990 Part VII Section A[24] / Reportable Comp From Organization",
     "paths": [
       "IRS990/Form990PartVIISectionA[24]/ReportableCompFromOrganization"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-80416087638a3ca7": {
+    "label": "Form 990 · Activity Other[2] / Expense",
+    "paths": [
+      "IRS990/ActivityOther[2]/Expense"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -5727,6 +6095,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-87020cca8db71bc6": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[18] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[18]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-8716159f3c921ce9": {
     "label": "Form 990 · Form990 Part VII Section AGrp[90] / Other Compensation amount",
     "paths": [
@@ -5779,6 +6155,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[12] / Reportable Comp From Org amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[12]/ReportableCompFromOrgAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-87c6854d9865a00e": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[8] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[8]/GrantAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -5843,6 +6227,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[8] / Other Compensation amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[8]/OtherCompensationAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-89468787cad73601": {
+    "label": "Form 990 · Travel Entrtnmnt Public Officials / Management And General",
+    "paths": [
+      "IRS990/TravelEntrtnmntPublicOfficials/ManagementAndGeneral"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -6127,6 +6519,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-924a2c41e9c972f6": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[5] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[5]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-929717a2a55ac8a4": {
     "label": "Form 990 · Form990 Part VII Section A[35] / Reportable Comp From Organization",
     "paths": [
@@ -6391,10 +6791,26 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-98aaa6b3deeddecb": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[7] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[7]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-98c442b1767c9db7": {
     "label": "Form 990 · Form990 Part VII Section A[45] / Reportable Comp From Related Orgs",
     "paths": [
       "IRS990/Form990PartVIISectionA[45]/ReportableCompFromRelatedOrgs"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-98d531b65c575f18": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[18] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[18]/ExpenseAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -6451,6 +6867,14 @@
     "label": "Form 990 · Other Expenses[2] / Management And General",
     "paths": [
       "IRS990/OtherExpenses[2]/ManagementAndGeneral"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-9a5e33ed208d8850": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[19] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[19]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -6659,6 +7083,22 @@
     "label": "Form 990 · Other Revenue Misc Grp[1] / Total Revenue Column amount",
     "paths": [
       "IRS990/OtherRevenueMiscGrp[1]/TotalRevenueColumnAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-9dad01e235f0ad21": {
+    "label": "Form 990 · Activity Other[1] / Revenue",
+    "paths": [
+      "IRS990/ActivityOther[1]/Revenue"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-9df8d7ef8556b88a": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[9] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[9]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -6967,6 +7407,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-a51d3a5eaeeeba00": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[8] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[8]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-a5cc18274d976520": {
     "label": "Form 990 · Form990 Part VII Section A[18] / Reportable Comp From Organization",
     "paths": [
@@ -7175,6 +7623,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-aac1c6741ddfbcc3": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[5] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[5]/RevenueAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-aadb7221a8b01aa9": {
     "label": "Form 990 · Form990 Part VII Section A[52] / Reportable Comp From Related Orgs",
     "paths": [
@@ -7363,6 +7819,14 @@
     "label": "Form 990 · Form990 Part VII Section AGrp[92] / Reportable Comp From Rltd Org amount",
     "paths": [
       "IRS990/Form990PartVIISectionAGrp[92]/ReportableCompFromRltdOrgAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-af6811600afabfe9": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[5] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[5]/ExpenseAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -7615,6 +8079,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-b6d24659acf43fe8": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[14] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[14]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-b6d54be6bc8c78f1": {
     "label": "Form 990 · Form990 Part VII Section AGrp[58] / Reportable Comp From Rltd Org amount",
     "paths": [
@@ -7799,10 +8271,34 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-bac29cf9c77290e4": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[11] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[11]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-bad76198fd77b118": {
     "label": "Form 990 · Pymt Travel Entrtnmnt Pub Ofcl / Total amount",
     "paths": [
       "IRS990/PymtTravelEntrtnmntPubOfclGrp/TotalAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-baea0fb49c4b0784": {
+    "label": "Form 990 · Activity Other[3] / Expense",
+    "paths": [
+      "IRS990/ActivityOther[3]/Expense"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-bb0ee3ce9a354aa1": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[13] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[13]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -7855,6 +8351,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-bcea6b8e2db68051": {
+    "label": "Form 990 · Activity Other[4] / Expense",
+    "paths": [
+      "IRS990/ActivityOther[4]/Expense"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-bd507f2449288607": {
     "label": "Form 990 · Form990 Part VII Section A[21] / Reportable Comp From Related Orgs",
     "paths": [
@@ -7891,6 +8395,14 @@
     "label": "Form 990 · Program Service Revenue current year",
     "paths": [
       "IRS990/ProgramServiceRevenueCY"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-bda9f4c9a0b27e67": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[18] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[18]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -8103,6 +8615,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-c2ddb468b5c447ce": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[13] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[13]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-c34b4b7a3bf2ba5d": {
     "label": "Form 990 · Foreign Grants / Total",
     "paths": [
@@ -8239,6 +8759,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-c6c69d8615007396": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[19] / Grant amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[19]/GrantAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-c6e624430ab79359": {
     "label": "Form 990 · Net Gain Or Loss Investments / Related Or Exempt Function Income",
     "paths": [
@@ -8323,6 +8851,14 @@
     "label": "Form 990 · Salaries Etc Current Year",
     "paths": [
       "IRS990/SalariesEtcCurrentYear"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-ca379c5fe36c52b0": {
+    "label": "Form 990 · Income From Invest Bond Proceeds / Unrelated Business Revenue",
+    "paths": [
+      "IRS990/IncomeFromInvestBondProceeds/UnrelatedBusinessRevenue"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -8647,6 +9183,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-d26551e4b41c278f": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[19] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[19]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-d26be277748f3794": {
     "label": "Form 990 · Royalties Revenue / Total Revenue Column amount",
     "paths": [
@@ -8779,6 +9323,14 @@
     "label": "Form 990 · Other Revenue Misc Grp[2] / Related Or Exempt Func Income amount",
     "paths": [
       "IRS990/OtherRevenueMiscGrp[2]/RelatedOrExemptFuncIncomeAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-d45eb8f356c0e211": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[10] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[10]/ExpenseAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -8943,6 +9495,14 @@
     "topic": "Nonprofit finances",
     "unit": "USD"
   },
+  "990-d82d1ba731496c69": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[15] / Expense amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[15]/ExpenseAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
   "990-d853879cad387729": {
     "label": "Form 990 · Program Service Revenue[1] / Exclusion Amount",
     "paths": [
@@ -8979,6 +9539,14 @@
     "label": "Form 990 · Total Revenue / Total Revenue Column amount",
     "paths": [
       "IRS990/TotalRevenueGrp/TotalRevenueColumnAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-d98b76b9ad8cfaae": {
+    "label": "Form 990 · Prog Srvc Accom Acty Other Grp[10] / Revenue amount",
+    "paths": [
+      "IRS990/ProgSrvcAccomActyOtherGrp[10]/RevenueAmt"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -9827,6 +10395,14 @@
     "label": "Form 990 · Comp Current Ofcr Directors / Fundraising amount",
     "paths": [
       "IRS990/CompCurrentOfcrDirectorsGrp/FundraisingAmt"
+    ],
+    "topic": "Nonprofit finances",
+    "unit": "USD"
+  },
+  "990-eb0ce101342f2321": {
+    "label": "Form 990 · Cap Stck Trst Prin Current Funds / end of year",
+    "paths": [
+      "IRS990/CapStckTrstPrinCurrentFunds/EOY"
     ],
     "topic": "Nonprofit finances",
     "unit": "USD"
@@ -10883,6 +11459,14 @@
     "topic": "Hospital community benefits",
     "unit": "count"
   },
+  "h-05259250a386289c": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[9] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[9]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-06ae2b5e13a4f811": {
     "label": "Schedule H · Bad Debt Expense Amount",
     "paths": [
@@ -10979,6 +11563,14 @@
     "topic": "Hospital community benefits",
     "unit": "USD"
   },
+  "h-11f27f3d7c6698f6": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[5] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[5]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-11fe86ded27628e2": {
     "label": "Schedule H · Management Co And Jnt Ventures Grp[7] / Ofcr Etc Profit Or Ownership percent",
     "paths": [
@@ -11043,6 +11635,14 @@
     "topic": "Hospital community benefits",
     "unit": "ratio"
   },
+  "h-162d9f744199b728": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[19] / FPG Discount Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[19]/FPGDiscountPercent"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-16549595f467c20e": {
     "label": "Schedule H · Total / Total Community Building Expense",
     "paths": [
@@ -11066,6 +11666,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "count"
+  },
+  "h-1778299d1764947b": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[4] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[4]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-1963c257663e9385": {
     "label": "Schedule H · Economic Development / Activities Or Programs Cnt",
@@ -11115,6 +11723,14 @@
     "topic": "Hospital community benefits",
     "unit": "ratio"
   },
+  "h-1f8efbc6636e5a78": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[11] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[11]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-1fcfdc6e7fcb8eb9": {
     "label": "Schedule H · Management Co And Jnt Ventures Grp[9] / Physicians Profit Or Ownership percent",
     "paths": [
@@ -11143,6 +11759,14 @@
     "label": "Schedule H · Health Improvement Advocacy / Total Expense percent",
     "paths": [
       "IRS990ScheduleH/HealthImprovementAdvocacyGrp/TotalExpensePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
+  "h-219c0fa2a537f343": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[12] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[12]/FPGFamilyIncmLmtDscntCarePct"
     ],
     "topic": "Hospital community benefits",
     "unit": "ratio"
@@ -11274,6 +11898,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "USD"
+  },
+  "h-2cc22448427edf93": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[19] / FPG Free Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[19]/FPGFreePercent"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-2d214876589488c6": {
     "label": "Schedule H · Environmental Improvements / Persons Served",
@@ -11514,6 +12146,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "USD"
+  },
+  "h-42b565da52ec395e": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[10] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[10]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-436d40cba6bd0a62": {
     "label": "Schedule H · Cost Of Care Reimbursed By Medicare",
@@ -11771,6 +12411,14 @@
     "topic": "Hospital community benefits",
     "unit": "ratio"
   },
+  "h-5686ff6d180419a3": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[9] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[9]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-577c9d6f9c5903f8": {
     "label": "Schedule H · Environmental Improvements / Direct Offsetting Revenue",
     "paths": [
@@ -11810,6 +12458,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "count"
+  },
+  "h-5aee690cbf65ebcb": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[17] / FPG Free Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[17]/FPGFreePercent"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-5b036a18c39e3357": {
     "label": "Schedule H · Total Financial Assistance / Direct Offsetting Revenue amount",
@@ -11939,6 +12595,14 @@
     "topic": "Hospital community benefits",
     "unit": "ratio"
   },
+  "h-6733c69cb4cdb527": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[17] / FPG Discount Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[17]/FPGDiscountPercent"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-69c74e15483bd69b": {
     "label": "Schedule H · Management Co And Jnt Ventures Grp[12] / Ofcr Etc Profit Or Ownership percent",
     "paths": [
@@ -11979,6 +12643,14 @@
     "topic": "Hospital community benefits",
     "unit": "USD"
   },
+  "h-6d82d1ba5215a991": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[12] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[12]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-6d8af419a9d75a03": {
     "label": "Schedule H · Total / Number Of Activities Or Programs",
     "paths": [
@@ -11999,6 +12671,22 @@
     "label": "Schedule H · Coalition Building / Total Expense percent",
     "paths": [
       "IRS990ScheduleH/CoalitionBuildingGrp/TotalExpensePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
+  "h-727569b5a0a6396d": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[7] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[7]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
+  "h-729d06ab1c19c8cb": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[7] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[7]/FPGFamilyIncmLmtFreeCarePct"
     ],
     "topic": "Hospital community benefits",
     "unit": "ratio"
@@ -12138,6 +12826,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "USD"
+  },
+  "h-7a3a0413be823569": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[6] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[6]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-7a65060be5d68598": {
     "label": "Schedule H · Workforce Development / Persons Served",
@@ -12291,6 +12987,14 @@
     "topic": "Hospital community benefits",
     "unit": "USD"
   },
+  "h-8bc42fc13d9e4ec0": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[10] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[10]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-8bf253eeb491c028": {
     "label": "Schedule H · Workforce Development / Net Community Benefit expense amount",
     "paths": [
@@ -12370,6 +13074,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "USD"
+  },
+  "h-94424461bb984e77": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[14] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[14]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-953067c761c43ebe": {
     "label": "Schedule H · Research / Persons Served",
@@ -12467,6 +13179,14 @@
     "topic": "Hospital community benefits",
     "unit": "count"
   },
+  "h-9d513bab6d6a059f": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[5] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[5]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-9df35709b6542206": {
     "label": "Schedule H · Total Other Benefits / Activities Or Programs Cnt",
     "paths": [
@@ -12491,6 +13211,14 @@
     "topic": "Hospital community benefits",
     "unit": "ratio"
   },
+  "h-9faec409b49b65e4": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[8] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[8]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-a07d836d744273f4": {
     "label": "Schedule H · Financial Assistance At Cost / Total Community Benefit expense amount",
     "paths": [
@@ -12503,6 +13231,14 @@
     "label": "Schedule H · Management Co And Jnt Ventures Grp[12] / Org Profit Or Ownership percent",
     "paths": [
       "IRS990ScheduleH/ManagementCoAndJntVenturesGrp[12]/OrgProfitOrOwnershipPct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
+  "h-a15e8c918a082670": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[8] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[8]/FPGFamilyIncmLmtDscntCarePct"
     ],
     "topic": "Hospital community benefits",
     "unit": "ratio"
@@ -12571,6 +13307,14 @@
     "topic": "Hospital community benefits",
     "unit": "count"
   },
+  "h-ab44092f2e42424b": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[3] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[3]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-ab66ed5b1eeaa110": {
     "label": "Schedule H · Management Co And Jnt Ventures Grp[1] / Physicians Profit Or Ownership percent",
     "paths": [
@@ -12599,6 +13343,14 @@
     "label": "Schedule H · Workforce Development / Total Expense percent",
     "paths": [
       "IRS990ScheduleH/WorkforceDevelopmentGrp/TotalExpensePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
+  "h-acd587ce1e67ef41": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[13] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[13]/FPGFamilyIncmLmtFreeCarePct"
     ],
     "topic": "Hospital community benefits",
     "unit": "ratio"
@@ -12771,6 +13523,14 @@
     "topic": "Hospital community benefits",
     "unit": "USD"
   },
+  "h-bc7f75d9f393e6fb": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[14] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[14]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-bccb9c30010be090": {
     "label": "Schedule H · Health Improvement Advocacy / Persons Served",
     "paths": [
@@ -12923,10 +13683,26 @@
     "topic": "Hospital community benefits",
     "unit": "ratio"
   },
+  "h-ca85e77f1949e7ab": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[4] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[4]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-cad28ca8bcf21cc3": {
     "label": "Schedule H · Hospital Fclty Policies Prctc Grp[1] / FPG Family Incm Lmt Free Care percent",
     "paths": [
       "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[1]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
+  "h-cba7a705d4ac619a": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[18] / FPG Discount Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[18]/FPGDiscountPercent"
     ],
     "topic": "Hospital community benefits",
     "unit": "ratio"
@@ -12938,6 +13714,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "USD"
+  },
+  "h-cca91845d62572ae": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[3] / FPG Family Incm Lmt Free Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[3]/FPGFamilyIncmLmtFreeCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-ccbb7692f9e30479": {
     "label": "Schedule H · Coalition Building / Total Community Benefit expense amount",
@@ -12962,6 +13746,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "USD"
+  },
+  "h-cf77aad8266b59a8": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[18] / FPG Free Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[18]/FPGFreePercent"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-cfb044e02a48087f": {
     "label": "Schedule H · Unreimbursed Costs / Net Community Benefit Expense",
@@ -12994,6 +13786,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "USD"
+  },
+  "h-d26b86c8895b854e": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[6] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[6]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
   },
   "h-d3a67b0bae2e4c27": {
     "label": "Schedule H · Form990 Schedule HPart IV[1] / Officers Etc Profit Or Ownership",
@@ -13111,6 +13911,14 @@
     "label": "Schedule H · Management Co And Jnt Ventures Grp[3] / Ofcr Etc Profit Or Ownership percent",
     "paths": [
       "IRS990ScheduleH/ManagementCoAndJntVenturesGrp[3]/OfcrEtcProfitOrOwnershipPct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
+  "h-e0608efc18c90e30": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[16] / FPG Free Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[16]/FPGFreePercent"
     ],
     "topic": "Hospital community benefits",
     "unit": "ratio"
@@ -13251,6 +14059,14 @@
     "topic": "Hospital community benefits",
     "unit": "USD"
   },
+  "h-ec5c5e2b5120ed07": {
+    "label": "Schedule H · Form990 Schedule HPart VSection B[16] / FPG Discount Percent",
+    "paths": [
+      "IRS990ScheduleH/Form990ScheduleHPartVSectionB[16]/FPGDiscountPercent"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-ecdea8a144e4fc4e": {
     "label": "Schedule H · Total Community Benefits / Total Community Benefit Expense",
     "paths": [
@@ -13323,6 +14139,14 @@
     "topic": "Hospital community benefits",
     "unit": "ratio"
   },
+  "h-f2383b92b13e2478": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[13] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[13]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-f240c07b217a7e33": {
     "label": "Schedule H · Leadership Development / Number Of Activities Or Programs",
     "paths": [
@@ -13363,6 +14187,14 @@
     "topic": "Hospital community benefits",
     "unit": "USD"
   },
+  "h-f5ad0d6cc8d3c311": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[11] / FPG Family Incm Lmt Dscnt Care percent",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[11]/FPGFamilyIncmLmtDscntCarePct"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "ratio"
+  },
   "h-f64064ac3a6e01b8": {
     "label": "Schedule H · Total Charity Care / Number Of Activities Or Programs",
     "paths": [
@@ -13402,6 +14234,14 @@
     ],
     "topic": "Hospital community benefits",
     "unit": "ratio"
+  },
+  "h-f83a1263b3c2c4ff": {
+    "label": "Schedule H · Hospital Fclty Policies Prctc Grp[10] / Excise Report Form4720 For All amount",
+    "paths": [
+      "IRS990ScheduleH/HospitalFcltyPoliciesPrctcGrp[10]/ExciseReportForm4720ForAllAmt"
+    ],
+    "topic": "Hospital community benefits",
+    "unit": "USD"
   },
   "h-f9dd88cb50a22a00": {
     "label": "Schedule H · Research / Number Of Activities Or Programs",

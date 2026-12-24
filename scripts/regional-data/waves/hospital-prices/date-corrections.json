@@ -1,0 +1,107 @@
+{
+ "about": "File dates corrected 2026-12-23 (D143, D080). Priority: the hospital's own update date on its site, then last_updated_on inside the file, then the date in the file name or address. Never the date we fetched it.",
+ "dates": {
+  "https://buttonwoodbhh.com/cms-hpt.txt.csv": {
+   "file": "234c5d42a7c5ea57",
+   "was": null,
+   "last_updated_on": "2026-03-01",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://rothmanorthohospital.com/wp-content/uploads/2026/11/270260289_Rothman_RSH_PAT_standardcharges.csv": {
+   "file": "23550e5bf79381f2",
+   "was": null,
+   "last_updated_on": "2026-11-13",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://mrfs.hyvehealthcare.com/Emerus/934487584_christiana-care-emerus-neighborhood-hospital-pennsylvania-llc_standardcharges.csv": {
+   "file": "2ce88e6e4f4b59e7",
+   "was": null,
+   "last_updated_on": "2026-03-24",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://rothmanorthohospital.com/270260289_rothman-orthopaedic-specialty-hospital-llc_standardcharges.csv": {
+   "file": "350dc274c0d5b998",
+   "was": null,
+   "last_updated_on": "2026-04-01",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://www.slhn.org/-/media/sluhn/billing/files/standard-charges/231352181_grand-view-hospital_standardcharges.ashx": {
+   "file": "3a98c500296928d4",
+   "was": null,
+   "last_updated_on": "2026-02-26",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://hospitalpricedisclosure.com/download.aspx?pi=54DqTHX*_**_*OYEwP*_*wkCJ9HA*-*": {
+   "file": "3aaa06ef3185c188",
+   "was": null,
+   "last_updated_on": "2026-04-01",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://rothmanorthohospital.com/wp-content/uploads/2026/11/270260289_Rothman_RSH_Surgery_standardcharges.csv": {
+   "file": "7fd33ef5956b326e",
+   "was": null,
+   "last_updated_on": "2026-11-13",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://northbrookbhh.com/wp-content/uploads/2026/03/cms-hpt-1.csv": {
+   "file": "8147c7a5327bc38e",
+   "was": null,
+   "last_updated_on": "2026-03-01",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://www.slhn.org/-/media/sluhn/billing/files/standard-charges/23-1352203_stlukeshospitalupperbuckscampus_standardcharges.ashx": {
+   "file": "8a00dd53e2808951",
+   "was": null,
+   "last_updated_on": "2026-02-26",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://www.kensingtonhospital.org/assets/docs/231381447_KensingtonHospital_standardcharges_sheet1.csv": {
+   "file": "8aeda3f2b900517f",
+   "was": null,
+   "last_updated_on": "2023-10-22",
+   "source": "hospital's price notice page: 'Last Updated: October 22, 2023' (recorded in the source record reason; file itself has no date)"
+  },
+  "https://eagleville.org/wp-content/uploads/2026/11/CHARGEMASTER2023_02.csv": {
+   "file": "8b96c29266a523e6",
+   "was": null,
+   "last_updated_on": "2026-11",
+   "source": "year and month in the file address (wp-content/uploads/2026/11/); the file name says CHARGEMASTER2023_02, so the contents may be older"
+  },
+  "https://rothmanorthohospital.com/wp-content/uploads/2026/11/270260289_Rothman_RSH_MRI_standardcharges.csv": {
+   "file": "add9de075f09d0bc",
+   "was": null,
+   "last_updated_on": "2026-11-13",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://goodshepherdrehab.slicedhealth.io/pricer/208283421-1427232818_good-shepherd-rehabilitation-network_standardcharges.csv": {
+   "file": "ae2b4980d9c87b77",
+   "was": null,
+   "last_updated_on": "2026-11-03",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://www.phycarehospital.com/documents/261239962_Physicians-Care-Surgical-Hospital_standardcharges.csv": {
+   "file": "b3bfec6a935b9ea3",
+   "was": null,
+   "last_updated_on": "2026-06-30",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://hospitalpricedisclosure.com/download.aspx?pi=3kVS2Td25bZKGB*_*j1lIVLQ*-*": {
+   "file": "c5904d363681deb3",
+   "was": null,
+   "last_updated_on": "2026-04-01",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://www.stmaryrehabilitationhospital.com/docs/irfstmaryrehabilitationhospitallibraries/mar2026/273938747_st-mary-rehabilitation-hospital_standardcharges.csv.zip": {
+   "file": "c60390fc11c85652",
+   "was": null,
+   "last_updated_on": "2026-03-16",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  },
+  "https://www.devereux.org/site/DocServer/DPACS_Price_Transparency_040126.csv": {
+   "file": "f1eda1147bd4ed13",
+   "was": null,
+   "last_updated_on": "2026-04-01",
+   "source": "last_updated_on inside the file (read 2026-12-23)"
+  }
+ }
+}

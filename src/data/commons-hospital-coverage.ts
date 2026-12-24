@@ -1,7 +1,8 @@
 import { count, externalLink, html, partialDate } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
-import { countyNames, QueryError, toCsv } from "./commons-query";
+import { countyFull, countyNames, QueryError, toCsv } from "./commons-query";
 import { siteIdentity } from "./commons-hospital-identity";
+import { hospitalDefinitions } from "./commons-hospital-nav";
 import { siteHistory } from "./commons-history-view";
 
 const base = "/discover/data", api = "/api/data/v1/hospital-coverage";
@@ -423,7 +424,7 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
   ]);
   const title = "Hospital site coverage";
   if (site && !matrix.sites.length) return {status:404,title,content:`<h1>Site not found</h1><p>${link(url({county}),"Hospital site coverage")}</p>`};
-  const countyName = county ? countyNames[county]! + " County" : "All nine counties";
+  const countyName = county ? countyFull(county) : "All nine counties";
   const filters = { county, site, domain };
   const countyLinks = matrix.counties.map((c) => link(url({ county: c.county_fips, domain }), c.name + " (" + count(c.hospitals) + ")"));
   const fullView = !county && !site && !domain;
@@ -479,6 +480,7 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
   const unlinked = matrix.unmatched.slice(start,start+30).map((u) => `<tr><th scope="row">${externalLink(u.evidence_url,u.display_name || u.subject_id || u.source_id)}</th><td>${html(sourceNames.get(u.source_id) || u.source_id)}</td><td>${html(scopeName(u.scope))}</td><td>${html(u.note)}</td></tr>`).join("");
   const unmatchedNav = [unmatchedPage > 1 ? link(url({county,domain,unmatched_page:String(unmatchedPage-1)})+"#unmatched","Previous") : "",start + 30 < matrix.unmatched.length ? link(url({county,domain,unmatched_page:String(unmatchedPage+1)})+"#unmatched","Next") : ""].filter(Boolean).join(" · ");
   return {status:200,title,content:`<div class="rr-view">${navigation}<h2>${html(countyName)} · ${count(matrix.selected_hospitals)} inpatient hospital sites</h2>
+    ${hospitalDefinitions()}
     <details class="figure-source"><summary>What counts</summary>
       <p>Counts include inpatient sites without a verified match and exclude sites outside the domain’s scope. A match can cover a building, a Medicare provider or an organization serving several sites.</p>
       <p>The selection includes ${count(matrix.selected_sites)} roster sites.</p>

@@ -44,7 +44,42 @@
     -99999
   ],
   "limitations": [
-    "The City's quality_flag also marks values as unreliable; the Commons keeps only its suppression, so read the flag in the source row before relying on a value."
+    "The City flags values built on counts of 10 to 19 as unreliable and withholds counts under 10 (Vital Statistics Technical Notes, 10.17.24). Withheld values load as withheld; unreliable values load with the mark 'unreliable' in the further-split field.",
+    "Estimates for 2025 are preliminary (the City's estimate_type) and are marked preliminary in the further-split field; final data replace them about 18 months after year end.",
+    "District rates use Decennial Census populations aggregated to districts; see the district population dataset for yearly calculated populations.",
+    "District infant and perinatal death rows have no year in the City layer and cannot be loaded."
   ],
-  "conflicting_rows": "withhold"
+  "conflicting_rows": "withhold",
+  "units": {
+    "age_adjusted_mortality_rate_per_100k": "deaths per 100,000 people (age-adjusted)",
+    "age_adjusted_smoking_attributable_mortality_rate_per_100k": "deaths per 100,000 people (age-adjusted)",
+    "count_of_deaths": "deaths",
+    "count_of_infant_deaths": "deaths",
+    "count_of_perinatal_deaths": "deaths",
+    "infant_mortality_rate_per_1k_live_births": "deaths per 1,000 live births",
+    "life_expectancy_at_birth": "years",
+    "perinatal_mortality_rate_per_1k_live_births": "deaths per 1,000 live births",
+    "smoking_attributable_deaths": "deaths"
+  },
+  "labels": {
+    "age_adjusted_mortality_rate_per_100k": "Age-adjusted death rate",
+    "age_adjusted_smoking_attributable_mortality_rate_per_100k": "Smoking-attributable death rate (adults 35 and older)",
+    "count_of_deaths": "Deaths",
+    "count_of_infant_deaths": "Infant deaths (under 1 year)",
+    "count_of_perinatal_deaths": "Perinatal deaths",
+    "infant_mortality_rate_per_1k_live_births": "Infant death rate",
+    "life_expectancy_at_birth": "Life expectancy at birth",
+    "perinatal_mortality_rate_per_1k_live_births": "Perinatal death rate",
+    "smoking_attributable_deaths": "Deaths attributable to smoking (adults 35 and older)"
+  },
+  "quality": {
+    "field": "quality_flag",
+    "marks": {
+      "unreliable": "unreliable",
+      "Unreliable": "unreliable",
+      "Unreliable; Preliminary estimate": "unreliable · preliminary",
+      "Preliminary estimate": "preliminary",
+      "Suppressed; Preliminary estimate": "preliminary"
+    }
+  }
 }

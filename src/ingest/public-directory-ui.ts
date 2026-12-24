@@ -4,6 +4,7 @@ import {
   type DirectoryCatalog, type DirectoryProject, type DirectoryQuery, type EntityKind, type FacetKey,
 } from "./public-directory-data";
 import { icon, type IconName } from "./public-directory-icons";
+import { repeatedName } from "./public-directory-software-names";
 
 const numberFormat = new Intl.NumberFormat("en-US");
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -210,16 +211,18 @@ function activityDate(project: DirectoryProject, dateField?: "activity" | "origi
 /** One catalogue entry for a software project: title, one meta line and a one-line summary. */
 export function projectRecord(catalog: DirectoryCatalog, project: DirectoryProject, words?: string[], dateField?: "activity" | "original") {
   const account = githubAccount(project);
+  const repeated = repeatedName(project.id);
   const lab = project.lab || project.owner?.name;
   const who = project.institution ? entityLink(catalog, "institution", project.institution)
     : account ? entityLink(catalog, "lab", account, lab || project.profileLocation || `@${account}`) : lab ? html(lab) : "";
   return `<li class="record record-software">
-    <h3 class="record-title"><a href="${html(projectPath(project))}">${markedTitle(project.name, words)}</a></h3>
+    <h3 class="record-title"><a href="${html(projectPath(project))}">${markedTitle(project.name, words)}</a>${repeated ? ` <span class="record-owner">${html(repeated.owner)}</span>` : ""}</h3>
     ${cardMeta(dateField ? "" : kindIcon("software", "Software"), [
       project.language && `<a href="${facetHref("language", project.language)}">${html(project.language)}</a>`,
       activityDate(project, dateField), who, project.archived === true && "Archived", evidenceMark(project.label),
     ], topicTag(entityLink(catalog, "topic", project.topic)))}
     ${project.purpose ? `<p class="record-summary">${html(project.purpose)}</p>` : ""}
+    ${repeated?.line ? `<p class="record-summary">${repeated.line}</p>` : ""}
   </li>`;
 }
 

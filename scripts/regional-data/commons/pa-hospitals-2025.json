@@ -1,6 +1,7 @@
 {
   "id": "regional:pa-hospitals-2025",
   "include": true,
+  "publisher_release_date": "2026-12",
   "license_basis": "PASDA metadata for DOH Hospitals 202612 (https://www.pasda.psu.edu/metadata/DOH_Hospitals202612.xml) lists no access constraints and requires the Department's statement on publication.",
   "notice": "These data were provided by the Division of Health Informatics, Pennsylvania Department of Health. The Department specifically disclaims responsibility for any analysis, interpretations or conclusions.",
   "kind": "places",

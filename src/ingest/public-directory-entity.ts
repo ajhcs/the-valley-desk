@@ -5,6 +5,7 @@ import {
   batchRows,
   dataCommonsPath,
   facetSlug,
+  publicationType,
   readStoredSummary,
   rows,
   topicPath,
@@ -13,13 +14,18 @@ import {
   type Options,
   type ResearchDb,
 } from "./public-directory-research";
-import { count, externalLink, healthTopic, html, ledgerKinds, otherTopic, otherTopicSlug, partialDate, timestamp, type LedgerEntry } from "./public-directory-ui";
+import { institutionFacts, isMember, levelName, outsideNote, parentOf } from "./public-directory-institution-facts";
+import { count, externalLink, healthTopic, html, ledgerKinds, otherTopic, otherTopicSlug, partialDate, partialDateText, timestamp, type LedgerEntry } from "./public-directory-ui";
 
 export type ScopeField = "institution" | "topic" | "county";
 type Tally = { value: string; n: number };
 export type DirectorySummary = {
   kinds: Partial<Record<ListingKind, { works: number; first: string | null; last: string | null; added: string | null }>>;
   facets: Record<ScopeField, Tally[]>;
+  /** Paper types of the publications in the scope, most common first. Empty when counted live. */
+  types?: Tally[];
+  /** Software projects by how they reach the region: an institution's roster, or the owner's GitHub account location. */
+  bases?: Tally[];
 };
 
 /**
@@ -31,12 +37,18 @@ export async function summarize(db: ResearchDb, scope?: { field: ScopeField; val
 }
 
 type KindRow = { kind: ListingKind; works: number; first: string | null; last: string | null; added: string | null };
-type TallyRow = { field: ScopeField; value: string; n: number };
+type TallyRow = { field: ScopeField | "type" | "basis"; value: string; n: number };
 
 function summaryOf(kinds: KindRow[], tallies: TallyRow[], scope?: { field: ScopeField; value: string }): DirectorySummary {
   const facets: DirectorySummary["facets"] = { institution: [], topic: [], county: [] };
-  for (const row of tallies) if (!(scope && row.field === scope.field && row.value === scope.value)) facets[row.field].push(row);
-  return { kinds: Object.fromEntries(kinds.map(({ kind, ...rest }) => [kind, rest])), facets };
+  const types: Tally[] = [];
+  const bases: Tally[] = [];
+  for (const row of tallies) {
+    if (row.field === "type") types.push(row);
+    else if (row.field === "basis") bases.push(row);
+    else if (!(scope && row.field === scope.field && row.value === scope.value)) facets[row.field].push(row);
+  }
+  return { kinds: Object.fromEntries(kinds.map(({ kind, ...rest }) => [kind, rest])), facets, types, bases };
 }
 
 /**
@@ -96,7 +108,21 @@ async function countSummary(db: ResearchDb, scope?: { field: ScopeField; value: 
       " GROUP BY f.field,f.value ORDER BY n DESC,f.value",
     ...args,
   );
-  return summaryOf(kinds, tallies, scope);
+  const types = await rows<{ field: "type"; value: string; n: number }>(
+    db,
+    "SELECT 'type' field,json_extract(v.record,'$.type') value,count(DISTINCT v.group_id) n FROM research_visible v WHERE v.kind='publication' AND json_extract(v.record,'$.type') IS NOT NULL" +
+      within +
+      " GROUP BY 2 ORDER BY n DESC,value",
+    ...args,
+  );
+  const bases = await rows<{ field: "basis"; value: string; n: number }>(
+    db,
+    "SELECT 'basis' field,CASE WHEN json_extract(v.record,'$.institution') IS NULL THEN 'account' ELSE 'roster' END value,count(DISTINCT v.group_id) n FROM research_visible v WHERE v.kind='project'" +
+      within +
+      " GROUP BY 2 ORDER BY n DESC,value",
+    ...args,
+  );
+  return summaryOf(kinds, [...tallies, ...types, ...bases], scope);
 }
 
 export type Names = {
@@ -178,15 +204,24 @@ export function entitySentences(
   return { html: sentences(true).join(" "), text: sentences(false).join(" "), opening };
 }
 
+const tallyRow = (r: Tally, field: ScopeField, names: Names, member = false) =>
+  `<li${member ? ' class="tally-member" style="margin-inline-start:1.1rem"' : ""}><a href="${html(entityHref(field, r.value))}">${html(field === "county" ? names.county(r.value) + " County" : names[field](r.value))}</a>${field === "institution" && !member && outsideNote(r.value) ? ` <small>${html(outsideNote(r.value))}</small>` : ""}<span>${count(r.n)}</span></li>`;
+
+/** Institutions at one level: each school or hospital sits under its own university or health system, not beside it. */
+function institutionRows(rows: Tally[], names: Names, limit: number) {
+  const top = rows.filter((r) => !isMember(r.value)).slice(0, limit);
+  return top.flatMap((r) => [
+    tallyRow(r, "institution", names),
+    ...rows.filter((m) => parentOf(m.value) === r.value).slice(0, 5).map((m) => tallyRow(m, "institution", names, true)),
+  ]);
+}
+
 function tallyList(heading: string, rows: Tally[], field: ScopeField, names: Names, limit = 12) {
-  const shown = rows.filter((r) => field !== "topic" || healthTopic(names.topic(r.value))).slice(0, limit);
-  if (!shown.length) return "";
-  return `<section class="tally"><h2>${heading}</h2><ul>${shown
-    .map(
-      (r) =>
-        `<li><a href="${html(entityHref(field, r.value))}">${html(field === "county" ? names.county(r.value) + " County" : names[field](r.value))}</a><span>${count(r.n)}</span></li>`,
-    )
-    .join("")}</ul></section>`;
+  const items = field === "institution"
+    ? institutionRows(rows, names, limit)
+    : rows.filter((r) => field !== "topic" || healthTopic(names.topic(r.value))).slice(0, limit).map((r) => tallyRow(r, field, names));
+  if (!items.length) return "";
+  return `<section class="tally"><h2>${heading}</h2><ul>${items.join("")}</ul></section>`;
 }
 
 export function asOf(now: Date) {
@@ -259,7 +294,8 @@ export function organizationSchema(ref: Institution | undefined, name: string, o
   };
 }
 
-export type Bar = { name: string; n: number; href?: string; shown?: string };
+export type Bar = { name: string; n: number; href?: string; shown?: string; /** Said beside the name, e.g. that a count covers only part of the institution. */ note?: string };
+const barNote = (bar: Bar) => (bar.note ? ` <small>${html(bar.note)}</small>` : "");
 /** A counted list whose rules double as bars: each row's rule is as long as its share of the largest. */
 export function barList(heading: string, bars: Bar[], note = "", level: "h2" | "h3" = "h3") {
   if (!bars.length) return "";
@@ -267,7 +303,7 @@ export function barList(heading: string, bars: Bar[], note = "", level: "h2" | "
   return `<section class="bar-list"><${level}>${heading}</${level}><ul>${bars
     .map(
       (bar) =>
-        `<li style="--share:${Math.round((bar.n / most) * 1000) / 10}%">${bar.href ? `<a href="${html(bar.href)}">${html(bar.name)}</a>` : `<span class="bar-name">${html(bar.name)}</span>`}<span class="bar-n">${bar.shown ?? count(bar.n)}</span></li>`,
+        `<li style="--share:${Math.round((bar.n / most) * 1000) / 10}%">${bar.href ? `<a href="${html(bar.href)}">${html(bar.name)}${barNote(bar)}</a>` : `<span class="bar-name">${html(bar.name)}${barNote(bar)}</span>`}<span class="bar-n">${bar.shown ?? count(bar.n)}</span></li>`,
     )
     .join("")}</ul>${note}</section>`;
 }
@@ -297,18 +333,23 @@ function profileHighlights(
     const latest = partialDate(publications?.last);
     const activity = publications?.works
       ? `<section class="profile-activity"><h2>Publication activity</h2>
-          <p>${works("publication", "publication", "publications")}</p>
+          <p>${works("publication", "publication", "publications")}${outsideNote(slug) ? ` from its sites in the region` : ""}</p>
           ${latest ? `<p>Latest publication date · ${latest}</p>` : ""}
+          ${summary.types?.length ? `<p>Paper types · ${summary.types.slice(0, 4).map((type) => `${html(publicationType(type.value))} ${count(type.n)}`).join(" · ")}</p>` : ""}
         </section>` : "";
     const ranked = barList("Frequent partners · shared works", partners.slice(0, 3).map(({ partner, n }) =>
       ({ name: names.institution(partner), n, href: entityHref("institution", partner) })),
-      '<p class="profile-note">Publications, studies and datasets naming this institution directly. Partners outside its system are grouped by university or health system.</p>', "h2");
+      '<p class="profile-note">Publications, studies and datasets naming this institution. A school counts with its university; a health system and its university are separate.</p>', "h2");
     return activity + ranked;
   }
   const ranked = barList(field === "county" ? "Leading institutions · works" : "Who works on this · distinct works",
-    summary.facets.institution.slice(0, 3).map(({ value, n }) =>
+    summary.facets.institution.filter(({ value }) => !isMember(value)).slice(0, 3).map(({ value, n }) =>
       ({ name: names.institution(value), n, href: entityHref("institution", value) + `?${field}=${encodeURIComponent(slug)}` })), "", "h2");
-  if (field === "county") return ranked;
+  const software = summary.bases?.filter((row) => row.n) ?? [];
+  const basis = software.length > 1
+    ? `<section class="profile-software"><h2>Software projects · by connection</h2>${software.map((row) =>
+        `<p>${count(row.n)} ${row.value === "roster" ? "tied to an institution’s roster" : "by the owner’s GitHub account location"}</p>`).join("")}</section>` : "";
+  if (field === "county") return ranked + basis;
   const data = [
     works("regional-data", "regional data record", "regional data records"),
     works("dataset", "research dataset", "research datasets"),
@@ -319,7 +360,7 @@ function profileHighlights(
         ${data.map(link => `<p>${link}</p>`).join("")}
         ${commons ? `<p><a href="${dataCommonsPath}?view=measures&amp;q=${encodeURIComponent(names.topic(slug))}">Search the Data Commons</a></p>` : ""}
       </section>` : "";
-  return ranked + related;
+  return ranked + basis + related;
 }
 
 /** Header for an institution, topic or county landing page: plain answers, then the index. */
@@ -342,7 +383,7 @@ export function entityHeader(opts: {
   const county = field === "county" ? counties.find((c) => facetSlug(c.name) === slug) : undefined;
   const eyebrow =
     field === "institution"
-      ? (r?.kind && kindLabels[r.kind]) || "Institution"
+      ? (institutionFacts(slug)?.joined ? "Former name" : levelName(institutionFacts(slug)?.level)) || (r?.kind && kindLabels[r.kind]) || "Institution"
       : field === "topic"
         ? "Research topic"
         : county?.state === "NJ" ? "New Jersey" : "Pennsylvania";
@@ -361,11 +402,20 @@ export function entityHeader(opts: {
       : field === "county"
         ? refs.flatMap((x) => x.sites.map((s) => ({ ...s, owner: x }))).filter((s) => facetSlug(s.county) === slug)
         : [];
+  const facts = field === "institution" ? institutionFacts(slug) : undefined;
+  const joinedTo = facts?.joined ? refs.find((x) => x.id === facts.joined!.to) : undefined;
+  const joinedHere = field === "institution" ? refs.filter((x) => institutionFacts(x.id)?.joined?.to === slug) : [];
+  const day = (value: string) => partialDateText(value) || html(value);
+  const history = [
+    ...(joinedTo ? [`<li>Joined <a href="${html(entityHref("institution", joinedTo.id))}">${html(joinedTo.name)}</a>, ${day(facts!.joined!.date)}</li>`] : []),
+    ...joinedHere.map((x) => `<li>Includes the former <a href="${html(entityHref("institution", x.id))}">${html(x.name)}</a>, joined ${day(institutionFacts(x.id)!.joined!.date)}</li>`),
+    ...(facts?.former ?? []).map((f) => `<li>Formerly ${html(f.name)}, until ${day(f.until)}</li>`),
+  ];
   const related = [
-    parent || children.length
+    parent || children.length || history.length
       ? `<section class="tally sites"><h2>Related institutions</h2><ul>${parent ? `<li>Part of <a href="${html(entityHref("institution", parent.id))}">${html(parent.name)}</a></li>` : ""}${children
           .map((c) => `<li><a href="${html(entityHref("institution", c.id))}">${html(c.name)}</a></li>`)
-          .join("")}</ul></section>`
+          .join("")}${history.join("")}</ul></section>`
       : "",
     field !== "institution" ? tallyList("Institutions", summary.facets.institution, "institution", names, 10) : "",
     field !== "topic" ? tallyList("Topics", summary.facets.topic, "topic", names) : "",
@@ -405,12 +455,7 @@ export function homeIndex(summary: DirectorySummary, names: Names) {
     topics: tallyList("Topics", summary.facets.topic, "topic", names, 20),
     counties: tallyList("Counties", summary.facets.county, "county", names, 9),
     institutions: institutions.length
-      ? `<section class="tally tally-columns"><h2>Institutions <span class="muted">(${count(institutions.length)})</span></h2><ul>${institutions
-          .map(
-            (r) =>
-              `<li><a href="${html(entityHref("institution", r.value))}">${html(names.institution(r.value))}</a><span>${count(r.n)}</span></li>`,
-          )
-          .join("")}</ul></section>`
+      ? `<section class="tally tally-columns"><h2>Institutions <span class="muted">(${count(institutions.length)})</span></h2><ul>${institutionRows(institutions, names, institutions.length).join("")}</ul></section>`
       : "",
   };
 }

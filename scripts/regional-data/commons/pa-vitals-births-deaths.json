@@ -1,0 +1,9 @@
+{
+  "id": "regional:pa-vitals-births-deaths",
+  "include": true,
+  "license_basis": "Death counts 1990-2023 come from data.pa.gov dataset smxk-2cca (marked Public Domain U.S. Government; https://data.pa.gov/data-policy: offered free and without restriction). The Department of Health's own 2025 death CSV downloads and birth PDF tables (https://www.pa.gov/agencies/health/health-statistics/birth-death-and-other-vital-statistics) are published public statistics with no separate reuse terms; the pa.gov footer says 'Copyright Commonwealth of Pennsylvania. All rights reserved.' The owner should confirm reuse of those tables (counts are facts, not creative text).",
+  "notice": "Source: Pennsylvania Department of Health, Bureau of Health Statistics and Research / Office of Health Informatics (Pennsylvania Death and Birth Certificate Datasets), via data.pa.gov and pa.gov. The Commonwealth does not endorse analyses of these data. All figures are counts by the mother's or decedent's residence; the Department does not suppress small counts in these tables. Totals include records with unknown age, sex or birth weight, so age or sex rows can sum to slightly less than the total. Rows marked 'calculated' are shares computed here from published counts and are shown only where there were at least 30 births. Municipal rows use the 10-digit Census county subdivision code the Department publishes. Municipal birth-weight and prenatal-care rows cover five-year windows; municipal birth counts by age cover single years 2022-2025.",
+  "kind": "observations",
+  "publisher_release_date": "2026-09-02",
+  "reviewed_table": "pa-vitals-births-deaths.csv.gz"
+}

@@ -1,6 +1,7 @@
 {
   "id": "regional:dvrpc-regional-health-indicators",
   "include": true,
+  "publisher_release_date": "2026-04-10",
   "license_basis": "DVRPC Data License (https://catalog.dvrpc.org/dvrpc_data_license.html) requires crediting DVRPC as the source and places no limit on redistribution; the Regional Health Indicators catalog entry states 'Unrestricted: can be shared internally and externally'.",
   "notice": "Source: Delaware Valley Regional Planning Commission (DVRPC).",
   "kind": "observations",
@@ -58,10 +59,30 @@
     "stroke": "Stroke among adults",
     "teethlost": "All teeth lost among adults aged >=65 years",
     "vision": "Vision disability among adults",
-    "indeplive": "Independent living disability among adults"
+    "indeplive": "Independent living disability among adults",
+    "isolation": "Adults feeling socially isolated",
+    "inactive_comm": "Workers who commute without active travel (reading unconfirmed)",
+    "nocar": "Households without a vehicle",
+    "nohighschool": "Adults aged 25 and older without a high school diploma",
+    "own_burden": "Owner households spending 30% or more of income on housing costs",
+    "rent_burden": "Renter households spending 30% or more of income on rent",
+    "unemp": "Unemployed share of the labor force"
   },
   "required_fields": [
     "geoid",
     "access2_prv"
+  ],
+  "units": {
+    "isolation": "proportion of adults (0 to 1)",
+    "inactive_comm": "proportion of workers (0 to 1)",
+    "nocar": "proportion of households (0 to 1)",
+    "nohighschool": "proportion of adults aged 25 and older (0 to 1)",
+    "own_burden": "proportion of owner households (0 to 1)",
+    "rent_burden": "proportion of renter households (0 to 1)",
+    "unemp": "proportion of the civilian labor force (0 to 1)"
+  },
+  "limitations": [
+    "Values are proportions between 0 and 1, not percent. Seven indicators (isolation, inactive_comm, nocar, nohighschool, own_burden, rent_burden, unemp) come from DVRPC's own tables and are not defined in DVRPC's metadata; their names above read the field names against the American Community Survey 2019-2023 and CDC PLACES 2024 concepts the layer cites, and 'inactive_comm' in particular is unconfirmed. DVRPC publishes no definition (https://catalog.dvrpc.org/dataset/regional-health-indicators).",
+    "33 of the 46 indicators are copies of CDC PLACES 2024 census tract estimates (regional:cdc-ai6z-tcin, crude prevalence) divided by 100: every tract value matches (1,424 of 1,424 tracts for obesity), checked 2026-12-24. They are model estimates, not a second measurement, and should not be counted as separate evidence from the PLACES measure."
   ]
 }

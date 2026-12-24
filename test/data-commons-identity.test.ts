@@ -26,7 +26,7 @@ function fixture(identity = true) {
   sql.prepare("INSERT INTO datasets VALUES('regional:cms-hospital-cost-report-2024','Cost report 2024','CMS',?,'','CMS 2024','CMS notice','observations','2026-12-01',NULL,4,'r1')").run(cms);
   sql.prepare(`INSERT INTO measures VALUES('cms-hospital-cost-report-2024/${slug}','regional:cms-hospital-cost-report-2024','Net patient revenue','USD','Hospital finances','Net Patient Revenue','["facility"]',NULL,NULL,4)`).run();
   const geo = sql.prepare("INSERT INTO geographies VALUES(?,'facility',?,?,?)");
-  const value = sql.prepare(`INSERT INTO observations VALUES('cms-hospital-cost-report-2024/${slug}',?,'2024-01-01/2024-12-31','','','',?,?,NULL,NULL,0,?)`);
+  const value = sql.prepare(`INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cms-hospital-cost-report-2024/${slug}',?,'2024-01-01/2024-12-31','','','',?,?,NULL,NULL,0,?)`);
   for (const [ccn, name, county, report, amount] of [["310014", "COOPER UNIVERSITY HOSPITAL", "34007", "825412", 1_763_985_000], ["314005", "ANCORA PSYCHIATRIC HOSPITAL", "34007", "825601", 50_000_000],
     ["399999", "UNCONFIRMED HOSPITAL", "42017", "900001", 10_000_000], ["398888", "UNREVIEWED HOSPITAL", "42017", "900002", 5_000_000]] as const) {
     geo.run("facility:" + ccn, ccn, name, county);
@@ -152,12 +152,12 @@ test("the finance comparison and its export flag unresolved and unreviewed count
   const html = await (await page("view=finances&cms_metric=net-patient-revenue&cms_rows=all")).text();
   const matrix = html.match(/<table class="finance-matrix"[\s\S]*?<\/table>/)![0];
   const row = (name: string) => matrix.match(new RegExp(`<tr[^>]*><th scope="row">${name}[\\s\\S]*?</tr>`))![0];
-  assert.match(row("COOPER UNIVERSITY HOSPITAL"), /Filed county “U\.S\.A\.”/);
-  assert.match(row("COOPER UNIVERSITY HOSPITAL"), /Reports for sites in Burlington, Camden/);
-  assert.match(row("COOPER UNIVERSITY HOSPITAL"), /view=hospital-coverage&amp;site=nj%3ANJ10402#site-checklist">CCN 310014/);
-  assert.doesNotMatch(row("COOPER UNIVERSITY HOSPITAL"), /County unresolved/);
-  assert.match(row("ANCORA PSYCHIATRIC HOSPITAL"), /CMS provider file: Atlantic/);
-  assert.doesNotMatch(row("ANCORA PSYCHIATRIC HOSPITAL"), /County unresolved/);
+  assert.match(row("Cooper Norcross University Hospital"), /Filed county “U\.S\.A\.”/);
+  assert.match(row("Cooper Norcross University Hospital"), /Reports for sites in Burlington, Camden/);
+  assert.match(row("Cooper Norcross University Hospital"), /view=hospital-coverage&amp;site=nj%3ANJ10402#site-checklist">CCN 310014/);
+  assert.doesNotMatch(row("Cooper Norcross University Hospital"), /County unresolved/);
+  assert.match(row("Ancora Psychiatric Hospital"), /CMS provider file: Atlantic/);
+  assert.doesNotMatch(row("Ancora Psychiatric Hospital"), /County unresolved/);
   assert.match(row("UNCONFIRMED HOSPITAL"), /data-county="unresolved"/);
   assert.equal(row("UNCONFIRMED HOSPITAL").match(/County unresolved/g)?.length, 2);
   // A report with no recorded decision is flagged too.

@@ -1,0 +1,5546 @@
+[
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "DMG27H",
+  "description": "BP < 140/90",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "DMG34H",
+  "description": "Nephropathy Screening Test or Evidence of Nephropathy",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "HBIPS-2A",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "HBIPS-3A",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who received persistent BB (OP)",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/19-03/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "P41H",
+  "description": "Cervical Cancer Screening",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/18-06/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "SMG8",
+  "description": "Provided with Brief Counseling for Tobacco Cessation",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "12/19-11/20",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 1,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q1.pdf",
+  "file_sha256": "1c8ce02ac55254989c80c73f8d50b2784b3183ff985c37e77017a4348af24550"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "DMG27H",
+  "description": "BP < 140/90",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "DMG34H",
+  "description": "Nephropathy Screening Test or Evidence of Nephropathy",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "HBIPS-2A",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "HBIPS-3A",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who received persistent BB (OP)",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/19-03/20",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "P41H",
+  "description": "Cervical Cancer Screening",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/17-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/16-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/18-06/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "SMG8",
+  "description": "Provided with Brief Counseling for Tobacco Cessation",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "03/20-02/21",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 2,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q2.pdf",
+  "file_sha256": "94f8bb3dcffb9e2479c464193f50757dde8431ca6f103f5c813861a555f4dd5c"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "DMG27H",
+  "description": "BP < 140/90",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "DMG34H",
+  "description": "Nephropathy Screening Test or Evidence of Nephropathy",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who received persistent BB (OP)",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/19-03/20",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "10/19-09/20",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "P41H",
+  "description": "Cervical Cancer Screening",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "SMG8",
+  "description": "Provided with Brief Counseling for Tobacco Cessation",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 3,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q3.pdf",
+  "file_sha256": "3735003156049a0422df00755842aff021e3f38414da4fea48841e9201aed01d"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who received persistent BB (OP)",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/20-03/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "07/20-12/20",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "PSI-90-SAFETY",
+  "description": "PSI-90-Serious complications (composite measure)",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "SMG8",
+  "description": "Provided with Brief Counseling for Tobacco Cessation",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2021,
+  "quarter": 4,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/19-12/19",
+  "file": "Measure_Dates_FY21Q4.pdf",
+  "file_sha256": "c89176a373c985f0db8512101b16b23c34bba4859959a33558e5992aefe080d4"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who recd persistent BB (OP)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "PSI-90-SAFETY",
+  "description": "PSI-90-Serious complications (composite measure)",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/19-12/19",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 1,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q1.pdf",
+  "file_sha256": "6b8212ac81a3ef28754f9f6c4f64a81cffe398d478e02fa18c1f6543da5ca3d9"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who received persistent BB (OP)",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "07/20-03/21",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "PSI-90-SAFETY",
+  "description": "PSI-90-Serious complications (composite measure)",
+  "va_data_time": "07/18-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/17-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/19-12/19",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 2,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q2.pdf",
+  "file_sha256": "dd35dc3973bb7b6ef36f27a2df602a11f21d0b07e3d2b0cc782587af6e134e39"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who recd persistent BB (OP)",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/20-03/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hopsital wide",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "SEP-1",
+  "description": "Early Management Bundle, Severe Sepsis/Septic Shock",
+  "va_data_time": "10/20-09/21",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 3,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q3.pdf",
+  "file_sha256": "1a45d74abe2ecb63b6d8727adff58568568861da96e75301c9daecef0d15c300"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "1-Sep",
+  "description": "Early Management Bundle, Severe Sepsis/Septic Shock",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "HCP-COVID-19",
+  "description": "Healthcare workers COVID primary vaccination",
+  "va_data_time": "10/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who recd persistent BB (OP)",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/21-03/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "P32H",
+  "description": "Breast Cancer Screening (Ages 21-29)",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 50-75",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2022,
+  "quarter": 4,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/20-12/20",
+  "file": "Measure_Dates_FY22Q4.pdf",
+  "file_sha256": "210665555a3e2453640c41212757dcd80689f03e94634dc354ec9cc52903bc2a"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "HCP-COVID-19",
+  "description": "Healthcare workers COVID primary vaccination",
+  "va_data_time": "01/22-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who recd persistent BB (OP)",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "KED01_EC",
+  "description": "Kidney Health Evaluation for Patients With Diabetes (eMeasure)",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "OP-29",
+  "description": "Appropriate FollowUp interval for normal Colonscopy",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 45-75",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "PSI-90-SAFETY",
+  "description": "PSI-90-Serious complications (composite measure)",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "STATN1_EC",
+  "description": "Statin Therapy for patients with cardiovascular disease(emeasure)",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "STATN4_EC",
+  "description": "Statin adherence for patients with cardiovascular disease (emeasure)",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "Sep-1",
+  "description": "Early Management Bundle, Severe Sepsis/Septic Shock",
+  "va_data_time": "04/21-03/22",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 1,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q1.pdf",
+  "file_sha256": "fea47716bedeb6ce9e8b6ceff47f2b8ed8c8907886681ba6ff3f8c86ea1712bc"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "HCP-COVID-19",
+  "description": "Healthcare workers COVID primary vaccination",
+  "va_data_time": "04/22-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who recd persistent BB (OP)",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/21-03/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "KED01_EC",
+  "description": "Kidney Health Evaluation for Patients with Diabetes (eMeasure)",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "OP-29",
+  "description": "Appropriate FollowUp interval for normal Colonscopy",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 45-75",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "PSI-90-SAFETY",
+  "description": "PSI-90-Serious complications (composite measure)",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission-COPD",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/18-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/20-06/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "SEP-1",
+  "description": "Early Management Bundle, Severe Sepsis/Septic Shock",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "STATN1_EC",
+  "description": "Statin Therapy for patients with cardiovascular disease(emeasure)",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "STATN4_EC",
+  "description": "Statin adherence for patients with cardiovascular disease (emeasure)",
+  "va_data_time": "04/22-03/23",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 2,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q2.pdf",
+  "file_sha256": "ca52b2c31f9c939580c1785846fd39e1fdbf65dcf7c00fd83f349750b31a38c1"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "COMP-HIP-KNEE",
+  "description": "HIP-KNEE Complication rate",
+  "va_data_time": "04/19-03/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "EDAC-30-AMI",
+  "description": "30-day Excess Days in Acute Care-AMI",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "EDAC-30-HF",
+  "description": "30-day Excess Days in Acute Care-HF",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "EDAC-30-PN",
+  "description": "30-day Excess Days in Acute Care-PN",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HAI-1-SIR",
+  "description": "HAI-1-SIR",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HAI-2-SIR",
+  "description": "HAI-2-SIR",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "HCP-COVID-19",
+  "description": "Healthcare workers COVID primary vaccination",
+  "va_data_time": "07/22-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who recd persistent BB (OP)",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/21-03/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "KED01_EC",
+  "description": "Kidney Health Evaluation for Patients with Diabetes (eMeasure)",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "OP-29",
+  "description": "Appropriate FollowUp interval for normal Colonscopy",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 45-75",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "PSI-90-SAFETY",
+  "description": "PSI-90-Serious complications (composite measure)",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission-AMI",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission- COPD",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "READM-30-HIP-KNEE",
+  "description": "30-day Readmission-HIP- KNEE",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "SEP-1",
+  "description": "Early Management Bundle, Severe Sepsis/Septic Shock",
+  "va_data_time": "10/21-09/22",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "STATN1_EC",
+  "description": "Statin Therapy for patients with cardiovascular disease(eMeasure)",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "STATN4_EC",
+  "description": "Statin adherence for patients with cardiovascular disease (eMeasure)",
+  "va_data_time": "07/22-06/23",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 3,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q3.pdf",
+  "file_sha256": "ee8ed3d4152beb374ff72a6484c2587e3de837d74e3f980bf3337e6f17afa277"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "COMP-HIP-KNEE",
+  "description": "HIP-KNEE Complication rate",
+  "va_data_time": "04/19-03/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "DMG23H",
+  "description": "HbA1c > 9 or Not Done (poor control) in Past Year",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "DMG31H",
+  "description": "Retinal Exam, Timely by Disease",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "EDAC-30-AMI",
+  "description": "30-day Excess Days in Acute Care-AMI",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "EDAC-30-HF",
+  "description": "30-day Excess Days in Acute Care-HF",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "EDAC-30-PN",
+  "description": "30-day Excess Days in Acute Care-PN",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-CLEAN-HSP-A-P",
+  "description": "Hospital \"Always\" Clean",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-COMP-1-A-P",
+  "description": "Always Communication with nurses",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-COMP-2-A-P",
+  "description": "Always Communication with doctors",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-COMP-3-A-P",
+  "description": "Always Receive Response",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-COMP-5-A-P",
+  "description": "Always Communication about medicines",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-COMP-6-Y-P",
+  "description": "Patient Given Discharge Information",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-COMP-7-SA",
+  "description": "Patients \"Strongly Agree\" understood their care when left hospital",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-HSP-RATING-9-10",
+  "description": "9-10 Overall Rating",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-QUIET-HSP-A-P",
+  "description": "Hospital \"Always\" Quiet",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "H-RECMND-DY",
+  "description": "Definitely Recommend the Hospital",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HAI-1",
+  "description": "HAI-CLABSI",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HAI-1-SIR",
+  "description": "HAI-1-SIR",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HAI-2",
+  "description": "HAI-CAUTI",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HAI-2-SIR",
+  "description": "HAI-2-SIR",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HAI-5",
+  "description": "HAI-MRSA",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HAI-6",
+  "description": "HAI-Clostridium difficile infections",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HBIPS-2",
+  "description": "Hours of Physical Restraint Use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HBIPS-3",
+  "description": "Hours of seclusion use (Overall)",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "HCP-COVID-19",
+  "description": "Healthcare workers COVID primary vaccination",
+  "va_data_time": "10/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "IHD20H",
+  "description": "AMI Pts discharged w/AMI who rec’d persistent BB (OP)",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "IMM-3",
+  "description": "Healthcare workers given influenza vaccination",
+  "va_data_time": "10/22-03/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "KED01_EC",
+  "description": "Kidney Health Evaluation for Patients with Diabetes (eMeasure)",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "MORT-30-AMI",
+  "description": "30-day Mortality-AMI",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "MORT-30-COPD",
+  "description": "30-day Mortality-COPD",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "MORT-30-HF",
+  "description": "30-day Mortality-HF",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "MORT-30-PN",
+  "description": "30-day Mortality-PN",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "OP-18B",
+  "description": "ED-Median time in ED before sent home",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "OP-22",
+  "description": "ED-%patient left without being seen",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "OP-29",
+  "description": "Appropriate Follow-up interval for normal Colonoscopy",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "P61H",
+  "description": "Colorectal Cancer Screening Ages 45-75",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-03",
+  "description": "PSI-3-Pressure ulcer rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-04",
+  "description": "PSI-4-Deaths with serious treatable complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-06",
+  "description": "PSI-6-Collapsed lung due to medical treatment",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-08",
+  "description": "PSI-8-Postoperative hip fracture rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-09",
+  "description": "PSI-9-Bleeding or bruising during surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-10",
+  "description": "PSI-10-Kidney and diabetic complications after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-11",
+  "description": "PSI-11-Respiratory failure after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-12",
+  "description": "PSI-12-Serious blood clots after surgery",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-13",
+  "description": "PSI-13-Postoperative sepsis rate",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-14",
+  "description": "PSI-14-A wound splits open after surgery on the abdomen/pelvis",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-15",
+  "description": "PSI-15-Accidental cuts/tears from medical treat.",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "PSI-90-SAFETY",
+  "description": "PSI-90-Serious complications (composite measure)",
+  "va_data_time": "07/19-06/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "READM-30-AMI",
+  "description": "30-day Readmission- AMI",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "READM-30-COPD",
+  "description": "30-day Readmission- COPD",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "READM-30-HF",
+  "description": "30-day Readmission-HF",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "READM-30-HIP-KNEE",
+  "description": "30-day Readmission- HIP-KNEE",
+  "va_data_time": "07/19-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "READM-30-HOSP-WIDE",
+  "description": "30-day Readmission hospital wide",
+  "va_data_time": "07/21-06/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "SEP-1",
+  "description": "Early Management Bundle, Severe Sepsis/Septic Shock",
+  "va_data_time": "01/22-12/22",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "SMG10",
+  "description": "Offered Medication to Assist With Cessation",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "SMG8",
+  "description": "Provided With Brief Counseling for Tobacco Cessation",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "SMG9",
+  "description": "Offered Referral for Tobacco Cessation",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "STATN1_EC",
+  "description": "Statin Therapy for patients with cardiovascular disease(eMeasure)",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "STATN4_EC",
+  "description": "Statin adherence for patients with cardiovascular disease (eMeasure)",
+  "va_data_time": "10/22-09/23",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "SUB-2",
+  "description": "Alcohol Use Brief Intervention Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "SUB-3",
+  "description": "Alcohol Brief Intervention Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "TOB-2",
+  "description": "Tobacco Use Treatment Provided or Offered",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ },
+ {
+  "year": 2023,
+  "quarter": 4,
+  "identifier": "TOB-3",
+  "description": "Tobacco Use Treatment Provided or Offered at Discharge",
+  "va_data_time": "01/21-12/21",
+  "file": "Measure_Dates_FY23Q4.pdf",
+  "file_sha256": "bc26d7b4e4edede724287dbcd0991fbc2cd0460f1205100c453a50809009e65e"
+ }
+]

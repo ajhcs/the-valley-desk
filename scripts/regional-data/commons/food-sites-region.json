@@ -1,0 +1,13 @@
+{
+  "id": "regional:food-sites-region",
+  "include": true,
+  "license_basis": "USDA Food and Nutrition Service Summer Meals Sites 2025 and the Pennsylvania CSFP site list 2022 are U.S. Government works published as open data (https://www.fns.usda.gov/; layers on services1.arcgis.com/RLQu0rK7h4kbsBq5), reused with agency credit.",
+  "notice": "Sources: USDA Food and Nutrition Service Summer Meal Site Finder, 2025 season; Pennsylvania Commodity Supplemental Food Program sites, 2022, published by USDA FNS. Summer sites ran in 2025 and CSFP sites were listed in 2022; neither is confirmed current. Contact people's names, emails and personal phone numbers are not loaded.",
+  "kind": "places",
+  "publisher_release_date": "2025-06-13",
+  "reviewed_table": "food-sites-region.csv.gz",
+  "limitations": [
+    "These are federal program lists (summer meals, 2025; commodity food boxes, 2022), not a census of food pantries. Philadelphia's current list is a separate dataset.",
+    "Food bank and county pantry lists (Philabundance, Food Bank of South Jersey, Chester County Food Bank, Mercer Street Friends, county pages) were looked for; none offers a public machine-readable file, so none is loaded."
+  ]
+}

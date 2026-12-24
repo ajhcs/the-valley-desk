@@ -19,7 +19,10 @@
   "place-census": "Census places, as CDC PLACES reports them.",
   "planning-district-philadelphia": "Philadelphia planning districts as the City reports them.",
   "city-philadelphia": "The City of Philadelphia.",
-  "reporting-entity": "Not an area: a Medicare provider, filing organization or site."
+  "reporting-entity": "Not an area: a Medicare provider, filing organization or site.",
+  "state": "Pennsylvania and New Jersey, shown for comparison.",
+  "nation": "The United States, shown for comparison.",
+  "county-subdivision-2024": "Townships, boroughs and cities (Census county subdivisions), as listed in the 2024 Gazetteer."
  },
  "types": {
   "county": {
@@ -77,7 +80,20 @@
   "county-subdivision": {
    "boundary": "county-subdivision-2024",
    "status": "reference only",
-   "note": "The 351 municipal subdivisions in the 2024 frame are a reference list. No value is published for them until their data are verified in the selected edition."
+   "note": "The 351 municipal subdivisions in the 2024 frame, kept as a reference list. Published values use the municipality type."
+  },
+  "state": {
+   "boundary": "state",
+   "status": "verified"
+  },
+  "nation": {
+   "boundary": "nation",
+   "status": "verified"
+  },
+  "municipality": {
+   "boundary": "county-subdivision-2024",
+   "status": "verified",
+   "note": "All 351 county subdivisions of the nine counties, from the 2024 frame."
   }
  },
  "evidence": {

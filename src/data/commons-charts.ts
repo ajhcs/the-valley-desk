@@ -3,6 +3,7 @@
 // from the `--viz-*` tokens in directory.css. Every chart is paired with a table by its caller.
 import { countyGeometry, countyViewBox } from "../ingest/public-directory-counties";
 import { html } from "../ingest/public-directory-ui";
+import { countyFull } from "./commons-query";
 
 const trim = (text: string) => text.replace(/(\.\d*?[1-9])0+$|\.0+$/, "$1");
 
@@ -170,7 +171,7 @@ export function countyMap(values: { fips: string; name: string; value: number | 
   const shapes = Object.keys(countyGeometry).map((fips) => {
     const row = values.find((v) => v.fips === fips);
     const has = row && typeof row.value === "number";
-    const tip = row ? `${row.name} County: ${has ? format(row.value as number) : "no value"}` : "";
+    const tip = row ? `${countyFull(fips)}: ${has ? format(row.value as number) : "no value"}` : "";
     const path = `<path d="${countyGeometry[fips]!.path}" fill-rule="evenodd"/>`;
     return `<g data-tone="${has ? tone(row.value as number) : 0}"${tip ? ` data-tip="${html(tip)}"` : ""}>${tip ? `<title>${html(tip)}</title>` : ""}${row?.href ? `<a href="${html(row.href)}" data-county="${fips}" aria-label="${html(tip)}">${path}</a>` : path}</g>`;
   }).join("");

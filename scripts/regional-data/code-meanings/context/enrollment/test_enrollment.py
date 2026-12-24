@@ -251,5 +251,34 @@ class PayerMapOutput(unittest.TestCase):
             self.assertEqual(e["line"] == "self_pay_supplemental", group == "self_pay_supplemental", e["payer"])
 
 
+class PlanTypeStatements(unittest.TestCase):
+    def test_stated_type(self):
+        self.assertEqual(r.stated_type("St Agnes", "Medicare")[0], "medicare")
+        self.assertEqual(r.stated_type("Elder Health", "PACE")[0], "medicare")
+        self.assertEqual(r.stated_type("PENN LIFE (Living Independently For Elders)", "PENN LIFE")[0], "medicare")
+        self.assertEqual(r.stated_type("AETNA MEDICAID", "AETNA BETTER HEALTH MEDICAID")[0], "medicaid")
+        self.assertEqual(r.stated_type("PA Medical Assistance", "Medicaid")[0], "medicaid")
+        self.assertEqual(r.stated_type("Commercial Other", "Commercial Other")[0], "other")
+        for payer, plan in (("Preferred Care", "Preferred Care"), ("Health", "Partners"), ("PA", "Health")):
+            self.assertIsNone(r.stated_type(payer, plan)[0])
+
+    def test_line_differs_can_fail(self):
+        # An unplaced insurer (line 'other') keeps the ratio group only where its own text states the plan type.
+        self.assertFalse(b.line_differs("other", "Kaiser Permanente", "Kaiser Transplant Medicare", "medicare", "medicare"))
+        self.assertTrue(b.line_differs("other", "Acme Network", "Acme Network", "medicaid", "medicaid"))
+        self.assertFalse(b.line_differs("other", "Acme Network", "Acme Network", "other", "commercial_other"))
+        self.assertTrue(b.line_differs("commercial", "Acme", "Acme", "medicaid", "medicaid"))
+        self.assertFalse(b.line_differs("commercial", "Acme", "Acme", "unknown", "unknown"))
+
+    def test_committed_map_has_no_difference(self):
+        import json
+        payer_map = json.loads((Path(b.__file__).resolve().parent / "out/payer-map.json").read_text())
+        self.assertEqual([n for n in payer_map["names"] if n["line_differs_from_ratios"]], [])
+        # An unclear name is 'unknown' only when its text states no plan type.
+        for n in payer_map["names"]:
+            if n["status"] == "unclear" and n["ratios_plan_type"] == "unknown":
+                self.assertIsNone(r.stated_type(n["payer"], n["plan"])[0], (n["payer"], n["plan"]))
+
+
 if __name__ == "__main__":
     unittest.main()

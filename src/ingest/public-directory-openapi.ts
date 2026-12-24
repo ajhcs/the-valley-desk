@@ -23,7 +23,7 @@ type Parameter = {
   description: string;
   schema: Record<string, unknown>;
   repeatable?: boolean;
-  kind?: "project" | "study" | "regional-data";
+  kind?: "project" | "publication" | "study" | "regional-data";
 };
 const dateSchema = { type: "string", pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$", examples: ["2026", "2026-11", "2026-11-18"] };
 const sourceDates =
@@ -63,6 +63,7 @@ export const directoryQueryParameters: Parameter[] = [
     description: "Set to 1 for software with a linked paper. On /listings this applies only with kind=project.",
     schema: { type: "string", enum: ["1"] },
   },
+  exactField("publication", "type", "Paper type: article, review, clinical-trial-report, editorial, case-report, letter, conference-abstract, preprint, dataset-paper or other.", "review"),
   exactField("study", "status", "Overall registry status. Local site availability can differ.", "RECRUITING"),
   {
     name: "local_recruiting", kind: "study",
@@ -110,6 +111,8 @@ const ref = (name: string) => ({ $ref: "#/components/schemas/" + name });
 const strings = { type: "array", items: { type: "string" } };
 const nullable = (type: string) => ({ type: [type, "null"] });
 const sourceDate = (description: string) => ({ ...nullable("string"), description: "Source date: " + description });
+const studyDate = { type: ["object", "null"], description: "Registry date and whether it is actual or estimated.", properties: { date: { type: "string" }, type: nullable("string") } };
+const linkedPaper = { type: "object", properties: { id: { type: "string" }, title: { type: "string" } } };
 const added = { type: "string", description: addedNote };
 const record = (properties: Record<string, unknown>, required: string[]) => ({ type: "object", properties, required, additionalProperties: true });
 const evidence = {
@@ -145,6 +148,7 @@ const schemas = {
       topic: { type: "string" },
       language: nullable("string"),
       license: nullable("string"),
+      license_note: { ...nullable("string"), description: "Where the license was read, or that the repository states none." },
       institution: { type: "string" },
       county: { type: "string" },
       ...evidence,
@@ -161,8 +165,20 @@ const schemas = {
       type: { type: "string" },
       venue: nullable("string"),
       published: sourceDate("when the paper appeared."),
-      authors: { type: "array", items: { type: "object", properties: { name: { type: "string" } } } },
+      authors: { type: "array", items: { type: "object", properties: { name: { type: "string" },
+        institutions: { ...strings, description: "Directory institutions named in this author's own affiliations." } } } },
+      author_count: { type: "integer", description: "Total byline size. Up to 200 authors are listed in full." },
       topic: { type: "string" },
+      terms: { ...strings, description: "MeSH headings assigned by the National Library of Medicine." },
+      major_terms: { ...strings, description: "Headings marked as main subjects." },
+      keywords: { ...strings, description: "Author keywords that do not repeat a heading." },
+      indexing: { type: "string", enum: ["awaiting", "not indexed"], description: "Why a PubMed paper has no headings." },
+      issn_l: { type: "string", description: "Linking ISSN of the journal." },
+      funders: strings,
+      citations: { type: "object", properties: { count: { type: "integer" }, source: { type: "string" }, checked: { type: "string", format: "date" } } },
+      cites: { type: "array", items: linkedPaper, description: "Directory papers in the reference list." },
+      cited_here: { type: "object", properties: { count: { type: "integer" }, papers: { type: "array", items: linkedPaper } }, description: "Directory papers citing this one, newest first, up to 30." },
+      notices: { type: "array", items: { type: "object", properties: { type: { type: "string" }, url: { type: "string" } } }, description: "Corrections, retractions and other notices." },
       ...evidence,
       url: { type: "string", description: "Publisher URL." },
       projects: { ...strings, description: "Software project ids the paper releases." },
@@ -183,7 +199,28 @@ const schemas = {
       sites: { type: "array", items: { type: "object", properties: {
         facility: { type: "string" }, city: { type: "string" }, state: { type: "string" },
         zip: { type: "string" }, county: { type: "string" }, status: nullable("string"),
+        kind: { type: "string", enum: ["placeholder", "person", "office"], description: "Present only when the registry named a placeholder, a person or an office. Absent for a named site." },
+        display_name: { type: "string", description: "Directory name for the site, when it differs from the registry text." },
       } } },
+      sponsor: { type: "object", description: "Lead sponsor.", properties: { name: { type: "string" }, class: { type: "string" } } },
+      enrollment: { type: ["object", "null"], properties: { count: { type: "integer" }, type: nullable("string") } },
+      sites_total: { type: "integer", description: "Registry sites in all countries. The sites list holds the Delaware Valley sites." },
+      countries_total: { type: "integer", description: "Countries with a registry site." },
+      topic: { type: ["string", "null"], description: "Topic assigned by rule mesh-v1 from the standard condition headings; see topic_assigned_by." },
+      topic_assigned_by: { type: ["string", "null"] },
+      collaborators: { type: "array", items: { type: "object", properties: { name: { type: "string" }, class: { type: "string" } } } },
+      age: { type: "object", properties: { min: nullable("string"), max: nullable("string"), min_years: { type: ["number", "null"] }, max_years: { type: ["number", "null"] }, groups: strings } },
+      sex: nullable("string"),
+      healthy_volunteers: { type: ["boolean", "null"] },
+      interventions: { type: "array", items: { type: "object", properties: { type: { type: "string" }, name: { type: "string" } } } },
+      design: { type: "object", additionalProperties: { type: "string" } },
+      start: studyDate, primary_completion: studyDate, completion: studyDate,
+      why_stopped: nullable("string"),
+      has_results: { type: "boolean", description: "Results are posted in the registry." },
+      conditions_mesh: strings,
+      primary_outcomes: { ...strings, description: "The first three primary outcome measures." },
+      lead_regional: { type: ["object", "null"], description: "Delaware Valley institutions matched to the lead sponsor." },
+      stale_recruiting: { type: "boolean", description: "Marked recruiting but not updated in the registry for over a year." },
       ...evidence,
       url: { type: "string", description: "ClinicalTrials.gov URL." },
       added,

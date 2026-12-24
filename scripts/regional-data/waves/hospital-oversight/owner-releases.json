@@ -1,0 +1,32 @@
+[
+  {
+    "month": "2022-11",
+    "owners": "Hospital_All_Owners_2022.11.28.csv",
+    "enrollments": "Hospital_Enrollments.csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-06/dd3dd911-2895-4622-9220-ab0454df8eb7/Hospital_All_Owners_2022.11.28.csv"
+  },
+  {
+    "month": "2023-11",
+    "owners": "Hospital_All_Owners_2023.11.01.csv",
+    "enrollments": "Hospital_Enrollments_2023.11.01.csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-06/11fd6822-e262-4302-99fe-1a129764ab5c/Hospital_All_Owners_2023.11.01.csv"
+  },
+  {
+    "month": "2024-11",
+    "owners": "Hospital_All_Owners_2024.11.01.csv",
+    "enrollments": "Hospital_Enrollments_2024.11.01.csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-06/f9da2ddf-7633-4832-a840-1cce72414daa/Hospital_All_Owners_2024.11.01.csv"
+  },
+  {
+    "month": "2025-11",
+    "owners": "Hospital_All_Owners_2025.11.06.csv",
+    "enrollments": "Hospital_Enrollments_2025.11.06.csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-06/82165aa8-3d1f-43c9-921d-574a88199681/Hospital_All_Owners_2025.11.06.csv"
+  },
+  {
+    "month": "2026-11",
+    "owners": "Hospital_Owners_2026.11.12.csv",
+    "enrollments": "Hospital_Enrollments_2026.11.12.csv",
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv"
+  }
+]

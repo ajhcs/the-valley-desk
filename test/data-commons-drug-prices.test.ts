@@ -27,6 +27,8 @@ function rows() {
     latest_limit: { quarter: "2027-01", payment_limit: "61.536", dosage: "1 MG", limit_basis: "asp" },
     limits_by_quarter: quarters.map((quarter, i) => ({ quarter, payment_limit: i === 0 ? null : (57.6 + i * 0.5).toFixed(3), dosage: "1 MG", limit_basis: "asp" })),
     coinsurance: { quarter: "2027-01", per_unit: "12.307", pct: "20.000", deductible: "292", deductible_applies: true, dosage: "1 MG" },
+    coinsurance_by_quarter: [{ quarter: "2026-10", per_unit: "12.220", pct: "20.000", deductible: "283", deductible_applies: true, dosage: "1 MG" },
+      { quarter: "2027-01", per_unit: "12.307", pct: "20.000", deductible: "292", deductible_applies: true, dosage: "1 MG" }],
     ndcs: [{ ndc: "00006302602", files: 30, pkg_qty: "1", pkg_size: "4", bill_units_pkg: "100" }],
     regional: { negotiated: { median_ratio: "1.0456", publishers: 14 } }, kind_columns: kindColumns,
     files: [
@@ -102,10 +104,10 @@ function fixture(t: test.TestContext, pages = true) {
     };
     return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
   } };
-  const view = async (query: string) => {
+  const view = async (query: string, now = new Date("2026-12-23T12:00:00Z")) => {
     read = 0;
     statements = 0;
-    const result = await drugPricesPage(db as never, new URLSearchParams(query), origin);
+    const result = await drugPricesPage(db as never, new URLSearchParams(query), origin, now);
     return { ...result, rows: read, statements };
   };
   const codes = async (query: string) => {
@@ -145,12 +147,12 @@ test("D1 draws the figure band and the drug ledger from the overview row", async
   assert.match(page.content, /<i class="rl-range"[^>]*><\/i><b class="rl-m rl-gross"[^>]*><\/b><b class="rl-m rl-cash"[^>]*><\/b><b class="rl-m rl-neg"/);
   assert.match(page.content, /<span class="rl-value">1\.05×<\/span>/);
   // A drug with no amount in band keeps its place, with "—" as the value.
-  assert.match(page.content, /Membrane graft<\/a>.*?<span class="rl-empty">No amount in band<\/span><\/span><span class="rl-value">—<\/span>/s);
+  assert.match(page.content, /Membrane graft<\/a>.*?<span class="rl-empty">No comparable price<\/span><\/span><span class="rl-value">—<\/span>/s);
   // AWP-based limits: the tag, the class that drops the ASP rules, and the caution.
   assert.match(page.content, /<li class="is-awp"[^>]*><span class="rl-name">.*?<b class="rl-awp">AWP<\/b> 90662/s);
   assert.match(page.content, /<p class="caution-line">Vaccines are paid at 95% of AWP; the ASP lines do not apply\.<\/p>/);
   assert.match(page.content, /<figcaption><details class="methods"><summary>Methods<\/summary><p>Each amount per HCPCS billing unit ÷ Medicare&#39;s Part B limit for its quarter\. Charges, cash prices and negotiated rates are separate marks, never added together\. To screen for possible unit errors, we include gross charges from 0\.8–40× and other amounts from 0\.25–40×/);
-  assert.match(page.content, /<p class="caution-line">A reported rate is not a patient bill, and a ratio is not an acquisition cost\.<\/p>/);
+  assert.match(page.content, /<p class="caution-line">A listed rate is what the hospital’s file posts, not what anyone paid or a patient owes, and a ratio is not an acquisition cost\.<\/p>/);
   assert.match(page.content, /<details class="use-snippet"><summary>Same data as a table<\/summary>/);
   assert.match(page.content, /3 drugs<\/strong><span>Ordered by 2024 Medicare Part B spending/);
   assert.match(page.content, /<a href="\/api\/data\/v1\/drug-prices\?format=csv">CSV<\/a>/);
@@ -177,7 +179,9 @@ test("D1 orders by median with missing values last, filters by plan type and cou
   const county = await view("view=drug-prices&county=Bucks");
   assert.equal(county.rows, 1);
   assert.match(county.content, /Bucks median/);
-  assert.match(county.content, /<span class="rl-value">1\.04× <small>1<\/small><\/span>/);
+  // D135: one publisher in the county: the count stays, the median goes.
+  assert.match(county.content, /<span class="rl-value">1 publisher <small>1<\/small><\/span>/);
+  assert.doesNotMatch(county.content, /1\.04× <small>1<\/small>/);
   assert.match(county.content, /No negotiated line in this county/);
 });
 
@@ -237,9 +241,15 @@ test("D2 reads one drug row: code panel head, distinct links for identical ratio
   assert.match(page.content, /<dl class="figure-band code-columns">/);
   assert.match(page.content, /<svg class="viz-strip viz-quarters"/);
   assert.match(page.content, /Injection, pembrolizumab, 1 mg<\/span><span>Treatment \(RH002N\)/);
-  assert.match(page.content, /Medicare limit per 1 mg<\/dt><dd><span class="band-figure"><strong>\$61\.54<\/strong>/);
-  assert.match(page.content, /ASP \+ 6%, Jan 2027/);
-  assert.match(page.content, /<strong>\$12\.31<\/strong><\/span><span>per 1 mg, 20% of the limit after the \$292 deductible/);
+  assert.match(page.content, /Medicare limit per 1 mg<\/dt><dd><span class="band-figure"><strong>\$61\.10<\/strong>/);
+  // The limit in force today, with the next published one named beside it, and that same quarter's coinsurance.
+  assert.match(page.content, /ASP \+ 6%, in force since Oct 2026<\/span><span>\$61\.60 from Jan 2027/);
+  assert.match(page.content, /<strong>\$12\.22<\/strong><\/span><span>per 1 mg, 20% of the limit after the \$283 deductible/);
+  const january = (await view("view=drug-prices&drug=J9271", new Date("2027-01-01T00:00:00Z"))).content;
+  assert.match(january, /<strong>\$61\.60<\/strong>/);
+  assert.match(january, /in force since Jan 2027/);
+  assert.match(january, /<strong>\$12\.31<\/strong><\/span><span>per 1 mg, 20% of the limit after the \$292 deductible/);
+  assert.doesNotMatch(page.content, /Medicare limit of —/);
   assert.match(page.content, /<b><a href="\/discover\/data\?view=codes&amp;system=NDC&amp;code=00006302602">00006-3026-02<\/a><\/b> 1 × 4, 100 billing units, 30 files/);
   assert.match(page.content, /system=HCPCS&amp;code=J9271">About HCPCS J9271/);
   assert.match(page.content, /Example uses from FDA labeling/);
@@ -263,6 +273,46 @@ test("D2 reads one drug row: code panel head, distinct links for identical ratio
   assert.match(county, /1 hospital file in Bucks County/);
 });
 
+test("one row per price list, with left-out amounts, units and hospitals outside the region stated", async (t) => {
+  const { view, sql } = fixture(t);
+  const drug = rows().j9271 as Record<string, any>;
+  drug.files[1].price_list = drug.files[2].price_list = "samelist0001";
+  drug.files[0].limit_quarter = "2026-10";
+  drug.files[3].in_region = false;
+  drug.files[3].convention = "ambiguous";
+  drug.amounts = { compared: 1200, unit_not_independently_supported: 300, none_in_band: 40, no_payment_limit_in_quarter: 5, payment_limit_not_numeric: 5 };
+  sql.prepare("UPDATE drug_price_drugs SET body=? WHERE drug='J9271'").run(body(drug));
+  const page = (await view("view=drug-prices&drug=J9271")).content;
+  assert.match(page, /3 hospital files, 2 different price lists/);
+  assert.match(page, /Capital Health · CCN 310044, Capital Health · CCN 310092<\/a>/);
+  assert.equal([...page.matchAll(/<span class="rl-value">/g)].length, 2);
+  assert.match(page, /1,200 of 1,550 listed amounts compared/);
+  assert.match(page, /Unit not confirmed<\/dt><dd>300<\/dd>/);
+  assert.match(page, /No Medicare limit that quarter<\/dt><dd>10<\/dd>/);
+  assert.match(page, /Medicare limit of Oct 2026/);
+  assert.match(page, /Unit confirmed in <b>3<\/b> of 3 files/);
+  assert.match(page, /Outside the nine counties, in no figure above: <a [^>]*>Kindred Hospital<\/a>/);
+});
+
+test("a drug that lost its Medicare limit shows its last one, dated", async (t) => {
+  const { view, sql } = fixture(t);
+  const drug = rows().j9271 as Record<string, any>;
+  drug.limits_by_quarter = quarters.map((quarter) => ({ quarter, payment_limit: quarter <= "2025-10" ? "127.140" : null, dosage: "1 SQ CM", limit_basis: "asp" }));
+  drug.files = [];
+  sql.prepare("UPDATE drug_price_drugs SET body=? WHERE drug='J9271'").run(body(drug));
+  const page = (await view("view=drug-prices&drug=J9271")).content;
+  assert.match(page, /Last Medicare limit per 1 sq cm/);
+  assert.match(page, /last limit, Oct 2025\. No limit now/);
+  assert.match(page, /listed in 53 price files, but no amount could be compared with a Medicare limit/);
+});
+
+test("payer lines with no stated plan type have their own group", async (t) => {
+  const { view, sql } = fixture(t);
+  sql.prepare("INSERT INTO drug_price_lines(generation,drug,file,seq,body) VALUES(1,'J9271',?,9,?)").run(fileA, body({ seq: 9, kind: "negotiated", payer: "Plan 7",
+    plan: "Plan 7", plan_group: "unknown", plan_type: "unknown", amounts: 1, median_ratio: "1.5000", min_ratio: "1.5000", max_ratio: "1.5000" }));
+  assert.match((await view(`view=drug-prices&drug=J9271&file=${fileA}`)).content, /<p class="rl-group">Plan type not stated \(1\)<\/p>/);
+});
+
 test("a CPT drug never shows a descriptor", async (t) => {
   const { view } = fixture(t);
   const page = await view("view=drug-prices&drug=90662");
@@ -270,9 +320,9 @@ test("a CPT drug never shows a descriptor", async (t) => {
   assert.doesNotMatch(page.content, /LICENSED CPT TEXT/);
   assert.match(page.content, /Not published: AMA licence/);
   assert.match(page.content, /<h1 class="drug-title">Fluzone High-Dose <span>AWP 90662<\/span>/);
-  assert.match(page.content, /95% of AWP, Jan 2027/);
+  assert.match(page.content, /95% of AWP, from Jan 2027/);
   // One file: the counts stand alone, with no median claim.
-  assert.match(page.content, /1 hospital file with a ratio/);
+  assert.match(page.content, /Negotiated rate from 1 publisher: fewer than 3, so no median/);
   assert.doesNotMatch(page.content, /Negotiated median <b>/);
 });
 
@@ -282,7 +332,7 @@ test("D3 reads one price-file row: ledger lines, 340B status from the mapping, d
   assert.equal(page.rows, 1);
   assertFilterRow(page.content, ["drug", "file", "plan", "amounts", "order"]);
   assert.match(page.content, /<h1>Doylestown Hospital<\/h1>/);
-  assert.match(page.content, /Amounts read as <b>stated<\/b> \(42 drugs tested\)/);
+  assert.match(page.content, /Unit: <b>Confirmed: the stated quantity<\/b> \(42 drugs tested\)/);
   assert.match(page.content, /Drug cost-to-charge <b>0\.184<\/b> \(FY 2025\)/);
   assert.match(page.content, /<b>4<\/b> of 5 stars/);
   assert.match(page.content, /Chemotherapy admissions <b>9\.5<\/b> per 100 \(no different; national 10\.7\)/);
@@ -321,8 +371,8 @@ test("D4 groups payer lines by plan type, keeps self-pay out of every median, an
   assert.match(page.content, /Latest Medicare limit<\/dt><dd>\$61\.54 per 1 mg \(Jan 2027\)/);
   assert.match(page.content, /5 lines/);
   assert.match(page.content, /view=prices&amp;file=326315ccc4170fef">Hospital price filing/);
-  assert.match(page.content, /<span class="rl-label">Humana \(Humana Medicare\)<\/span>/);
-  assert.match(page.content, /<span class="rl-label">AETNA<\/span><\/span><span class="rl-strip" aria-hidden="true"><i class="rl-range"/);
+  assert.match(page.content, /<span class="rl-label">Humana<\/span>/);
+  assert.match(page.content, /<span class="rl-label">Aetna<\/span><\/span><span class="rl-strip" aria-hidden="true"><i class="rl-range"/);
   assert.match(page.content, /<span class="rl-value">2\.61× <small>2<\/small><\/span>/);
   // Self-pay, Medigap and TRICARE lines never take a plan-type shape: their own grey mark, named in the legend.
   const apart = page.content.slice(page.content.indexOf("in no median (1)"));
@@ -601,7 +651,7 @@ test("The code index counts the active glossary separately from the original pri
   const index = await codes("view=codes");
   assert.equal(index.rows, 1);
   assert.equal(index.statements, 1);
-  assert.match(index.content, /77,026 codes in the current index/);
+  assert.match(index.content, /77,026 codes in \d+ systems/);
   assert.doesNotMatch(index.content, /76,570 codes/);
   assert.match(index.content, /original audit checked 1,788,659 reported code occurrences from 75 files captured December 15, 2026/);
   const detail = await codes("view=codes&system=CPT&code=96413");

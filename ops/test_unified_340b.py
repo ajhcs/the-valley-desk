@@ -42,11 +42,11 @@ class Unified340BTest(unittest.TestCase):
 
     def test_band_matches_gallery(self):
         band = self.overview["band"]
-        self.assertEqual(self.overview["as_of"], "2026-12-10")
+        self.assertEqual(self.overview["as_of"], "2026-12-23")
         self.assertEqual(band["participating"], 948)
         self.assertEqual(band["registrations"], 1274)
-        self.assertEqual(band["contracts_active"], 2494)
-        self.assertEqual(band["contracts_ended"], 2032)
+        self.assertEqual(band["contracts_active"], 2483)
+        self.assertEqual(band["contracts_ended"], 2043)
         self.assertEqual(band["contracts_future"], 55)
         self.assertEqual(band["contracts_jan2025"], 2183)
         self.assertEqual(band["audits"], 32)
@@ -69,7 +69,16 @@ class Unified340BTest(unittest.TestCase):
         self.assertEqual(counties["42101"]["per_100k"], 36.1)
         self.assertEqual(counties["42101"]["participating"], 571)
         self.assertEqual(counties["34005"]["contracts_active"], 4)
-        self.assertEqual(counties["34005"]["outside_contracts_active_here"], 1349)
+        self.assertEqual(counties["34005"]["outside_contracts_active_here"], 1348)
+        # D041: contracts and distinct pharmacy addresses, and the one mail-order site, come from the records.
+        region = self.overview["region"]
+        self.assertEqual((region["contracts_active"], region["pharmacies_active"]), (2483, 628))
+        self.assertEqual((region["outside_active"], region["outside_pharmacies_active"]), (2061, 91))
+        site = counties["34005"]["outside_top_site"]
+        self.assertEqual((site["name"], site["active"], site["mail_order"]), ("EXPRESS SCRIPTS PHARMACY", 1334, True))
+        # D062: 22 parent hospitals register 655 hospital sites in the nine counties; 26 more sites belong to hospitals elsewhere.
+        self.assertEqual(sum(c["parent_hospitals"] for c in counties.values()), 22)
+        self.assertEqual(sum(c["sites_of_outside_hospitals"] for c in counties.values()), 26)
         years = self.overview["by_year"]
         at = {y: i for i, y in enumerate(years["years"])}
         self.assertEqual((years["contracts_begun"][at[2020]], years["contracts_ended"][at[2020]]), (530, 218))
@@ -88,10 +97,12 @@ class Unified340BTest(unittest.TestCase):
         self.assertEqual([[r["county"], r["active"]] for r in net["by_county"]], [
             ["Outside region", 75], ["Philadelphia", 58], ["Montgomery", 20], ["Camden", 18], ["Gloucester", 15],
             ["Delaware", 11], ["Bucks", 10], ["Chester", 7], ["Burlington", 2], ["Mercer", 2]])
+        # Grouped by reviewed parent company: CVS and Walgreens each appear once, the filed names stay beside them.
         self.assertEqual(net["top_chains"][:5], [
-            ["PENNSYLVANIA CVS PHARMACY", 62], ["WALGREEN EASTERN CO.", 49], ["NEW JERSEY CVS PHARMACY", 19],
-            ["ACCREDO HEALTH GROUP", 5], ["PROCARE PHARMACY", 4]])
-        self.assertIn(["OPTUM PHARMACY 705", 3], net["top_chains"])
+            ["CVS Health Corporation", 99], ["Walgreens Boots Alliance, Inc.", 54], ["UnitedHealth Group Incorporated", 17],
+            ["The Cigna Group", 12], ["Elevance Health, Inc.", 5]])
+        self.assertEqual(net["top_chain_filed_names"]["CVS Health Corporation"][:2], ["PENNSYLVANIA CVS PHARMACY", "NEW JERSEY CVS PHARMACY"])
+        self.assertGreater(net["top_chain_filed_name_count"]["CVS Health Corporation"], 4)
         series = net["series_monthly"]
         self.assertEqual(series, unified_340b._change_points(series), "series holds change points only")
         self.assertLessEqual(series[-1][0], "2026-12")
@@ -139,7 +150,8 @@ class Unified340BTest(unittest.TestCase):
     def test_entity_cards(self):
         cards = [b for (k, _), b in self.entities.items() if k == "340b-entity"]
         self.assertEqual(len(cards), 481)
-        self.assertEqual(sum(len(c["registrations"]) for c in cards), 1274)
+        # The six hospitals registered outside the nine counties add their 157 registrations: the whole 1,431 of the export.
+        self.assertEqual(sum(len(c["registrations"]) for c in cards), 1431)
         for card in cards:
             if card["id"].startswith("facility:"):
                 self.assertEqual(card["kind"], "hospital")
@@ -160,7 +172,7 @@ class Unified340BTest(unittest.TestCase):
         keys = [(k, i, c, key) for k, i, c, key, _ in items]
         self.assertEqual(len(keys), len(set(keys)))
         contracts = [x for x in items if x[2] == "contract-pharmacies"]
-        self.assertEqual(len(contracts), 4581)
+        self.assertEqual(len(contracts), 4581 + 258)
         for kind, id_, _, key, body in contracts:
             self.assertEqual(kind, "340b-entity")
             self.assertIn(("340b-entity", id_), self.entities)
@@ -225,6 +237,121 @@ class Unified340BTest(unittest.TestCase):
         again = unified_340b.build(ROOT)
         self.assertEqual(dumps(again), dumps(self.data))
         self.assertEqual([(k, i) for k, i, _ in self.data["entities"]], sorted((k, i) for k, i, _ in self.data["entities"]))
+
+
+    # ---- reviewed views (D063, D055, D219, D192, D268, D274, D220, D076, D216, D051)
+
+    OUTSIDE = ["080001", "083300", "310032", "313300", "390044", "390100"]
+
+    def test_outside_hospitals_list_their_contracts_marked(self):
+        for ccn in self.OUTSIDE:
+            card = self.entity("facility:" + ccn)
+            self.assertTrue(card["registered_outside"], ccn)
+            self.assertFalse(card["has_hospital_profile"], ccn)
+            self.assertIsNone(card["county_fips"], ccn)
+        self.assertFalse(self.entity("facility:390174")["registered_outside"])
+        self.assertTrue(self.entity("facility:390174")["has_hospital_profile"])
+        contracts = [b for k, i, c, key, b in self.data["items"] if c == "contract-pharmacies" and i == "facility:390044"]
+        self.assertEqual(len(contracts), 96)
+        self.assertTrue(all(b["registered_outside"] for b in contracts))
+        self.assertGreaterEqual(sum(1 for b in contracts if b["status"] == "active"), 5)
+        net = self.entity("facility:390044")["contract_pharmacies"]
+        self.assertEqual(net["total"], 96)
+        flagged = {h["ccn"] for h in self.overview["hospitals"] if h.get("registered_outside")}
+        self.assertEqual(flagged, set(self.OUTSIDE))
+        self.assertEqual(self.overview["region"]["hospital_ccns"], 34)
+        self.assertNotIn(("390044", "hospital", "facility:390044"), [(a, k, i) for a, k, i in self.data["aliases"]])
+
+    def test_dsh_cap_and_register_conflict(self):
+        capped = [r for lane in self.dsh["lanes"].values() for r in lane if r["at_cap"]]
+        self.assertEqual(sorted(r["ccn"] for r in capped), ["390025", "390081", "390116", "390272", "390278", "390304"])
+        self.assertTrue(all(r["cap"] and r["cap"]["adjustment_pct"] == 12.0 for r in capped))
+        kensington = next(r for r in capped if r["ccn"] == "390025")
+        self.assertEqual((kensington["cap"]["patient_pct"], kensington["cap"]["patient_pct_year_end"]), (96.0, "2023-06-30"))
+        self.assertEqual(self.entity("facility:390025")["dsh_cap"]["patient_pct"], 96.0)
+        self.assertTrue(all(r["cap"] is None for lane in self.dsh["lanes"].values() for r in lane if not r["at_cap"]))
+        conflict = self.entity("facility:390035")["register_conflict"]
+        self.assertEqual(conflict["register_termination_date"], ["2027-01-01"])
+        self.assertEqual(conflict["register_last_edit_dates"], ["2026-12-02"])
+        self.assertEqual([r["adjustment_pct"] for r in conflict["cost_reports"]], [11.99, 13.42, 14.89])
+        self.assertTrue(all(r["register_conflict"] for lane in self.dsh["lanes"].values() for r in lane if r["ccn"] == "390035"))
+
+    def test_audits_use_one_label_list(self):
+        groups = set(self.overview["audits"]["finding_groups"])
+        self.assertEqual(len(groups), 7)
+        events = [b for k, i, c, key, b in self.data["items"] if c == "events" and b["kind"] == "audit"]
+        self.assertEqual(len(events), 32)
+        for e in events:
+            self.assertTrue(e["findings"] and set(e["findings"]) <= groups, e["record_id"])
+            self.assertIn("published_id_340b", e)
+            self.assertIsInstance(e["matched_registrations"], list)
+        cam = next(e for e in events if e["published_id_340b"] == "CH0211280")
+        self.assertEqual(cam["matched_registrations"], ["CH021280"])
+        self.assertIn("CH021280", cam["match_note"])
+        crozer = next(e for e in events if e["subject_id"] == "facility:390180")
+        self.assertEqual(crozer["matched_registrations"], [])
+        self.assertEqual({g for g, _ in self.overview["audits"]["findings"]} - {"No adverse findings"}, groups - {"No adverse findings"})
+        self.assertIn("too few for a yearly trend", self.overview["audits"]["trend_note"])
+
+    def test_disclosure_kinds_and_notices(self):
+        events = [b for k, i, c, key, b in self.data["items"] if c == "events" and b["kind"] == "disclosure"]
+        kinds = {}
+        for e in events:
+            kinds.setdefault(e["amount_kind"], []).append(e["amount_usd"])
+        self.assertEqual({k: len(v) for k, v in kinds.items()}, {
+            "program revenue a hospital reported for a year": 6, "no amount disclosed": 10,
+            "Medicare remedy payment (one payment for 2018 to 2022)": 2, "drug savings a hospital claims (its own estimate)": 1})
+        self.assertTrue(all(a is None for a in kinds["no amount disclosed"]))
+        notices = self.overview["manufacturer_notices"]
+        self.assertEqual(len(notices), 36)
+        self.assertEqual(sorted(n["manufacturer"] for n in notices if not n["dates_stated"]), ["AbbVie", "Eisai", "Leo Pharma Inc.", "Sumitomo"])
+
+    def test_remedy_table_and_comparisons(self):
+        review = self.overview["remedy_review"]
+        self.assertEqual(review["heading"], "One payment for 2018 to 2022")
+        self.assertEqual((review["hospitals_listed"], review["hospitals_paid"]), (70, 30))
+        self.assertEqual(review["total_usd"], self.overview["band"]["remedy_usd"])
+        self.assertEqual(round(sum(c["usd"] for c in review["by_county"]), 2), review["total_usd"])
+        for county in self.overview["counties"]:
+            row = next(c for c in review["by_county"] if c["county_fips"] == county["county_fips"])
+            self.assertEqual((row["hospitals_paid"], row["usd"]), (county["remedy_positive"], county["remedy_usd"]))
+        cooper, penn, temple = self.overview["remedy_comparisons"]
+        self.assertEqual((cooper["statement_usd"], cooper["list_usd"]), (28249000, 28249101.43))
+        self.assertEqual((penn["statement_usd"], penn["list_usd"], penn["difference_usd"]), (129000000, 125412289.66, 3587710.34))
+        self.assertEqual(len(penn["hospitals_summed"]), 4)
+        self.assertIn("which ones was not checked", penn["includes"])
+        self.assertFalse(temple["comparable"])
+
+    def test_earlier_participants_and_status_labels(self):
+        earlier = self.overview["earlier_participants"]
+        self.assertEqual([p["ccn"] for p in earlier], ["310069", "310081", "390012", "390179", "390180", "390196", "390304"])
+        for ccn, summary in self.data["by_ccn"].items():
+            if summary["status"] == "none" and (summary["remedy_usd"] or summary["audits"]):
+                label = summary["status_label"]
+                self.assertTrue(label and label.lower() != "none", ccn)
+        self.assertEqual(self.data["by_ccn"]["390180"]["status_label"], "Took part earlier; registration not in the current export")
+        self.assertEqual(self.data["by_ccn"]["390180"]["prior_participation"]["evidence"][0]["audit_fiscal_year"], 2014)
+        self.assertTrue(self.overview["not_in_export"].startswith("Not in the export of Dec 23, 2026"))
+        self.assertEqual(self.data["by_ccn"]["390203"]["status_label"], self.overview["not_in_export"])
+
+    def test_closed_stores_and_parent_companies(self):
+        closed = self.overview["closed_stores"]
+        self.assertEqual(len(closed), 17)
+        self.assertTrue(all(c["register_status"] == "active in the register" and c["store_status"].startswith("closed") for c in closed))
+        marked = [b for k, i, c, key, b in self.data["items"] if c == "contract-pharmacies" and b.get("store_closed")]
+        self.assertEqual(len(marked), 17)
+        self.assertTrue(all(b["status"] == "active" for b in marked))
+        for (kind, id_), card in self.entities.items():
+            if kind != "340b-entity":
+                continue
+            names = [n for n, _ in card["contract_pharmacies"]["top_chains"]]
+            self.assertEqual(len(names), len(set(names)), id_)
+            self.assertFalse([n for n in names if "CVS" in n.upper() and n != "CVS Health Corporation"], id_)
+
+    def test_no_load_date_in_page_rows(self):
+        text = dumps([self.overview, self.dsh])
+        self.assertNotIn("store_status_checked", text)
+        self.assertNotIn("date_added", text)
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ import {
   copyRecordText,
   count,
   cardMeta,
+  dateText,
   evidenceMark,
   externalLink,
   feedbackBlock,
@@ -42,6 +43,7 @@ import {
 import { countyGlyph } from "./public-directory-glyph";
 import { icon, type IconName } from "./public-directory-icons";
 import institutionRegistry from "../content/public-directory-institutions.json";
+import { groupedInstitutions } from "./public-directory-institution-facts";
 
 /** Institution display names by reference ID, for listing cards that carry only IDs. */
 const institutionNames = new Map((institutionRegistry as { id: string; name: string }[]).map((ref) => [ref.id, ref.name]));
@@ -112,6 +114,7 @@ export async function batchRows<T extends unknown[]>(
   return queries.map((query) => query ? queryRows(results[index++]) : []) as { [K in keyof T]: T[K][] };
 }
 
+type LinkedPaper = { id: string; title: string };
 export type Publication = {
   id: string;
   title: string;
@@ -126,7 +129,17 @@ export type Publication = {
   checked: string;
   topic: string;
   terms: string[];
-  authors: { name: string }[];
+  major_terms?: string[];
+  keywords?: string[];
+  /** Why a paper in PubMed has no headings. */
+  indexing?: "awaiting" | "not indexed";
+  issn_l?: string;
+  funders?: string[];
+  citations?: { count: number; source: string; checked: string };
+  cites?: LinkedPaper[];
+  cited_here?: { count: number; papers: LinkedPaper[] };
+  notices?: { type: string; url: string }[];
+  authors: { name: string; institutions?: string[] }[];
   author_count: number;
   institutions: string[];
   counties: string[];
@@ -146,7 +159,27 @@ export type Institution = {
   aliases: string[];
   sites: { name: string; place: string; county: string; source: string; state?: string }[];
 };
-export type ClinicalStudy = {
+/** Registry detail stored apart from the listing, in research_study_details. */
+export type StudyDetails = {
+  age?: { min: string | null; max: string | null; min_years: number | null; max_years: number | null; groups: string[] };
+  sex?: "ALL" | "FEMALE" | "MALE" | null;
+  healthy_volunteers?: boolean | null;
+  interventions?: { type: string; name: string }[];
+  design?: Record<string, string>;
+  start?: StudyDate | null;
+  primary_completion?: StudyDate | null;
+  completion?: StudyDate | null;
+  why_stopped?: string | null;
+  has_results?: boolean;
+  collaborators?: { name: string; class: string }[];
+  conditions_mesh?: string[];
+  primary_outcomes?: string[];
+  lead_regional?: { institution_ids: string[]; method: string; evidence: unknown } | null;
+  stale_recruiting?: boolean;
+  topic_assigned_by?: string | null;
+};
+export type StudyDate = { date: string; type: "ACTUAL" | "ESTIMATED" | null };
+export type ClinicalStudy = StudyDetails & {
   id: string;
   title: string;
   type: string;
@@ -155,7 +188,13 @@ export type ClinicalStudy = {
   first_posted: string | null;
   last_updated: string | null;
   conditions: string[];
-  sites: { facility: string; city: string; state: string; zip: string; county: string; status: string | null }[];
+  sites: { facility: string; city: string; state: string; zip: string; county: string; status: string | null;
+    kind?: "placeholder" | "person" | "office"; display_name?: string }[];
+  sponsor?: { name: string; class: string };
+  enrollment?: { count: number; type: "ACTUAL" | "ESTIMATED" | null } | null;
+  sites_total?: number;
+  countries_total?: number;
+  topic?: string | null;
   institutions: string[];
   counties: string[];
   label: "Verified";
@@ -189,6 +228,8 @@ export type Dataset = {
   size: string | null;
   format: string | null;
   license: string | null;
+  /** Registration date, where the archive gives no release date. */
+  registered?: string;
 };
 type RecordsByKind = { project: DirectoryProject; publication: Publication; study: ClinicalStudy; dataset: Dataset; "regional-data": RegionalData };
 export type ListingKind = keyof RecordsByKind;
@@ -267,6 +308,7 @@ export const datasetFields = ["access", "datatype", "repository"] as const;
 /** Single-value filters read from kind-specific public record fields. */
 export const recordFieldsByKind = {
   project: ["language", "license", "owner"],
+  publication: ["type"],
   study: ["status"],
   "regional-data": ["publisher", "granularity", "time_span"],
 } as const;
@@ -298,7 +340,21 @@ export const dateBound = (value?: string | null) =>
   value && /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(value) ? value : "";
 export const searchCountCap = 2000;
 
+/** The study with its stored detail. Without the table or a row the study is as listed. */
+export async function studyWithDetails(db: ResearchDb, study: ClinicalStudy): Promise<ClinicalStudy> {
+  try {
+    const [row] = await rows<{ record: string }>(db, "SELECT record FROM research_study_details WHERE id=?", study.id);
+    if (!row) return study;
+    const { id: _id, ...details } = JSON.parse(row.record) as StudyDetails & { id: string };
+    return { ...study, ...details };
+  } catch (error) {
+    if (error instanceof Error && /no such table: (?:main\.)?research_study_details\b/i.test(error.message)) return study;
+    throw error;
+  }
+}
+
 function searchSource(params: URLSearchParams, refs: Institution[], cap = searchCountCap, indexedRecruiting = false) {
+  const chosen: Record<string, string[]> = {};
   const where: string[] = [];
   const args: string[] = [];
   // The same filters written against the listing row `l`, for the relevance-ordered page.
@@ -340,6 +396,7 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
       .map(facetSlug)
       .map((value) => (key === "institution" ? (institutionFor(refs, value)?.id ?? value) : value));
     if (selected.length) {
+      chosen[key] = selected;
       facetQueries.push(
         "SELECT id FROM research_facets WHERE field=? AND value IN (" +
           selected.map(() => "?").join(",") +
@@ -385,7 +442,7 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
     faceted.push(condition("l.record"));
     facetedArgs.push(...values);
   }
-  const recordFields = kind === "project" || kind === "study" || kind === "regional-data" ? recordFieldsByKind[kind] : [];
+  const recordFields = kind === "project" || kind === "publication" || kind === "study" || kind === "regional-data" ? recordFieldsByKind[kind] : [];
   for (const field of recordFields) {
     const value = params.get(field)?.trim();
     if (!value) continue;
@@ -404,6 +461,16 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
   }
   if (kind === "project" && params.get("paper") === "1")
     recordFilter((row) => `(coalesce(json_extract(${row},'$.paper'),'')<>'' OR coalesce(json_array_length(${row},'$.papers'),0)>0)`);
+  if (indexedRecruiting && kind === "study" && chosen.institution && chosen.county) {
+    // A study counts for an institution in a county only when that institution has a site there.
+    // A study with no stored pairs keeps the looser match on its separate institution and county facets.
+    const pairs = (id: string) => `(${id} IN (SELECT study_id FROM research_study_places WHERE county IN (SELECT value FROM json_each(?))
+      AND institution IN (SELECT value FROM json_each(?))) OR NOT EXISTS (SELECT 1 FROM research_study_places p WHERE p.study_id=${id}))`;
+    const values = [JSON.stringify(chosen.county), JSON.stringify(chosen.institution)];
+    where.push(pairs("id")), args.push(...values);
+    ranked.push(pairs("l.id")), rankedArgs.push(...values);
+    faceted.push(pairs("l.id")), facetedArgs.push(...values);
+  }
   const site = kind === "study" && params.get("site")?.trim().slice(0, 120);
   const recruiting = kind === "study" && params.get("local_recruiting") === "1";
   const recruitingIndex = indexedRecruiting && recruiting && !site && !terms?.length && !facetQueries.length
@@ -496,12 +563,13 @@ const recruitingOrder = (from: string, order: string) =>
   from.startsWith(recruitingFrom) && order === "activity DESC,id" ? "recruiting_activity DESC,id" : order;
 
 async function withRecruitingIndex<T>(params: URLSearchParams, read: (indexed: boolean) => Promise<T>): Promise<T> {
-  if (params.get("kind") === "study" && params.get("local_recruiting") === "1") {
+  const pairs = params.getAll("institution").some(Boolean) && params.getAll("county").some(Boolean);
+  if (params.get("kind") === "study" && (params.get("local_recruiting") === "1" || pairs)) {
     try {
       return await read(true);
     } catch (error) {
       // The previous database schema remains readable during rollout and rollback.
-      if (!(error instanceof Error) || !/no such table: (?:main\.)?research_study_recruiting\b/i.test(error.message)) throw error;
+      if (!(error instanceof Error) || !/no such table: (?:main\.)?research_study_(?:recruiting|places)\b/i.test(error.message)) throw error;
     }
   }
   return read(false);
@@ -1427,8 +1495,14 @@ export const topicPath = (topic: string) => "/discover/topic/" + facetSlug(topic
 export function topicLink(topic: string) {
   return healthTopic(topic) ? `<a href="${html(topicPath(topic))}">${html(topic)}</a>` : `<span>${html(topic)}</span>`;
 }
+/** What the label rests on, so one sentence never reads the same under Verified and Listed. */
+function matchedPlace(p: Pick<Publication, "label" | "counties">) {
+  if (p.label === "Verified") return p.counties.length ? ` Matched place: ${p.counties.map((c) => c + " County").join(", ")}.` : "";
+  return " No place in the nine counties matched, so the site is unclear.";
+}
+
 function evidence(p: Publication) {
-  return `${regionalLabel(p)} ${html(p.connection)} ${externalLink(p.source, "Affiliation source")}`;
+  return `${regionalLabel(p)} ${html(p.connection)}${html(matchedPlace(p))} ${externalLink(p.source, "Affiliation source")}`;
 }
 /** A venue on a card drops the subtitle after " : " that catalogues append; the page shows it whole. */
 function cardVenue(venue: string) {
@@ -1488,6 +1562,8 @@ function studyRecord(study: ClinicalStudy, words?: string[], filter?: URLSearchP
     ${cardMeta(kindIcon("study", registryLabel(study.type)), [
       `<span class="nowrap">${html(study.id)}</span>`,
       ...sourceDates(["First posted", study.first_posted], ["Updated", study.last_updated]),
+      study.sponsor?.name ? `<span>Sponsor ${html(study.sponsor.name)}</span>` : "",
+      study.enrollment ? `<span class="nowrap">Enrollment ${html(enrollmentText(study))}</span>` : "",
       whereItem(countyGlyph(study.counties), study.institutions.length ? affiliations(study.institutions) : namedLinks(countyLinks(study.counties, true))),
       // Every listed study is Verified by its registry site, so the word would repeat on every card.
     ])}
@@ -1753,6 +1829,19 @@ function paperLink(paper: DatasetPaper) {
   return doi ? accessionLink(doi) : html(paper.id);
 }
 
+/** What an archive says about reuse when a record sets no license of its own. */
+const ncbiTerms = ["No license set. NCBI places no restrictions on use; the submitter may hold rights.", "https://www.ncbi.nlm.nih.gov/home/about/policies/"] as const;
+const emblTerms = ["No license set. EMBL-EBI adds no restriction beyond those of the data owner.", "https://www.ebi.ac.uk/about/terms-of-use/"] as const;
+const archiveTerms: Record<string, readonly [string, string]> = {
+  geo: ncbiTerms, bioproject: ncbiTerms, sra: ncbiTerms, dbgap: ncbiTerms, arrayexpress: emblTerms, emdb: emblTerms,
+};
+function datasetLicense(d: Dataset) {
+  if (d.license) return html(d.license);
+  const terms = archiveTerms[d.id.split(":")[0]!] ?? archiveTerms[d.repository.toLowerCase()];
+  return terms ? `${html(terms[0])} ${externalLink(terms[1], "Archive terms")}`
+    : '<span class="muted">Not stated in the record</span>. Check the repository’s reuse terms.';
+}
+
 /** Keep a real description. The importer can otherwise repeat (or truncate) the title. */
 function datasetDescription(d: Dataset) {
   const normalize = (s: string) => s.trim().replace(/\s+/g, " ").replace(/\.+$/, "").toLowerCase();
@@ -1783,8 +1872,9 @@ export function renderDataset(d: Dataset, refs: Institution[], papers: DatasetPa
     [ids.length === 1 ? "ID" : "IDs", `${ids.map(accessionLink).join(", ")} ${copyRecordText(citation)}`],
     ["Repository", externalLink(d.url, d.repository) || html(d.repository)],
     ["Contents", contents || '<span class="muted">Size and format unavailable</span>'],
-    ["License", d.license ? html(d.license) : '<span class="muted">Not stated in the record</span>. Check the repository’s reuse terms.'],
-    ["Released", partialDate(d.released) || '<span class="muted">No release date on record</span>'],
+    ["License", datasetLicense(d)],
+    !d.released && d.registered ? ["Registered", partialDate(d.registered)]
+      : ["Released", partialDate(d.released) || '<span class="muted">No release date on record</span>'],
     ["How to cite", `<ol class="cite-list">${cite.map((c) => `<li>${c}</li>`).join("")}</ol>`],
   ];
   return `<article class="frame page record-page dataset-page">
@@ -1835,6 +1925,27 @@ export function similarSection(items: Listing[], catalog: DirectoryCatalog, head
   return `<section class="related similar" aria-labelledby="similar-title"><div class="section-heading"><h2 id="similar-title">${html(heading)}</h2></div><p class="section-note">Regional listings that share this record’s subject words.</p>${renderListingCards(items, catalog)}</section>`;
 }
 
+/** A site shown by name unless the registry gave a placeholder or a person. */
+export const siteName = (site: ClinicalStudy["sites"][number]) =>
+  site.kind === "placeholder" || site.kind === "person" ? "Site not named" : site.display_name || site.facility;
+const sponsorClasses: Record<string, string> = {
+  NIH: "NIH", FED: "Federal", OTHER_GOV: "Government", INDUSTRY: "Industry", NETWORK: "Network", INDIV: "Individual", OTHER: "Academic or other",
+};
+const sponsorText = (study: Pick<ClinicalStudy, "sponsor">) => study.sponsor?.name
+  ? study.sponsor.name + (sponsorClasses[study.sponsor.class] ? ` · ${sponsorClasses[study.sponsor.class]}` : "") : "";
+const enrollmentText = (study: Pick<ClinicalStudy, "enrollment">) => study.enrollment
+  ? `${count(study.enrollment.count)}${study.enrollment.type ? " " + study.enrollment.type.toLowerCase() : ""}` : "";
+const ageText = (age: StudyDetails["age"]) => {
+  if (!age || (!age.min && !age.max)) return "";
+  return age.min && age.max ? `${age.min} to ${age.max}` : age.min ? `${age.min} and older` : `Up to ${age.max}`;
+};
+const sexText = (sex: StudyDetails["sex"]) => ({ ALL: "All", FEMALE: "Female", MALE: "Male" } as Record<string, string>)[sex ?? ""] ?? "";
+const studyDate = (value?: StudyDate | null) => value?.date
+  ? partialDate(value.date) + (value.type ? ` (${value.type.toLowerCase()})` : "") : "";
+/** Sites in the region against all sites and countries of the study. */
+const siteTotals = (study: ClinicalStudy) => study.sites_total === undefined ? ""
+  : `${count(study.sites.length)} of ${count(study.sites_total)} sites` +
+    (study.countries_total ? ` · ${count(study.countries_total)} ${study.countries_total === 1 ? "country" : "countries"}` : "");
 export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], similar: Listing[] = [], catalog?: DirectoryCatalog) {
   const entity = (kind: string, key: string, name: string) =>
     `<a href="/discover/${kind}/${encodeURIComponent(key)}">${html(name)}</a>`;
@@ -1847,20 +1958,37 @@ export function renderStudy(study: ClinicalStudy, refs: Institution[] = [], simi
     ["Registry ID", externalLink(study.source, study.id) || html(study.id)],
   ];
   const local = regionalRecruitment(study);
+  const dated = [["Start", study.start], ["Primary completion", study.primary_completion], ["Completion", study.completion]] as const;
   const facts: [string, string][] = [
+    ["Sponsor", html(sponsorText(study))],
+    ["Collaborators", html((study.collaborators ?? []).map((c) => c.name).join("; "))],
+    ["Enrollment", html(enrollmentText(study))],
     ["Phase", html(phases.join(" · "))],
     ["Conditions", html(study.conditions.join("; "))],
+    ["Standard headings", html((study.conditions_mesh ?? []).join("; "))],
+    ["Topic", study.topic ? html(study.topic) + (study.topic_assigned_by ? ` · assigned by rule` : "") : ""],
+    ["Ages", html(ageText(study.age))],
+    ["Sex", html(sexText(study.sex))],
+    ["Healthy volunteers", study.healthy_volunteers == null ? "" : study.healthy_volunteers ? "Accepted" : "Not accepted"],
+    ["Interventions", html((study.interventions ?? []).map((i) => `${i.name} (${registryLabel(i.type)})`).join("; "))],
+    ["Primary outcomes", html((study.primary_outcomes ?? []).join("; "))],
+    ["Design", html(Object.entries(study.design ?? {}).map(([k, v]) => `${registryLabel(k)}: ${registryLabel(v)}`).join(" · "))],
+    ...dated.map(([label, value]): [string, string] => [label, studyDate(value)]),
     ["First posted", study.first_posted ? partialDate(study.first_posted) : ""],
+    ["Why stopped", html(study.why_stopped ?? "")],
+    ["Results posted", study.has_results === undefined ? "" : study.has_results ? "Yes" : "No"],
   ];
+  const totals = siteTotals(study);
   return `<article class="frame page record-page study-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a><span aria-hidden="true">/</span><a href="${browsePath}?kind=study">Clinical studies</a>${recordBack(browsePath + "?kind=study")}</nav>
     <header class="record-head">
       <p class="record-kind">${kindIcon("study", registryLabel(study.type))}</p>
       <h1>${html(study.title)}</h1>
-      <dl class="study-registry">${registry.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+      <dl class="study-registry">${registry.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}${study.stale_recruiting ? `<div><dt>Registry record</dt><dd class="study-stale">Recruiting, not updated in over a year</dd></div>` : ""}</dl>
       <h2 class="sites-heading" id="local-sites">Delaware Valley sites</h2>
+      ${totals ? `<p class="study-totals"><strong>Sites here</strong> · ${html(totals)}</p>` : ""}
       ${local ? `<p>${html(local)}</p>` : ""}
-      ${study.sites.length ? `<ul class="plain-list study-sites">${study.sites.map((site) => `<li>${html(site.facility)}<span class="muted"> · ${html(site.city)}, ${html(site.state)} · ${html(site.county)} County${site.status ? " · " + html(registryLabel(site.status)) : ""}</span></li>`).join("")}</ul>`
+      ${study.sites.length ? `<ul class="plain-list study-sites">${study.sites.map((site) => `<li>${html(siteName(site))}<span class="muted"> · ${html(site.city)}, ${html(site.state)} · ${html(site.county)} County${site.status ? " · " + html(registryLabel(site.status)) : ""}</span></li>`).join("")}</ul>`
         : "<p>The registry lists no named sites in the region.</p>"}
       <p class="muted">The registry reports study and site status. Contact the study team to confirm current local availability.</p>
       <p class="record-actions">${externalLink(study.source, "View on ClinicalTrials.gov ↗", "button primary")}</p>
@@ -2160,7 +2288,9 @@ export function renderResearch({ header, path, params, data, catalog, options, e
               select(
                 f,
                 names[f][0],
-                [...options[f]].filter(([, n]) => f !== "topic" || healthTopic(n)).sort((a, b) => a[1].localeCompare(b[1])),
+                f === "institution"
+                  ? groupedInstitutions([...options[f]])
+                  : [...options[f]].filter(([, n]) => f !== "topic" || healthTopic(n)).sort((a, b) => a[1].localeCompare(b[1])),
                 names[f][1],
                 counts?.[f],
               ),
@@ -2186,7 +2316,7 @@ export function renderResearch({ header, path, params, data, catalog, options, e
   const intent = [...dates.chips];
   if (current && path === browsePath && words?.length) {
     const broader = new URLSearchParams(params);
-    for (const key of ["kind", "page", "status", "site", "local_recruiting", "language", "license", "owner", "paper"]) broader.delete(key);
+    for (const key of ["kind", "page", "status", "site", "local_recruiting", "language", "license", "owner", "paper", "type"]) broader.delete(key);
     if (current === "project" && !dateBound(params.get("date_to"))) broader.delete("date_from");
     const name = current === "study" ? "Studies" : templates[current].plural;
     intent.unshift(`<a class="filter-chip" aria-label="Remove ${name} filter" href="${html(path + "?" + broader)}">${name} <span aria-hidden="true">×</span></a>`);
@@ -2209,6 +2339,10 @@ export function renderResearch({ header, path, params, data, catalog, options, e
       </div>
       <p class="group-scope">${separateSites ? "The location may match a different site in the same study. " : ""}${localOnly ? "Enter a city or ZIP, or choose a county. Only matching Delaware Valley sites marked recruiting are included. Confirm availability with the study team." : "Registry status covers the whole study. Recruitment can vary by site."}</p>
     </div>`;
+  }
+  if (current === "publication" && !byDate) {
+    const kindsOfPaper = Object.entries(typeNames).filter(([type]) => type !== "other").map(([type, name]): [string, string] => [type, name]);
+    filters.push(select("type", "Paper type", kindsOfPaper, "All paper types"));
   }
   if (software) {
     const read = { language: (p: DirectoryProject) => p.language, license: (p: DirectoryProject) => p.license, owner: githubAccount };
@@ -2278,6 +2412,49 @@ const identifierLinks: [keyof Publication, string, (v: string) => string][] = [
   ["arxiv", "arXiv ID", (v) => "https://arxiv.org/abs/" + encodeURIComponent(v)],
 ];
 
+/** Every MeSH heading, the paper's main subjects first and marked. */
+function headings(p: Publication) {
+  const major = new Set(p.major_terms ?? []);
+  const rest = p.terms.filter((t) => !major.has(t));
+  const main = p.terms.filter((t) => major.has(t)).map((t) => `<strong>${html(t)}</strong>`);
+  return [...main, ...rest.map((t) => html(t))].join("; ") + (main.length && rest.length ? ' <span class="muted">Main subjects in bold</span>' : "");
+}
+
+/** A list that opens on demand past eight names. */
+function folded(names: string[]) {
+  const text = (list: string[]) => list.map((n) => html(n)).join("; ");
+  return names.length <= 10 ? text(names) : `${text(names.slice(0, 8))}<details class="more-names"><summary>${names.length - 8} more</summary>${text(names.slice(8))}</details>`;
+}
+
+const noticeNames: Record<string, string> = {
+  correction: "Correction", addendum: "Addendum", "expression of concern": "Expression of concern",
+  retraction: "Retraction notice", removal: "Removed by the publisher", withdrawal: "Withdrawn by the publisher",
+};
+
+function noticeLinks(p: Publication) {
+  const links = (p.notices ?? []).map((n) => externalLink(n.url, noticeNames[n.type] ?? n.type)).filter(Boolean);
+  return links.length ? `<p class="paper-notices">${links.join(" · ")}</p>` : "";
+}
+
+function authorsByInstitution(p: Publication, refs: Institution[]) {
+  const groups = new Map<string, string[]>();
+  for (const author of p.authors) for (const id of author.institutions ?? []) groups.set(id, [...(groups.get(id) ?? []), author.name]);
+  if (!groups.size) return "";
+  const rows = [...groups].map(([id, people]) => [refs.find((ref) => ref.id === id)?.name ?? id, people] as const)
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "en"));
+  return `<details class="paper-authors"><summary>Authors by institution</summary><dl class="facts">${rows
+    .map(([name, people]) => `<div><dt>${html(name)}</dt><dd>${html(people.join(", "))}</dd></div>`).join("")}</dl></details>`;
+}
+
+function linkedPapers(heading: string, papers: LinkedPaper[], total: number) {
+  if (!papers.length) return "";
+  const item = (paper: LinkedPaper) => `<li><a href="${html(pubPath(paper.id))}">${html(displayTitle(paper))}</a></li>`;
+  const rest = papers.slice(5);
+  return `<section class="record-section related"><h2>${html(heading)} <span class="muted">${count(total)}</span></h2>
+    <ul class="plain-list">${papers.slice(0, 5).map(item).join("")}</ul>
+    ${rest.length ? `<details><summary>${total > papers.length ? `Next ${count(rest.length)}, newest first` : `${count(rest.length)} more`}</summary><ul class="plain-list">${rest.map(item).join("")}</ul></details>` : ""}</section>`;
+}
+
 export function renderPublication(
   p: Publication,
   refs: Institution[],
@@ -2295,15 +2472,22 @@ export function renderPublication(
   );
   const counties = p.counties.map((c) => entity("county", facetSlug(c), c + " County"));
   const total = Math.max(p.author_count, p.authors.length);
-  const authors = p.authors.map(a => a.name).join(", ");
+  const names = p.authors.map(a => a.name);
+  // A long byline opens on demand; the citation names its first authors.
+  const long = names.length > 30;
+  const authors = (long ? names.slice(0, 10) : names).join(", ");
   const citation = citationText([
-    authors && total > p.authors.length ? authors + ", et al." : authors,
+    authors && (long || total > p.authors.length) ? authors + ", et al." : authors,
     displayTitle(p) + (p.retracted ? " [retracted]" : ""),
     p.venue, partialDateText(p.published),
   ], p.doi ? "https://doi.org/" + p.doi : p.url);
   const facts: [string, string][] = [
     ["Topic", topicLink(p.topic)],
-    ["Subject terms", p.terms.map((t) => html(t)).join("; ")],
+    ["Subject headings", p.terms.length ? headings(p)
+      : p.indexing === "awaiting" ? "Not assigned by PubMed yet" : p.indexing ? "PubMed assigns none to this paper" : ""],
+    ["Author keywords", (p.keywords ?? []).map((t) => html(t)).join("; ")],
+    ["Funders", folded(p.funders ?? [])],
+    ["Cited by", p.citations ? `${count(p.citations.count)} ${p.citations.count === 1 ? "work" : "works"} in ${html(p.citations.source)}, ${dateText(p.citations.checked)}` : ""],
     ...identifierLinks.map(([key, label, url]): [string, string] => {
       const value = p[key];
       return [label, typeof value === "string" && value ? externalLink(url(value), value) || html(value) : ""];
@@ -2316,7 +2500,8 @@ export function renderPublication(
       <p class="record-kind">${kindIcon("publication", publicationType(p.type))}${p.venue ? `<span>${html(p.venue)}</span>` : ""}${partialDate(p.published) ? `<span>Published ${partialDate(p.published)}</span>` : ""}</p>
       <h1>${html(displayTitle(p))}</h1>
       ${p.retracted ? '<p class="retracted-notice"><strong>Retracted publication.</strong> The source record marks this paper as retracted.</p>' : ""}
-      <p class="byline">${html(authors)}</p>
+      ${noticeLinks(p)}
+      ${long ? `<details class="byline"><summary>${html(authors)} and ${count(total - 10)} more</summary>${html(names.join(", "))}</details>` : `<p class="byline">${html(authors)}</p>`}
       ${total > p.authors.length ? `<p class="muted">${count(p.authors.length)} of ${count(total)} authors shown in byline order.</p>` : ""}
       <p class="record-actions">${externalLink(p.url, "Read the publication ↗", "button primary")} ${copyRecordText(citation)} ${externalLink(p.open_access?.url, "Open access copy ↗", "button secondary")}</p>
     </header>
@@ -2328,6 +2513,7 @@ export function renderPublication(
           ${places.length ? `<div><dt>${places.length === 1 ? "Institution" : "Institutions"}</dt><dd>${places.join(", ")}</dd></div>` : ""}
           ${counties.length ? `<div><dt>${counties.length === 1 ? "County" : "Counties"}</dt><dd>${counties.join(", ")}</dd></div>` : ""}
         </dl>
+        ${authorsByInstitution(p, refs)}
       </section>
       <section class="record-section" aria-labelledby="record-title">
         <h2 id="record-title">Publication record</h2>
@@ -2341,6 +2527,8 @@ export function renderPublication(
     ${related.length ? `<section class="record-section related"><h2>Connected research</h2><ul class="plain-list">${related.map((i) => `<li><span class="muted">${i.kind === "project" ? "Software" : "Publication version"}</span> <a href="${html(listingPath(i))}">${html(listingTitle(i))}</a></li>`).join("")}</ul></section>` : ""}
     ${linkedCode.length ? `<section class="record-section related" aria-labelledby="linked-code-title"><h2 id="linked-code-title">Code linked from this paper</h2><p class="muted">Directory projects whose repository this paper’s full text links to, as a citation, use or release.</p><ul class="plain-list">${linkedCode.map((i) => `<li><a href="${html(listingPath(i))}">${html(listingTitle(i))}</a></li>`).join("")}</ul></section>` : ""}
     ${paperDatasets(datasets)}
+    ${linkedPapers("References in the directory", p.cites ?? [], p.cites?.length ?? 0)}
+    ${linkedPapers("Cited in the directory by", p.cited_here?.papers ?? [], p.cited_here?.count ?? 0)}
     ${similarSection(similar, catalog)}
     ${more ? `<p class="related"><a href="${html(more.href)}">${html(more.heading)}</a></p>` : ""}
     ${feedbackBlock(pubPath(p.id), contactLink("Request removal by email", undefined, `Directory removal request for ${p.id}`), displayTitle(p))}

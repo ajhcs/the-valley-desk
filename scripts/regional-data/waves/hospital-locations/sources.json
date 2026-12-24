@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "hospital-map-positions",
+    "title": "Reviewed map positions for open hospitals that had none",
+    "publisher": "Pennsylvania Department of Health, NJ Office of GIS and U.S. Census Bureau (positions reviewed by The Valley Desk)",
+    "url": "https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=909",
+    "reuse_evidence_url": "https://www.pasda.psu.edu/metadata/DOH_Hospitals202612.xml",
+    "attribution": "Positions come from the Pennsylvania Department of Health hospital list (PASDA), NJ Office of GIS statewide address points, or the Census Bureau geocoder. Each record names its source and precision."
+  },
+  {
+    "source_id": "cms-hospitals-near-region",
+    "title": "Medicare hospitals within 25 miles outside the nine counties",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-hospital-non-hospital-facilities",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services, Provider of Services file, Q3 2026. Positions from the Pennsylvania Department of Health hospital list, NJ Office of GIS or the Census geocoder. Live births from the Pennsylvania Department of Health 2025 Hospital Questionnaire. Used for distance only."
+  }
+]

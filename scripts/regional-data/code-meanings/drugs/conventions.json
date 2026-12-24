@@ -6,6 +6,13 @@
   "points": 98,
   "slope": 0.592
  },
+ "0e9725a982461acc": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "me_is_units": false,
+  "points": 0,
+  "slope": null
+ },
  "1a4764c07d3157a7": {
   "decision": "per_unit",
   "drugs_tested": 28,
@@ -13,9 +20,27 @@
   "points": 87,
   "slope": -0.024
  },
+ "23550e5bf79381f2": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "me_is_units": false,
+  "points": 0,
+  "slope": null
+ },
  "24d1344a9d0fd411": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 30,
+   "drugs_reading_per_package": 1,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 1,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 1 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -30,6 +55,17 @@
  "29050e539ca38aa6": {
   "decision": "untested",
   "drugs_tested": 1,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 92,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 1,
+   "drugs_with_clear_reading": 1,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 1 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 2,
   "slope": 0.0
@@ -51,6 +87,17 @@
  "30bc0166a21a8b7f": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -79,6 +126,17 @@
  "3a9eaeecdb0113d2": {
   "decision": "untested",
   "drugs_tested": 1,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 92,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 1,
+   "drugs_with_clear_reading": 1,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 1 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 2,
   "slope": 0.0
@@ -114,6 +172,17 @@
  "4a6d67332357a216": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 30,
+   "drugs_reading_per_package": 1,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 1,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 1 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -135,6 +204,17 @@
  "5a43356e980adfe7": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -156,6 +236,17 @@
  "6beeb5735d03d543": {
   "decision": "untested",
   "drugs_tested": 1,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 2,
   "slope": 0.915
@@ -198,6 +289,17 @@
  "7f5377ae1d354995": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -205,6 +307,17 @@
  "81c45348bb1250f0": {
   "decision": "untested",
   "drugs_tested": 1,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 2,
   "slope": 0.915
@@ -212,6 +325,17 @@
  "839a55c21b176049": {
   "decision": "untested",
   "drugs_tested": 2,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 32,
+   "drugs_reading_per_package": 2,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 2,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 2 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 4,
   "slope": 0.856
@@ -219,6 +343,17 @@
  "84147779d86f201d": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 30,
+   "drugs_reading_per_package": 1,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 1,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 1 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -233,6 +368,17 @@
  "8be7c26cda03ff45": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -247,6 +393,17 @@
  "903654644dc79d61": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -254,6 +411,17 @@
  "9197583cc5d29faa": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -265,9 +433,27 @@
   "points": 151,
   "slope": 0.968
  },
+ "add9de075f09d0bc": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "me_is_units": false,
+  "points": 0,
+  "slope": null
+ },
  "ae2b4980d9c87b77": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 2,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 0,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 0 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -275,6 +461,17 @@
  "b38dd06063509a07": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 1,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 0,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 0 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -314,9 +511,38 @@
   "points": 25,
   "slope": 0.334
  },
+ "c60390fc11c85652": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 0,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 0,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 0 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
+  "me_is_units": false,
+  "points": 0,
+  "slope": null
+ },
  "c7f222e98a391a52": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -335,6 +561,13 @@
   "points": 71,
   "slope": 0.913
  },
+ "d18d31c68197d82a": {
+  "decision": "per_unit",
+  "drugs_tested": 22,
+  "me_is_units": false,
+  "points": 292,
+  "slope": -0.022
+ },
  "d2fea9073258e3f5": {
   "decision": "stated",
   "drugs_tested": 42,
@@ -345,6 +578,17 @@
  "d5aa82b7eb8c4ef1": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 30,
+   "drugs_reading_per_package": 1,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 1,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 1 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -352,6 +596,17 @@
  "d96b21fb825e05d0": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -359,6 +614,17 @@
  "daf17530dbb60576": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 1,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 0,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 0 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -366,6 +632,17 @@
  "db7f3bd9d0e36c93": {
   "decision": "untested",
   "drugs_tested": 2,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 25,
+   "drugs_reading_per_package": 3,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 3,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "3 of 3 drugs with packages of 8 or more billing units all read as per package; three drugs are too few to confirm, so the file stays not confirmed",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 6,
   "slope": 1.016
@@ -380,6 +657,17 @@
  "e353d0e7dff8b48c": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 95,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -401,6 +689,17 @@
  "ebe76bd201e02646": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 94,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 5,
+   "drugs_with_clear_reading": 6,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "5 of 6 drugs with packages of 8 or more billing units all read as per unit",
+   "verdict": "per_unit"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null
@@ -412,9 +711,38 @@
   "points": 98,
   "slope": 0.592
  },
+ "ed6e0b1eaa26eabc": {
+  "decision": "untested",
+  "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 0,
+   "drugs_reading_per_package": 0,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 0,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 0 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
+  "me_is_units": false,
+  "points": 0,
+  "slope": null
+ },
  "fc1f5e891b8ae917": {
   "decision": "untested",
   "drugs_tested": 0,
+  "manual_check": {
+   "checked": "2026-12-23",
+   "drugs_listed": 30,
+   "drugs_reading_per_package": 1,
+   "drugs_reading_per_unit": 0,
+   "drugs_with_clear_reading": 1,
+   "how": "median listed amount over the Medicare limit, read per unit and per package, for drugs with a typical package of 8 or more billing units",
+   "label": "checked by hand",
+   "note": "only 1 drugs in this file have a package of 8 or more billing units and a clear reading (need 3)",
+   "verdict": "not_confirmed"
+  },
   "me_is_units": false,
   "points": 0,
   "slope": null

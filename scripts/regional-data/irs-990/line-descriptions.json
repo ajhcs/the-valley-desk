@@ -1,0 +1,20 @@
+[
+  {"slug": "total-revenue", "label": "Total revenue", "form": "Form 990 Part I", "means": "All the money the whole organization took in during the year: patient payments, grants, gifts and investment income."},
+  {"slug": "total-expenses", "label": "Total expenses", "form": "Form 990 Part I", "means": "All the money the whole organization spent during the year, including pay, supplies and interest."},
+  {"slug": "total-assets", "label": "Total assets at year end", "form": "Form 990 Part X", "means": "Everything the organization owned on the last day of its fiscal year."},
+  {"slug": "total-liabilities", "label": "Total liabilities at year end", "form": "Form 990 Part X", "means": "Everything the organization owed on the last day of its fiscal year."},
+  {"slug": "opening-assets", "label": "Total assets at start of year", "form": "Form 990 Part X", "means": "What the organization says it owned on the first day of the year. It should equal last year's closing assets; where it does not, the filer restated it."},
+  {"slug": "net-assets", "label": "Net assets", "form": "Calculated", "means": "Total assets less total liabilities at year end."},
+  {"slug": "margin", "label": "Margin", "form": "Calculated", "means": "Total revenue less total expenses, as a share of total revenue."},
+  {"slug": "financial-assistance", "label": "Financial assistance at cost", "form": "Schedule H Part I", "means": "The cost of free or discounted care given under the hospital's charity care policy, less any payment received for it."},
+  {"slug": "unreimbursed-medicaid", "label": "Unreimbursed Medicaid", "form": "Schedule H Part I", "means": "What it cost to treat Medicaid patients beyond what Medicaid paid. A blank line is not zero, and some filers report this care on another line."},
+  {"slug": "charity-care-and-medicaid", "label": "Charity care and Medicaid together", "form": "Calculated", "means": "Financial assistance plus unreimbursed Medicaid. Compare this total across years, not the two lines, because filers move cost between them."},
+  {"slug": "financial-assistance-and-means-tested-programs", "label": "Financial assistance and means-tested programs", "form": "Schedule H Part I", "means": "Charity care plus Medicaid and other government programs for people with low incomes, net of payments received."},
+  {"slug": "community-health-improvement", "label": "Community health improvement", "form": "Schedule H Part I", "means": "The cost of programs for the community's health, such as screenings, classes and clinics, less money received for them."},
+  {"slug": "health-professions-education", "label": "Health professions education", "form": "Schedule H Part I", "means": "The cost of training doctors, nurses and other health workers, less payments received for it."},
+  {"slug": "subsidized-health-services", "label": "Subsidized health services", "form": "Schedule H Part I", "means": "The loss on services the hospital keeps because the community needs them, even though they cost more than they earn."},
+  {"slug": "research", "label": "Research", "form": "Schedule H Part I", "means": "The cost of medical research, less the funding received for it."},
+  {"slug": "cash-and-in-kind-contributions", "label": "Cash and in-kind contributions", "form": "Schedule H Part I", "means": "Money and goods the hospital gave to community groups for health work."},
+  {"slug": "other-benefits", "label": "Other community benefits", "form": "Schedule H Part I", "means": "Community health improvement, health professions education, subsidized services, research and contributions added together."},
+  {"slug": "total-community-benefits", "label": "Total community benefits", "form": "Schedule H Part I", "means": "Every line above added together, net of payments received. Bad debt and the Medicare shortfall are reported elsewhere and are not in it."}
+]

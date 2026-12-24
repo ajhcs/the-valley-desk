@@ -70,5 +70,21 @@
     "url": "https://www.energy.gov/cmei/femp/eisa-federal-covered-facility-management-and-benchmarking-data",
     "reuse_evidence_url": "https://www.energy.gov/web-policies",
     "attribution": "Source: DOE Federal Energy Management Program, EISA 432 Compliance Tracking System. VA data are provisional and apply to the named covered facility."
+  },
+  {
+    "source_id": "portfolio-manager-emission-factors",
+    "publisher": "U.S. Environmental Protection Agency, ENERGY STAR Portfolio Manager",
+    "title": "Portfolio Manager published grid electricity and district steam emission factors, Mid Atlantic (RFCE), by yearly edition",
+    "url": "https://portfoliomanager.energystar.gov/pdf/reference/Emissions.pdf",
+    "reuse_evidence_url": "https://edg.epa.gov/epa_data_license.html",
+    "attribution": "Source: U.S. EPA ENERGY STAR Portfolio Manager, Greenhouse Gas Emissions Technical Reference, Figures 3 and 5, dated editions read from EPA's file or its archived copies. The City of Philadelphia's emissions figures are calculated with these factors."
+  },
+  {
+    "source_id": "portfolio-manager-property-hospital-links",
+    "publisher": "Valley Desk review of City of Philadelphia and CMS records",
+    "title": "Reviewed table from each Portfolio Manager property number to a hospital card",
+    "url": "https://opendataphilly.org/datasets/large-building-energy-benchmarking-data/",
+    "reuse_evidence_url": "https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/",
+    "attribution": "Property numbers and addresses: City of Philadelphia via OpenDataPhilly (City of Philadelphia License). Hospital addresses: CMS Provider of Services, Q3 2026. The match and its evidence are the Valley Desk's review."
   }
 ]

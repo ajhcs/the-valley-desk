@@ -131,6 +131,13 @@
 .cx-rank button[aria-pressed="true"] :is(.cx-dot-a, .cx-dot-b) { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--text); }
 .cx-rank-value, .cx-profile b { text-align: right; font-size: .9rem; }
 .cx-rank-value b { display: block; font-weight: 600; }
+.cx-rank-value small { display: block; font-size: .76rem; color: var(--text); font-weight: 400; white-space: nowrap; }
+.cx-rank-name small { display: block; font-size: .74rem; font-weight: 400; color: var(--text); }
+.cx-no { display: inline-block; min-width: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cx-rank-key { margin: 0 0 .35rem; font-size: .82rem; font-weight: 600; }
+.cx-range { position: absolute; top: calc(50% - 4px); height: 8px; border-radius: 4px; background: var(--cx-a); opacity: .28; }
+.cx-near { font-weight: 700; }
+.cx-time g path.cx-prelim, .cx-time g.on path.cx-prelim { stroke: var(--paper); stroke-width: 3.4; stroke-dasharray: 3 3; }
 .cx-rank-value em { display: block; color: var(--cx-b); font-style: normal; font-size: .82rem; }
 .cx-profile b { font-weight: 600; }
 .cx-profile-head, .cx-key { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
@@ -227,6 +234,7 @@
   .cx .cx-rank button { grid-template-columns: 6.2rem minmax(0, 1fr) 5rem; gap: .4rem; font-size: .9rem; }
   .cx-axis-rank { display: none; }
   .cx-rank-value, .cx-profile b { white-space: normal; overflow-wrap: anywhere; }
+  .cx-rank-value small { white-space: normal; }
   .cx .cx-rank button, .cx .cx-charts button { min-height: 44px; }
   .cx .cx-charts button { padding-inline: 0; font-size: .77rem; }
   .cx .cx-profile button { grid-template-columns: minmax(0, 44%) minmax(0, 1fr) 5rem; gap: .5rem; }

@@ -3,10 +3,15 @@
 // amounts cover one hospital facility. The two are never joined or shown as one kind of figure.
 import { externalLink, html } from "../ingest/public-directory-ui";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
+import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
 import unverifiedPaper from "../../scripts/regional-data/irs-990/unverified-paper-periods.json" with { type: "json" };
+import filerScope from "../../scripts/regional-data/irs-990/filer-scope.json" with { type: "json" };
+import lineChanges from "../../scripts/regional-data/irs-990/line-changes.json" with { type: "json" };
+import lineDescriptions from "../../scripts/regional-data/irs-990/line-descriptions.json" with { type: "json" };
 import { changeFrom, compact, coverageGrid, rankedBars, sparkline, statTiles, trendChart, yearStrip, type GridCell, type Series } from "./commons-charts";
-import { countyLabel, countyNames, QueryError, toCsv } from "./commons-query";
+import { countyFull, countyLabel, countyNames, QueryError, toCsv } from "./commons-query";
 import type { CommonsDb } from "./commons";
+import { hospitalClosedLabel, hospitalName } from "./hospital-names";
 import { costReportCounties, unresolvedFlag, type CostReportCounties } from "./commons-hospital-identity";
 
 type Db = { prepare(sql: string): unknown };
@@ -45,12 +50,12 @@ const money = (v: number | null | undefined) => typeof v === "number" ? dollars.
 const percent = (part: number | null | undefined, whole: number | null | undefined) =>
   typeof part === "number" && typeof whole === "number" && whole !== 0 ? `${(Math.round((part / whole) * 1000) / 10).toFixed(1)}%` : "";
 
-/** One return per fiscal period end: the amended return where there is one, otherwise the latest filed. */
+/** One return per fiscal period end: the one no later return replaces, preferring an amended return, otherwise the latest filed. */
 function periods(filings: Filing[]) {
   const byEnd = new Map<string, Filing>();
   for (const filing of [...filings].sort((a, b) => a.return_id < b.return_id ? -1 : 1)) {
     const held = byEnd.get(filing.period_end);
-    if (!held || filing.amended_return_marked || !held.amended_return_marked) byEnd.set(filing.period_end, filing);
+    if (!held || Boolean(held.replaced_by) || (!filing.replaced_by && (filing.amended_return_marked || !held.amended_return_marked))) byEnd.set(filing.period_end, filing);
   }
   return [...byEnd.values()].sort((a, b) => a.period_end < b.period_end ? -1 : 1);
 }
@@ -75,12 +80,43 @@ function fiscalTimeline(series: Filing[], years: string[]) {
   });
 }
 
+const roles = [
+  ["hospital-operator", "Hospital operators", "hospital operator"],
+  ["parent-system", "Health systems that own hospital operators", "health system parent"],
+  ["university", "Universities", "university"],
+] as const;
+// A university's return is shown under the university's name, with what it covers, never as a hospital's or a health system's.
+type Scope = { ein: string; display_name?: string; flag?: string; reader_text?: string };
+const scopeOf = new Map((filerScope as Scope[]).filter((s) => s.flag).map((s) => [s.ein, s]));
+const roleOf = new Map(irsRoster.map((s) => [s.ein, s.role]));
+const outsideRegion = new Set(irsRoster.filter((s) => s.files_outside_region).map((s) => s.ein));
 const filers = [...new Map(irsFilings.map((f) => [f.ein, f.name])).entries()].map(([ein, name]) => {
   const returns = irsFilings.filter((f) => f.ein === ein);
   const latest = periods(returns).at(-1)!;
-  return { ein, name: latest.name || name, returns, latest };
-}).sort((a, b) => a.name.localeCompare(b.name));
+  return { ein, name: scopeOf.get(ein)?.display_name ?? (latest.name || name), returns, latest, role: roleOf.get(ein)!, outside: outsideRegion.has(ein) };
+}).sort((a, b) => roles.findIndex(([r]) => r === a.role) - roles.findIndex(([r]) => r === b.role) || a.name.localeCompare(b.name));
+const outsideFlag = '<strong class="identity-flag">Files for hospitals outside the region too</strong>';
+const scopeFlag = (ein: string) => scopeOf.has(ein) ? `<strong class="identity-flag">${html(scopeOf.get(ein)!.flag!)}</strong>` : "";
 
+const marksOf = (filing: Filing) => {
+  const [start, end] = [filing.period_start, filing.period_end].map((d) => Date.parse(d));
+  const months = Math.round((end - start + 86400000) / 2629800000);
+  return months < 12 ? `Short year, ${months} months` : "";
+};
+type Change = { return_id: string; period_end: string; previous_period_end: string; explanation: string };
+const restatedBy = new Map((lineChanges.restated_opening as (Change & { previous_closing_assets: number; opening_assets: number })[]).map((r) => [r.return_id, r]));
+const jumpsBy = new Map<string, (Change & { line: string; previous: number; current: number; times: number })[]>();
+for (const jump of lineChanges.jumps as (Change & { line: string; previous: number; current: number; times: number })[]) (jumpsBy.get(jump.return_id) ?? jumpsBy.set(jump.return_id, []).get(jump.return_id)!).push(jump);
+const jumpLine: Record<string, string> = { "charity-care-and-medicaid": "Charity care and Medicaid together", "total-community-benefits": "Total community benefits" };
+/** Marks for a return whose opening assets were restated, or whose Schedule H lines moved more than twofold, each with the filer's own reason or "Filer gives no reason". */
+const changeMarks = (filing: Filing) => {
+  const marks: string[] = [];
+  const restated = restatedBy.get(filing.return_id);
+  if (restated) marks.push(`Opening assets restated: ${money(restated.previous_closing_assets)} at ${ended(restated.previous_period_end)}, reopened at ${money(restated.opening_assets)}. ${restated.explanation}`);
+  for (const jump of jumpsBy.get(filing.return_id) ?? []) marks.push(`${jumpLine[jump.line] ?? jump.line} ${jump.times > 1 ? "rose" : "fell"} from ${compact(jump.previous, "USD")} to ${compact(jump.current, "USD")} (${jump.times}×) since ${ended(jump.previous_period_end)}. ${jump.explanation}`);
+  return marks.map((m) => `<br><span class="finance-change">${html(m)}</span>`).join("");
+};
+const lineTable = `<details class="finance-source"><summary>What each line counts</summary><div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Line</th><th scope="col">Where on the return</th><th scope="col">What it counts</th></tr></thead><tbody>${(lineDescriptions as { label: string; form: string; means: string }[]).map((l) => `<tr><th scope="row">${html(l.label)}</th><td>${html(l.form)}</td><td>${html(l.means)}</td></tr>`).join("")}</tbody></table></div></details>`;
 const sourceForm = (filing: Filing) => filing.source_format === "pdf" ? "Verified scan" : "Electronic return";
 const filingRecord = (commonsApi: string, filing: Filing) => `${commonsApi}/irs-990/filings?${filing.source_format === "pdf" ? "return_id" : "object_id"}=${encodeURIComponent(filing.return_id)}`;
 
@@ -93,7 +129,7 @@ const entityNote = `<div class="finance-entities">
 // A blank mailing county was not verified for that filing period: flag it rather than leave a gap.
 const mailingUnverified = '<strong class="identity-flag">Not verified</strong>';
 const allYears = [...new Set(irsFilings.map((f) => f.period_end.slice(0, 4)))].sort();
-type Filer = { ein: string; name: string; returns: Filing[]; latest: Filing };
+type Filer = { ein: string; name: string; returns: Filing[]; latest: Filing; role: string; outside: boolean };
 
 /** A filer's fiscal years by the form of the return behind each. */
 function yearCells(filer: Filer, href?: string) {
@@ -284,7 +320,7 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
       const exact = row.suppressed ? "Suppressed" : row.value === null ? "Not reported" : money(row.value);
       const raw = new URLSearchParams({ measure: source.measure_id, geo_id: row.geo_id, period: row.period, other: row.other });
       raw.set("from_finances", comparison.toString());
-      const description = `${facility.name}, ${label}, ${exact}, period ${row.period.replace("/", " to ")}, CMS report ${row.other}`;
+      const description = `${hospitalName(facility.geoId, facility.name).name}, ${label}, ${exact}, period ${row.period.replace("/", " to ")}, CMS report ${row.other}`;
       const [begin, end] = row.period.split("/");
       const days = periodDays(row.period);
       const period = (begin && end ? `${ended(begin)}–${ended(end)}` : row.period) + (days && days < 365 ? ` · Short period (${days} days)` : "");
@@ -298,12 +334,13 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
       const { notes, unresolved, profile } = facilityNotes(identity, facility);
       const id = profile ? `<a href="${commons}?${html(new URLSearchParams({ view: "hospital-coverage", site: profile }).toString())}#site-checklist">CCN ${html(ccn)}</a>` : `CCN ${html(ccn)}`;
       const change = changes.get(facility.geoId)!;
+      const shown = hospitalName(facility.geoId, facility.name), closed = hospitalClosedLabel(facility.geoId);
       const delta = cohort === "all" ? "" : `<small>${change.amount === undefined ? "Change unavailable · " + change.reason : "2022–24 change " + (change.amount > 0 ? "+" : "") + money(change.amount)}</small>`;
-      return `<tr${unresolved ? ' data-county="unresolved"' : ""}><th scope="row">${html(facility.name)}<small>${id} · ${html([...facility.counties].join(", "))}</small>${delta}${notes.length || unresolved ? `<small>${unresolved ? unresolvedFlag + (notes.length ? " · " : "") : ""}${html(notes.join(" · "))}</small>` : ""}</th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`;
+      return `<tr${unresolved ? ' data-county="unresolved"' : ""}><th scope="row">${html(shown.name)}<small>${id} · ${html([...facility.counties].join(", "))}${closed ? ` · ${closed}` : ""}</small>${shown.filedAs ? `<small>Filed as ${html(shown.filedAs)}</small>` : ""}${delta}${notes.length || unresolved ? `<small>${unresolved ? unresolvedFlag + (notes.length ? " · " : "") : ""}${html(notes.join(" · "))}</small>` : ""}</th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`;
     }).join("")}</tbody></table>`;
   const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>Each amount links to its report and fiscal period. Bars share one dollar scale. Providers with a single report and a published amount in the ${fileYear(latest)} file lead the list, from highest to lowest. Multiple reports for one CCN in a file appear separately.${identity ? ` County decisions include the filed county, CMS provider-file county and reviewed address. “County unresolved” means no reviewed record confirms the county. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
   return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 class="sr-only" id="cms-title">Hospital cost reports</h2>${form}
-    <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyLabel(county)) + " County · " : ""}${label}</h3><span>Nominal USD · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
+    <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyFull(county)) + " · " : ""}${label}</h3><span>Nominal USD · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
     ${analysis}${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider (CCN)" : "providers (CCNs)"} · ${providersWithValue} with a reported amount in at least one file.</p>${table}` : '<p>No facility reports match this selection. Try all available reports.</p>'}
     ${sorted.length > 6 ? `<a class="finance-toggle" href="${commons}?${html(toggle.toString())}#facilities">${showAll ? "Show first 6 providers" : `Show all ${sorted.length} providers`}</a>` : ""}${sourcesNote}</section>`;
 }
@@ -324,9 +361,13 @@ async function hub(db: Db, all: All, paths: { commons: string; api: string }, re
     return { filer, series, revenue, expenses, benefits, path };
   });
   const href = (ein: string) => `${paths.commons}?view=finances&filer=${ein}`;
-  const table = `<div class="table-scroll"><table class="data-table finance-table">
+  const row = ({ filer, revenue, expenses, benefits, path }: (typeof lines)[number]) => `<tr><th scope="row"><a href="${href(filer.ein)}">${html(filer.name)}</a><span class="muted"> EIN ${filer.ein}</span>${filer.outside ? `<small>${outsideFlag}</small>` : ""}${scopeOf.has(filer.ein) ? `<small>${scopeFlag(filer.ein)}</small>` : ""}</th><td>${filer.latest.county_fips ? html(countyLabel(filer.latest.county_fips)) : mailingUnverified}</td><td class="nowrap">${ended(filer.latest.period_end)}</td><td class="num">${money(revenue)}</td><td>${sparkline(path, `${filer.name} total revenue by fiscal year`)}</td><td class="num">${typeof revenue === "number" && typeof expenses === "number" ? percent(revenue - expenses, revenue) : ""}</td><td class="num">${percent(benefits, expenses)}</td></tr>`;
+  const table = roles.map(([role, title]) => {
+    const group = lines.filter((line) => line.filer.role === role);
+    return group.length ? `<h3>${title} <span class="muted">${group.length}</span></h3><div class="table-scroll"><table class="data-table finance-table">
     <thead><tr><th scope="col">Filing organization</th><th scope="col">Mailing county</th><th scope="col">Fiscal year ended</th><th scope="col" class="num">Total revenue</th><th scope="col">Revenue, ${years[0]}–${years.at(-1)}</th><th scope="col" class="num">Margin</th><th scope="col" class="num">Community benefit, share of expenses</th></tr></thead>
-    <tbody>${lines.map(({ filer, revenue, expenses, benefits, path }) => `<tr><th scope="row"><a href="${href(filer.ein)}">${html(filer.name)}</a><span class="muted"> EIN ${filer.ein}</span></th><td>${filer.latest.county_fips ? html(countyLabel(filer.latest.county_fips)) : mailingUnverified}</td><td class="nowrap">${ended(filer.latest.period_end)}</td><td class="num">${money(revenue)}</td><td>${sparkline(path, `${filer.name} total revenue by fiscal year`)}</td><td class="num">${typeof revenue === "number" && typeof expenses === "number" ? percent(revenue - expenses, revenue) : ""}</td><td class="num">${percent(benefits, expenses)}</td></tr>`).join("")}</tbody></table></div>`;
+    <tbody>${group.map(row).join("")}</tbody></table></div>` : "";
+  }).join("");
   const cells = (filer: Filer) => yearCells(filer, href(filer.ein) + "#filings");
   const grid = coverageGrid(filers.map((filer) => ({ name: filer.name, href: href(filer.ein), cells: cells(filer) })), years, {
     name: "Fiscal years with a return, by filing organization",
@@ -340,11 +381,11 @@ async function hub(db: Db, all: All, paths: { commons: string; api: string }, re
       ${cms}
       <section class="record-section" id="filers"><h2>IRS filing organizations</h2>
         ${params.get("cms_county") ? '<p class="finance-scope"><strong>All filing organizations</strong> · The facility county filter applies only to CMS cost reports.</p>' : ""}
-        <p class="muted">${filers.length} organizations · ${irsFilings.length.toLocaleString("en-US")} reviewed returns · fiscal years ending ${years[0]}–${years.at(-1)}. Latest return per organization.</p>
+        <p class="muted">${filers.length} organizations · ${irsFilings.length.toLocaleString("en-US")} reviewed returns · fiscal years ending ${years[0]}–${years.at(-1)}. Latest return per organization. Amounts cover the whole filing organization.</p>
         ${table}
       </section>
       <section class="record-section" id="coverage"><h2>Which fiscal years are available</h2>${grid}
-        <details class="use-snippet"><summary>The same coverage as a list</summary><ul class="plain-list">${filers.map((filer) => `<li><a href="${href(filer.ein)}">${html(filer.name)}</a>: ${periods(filer.returns).map((f) => f.period_end.slice(0, 4)).join(", ")}</li>`).join("")}</ul></details>
+        <details class="use-snippet"><summary>The same coverage as a list</summary><ul class="plain-list">${filers.map((filer) => `<li><a href="${href(filer.ein)}">${html(filer.name)}</a>${filer.outside ? " · " + outsideFlag : ""}${scopeOf.has(filer.ein) ? " · " + scopeFlag(filer.ein) : ""}: ${periods(filer.returns).map((f) => f.period_end.slice(0, 4)).join(", ")}</li>`).join("")}</ul></details>
       </section>
       <section class="record-section" id="facility-county"><h2>Start from a facility county</h2>
         <p>A hospital’s county can differ from the mailing county on the return.${reviewedCounties.length ? ` Schedule H Part V links are available for ${reviewedCounties.map((c) => `<a href="${paths.commons}?measure=${encodeURIComponent(measure("total-revenue"))}&facility_county=${c.fips}">${html(c.name)}</a>`).join(", ")}.` : ""} For other counties, start from the filing organization or the hospital facility.</p>
@@ -379,7 +420,8 @@ async function profile(db: Db, all: All, ein: string, paths: { commons: string; 
   const margin = (f: Filing) => { const earned = at(f, "total-revenue"), spent = at(f, "total-expenses"); return typeof earned === "number" && typeof spent === "number" && earned !== 0 ? ((earned - spent) / earned) * 100 : null; };
   const points = (moved: number) => Math.abs(moved) < 0.05 ? "Level" : `${moved > 0 ? "▲ Up" : "▼ Down"} ${Math.abs(moved).toFixed(1)} points`;
   const amended = filer.returns.filter((f) => f.amended_return_marked);
-  const facilities = [...new Map(filer.returns.flatMap((f) => f.facilities).map((facility) => [facility.name, facility])).values()];
+  const facilities = [...new Map(filer.returns.flatMap((f): { name: string; city: string; county_fips: string }[] => f.facilities)
+    .map((facility) => [facility.name, facility] as const)).values()];
   const benefitBars = rankedBars(benefitLines.flatMap(([slug, label]) => { const value = at(latest, slug); return typeof value === "number" ? [{ label, value, href: `${paths.commons}?measure=${encodeURIComponent(measure(slug))}&geo_id=${encodeURIComponent("filing-organization:" + ein)}` }] : []; }).sort((a, b) => b.value - a.value), {
     unit: "USD", name: `Community benefit net expense by Schedule H line, fiscal year ended ${ended(latest.period_end)}`,
     caption: `Schedule H Part I, net community benefit expense, fiscal year ended ${ended(latest.period_end)}. Lines can be negative when offsetting revenue exceeds cost. Subtotals and lines can overlap; see the return.`,
@@ -390,7 +432,7 @@ async function profile(db: Db, all: All, ein: string, paths: { commons: string; 
     status: 200, title: `${filer.name}: Form 990 finances`,
     content: `<p class="record-kind"><a href="${paths.commons}">Data commons</a> · <a href="${paths.commons}?view=finances">Hospital finances</a></p>
       <h1>${html(filer.name)}</h1>
-      <p class="lede">IRS Form 990 filing organization · EIN ${ein}${latest.county_fips ? ` · mails from ${html(countyLabel(latest.county_fips))} County` : ""}. Every amount here covers the whole organization, not one hospital or county.</p>
+      <p class="lede">IRS Form 990 filing organization (${roles.find(([r]) => r === filer.role)![2]}) · EIN ${ein}${latest.county_fips ? ` · mails from ${html(countyFull(latest.county_fips))}` : ""}. ${html(scopeOf.get(ein)?.reader_text ?? "Every amount here covers the whole organization, not one hospital or county.")}${filer.outside ? ` ${outsideFlag}` : ""}</p>
       <dl class="data-coverage">
         <div><dt>Fiscal years with a return</dt><dd>${series.length}, ended ${ended(series[0]!.period_end)} to ${ended(latest.period_end)}${yearStrip(allYears, yearCells(filer), `${filer.name}: fiscal years with a return, ${allYears[0]} to ${allYears.at(-1)}`)}</dd></div>
         <div><dt>Source</dt><dd>IRS e-file returns${filer.returns.some((f) => f.source_format === "pdf") ? " and verified scans" : ""}</dd></div>
@@ -414,11 +456,12 @@ async function profile(db: Db, all: All, ein: string, paths: { commons: string; 
       <section class="record-section"><h2>Community benefits</h2>
         ${trendChart([line("Total community benefits", "total-community-benefits")], { unit: "USD", name: `${filer.name}: total community benefits by fiscal year`, caption: "Schedule H Part I, total net community benefit expense." })}
         ${benefitBars ? `<h3>By line, latest fiscal year</h3>${benefitBars}` : ""}
+        ${lineTable}
       </section>
-      ${facilities.length ? `<section class="record-section"><h2>Reviewed facilities</h2><p class="muted">From Schedule H Part V. This is a reviewed subset of the sites the return lists; the amounts above are not split among them.</p><ul class="plain-list">${facilities.map((f) => `<li>${html(f.name)} <span class="muted">${html(f.city.toLowerCase().replace(/\b[a-z]/g, (l) => l.toUpperCase()))}, ${html(countyLabel(f.county_fips))} County</span></li>`).join("")}</ul></section>` : ""}
+      ${facilities.length ? `<section class="record-section"><h2>Reviewed facilities</h2><p class="muted">From Schedule H Part V. This is a reviewed subset of the sites the return lists; the amounts above are not split among them.</p><ul class="plain-list">${facilities.map((f) => `<li>${html(f.name)} <span class="muted">${html(f.city.toLowerCase().replace(/\b[a-z]/g, (l) => l.toUpperCase()))}, ${html(countyFull(f.county_fips))}</span></li>`).join("")}</ul></section>` : ""}
       <section class="record-section" id="filings"><h2>Returns</h2>
         <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Fiscal period</th><th scope="col">Return</th><th scope="col">Schedule H</th><th scope="col">Mailing county</th><th scope="col" class="num">Total revenue</th><th scope="col" class="num">Total expenses</th><th scope="col" class="num">Community benefits</th><th scope="col">Source record</th></tr></thead>
-        <tbody>${filings.map((f) => `<tr><th scope="row">${f.period_start} to ${f.period_end}</th><td>${sourceForm(f)}${f.amended_return_marked ? ' · <strong class="finance-amended">Amended</strong>' : ""}</td><td>${f.schedule_h_present ? "Included" : "Not included"}</td><td>${f.county_fips ? html(countyLabel(f.county_fips)) : mailingUnverified}</td><td class="num">${money(at(f, "total-revenue"))}</td><td class="num">${money(at(f, "total-expenses"))}</td><td class="num">${money(at(f, "total-community-benefits"))}</td><td><a href="${html(filingRecord(paths.api, f))}">${html(f.return_id)}</a></td></tr>`).join("")}</tbody></table></div>
+        <tbody>${filings.map((f) => `<tr><th scope="row">${f.period_start} to ${f.period_end}</th><td>${sourceForm(f)}${f.amended_return_marked ? ' · <strong class="finance-amended">Amended</strong>' : ""}</td><td>${f.schedule_h_present ? "Included" : "Not included"}${f.replaced_by ? ' · <strong class="finance-amended">Replaced by a later return</strong>' : ""}${marksOf(f) ? ` · ${html(marksOf(f))}` : ""}${changeMarks(f)}</td><td>${f.county_fips ? html(countyLabel(f.county_fips)) : mailingUnverified}</td><td class="num">${money(at(f, "total-revenue"))}</td><td class="num">${money(at(f, "total-expenses"))}</td><td class="num">${money(at(f, "total-community-benefits"))}</td><td><a href="${html(filingRecord(paths.api, f))}">${html(f.return_id)}</a></td></tr>`).join("")}</tbody></table></div>
         ${unverified.length ? `<p class="muted">Paper returns are indexed for ${unverified.length} more tax periods (${html(unverified.map((p) => `${p.slice(0, 4)}-${p.slice(4)}`).join(", "))}). Their values are not verified, so none are shown.</p>` : ""}
       </section>
       <p><a href="${paths.commons}?view=measures&dataset=regional%3A${dataset}">Every Form 990 and Schedule H field</a> for this and the other filers is in the measure list. A blank amount means the return left it blank; it is not zero.</p>

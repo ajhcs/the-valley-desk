@@ -31,6 +31,37 @@ test("publication copy preserves source precision, truncated author lists, retra
   assert.match(page, /optional, for a reply[\s\S]*Request removal by email/);
 });
 
+test("a paper page keeps headings, keywords, funders, notices and directory citations apart", () => {
+  const authors = Array.from({ length: 40 }, (_, i) => ({ name: "Author " + i, ...(i === 35 ? { institutions: ["wistar"] } : {}) }));
+  const p: Publication = {
+    id: "doi:10.9999/full", title: "Full record", type: "article", venue: "Fixture Journal", doi: "10.9999/full", published: "2026-03",
+    added: "2026-04-11", checked: "2026-04-12", topic: "Public health", terms: ["Humans", "Stroke"], major_terms: ["Stroke"],
+    keywords: ["gait <b>speed</b>"], funders: ["National Cancer Institute"], citations: { count: 1, source: "Europe PMC", checked: "2026-12-23" },
+    cites: Array.from({ length: 7 }, (_, i) => ({ id: "doi:10.9999/r" + i, title: "Reference " + i })),
+    cited_here: { count: 213, papers: [{ id: "doi:10.9999/later", title: "Later paper" }] },
+    notices: [{ type: "correction", url: "https://doi.org/10.9999/fix" }],
+    authors, author_count: 40, institutions: ["wistar"], counties: [], label: "Listed", connection: "Test affiliation.",
+    source: "https://example.org/source", url: "https://example.org/paper", open_access: null,
+    projects: [], published_as: null, preprint_of: null, retracted: false,
+  };
+  const render = (change: Partial<Publication> = {}) => renderPublication({ ...p, ...change },
+    [{ id: "wistar", name: "The Wistar Institute", aliases: [], sites: [] }], [], undefined, createDirectoryCatalog([]));
+  const page = render();
+  assert.match(page, /<dt>Subject headings<\/dt><dd><strong>Stroke<\/strong>; Humans <span class="muted">Main subjects in bold/);
+  assert.match(page, /<dt>Author keywords<\/dt><dd>gait &lt;b&gt;speed&lt;\/b&gt;/);
+  assert.match(page, /<dt>Funders<\/dt><dd>National Cancer Institute/);
+  assert.match(page, /<dt>Cited by<\/dt><dd>1 work in Europe PMC, Dec 23, 2026/);
+  assert.match(page, /href="https:\/\/doi\.org\/10\.9999\/fix"[^>]*>Correction/);
+  assert.match(page, /and 30 more<\/summary>/);
+  assert.match(page, /The Wistar Institute<\/dt><dd>Author 35/);
+  assert.match(page, /References in the directory <span class="muted">7<\/span>[\s\S]*2 more<\/summary>/);
+  assert.match(page, /Cited in the directory by <span class="muted">213<\/span>/);
+  assert.match(render({ terms: [], major_terms: [], indexing: "awaiting" }), /Not assigned by PubMed yet/);
+  // A record from before these fields shows none of them.
+  const bare = render({ major_terms: undefined, keywords: undefined, funders: undefined, citations: undefined, cites: undefined, cited_here: undefined, notices: undefined });
+  assert.doesNotMatch(bare, /Author keywords|Funders|Cited by|in the directory|undefined/);
+});
+
 test("a deposit keeps informative prose and replaces only repeated or clipped titles", () => {
   const d: Dataset = JSON.parse(readFileSync("test/fixtures/research-datasets/datasets.jsonl", "utf8").split("\n")[0]);
   const detail = (summary: string) => renderDataset({ ...d, summary }, [], []);
@@ -39,7 +70,7 @@ test("a deposit keeps informative prose and replaces only repeated or clipped ti
     assert.match(detail(echo), /<p class="lede">Counts matrix \(TSV\) · 24 samples · Open access<\/p>/);
   }
   assert.match(detail("Research dataset: A separate study."), /<p class="lede">Research dataset: A separate study\.<\/p>/);
-  const controlled = renderDataset({ ...d, summary: d.title, format: null, size: null, released: null, access: "controlled" }, [], []);
+  const controlled = renderDataset({ ...d, summary: d.title, format: null, size: null, released: null, access: "controlled", id: "doi:10.9999/fixture", repository: "Fictional archive" }, [], []);
   assert.match(controlled, /<p class="lede">Controlled access<\/p>/);
   assert.match(controlled, /Size and format unavailable/);
   assert.match(controlled, /No release date on record/);

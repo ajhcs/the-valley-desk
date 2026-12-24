@@ -1,0 +1,26 @@
+{
+  "id": "regional:acs-income",
+  "include": true,
+  "license_basis": "Census Bureau data are open data, free for use and re-use (https://www.census.gov/about/policies/open-gov.html). Terms require a no-endorsement notice, no implied endorsement, no misrepresentation, and no use to identify a person, household or business.",
+  "notice": "Source: U.S. Census Bureau, American Community Survey (ACS), from the Census Bureau summary files. This product is not endorsed or certified by the Census Bureau. Survey estimates: lower and upper values are the estimate minus and plus the published 90% margin of error and are not cut off at zero. Periods: 2020-2024 and 2015-2019 are five-year estimates (they do not overlap; 2015-2019 tracts use the 2010 tract boundaries and are stored as tract-2010, never mixed with 2020 tracts); a single year (2019, 2021-2024) is a one-year estimate, published only for places with 65,000 or more people (all nine counties, Pennsylvania, New Jersey, the United States, and a few large towns). The 2020 one-year file was not released in the regular series and is not included. Pennsylvania, New Jersey and the United States rows use the same tables and definitions as the county rows. A value the Census Bureau withholds stays empty. Who is counted: B19001: Households (counted as households); B19013: Households (measured in dollars (median, inflation-adjusted to the last year of the period)); B19301: Total population (measured in dollars (per person, inflation-adjusted to the last year of the period)). Coverage: 2020-2024 five-year (counties, tracts, 351 towns, states, nation); counties, tracts, 351 towns, states and the nation.",
+  "kind": "observations",
+  "publisher_release_date": "2026-01-29",
+  "reviewed_table": "acs-income.csv.gz",
+  "universe": {
+    "B19001": {
+      "title": "Household Income in the Past 12 Months (in 2024 Inflation-Adjusted Dollars)",
+      "who_is_counted": "Households",
+      "unit": "households"
+    },
+    "B19013": {
+      "title": "Median Household Income in the Past 12 Months (in 2024 Inflation-Adjusted Dollars)",
+      "who_is_counted": "Households",
+      "unit": "dollars (median, inflation-adjusted to the last year of the period)"
+    },
+    "B19301": {
+      "title": "Per Capita Income in the Past 12 Months (in 2024 Inflation-Adjusted Dollars)",
+      "who_is_counted": "Total population",
+      "unit": "dollars (per person, inflation-adjusted to the last year of the period)"
+    }
+  }
+}

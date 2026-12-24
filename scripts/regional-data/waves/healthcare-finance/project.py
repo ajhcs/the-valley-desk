@@ -17,6 +17,7 @@ REPO = ROOT.parents[3]
 CMS_SOURCES = {
     "cms-hospital-cost-report-2022": "2022",
     "cms-hospital-cost-report-2023": "2023",
+    "cms-hospital-cost-report-2024": "2024",
 }
 CMS_AMOUNTS = (
     ("net_patient_revenue", "Net Patient Revenue", "over_reporting_period"),
@@ -130,6 +131,12 @@ def cms_records(year, source):
             raise ValueError(f"CMS {year} report {report} appears twice")
         seen.add(report)
         amounts = {key: amount(row[label]) for key, label, _ in CMS_AMOUNTS}
+        days = (datetime.strptime(row["Fiscal Year End Date"], "%m/%d/%Y")
+                - datetime.strptime(row["Fiscal Year Begin Date"], "%m/%d/%Y")).days + 1
+        # The file prints net income from patient service as minus the expense when net patient revenue is blank.
+        no_revenue = amounts["net_patient_revenue"] is None and amounts["net_income_from_service_to_patients"] is not None
+        if no_revenue:
+            amounts["net_income_from_service_to_patients"] = None
         records.append({
             "id": f"healthcare-finance:cms-{year}:{report}",
             "source_id": f"cms-hospital-cost-report-{year}",
@@ -150,8 +157,12 @@ def cms_records(year, source):
                 "ccn_facility_type": row["CCN Facility Type"].strip(),
                 "release_year": int(year),
                 "reporting_scope": "medicare_certified_provider_cost_report",
+                "days_covered": days,
+                "period_length": "short" if days < 350 else "long" if days > 380 else "about twelve months",
                 **{key: {"value": amounts[key], "unit": "USD", "scale": 1, "price_basis": "nominal",
-                         "timing": timing, "denominator": None, "source_label": label}
+                         "timing": timing, "denominator": None, "source_label": label,
+                         **({"missing_reason": "Patient revenue not reported; the file's figure is the expense shown as a loss."}
+                            if no_revenue and key == "net_income_from_service_to_patients" else {})}
                    for key, label, timing in CMS_AMOUNTS},
             },
         })

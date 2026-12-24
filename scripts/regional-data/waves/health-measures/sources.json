@@ -4,6 +4,7 @@
     "publisher": "Centers for Medicare & Medicaid Services (CMS)",
     "title": "Healthcare Associated Infections - Hospital",
     "url": "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
-    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/hospitals/about-data/"
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/hospitals/about-data/",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
   }
 ]

@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "cms-footnote-crosswalk-2026-11",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Footnote Crosswalk",
+    "url": "https://data.cms.gov/provider-data/dataset/y9us-9xdf",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-irf-footnotes-2026-09",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Inpatient Rehabilitation Facility Quality Reporting Program data dictionary: footnote descriptions",
+    "url": "https://data.cms.gov/provider-data/dataset/v9e4-nwhh",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
+    "source_id": "cms-measure-population-2026-11",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Who each hospital quality measure counts (from CMS data dictionary and public reporting guide)",
+    "url": "https://data.cms.gov/provider-data/topics/hospitals",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  }
+]

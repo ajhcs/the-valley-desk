@@ -53,6 +53,23 @@ class HistoryLoader(unittest.TestCase):
         self.assertEqual(connection.execute('SELECT COUNT(*) FROM history_stages').fetchone()[0], 11)
         self.assertEqual(connection.execute('SELECT event_count FROM history_meta').fetchone()[0], 2)
 
+    def test_each_publisher_is_loaded_under_one_name(self):
+        table = json.loads(loader.PUBLISHERS.read_text(encoding='utf-8'))
+        names = loader.publisher_names()
+        # Every spelling maps to one name, and each name has exactly one kind.
+        kinds = {}
+        for row in table['publishers'].values():
+            self.assertEqual(kinds.setdefault(row['name'], row['kind']), row['kind'], row['name'])
+            self.assertIn(row['kind'], table['kinds'])
+        self.assertEqual(len(names), 88)
+        self.assertEqual(len(set(names.values())), len(kinds))
+        for name in ('6abc / WPVI-TV', '6abc Philadelphia (WPVI)', 'WPVI-TV 6abc'):
+            self.assertEqual(names[name], 'WPVI-TV (6abc)')
+        self.assertEqual({names[n] for n in ('CBS News Philadelphia', 'CBS Philadelphia', 'CBS Philadelphia (KYW-TV)')}, {'CBS Philadelphia (KYW-TV)'})
+        connection, *_ = self.load(fixture_records())
+        for (publisher,) in connection.execute('SELECT DISTINCT publisher FROM history_sources'):
+            self.assertEqual(names.get(publisher, publisher), publisher)
+
     def test_private_review_fields_are_refused_and_never_staged(self):
         # The register identifier, the decision's reasoning and the reviewer's name and method are kept privately
         # outside the repository; a record that still carries any of them is refused.

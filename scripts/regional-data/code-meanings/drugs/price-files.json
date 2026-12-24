@@ -1,0 +1,546 @@
+{
+ "files": [
+  {
+   "id": "02453e4ae051b6ac",
+   "name": "The Bryn Mawr Hospital",
+   "publisher": "Main Line Health",
+   "sha256": "b38f45238d4de15d1c68df361483982dd8094359baa7268eea12ccffc732b347",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "093d5562e26509a6",
+   "name": "Fairmount Behavioral Health System",
+   "publisher": "Fairmount Behavioral Health System",
+   "sha256": "cd3f9bf6ece10767616b18280edb7c7903f197c5381abb043dd35ff50a95e836",
+   "updated": "2026-09-02"
+  },
+  {
+   "id": "0e9725a982461acc",
+   "name": "Roxborough Memorial Hospital",
+   "publisher": "Roxborough Memorial Hospital",
+   "sha256": "66096c601274b55cd5996bf35e20a305fb4959414250d03e85e4549e79507421",
+   "updated": "2026-09-01"
+  },
+  {
+   "id": "1a4764c07d3157a7",
+   "name": "Phoenixville Hospital",
+   "publisher": "Tower Health",
+   "sha256": "b99258cd49ae0e3bbf95db4decb23ad447b4a584c7fd9d0858fc1c1299f06f11",
+   "updated": "2026-06-01"
+  },
+  {
+   "id": "234c5d42a7c5ea57",
+   "name": "Buttonwood Behavioral Health Hospital",
+   "publisher": "Buttonwood Behavioral Health Hospital",
+   "sha256": "b8233d23acadf9bc25bfa51e80f1e2e993077c88ea1e2174b0a8c43fb4352a37",
+   "updated": "2026-03-01"
+  },
+  {
+   "id": "23550e5bf79381f2",
+   "name": "Rothman Orthopaedic Specialty Hospital — Pre-admission testing",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sha256": "58e8bdd327c0b8db9304a36c21fed9c15131bea7271b3cb36e211e6b5bdea6cb",
+   "updated": "2026-11-13"
+  },
+  {
+   "id": "24d1344a9d0fd411",
+   "name": "Virtua Marlton Hospital",
+   "publisher": "Virtua Health",
+   "sha256": "0cb19d9d460a1813cce0b2a140f2360469c6f542b36b93580e3f345680733d6f",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "2731560d0da9b9ed",
+   "name": "St. Christopher's Hospital for Children",
+   "publisher": "Tower Health",
+   "sha256": "b7aa8dacdf35e5dfe32b7f760b8c7bcc022d6c9a9c338aaa550679a4bf4eae0b",
+   "updated": "2026-06-01"
+  },
+  {
+   "id": "29050e539ca38aa6",
+   "name": "Capital Health System Inc",
+   "publisher": "Capital Health",
+   "sha256": "e50a8b8dd147b81b791985659f7af8188cb34a14d24e21f3da47ed94f382b503",
+   "updated": "2026-06-24"
+  },
+  {
+   "id": "2ad1fe090680b011",
+   "name": "Temple University Hospital - Jeanes Campus",
+   "publisher": "Temple Health",
+   "sha256": "70b8fe0653afdfacb28fd9e88850ab8f3cb4c86327bc5d052f1652abd9edb6a5",
+   "updated": "2026-04-13"
+  },
+  {
+   "id": "2ce88e6e4f4b59e7",
+   "name": "ChristianaCare Hospital, West Grove / ChristianaCare Aston Campus",
+   "publisher": "ChristianaCare Hospital, West Grove",
+   "sha256": "7a2c64b43d9cc8f52315dc0eccfb430e2ea25eeb2454e2228a6b7c0faea010dd",
+   "updated": "2026-03-24"
+  },
+  {
+   "id": "30bc0166a21a8b7f",
+   "name": "Kennedy University Hospital, Inc",
+   "publisher": "Jefferson Health",
+   "sha256": "fa08901f0c4b7a19c59f63fb7857d1dd47503b1729a672286afeb07804af8a76",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "326315ccc4170fef",
+   "name": "Doylestown Hospital",
+   "publisher": "Penn Medicine",
+   "sha256": "630c7429ceb98f63c52666c4442f470f16b3bc35c6c5ffe2dcbba92b79d4b7ab",
+   "updated": "2026-11-25"
+  },
+  {
+   "id": "350dc274c0d5b998",
+   "name": "Rothman Orthopaedic Specialty Hospital",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sha256": "b753a9f7d8cadeca7749d3e9d254585aa8580389efa9354e21ce0a688c774a02",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "35fdc5248144c86a",
+   "name": "Temple University Hospital, Inc.- Main Campus",
+   "publisher": "Temple Health",
+   "sha256": "30093aa430e5d90419f36ec2d8ce342e223eb94a11c553f0d4eec52a067d5fa0",
+   "updated": "2026-04-13"
+  },
+  {
+   "id": "3a59b7aee09e74ab",
+   "name": "Temple Health - Chestnut Hill Hospital",
+   "publisher": "Temple Health",
+   "sha256": "04f92f08c4a5f858cd693ddea43e5618d74259cec923f1c7d21cbd5804d95755",
+   "updated": "2026-04-08"
+  },
+  {
+   "id": "3a9eaeecdb0113d2",
+   "name": "Capital Health System Inc",
+   "publisher": "Capital Health",
+   "sha256": "7efbdbf833043aba985559e27d0f82f00c6e10c2db37a0863ef89c36bdf39f41",
+   "updated": "2026-06-24"
+  },
+  {
+   "id": "3aaa06ef3185c188",
+   "name": "Kindred Hospital Philadelphia - Havertown",
+   "publisher": "Kindred Hospital Philadelphia - Havertown",
+   "sha256": "dfb4fde75015ee19727404cd224d3ac4ecfca9d3a6a1ce9d84f96b93ab8e8953",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "427b31831a9a004e",
+   "name": "Inspira Medical Center Mullica Hill",
+   "publisher": "Inspira Health",
+   "sha256": "b0762fd4f5419d9cd8d792d5c000c70913891368822c1f47dd01280f34af724e",
+   "updated": "2026-03-24"
+  },
+  {
+   "id": "48cb8f66fec9d5e0",
+   "name": "Lankenau Medical Center",
+   "publisher": "Main Line Health",
+   "sha256": "ee55095ae2db2022e74ec6668888349a0c736b3a9fa322a8c58fd0f588f8703b",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "49e01d4904c24a68",
+   "name": "Fox Chase Cancer Center",
+   "publisher": "Temple Health",
+   "sha256": "cd55fd03eb939e015b95d170048755c3aed40b4288ff7c5d12d48a9346f8484e",
+   "updated": "2026-04-08"
+  },
+  {
+   "id": "4a6d67332357a216",
+   "name": "Virtua Voorhees Hospital",
+   "publisher": "Virtua Health",
+   "sha256": "b7d3dce353128a8929d71e1d3d2ff96122241be3a58c2c0d40d2716d93895df3",
+   "updated": "2026-06-01"
+  },
+  {
+   "id": "51f215dfea1a3186",
+   "name": "Presbyterian Medical Center of the University of Pennsylvania Health System D/B/A Penn Presbyterian Medical Center",
+   "publisher": "Penn Medicine",
+   "sha256": "dc662eca2c7afa1dda41bca9541ef3f8769cbd588b0296987e2472861ec42082",
+   "updated": "2026-11-08"
+  },
+  {
+   "id": "552a7bcad5ca5330",
+   "name": "Belmont Behavioral Health Hospital",
+   "publisher": "Belmont Behavioral Health Hospital",
+   "sha256": "378a7d314a99221984d26654f896b6a470172cc79e62e3942b0b0bec9cbce2d9",
+   "updated": "2025-12-31"
+  },
+  {
+   "id": "5a43356e980adfe7",
+   "name": "Abington Memorial Hospital",
+   "publisher": "Jefferson Health",
+   "sha256": "0e32e07cac2e2b52e6b3dba9aaf49a9a88886987a6e4a79d585a74005ef90533",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "5d2f4442b090d954",
+   "name": "Inspira Health Center Woodbury",
+   "publisher": "Inspira Health",
+   "sha256": "9b81a1f59e8f7d932530318acacb19d7ffc259a370b8a95cbade94e467407009",
+   "updated": "2026-03-24"
+  },
+  {
+   "id": "6003faeadb2be3b5",
+   "name": "Penn Medicine Princeton Medical Center",
+   "publisher": "Penn Medicine",
+   "sha256": "55b8ecbd2da66308f5dccf6bf885c30486be917272893e058fb8893a446f5fa7",
+   "updated": "2026-11-08"
+  },
+  {
+   "id": "6beeb5735d03d543",
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "publisher": "Jefferson Health",
+   "sha256": "9502d951414631fb5ecbb47f68cc31cc3e4e396be9aa93171626094c6bacbde9",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "6d14acacf8f23d57",
+   "name": "Valley Forge Medical Center & Hospital",
+   "publisher": "Valley Forge Medical Center",
+   "sha256": "9470c5dd8a9b8f4bc612807e4391722c0cf2a0325463f14b729b87214a350366",
+   "updated": "2026-10-22"
+  },
+  {
+   "id": "746a82c63de94aa3",
+   "name": "Holy Redeemer Health System",
+   "publisher": "Redeemer Health",
+   "sha256": "a8695acff01c1d642853d28837f67ecf87790657fa51b87f5c3ed174f550c8d5",
+   "updated": "2026-09-21"
+  },
+  {
+   "id": "7654a857c1e317af",
+   "name": "Cooper University Hospital",
+   "publisher": "Cooper University Health Care",
+   "sha256": "309b9f90fc04d11500bf0b453811ecbad12d86c988202ed351ec449f4f34d945",
+   "updated": "2026-06-23"
+  },
+  {
+   "id": "77b0325e66d55b7f",
+   "name": "Temple University Hospital - Episcopal Campus",
+   "publisher": "Temple Health",
+   "sha256": "96a655cb84a86110d48429c2a51a29a5b7ea56c0d17f7d61a95a1d820bf965a8",
+   "updated": "2026-04-13"
+  },
+  {
+   "id": "78e87b375d07d0c6",
+   "name": "Riddle Memorial Hospital",
+   "publisher": "Main Line Health",
+   "sha256": "2748c3afe8abf030529e93bf1ea70ae72dba820a3a2472cc6ee6fc7e74bacda5",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "7b8067094095e8ca",
+   "name": "Paoli Hospital",
+   "publisher": "Main Line Health",
+   "sha256": "7a518838c12a4285ff2fbcadf1fb6740878d9e8fb60efdeb57ddeb9add7cc844",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "7f5377ae1d354995",
+   "name": "Kennedy University Hospital, Inc",
+   "publisher": "Jefferson Health",
+   "sha256": "7f76dbe5d1509ea5459947eb70a43afa2032b447faaf21fb754ed146fd88f487",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "7fd33ef5956b326e",
+   "name": "Rothman Orthopaedic Specialty Hospital — Surgery",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sha256": "333ef3b0f67ea2735677c316fdbfcc8f096e58f8a28b395cbf5af7837ccc35b7",
+   "updated": "2026-11-13"
+  },
+  {
+   "id": "8147c7a5327bc38e",
+   "name": "Northbrook Behavioral Health Hospital",
+   "publisher": "Northbrook Behavioral Health Hospital",
+   "sha256": "a98149a11386c3bbea8bb9e8b57d8992a792c3dc8575717e45b1260ed0da1458",
+   "updated": "2026-03-01"
+  },
+  {
+   "id": "81c45348bb1250f0",
+   "name": "Thomas Jefferson University Hospital, Inc.",
+   "publisher": "Jefferson Health",
+   "sha256": "d2affc4d10ee3f723756c600b664cbae9090ee558f95a07087e4bc423c4740c5",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "839a55c21b176049",
+   "name": "Mercy Fitzgerald Hospital",
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sha256": "d046f7dd87ac406e3e35e23cc8f93f1a4b74da323d1ead78cd1f87aa8515d9f8",
+   "updated": "2026-03-31"
+  },
+  {
+   "id": "84147779d86f201d",
+   "name": "Virtua Our Lady of Lourdes Hospital",
+   "publisher": "Virtua Health",
+   "sha256": "46d7cfe79d6b500298cc9791ed071e16951aca0ca74c6be64a9fafd664f925e2",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "8975b6382edb6a8a",
+   "name": "Albert Einstein Medical Center d/b/a  Moss Rehab/Einstein at Elkins Park",
+   "publisher": "Jefferson Health",
+   "sha256": "86e634e26a228aff75432a0f7dffac3936028c9ec3fa01a301b193767d4333a9",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "89890ec16737e415",
+   "name": "Weisman Children's Rehabilitation Hospital / Weisman Children's Outpatient Rehabilitation Center Marlton / Weisman Children's Outpatient Rehabilitation Center Pennsauken / Weisman Children's Outpatient Rehabilitation Center Washington Township",
+   "publisher": "Weisman Children’s",
+   "sha256": "e53671bc7e9da667e2393abc103b7fe42dbd63702f57166e1729cad11816d9c3",
+   "updated": "2026-01-01"
+  },
+  {
+   "id": "8b96c29266a523e6",
+   "name": "Eagleville Hospital",
+   "publisher": "Eagleville Hospital",
+   "sha256": "3538a6b304067484a46f9346d9f3eac161b441dd1b2ec52175e8bf473bb57fa8",
+   "updated": "2026-11"
+  },
+  {
+   "id": "8be7c26cda03ff45",
+   "name": "Jefferson Health - Northeast",
+   "publisher": "Jefferson Health",
+   "sha256": "2d34878113cada9509f77fdd3d7517aa309e19f4aa233f0644174598ed7ca80b",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "8fc4bf884f4de9d0",
+   "name": "St Mary Medical Center",
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sha256": "c3f42b88d3ee20412ba8993166bd69bc11df1d06c832535890edefbe1f6547ee",
+   "updated": "2026-03-31"
+  },
+  {
+   "id": "903654644dc79d61",
+   "name": "Kennedy University Hospital, Inc",
+   "publisher": "Jefferson Health",
+   "sha256": "8a9561c08eecd7d0171fb03abbfd2d14774f59e33ae75c01b5026a5180e7ae36",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "9197583cc5d29faa",
+   "name": "Jefferson Moss-Magee Rehabilitation Hospital - Center City",
+   "publisher": "Jefferson Health",
+   "sha256": "75a5d052bd0d660b049e7b135a35b2265b9f0c1b8fee56fda852d8352f5a9ac7",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "a7ecd2dd104ee8a0",
+   "name": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+   "publisher": "Penn Medicine",
+   "sha256": "dce6c258f393348625719b56ce9f28797d213206bfb53e2f4d6b3fcd783e1994",
+   "updated": "2026-11-08"
+  },
+  {
+   "id": "add9de075f09d0bc",
+   "name": "Rothman Orthopaedic Specialty Hospital — MRI",
+   "publisher": "Rothman Orthopaedic Specialty Hospital",
+   "sha256": "8e379aa8f199d8dc94180c2fab73c66df1a2a21542ef189035e24f2a3f23043d",
+   "updated": "2026-11-13"
+  },
+  {
+   "id": "ae2b4980d9c87b77",
+   "name": "Philadelphia Post-Acute Partners LLC",
+   "publisher": "Philadelphia Post-Acute Partners LLC",
+   "sha256": "015478412db96d5524b6701b0ce9f13d949b3cc566080da858af470ec717b3a8",
+   "updated": "2026-11-03"
+  },
+  {
+   "id": "b38dd06063509a07",
+   "name": "Wills Eye Hospital",
+   "publisher": "Wills Eye Hospital",
+   "sha256": "7fe717716111c403f60f38d90b929cd07656d4cb735e4527375a5e7c7f743844",
+   "updated": "2026-12-10"
+  },
+  {
+   "id": "b3bfec6a935b9ea3",
+   "name": "Physicians Care Surgical Hospital",
+   "publisher": "Physicians Care Surgical Hospital",
+   "sha256": "d857377bd248c9d36a3c9dabf420d70d0223242a69ed8cb509f23e154743678a",
+   "updated": "2026-06-30"
+  },
+  {
+   "id": "c01b1e8d0979f48d",
+   "name": "Lawrence Rehabilitation Hospital",
+   "publisher": "Lawrence Rehabilitation Hospital",
+   "sha256": "336156079a7147beabf29c2ec75af109dc07396d2c81f2ee5fa5d00988343d5a",
+   "updated": null
+  },
+  {
+   "id": "c11393cc3336ef80",
+   "name": "Pottstown Hospital",
+   "publisher": "Tower Health",
+   "sha256": "0182c30937629f71a8051fb55072f32f946a3fe2bc1834d72df1d2e96c7757cb",
+   "updated": "2026-06-01"
+  },
+  {
+   "id": "c12ce9726f8822b4",
+   "name": "Temple University Hospital - Northeastern Campus",
+   "publisher": "Temple Health",
+   "sha256": "55d7a381add68c594c2996a05462663e92341e55d5ae470c23db52ab693e6e62",
+   "updated": "2026-04-13"
+  },
+  {
+   "id": "c1577d81b4bb7af9",
+   "name": "Temple Women & Families Hospital",
+   "publisher": "Temple Health",
+   "sha256": "d576128b05811121f1ff120bbe6740c90e4f9849615a8c4757246331fe8dddab",
+   "updated": "2026-04-13"
+  },
+  {
+   "id": "c5904d363681deb3",
+   "name": "Kindred Hospital Philadelphia",
+   "publisher": "Kindred Hospital Philadelphia",
+   "sha256": "4f0ccf65d373967d9ff6a781f85570d17ab0d31a17c82f1a2680a4c746b20c2f",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "c60390fc11c85652",
+   "name": "St. Mary Rehabilitation Hospital",
+   "publisher": "St. Mary Rehabilitation Hospital",
+   "sha256": "8f0a9cce3682bb39766a82aaacbc6cfc65b6847c2f4b0e79a09901a1bcd8e090",
+   "updated": "2026-03-16"
+  },
+  {
+   "id": "c7f222e98a391a52",
+   "name": "Jefferson Health - Northeast",
+   "publisher": "Jefferson Health",
+   "sha256": "e704ac4db4cc67c9a46971655e2a3284308225231fa5d66debd65db1ad4a3be0",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "c844d0ddf1cafdab",
+   "name": "Albert Einstein Medical Center",
+   "publisher": "Jefferson Health",
+   "sha256": "5b7454567d9531ab11adeb885baaa0605af7dfd5ca5b813bbf940acd7d2ea18f",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "d04458a61fabeb2d",
+   "name": "Einstein Medical Center Montgomery",
+   "publisher": "Jefferson Health",
+   "sha256": "ed1dbbc8b289016d1a9f30590a3ee42ebfc3fde176fd8390c19a9541df8b14e5",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "d18d31c68197d82a",
+   "name": "Shriners Children's Philadelphia",
+   "publisher": "Shriners Children's Philadelphia",
+   "sha256": "a7ef01295307c20ad07e2cb5eaa2b189146b3931f9d9fa7d59496d35eb10c00c",
+   "updated": "2026-03-19"
+  },
+  {
+   "id": "d2fea9073258e3f5",
+   "name": "The Chester County Hospital",
+   "publisher": "Penn Medicine",
+   "sha256": "22df542ab7103820d3e868fd4dbd06c9101955d6063546135ef960dffe4cc94e",
+   "updated": "2026-11-08"
+  },
+  {
+   "id": "d5aa82b7eb8c4ef1",
+   "name": "Virtua Mount Holly Hospital",
+   "publisher": "Virtua Health",
+   "sha256": "cdf433aa4daf59b35579b628a93dcaf043f85deed8af4cdd309901a6b4c5ed2e",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "d7e47d24d8413cbf",
+   "name": "Hampton Behavioral Health Center",
+   "publisher": "Hampton Behavioral Health Center",
+   "sha256": "d4096986a60712ffba14edbbf4745be6e02b789306673b8cfedd0c0fa56676f7",
+   "updated": "2026-09-10"
+  },
+  {
+   "id": "d96b21fb825e05d0",
+   "name": "Lansdale Hospital Corp",
+   "publisher": "Jefferson Health",
+   "sha256": "2912419f59d3600c9098bea5194b6cc1f6bda65fc19f00494ad9167b82df9128",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "daf17530dbb60576",
+   "name": "Deborah Heart and Lung Center",
+   "publisher": "Deborah Heart and Lung Center",
+   "sha256": "b0a758853589a67ddfc8cd37b9b0f225e542b8f01aa385f94ffe883d41ea37ad",
+   "updated": "2026-02-26"
+  },
+  {
+   "id": "db7f3bd9d0e36c93",
+   "name": "Nazareth Hospital",
+   "publisher": "Trinity Health Mid-Atlantic",
+   "sha256": "18d145a13c247a2365282cac52efd154fe61599911c3ae3c598fd782b0d3e299",
+   "updated": "2026-03-31"
+  },
+  {
+   "id": "e0419c3973b508fa",
+   "name": "Children's Hospital of Philadelphia, The",
+   "publisher": "Children’s Hospital of Philadelphia",
+   "sha256": "6d3be189133e12db905df57fe8b5f122827d4137105327247f4d8978f8a71e6d",
+   "updated": "2025-12-31"
+  },
+  {
+   "id": "e353d0e7dff8b48c",
+   "name": "Jefferson Health - Northeast",
+   "publisher": "Jefferson Health",
+   "sha256": "ab1090ade64746bcd8083b15bc3f20dd7cdeaace2b47b035a63f5bb5ccef198b",
+   "updated": "2026-09-15"
+  },
+  {
+   "id": "e4dd4130812b755a",
+   "name": "Temple University Hospital - Fox Chase Campus",
+   "publisher": "Temple Health",
+   "sha256": "4f7faeef9a88a3e2cff68b083db213a9c647b1ec5fd1c9c297367af8e9f24008",
+   "updated": "2026-04-13"
+  },
+  {
+   "id": "e7c8f3b80224a039",
+   "name": "The Trustees of the University of Pennsylvania D/B/A The Hospital of the University of Pennsylvania",
+   "publisher": "Penn Medicine",
+   "sha256": "30da4b62c4adbe3cc3a46e47d93f6df75114894194b2725860f92dfdd2cb1372",
+   "updated": "2026-11-08"
+  },
+  {
+   "id": "ebe76bd201e02646",
+   "name": "Robert Wood Johnson University Hospital Hamilton",
+   "publisher": "RWJBarnabas Health",
+   "sha256": "e03bed88ca7be242b80c49fcc2e98ff73818879f24941b1a9a66a4b57cd90f61",
+   "updated": "2026-03-05"
+  },
+  {
+   "id": "ed0092bf354b793a",
+   "name": "Bryn Mawr Rehabilitation Hospital",
+   "publisher": "Main Line Health",
+   "sha256": "01db6f030d87838245cded4b98afe06a2ed377060022d2d4d1b757c8468f8001",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "ed6e0b1eaa26eabc",
+   "name": "Lower Bucks Hospital",
+   "publisher": "Lower Bucks Hospital",
+   "sha256": "01f85a1aedb1a84ba75be0e96b95d10b68526aa118866e23c2bbaae4ebad1674",
+   "updated": "2026-09-01"
+  },
+  {
+   "id": "f1eda1147bd4ed13",
+   "name": "Devereux PA Acute Care Psychiatric Hospital",
+   "publisher": "Devereux PA Acute Care Psychiatric Hospital",
+   "sha256": "638ff8699c70bd8a7172f94371826a4ae8e55c54a91f67dadb1454c60a7d8738",
+   "updated": "2026-04-01"
+  },
+  {
+   "id": "fc1f5e891b8ae917",
+   "name": "Virtua Willingboro Hospital",
+   "publisher": "Virtua Health",
+   "sha256": "8d4dbcb4f08c15750f3ef8a4cfb737a4b4eb05530f18ec4f72e8a65546b421e1",
+   "updated": "2026-04-01"
+  }
+ ],
+ "note": "Indexed hospital price files with the hospital-reported update date. updated is null when the file reports none.",
+ "retrieved": "2026-12-15",
+ "source": "https://thevalleydesk.org/api/data/v1/hospital-prices"
+}

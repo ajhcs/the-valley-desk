@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "cms-cpsc-monthly-enrollment",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/monthly-enrollment-contract/plan/state/county"
+    ]
+  },
+  {
+    "source_id": "cms-ma-plan-crosswalk-2027",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/plan-crosswalks/2027-part-cd-plan-crosswalk"
+    ]
+  }
+]

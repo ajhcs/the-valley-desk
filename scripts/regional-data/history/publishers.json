@@ -1,0 +1,367 @@
+{
+ "note": "One name and one kind per publisher of a history source. Keys are every spelling in the reviewed-event file; names with a hosting note keep only the publisher.",
+ "kinds": [
+  "government",
+  "news",
+  "health system",
+  "court",
+  "university",
+  "professional or advocacy body",
+  "company",
+  "other"
+ ],
+ "publishers": {
+  "6abc / WPVI-TV": {
+   "name": "WPVI-TV (6abc)",
+   "kind": "news"
+  },
+  "6abc Philadelphia (WPVI)": {
+   "name": "WPVI-TV (6abc)",
+   "kind": "news"
+  },
+  "Abington Memorial Hospital": {
+   "name": "Abington Memorial Hospital",
+   "kind": "health system"
+  },
+  "Adam Sacarny (compiled from CMS Provider of Services files)": {
+   "name": "Adam Sacarny",
+   "kind": "professional or advocacy body"
+  },
+  "American Banker": {
+   "name": "American Banker",
+   "kind": "news"
+  },
+  "Aria - Jefferson Health": {
+   "name": "Jefferson Health",
+   "kind": "health system"
+  },
+  "Around Ambler": {
+   "name": "Around Ambler",
+   "kind": "news"
+  },
+  "Barbara Bates Center for the Study of the History of Nursing, University of Pennsylvania": {
+   "name": "Barbara Bates Center for the Study of the History of Nursing, University of Pennsylvania",
+   "kind": "university"
+  },
+  "Becker's Hospital Review": {
+   "name": "Becker's Hospital Review",
+   "kind": "news"
+  },
+  "CBS News Philadelphia": {
+   "name": "CBS Philadelphia (KYW-TV)",
+   "kind": "news"
+  },
+  "CBS Philadelphia": {
+   "name": "CBS Philadelphia (KYW-TV)",
+   "kind": "news"
+  },
+  "CBS Philadelphia (KYW-TV)": {
+   "name": "CBS Philadelphia (KYW-TV)",
+   "kind": "news"
+  },
+  "Capital Health": {
+   "name": "Capital Health",
+   "kind": "health system"
+  },
+  "CatholicPhilly.com": {
+   "name": "CatholicPhilly.com",
+   "kind": "news"
+  },
+  "Centers for Medicare & Medicaid Services": {
+   "name": "Centers for Medicare & Medicaid Services",
+   "kind": "government"
+  },
+  "Chester County / Pennsylvania Department of Human Services": {
+   "name": "Pennsylvania Department of Human Services",
+   "kind": "government"
+  },
+  "Chester County Department of Emergency Services": {
+   "name": "Chester County Department of Emergency Services",
+   "kind": "government"
+  },
+  "ChristianaCare": {
+   "name": "ChristianaCare",
+   "kind": "health system"
+  },
+  "City & State Pennsylvania": {
+   "name": "City & State Pennsylvania",
+   "kind": "news"
+  },
+  "City of Philadelphia": {
+   "name": "City of Philadelphia",
+   "kind": "government"
+  },
+  "Commonwealth Court of Pennsylvania": {
+   "name": "Commonwealth Court of Pennsylvania",
+   "kind": "court"
+  },
+  "Delaware County Health Department": {
+   "name": "Delaware County Health Department",
+   "kind": "government"
+  },
+  "Delaware County, Pennsylvania": {
+   "name": "Delaware County, Pennsylvania",
+   "kind": "government"
+  },
+  "Deptford Township, New Jersey": {
+   "name": "Deptford Township, New Jersey",
+   "kind": "government"
+  },
+  "Glenside Local": {
+   "name": "Glenside Local",
+   "kind": "news"
+  },
+  "GlobeSt.com": {
+   "name": "GlobeSt.com",
+   "kind": "news"
+  },
+  "HealthLeaders (by PhillyBurbs.com)": {
+   "name": "HealthLeaders",
+   "kind": "news"
+  },
+  "Healthcare Dive": {
+   "name": "Healthcare Dive",
+   "kind": "news"
+  },
+  "Hidden City Philadelphia": {
+   "name": "Hidden City Philadelphia",
+   "kind": "news"
+  },
+  "Independence Blue Cross (provider news)": {
+   "name": "Independence Blue Cross",
+   "kind": "company"
+  },
+  "Inspira Health": {
+   "name": "Inspira Health",
+   "kind": "health system"
+  },
+  "Internal Revenue Service": {
+   "name": "Internal Revenue Service",
+   "kind": "government"
+  },
+  "Jefferson Health": {
+   "name": "Jefferson Health",
+   "kind": "health system"
+  },
+  "Jefferson Health - Northeast": {
+   "name": "Jefferson Health",
+   "kind": "health system"
+  },
+  "KYW Newsradio (Audacy)": {
+   "name": "KYW Newsradio (Audacy)",
+   "kind": "news"
+  },
+  "LevittownNow.com": {
+   "name": "LevittownNow.com",
+   "kind": "news"
+  },
+  "Lewis Katz School of Medicine at Temple University": {
+   "name": "Lewis Katz School of Medicine at Temple University",
+   "kind": "university"
+  },
+  "MONTCO.Today": {
+   "name": "MONTCO.Today",
+   "kind": "news"
+  },
+  "Malvern Behavioral Health": {
+   "name": "Malvern Behavioral Health",
+   "kind": "health system"
+  },
+  "NJBIZ (Wayback Machine copy of 2023-06-04)": {
+   "name": "NJBIZ",
+   "kind": "news"
+  },
+  "New Jersey Commission on Rationalizing Health Care Resources (paper hosted by the NJ Department of Health)": {
+   "name": "New Jersey Commission on Rationalizing Health Care Resources",
+   "kind": "government"
+  },
+  "New Jersey Department of Health": {
+   "name": "New Jersey Department of Health",
+   "kind": "government"
+  },
+  "Office of Inspector General, U.S. Department of Health and Human Services": {
+   "name": "Office of Inspector General, U.S. Department of Health and Human Services",
+   "kind": "government"
+  },
+  "Passyunk Post": {
+   "name": "Passyunk Post",
+   "kind": "news"
+  },
+  "Pennsylvania Department of Health (SAIS public posting)": {
+   "name": "Pennsylvania Department of Health",
+   "kind": "government"
+  },
+  "Pennsylvania Emergency Management Agency": {
+   "name": "Pennsylvania Emergency Management Agency",
+   "kind": "government"
+  },
+  "Pennsylvania Health Access Network": {
+   "name": "Pennsylvania Health Access Network",
+   "kind": "professional or advocacy body"
+  },
+  "Pennsylvania Health Care Cost Containment Council": {
+   "name": "Pennsylvania Health Care Cost Containment Council (PHC4)",
+   "kind": "government"
+  },
+  "Pennsylvania Health Care Cost Containment Council (PHC4)": {
+   "name": "Pennsylvania Health Care Cost Containment Council (PHC4)",
+   "kind": "government"
+  },
+  "Pennsylvania Health Law Project": {
+   "name": "Pennsylvania Health Law Project",
+   "kind": "professional or advocacy body"
+  },
+  "Pennsylvania Health Law Project (Health Law PA News)": {
+   "name": "Pennsylvania Health Law Project",
+   "kind": "professional or advocacy body"
+  },
+  "Pennsylvania House Democratic Policy Committee": {
+   "name": "Pennsylvania House Democratic Policy Committee",
+   "kind": "government"
+  },
+  "Pennsylvania Medical Society": {
+   "name": "Pennsylvania Medical Society",
+   "kind": "professional or advocacy body"
+  },
+  "Pennsylvania Office of Attorney General": {
+   "name": "Pennsylvania Office of Attorney General",
+   "kind": "government"
+  },
+  "Philadelphia Academic Health System, LLC (posted on the claims agent's case site)": {
+   "name": "Philadelphia Academic Health System, LLC",
+   "kind": "company"
+  },
+  "Philadelphia City Council": {
+   "name": "Philadelphia City Council",
+   "kind": "government"
+  },
+  "Philadelphia Daily News / Inquirer.com": {
+   "name": "The Philadelphia Inquirer",
+   "kind": "news"
+  },
+  "Philadelphia Historical Commission": {
+   "name": "Philadelphia Historical Commission",
+   "kind": "government"
+  },
+  "PhillyVoice": {
+   "name": "PhillyVoice",
+   "kind": "news"
+  },
+  "Princeton Info (Community News)": {
+   "name": "Princeton Info (Community News)",
+   "kind": "news"
+  },
+  "Riverside Township Planning Board": {
+   "name": "Riverside Township Planning Board",
+   "kind": "government"
+  },
+  "School District of Philadelphia (copy hosted by broker FMSbonds)": {
+   "name": "School District of Philadelphia",
+   "kind": "government"
+  },
+  "Southern New Jersey Perinatal Cooperative": {
+   "name": "Southern New Jersey Perinatal Cooperative",
+   "kind": "professional or advocacy body"
+  },
+  "St. Luke's University Health Network": {
+   "name": "St. Luke's University Health Network",
+   "kind": "health system"
+  },
+  "Suburban Behavioral Health Campus of Roxborough Memorial Hospital": {
+   "name": "Suburban Behavioral Health Campus of Roxborough Memorial Hospital",
+   "kind": "health system"
+  },
+  "Temple Health": {
+   "name": "Temple Health",
+   "kind": "health system"
+  },
+  "Temple University": {
+   "name": "Temple University",
+   "kind": "university"
+  },
+  "Tenet Healthcare Corporation (filed with the U.S. Securities and Exchange Commission)": {
+   "name": "Tenet Healthcare Corporation",
+   "kind": "company"
+  },
+  "The Daily Pennsylvanian": {
+   "name": "The Daily Pennsylvanian",
+   "kind": "news"
+  },
+  "The Philadelphia Inquirer": {
+   "name": "The Philadelphia Inquirer",
+   "kind": "news"
+  },
+  "The Temple News": {
+   "name": "The Temple News",
+   "kind": "news"
+  },
+  "The Times Herald (Norristown)": {
+   "name": "The Times Herald (Norristown)",
+   "kind": "news"
+  },
+  "The Times of Trenton (clipping hosted by Capital Health)": {
+   "name": "The Times of Trenton",
+   "kind": "news"
+  },
+  "The Trentonian (clipping hosted by Capital Health)": {
+   "name": "The Trentonian",
+   "kind": "news"
+  },
+  "Tower Health": {
+   "name": "Tower Health",
+   "kind": "health system"
+  },
+  "Trenton Health Team (hosted by Capital Health)": {
+   "name": "Trenton Health Team",
+   "kind": "professional or advocacy body"
+  },
+  "U.S. Attorney's Office, Eastern District of Pennsylvania": {
+   "name": "U.S. Attorney's Office, Eastern District of Pennsylvania",
+   "kind": "government"
+  },
+  "U.S. Bankruptcy Court, D. Delaware (docket hosted by Omni Agent Solutions)": {
+   "name": "U.S. Bankruptcy Court, D. Delaware",
+   "kind": "court"
+  },
+  "U.S. Bankruptcy Court, N.D. Texas (docket hosted by Omni Agent Solutions)": {
+   "name": "U.S. Bankruptcy Court, N.D. Texas",
+   "kind": "court"
+  },
+  "U.S. Court of Appeals for the Third Circuit": {
+   "name": "U.S. Court of Appeals for the Third Circuit",
+   "kind": "court"
+  },
+  "U.S. Department of Health and Human Services, Office of Inspector General": {
+   "name": "Office of Inspector General, U.S. Department of Health and Human Services",
+   "kind": "government"
+  },
+  "U.S. House Committee on Financial Services": {
+   "name": "U.S. House Committee on Financial Services",
+   "kind": "government"
+  },
+  "U.S. Nuclear Regulatory Commission": {
+   "name": "U.S. Nuclear Regulatory Commission",
+   "kind": "government"
+  },
+  "UPMC Health Plan": {
+   "name": "UPMC Health Plan",
+   "kind": "company"
+  },
+  "WHYY": {
+   "name": "WHYY",
+   "kind": "news"
+  },
+  "WHYY (6abc Digital Staff)": {
+   "name": "WHYY",
+   "kind": "news"
+  },
+  "WPVI-TV 6abc": {
+   "name": "WPVI-TV (6abc)",
+   "kind": "news"
+  },
+  "West Grove Fire Company": {
+   "name": "West Grove Fire Company",
+   "kind": "other"
+  }
+ }
+}

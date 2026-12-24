@@ -1,0 +1,14 @@
+{
+  "nj-2021.xlsx": {
+    "url": "https://www.nj.gov/health/hcf/documents/CY19-21_Annual_Report_Hospital_Finanical_Transparency.xlsx",
+    "sha256": "48f58ee194e4a13a38908a1afca8cb457933c80acf273154b6970af037598ea8"
+  },
+  "nj-2022.xlsx": {
+    "url": "https://www.nj.gov/health/hcf/documents/CY20-22_Annual_Report_Hospital_Finanical_Transparency.xlsx",
+    "sha256": "cda3fa8553ea63f9e0b579d863eb1bd5ed8096f94d4fb25a2da4234103300874"
+  },
+  "nj-2023.xlsx": {
+    "url": "https://www.nj.gov/health/hcf/documents/CY21-23_Annual_Report_Hospital_Financial_Transparency.xlsx",
+    "sha256": "ea20ea063a012bf52cf20e0d2eb569eca24806b2c3fd829640ecc7c325adffa4"
+  }
+}

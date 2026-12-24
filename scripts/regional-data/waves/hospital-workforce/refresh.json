@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "source_id": "cms-hcris-s3-staffing",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://downloads.cms.gov/FILES/HCRIS/HOSP10FY2024.zip"
+    ]
+  }
+]

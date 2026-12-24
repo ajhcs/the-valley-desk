@@ -1,11 +1,11 @@
 {
  "about": "340B status of the hospital behind each indexed price file, from the OPAIS registrations of the CCN the file maps to. The file-to-CCN link and the CCN status are the unified Commons loader's (ops/unified_hospitals.py, ops/unified_340b.py).",
- "as_of": "2026-12-10",
+ "as_of": "2026-12-23",
  "counts": {
   "by_status": {
    "ended": 3,
    "future": 1,
-   "none": 40,
+   "none": 42,
    "outside_region": 1,
    "participating": 29,
    "unmapped": 1
@@ -13,13 +13,13 @@
   "drug_files_by_status": {
    "ended": 3,
    "future": 1,
-   "none": 24,
+   "none": 27,
    "outside_region": 1,
    "participating": 29,
    "unmapped": 0
   },
-  "files": 75,
-  "files_with_drug_lines": 58
+  "files": 77,
+  "files_with_drug_lines": 61
  },
  "files": [
   {
@@ -598,6 +598,26 @@
     "future": 0,
     "participating": 150,
     "total": 161
+   }
+  },
+  {
+   "ccn": "390272",
+   "ccn_basis": "file_header",
+   "drug_lines": false,
+   "dsh_pct": 12.0,
+   "dsh_period_end": "2025-06-30",
+   "entity_id": null,
+   "file": "6d14acacf8f23d57",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Valley Forge Medical Center & Hospital",
+   "program_340b": "none",
+   "publisher": "Valley Forge Medical Center",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
    }
   },
   {
@@ -1189,7 +1209,7 @@
   {
    "ccn": "393055",
    "ccn_basis": "name_address",
-   "drug_lines": false,
+   "drug_lines": true,
    "dsh_pct": null,
    "dsh_period_end": null,
    "entity_id": null,
@@ -1270,6 +1290,26 @@
     "future": 0,
     "participating": 11,
     "total": 12
+   }
+  },
+  {
+   "ccn": "393309",
+   "ccn_basis": "roster_identity",
+   "drug_lines": true,
+   "dsh_pct": null,
+   "dsh_period_end": null,
+   "entity_id": null,
+   "file": "d18d31c68197d82a",
+   "id_340b": [],
+   "in_region": true,
+   "name": "Shriners Children's Philadelphia",
+   "program_340b": "none",
+   "publisher": "Shriners Children's Philadelphia",
+   "sites": {
+    "ended": 0,
+    "future": 0,
+    "participating": 0,
+    "total": 0
    }
   },
   {
@@ -1525,7 +1565,7 @@
   {
    "ccn": "390070",
    "ccn_basis": "name_address",
-   "drug_lines": false,
+   "drug_lines": true,
    "dsh_pct": 17.53,
    "dsh_period_end": "2025-12-31",
    "entity_id": null,
@@ -1581,13 +1621,13 @@
   }
  ],
  "inputs": {
-  "ops/unified_340b.py": "b28ce94a2a54eb00120a8cc49e5b391a1a7a68a4484392e31dc2353d40f62bfe",
-  "ops/unified_hospitals.py": "226950bbd0d1d438f5c97c4f7c25822eb2987d494a7f8524c3bcf918b940c7fc",
-  "scripts/regional-data/code-meanings/context/hcris/ccn-crosswalk.json": "917c0fa3dd42bf51a13c99275028afc552bbf7a131ecb15e6dcd2f340d031d36",
-  "scripts/regional-data/code-meanings/price-files.json": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4",
+  "ops/unified_340b.py": "11327d876e1ec1e24444f87f1f5674fbf57473da5922159d009c78d976821fb4",
+  "ops/unified_hospitals.py": "fdc3c3557f61eb98dc393b5807659f54d6c18151af5b9ee75e07c46a15f62c65",
+  "scripts/regional-data/code-meanings/context/hcris/ccn-crosswalk.json": "9475843134153b86988fd1f7ea1b83d555ad7fde2cabcef09b9a5513b2ed2f6c",
+  "scripts/regional-data/code-meanings/drugs/price-files.json": "4bce17aebf1d8c864b1700635295f4fc6ab57f49dad5dc63bac4e4efd97980a6",
   "scripts/regional-data/hospital-coverage/roster/identities.jsonl": "90ed67d3d46a545ae6574526a2b348c8ef83359d5b2bf4c295976b0a8914e68e",
   "scripts/regional-data/waves/drug-pricing-340b-dsh/records.jsonl": "8d844ecee02a3eb1669332d167bbd6183dcafa10529595e6656750266920fe50",
-  "scripts/regional-data/waves/drug-pricing-340b/records.jsonl": "1450fa03d49965c5a9f32db69ea454e068d5084cc9aec57887f9efbfe9ec9c32"
+  "scripts/regional-data/waves/drug-pricing-340b/records.jsonl": "4e9a945c8bf1aa44732813f024a43721914e8cd3ebdc1960354c6a7b82cc187b"
  },
  "rules": [
   "Status comes only from OPAIS registrations. A missing DSH percentage never decides it; dsh_pct is carried for the record.",

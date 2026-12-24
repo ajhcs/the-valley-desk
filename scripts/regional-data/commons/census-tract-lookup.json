@@ -1,0 +1,9 @@
+{
+  "id": "regional:census-tract-lookup",
+  "include": true,
+  "license_basis": "Census Bureau data are open data, free for use and re-use (https://www.census.gov/about/policies/open-gov.html). Terms require a no-endorsement notice, no implied endorsement, no misrepresentation, and no use to identify a person, household or business.",
+  "notice": "Source: U.S. Census Bureau 2020 Census block assignment files and 2020 redistricting (PL 94-171) block counts, ACS 2020-2024 5-year tables B27010, B01001 and B08201, TIGER/Line 2020 tracts; City of Philadelphia public boundary layers (Planning Districts and Neighborhoods, via ArcGIS Online). This product is not endorsed or certified by the Census Bureau. Shares are calculated by the Valley Desk from block counts and land area (towns) or polygon overlap (Philadelphia planning districts and neighborhoods) and are marked as calculated in each measure label. Special-use tracts are those numbered 98xx. Residents for the no-residents and fewer-than-50 flags are the civilian noninstitutionalized population of the ACS health-insurance table (B27010 line 1).",
+  "kind": "observations",
+  "publisher_release_date": "2026-01-29",
+  "reviewed_table": "census-tract-lookup.csv.gz"
+}

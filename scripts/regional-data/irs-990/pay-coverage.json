@@ -1,0 +1,971 @@
+[
+ {
+  "ein": "204193243",
+  "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+  "role": "hospital-operator",
+  "pay_calendar_years": [],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2012-06-30"
+  ],
+  "reason": "The last return in the IRS e-file archive and its public copies ends 2012-06-30, before calendar 2019; no Part VII for later years is public here."
+ },
+ {
+  "ein": "208065139",
+  "name": "PRIME HEALTHCARE FOUNDATION INC",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2014-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "208283421",
+  "name": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "210634462",
+  "name": "The Cooper Health System",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "210634484",
+  "name": "Inspira Medical Centers, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "210634532",
+  "name": "Virtua-West Jersey Health System, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "210634562",
+  "name": "Virtua-Memorial Hospital Burlington County, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "210634572",
+  "name": "Robert Wood Johnson University Hospital at",
+  "role": "hospital-operator",
+  "pay_calendar_years": [],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2018-12-31"
+  ],
+  "reason": "The last return in the IRS e-file archive and its public copies ends 2018-12-31, before calendar 2019; no Part VII for later years is public here."
+ },
+ {
+  "ein": "210635001",
+  "name": "Virtua Our Lady of Lourdes Hospital, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "221773439",
+  "name": "Kennedy University Hospital, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "223548695",
+  "name": "Capital Health System, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "223612265",
+  "name": "Virtua Willingboro Hospital, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "230469150",
+  "name": "Chester County Hospital",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "230596940",
+  "name": "JEFFERSON HEALTH - NORTHEAST",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352115",
+  "name": "EAGLEVILLE HOSPITAL",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352152",
+  "name": "Abington Memorial Hospital",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352156",
+  "name": "The American Oncologic Hospital",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352160",
+  "name": "Main Line Hospitals, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352166",
+  "name": "The Children's Hospital of Philadelphia",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352174",
+  "name": "Doylestown Hospital",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352181",
+  "name": "Grand View Hospital",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352191",
+  "name": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352203",
+  "name": "ST LUKE'S QUAKERTOWN HOSPITAL",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231381447",
+  "name": "KENSINGTON HOSPITAL",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2018-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231396794",
+  "name": "ALBERT EINSTEIN MEDICAL CENTER",
+  "role": "hospital-operator",
+  "pay_calendar_years": [],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2012-06-30"
+  ],
+  "reason": "The last return in the IRS e-file archive and its public copies ends 2012-06-30, before calendar 2019; no Part VII for later years is public here."
+ },
+ {
+  "ein": "231476328",
+  "name": "The Magee Memorial Hospital for Convalescents",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231529076",
+  "name": "Riddle Memorial Hospital",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231534300",
+  "name": "Holy Redeemer Health System",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231550955",
+  "name": "DEBORAH HEART AND LUNG CENTER",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "231894907",
+  "name": "MONTGOMERY COUNTY EMERGENCY SERVICE INC",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2012-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231913910",
+  "name": "St. Mary Medical Center",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232794121",
+  "name": "NAZARETH HOSPITAL",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232810852",
+  "name": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232825878",
+  "name": "Temple University Hospital, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232829095",
+  "name": "Thomas Jefferson University Hospitals, Inc.",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "236000204",
+  "name": "CITY OF PHILADELPHIA TRUSTEE",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "263359979",
+  "name": "LANSDALE HOSPITAL",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "311538725",
+  "name": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "465338502",
+  "name": "Albert Einstein Healthcare Network Group Letter Ruling",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2014-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "883155785",
+  "name": "CHRISTIANA CARE WEST GROVE INC",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2023-06-30",
+   "2025-06-30"
+  ],
+  "reason": "The organization's first return in the archive ends 2023-06-30."
+ },
+ {
+  "ein": "883577015",
+  "name": "CHH Community Health",
+  "role": "hospital-operator",
+  "pay_calendar_years": [
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2023-06-30",
+   "2025-06-30"
+  ],
+  "reason": "The organization's first return in the archive ends 2023-06-30."
+ },
+ {
+  "ein": "222442036",
+  "name": "KENNEDY HEALTH SYSTEM INC",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "returns_year_ends": [
+   "2012-12-31",
+   "2024-06-30"
+  ]
+ },
+ {
+  "ein": "223524939",
+  "name": "VIRTUA HEALTH INC",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "231352213",
+  "name": "ST LUKE'S HOSPITAL OF BETHLEHEM PA",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232201344",
+  "name": "TOWER HEALTH",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232212638",
+  "name": "TRINITY HEALTH OF THE MID-ATLANTIC",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232239131",
+  "name": "JEFFERSON HEALTH - NORTHEAST SYSTEM",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2024-06-30"
+  ],
+  "reason": "Returns for year ends 202006 are not in the IRS archive or the public copies."
+ },
+ {
+  "ein": "232290323",
+  "name": "JEFFERSON HEALTH CORPORATION",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232331531",
+  "name": "MAIN LINE HEALTH INC",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232384282",
+  "name": "ST LUKE'S HEALTH NETWORK INC",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2011-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232467337",
+  "name": "Fox Chase Network Inc",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232814503",
+  "name": "MAIN LINE HEALTH SYSTEM",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "232825881",
+  "name": "Temple University Health System Inc",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "351443425",
+  "name": "TRINITY HEALTH CORPORATION",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "362193608",
+  "name": "SHRINERS HOSPITALS FOR CHILDREN",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "returns_year_ends": [
+   "2010-12-31",
+   "2025-12-31"
+  ]
+ },
+ {
+  "ein": "510103684",
+  "name": "CHRISTIANA CARE HEALTH SERVICES INC",
+  "role": "parent-system",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352651",
+  "name": "THOMAS JEFFERSON UNIVERSITY",
+  "role": "university",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ },
+ {
+  "ein": "231352685",
+  "name": "Trustees of the University of Pennsylvania",
+  "role": "university",
+  "pay_calendar_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "returns_year_ends": [
+   "2010-06-30",
+   "2025-06-30"
+  ]
+ }
+]

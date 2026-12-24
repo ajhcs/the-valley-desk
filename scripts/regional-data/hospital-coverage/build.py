@@ -50,8 +50,10 @@ RECORD_DOMAINS = {
     'hospital-financing-authorization': 'finance', 'hospital-bond-exchange-offer': 'finance',
     'public-filing-credit-rating': 'ratings', 'assessment': 'chna', 'assessment_and_implementation_strategy': 'chna',
 }
-TRACK_DOMAINS = {'hospital-quality': 'quality', 'hospital-quality-linked': 'quality', 'hospital-quality-va':'quality', 'hospital-quality-ipf':'quality', 'hospital-quality-irf':'quality', 'hospital-quality-ltch':'quality', 'hospital-workforce': 'workforce',
+TRACK_DOMAINS = {'hospital-quality': 'quality', 'hospital-quality-linked': 'quality', 'hospital-quality-va':'quality', 'hospital-quality-ipf':'quality', 'hospital-quality-irf':'quality', 'hospital-quality-ltch':'quality', 'hospital-quality-pch':'quality', 'hospital-workforce': 'workforce',
                  'hospital-energy': 'energy', 'hospital-safety-grades': 'leapfrog', 'health-measures': 'quality'}
+# Tables that help read other records and say nothing about one hospital.
+REFERENCE_RECORDS = {'property-hospital-link', 'published-grid-electricity-factor'}
 DEFAULT_SCOPES = {
     'prices': 'reporting_unit', 'quality': 'provider', 'ownership': 'provider', 'inspections': 'provider',
     'capacity': 'reporting_unit', 'staffing': 'site', 'energy': 'property', 'finance': 'reporting_unit',
@@ -137,6 +139,8 @@ def availability(row):
 
 
 def classifications(track, row):
+    if row['record_type'] in REFERENCE_RECORDS:
+        return []
     kind = row['record_type']
     domain = RECORD_DOMAINS.get(kind) or TRACK_DOMAINS.get(track)
     if domain:
@@ -221,9 +225,9 @@ def add_wave_group(groups, domain, row):
         group.evidence_url = fields.get('index_url') or row['source_url']
         group.display_name = fields.get('hospital_name_as_reported') or group.display_name
         group.mrf_urls.update(filter(None,[fields.get('mrf_url'), *fields.get('mirror_urls', [])]))
-    if domain == 'finance' and group.scope == 'organization' and subject.startswith('filing-organization:'):
-        ein = fields.get('ein')
-        if isinstance(ein, str) and re.fullmatch(r'[0-9]{9}', ein) and subject == 'filing-organization:' + ein:
+    if domain == 'finance' and group.scope == 'organization' and subject.startswith(('filing-organization:', 'irs-return:')):
+        ein = fields.get('ein') or fields.get('filer_ein')
+        if isinstance(ein, str) and re.fullmatch(r'[0-9]{9}', ein) and (subject.startswith('irs-return:') or subject == 'filing-organization:' + ein):
             group.identity_keys.add(('ein', ein))
     if fields.get('nj_facility_id'):
         group.identity_keys.add(('nj-facility',fields['nj_facility_id']))
@@ -259,7 +263,7 @@ def wave_groups(primary=None):
             continue
         if not (folder.name.startswith('hospital-') or folder.name in ('healthcare-finance','health-measures')):
             continue
-        rows = read_jsonl(folder/'records.jsonl')
+        rows = (row for path in sorted(folder.glob('records*.jsonl')) for row in read_jsonl(path))
         for row in rows:
             same = None
             if row['record_type'] == 'hospital-provider-cost-report' and row['source_id'] in SUPPLEMENTS:
@@ -285,8 +289,7 @@ def numeric_groups(groups, sources, reconciled=None):
     reconciled = reconciled or {}
     for r in read_jsonl(HERE/'numeric-subjects.jsonl'):
         sid = r['source_id']
-        domain = 'quality' if 'readmissions' in sid else 'finance'
-        key = (domain, sid, r['subject_id'])
+        key = ('finance', sid, r['subject_id'])
         locator = r['subject_id']
         if r.get('source_record_ids'):
             locator = f"rpt_rec_num {', '.join(r['source_record_ids'])}, Provider CCN {r['subject_id'].removeprefix('facility:')}"
@@ -443,6 +446,9 @@ def build(roster_dir, link_dir, price_input):
     numeric_groups(groups,sources,reconciled)
     price_groups(groups, sources, price_input)
     reviewed = reviewed_links(link_dir, sites, groups, sources)
+    # A health system's or university's own return covers no single hospital, so it is not an unlinked hospital source.
+    parents = {('ein', r['ein']) for r in json.loads((HERE.parent/'irs-990'/'roster.json').read_text())
+               if r['role'] in ('parent-system', 'university')}
     linked = defaultdict(lambda: defaultdict(list))
     unmatched = []
     url_sites = defaultdict(list)
@@ -474,7 +480,7 @@ def build(roster_dir, link_dir, price_input):
                 scope = 'reporting_unit'
             linked[sid][group.domain].append(dict(source_id=group.source_id,subject_id=group.subject_id,scope=scope,
                 evidence_url=url,evidence_locator=loc,record_url=group.evidence_url,record_locator=group.source_locator,display_name=group.display_name,availability=group.availability,**visibility))
-        if not hits:
+        if not hits and not (group.domain == 'finance' and group.identity_keys & parents):
             note = 'Source reporting unit has no verified link to a roster site.'
             evidence = group.evidence_url
             county = next(iter(group.counties)) if len(group.counties) == 1 else None

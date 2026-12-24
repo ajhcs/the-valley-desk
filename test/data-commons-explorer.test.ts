@@ -9,6 +9,7 @@ import { explorerCatalog, explorerData, explorerSubject, explorerView } from "..
 function fixture() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  db.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019
   db.exec(readFileSync("migrations-data/0003_reviewed_records.sql", "utf8"));
   const measure = db.prepare("INSERT INTO measures VALUES(?,?,?,?,?,?,?,NULL,NULL,9)");
   measure.run("county-health-rankings-2025/v060", "regional:county-health-rankings-2025", "Diabetes Prevalence", "", "County health", "v060", '["county"]');
@@ -253,21 +254,21 @@ test("Trend keeps the paired year and counties and omits relative change with a 
 
 test("All and the miniature maps follow the paired year and slider, and label other reporting periods", async () => {
   const page = await openExplorer("?a=series%3Ahealth-care-jobs&county=42029&period=2024&chart=grid");
-  assert.match(page.html(), /Health care jobs, 2024, Chester County, 90 jobs/);
+  assert.match(page.html(), /Health care jobs, 2024, Chester County, PA, 90 jobs/);
   assert.match(page.html("grid"), /href="#cx-shape-42029" data-tone="4"/);
   assert.match(page.html("grid"), /<small>2024<\/small>/);
   page.slide(1);
-  assert.match(page.html(), /Health care jobs, 2025, Chester County, 2 jobs/);
+  assert.match(page.html(), /Health care jobs, 2025, Chester County, PA, 2 jobs/);
   assert.match(page.html("grid"), /href="#cx-shape-42029" data-tone="1"/);
   assert.match(page.html("grid"), /<small>2025<\/small>/);
   page.click({ subject: "behaviors" });
-  assert.match(page.html(), /Short sleep duration among adults \(age-adjusted\), 2022, Chester County, 31%/);
+  assert.match(page.html(), /Short sleep duration among adults \(age-adjusted\), 2022, Chester County, PA, 31%/);
   assert.match(page.html("grid"), /<small>2022<\/small>/);
 });
 
 test("Profile links to local records and keeps a shareable full list when selected measures have no value", async () => {
   const page = await openExplorer("?chart=profile&county=34007");
-  assert.match(page.html(), /How Camden compares.*data-copy-url.*Other counties.*All 4 measures/s);
+  assert.match(page.html(), /How Camden County, NJ compares.*data-copy-url.*Other counties.*All 4 measures/s);
   assert.match(page.html(), /href="\/discover\/county\/camden"/);
   page.click({ profileAll: "" });
   assert.match(page.html(), /Diabetes Prevalence/);
@@ -337,4 +338,35 @@ test("profiles keep rate denominators and water indicators have a single readabl
   assert.match(compare.html("pairs"), /<td>No violation<\/td>/);
   assert.match(compare.html("pairs"), /<td>Violation<\/td>/);
   assert.doesNotMatch(compare.html("maps"), /0 0 = no violation/);
+});
+
+test("the rank view draws published ranges, marks overlaps, shares ties and says when no range is published", async () => {
+  const { d1, db } = fixture();
+  db.exec("UPDATE observations SET low=0.05+0.0, high=0.09 WHERE measure_id='county-health-rankings-2025/v060' AND geo_id IN ('county:42017','county:42029')");
+  db.exec("UPDATE observations SET value=0.1 WHERE measure_id='county-health-rankings-2025/v060' AND geo_id IN ('county:42091','county:42101')");
+  const measures = await explorerCatalog(d1);
+  const diabetes = measures.find((m) => m.id === "county-health-rankings-2025/v060")!;
+  assert.equal(diabetes.rangeKind, "published");
+  assert.deepEqual(diabetes.ranges?.[""]?.["42017"], [0.05, 0.09]);
+  assert.equal(diabetes.ranges?.[""]?.["42045"], undefined);
+  const sleep = measures.find((m) => m.id === "cdc-fu4u-a9bh/sleep-ageadjprv")!;
+  assert.equal(sleep.rangeKind, "none");
+  assert.equal(sleep.modelEstimate, true);
+  const script = readFileSync("public/commons-explorer.js", "utf8");
+  assert.match(script, /no range published/);
+  assert.match(script, /No range published/);
+});
+
+test("the explorer offers calculated resident shares with ranges and the CDC overdose rate with its preliminary period", async () => {
+  const { d1, db } = fixture();
+  db.exec("INSERT INTO measures VALUES('cdc-psx4-wq38/drug-overdose-rate','regional:cdc-psx4-wq38','Drug overdose death rate','deaths per 100,000 people','Injury and violence mortality','x','[\"county\"]',NULL,NULL,9)");
+  const add = db.prepare("INSERT INTO observations(measure_id,geo_id,period,other,value,suppressed,county_fips) VALUES(?,?,?,?,?,?,?)");
+  for (const [i, fips] of ["42017", "42029", "42045"].entries()) {
+    add.run("cdc-psx4-wq38/drug-overdose-rate", "county:" + fips, "2024", "CDC analysis 2026-05-14 · Reported rate", 20 + i, 0, fips);
+    add.run("cdc-psx4-wq38/drug-overdose-rate", "county:" + fips, "2025-06-01/2026-05-31", "CDC analysis 2026-12-07 · Reported rate", 10 + i, 0, fips);
+  }
+  const measures = await explorerCatalog(d1);
+  const rate = measures.find((m) => m.id === "cdc-psx4-wq38/drug-overdose-rate")!;
+  assert.deepEqual(rate.preliminary, ["2025-06-01/2026-05-31"]);
+  assert.deepEqual(Object.keys(rate.periods), ["2024", "2025-06-01/2026-05-31"]);
 });

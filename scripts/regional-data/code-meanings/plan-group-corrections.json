@@ -1,0 +1,413 @@
+{
+ "about": "Plan type corrections from the payer map: its line of business replaces the name-word plan type. A name the map cannot match to an enrollment table keeps the plan type its text states (Medicare, Medicaid, PACE/LIFE, commercial) and is 'unknown' only when it states none. 'from' is the plan type the name words give ('*' = any except self-pay, Medigap, military).",
+ "entries": [
+  {
+   "payer": "AETNA MEDICAID",
+   "plan": "AETNA BETTER HEALTH MEDICAID",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "ALIGN SENIOR CARE",
+   "plan": "ALLY ALIGN HEALTH",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "ALIGN SENIOR CARE",
+   "plan": "ALLY ALIGN HEALTH MEDICARE ADVANTAGE",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "Better Health",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Aetna Better Health",
+   "plan": "Aetna Better Health",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Aetna Better Health",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Aetna Better Health",
+   "plan": "Managed Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Aetna Better Health-Medicaid",
+   "plan": "Aetna Better Health-Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Blue Cross",
+   "plan": "Dvaco Other Commercial Plan",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Commercial Other",
+   "plan": "Commercial Other",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Concern Plus",
+   "plan": "Concern Plus",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Elder Health",
+   "plan": "PACE",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Fidelis",
+   "plan": "Commercial",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "Gateway",
+   "plan": "Gateway Health Plan",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Gateway",
+   "plan": "Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Gateway Health Plan",
+   "plan": "Gateway Health Plan",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "HOMESTEAD HEALTH PLANS WOODS CENTER",
+   "plan": "HOMESTEAD HEALTH PLAN MEDICARE ADVANTAGE",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Health",
+   "plan": "Partners",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Health Net",
+   "plan": "Health Net",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Health Net",
+   "plan": "Health Net HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross Blue Shield of New Jersey",
+   "plan": "NJ Health",
+   "from": "other",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Innovage",
+   "plan": "PACE",
+   "from": "other",
+   "to": "medicare"
+  },
+  {
+   "payer": "Inspira Life",
+   "plan": "Commercial",
+   "from": "other",
+   "to": "medicare"
+  },
+  {
+   "payer": "Jefferson",
+   "plan": "Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Keystone Mercy Health Plan",
+   "plan": "Keystone Mercy Health Plan",
+   "from": "other",
+   "to": "medicaid"
+  },
+  {
+   "payer": "LIFE St. Francis",
+   "plan": "LIFE St Francis",
+   "from": "other",
+   "to": "medicare"
+  },
+  {
+   "payer": "Managed Medicaid NJ Other",
+   "plan": "Managed Medicaid NJ Other",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Managed Medicaid Other",
+   "plan": "Managed Medicaid Other",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "Managed Medicare Other",
+   "plan": "Managed Medicare Other",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Managed Other",
+   "plan": "Managed Medicare Other",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Medicaid NJ",
+   "plan": "Medicaid NJ",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "NEW COURTLAND LIFE PROGRAM",
+   "plan": "NEW COURTLAND LIFE",
+   "from": "other",
+   "to": "medicare"
+  },
+  {
+   "payer": "OTHER BLUE CROSS (100 Percent POM)",
+   "plan": "OTHER BLUE CROSS",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "OTHER BLUE CROSS (100 Percent POM)",
+   "plan": "OTHER BLUE CROSS (100 Percent POM)",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "OTHER BLUE CROSS MED ADV",
+   "plan": "OTHER BLUE CROSS MED ADV",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "PA",
+   "plan": "Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "PA Health and Wellness",
+   "plan": "All Commercial Plans",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness",
+   "plan": "PA Health and Wellness Commercial",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial",
+   "plan": "JAB001 Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial",
+   "plan": "JAB002 Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial",
+   "plan": "JCC001_JCC002 Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial",
+   "plan": "JMR001 Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial",
+   "plan": "JNE001 Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial",
+   "plan": "JNE002_JNE003 Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial",
+   "plan": "JNJ001_JNJ002_JNJ003 Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Health and Wellness Commercial PRO",
+   "plan": "JCP001 Abington Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "PA Medical Assistance",
+   "plan": "Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "PACE-TRINITY HEALTH",
+   "plan": "TRINITY HEALTH PACE",
+   "from": "other",
+   "to": "medicare"
+  },
+  {
+   "payer": "PENN LIFE (Living Independently For Elders)",
+   "plan": "PENN LIFE",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Pennsylvania Health and Wellness",
+   "plan": "Commercial Exchange",
+   "from": "medicaid",
+   "to": "other"
+  },
+  {
+   "payer": "Preferred Care",
+   "plan": "Preferred Care",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Provider",
+   "plan": "Partners",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "St Agnes",
+   "plan": "Medicare",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Sunrise",
+   "plan": "Medicare",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Sunrise",
+   "plan": "Medicare Advantage",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Trinity",
+   "plan": "Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "UNITED HEALTHCARE MEDICAID",
+   "plan": "UHC COMMUNITY PLAN MEDICAID",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "Community Plan",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "Managed Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "Medicaid/CHIP",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "United Healthcare Community Plan",
+   "plan": "JNJ001_JNJ002_JNJ003 Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "United Healthcare Community Plan",
+   "plan": "Managed Medicaid",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "UnitedHealthcare",
+   "plan": "Community Plan",
+   "from": "*",
+   "to": "medicaid"
+  },
+  {
+   "payer": "UnitedHealthcare Community",
+   "plan": "UnitedHealthcare Community",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Vibra",
+   "plan": "Medicare",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Vibra",
+   "plan": "Medicare Advantage",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
+   "payer": "Wellcare",
+   "plan": "Ambetter Health Commercial",
+   "from": "medicaid",
+   "to": "other"
+  }
+ ]
+}

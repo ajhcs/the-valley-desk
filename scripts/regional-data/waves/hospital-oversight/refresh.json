@@ -22,5 +22,21 @@
     "probes": [
       "https://qcor.cms.gov/Hospital_2567_Reports"
     ]
+  },
+  {
+    "source_id": "cms-hospital-2567-outcomes",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://qcor.cms.gov/Hospital_2567_Reports"
+    ]
+  },
+  {
+    "source_id": "cms-hospital-owner-history",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-all-owners"
+    ]
   }
 ]

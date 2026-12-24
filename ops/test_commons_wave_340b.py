@@ -29,6 +29,7 @@ SUPPLEMENTAL_SOURCES = {
     'drug-pricing-340b-policy:pa-340b-contract-pharmacy-policy',
     'drug-pricing-340b-policy:nj-340b-contract-pharmacy-policy',
 }
+EXPORT_SOURCES = {'hrsa-340b-hospitals', 'hrsa-340b-other-entities', 'hrsa-340b-outside-entities', 'hrsa-340b-outside-hospitals'}
 CONTACT_KEYS = {'authorizing_official', 'primary_contact', 'phone', 'phone_number', 'comments', 'authorizingOfficial',
                 'primaryContact', 'phoneNumber', 'phoneNumberExtension'}
 
@@ -38,7 +39,7 @@ def records():
     for path in [FOLDER / 'records.jsonl', *sorted(FOLDER.glob('records-*.jsonl'))]:
         with path.open(encoding='utf-8') as stream:
             rows.extend(json.loads(line) for line in stream)
-    return rows
+    return [row for row in rows if row['source_id'] in EXPORT_SOURCES]
 
 
 class Program340B(unittest.TestCase):
@@ -122,8 +123,9 @@ class Program340B(unittest.TestCase):
         policies, errors = load_policies(WAVES)
         self.assertFalse(errors)
         keys = {f"{TRACK}:{s['source_id']}" for s in json.loads((FOLDER / 'sources.json').read_text())}
-        self.assertEqual(keys, {f'{TRACK}:hrsa-340b-hospitals', f'{TRACK}:hrsa-340b-other-entities',
-                                f'{TRACK}:hrsa-340b-outside-entities'})
+        self.assertEqual(keys, {f'{TRACK}:{source}' for source in EXPORT_SOURCES | {
+            'hrsa-340b-export-history', 'hrsa-340b-prior-participation', 'hrsa-340b-pharmacy-parents',
+            'hrsa-340b-pharmacy-status'}})
         keys.update(SUPPLEMENTAL_SOURCES)
         with tempfile.TemporaryDirectory() as directory, sqlite3.connect(':memory:') as db:
             out = Path(directory)
@@ -155,7 +157,7 @@ class Program340B(unittest.TestCase):
     def test_records_stay_regional_and_omit_contact_details(self):
         rows = records()
         self.assertTrue(rows)
-        self.assertLessEqual({r['county_fips'] for r in rows}, set(COUNTIES))
+        self.assertLessEqual({r['county_fips'] for r in rows if r['source_id'] != 'hrsa-340b-outside-hospitals'}, set(COUNTIES))
         for row in rows:
             fields = row['fields']
             self.assertFalse(CONTACT_KEYS & set(fields), row['id'])
@@ -165,6 +167,11 @@ class Program340B(unittest.TestCase):
                 self.assertEqual(row['record_type'], '340b-contract-pharmacy')
                 self.assertEqual(fields['pharmacy_county_fips'], row['county_fips'])
                 self.assertTrue(fields['entity_state'])
+            elif row['source_id'] == 'hrsa-340b-outside-hospitals':
+                # All contracts of a hospital registered elsewhere; a county only where the pharmacy is in the region.
+                self.assertTrue(hospital and fields['registered_outside'])
+                pharmacy = fields.get('pharmacy_county_fips')
+                self.assertEqual(row['county_fips'], pharmacy if pharmacy in COUNTIES else None)
             else:
                 self.assertEqual(row['source_id'], 'hrsa-340b-hospitals' if hospital else 'hrsa-340b-other-entities')
                 self.assertNotIn('entity_state', fields)
@@ -174,7 +181,7 @@ class Program340B(unittest.TestCase):
                 self.assertTrue(row['subject_id'].startswith('hrsa-340b:'))
             if row['period_start'] and row['period_end']:
                 self.assertLessEqual(row['period_start'], row['period_end'])
-            if row['record_type'] == '340b-registration':
+            if row['record_type'] == '340b-registration' and not fields.get('registered_outside'):
                 self.assertEqual(fields['county_fips'], row['county_fips'])
 
     def test_counts_and_county_evidence_agree(self):
@@ -191,10 +198,14 @@ class Program340B(unittest.TestCase):
             self.assertEqual(statuses.count('ended'), fields['contract_pharmacies_ended'])
         with (FOLDER / 'county-evidence.csv').open(newline='', encoding='utf-8') as stream:
             evidence = list(csv.DictReader(stream))
-        self.assertTrue(all(not row['county_fips'] or row['county_fips'] in COUNTIES for row in evidence))
+        # Every Pennsylvania and New Jersey address is placed, so counties outside the region appear too.
+        self.assertTrue(all(row['county_fips'][:2] == {'PA': '42', 'NJ': '34'}[row['state']] for row in evidence if row['county_fips']))
+        self.assertFalse([row for row in evidence if '\\' in row['source_locator']])
         located = {(r['street'], r['city'], r['state'], r['zip']) for r in evidence if r['county_fips']}
         for row in registrations.values():
             f = row['fields']
+            if f['state'] not in ('PA', 'NJ'):
+                continue
             self.assertIn((f['street_as_reported'], f['city_as_reported'], f['state'], f['zip'] or ''), located)
         for row in contracts + [r for r in rows if r['source_id'] == 'hrsa-340b-outside-entities']:
             f = row['fields']
@@ -224,7 +235,7 @@ class Program340B(unittest.TestCase):
                     has_leading_zero |= key == 'medicaid_numbers' and value['number'].startswith('0')
                 if values:
                     counties.add(row['county_fips'])
-        self.assertEqual(counties, set(COUNTIES))
+        self.assertEqual(counties - {None}, set(COUNTIES))
         self.assertTrue(has_leading_zero)
         self.assertTrue(has_unspecified_state)
 

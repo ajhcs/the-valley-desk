@@ -1,13 +1,12 @@
 [
   {
     "source_id": "bls-qcew-annual",
-    "mode": "auto",
+    "mode": "monitor",
     "interval_days": 30,
     "probes": [
       "https://data.bls.gov/cew/data/api/2024/a/industry/62.csv",
       "https://data.bls.gov/cew/data/api/2025/a/industry/62.csv"
-    ],
-    "collector": "collect_qcew.py"
+    ]
   },
   {
     "source_id": "census-bfs-county-applications",

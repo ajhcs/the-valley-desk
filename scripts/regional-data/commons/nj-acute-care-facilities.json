@@ -44,7 +44,7 @@
   "source_files": [
     {
       "path": "scripts/regional-data/nj-coordinates/verified.json",
-      "sha256": "ce89b17de9122e7623675dbec2b1b463ec7b6864864ac3d71f33cea3c258f939",
+      "sha256": "6b8e6286adb654560413f9d32238aadba707c53e758d6d2dc28169f42d142b99",
       "role": "reviewed place coordinates"
     }
   ]

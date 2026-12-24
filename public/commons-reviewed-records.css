@@ -53,6 +53,7 @@
 .rr-view .rr-evidence { margin-bottom: 1.2rem; }
 .rr-result { margin: .9rem 0; padding: .55rem 0 .55rem .85rem; border-inline-start: 3px solid var(--accent); }
 .rr-result > * { display: block; }
+.rr-caution { max-width: 65ch; margin: 0 0 .9rem; font-weight: 600; }
 .rr-result span { color: var(--muted); font-size: .84rem; }
 .rr-result strong { font-size: clamp(1.3rem,3vw,2rem); }
 .rr-view .rr-fields { display: grid; margin: .6rem 0 1.2rem; border-top: 1px solid var(--rule); }

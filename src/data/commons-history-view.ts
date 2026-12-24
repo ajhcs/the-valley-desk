@@ -123,7 +123,7 @@ async function listView(db: CommonsDb, params: URLSearchParams, origin: string) 
     <h1>Institutional history</h1>
     ${scope.length ? `<p class="rr-meta">${html(scope.join(" · "))}${f.site ? " · " + link(sitePage(f.site), "Site profile") : ""}${filtered ? " · " + link(url({}), "Clear filters") : ""}</p>` : ""}
     ${form}
-    <div class="rr-heading"><p class="history-count"><strong>${result.total.toLocaleString("en-US")}</strong> ${result.total === 1 ? "event" : "events"}</p>
+    <div class="rr-heading"><p class="history-count"><strong>${result.total.toLocaleString("en-US")}</strong> ${result.total === 1 ? "event" : "events"}${result.events.length ? ` · reviewed ${html(when(result.events.map((e) => e.reviewed.date).sort().at(-1)!))}` : ""}</p>
       <span>${link(url({ ...exportQuery, format: "csv" }, api), "CSV")} · ${link(url(exportQuery, api), "JSON")}</span></div>
     ${body}</div>` };
 }

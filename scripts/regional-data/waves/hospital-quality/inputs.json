@@ -88,6 +88,17 @@
     "sha256": "7e7915dd2751a1e59ac46dbc9194fb781e820962a04d47c31344ea2bb30c91f6"
   },
   {
+    "key": "unplanned-visits",
+    "dataset_id": "632h-zaca",
+    "source_id": "cms-hospital-readmissions-2026-11",
+    "title": "Unplanned Hospital Visits - Hospital",
+    "landing": "https://data.cms.gov/provider-data/dataset/632h-zaca",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv",
+    "release": "2026-11-12",
+    "cache_file": "632h-zaca.csv",
+    "sha256": "c89470bb1fa175dbe4765c4f61609cc02d14bf321006eb2408886a8173b029d7"
+  },
+  {
     "key": "payment-factor-hrrp",
     "dataset_id": null,
     "source_id": "cms-hospital-payment-factor-hrrp-2026",

@@ -14,10 +14,22 @@ export const countyNames: Record<string, string> = {
   "34005": "Burlington", "34007": "Camden", "34015": "Gloucester", "34021": "Mercer",
 };
 /** Counties outside the nine that one dataset's rows carry: an IRS filer's mailing county. */
-const extraCounties: Record<string, Record<string, string>> = { "regional:irs-990-hospital-filings": { "34011": "Cumberland" } };
+const extraCounties: Record<string, Record<string, string>> = { "regional:irs-990-hospital-filings": {
+  "34011": "Cumberland", "42011": "Berks", "42077": "Lehigh", "10003": "New Castle", "12057": "Hillsborough", "26125": "Oakland", "26163": "Wayne",
+} };
 const allCountyNames: Record<string, string> = Object.assign({}, countyNames, ...Object.values(extraCounties));
 const countyByName = new Map(Object.entries(allCountyNames).map(([fips, name]) => [name.toLowerCase(), fips]));
 export const countyLabel = (fips: string) => allCountyNames[fips] ?? fips;
+/** The nine counties' state, since Delaware, Chester, Mercer, Montgomery and Burlington are names of counties elsewhere too. */
+const stateOfPrefix: Record<string, string> = { "42": "PA", "34": "NJ", "10": "DE", "12": "FL", "26": "MI" };
+export const countyState = (fips: string) => stateOfPrefix[fips.slice(0, 2)] ?? "";
+/** "Delaware County, PA": a county with its state, for where it first appears on a page. */
+export const countyFull = (fips: string) => `${countyLabel(fips)} County${countyState(fips) ? ", " + countyState(fips) : ""}`;
+/** The same for a county's plain name. A name outside the nine counties is returned as is. */
+export const countyFullByName = (name: string) => {
+  const fips = countyByName.get(name.toLowerCase().replace(/ county$/, ""));
+  return fips && countyState(fips) ? countyFull(fips) : name;
+};
 /** Every county a dataset's rows can carry, and so every county its filter accepts. */
 export const datasetCountyNames = (datasetId: string): Record<string, string> => ({ ...countyNames, ...extraCounties[datasetId] });
 
@@ -32,7 +44,7 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
     topic: { sql: "m.topic", type: "text", description: "Topic of the measure.", facet: true },
     unit: { sql: "m.unit", type: "text", description: "Unit of the value." },
     geo_id: { sql: "o.geo_id", type: "text", description: "Geography id: type and code, such as county:42101 or tract:42101000100.", sortable: true },
-    geo_type: { sql: "g.type", type: "text", description: "county, tract, tract-2010, tract-group, block-group, block-group-2010, zcta, place, planning-district, city, facility or filing-organization. tract and block-group are 2020 Census boundaries; the -2010 types keep a publisher's 2010 IDs apart.", facet: true, sortable: true },
+    geo_type: { sql: "g.type", type: "text", description: "county, tract, tract-2010, tract-group, block-group, block-group-2010, zcta, place, planning-district, city, municipality, facility, filing-organization, state or nation. State and nation rows are comparison figures and have no county. tract and block-group are 2020 Census boundaries; the -2010 types keep a publisher's 2010 IDs apart.", facet: true, sortable: true },
     geo_code: { sql: "g.code", type: "text", description: "FIPS, GEOID, ZIP, EIN or the publisher's code." },
     geo_name: { sql: "g.name", type: "text", description: "Geography name.", sortable: true },
     county: { sql: "o.county_fips", type: "text", description: "County the geography lies in: a name such as Camden, or its FIPS code.", facet: true, sortable: true },
@@ -46,6 +58,7 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
     low: { sql: "o.low", type: "number", description: "Lower confidence limit or range bound." },
     high: { sql: "o.high", type: "number", description: "Upper confidence limit or range bound." },
     suppressed: { sql: "o.suppressed", type: "number", description: "1 when the publisher suppressed the value." },
+    marks: { sql: "o.marks", type: "text", description: "What the publisher or the loader says about the value, such as unreliable, preliminary, modeled or calculated. Empty when nothing is said." },
     value_status: { sql: "CASE WHEN o.suppressed<>0 THEN 'suppressed' WHEN o.value IS NOT NULL THEN 'reported' WHEN o.low IS NOT NULL OR o.high IS NOT NULL THEN 'bounds_only' ELSE 'not_reported' END",
       type: "text", description: "Availability in this release: reported (including zero), suppressed, bounds_only or not_reported.", facet: true },
   },

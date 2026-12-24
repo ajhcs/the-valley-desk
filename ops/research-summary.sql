@@ -4,6 +4,37 @@
 -- pages count directly, so the order of this file and a Worker deploy does not matter.
 -- The whole directory is the scope with an empty field and value.
 -- Keep the kind table so the response revision triggers survive refreshes.
+-- Co-printed articles come first, because every count below groups by work number. A society
+-- guideline or editorial printed in several journals has one DOI per printing. Printings share a work number
+-- when the title (over 40 characters, case ignored) is the same, the years are within one, at least one author
+-- name is the same, and neither is a preprint or a letter answering an article. Letters with a shared title but
+-- no shared author are not joined. Two articles in one journal are joined only when their identifiers end alike
+-- (a DOI reissued by a new publisher): a yearly series or a policy and its technical report repeat a title there. The number is the smallest listing id of the group, so rerunning changes nothing.
+-- A record the loader rewrites gets its own number back, and the next run groups it again.
+DROP TABLE IF EXISTS research_copublished_candidates;
+CREATE TABLE research_copublished_candidates(id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT, year INTEGER, venue TEXT, record TEXT NOT NULL) WITHOUT ROWID;
+INSERT INTO research_copublished_candidates
+SELECT id,lower(trim(title)),json_extract(record,'$.type'),CAST(substr(activity,1,4) AS INTEGER),lower(trim(json_extract(record,'$.venue'))),record FROM research_listings
+WHERE kind='publication' AND length(title)>40 AND substr(work_id,1,1)<>'?' AND coalesce(json_extract(record,'$.type'),'')<>'preprint'
+ AND lower(trim(title)) IN (SELECT lower(trim(title)) FROM research_listings WHERE kind='publication' AND length(title)>40 GROUP BY 1 HAVING count(*)>1)
+ AND id NOT IN (SELECT work_id FROM research_listings WHERE kind='publication' AND json_extract(record,'$.type')='preprint' AND substr(work_id,1,1)<>'?');
+CREATE INDEX research_copublished_title ON research_copublished_candidates(title);
+DROP TABLE IF EXISTS research_copublished_work;
+CREATE TABLE research_copublished_work(id TEXT PRIMARY KEY, work_id TEXT NOT NULL) WITHOUT ROWID;
+INSERT INTO research_copublished_work
+WITH pairs AS (
+ SELECT a.id a,b.id b,a.title FROM research_copublished_candidates a
+ JOIN research_copublished_candidates b ON b.title=a.title AND b.id>a.id AND abs(b.year-a.year)<=1
+  AND NOT (a.type IS NOT b.type AND (a.type='letter' OR b.type='letter'))
+  AND (a.venue IS NOT b.venue OR substr(a.id,-9)=substr(b.id,-9))
+  AND EXISTS (SELECT 1 FROM json_each(a.record,'$.authors') x JOIN json_each(b.record,'$.authors') y
+   ON lower(json_extract(x.value,'$.name'))=lower(json_extract(y.value,'$.name')))),
+members AS (SELECT a id,title FROM pairs UNION SELECT b,title FROM pairs)
+SELECT id,(SELECT min(n.id) FROM members n WHERE n.title=m.title) FROM members m;
+UPDATE research_listings SET work_id=(SELECT w.work_id FROM research_copublished_work w WHERE w.id=research_listings.id)
+WHERE id IN (SELECT id FROM research_copublished_work) AND work_id<>(SELECT w.work_id FROM research_copublished_work w WHERE w.id=research_listings.id);
+DROP TABLE research_copublished_candidates;
+DROP TABLE research_copublished_work;
 DROP TABLE IF EXISTS research_summary_facets;
 CREATE TABLE IF NOT EXISTS research_summary_kinds(
  scope_field TEXT NOT NULL, scope_value TEXT NOT NULL, kind TEXT NOT NULL, works INTEGER NOT NULL,
@@ -50,19 +81,37 @@ INSERT INTO research_summary_facets_without_datasets
  SELECT sf,sv,ff,fv,nd FROM research_summary_facet_work WHERE nd>0
  UNION ALL SELECT ff,fv,sf,sv,nd FROM research_summary_facet_work WHERE nd>0 AND sf<>'' AND (sf,sv)<>(ff,fv);
 DROP TABLE research_summary_facet_work;
+-- The paper types of each scope's publications (article, review, letter ...), beside its institution, topic and county counts.
+INSERT INTO research_summary_facets
+SELECT s.field,s.value,'type',json_extract(v.record,'$.type'),count(DISTINCT v.group_id)
+FROM research_facets s JOIN research_visible v ON v.id=s.id AND v.kind='publication'
+WHERE s.field IN ('institution','topic','county') AND json_extract(v.record,'$.type') IS NOT NULL
+GROUP BY s.field,s.value,json_extract(v.record,'$.type');
+INSERT INTO research_summary_facets
+SELECT '','','type',json_extract(record,'$.type'),count(DISTINCT group_id) FROM research_visible
+WHERE kind='publication' AND json_extract(record,'$.type') IS NOT NULL GROUP BY json_extract(record,'$.type');
+INSERT INTO research_summary_facets_without_datasets SELECT * FROM research_summary_facets WHERE field='type';
+-- Software projects in each scope, tied through an institution's roster or only through the owner's GitHub account location.
+INSERT INTO research_summary_facets
+SELECT s.field,s.value,'basis',CASE WHEN json_extract(v.record,'$.institution') IS NULL THEN 'account' ELSE 'roster' END,count(DISTINCT v.group_id)
+FROM research_facets s JOIN research_visible v ON v.id=s.id AND v.kind='project'
+WHERE s.field IN ('topic','county') GROUP BY s.field,s.value,4;
+INSERT INTO research_summary_facets
+SELECT '','','basis',CASE WHEN json_extract(record,'$.institution') IS NULL THEN 'account' ELSE 'roster' END,count(DISTINCT group_id)
+FROM research_visible WHERE kind='project' GROUP BY 4;
+INSERT INTO research_summary_facets_without_datasets SELECT * FROM research_summary_facets WHERE field='basis';
 -- Institutions that share listings, for "Shares the most research with" on institution pages.
--- A unit and its parent, and a university and its own health system, are one system and never
--- count as partners of each other. A partner is named at its top level, so a medical school's
--- listings count toward its university.
+-- A unit and its parent are one institution and never count as partners of each other. A partner
+-- is named at its top level, so a medical school's listings count toward its university. A
+-- health system (Penn Medicine, Jefferson Health, Temple Health) is its own top level, separate
+-- from its university (owner's ruling of 2026-12-23), so each pair lists the other as a partner.
 DROP TABLE IF EXISTS research_summary_partners;
 CREATE TABLE research_summary_partners(
  institution TEXT NOT NULL, partner TEXT NOT NULL, n INTEGER NOT NULL,
  PRIMARY KEY(institution,partner)) WITHOUT ROWID;
 INSERT INTO research_summary_partners
 WITH roots AS (
-  SELECT id, CASE coalesce(json_extract(record,'$.parent'), id)
-    WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
-    WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'), id) END AS root
+  SELECT id, coalesce(json_extract(record,'$.parent'), id) AS root
   FROM research_institutions),
 listings AS (SELECT id,group_id FROM research_visible WHERE kind IN ('publication','study'))
 SELECT a.value,rb.root,count(DISTINCT v.group_id)
@@ -84,9 +133,7 @@ DROP TABLE IF EXISTS research_summary_dataset_partners;
 CREATE TABLE research_summary_dataset_partners(institution TEXT NOT NULL, partner TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(institution,partner)) WITHOUT ROWID;
 INSERT INTO research_summary_dataset_partners
 WITH roots AS (
- SELECT id, CASE coalesce(json_extract(record,'$.parent'),id)
- WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
- WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'),id) END root FROM research_institutions)
+ SELECT id, coalesce(json_extract(record,'$.parent'),id) root FROM research_institutions)
 SELECT a.value,rb.root,count(DISTINCT v.group_id) FROM research_facets a
 JOIN research_visible v ON v.id=a.id AND v.kind='dataset'
 JOIN research_facets b ON b.id=a.id AND b.field='institution' AND b.value<>a.value
@@ -98,17 +145,23 @@ WHERE a.field='institution' AND ra.root<>rb.root GROUP BY a.value,rb.root;
 -- visibility view and the record JSON out of every statement after the first.
 DROP TABLE IF EXISTS research_summary_publication_base;
 CREATE TABLE research_summary_publication_base(
- id TEXT PRIMARY KEY, group_id TEXT NOT NULL, published TEXT NOT NULL, venue TEXT, open INTEGER NOT NULL, counties INTEGER NOT NULL) WITHOUT ROWID;
+ id TEXT PRIMARY KEY, group_id TEXT NOT NULL, published TEXT NOT NULL, venue TEXT, open INTEGER NOT NULL, counties INTEGER NOT NULL, access TEXT) WITHOUT ROWID;
 INSERT INTO research_summary_publication_base
 SELECT v.id,v.group_id,coalesce(v.activity,''),nullif(trim(json_extract(v.record,'$.venue')),''),
  json_extract(v.record,'$.open_access.url') IS NOT NULL,
- (SELECT count(*) FROM research_facets f WHERE f.field='county' AND f.id=v.id)
+ (SELECT count(*) FROM research_facets f WHERE f.field='county' AND f.id=v.id),
+ json_extract(v.record,'$.open_access.status')
 FROM research_visible v WHERE v.kind='publication';
 DROP TABLE IF EXISTS research_summary_publications;
 CREATE TABLE research_summary_publications(
  field TEXT NOT NULL, value TEXT NOT NULL, other TEXT NOT NULL, n INTEGER NOT NULL,
  PRIMARY KEY(field,value,other)) WITHOUT ROWID;
 INSERT INTO research_summary_publications SELECT 'open','','',count(DISTINCT group_id) FROM research_summary_publication_base WHERE open;
+-- The free-access figure in its three kinds. A work with versions of different kinds counts once, in the most open.
+INSERT INTO research_summary_publications
+SELECT 'open-status',CASE r WHEN 1 THEN 'open' WHEN 2 THEN 'accepted manuscript' WHEN 3 THEN 'free to read' ELSE 'not stated' END,'',count(*)
+FROM (SELECT group_id,min(CASE access WHEN 'open' THEN 1 WHEN 'accepted manuscript' THEN 2 WHEN 'free to read' THEN 3 ELSE 4 END) r
+ FROM research_summary_publication_base WHERE open GROUP BY group_id) GROUP BY r;
 INSERT INTO research_summary_publications SELECT 'multi','','',count(DISTINCT group_id) FROM research_summary_publication_base WHERE counties>1;
 INSERT INTO research_summary_publications SELECT 'located','','',count(DISTINCT group_id) FROM research_summary_publication_base WHERE counties>0;
 INSERT INTO research_summary_publications SELECT 'journals','','',count(DISTINCT venue) FROM research_summary_publication_base WHERE venue IS NOT NULL;
@@ -123,9 +176,7 @@ DROP TABLE IF EXISTS research_summary_publication_roots;
 CREATE TABLE research_summary_publication_roots(group_id TEXT NOT NULL, root TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(group_id,root,id)) WITHOUT ROWID;
 INSERT OR IGNORE INTO research_summary_publication_roots
 WITH roots AS (
-  SELECT id, CASE coalesce(json_extract(record,'$.parent'), id)
-    WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
-    WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'), id) END AS root
+  SELECT id, coalesce(json_extract(record,'$.parent'), id) AS root
   FROM research_institutions)
 SELECT b.group_id,r.root,b.id FROM research_summary_publication_base b
 JOIN research_facets f ON f.id=b.id AND f.field='institution' JOIN roots r ON r.id=f.value;

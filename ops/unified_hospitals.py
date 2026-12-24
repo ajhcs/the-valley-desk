@@ -18,6 +18,9 @@ Identity (sites, Medicare providers, financial reporters, dated links and county
 from `ops/commons_identity.py`. Price file to CCN comes from the hand-reviewed crosswalk in
 `scripts/regional-data/code-meanings/context/hcris/ccn-crosswalk.json`. A price file's ID is the
 first 16 hex digits of sha256(mrf_url), as `src/data/commons-hospital-prices.ts` computes it.
+Display names and closed dates come from the reviewed table `institution-identity/hospital-names.json`; the name a
+source filed stays on the card as `filed_as`. Checked ownership comes from `institution-identity/hospital-ownership.json`
+and the three bed counts (with a written reason for each gap over 50) from `hospital-coverage/bed_review.py`.
 The 340B fields (`program_340b`, `identifiers.id_340b`, `has_340b`) are left empty here and filled
 by `ops/commons_unified_d1.py` from `ops/unified_340b.py`.
 """
@@ -34,9 +37,12 @@ OPS = Path(__file__).resolve().parent
 if str(OPS) not in sys.path:
     sys.path.insert(0, str(OPS))
 
+sys.path.insert(0, str(OPS.parent / "scripts/regional-data/hospital-coverage"))
+import bed_review  # noqa: E402
 import commons_identity  # noqa: E402
 from regional_commons import COUNTIES  # noqa: E402
 
+IDENTITY = "scripts/regional-data/institution-identity"
 API = "/api/data/v1"
 BODY_LIMIT = 80_000
 CODE = "scripts/regional-data/code-meanings"
@@ -72,6 +78,43 @@ def url(path, **params):
 
 def sort_name(name):
     return re.sub(r"[^a-z0-9]+", " ", (name or "").casefold()).strip()
+
+
+def same_name(name):
+    """Names that differ only in case, punctuation, "Inc." or "The" count as one."""
+    return " ".join(w for w in sort_name(name).split() if w not in ("the", "inc"))
+
+
+def natural_name(name):
+    """State lists file "Hospital of X, The"; print it the way people say it."""
+    m = re.match(r"^(.*?),\s*the$", (name or "").strip(), re.I)
+    return f"The {m.group(1)}" if m else name
+
+
+def campus_name(name, hospital):
+    """A campus that is the hospital itself carries the hospital's name; others lose a trailing ", The"."""
+    return hospital if same_name(name) == same_name(hospital) else natural_name(name)
+
+
+# Open licensed hospitals the roster counts in its inpatient denominator that hold no Medicare number (the roster README's
+# December 9 check found no CMS hospital enrollment; Ann Klein is a state institution). Each gets a card keyed by its
+# roster site id, as `site:<site id>`. Rehabilitation comes from the name; the other types are the roster's.
+NO_MEDICARE_NUMBER = {
+    "nj:state-ann-klein": "state_institution", "pa:14650101": "other", "pa:24500101": "other",
+    "pa:39520100": "other", "pa:51290101": "rehabilitation",
+}
+
+
+def site_title(name):
+    """Roster capitals as title case; a trailing ", The" is dropped from the name."""
+    text = re.sub(r",\s*the$", "", (name or "").strip(), flags=re.I)
+    if text != text.upper():
+        return text
+    small = {"of", "the", "and", "at", "for", "in", "on"}
+    out = []
+    for i, word in enumerate(re.split(r"(\s+|-|/)", text.lower())):
+        out.append(word if i and word in small else re.sub(r"^([a-z])", lambda m: m.group(1).upper(), word))
+    return re.sub(r"(['’])S\b", r"\1s", "".join(out))
 
 
 def file_id(mrf_url):
@@ -126,6 +169,54 @@ def reported_quality(root):
     return counts
 
 
+PERIOD_LABELS = {
+    "hospital-complications-deaths": "Deaths and complications", "hospital-excess-readmissions": "Excess readmissions",
+    "hospital-unplanned-visits": "Unplanned hospital visits", "hospital-timely-care": "Timely and effective care",
+    "hospital-patient-experience": "Patient experience survey", "hospital-maternal-health": "Maternity care",
+    "hospital-acquired-conditions": "Hospital-acquired conditions", "hospital-value-purchasing": "Value-based purchasing",
+    "hospital_infection_measure": "Hospital infections", "inpatient-psychiatric-quality": "Inpatient psychiatric quality",
+    "inpatient-rehabilitation-quality": "Inpatient rehabilitation quality", "long-term-care-hospital-quality": "Long-term care hospital quality",
+    "hospital-pch-complications": "Cancer hospital complications", "hospital-pch-engagement": "Cancer hospital engagement",
+}
+
+
+def quality_periods(root):
+    """{subject_id: [{label, start, end, measures}]}: the months each family of reported quality measures covers.
+
+    One entry per family of measures, with the earliest start and latest end among the hospital's reported records and
+    how many records it holds. Payment-factor rows (a payment year, not a measure period) and the star rating (which has
+    no period of its own) are left out.
+    """
+    found = defaultdict(dict)
+    paths = [p for track in (*QUALITY_TRACKS, "health-measures") for p in sorted((root / "scripts/regional-data/waves" / track).glob("records*.jsonl"))]
+    for path in paths:
+        for record in read_lines(path):
+            subject, kind = str(record.get("subject_id", "")), record.get("record_type")
+            if not subject.startswith("facility:") or record.get("status") != "reported" or kind not in PERIOD_LABELS:
+                continue
+            start, end = record.get("period_start"), record.get("period_end")
+            if not (start and end):
+                continue
+            entry = found[subject].setdefault(kind, [start, end, 0])
+            entry[0], entry[1], entry[2] = min(entry[0], start), max(entry[1], end), entry[2] + 1
+    return {subject: [{"label": PERIOD_LABELS[kind], "start": e[0], "end": e[1], "measures": e[2]}
+                      for kind, e in sorted(kinds.items(), key=lambda kv: PERIOD_LABELS[kv[0]])]
+            for subject, kinds in found.items()}
+
+
+def va_stations(root):
+    """{site_id: station subject} from the reviewed VA links, and each station's record count per track."""
+    station_of_site = {}
+    for row in read_lines(root / "scripts/regional-data/hospital-coverage/links/va.jsonl"):
+        station_of_site.setdefault(row["site_id"], row["subject_id"])
+    counts = defaultdict(lambda: defaultdict(int))
+    for path in sorted((root / "scripts/regional-data/waves/hospital-quality-va").glob("records*.jsonl")):
+        for record in read_lines(path):
+            if str(record.get("subject_id", "")).startswith("va-station:"):
+                counts[record["subject_id"]][record["id"].split(":", 1)[0]] += 1
+    return station_of_site, counts
+
+
 def price_files(root):
     """Every hospital price-file record, keyed by the Worker's 16-hex file ID."""
     sources = {s["source_id"]: s for s in read_json(root / "scripts/regional-data/waves/hospital-prices/sources.json")}
@@ -178,6 +269,14 @@ def drug_ratios(root):
     return out
 
 
+def yes_no(value):
+    """Medicare's Yes/No (or an already-boolean) answer as true, false or null; anything else is null."""
+    if isinstance(value, bool) or value is None:
+        return value
+    text = str(value).strip().casefold()
+    return {"yes": True, "y": True, "true": True, "1": True, "no": False, "n": False, "false": False, "0": False}.get(text)
+
+
 def quality(root):
     data = read_json(root / CODE / "context/quality/out/hospital-quality.json")
     out = {}
@@ -188,7 +287,7 @@ def quality(root):
         out[item["ccn"]] = {
             "stars": rating.get("stars"), "rating_status": rating.get("status"), "name_as_reported": item.get("name_as_reported"),
             "hospital_type": item.get("hospital_type"), "ownership": item.get("ownership"),
-            "emergency_services": item.get("emergency_services"), "in_care_compare": item.get("in_care_compare"),
+            "emergency_services": yes_no(item.get("emergency_services")), "in_care_compare": item.get("in_care_compare"),
             "op_35": op35, "pps_exempt_cancer_hospital": bool(item.get("pps_exempt_cancer_hospital")),
             "release": data.get("release"),
             "href": url("/code-context", section="hospital-quality", collection="hospitals", key=item["ccn"]),
@@ -257,6 +356,12 @@ ALSO_PUBLISHED_AS = {
 CAMPUS_OF = {
     "pa:campus-jefferson-neuroscience": "390174",  # CMS hospital additional addresses, Nov 2026: CCN 390174 lists 900 Walnut St
     "pa:campus-malvern-ford-road": "394057",       # roster identities: Malvern Behavioral Health, Ford Road site
+    # ChristianaCare Aston: the West Grove and Aston downloads link to one published price file (roster identities).
+    "pa:campus-christianacare-aston": "390431",
+    # Temple outpatient departments bill under Temple University Hospital, Inc. (EIN 232825878, its Form 990 filer and
+    # Type 2 NPI 1275157455 / 1710117742 in the price-file headers; roster identities).
+    "pa:outpatient-temple-fox-chase": "390027",
+    "pa:outpatient-temple-northeastern": "390027",
 }
 # Roster campus types, for units CMS lists without a hospital type of their own.
 CAMPUS_TYPES = {
@@ -266,7 +371,7 @@ CAMPUS_TYPES = {
 }
 CITY_FIXES = {"392027": "Philadelphia"}  # POS gives the neighbourhood, Lawncrest
 QUALITY_TRACKS = ("hospital-quality", "hospital-quality-linked", "hospital-quality-ipf",
-                  "hospital-quality-irf", "hospital-quality-ltch")
+                  "hospital-quality-irf", "hospital-quality-ltch", "hospital-quality-pch")
 
 
 def indexed_file_sites(root):
@@ -414,6 +519,19 @@ def build(root):
         guess = unit_parent(ccn)
         return guess if guess in hospitals else None
 
+    # Reviewed tables: display name and closed date, checked ownership; quality periods; VA station records.
+    names_table = read_json(root / IDENTITY / "hospital-names.json")["hospitals"]
+    ownership = read_json(root / IDENTITY / "hospital-ownership.json")["hospitals"]
+    periods = quality_periods(root)
+    station_of_site, station_counts = va_stations(root)
+    unit_parents = {ccn: parent_of(ccn) for ccn in hospitals if ccn not in status}
+    child_sites = defaultdict(list)   # a hospital's own sites plus those of the units that file under it
+    for child, parent in unit_parents.items():
+        if parent:
+            child_sites[parent].extend(site for site, _ in hospitals[child]["sites"])
+    certified = {ccn: (status.get(ccn) or {}).get("beds") for ccn in hospitals}
+    bed_counts = bed_review.review(root, {ccn: [site.removeprefix("site:") for site in [*(s for s, _ in h["sites"]), *child_sites.get(ccn, [])]]
+                                          for ccn, h in hospitals.items()}, certified)
     entities, items, aliases, search = [], [], set(), []
     site_claims = defaultdict(list)   # site alias -> [(primary, open, ccn)]
     list_rows, county_rows = {}, defaultdict(list)
@@ -451,7 +569,22 @@ def build(root):
             current = cms_name
         else:
             current = licensed or cms_name or provider["name"]
-        names = distinct([current, cms_name, provider["name"], (h["reporter"] or {}).get("name"), *(s["name"] for s in site_rows),
+        reviewed = names_table.get(ccn)
+        earlier = current                       # the name this build used before the reviewed table; still searchable
+        if reviewed:
+            current = reviewed["name"]
+        filed_sources = [(cms_name, "CMS Care Compare" if (st or {}).get("name_source") == "care_compare" else "CMS enrollment"),
+                         ((st or {}).get("pos_name"), "CMS enrollment"), ((stars.get(ccn) or {}).get("name_as_reported"), "CMS Care Compare"),
+                         ((h["reporter"] or {}).get("name"), "Medicare cost report"), (provider["name"], "Medicare provider record"),
+                         # With several sites the state licence names are campuses, not names this hospital files under.
+                         *(((s["name"], "state licence") for s in site_rows) if len(site_rows) < 2 else ())]
+        filed_as = {}
+        for value, source in filed_sources:
+            key = same_name(value)
+            if value and key and key != same_name(current):
+                filed_as.setdefault(key, {"name": value, "sources": []})["sources"].append(source)
+        filed_as = [{"name": f["name"], "sources": list(dict.fromkeys(f["sources"]))} for f in filed_as.values()]
+        names = distinct([current, earlier, cms_name, provider["name"], (h["reporter"] or {}).get("name"), *(s["name"] for s in site_rows),
                           (stars.get(ccn) or {}).get("name_as_reported"), (st or {}).get("pos_name"),
                           *ALSO_PUBLISHED_AS.get(ccn, [])])
         if st:
@@ -468,24 +601,32 @@ def build(root):
         cms_quality = (st or {}).get("quality")
         if ccn in stars:
             card_quality = {**stars[ccn], "groups": (cms_quality or {}).get("groups"),
-                            "birthing_friendly": (cms_quality or {}).get("birthing_friendly")}
+                            "birthing_friendly": yes_no((cms_quality or {}).get("birthing_friendly"))}
         elif cms_quality and state != "closed":
             card_quality = {"stars": cms_quality["stars"], "rating_status": cms_quality["rating_status"],
                             "name_as_reported": current, "hospital_type": cms_quality["hospital_type"],
-                            "ownership": cms_quality["ownership"], "emergency_services": cms_quality["emergency_services"],
+                            "ownership": cms_quality["ownership"], "emergency_services": yes_no(cms_quality["emergency_services"]),
                             "in_care_compare": True, "groups": cms_quality["groups"],
-                            "birthing_friendly": cms_quality["birthing_friendly"], "release": status_release["hospital_general_information"]}
+                            "birthing_friendly": yes_no(cms_quality["birthing_friendly"]), "release": status_release["hospital_general_information"]}
         else:
             card_quality = None
         if card_quality and card_quality.get("stars") is None and not card_quality.get("groups") \
                 and not card_quality.get("in_care_compare"):
             card_quality = None  # an empty CMS entry: the hospital is not in Care Compare
+        if card_quality is not None:
+            card_quality = {**card_quality, "periods": periods.get(hid, [])}
+            # Care Compare's rating is a release (month) that combines measures from several periods.
+            card_quality["rating_note"] = "Combines measures from several periods; see the measure periods below."
+            if ccn in ownership:
+                o = ownership[ccn]
+                card_quality["ownership_checked"] = {"value": o["checked_label"], "class": o["checked"], "status": o["status"],
+                                                     "basis": o["basis"], "medicare": o["medicare"], "evidence": o["evidence"]}
         own_files = files_of.get(ccn, [])
         file_rows = []
         for fid in own_files:
             f, r = files[fid], ratios.get(fid)
             # A system publishes one file per campus under one legal name; the campus tells them apart.
-            label = f["locations"][0]["location"] if len(f["locations"]) == 1 else f["name"]
+            label = current if len(own_files) == 1 else (f["locations"][0]["location"] if len(f["locations"]) == 1 else f["name"])
             file_rows.append({"id": fid, "name": label, "publisher_name": f["name"], "updated": f["updated"],
                               "basis": crosswalk[fid]["basis"],
                               "href": url("/hospital-prices", file=fid),
@@ -498,7 +639,14 @@ def build(root):
                            "drugs": len(set().union(*(ratios[fid]["drug_codes"] for fid in with_lines))),
                            "negotiated_median": median([v for fid in with_lines for v in ratios[fid]["negotiated"]]),
                            "convention": conventions[0] if len(conventions) == 1 else "several"}
-        by_track = dict(sorted(records.get(hid, {}).items()))
+        stations = sorted({station_of_site[s["site_id"]] for s in site_rows if s["site_id"] in station_of_site})
+        by_track = {**records.get(hid, {})}
+        subject_of_track = {}
+        for station in stations:       # the VA comparison is filed under the station number, not the Medicare-style number
+            for track, n in station_counts.get(station, {}).items():
+                by_track[track] = by_track.get(track, 0) + n
+                subject_of_track[track] = station
+        by_track = dict(sorted(by_track.items()))
         county = COUNTIES[h["county_fips"]][0]
         site_ids = [s["site_id"] for s in site_rows]
         city = CITY_FIXES.get(ccn) or (st or {}).get("city") or (first_site.get("city") or "").title() or None
@@ -511,25 +659,59 @@ def build(root):
                       "city": (roster[s["site_id"]].get("city") or "").title() or None}
                      for s in site_rows if s["county_fips"] in counties[1:]
                      and roster.get(s["site_id"], {}).get("status") in ("open", "listed")]
+        # What one Medicare number covers: its own open sites and those of the units that file under it.
+        open_sites = []
+        for site_id in dict.fromkeys(site_ids + [x.removeprefix("site:") for x in child_sites.get(ccn, [])]):
+            row = roster.get(site_id, {})
+            if row.get("status") in ("open", "listed") and row.get("site_kind") in ("hospital", "campus", "outpatient-campus"):
+                open_sites.append({"site_id": site_id, "name": campus_name(row.get("name") or site_id, current), "city": (row.get("city") or "").title() or None,
+                                   "county_fips": row.get("county_fips"),
+                                   "kind": "outpatient" if row.get("site_kind") == "outpatient-campus" else "campus"})
+        for site_id, owner in CAMPUS_OF.items():
+            row = roster.get(site_id, {})
+            if owner == ccn and site_id not in {x["site_id"] for x in open_sites} and row.get("status") in ("open", "listed"):
+                open_sites.append({"site_id": site_id, "name": campus_name(row.get("name") or site_id, current), "city": (row.get("city") or "").title() or None,
+                                   "county_fips": row.get("county_fips"),
+                                   "kind": "outpatient" if row.get("site_kind") == "outpatient-campus" else "campus"})
+        covers = {"campuses": open_sites, "count": len([x for x in open_sites if x["kind"] == "campus"]),
+                  "note": "Medicare reports quality, finances and beds once for the whole number."} if state != "closed" else None
+        counts = bed_counts.get(ccn, {})
+        beds = None
+        if (st or {}).get("beds") is not None or counts.get("licensed") is not None or counts.get("cost_report"):
+            beds = {"certified": {"count": (st or {}).get("beds"), "source": "CMS Provider of Services", "as_of": "2026 Q3",
+                                  "meaning": "Beds Medicare has certified."},
+                    "licensed": None if counts.get("licensed") is None else {
+                        "count": counts["licensed"], "staffed": counts.get("staffed"),
+                        "source": "Pennsylvania hospital questionnaire 2025" if counts.get("licensed_source") == "pa-hospital-questionnaire-2025"
+                        else "New Jersey licence record", "sites": counts.get("licensed_sites"),
+                        "meaning": "Beds the state licenses" + (", and beds staffed" if counts.get("staffed") is not None else "") + "."},
+                    "cost_report": None if not counts.get("cost_report") else {
+                        **counts["cost_report"], "source": "CMS hospital cost report",
+                        "meaning": "Hospital beds at the end of the report year; 'with units' adds separately numbered units."},
+                    "gap": counts.get("gap") if state != "closed" else None,
+                    "rule": "The card's headline count is Medicare-certified beds, the one count held for every hospital."}
         quality_records = quality_reported.get(hid, 0)
         measured = any((g or {}).get("measures") for g in ((card_quality or {}).get("groups") or {}).values())
         has_quality = bool(card_quality and (card_quality.get("stars") is not None or measured)) or quality_records > 0
         card = {
             "id": hid, "ccn": ccn, "name": current, "names": names,
+            "short_name": (reviewed or {}).get("short"), "filed_as": filed_as,
             "type": kind, "type_label": kind_label, "status": state,
+            "closed": (reviewed or {}).get("closed"),
             "terminated_on": (st or {}).get("terminated_on"), "termination_reason": (st or {}).get("termination_reason"),
             "parent": f"facility:{parent}" if parent and parent in hospitals else None,
             "parent_name": None,
             "successor": f"facility:{successor}" if successor and successor in hospitals else None,
-            "city": city, "beds": (st or {}).get("beds"), "counties": counties,
+            "city": city, "beds": (st or {}).get("beds"), "bed_counts": beds, "counties": counties,
+            "covers": covers, "reports_under": f"facility:{parent}" if parent and parent in hospitals else None,
             "county_fips": h["county_fips"], "county": county, "state": provider["state"] or COUNTIES[h["county_fips"]][1],
             "sites": site_rows,
-            "identifiers": {"ein": h["eins"], "npi_count": len(h["npis"]), "id_340b": []},
+            "identifiers": {"ein": h["eins"], "npi_count": len(h["npis"]), "id_340b": [], "va_station": stations},
             "price_files": file_rows,
             "drug_prices": drug_prices,
             "program_340b": None,
             "quality": card_quality,
-            "records": {"by_track": by_track},
+            "records": {"by_track": by_track, **({"subjects": subject_of_track} if subject_of_track else {})},
             "links": {
                 "records": url("/records", subject_id=hid),
                 "finances": url("/hospital-finances", ccn=ccn) if h["reporter"] else None,
@@ -554,14 +736,14 @@ def build(root):
         items.append(("list", "hospitals", "rows", f"{h['county_fips']}:{name_sort}:{ccn}", list_rows[ccn]))
         for track, count in by_track.items():
             items.append(("hospital", hid, "records", track,
-                          {"track": track, "count": count, "href": url("/records", subject_id=hid, track=track)}))
+                          {"track": track, "count": count, "href": url("/records", subject_id=subject_of_track.get(track, hid), track=track)}))
         by_county[h["county_fips"]].append((name_sort, hid, current, kind, state, None))
         for s in site_rows:  # a campus in another county is listed there under its own name
             if s["county_fips"] in counties[1:] and roster.get(s["site_id"], {}).get("status") in ("open", "listed"):
                 campus = roster[s["site_id"]].get("name") or s["name"]
                 by_county[s["county_fips"]].append((sort_name(campus), hid, campus, kind, state, current))
 
-        for value in (ccn, hid, f"provider:{ccn}"):
+        for value in (ccn, hid, f"provider:{ccn}", *stations):
             alias(value, "hospital", hid)
         if h["reporter"]:
             alias(f"reporter:cms-cost-report:{ccn}", "hospital", hid)
@@ -614,6 +796,55 @@ def build(root):
         if ccn in cards:
             alias(site, "hospital", f"facility:{ccn}")
 
+    # Open licensed hospitals with no Medicare number: one card each, keyed by the roster site id.
+    licences = bed_review.inputs(root)[1]
+    for site_id, kind in sorted(NO_MEDICARE_NUMBER.items()):
+        row = roster[site_id]
+        if row.get("status") != "open":
+            continue
+        hid = f"site:{site_id}"
+        name = site_title(row["name"])
+        fips = row["county_fips"]
+        county = COUNTIES[fips][0]
+        city = (row.get("city") or "").title() or None
+        lic = licences.get(site_id)
+        site_files = [fid for fid, f in sorted(files.items())
+                      if site_id in sites_of_file.get(f["subject_id"], ()) and not (crosswalk.get(fid) or {}).get("ccn")]
+        file_rows = [{"id": fid, "name": name, "publisher_name": files[fid]["name"], "updated": files[fid]["updated"],
+                      "basis": "roster_identity", "href": url("/hospital-prices", file=fid), "drug_prices_href": None}
+                     for fid in site_files]
+        licensed = None if not lic or lic["licensed"] is None else {
+            "count": lic["licensed"], "staffed": lic["staffed"], "source": "Pennsylvania hospital questionnaire 2025", "sites": 1,
+            "meaning": "Beds the state licenses, and beds staffed."}
+        site_card = {
+            "id": hid, "ccn": None, "name": name, "names": distinct([name, row["name"]]), "short_name": None, "filed_as": [],
+            "type": kind, "type_label": row["facility_type"], "status": "open", "closed": None, "terminated_on": None,
+            "termination_reason": None, "parent": None, "parent_name": None, "successor": None, "city": city, "beds": None,
+            "bed_counts": {"certified": None, "licensed": licensed, "cost_report": None, "gap": None} if licensed else None,
+            "counties": [fips], "covers": None, "reports_under": None, "county_fips": fips, "county": county, "state": row["state"],
+            "sites": [{"site_id": site_id, "name": name, "county_fips": fips}],
+            "address": " ".join(x for x in [(row.get("address") or "").title(), city, row["state"], row.get("zip")] if x),
+            "no_medicare_number": "No Medicare number. " + {
+                "nj:state-ann-klein": "A state-run psychiatric hospital, listed by the New Jersey Department of Health; it files no Medicare hospital enrollment here.",
+            }.get(site_id, "The state licence lists it as an open hospital; no CMS hospital enrollment is on record for it."),
+            "identifiers": {"ein": [], "npi_count": 0, "id_340b": [], "va_station": [], "state_facility_id": row.get("state_facility_id")},
+            "price_files": file_rows, "drug_prices": None, "program_340b": None, "quality": None, "records": {"by_track": {}},
+            "links": {"records": url("/records", subject_id=hid), "finances": None, "history": [url("/history", site=site_id)],
+                      "coverage": [url("/hospital-coverage", site=site_id)], "institutions": None, "drug_prices": [],
+                      "hospital_prices": [url("/hospital-prices", file=fid) for fid in site_files], "program_340b": None,
+                      "contract_pharmacies": None},
+        }
+        entities.append(("hospital", hid, site_card))
+        items.append(("list", "hospitals", "rows", f"{fips}:{sort_name(name)}:{site_id.replace(':', '-')}",
+                      {"id": hid, "ccn": None, "name": name, "county_fips": fips, "county": county, "counties": [fips], "elsewhere": [],
+                       "city": city, "type": kind, "status": "open", "sites": 1, "parent": None, "parent_name": None, "stars": None,
+                       "data": {"prices": bool(site_files), "drug_prices": False, "finances": False, "quality": False, "program_340b": False},
+                       "price_files": len(site_files), "has_340b": None}))
+        for value in (site_id, hid, row.get("state_facility_id")):
+            alias(value, "hospital", hid)
+        search.append({"name": name, "terms": " ".join(distinct([row["name"], city or "", county, "no Medicare number"])),
+                       "kind": "hospital", "id": hid, "county_fips": fips, "weight": WEIGHTS["hospital"]})
+
     # Price files
     for fid, f in sorted(files.items()):
         cross = crosswalk.get(fid)
@@ -624,8 +855,15 @@ def build(root):
             hospital = {"id": f"facility:{ccn}", "ccn": ccn, "basis": cross["basis"], "evidence": cross["evidence"],
                         "in_region": in_region, "href": url(f"/hospitals/facility:{ccn}") if in_region else None}
         r = ratios.get(fid)
+        # The display name is the hospital's reviewed name when this is its one file; a system that posts one file per
+        # campus keeps the campus name. The publisher's own spelling stays as filed_as.
+        owner = cards.get(ccn or "")
+        campus = f["locations"][0]["location"] if len(f["locations"]) == 1 else None
+        display = owner["name"] if owner and len(files_of.get(ccn, [])) == 1 else (campus or (owner or {}).get("name") or f["name"])
         card = {
-            "id": fid, "slug": f["slug"], "name": f["name"], "publisher": f["publisher"], "updated": f["updated"],
+            "id": fid, "slug": f["slug"], "name": f["name"], "display_name": display,
+            "filed_as": f["name"] if sort_name(f["name"]) != sort_name(display) else None,
+            "hospital_closed": (owner or {}).get("closed"), "publisher": f["publisher"], "updated": f["updated"],
             "status": f["status"], "counties": f["counties"], "locations": f["locations"], "source_id": f["source_id"],
             "ccn": ccn, "hospital": hospital,
             "crosswalk": {"basis": cross["basis"], "evidence": cross["evidence"]} if cross and not ccn else None,

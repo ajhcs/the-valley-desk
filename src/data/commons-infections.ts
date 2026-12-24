@@ -1,7 +1,8 @@
 import { externalLink, html } from "../ingest/public-directory-ui";
 import { cachedProjection } from "../ingest/public-projection-cache";
 import type { CommonsDb } from "./commons";
-import { countyNames } from "./commons-query";
+import { countyFull, countyNames } from "./commons-query";
+import { hospitalClosedLabel, hospitalName } from "./hospital-names";
 
 const base = "/discover/data";
 const dataset = "cms-hospital-hai-2026-11";
@@ -31,12 +32,17 @@ type Hospital = {
 };
 type Component = { status: string; value: number | null; source_score: string; footnotes: string[] };
 type Components = { sir: Component; confidence_lower: Component; confidence_upper: Component };
-type HospitalData = Hospital & { data: Components };
+// name is the reviewed display name for the Medicare number; filed is the name CMS printed when it differs.
+type HospitalData = Hospital & { data: Components; filed: string | null; closed: string | null };
 type Projection = { nonce: string; scopes: Scope[]; groups: Map<string, HospitalData[]> };
 // Keep completed public data here. No request shares D1 promises or bodies.
 const projections = new WeakMap<object, Projection>();
 const scopeKey = (s: Scope) => JSON.stringify([s.family, s.start, s.end]);
-const unpack = (row: Hospital): HospitalData => ({ ...row, data: JSON.parse(row.components) as Components });
+const unpack = (row: Hospital): HospitalData => {
+  const shown = hospitalName(row.ccn, row.name);
+  return { ...row, name: shown.name || row.name, filed: shown.filedAs, closed: hospitalClosedLabel(row.ccn), data: JSON.parse(row.components) as Components };
+};
+const byName = (a: HospitalData, b: HospitalData) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.ccn.localeCompare(b.ccn);
 
 async function infectionProjection(db: CommonsDb, binding: object) {
   // A failed live guard cannot authorize a previous isolate or edge copy.
@@ -73,6 +79,7 @@ async function infectionProjection(db: CommonsDb, binding: object) {
     if (group) group.push(unpack(row));
     else groups.set(key, [unpack(row)]);
   }
+  for (const group of groups.values()) group.sort(byName);
   const projection = { nonce, scopes: [...scopes.values()], groups };
   projections.set(binding, projection);
   return projection;
@@ -130,7 +137,7 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams, bind
   if (!scope) return missing(`This infection measure and reporting period are unavailable. <a href="${link({})}">See available measures</a>.`);
   const rows = projection?.groups.get(scopeKey(scope)) ?? (await db.prepare(`SELECT ${hospitalFields} ${active}
     AND json_extract(r.fields,'$.measure_family_id')=? AND r.period_start=? AND r.period_end=?
-    ORDER BY name COLLATE NOCASE,ccn`).bind(dataset,family,scope.start,scope.end).all<Hospital>()).results.map(unpack);
+    ORDER BY name COLLATE NOCASE,ccn`).bind(dataset,family,scope.start,scope.end).all<Hospital>()).results.map(unpack).sort(byName);
   if (!rows.length) return missing("The reviewed CMS infection records are unavailable.");
   const county = params.get("county") || "", facility = params.get("facility") || "", peer = params.get("peer") || "";
   const designation = params.get("benchmark") || "";
@@ -163,11 +170,11 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams, bind
   const hidden = (key: string, value: string) => value ? `<input type="hidden" name="${key}" value="${html(value)}">` : "";
   const periodSelect = periods.length === 1 ? hidden("period",period(scope)) : `<label>Reporting period<select name="period">${periods.map((s) => option(period(s),periodLabel(s),period(scope))).join("")}</select></label>`;
   const familyLabel = (f: string) => familyLabels[f] || scopes.find((s) => s.family === f)!.label;
-  const hospitalOptions = (selected:string) => option("","Any hospital",selected) + geography.map((r) => option(r.ccn,`${r.name} · ${r.ccn}`,selected)).join("");
+  const hospitalOptions = (selected:string) => option("","Any hospital",selected) + geography.map((r) => option(r.ccn,`${r.name}${r.closed ? " (closed)" : ""} · ${r.ccn}`,selected)).join("");
   const activeNames = [...new Set([facility,peer].filter(Boolean))].map((ccn) => rows.find((r) => r.ccn === ccn)?.name || ccn);
   const countyOptions = Object.entries(countyNames).sort((a,b) => a[1].localeCompare(b[1])).map(([fips,name]) => option(fips,name,county)).join("");
   const notes = (c: Component) => c.footnotes.length ? ` <span class="hai-notes">CMS ${c.footnotes.length === 1 ? "note" : "notes"} ${c.footnotes.map(html).join(", ")}</span>` : "";
-  function pinAction(r: Hospital) {
+  function pinAction(r: HospitalData) {
     let target: string, action: string;
     if (facility || peer) {
       const other = [facility, peer].find((id) => id && id !== r.ccn);
@@ -186,7 +193,7 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams, bind
     const {sir,confidence_lower:lo,confidence_upper:hi} = r.data;
     const sharedNotes = sir.footnotes.length > 0 && [lo,hi].every((c) => c.footnotes.join("|") === sir.footnotes.join("|"));
     const record = `${base}?${html(new URLSearchParams({view:"records",id:r.id}).toString())}`;
-    return `<li class="hai-row"><div class="hai-name"><a href="${record}">${html(r.name)}</a><small>${html(countyNames[r.county] || r.county)} County · CCN ${html(r.ccn)}</small>${pinAction(r)}</div>
+    return `<li class="hai-row"><div class="hai-name"><a href="${record}">${html(r.name)}</a><small>${html(countyFull(r.county))} · CCN ${html(r.ccn)}${r.closed ? " · " + html(r.closed) : ""}</small>${r.filed ? `<small>Filed as ${html(r.filed)}</small>` : ""}${pinAction(r)}</div>
       <div class="hai-plot">${interval(r.data,axisMax)}</div><div class="hai-values"><strong>${printed(sir)}</strong>${notes(sir)}<small>Lower ${printed(lo)}${sharedNotes ? "" : notes(lo)} · Upper ${printed(hi)}${sharedNotes ? "" : notes(hi)}</small></div>
       <span class="hai-classification">${html(r.designation ?? "Not stated")}</span></li>`;
   }).join("");
@@ -195,7 +202,7 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams, bind
     content: `<div class="hai-page"><h1>${title}</h1>
       <nav class="hai-families" aria-label="Infection measure">${families.map((f) => `<a href="${link({family:f,county,facility,peer})}"${f === family ? ' aria-current="page"' : ""}>${html(familyLabel(f))}</a>`).join("")}</nav>
       <form class="hai-family-picker" action="${base}">${hidden("view","infections")}${hidden("county",county)}${hidden("facility",facility)}${hidden("peer",peer)}<label>Infection measure<select name="family">${families.map((f) => option(f,familyLabel(f),family)).join("")}</select></label><button class="button secondary">View</button></form>
-      <section class="hai-summary"><h2>${html(scope.label)}</h2><p>${html(periodLabel(scope))} · ${cohort.length} ${cohort.length === 1 ? "hospital" : "hospitals"} · ${html(county ? (countyNames[county] || county) + " County" : "Delaware Valley")}</p>
+      <section class="hai-summary"><h2>${html(scope.label)}</h2><p>${html(periodLabel(scope))} · ${cohort.length} ${cohort.length === 1 ? "hospital" : "hospitals"}${cohort.some((r) => r.closed) ? ` (${cohort.filter((r) => r.closed).length} closed)` : ""} · ${html(county ? (countyNames[county] || county) + " County" : "Delaware Valley")}</p>
       <h3>CMS national benchmark comparison</h3>${distribution}<nav class="hai-benchmarks" aria-label="Filter by CMS national benchmark comparison">${[...categories].map(([d,label], index) => `<a class="hai-bench hai-tone-${index}" href="${link({...selection,benchmark:d === designation ? "" : d})}"${d === designation ? ' aria-current="true"' : ""}${d === "Not Available" ? ' aria-describedby="hai-unavailable"' : ""}><b>${totals.get(d) ?? 0}</b><span>${html(label)}</span></a>`).join("")}</nav>
       </section>
       <div class="hai-tools"><form method="get" action="${base}">${hidden("view","infections")}${hidden("family",family)}${periodSelect}<label>County<select name="county">${option("","All counties",county)}${countyOptions}</select></label><button class="button secondary">Apply</button></form>

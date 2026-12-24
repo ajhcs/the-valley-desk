@@ -64,6 +64,14 @@
     "attribution": "Centers for Medicare & Medicaid Services (CMS)"
   },
   {
+    "source_id": "cms-hospital-readmissions-2026-11",
+    "title": "Unplanned Hospital Visits - Hospital",
+    "url": "https://data.cms.gov/provider-data/dataset/632h-zaca",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services (CMS)"
+  },
+  {
     "source_id": "cms-hospital-payment-factor-hrrp-2026",
     "title": "Hospital Readmissions Reduction Program payment adjustment factors (Table 15), FY 2026",
     "url": "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page",

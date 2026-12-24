@@ -1,8 +1,9 @@
 import { count, externalLink, html } from "../ingest/public-directory-ui";
-import { countyLabel, countyNames } from "./commons-query";
+import { countyFull, countyLabel, countyNames } from "./commons-query";
 import { hospitalNavigation } from "./commons-hospital-nav";
 import { recordDistribution, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
 import type { CommonsDb } from "./commons";
+import { hospitalClosedLabel, hospitalDisplayName } from "./hospital-names";
 
 type Row = Awaited<ReturnType<typeof reviewedRecords>>["records"][number];
 type Selection = Partial<Record<"track" | "source_id" | "county_fips" | "status" | "record_type" | "subject_id" | "after" | "id", string>>;
@@ -26,14 +27,23 @@ const trackNames: Record<string, string> = {
   "drug-pricing-340b-disclosures": "340B hospital disclosures",
   "drug-pricing-340b-dsh": "Medicare cost reports and DSH",
   "drug-pricing-340b-policy": "340B contract-pharmacy policy",
+  "drug-pricing-340b-reviews": "340B audits, disclosures and notices, grouped",
+  "drug-pricing-asp-limits": "Medicare drug payment limits by quarter",
+  "drug-pricing-drug-names": "Drug names for Medicare billing codes",
+  "drug-pricing-medicare-spending": "Medicare drug spending",
+  "hospital-ms-drg-weights": "Medicare hospital payment weights by stay type",
   "hospital-prices": "Hospital price files",
   "hospital-price-extracts": "Standardized hospital prices",
+  "hospital-common-services": "Common service prices by hospital",
+  "hospital-price-review": "Hospital price file dates and gaps",
   "hospital-quality": "Hospital quality and patient surveys",
   "hospital-quality-linked": "Quality reports for linked providers",
   "hospital-quality-va": "Veterans Affairs care comparisons",
   "hospital-quality-ipf": "Inpatient psychiatric quality measures",
   "hospital-quality-irf": "Inpatient rehabilitation quality measures",
   "hospital-quality-ltch": "Long-term care hospital quality measures",
+  "hospital-quality-pch": "Cancer hospital quality measures",
+  "hospital-quality-reference": "Medicare footnotes and patient groups",
   "hospital-safety-grades": "Hospital safety grades and surveys",
   "hospital-credit": "Hospital credit ratings and financing",
   "hospital-credit-filings": "Hospital bond disclosures in public filings",
@@ -44,6 +54,10 @@ const trackNames: Record<string, string> = {
   "hospital-pennsylvania": "Pennsylvania hospital performance and finances",
   "hospital-oversight": "Hospital ownership and oversight",
   "hospital-energy": "Hospital building energy use",
+  "hospital-history-research": "Hospital births, closures and system statements",
+  "hospital-locations": "Hospital locations in and near the region",
+  "medicare-advantage": "Medicare Advantage plan enrollment",
+  "nursing-homes": "Nursing home staffing and ownership",
 };
 const sourceLabels: Record<string, string> = {
   "bls-qcew-annual": "Employment and wages by industry",
@@ -55,11 +69,25 @@ const sourceLabels: Record<string, string> = {
   "hrsa-340b-hospitals": "340B hospital registrations and contract pharmacies",
   "hrsa-340b-other-entities": "340B health center and clinic registrations and contract pharmacies",
   "hrsa-340b-outside-entities": "340B contracts between outside entities and regional pharmacies",
+  "hrsa-340b-outside-hospitals": "340B registrations and contracts of nearby outside hospitals",
+  "hrsa-340b-export-history": "340B registration changes",
+  "hrsa-340b-prior-participation": "Hospitals with earlier 340B participation",
+  "hrsa-340b-pharmacy-parents": "Parent companies of 340B contract pharmacies",
+  "hrsa-340b-pharmacy-status": "340B contracts naming closed Rite Aid stores",
   "irs-form-990-compensation": "Form 990 compensation",
+  "irs-form-990-compensation-2019-2021": "Form 990 compensation · 2019–2021",
+  "irs-form-990-compensation-2022-2023": "Form 990 compensation · 2022–2023",
+  "irs-form-990-compensation-2024-2025": "Form 990 compensation · 2024–2025",
   "njhcffa-recent-financings": "Healthcare bond financings",
   "cms-hospital-cost-report-2022": "CMS hospital cost reports · 2022",
   "cms-hospital-cost-report-2023": "CMS hospital cost reports · 2023",
-  "nih-reporter-awards": "NIH project awards",
+  "cms-hospital-cost-report-2024": "CMS hospital cost reports · 2024",
+  "nih-reporter-awards": "NIH project awards · 2025",
+  "nih-reporter-awards-fy2022": "NIH project awards · 2022",
+  "nih-reporter-awards-fy2023": "NIH project awards · 2023",
+  "nih-reporter-awards-fy2024": "NIH project awards · 2024",
+  "nih-reporter-awards-fy2026": "NIH project awards · 2026",
+  "usaspending-assistance-obligations": "Federal grants by agency",
   "nih-reporter-publication-links": "NIH project–publication links",
   "nih-exporter-clinical-study-links": "NIH project–trial links",
   "nsf-ncses-herd": "University R&D expenditures",
@@ -111,12 +139,14 @@ export function recordTitle(row: Row) {
     "facility_name", "hospital_name", "property_name", "establishment_name", "hospital", "document_title", "title",
     "subject_name", "location", "lookup_title",
     "institution_as_reported", "issuer_name", "recipient_name", "recipient_name_as_reported", "borrower", "name");
-  if (name) return name;
+  // One name per hospital. Only a filed facility name is replaced, never a person, document or device.
+  const facility = row.subject_type === "facility" && name === field(row, "facility_name_as_reported", "roster_facility_name", "hospital_name_as_reported", "facility_name", "hospital_name", "hospital");
+  if (name) return (facility && hospitalDisplayName(row.subject_id)) || name;
   if (row.record_type === "hospital-price-file" && Array.isArray(row.fields.locations)) {
     const names = row.fields.locations.flatMap((v) => isObject(v) && typeof v.location === "string" ? [v.location] : []);
     if (names.length) return names.join(" / ");
   }
-  if (row.subject_type === "county" && row.county_fips) return countyLabel(row.county_fips) + " County";
+  if (row.subject_type === "county" && row.county_fips) return countyFull(row.county_fips);
   const project = field(row, "core_project_number");
   if (project) return [project, field(row, "pmid") ? "PMID " + field(row, "pmid") : field(row, "nct_id")].filter(Boolean).join(" · ");
   return row.subject_id ?? row.source_record_id ?? row.id;
@@ -230,7 +260,8 @@ function highlight(row: Row): Highlight {
     "hospital-bond-proceeds": ["proceeds_usd_as_reported_rounded", "Reported proceeds (rounded)"],
     "hospital-standard-charge": ["discounted_cash_usd", "Discounted cash price"],
     "hospital-price-extract-item": ["discounted_cash_usd", "Standardized discounted cash price"],
-    "research-award": ["award_amount_usd", "Award amount"],
+    "research-award": ["award_amount_usd", f.is_subproject ? "Subproject amount, included in its parent award" : "Award amount"],
+    "federal-assistance-obligations": ["obligations_usd", "Federal grant obligations"],
     "research-expenditures": ["total_rd_expenditures_usd", "Total R&D"],
     "hospital-provider-cost-report": ["net_patient_revenue", "Net patient revenue"],
     "340b-opps-remedy-payment": ["lump_sum_remedy_usd", "One-time Medicare remedy"],
@@ -329,7 +360,9 @@ function missingResult(row: Row) {
     ["5", "CMS has no result for this reporting period."],
     ["7", "No cases qualified for this measure."],
   ]);
-  const reason = row.track === "hospital-quality-ipf" ? reasons.get(note) : undefined;
+  const reason = row.track === "hospital-quality-ipf" ? reasons.get(note)
+    : row.record_type === "plan-county-enrollment" || row.record_type === "employer-plan-enrollment"
+      ? "CMS prints * when a plan has 10 or fewer members in the county, including none, so the number is not published." : undefined;
   const fallback = row.status === "suppressed" ? "The publisher withheld this result." : "The reviewed release has no result for this record.";
   const footnote = reason ? externalLink("https://data.cms.gov/provider-data/topics/hospitals/about-data", "CMS footnote " + note)
     : note && note !== "-" ? "Publisher footnote " + html(note) : "";
@@ -352,10 +385,13 @@ export function recordDetail(row: Row, source: SourceRow, selection: Selection, 
     ? "This amount describes the historical Medicare payment remedy. See HRSA registrations for current 340B participation."
     : row.record_type === "340b-hospital-disclosure" ? "Hospital and county links identify where this disclosure is relevant. The amount and narrative apply to the reporting organization or scope named below."
     : "";
+  // A filing that cannot be used as filed, or that covers more than its name suggests, says so beside its amount.
+  const cautions = [field(row, "rate_note"), field(row, "repeat_note"), field(row, "filer_scope")].filter(Boolean);
   return { status: 200, title, content: `<div class="rr-view"><p class="record-kind">${homeLink} · ${backLink ? `<a href="${html(backLink.href)}">${html(backLink.label)}</a>` : `<a data-results-back href="${html(pageUrl(back))}#record-${encodeURIComponent(row.id)}">Back to records</a>`}</p>
-    <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyLabel(row.county_fips)) + " County" : ""}</p>
+    <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyFull(row.county_fips)) : ""}</p>
     ${field(row, "measure_label", "industry_title") && field(row, "measure_label", "industry_title") !== h.label ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
     <div class="rr-result"><span>${html(h.label)}</span><strong>${html(h.value)}</strong></div>
+    ${cautions.map((text) => `<p class="rr-caution">${html(text)}</p>`).join("")}
     ${missingResult(row)}
     ${extractActions ? `<div class="hospital-actions">${extractActions}</div>
       <p>The standardized extract covers ${html(field(row, "file_scope_name") || "the hospital or campus named by Hospital Ledger")}. The hospital’s original file may cover additional locations.</p>` : ""}
@@ -380,7 +416,7 @@ async function herdComparison(db: CommonsDb) {
     total: r.status === "reported" && typeof r.fields.total_rd_expenditures_usd === "number" ? r.fields.total_rd_expenditures_usd : null,
     federal: r.status === "reported" && typeof r.fields.federally_financed_rd_expenditures_usd === "number" ? r.fields.federally_financed_rd_expenditures_usd : null,
   })).sort((a, b) => (b.total ?? -1) - (a.total ?? -1));
-  if (rows.length < 2 || rows.length > 16 || new Set(rows.map((r) => r.subject)).size !== rows.length) return "";
+  if (rows.length < 2 || rows.length > 24 || new Set(rows.map((r) => r.subject)).size !== rows.length) return "";
   const max = Math.max(0, ...rows.flatMap((r) => [r.total ?? 0, r.federal ?? 0]));
   if (!max) return "";
   const dollars = (value: number | null) => value === null ? "Not reported" : compactMoney.format(value);
@@ -419,14 +455,17 @@ export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...
     : row.record_type === "340b-registration" ? [field(row, "id_340b"), field(row, "city_as_reported")].filter(Boolean).join(" · ")
     : field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
   const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership",
-    "provider_control_type", "subject_name", "street_address"),
-    row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : ""].filter(Boolean);
+    "provider_control_type", "subject_name", "issuer_name", "street_address"),
+    row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : "",
+    (row.subject_type === "facility" && hospitalClosedLabel(row.subject_id)) || ""].filter(Boolean);
+  const flag = row.fields.usable_for_rates === false ? "Filed hours cannot be right"
+    : row.fields.counts_in_totals === false ? "Repeats another report" : "";
   const contract = row.fields.contract_id;
   const identifier = row.record_type !== "340b-contract-pharmacy" ? ""
     : typeof contract === "number" || (typeof contract === "string" && contract) ? "Contract ID " + contract
     : field(row, "pharmacy_id") ? "Pharmacy ID " + field(row, "pharmacy_id") : "";
   return `<li id="record-${html(row.id)}" tabindex="-1"><div><a class="rr-title" href="${html(href)}">${html(recordTitle(row))}</a><span class="rr-meta">${context.map(html).join(" · ")}</span></div>
-  <div class="rr-highlight"><b>${html(h.value)}</b><span>${html(h.label)}</span></div><span class="rr-period">${identifier ? `<strong class="rr-id">${html(identifier)}</strong>` : ""}${html(period(row))}${row.status !== "reported" ? `<strong>${html(labelFor(row.status ?? ""))}</strong>` : ""}</span></li>`;
+  <div class="rr-highlight"><b>${html(h.value)}</b><span>${html(h.label)}</span></div><span class="rr-period">${identifier ? `<strong class="rr-id">${html(identifier)}</strong>` : ""}${html(period(row))}${row.status !== "reported" ? `<strong>${html(labelFor(row.status ?? ""))}</strong>` : ""}${flag ? `<strong>${flag}</strong>` : ""}</span></li>`;
 }
 
 export async function recordsView(db: CommonsDb, params: URLSearchParams) {
@@ -484,7 +523,7 @@ export async function recordsView(db: CommonsDb, params: URLSearchParams) {
     ${others.length ? meters(others) : ""}
     ${hospitalRows.length ? `<h3>Hospital reporting</h3>${meters(hospitalRows)}` : ""}</section>` : "";
   const total = count(distribution.count) + (distribution.limited ? "+" : "");
-  const tags = [selection.county_fips ? countyLabel(selection.county_fips) + " County" : "", selection.status ? labelFor(selection.status) : "", selection.record_type ? labelFor(selection.record_type) : "", selection.subject_id ?? ""].filter(Boolean);
+  const tags = [selection.county_fips ? countyFull(selection.county_fips) : "", selection.status ? labelFor(selection.status) : "", selection.record_type ? labelFor(selection.record_type) : "", selection.subject_id ?? ""].filter(Boolean);
   const listingSources = selectedSource ? [selectedSource] : page.sources;
   const top = `<p class="record-kind">${homeLink}${selectedTrack || tags.length ? " · " + nav({}, "Reviewed records") : ""}${selectedTrack && selectedSource ? " · " + nav({ track: selectedTrack }, recordTrackLabel(selectedTrack)) : ""}</p>`;
   const linkedSource = selectedSource?.source_id ?? (selectedTrack === "health-measures" && sources.some((s) => s.source_id === "cms-hospital-hai-2026-11") ? "cms-hospital-hai-2026-11" : undefined);
