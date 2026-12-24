@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import regional_commons as c
@@ -438,6 +439,21 @@ class RowChangeReason(unittest.TestCase):
                     continue
                 self.assertIsInstance(note['from'], int, key)
                 self.assertIsInstance(note['to'], int, key)
+
+
+class NightlyHold(unittest.TestCase):
+    def asked(self, settings):
+        with tempfile.TemporaryDirectory() as folder, patch('daily_d1.D1'), \
+                patch.object(c, 'mappings', return_value={'regional:a': {}, 'regional:b': {}}), \
+                patch.object(c, 'refresh', return_value={'regional:a': {'status': 'current'}}) as refresh:
+            state, receipt = Path(folder), {}
+            (state / 'commons-config.json').write_text(json.dumps({'enabled': True, **settings}))
+            c.nightly(state, state, '2026-12-25', receipt)
+            return refresh.call_args.args[3], receipt['regional_commons'].get('held')
+
+    def test_a_held_dataset_is_left_out_and_named_in_the_receipt(self):
+        self.assertEqual(self.asked({'hold': ['regional:b']}), (['regional:a'], ['regional:b']))
+        self.assertEqual(self.asked({}), ((), None))
 
 
 class Loading(unittest.TestCase):

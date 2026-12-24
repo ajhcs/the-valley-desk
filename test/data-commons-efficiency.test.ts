@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { plan } from "../src/data/commons-query";
-import { observeCommons, serveCommonsApi, serveCommonsPage } from "../src/data/commons";
+import { nameFiler, observeCommons, serveCommonsApi, serveCommonsPage } from "../src/data/commons";
 import { institutionFrame } from "../src/data/coverage-institutions";
 import { selection } from "../src/data/coverage-model";
 import { researchQuery } from "../src/ingest/public-directory-research";
@@ -226,4 +226,23 @@ test("geographies can continue beyond 5000 without skipping ties", async t => {
   const last = await api("geographies?county=Camden&from=" + first.next_from);
   assert.equal(last.next_from, undefined);
   assert.equal(new Set([...first.geographies,...last.geographies].map(g => g.id)).size, 5002);
+});
+
+test("a tax return's values are found through its filer, and nothing else is narrowed", () => {
+  const dataset = { op: "=", content: { field: "dataset_id", value: "regional:irs-990-hospital-filings" } };
+  const other = (value: unknown, op = "=") => ({ op, content: { field: "other", value } });
+  const ask = (...content: unknown[]) => ({ filters: { op: "and", content } });
+  const known = nameFiler("observations", ask(dataset, other("201121379349300522")));
+  assert.deepEqual((known.filters as { content: unknown[] }).content.at(-1), { op: "in", content: { field: "geo_id", value: ["filing-organization:231352203"] } });
+  const db = new DatabaseSync(":memory:");
+  for (const file of readdirSync("migrations-data").sort()) if (file.endsWith(".sql")) db.exec(source("migrations-data/" + file));
+  const { count } = plan("observations", known);
+  const steps = db.prepare("EXPLAIN QUERY PLAN " + count.sql).all(...count.args as string[]).map((r) => String(r.detail)).join("\n");
+  db.close();
+  assert.match(steps, /PRIMARY KEY \(measure_id=\? AND geo_id=\?\)/);
+  for (const request of [ask(dataset, other("1")), ask(dataset, other(["201121379349300522", "1"], "in")), ask(dataset), ask(other("201121379349300522")),
+    ask({ op: "=", content: { field: "dataset_id", value: "regional:acs-income" } }, other("201121379349300522")), ask(dataset, other("201121379349300522", "!="))])
+    assert.equal(nameFiler("observations", request), request);
+  const places = ask(dataset, other("201121379349300522"));
+  assert.equal(nameFiler("places", places), places);
 });

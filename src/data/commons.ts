@@ -308,9 +308,25 @@ async function querySources(db: CommonsDb, request: QueryRequest, ids: string[])
   return [sources, await currentReleases(db, sources.map((s) => s.id))];
 }
 
+const irsFilerByReturn = new Map(irsFilings.map((filing) => [filing.return_id, "filing-organization:" + filing.ein]));
+
+/** One tax return belongs to one filer. Naming the filer lets the primary key find its values; the return alone reads the whole dataset. */
+export function nameFiler(entity: Entity, request: QueryRequest): QueryRequest {
+  type Node = { op?: string; content?: unknown };
+  const top = request.filters as Node | undefined;
+  if (entity !== "observations" || top?.op !== "and" || !Array.isArray(top.content)) return request;
+  const { datasets } = targets(top);
+  if (datasets.length !== 1 || datasets[0] !== irsDatasetId) return request;
+  const leaf = (top.content as Node[]).find((node) => (node?.op === "=" || node?.op === "in") && (node.content as { field?: string } | undefined)?.field === "other");
+  const returns = leaf ? [(leaf.content as { value: unknown }).value].flat() : [];
+  const filers = [...new Set(returns.map((id) => irsFilerByReturn.get(String(id))))];
+  if (!filers.length || filers.length > 40 || filers.includes(undefined)) return request;
+  return { ...request, filters: { op: "and", content: [...top.content, { op: "in", content: { field: "geo_id", value: filers } }] } };
+}
+
 /** Run a bounded observations or places query. `known` is the source of a page that has already read the only dataset it asks about. */
 export async function query(db: CommonsDb, entity: Entity, request: QueryRequest, known?: [DatasetRow[], Releases]): Promise<QueryResult> {
-  const planned = plan(entity, request);
+  const planned = plan(entity, nameFiler(entity, request));
   const [rows, count] = await Promise.all([
     all<Record<string, unknown>>(db, planned.page.sql, ...planned.page.args),
     all<{ n: number }>(db, planned.count.sql, ...planned.count.args),
