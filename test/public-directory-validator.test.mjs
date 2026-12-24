@@ -20,6 +20,11 @@ test('preserves descriptions longer than the GitHub editor limit in the source p
   validate([{ ...project, description: 'A source description. '.repeat(45) }]);
 });
 
+test('accepts a license read from the repository, with or without a license name', () => {
+  validate([{ ...project, license: 'MIT', license_note: 'From the license file' }]);
+  validate([{ ...project, license_note: 'No license stated' }]);
+});
+
 for (const [title, edit, expected] of [
   ['missing field', (row) => delete row.name, /name:/],
   ['blank field', (row) => row.name = ' ', /name:/],

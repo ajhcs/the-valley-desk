@@ -78,6 +78,9 @@
     "license": {
       "$ref": "#/$defs/nullableText"
     },
+    "license_note": {
+      "$ref": "#/$defs/nullableText"
+    },
     "updated": {
       "$ref": "#/$defs/nullableDate"
     },
