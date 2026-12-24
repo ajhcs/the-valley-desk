@@ -1341,7 +1341,10 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
 
 
 def nightly(state, run_dir, today, receipt):
-    """The daily job's opt-in step: `commons-config.json` with {"enabled": true} in its state."""
+    """The daily job's opt-in step: `commons-config.json` with {"enabled": true} in its state.
+
+    `"hold": ["regional:..."]` there leaves those datasets as they are, for one that waits on a site release.
+    """
     config = state / 'commons-config.json'
     settings = json.loads(config.read_text()) if config.is_file() else {}
     if settings.get('enabled') is not True:
@@ -1351,11 +1354,15 @@ def nightly(state, run_dir, today, receipt):
     try:
         data = D1(ROOT, DATA_BINDING, DATA_DATABASE)
         data.read_events = receipt.setdefault('read_events', [])
-        result = refresh(data, run_dir / 'commons', today, verify_loads=True,
+        held = set(settings.get('hold', []))
+        due = sorted(set(mappings()) - held) if held else ()
+        result = refresh(data, run_dir / 'commons', today, due, verify_loads=True,
                          monitor_state=state / 'commons-source-baselines')
         failed = sorted(k for k, v in result.items() if v['status'] in {'failed', 'uncertain'})
         receipt['regional_commons'] = {'loaded': sum(v['status'] == 'loaded' for v in result.values()), 'failed': failed,
                                       'source_reviews': sorted(k for k, v in result.items() if v.get('source_change') == 'held')}
+        if held:
+            receipt['regional_commons']['held'] = sorted(held)
         if failed:
             receipt.setdefault('attempt_errors', []).append('Regional data commons: ' + ', '.join(failed))
     except Exception as error:
