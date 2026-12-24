@@ -468,6 +468,10 @@
   "regional:wqp-water-quality-results": {
    "series": "water-quality-portal",
    "edition": "retrieved 2026-12-23"
+  },
+  "regional:cms-dialysis-facilities": {
+   "series": "cms-dialysis-facilities",
+   "edition": "October 2026 release"
   }
  },
  "series": {

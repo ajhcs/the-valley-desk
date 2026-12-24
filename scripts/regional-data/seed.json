@@ -3115,5 +3115,47 @@
     },
     "added": "2026-12-23",
     "checked": "2026-12-23"
+  },
+  {
+    "id": "regional:cms-dialysis-facilities",
+    "title": "Medicare dialysis clinics in the nine counties: phone, stations, ownership and star rating",
+    "summary": "Each Medicare-certified dialysis clinic in the nine counties, with its address, phone number, number of dialysis stations, ownership, chain, services and CMS quality star rating.",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "portal": "CMS Provider Data Catalog",
+    "url": "https://data.cms.gov/provider-data/dataset/23ew-n7w9",
+    "topic": "Clinical care",
+    "counties": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia",
+      "Burlington",
+      "Camden",
+      "Gloucester",
+      "Mercer"
+    ],
+    "granularity": "Clinic address",
+    "time_span": "October 2026 release; star ratings use 2022–2025 data or 2024 performance",
+    "update_cadence": "Quarterly",
+    "access": "open",
+    "license": "U.S. Government Works",
+    "formats": [
+      "CSV"
+    ],
+    "api": null,
+    "how_to_use": {
+      "step": "Filter by county, then open a clinic's details for its phone number, stations and services. Call to confirm hours and openings before visiting.",
+      "url": "https://data.cms.gov/provider-data/dataset/23ew-n7w9",
+      "caveats": [
+        "Star ratings do not all rest on the same period. For 62 of the 123 rated clinics, CMS says 2025 results are unavailable and shows a rating based on 2024 performance; each clinic's details say which applies.",
+        "Seven clinics have no star rating. Their details give the CMS reason. A missing rating is not a low score.",
+        "Stations are the number at the clinic, not the number open to new patients.",
+        "Map points are approximate, and two clinics have no point."
+      ],
+      "citation": "Centers for Medicare & Medicaid Services. Dialysis Facility - Listing by Facility, October 2026 release."
+    },
+    "added": "2026-12-24",
+    "checked": "2026-12-24"
   }
 ]

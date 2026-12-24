@@ -1,4 +1,4 @@
-import { opioidTreatmentSites, serviceSiteIds, siteTitles } from "./service-sites";
+import { dialysisSites, opioidTreatmentSites, serviceSiteIds, siteTitles } from "./service-sites";
 import type { PriceBucket, PriceContext } from "./hospital-price-store";
 import { dataFault, type CommonsTrace } from "./commons-telemetry";
 import { commonsVersion } from "./commons-version";
@@ -917,6 +917,7 @@ function siteCoverage(id: string, fips: string) {
     case "regional:nj-naloxone365": return fips.startsWith("34");
     case "regional:philadelphia-free-food-meal-sites": return fips === "42101";
     case "regional:hrsa-health-center-sites":
+    case dialysisSites:
     case opioidTreatmentSites: return true;
     default: return undefined;
   }
@@ -1015,6 +1016,7 @@ async function sitesInsights(db: CommonsDb, dataset: DatasetRow, counties: strin
     ? [{ name: String(r.name), city: String(r.city ?? ""), address: String(r.address ?? ""), zip: String(r.zip ?? ""), lat: r.lat, lon: r.lon }] : []);
   const scope = fullMap ? "in this selection" : "on this page";
   const coordinateSource = dataset.id === opioidTreatmentSites ? "the Census Geocoder" :
+    dataset.id === dialysisSites ? "the Census Geocoder or New Jersey address points" :
     dataset.id.startsWith("regional:nj-") ? "the source or a reviewed address match" : "the publisher";
   const caption = `${siteCount(points.length)} of ${siteCount(fullMap ? result.total : rows.length)} ${noun} ${scope} have coordinates from ${coordinateSource}.`;
   const map = paired ? "" : siteMap(points.map((p) => ({ ...p, note: [p.address, p.city, p.zip].filter(Boolean).join(", ") })), {
