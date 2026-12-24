@@ -4,14 +4,16 @@
     "publisher": "Research Organization Registry (ROR)",
     "title": "Research Organization Registry (ROR)",
     "url": "https://api.ror.org/v2/organizations",
-    "reuse_evidence_url": "https://ror.org/about"
+    "reuse_evidence_url": "https://ror.org/about",
+    "attribution": "Research Organization Registry (ROR)"
   },
   {
     "source_id": "irs-990",
     "publisher": "Internal Revenue Service",
     "title": "Form 990 series downloads",
     "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
-    "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2"
+    "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2",
+    "attribution": "Internal Revenue Service"
   },
   {
     "source_id": "cms-cost-2024",

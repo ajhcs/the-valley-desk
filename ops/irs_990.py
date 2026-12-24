@@ -97,6 +97,11 @@ class HttpRangeFile(io.RawIOBase):
         return result
 
 
+def snapshot_roster(roster):
+    """Filers whose latest return is in an IRS yearly ZIP. A filer whose last return exists only as a public copy has no batch."""
+    return [spec for spec in roster if spec.get('archive_batch')]
+
+
 def index_entries(roster):
     """Require a match to the IRS index before opening any selected ZIP member."""
     expected = {row['object_id']: row for row in roster}
@@ -268,7 +273,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path, help='Reviewed snapshot destination')
     args = parser.parse_args()
-    roster = json.loads((SOURCE_DIR / 'roster.json').read_text())
+    roster = snapshot_roster(json.loads((SOURCE_DIR / 'roster.json').read_text()))
     index_entries(roster)
     records = []
     for spec in roster:

@@ -9,6 +9,17 @@
     ]
   },
   {
+    "source_id": "nj-hospital-financial-transparency-2021",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.nj.gov/health/hcf/financial-reports/",
+      "https://www.nj.gov/health/hcf/documents/CY19-21_Annual_Report_Hospital_Finanical_Transparency.xlsx",
+      "https://www.nj.gov/health/hcf/documents/CY20-22_Annual_Report_Hospital_Finanical_Transparency.xlsx",
+      "https://www.nj.gov/health/hcf/documents/CY21-23_Annual_Report_Hospital_Financial_Transparency.xlsx"
+    ]
+  },
+  {
     "source_id": "njhcffa-hospital-credit-disclosures",
     "mode": "review",
     "interval_days": 30,

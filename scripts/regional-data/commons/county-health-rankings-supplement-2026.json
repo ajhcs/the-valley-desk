@@ -1,0 +1,10 @@
+{
+  "id": "regional:county-health-rankings-supplement-2026",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load County Health Rankings & Roadmaps data for non-profit public health use under their terms (https://www.countyhealthrankings.org/terms-use), with their citation and no implied affiliation or endorsement.",
+  "notice": "Source: University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps. www.countyhealthrankings.org. Used for non-profit public health purposes; no affiliation with or endorsement by CHR&R is implied. Nine counties, Pennsylvania, New Jersey and the United States. Percentages are shown as percent (publisher fraction x 100); provider rates per 100,000 residents. 'modeled' marks estimates produced by statistical models. Method, direction, unit and the publisher's warning on comparing states are in county-health-rankings-measures.json. Compare counties across the two states only with the publisher's caution (2025 Limitations of Data Comparability Across States). Supplemental data release of 2026-03-25: 50 measures with newer source years than the 2025 annual release, same definitions. Living Wage excluded by the publisher. Not a 2026 annual release; none is published.",
+  "kind": "observations",
+  "publisher_release_date": "2026-03-25",
+  "reviewed_table": "county-health-rankings-supplement-2026.csv.gz",
+  "other_dimensions": "supplement of .*"
+}

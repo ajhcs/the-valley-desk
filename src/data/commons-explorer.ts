@@ -2,18 +2,20 @@ import { countyGeometry, countyViewBox } from "../ingest/public-directory-counti
 import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { countySeries } from "./commons-comparisons";
-import { countyNames } from "./commons-query";
-import { adjustment, displayUnit, rankingMeta } from "./commons-units";
+import { countyFull, countyNames } from "./commons-query";
+import { adjustment, displayUnit, modelEstimate, rankingMeta } from "./commons-units";
 import { check, measureProfile } from "./commons-validity";
 
 const commons = "/discover/data";
 
 /** The county datasets the explorer draws. Each gives one unstratified value per county and period. */
-const sources: { dataset: string; short: string; keep?: RegExp; trim?: RegExp }[] = [
+const sources: { dataset: string; short: string; keep?: RegExp; trim?: RegExp; marked?: string }[] = [
   { dataset: "regional:county-health-rankings-2025", short: "County Health Rankings 2025" },
   // The 2024 release has one survey year for all nine counties. The 2025 release splits the two states across years.
   { dataset: "regional:cdc-fu4u-a9bh", short: "CDC PLACES 2024", keep: / \(Age-adjusted prevalence\)$/, trim: / \(Age-adjusted prevalence\)$/ },
   { dataset: "regional:pa-estimated-drug-overdose-deaths", short: "Pennsylvania Department of Health" },
+  // All nine counties, 2019 to 2024 and the 12 months to May 2026. Its rows carry the CDC analysis date and "Reported rate" in `other`.
+  { dataset: "regional:cdc-psx4-wq38", short: "CDC", keep: /^Drug overdose death rate$/, marked: " · Reported rate" },
   { dataset: "regional:dvrpc-2050-population-employment-forecasts", short: "DVRPC 2050 forecast" },
   { dataset: "regional:cdc-p56q-jrxg", short: "NCHS", keep: /death rate/i, trim: /, per 100,000 \(range\)$/ },
 ];
@@ -46,6 +48,7 @@ export function explorerSubject(label: string, topic = ""): Subject {
 }
 
 type Row = { id: string; dataset_id: string; label: string; unit: string; topic: string };
+type Observed = { measure_id: string; period: string; county_fips: string; value: number; low: number | null; high: number | null };
 export type ExplorerMeasure = {
   id: string; label: string; unit: string; subject: Subject; source: string;
   /** Keep the source values and unit intact, even for proportions displayed as percentages. */
@@ -53,6 +56,16 @@ export type ExplorerMeasure = {
   href: string;
   /** period -> county FIPS -> value */
   periods: Record<string, Record<string, number>>; money?: boolean;
+  /** period -> county FIPS -> [low, high], where the source gives a range. */
+  ranges?: Record<string, Record<string, [number, number]>>;
+  /** Where the ranges come from: the publisher, or a calculation from published margins. None when the source gives no range. */
+  rangeKind: "published" | "calculated" | "none";
+  /** A figure from a statistical model, not a count or a direct survey share. */
+  modelEstimate: boolean;
+  /** Periods the publisher still revises or has not finished counting. */
+  preliminary?: string[];
+  /** Plain words for a figure calculated here from published counts. */
+  calculated?: string;
   /** From the validity registry: why a trend is withheld (or null), its caveat, and whether the measure describes the counties themselves. */
   rules: { trend: string | null; trendNote: string | null; areal: boolean; counts: boolean; scope: string };
   provenance: string;
@@ -65,6 +78,63 @@ function validity(id: string, dataset: string, unit: string): ExplorerMeasure["r
   return { trend: trend.ok ? null : trend.reason, trendNote: trend.ok ? trend.note ?? null : null, areal, counts: profile.unit_class === "count", scope: profile.scope };
 }
 
+/** CDC counts the latest 12 months before the records are complete: a 12-month period ending after the last full year is preliminary. */
+const preliminaryPeriods = (dataset: string, periods: string[]) =>
+  dataset === "regional:cdc-psx4-wq38" ? periods.filter((period) => period.includes("/")) : [];
+
+/**
+ * Residents without health insurance and below the poverty level, as a share of the residents counted.
+ * The Census tables hold counts with 90% bounds. The share is calculated here; its range uses the Census
+ * margin-of-error rules for sums (root of summed squares) and for a share of a total that contains it.
+ */
+const acsShares = [
+  { slug: "uninsured", label: "Residents without health insurance", dataset: "regional:acs-2024-health-insurance", total: "acs-2024-health-insurance/b27010-001",
+    parts: ["017", "033", "050", "066"].map((n) => "acs-2024-health-insurance/b27010-" + n), counted: "people with no coverage divided by the civilian noninstitutionalized residents counted" },
+  { slug: "poverty", label: "Residents below the poverty level", dataset: "regional:acs-2024-poverty", total: "acs-2024-poverty/b17001-001",
+    parts: ["acs-2024-poverty/b17001-002"], counted: "people below the poverty level divided by the residents whose poverty status is known" },
+];
+const acsMeasureIds = acsShares.flatMap((share) => [share.total, ...share.parts]);
+const acsDatasets = [...new Set(acsShares.map((share) => share.dataset))];
+
+function shareOf(total: Observed, parts: Observed[]) {
+  const margin = (row: Observed) => row.low === null || row.high === null ? NaN : (row.high - row.low) / 2;
+  const count = parts.reduce((sum, row) => sum + row.value, 0);
+  if (!(total.value > 0)) return null;
+  const p = count / total.value;
+  const numerator = Math.sqrt(parts.reduce((sum, row) => sum + margin(row) ** 2, 0));
+  const inside = numerator ** 2 - p ** 2 * margin(total) ** 2;
+  const moe = Math.sqrt(inside >= 0 ? inside : numerator ** 2 + p ** 2 * margin(total) ** 2) / total.value;
+  const round = (v: number) => Math.round(v * 1000) / 1000;
+  return { value: round(100 * p), range: Number.isFinite(moe) ? [round(100 * Math.max(0, p - moe)), round(100 * Math.min(1, p + moe))] as [number, number] : null };
+}
+
+function calculatedShares(observed: Observed[]): ExplorerMeasure[] {
+  return acsShares.flatMap((share) => {
+    const byKey = new Map<string, Observed>();
+    for (const row of observed) byKey.set(`${row.measure_id}|${row.period}|${row.county_fips}`, row);
+    const periods = new Set(observed.filter((row) => row.measure_id === share.total).map((row) => row.period));
+    return (["five-year estimate", "one-year estimates"] as const).flatMap((kind) => {
+      const wanted = [...periods].filter((period) => kind === "five-year estimate" ? period === "2020-2024" : /^\d{4}$/.test(period)).sort();
+      const out: ExplorerMeasure["periods"] = {}, ranges: NonNullable<ExplorerMeasure["ranges"]> = {};
+      for (const period of wanted) for (const fips of Object.keys(countyNames)) {
+        const total = byKey.get(`${share.total}|${period}|${fips}`), parts = share.parts.map((id) => byKey.get(`${id}|${period}|${fips}`));
+        if (!total || parts.some((part) => !part)) continue;
+        const result = shareOf(total, parts as Observed[]);
+        if (!result) continue;
+        (out[period] ??= {})[fips] = result.value;
+        if (result.range) (ranges[period] ??= {})[fips] = result.range;
+      }
+      if (!Object.values(out).some((by) => Object.keys(by).length >= 3)) return [];
+      const id = `${share.dataset.replace("regional:", "")}/${share.slug}-share-${kind === "five-year estimate" ? "5yr" : "1yr"}`;
+      const label = `${share.label} (${kind})`;
+      return [{ id, label, unit: "%", displayUnit: "%", factor: 1, subject: share.slug === "poverty" ? "money" as const : "care" as const, source: "Census ACS 2024",
+        href: `${commons}?dataset=${encodeURIComponent(share.dataset)}`, periods: out, ranges, rangeKind: "calculated" as const, modelEstimate: false,
+        calculated: `Calculated here: ${share.counted}. The range applies the Census margin-of-error rules to the published 90% bounds.`,
+        rules: validity(id, share.dataset, "%"), provenance: `/api/data/v1/provenance?measure_id=${encodeURIComponent(share.parts[0]!)}` }];
+    });
+  });
+}
+
 /**
  * Every explorer measure with its county values: one unstratified, reported value per county and
  * period. Three bounded reads: the sources' measure rows, their county observations through the
@@ -73,18 +143,28 @@ function validity(id: string, dataset: string, unit: string): ExplorerMeasure["r
 export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]> {
   const ids = sources.map((source) => source.dataset);
   const marks = ids.map(() => "?").join(",");
+  const marked = sources.filter((source) => source.marked);
+  const readIds = [...ids, ...acsDatasets];
   const [{ results }, { results: observed }, series] = await Promise.all([
     db.prepare(`SELECT id,dataset_id,label,unit,topic FROM measures WHERE dataset_id IN (${marks}) AND geo_types LIKE '%"county"%' ORDER BY label,id`).bind(...ids).all<Row>(),
-    db.prepare(`SELECT o.measure_id,o.period,o.county_fips,o.value FROM measures m JOIN observations o ON o.measure_id=m.id
-      WHERE m.dataset_id IN (${marks}) AND o.geo_id>='county:' AND o.geo_id<'county;'
-      AND o.sex='' AND o.race='' AND o.age='' AND o.other='' AND o.suppressed=0 AND o.value IS NOT NULL`).bind(...ids).all<{ measure_id: string; period: string; county_fips: string; value: number }>(),
+    db.prepare(`SELECT o.measure_id,o.period,o.county_fips,o.value,o.low,o.high FROM measures m JOIN observations o ON o.measure_id=m.id
+      WHERE m.dataset_id IN (${readIds.map(() => "?").join(",")}) AND o.geo_id>='county:' AND o.geo_id<'county;'
+      AND (m.dataset_id NOT IN (${acsDatasets.map(() => "?").join(",")}) OR m.id IN (${acsMeasureIds.map(() => "?").join(",")}))
+      AND o.sex='' AND o.race='' AND o.age='' AND (o.other=''${marked.map(() => " OR (m.dataset_id=? AND o.other LIKE ?)").join("")}) AND o.suppressed=0 AND o.value IS NOT NULL`)
+      .bind(...readIds, ...acsDatasets, ...acsMeasureIds, ...marked.flatMap((source) => [source.dataset, "%" + source.marked])).all<Observed>(),
     countySeries(db),
   ]);
   const values = new Map<string, Record<string, Record<string, number>>>();
+  const ranges = new Map<string, Record<string, Record<string, [number, number]>>>();
   for (const row of observed) {
     if (!countyNames[row.county_fips]) continue;
     if (!values.has(row.measure_id)) values.set(row.measure_id, {});
     ((values.get(row.measure_id)!)[row.period] ??= {})[row.county_fips] = row.value;
+    // A range holds only when the publisher gave both limits, in order.
+    if (typeof row.low === "number" && typeof row.high === "number" && row.low <= row.high) {
+      if (!ranges.has(row.measure_id)) ranges.set(row.measure_id, {});
+      ((ranges.get(row.measure_id)!)[row.period] ??= {})[row.county_fips] = [row.low, row.high];
+    }
   }
   const measures: ExplorerMeasure[] = results.flatMap((row) => {
     const source = sources.find((candidate) => candidate.dataset === row.dataset_id)!;
@@ -95,14 +175,18 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     const qualifier = adjustment(row.id, row.label);
     const label = qualifier ? `${name} (${qualifier.toLowerCase()})` : name;
     const display = displayUnit(row.id, row.unit);
+    const own = ranges.get(row.id);
+    const preliminary = preliminaryPeriods(row.dataset_id, Object.keys(periods));
     return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor, sourceYears: rankingMeta(row.id)?.sourceYears,
       subject: explorerSubject(label, row.topic), source: source.short,
-      href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods,
+      href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods, ...(own ? { ranges: own } : {}),
+      rangeKind: own ? "published" as const : "none" as const, modelEstimate: modelEstimate(row.dataset_id), ...(preliminary.length ? { preliminary } : {}),
       rules: validity(row.id, row.dataset_id, row.unit), provenance: `/api/data/v1/provenance?measure_id=${encodeURIComponent(row.id)}` }];
   });
+  measures.push(...calculatedShares(observed));
   for (const item of series) {
     measures.push({ id: "series:" + item.slug, label: item.label, unit: item.unit, displayUnit: item.unit, factor: 1,
-      subject: "money", source: item.publisher,
+      subject: "money", source: item.publisher, rangeKind: "none", modelEstimate: false,
       href: `${commons}?view=comparisons&compare=${encodeURIComponent(item.slug)}`, periods: item.periods, money: item.money,
       rules: validity("series:" + item.slug, "", item.unit), provenance: `/api/data/v1/records?source_id=${encodeURIComponent(item.source)}` });
   }
@@ -139,7 +223,7 @@ const starts: [string, Record<string, string>][] = [
  * `after` follows the explorer on the landing page.
  */
 export function explorerView(api: string, nonce?: string, after = "") {
-  const counties = Object.entries(countyNames).map(([fips, name]) => ({ fips, name, ...countyGeometry[fips]! }));
+  const counties = Object.entries(countyNames).map(([fips, name]) => ({ fips, name, full: countyFull(fips), ...countyGeometry[fips]! }));
   const payload = JSON.stringify({ api, viewBox: countyViewBox, counties }).replace(/</g, "\\u003c");
   return {
     status: 200, title: "Data Commons",

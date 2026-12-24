@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sqlite3
 import tempfile
@@ -164,32 +165,34 @@ class Mapping(unittest.TestCase):
         self.assertEqual((rate['value'], rate['low'], rate['high'], rate['suppressed']),
                          (8.3, 4.7, 12.9, 0))
 
-    def test_cms_readmissions_keep_publisher_footnotes_and_shared_facility(self):
+    def test_cms_readmissions_keep_footnotes_counts_and_shared_facility(self):
         dataset_id = 'regional:cms-hospital-readmissions-2026-11'
         mapping = c.mappings()[dataset_id]
-        row = {'Facility ID': '390111', 'Facility Name': 'CMS Quality Alias', 'County/Parish': 'PHILADELPHIA',
-               'State': 'PA', 'Start Date': '07/01/2023', 'End Date': '06/30/2025', 'Measure ID': 'READM_30_AMI',
-               'Measure Name': 'Heart attack readmission rate', 'Score': '14', 'Lower Estimate': 'Not Available',
-               'Higher Estimate': 'Not Available', 'Footnote': ''}
-        measures, records = c.observations(mapping, [
-            row,
-            {**row, 'Measure ID': 'READM_30_HIP_KNEE', 'Score': 'Not Available', 'Footnote': '1'},
-            {**row, 'Measure ID': 'READM_30_PN', 'Score': 'Not Available', 'Footnote': '5'},
-            {**row, 'Measure ID': 'EDAC_30_AMI', 'Score': '-3.2'},
-            {**row, 'Facility ID': '310069', 'County/Parish': 'SALEM', 'State': 'NJ'},
-        ], dataset_id)
-        self.assertEqual([(r['value'], r['suppressed'], r['other']) for r in records],
-                         [(14.0, 0, ''), (None, 1, '1'), (None, 0, '5')])
-        self.assertTrue(all(r['geo'][0] == 'facility:390111' and r['period'] == '2023-07-01/2025-06-30'
-                            for r in records))
+        rows, _ = c.fetch_rows({}, mapping, None)
+        measures, records = c.observations(mapping, rows, dataset_id)
+        self.assertEqual({m['source_field'] for m in measures},
+                         {'READM_30_' + kind for kind in ('AMI', 'CABG', 'COPD', 'HF', 'HIP_KNEE', 'PN')})
+        found = {(r['geo'][0], r['measure_id'].rsplit('/', 1)[1]): r for r in records}
+        self.assertEqual(len(found), len(records))
+        # CMS files Inspira Mullica Hill under its mailing county; the roster places it in Gloucester.
+        self.assertEqual({r['geo'][4] for r in records if r['geo'][0] == 'facility:310069'}, {'34015'})
+        cooper = found['facility:310014', 'readm-30-hf']
+        self.assertEqual((cooper['suppressed'], cooper['other']), (0, ''))
+        self.assertRegex(cooper['marks'], r'^[\d,]+ eligible Medicare discharges$')
+        # A withheld rate keeps the footnote, and says nothing about a count CMS did not give.
+        withheld = [r for r in records if r['value'] is None]
+        self.assertTrue(withheld)
+        self.assertTrue(all(r['other'] and not r.get('marks') for r in withheld))
+        self.assertTrue(all(r['suppressed'] == 1 for r in withheld if r['other'] == '1'))
         with database() as db:
             db.execute("INSERT INTO geographies VALUES ('facility:390111', 'facility', '390111', 'Existing CMS Name', '42101')")
             sql = c.dataset_sql({**DATASET, 'id': dataset_id}, measures, records, [], '2026-12-02',
                                 preserve_geography_names=mapping['preserve_geography_names'])
             db.executescript(sql)
             db.executescript(sql)
-            self.assertEqual(db.execute('SELECT name FROM geographies').fetchone(), ('Existing CMS Name',))
-            self.assertEqual(db.execute('SELECT count(*) FROM observations').fetchone(), (3,))
+            self.assertEqual(db.execute("SELECT name FROM geographies WHERE id='facility:390111'").fetchone(),
+                             ('Existing CMS Name',))
+            self.assertEqual(db.execute('SELECT count(*) FROM observations').fetchone(), (len(records),))
 
     def test_cms_facility_keeps_fiscal_dates_negative_dollars_and_unreported_cells(self):
         path = ROOT / 'scripts/regional-data/commons/cms-hospital-cost-report-2024.json'
@@ -374,12 +377,12 @@ class HospitalQuality(unittest.TestCase):
         stars = 'cms-hospital-overall-stars-2026-11/hospital-overall-rating'
         self.assertEqual(db.execute('SELECT count(*),count(value),min(period),max(period) '
                                     'FROM observations WHERE measure_id=?', (stars,)).fetchone(),
-                         (67, 40, '', ''))
+                         (69, 41, '', ''))
         self.assertEqual(db.execute('SELECT period_start,period_end,unit FROM measures WHERE id=?',
                                     (stars,)).fetchone(), (None, None, 'stars'))
         patient = 'regional:cms-hospital-patient-experience-2026-11'
         self.assertEqual(db.execute('SELECT count(*),sum(n) FROM measures WHERE dataset_id=?',
-                                    (patient,)).fetchone(), (107, 5564))
+                                    (patient,)).fetchone(), (107, 5671))
         # Each answer, star and linear score keeps the publisher's own code and unit.
         for code, unit in [('H_BATH_HELP_A_P', 'percent'), ('H_CLEAN_STAR_RATING', 'stars'),
                            ('H_CLEAN_LINEAR_SCORE', 'linear mean score')]:
@@ -393,6 +396,48 @@ class HospitalQuality(unittest.TestCase):
                                         'WHERE geo_id=? AND measure_id=?',
                                         (f'facility:{ccn}', answer)).fetchone(), expected)
         db.close()
+
+
+class RowChangeReason(unittest.TestCase):
+    register = {'datasets': {'regional:x': {'row_change_notes': [{'from': 1000, 'to': 900, 'note': ' Our rule changed. '}]}}}
+
+    def check(self, previous, count, mapping_changed=False, register=None):
+        return c.row_change_note('regional:x', previous, count, mapping_changed, register or self.register)
+
+    def test_unchanged_count_needs_no_note(self):
+        self.assertIsNone(self.check(1000, 1000))
+        self.assertIsNone(self.check(1000, 1000, mapping_changed=True))
+        self.assertIsNone(self.check(None, 5))
+
+    def test_live_feed_growing_loads_with_an_automatic_note(self):
+        self.assertEqual(self.check(1000, 1050, register={'datasets': {}}), "Publisher's file went from 1,000 to 1,050 rows.")
+        self.assertEqual(self.check(1000, 900), "Publisher's file went from 1,000 to 900 rows.")
+
+    def test_changed_settings_with_a_moved_count_need_a_written_reason(self):
+        self.assertEqual(self.check(1000, 900, mapping_changed=True), 'Our rule changed.')
+        with self.assertRaisesRegex(c.CommonsError, 'changed loader settings'):
+            self.check(1000, 1005, mapping_changed=True)
+        with self.assertRaises(c.CommonsError):
+            self.check(1000, 900, mapping_changed=True, register={'datasets': {'regional:x': {'row_change_notes': [{'from': 1000, 'to': 900, 'note': ' '}]}}})
+
+    def test_a_reason_tied_to_the_settings_holds_when_the_live_count_moves_again(self):
+        register = {'datasets': {'regional:x': {'row_change_notes': [{'mapping_sha256': 'new', 'note': 'Closed sites are left out.'}]}}}
+        self.assertEqual(c.row_change_note('regional:x', 1000, 871, True, register, 'new'), 'Closed sites are left out.')
+        with self.assertRaises(c.CommonsError):
+            c.row_change_note('regional:x', 1000, 871, True, register, 'other')
+
+    def test_every_dataset_reason_in_the_register_has_counts_or_current_settings_and_text(self):
+        import commons_provenance
+        folder = Path(c.__file__).resolve().parents[1] / 'scripts/regional-data/commons'
+        for key, entry in commons_provenance.releases_register()['datasets'].items():
+            for note in entry.get('row_change_notes', []):
+                self.assertTrue(note['note'].strip(), key)
+                if 'mapping_sha256' in note:
+                    current = hashlib.sha256((folder / (key.split(':', 1)[1] + '.json')).read_bytes()).hexdigest()
+                    self.assertEqual(note['mapping_sha256'], current, key + ': its settings changed after the reason was written')
+                    continue
+                self.assertIsInstance(note['from'], int, key)
+                self.assertIsInstance(note['to'], int, key)
 
 
 class Loading(unittest.TestCase):
@@ -410,11 +455,30 @@ class Loading(unittest.TestCase):
         self.assertEqual(mapped()['lat'], point['lat'])
         self.assertEqual(mapped()['attributes']['Coordinate source URL'], point['url'])
         for change in ({'address': 'Elsewhere'}, {'category': 'Other'}, {'site_name': 'Replacement'},
-                       {'objectid': 69}, {'status': 'Permanently Closed'}):
+                       {'objectid': 69}):
             self.assertIsNone(mapped(**change)['lat'])
-        self.assertIn('permanently closed', mapped(status='Permanently Closed')['attributes']['Address review'])
-        self.assertEqual(mapped(y=39.99, x=-75.1)['lat'], 39.99)
-        self.assertNotIn('Coordinate source', mapped(y=39.99, x=-75.1)['attributes'])
+        # The City keeps closed sites in its layer; only active ones are listed.
+        self.assertEqual(c.places(mapping, [{**row, 'status': 'Permanently Closed'}], key), [])
+        self.assertEqual(mapped()['city'], 'Philadelphia')
+        self.assertNotIn('Hours', mapped()['attributes'])
+        self.assertEqual(mapped(hours_mon_start1='09:00', hours_mon_end1='12:30', hours_sat_exceptions='First Saturday only')['attributes']['Hours'],
+                         'Mon 9:00 a.m. to 12:30 p.m.; Sat (First Saturday only)')
+        self.assertEqual(mapped(__lat=39.99, __lon=-75.1)['lat'], 39.99)
+        self.assertNotIn('Coordinate source', mapped(__lat=39.99, __lon=-75.1)['attributes'])
+
+    def test_cut_provider_names_are_completed_only_when_they_still_match(self):
+        key = 'regional:cms-opioid-treatment-program-providers-2026-12-01'
+        mapping = c.mappings()[key]
+        npi, full = '1003583733', mapping['reviewed_names']['1003583733']
+        row = {'NPI': npi, 'PROVIDER NAME': full['when'], 'address': '1305 KINGS HWY N', 'county_fips': '34007',
+               'CITY': 'CHERRY HILL', 'ZIP': '08034', 'MEDICARE ID EFFECTIVE DATE': '01/01/2024'}
+        site = c.places(mapping, [row], key)[0]
+        self.assertEqual(site['name'], 'AFFINITY HEALTHCARE GROUP CHERRY HILL LLC')
+        self.assertEqual(site['attributes']['Name as cut in the CMS file'], full['when'])
+        self.assertTrue(site['attributes']['Full name source'].startswith('https://npiregistry.cms.hhs.gov/'))
+        changed = c.places(mapping, [{**row, 'PROVIDER NAME': 'AFFINITY HEALTHCARE GROUP'}], key)[0]
+        self.assertEqual(changed['name'], 'AFFINITY HEALTHCARE GROUP')
+        self.assertNotIn('Full name source', changed['attributes'])
 
     def test_inserts_respect_encoded_sql_size_and_row_count(self):
         rows = [{'name': f"Site {i}'s " + 'é' * 24000} for i in range(5)]

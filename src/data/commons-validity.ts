@@ -10,10 +10,11 @@ import { rankingMeta } from "./commons-units";
 
 export const operations = ["difference", "ratio", "sum", "per-capita", "rank", "trend", "association"] as const;
 export type Operation = (typeof operations)[number];
-export type UnitClass = "percent" | "proportion" | "rate" | "currency" | "ratio" | "rank" | "ordinal" | "index" | "years" | "count" | "unstated";
+export type UnitClass = "percent" | "proportion" | "rate" | "currency" | "average-currency" | "ratio" | "rank" | "ordinal" | "index" | "years" | "count" | "unstated";
 export type Verdict = { ok: true; note?: string } | { ok: false; reason: string };
 
-type DatasetRule = { scope: string; period_kind: string; trend?: string };
+/** `measures` names the measures, by the slug after the dataset, that count something else than the dataset's scope. */
+type DatasetRule = { scope: string; period_kind: string; trend?: string; measures?: Record<string, string> };
 type SeriesRule = { scope: string; unit_class: UnitClass; period_kind: string; note?: string };
 const datasetRules = comparability.datasets as Record<string, DatasetRule>;
 const seriesRules = comparability.record_series as Record<string, SeriesRule>;
@@ -49,7 +50,7 @@ export function measureProfile(measureId: string, datasetId: string, unit: strin
   const rule = datasetRules[datasetId];
   const release = releaseDatasets[datasetId];
   return {
-    measure_id: measureId, dataset_id: datasetId, scope: rule?.scope ?? "unreviewed", unit_class: unitClass(measureId, unit),
+    measure_id: measureId, dataset_id: datasetId, scope: rule?.measures?.[measureId.slice(measureId.indexOf("/") + 1)] ?? rule?.scope ?? "unreviewed", unit_class: unitClass(measureId, unit),
     period_kind: rule?.period_kind ?? "unreviewed", series: release?.series ?? datasetId, edition: release?.edition ?? "",
     trend_rule: rule?.trend ?? null, note: null,
   };
@@ -126,7 +127,8 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
         const footing = sameFooting(op, a, b) ?? (a.measure_id !== b.measure_id ? seriesReason(a, b, "change_between_releases") : null);
         if (footing) return typeof footing === "string" ? no(footing) : footing;
       }
-      const notes = [a.period_kind === "forecast-year" ? "Later years are forecasts, not counts." : "", a.note ?? "",
+      const notes = [a.period_kind === "forecast-year" ? "Later years are forecasts, not counts." : "",
+        a.period_kind === "acs-1-and-5-year" ? "Survey estimates with a margin of error. The Census Bureau published no one-year figures for 2020." : "", a.note ?? "",
         a.unit_class === "currency" && !a.note ? "Dollars as reported, not adjusted for inflation." : ""].filter(Boolean).join(" ");
       return yes(notes || undefined);
     }

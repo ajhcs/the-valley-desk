@@ -66,10 +66,21 @@ def _jsonl(path):
 def _read(root):
     waves = Path(root) / WAVES
     base = waves / "drug-pricing-340b"
+    outside_hospitals = _jsonl(base / "records-hrsa-340b-outside-hospitals.jsonl")
     data = {
         "reg": _jsonl(base / "records.jsonl"),
         "con": _jsonl(base / "records-hrsa-340b-hospitals.jsonl") + _jsonl(base / "records-hrsa-340b-other-entities.jsonl"),
-        "out": _jsonl(base / "records-hrsa-340b-outside-entities.jsonl"),
+        # Six outside hospitals keep all their contracts in a file of their own; here only those at a pharmacy in the region count.
+        "out": _jsonl(base / "records-hrsa-340b-outside-entities.jsonl") + [
+            r for r in outside_hospitals
+            if r["record_type"] == "340b-contract-pharmacy" and r["county_fips"]],
+        # The same six hospitals with every registration and contract: their cards (D063).
+        "out_reg": [r for r in outside_hospitals if r["record_type"] == "340b-registration"],
+        "out_con": [r for r in outside_hospitals if r["record_type"] == "340b-contract-pharmacy"],
+        "prior": _jsonl(base / "records-hrsa-340b-prior-participation.jsonl"),
+        "parents": _jsonl(base / "records-hrsa-340b-pharmacy-parents.jsonl"),
+        "closed": _jsonl(base / "records-hrsa-340b-pharmacy-status.jsonl"),
+        "rev": _jsonl(waves / "drug-pricing-340b-reviews" / "records.jsonl"),
         "dsh": _jsonl(waves / "drug-pricing-340b-dsh" / "records.jsonl"),
         "int": _jsonl(waves / "drug-pricing-340b-integrity" / "records.jsonl"),
         "rem": _jsonl(waves / "drug-pricing-340b-remedy" / "records.jsonl"),
@@ -164,9 +175,46 @@ def _round(value):
     return None if value is None else round(value, 2)
 
 
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def _when(date):
+    """2026-12-23 as 'Dec 23, 2026' (a publisher's date, never a load date)."""
+    y, m, d = (date or "").split("-")
+    return f"{MONTHS[int(m) - 1]} {int(d)}, {y}"
+
+
+def _company_key(filed):
+    """The reviewed table's key for a filed pharmacy name (scripts/.../pharmacy_parents.py)."""
+    chain = re.sub(r"\s+", " ", (filed or "").split(",")[0].split(" DBA")[0].strip().upper().rstrip("."))
+    return re.sub(r"[^A-Z0-9 ]", "", chain).strip() or chain
+
+
+def _parent_lookup(rows):
+    """Filed company name -> parent company, only where the reviewed table found one."""
+    return {r["fields"]["company_name_as_filed"]: r["fields"]["parent_company"] for r in rows if r["fields"].get("parent_company")}
+
+
+def _company(fields, parents):
+    """(company used for grouping, parent or None, filed chain name): the parent when reviewed, else the filed name."""
+    filed = chain_name(fields["pharmacy_name_as_reported"])
+    parent = parents.get(_company_key(fields["pharmacy_name_as_reported"]))
+    return (parent or filed, parent, filed)
+
+
+def _closed_view(r):
+    f = r["fields"]
+    return {
+        "register_status": f["register_status"],
+        "store_status": f["store_status"],
+        "reports": [{"publisher": b["publisher"], "published": b["published"], "url": b["url"]} for b in f["store_status_basis"]],
+    }
+
+
 # ---------------------------------------------------------------- contract networks
 
-def _network(rows, as_of):
+def _network(rows, as_of, parents=None, closed=None):
+    parents, closed = parents or {}, closed or {}
     valid = [c for c in rows if _valid(c)]
     status = collections.Counter(c["fields"]["contract_status"] for c in valid)
     active = [c for c in valid if c["fields"]["contract_status"] == "active"]
@@ -174,7 +222,13 @@ def _network(rows, as_of):
                                     for c in active)
     county_rows = sorted(({"county_fips": k, "county": COUNTIES.get(k, OUTSIDE), "active": v} for k, v in by_county.items()),
                          key=lambda r: (-r["active"], r["county"]))
-    chains = collections.Counter(chain_name(c["fields"]["pharmacy_name_as_reported"]) for c in active)
+    chains = collections.Counter(_company(c["fields"], parents)[0] for c in active)
+    filed_under = collections.defaultdict(collections.Counter)
+    for c in active:
+        company, parent, filed = _company(c["fields"], parents)
+        if parent:
+            filed_under[company][filed] += 1
+    top = dict(_ranked(chains, 8))
     last = as_of[:7]
     series = []
     if valid:
@@ -190,14 +244,18 @@ def _network(rows, as_of):
         "own_county_active": sum(1 for c in active if c["fields"].get("pharmacy_county_fips") == c["county_fips"]),
         "pharmacies_active": len({c["fields"]["pharmacy_id"] for c in active}),
         "by_county": county_rows,
+        # Grouped by the reviewed parent company where there is one; the filed names stay beside it.
         "top_chains": _ranked(chains, 8),
+        "top_chain_filed_names": {k: [n for n, _ in _ranked(v, 4)] for k, v in sorted(filed_under.items()) if k in top},
+        "top_chain_filed_name_count": {k: len(v) for k, v in sorted(filed_under.items()) if k in top},
+        "closed_stores_listed": sum(1 for c in active if c["fields"]["contract_id"] in closed),
         "series_monthly": series,
         "begins_by_month": dict(sorted(begins.items())),
         "ends_by_month": dict(sorted(ends.items())),
     }
 
 
-def _contract_item(c):
+def _contract_item(c, parents=None, closed=None):
     f = c["fields"]
     body = {
         "pharmacy": f["pharmacy_name_as_reported"],
@@ -216,6 +274,17 @@ def _contract_item(c):
         "contract_id": f["contract_id"],
         "record_id": c["id"],
     }
+    parent = (parents or {}).get(_company_key(f["pharmacy_name_as_reported"]))
+    if parent:
+        body["parent_company"] = parent
+    if f.get("pharmacy_county_match"):
+        body["county_match"] = f["pharmacy_county_match"]
+    if f.get("registered_outside"):
+        body["registered_outside"] = True
+    if f.get("cancelled_before_start"):
+        body["cancelled_before_start"] = True
+    if f["contract_id"] in (closed or {}):
+        body["store_closed"] = closed[f["contract_id"]]
     if not _valid(c):
         body["dates_out_of_order"] = True
     if f.get("opais_absent_since_export"):
@@ -271,11 +340,17 @@ def _medicaid(rows):
     return out
 
 
-def _audit_row(a):
+def _audit_row(a, clean=None):
+    """One audit. Findings use the one reviewed label list; the published labels and number stay beside it."""
     f = a["fields"]
+    c = (clean or {}).get(a["id"])
     return {
         "fiscal_year": f["audit_fiscal_year"],
-        "findings": list(f["findings"] or []),
+        "findings": list(c["finding_groups"]) if c else list(f["findings"] or []),
+        "findings_as_published": list(f["findings"] or []),
+        "published_id_340b": c["id_340b_as_published"] if c else None,
+        "matched_registrations": list(c["matched_registrations_in_current_export"]) if c else [],
+        "match_note": c["match_note"] if c else None,
         "sanctions": list(f["sanctions"] or []),
         "corrective_action_status": f["corrective_action_status"],
         "closed_on": f.get("audit_closed_on"),
@@ -286,9 +361,10 @@ def _audit_row(a):
     }
 
 
-def _disclosure_row(d):
+def _disclosure_row(d, kinds=None):
     f = d["fields"]
     return {
+        "amount_kind": (kinds or {}).get(d["id"]),
         "date": _disclosure_date(d) or None,
         "period_start": d["period_start"],
         "period_end": d["period_end"],
@@ -322,6 +398,68 @@ def _dsh_latest(rows):
     }
 
 
+def _cap_view(r):
+    f = r["fields"]
+    return {
+        "adjustment_pct": DSH_CAP_PCT, "patient_pct": f["dsh_patient_percentage"],
+        "patient_pct_year_end": f["patient_percentage_year_end"],
+        "report_year_ends": list(f["adjustment_at_cap_report_years_end"]),
+        "later_reports_without_percentage": list(f["later_reports_without_percentage"]),
+    }
+
+
+def _conflict_view(r):
+    f = r["fields"]
+    return {
+        "register_ids": list(f["register_ids"]),
+        "register_reason": list(f["register_reason"]),
+        "register_termination_date": list(f["register_termination_date"]),
+        "register_last_edit_dates": list(f["register_last_edit_dates"]),
+        "cost_reports": [{"year_end": x["year_end"], "adjustment_pct": x["dsh_adjustment_percentage"],
+                          "patient_pct": x["dsh_patient_percentage"]} for x in f["cost_reports"]],
+        "searched": f["searched"],
+    }
+
+
+def _reviews(rows):
+    """The reviewed 340B views (drug-pricing-340b-reviews), by what each one is for."""
+    by = collections.defaultdict(list)
+    for r in rows:
+        by[r["record_type"]].append(r)
+    label_map = by["340b-audit-label-map"][0]["fields"]
+    grouped = {r["fields"]["disclosure_id"]: r for r in by["340b-disclosure-grouped"]}
+    return {
+        "clean": {r["fields"]["audit_id"]: r["fields"] for r in by["340b-audit-cleaned"]},
+        "label_map": label_map,
+        "kinds": {k: r["fields"]["amount_kind"] for k, r in grouped.items()},
+        "covers": {k: list(r["fields"]["covers_hospitals"]) for k, r in grouped.items()},
+        "cap": {r["fields"]["ccn"]: _cap_view(r) for r in by["340b-dsh-at-cap"]},
+        "conflict": {r["fields"]["ccn"] if "ccn" in r["fields"] else r["subject_id"].split(":", 1)[1]: _conflict_view(r)
+                     for r in by["340b-dsh-register-conflict"]},
+        "conflict_name": {r["subject_id"].split(":", 1)[1]: r["fields"]["hospital"] for r in by["340b-dsh-register-conflict"]},
+        "notices": {r["fields"]["notice_id"]: r["fields"] for r in by["340b-manufacturer-notice-dated"]},
+        "remedy_summary": by["340b-remedy-summary"][0] if by["340b-remedy-summary"] else None,
+        "comparisons": sorted(by["340b-remedy-comparison"], key=lambda r: r["id"]),
+    }
+
+
+def _prior_view(r, as_of):
+    f = r["fields"]
+    evidence = []
+    for e in f["evidence"]:
+        item = {"kind": e["kind"], "source_url": e["source"]}
+        if "amount_usd" in e:
+            item.update(amount_usd=e["amount_usd"], years=e["years"])
+        else:
+            item.update(audit_fiscal_year=e["audit_fiscal_year"], id_340b=e["id_340b"])
+        evidence.append(item)
+    return {
+        "ccn": f["ccn"], "name": f["facility_name_as_reported"], "county_fips": r["county_fips"],
+        "status_label": "Took part earlier; registration not in the current export",
+        "export_checked": f["export_checked"], "evidence": evidence,
+    }
+
+
 # ---------------------------------------------------------------- build
 
 def build(root):
@@ -334,6 +472,12 @@ def build(root):
     as_of = snapshots.pop()
     AUD = [x for x in INT if x["record_type"] == "340b-covered-entity-audit"]
     MEF = [x for x in INT if x["record_type"] == "340b-medicaid-carve-in"]
+    R = _reviews(D["rev"])
+    parent_of = _parent_lookup(D["parents"])
+    closed = {r["fields"]["contract_id"]: _closed_view(r) for r in D["closed"]}
+    prior = {r["fields"]["ccn"]: _prior_view(r, as_of) for r in D["prior"]}
+    not_in_export = f"Not in the export of {_when(as_of)}"
+    status_text = lambda ccn: prior[ccn]["status_label"] if ccn in prior else not_in_export
 
     regs_by = collections.defaultdict(list)
     for r in REG:
@@ -341,6 +485,13 @@ def build(root):
     entity_of_id = {r["fields"]["id_340b"]: r["subject_id"] for r in REG}
     cons_by = collections.defaultdict(list)
     for c in CON:
+        cons_by[c["subject_id"]].append(c)
+    # Hospitals registered outside the nine counties keep their registrations and every contract (D063).
+    outside_subjects = {r["subject_id"] for r in D["out_reg"]}
+    for r in D["out_reg"]:
+        regs_by[r["subject_id"]].append(r)
+        entity_of_id[r["fields"]["id_340b"]] = r["subject_id"]
+    for c in D["out_con"]:
         cons_by[c["subject_id"]].append(c)
     mef_by = collections.defaultdict(list)
     for x in MEF:
@@ -380,11 +531,13 @@ def build(root):
         status = _entity_status(regs, as_of)
         registrations = [_registration(r, as_of) for r in regs]
         sites = collections.Counter(x["status"] for x in registrations)
-        network = _network(cons_by.get(subject, []), as_of)
+        network = _network(cons_by.get(subject, []), as_of, parent_of, closed)
         dsh = _dsh_latest(dsh_by.get(subject, [])) if is_hospital else None
+        ccn_of = subject.split(":", 1)[1] if is_hospital else None
+        outside = subject in outside_subjects
         remedy = remedy_by.get(subject)
-        audits = sorted((_audit_row(a) for a in audits_by.get(subject, [])), key=lambda a: (-a["fiscal_year"], a["record_id"]))
-        disclosures = sorted((_disclosure_row(d) for d in disclosures_by.get(subject, [])),
+        audits = sorted((_audit_row(a, R["clean"]) for a in audits_by.get(subject, [])), key=lambda a: (-a["fiscal_year"], a["record_id"]))
+        disclosures = sorted((_disclosure_row(d, R["kinds"]) for d in disclosures_by.get(subject, [])),
                              key=lambda d: (d["date"] or "", d["record_id"]), reverse=True)
         medicaid = _medicaid(mef_by.get(subject, []))
         npis = {n["number"] for r in regs for n in r["fields"]["npi_numbers"] or []}
@@ -423,7 +576,9 @@ def build(root):
             "zip": None if is_hospital else head["fields"]["zip"],
             "county_fips": county_fips,
             "county": COUNTIES.get(county_fips),
-            "counties": sorted({r["county_fips"] for r in regs}),
+            "counties": sorted({r["county_fips"] for r in regs if r["county_fips"]}),
+            "registered_outside": outside,
+            "has_hospital_profile": is_hospital and not outside,
             "status": status,
             "as_of": as_of,
             "id_340b": [r["fields"]["id_340b"] for r in regs],
@@ -435,6 +590,8 @@ def build(root):
             "contract_pharmacies": network,
             "dsh": dsh,
             "dsh_pct": dsh["dsh_pct"] if dsh else None,
+            "dsh_cap": R["cap"].get(ccn_of) if dsh else None,
+            "register_conflict": R["conflict"].get(ccn_of),
             "medicaid_carve_in": medicaid,
             "audits": audits,
             "remedy_usd": _round(remedy["fields"]["lump_sum_remedy_usd"]) if remedy else None,
@@ -445,17 +602,20 @@ def build(root):
         }
         entities.append(("340b-entity", subject, card))
         for c in sorted(cons_by.get(subject, []), key=lambda c: c["id"]):
-            key, body = _contract_item(c)
+            key, body = _contract_item(c, parent_of, closed)
             items.append(("340b-entity", subject, "contract-pharmacies", key, body))
         for r in regs:
             bare = r["fields"]["id_340b"].lower()
             for alias in (bare, "hrsa-340b:" + bare):
                 aliases.add((alias, "340b-entity", subject))
-                if is_hospital:
+                if is_hospital and not outside:
                     aliases.add((alias, "hospital", subject))
         if is_hospital:
             ccn = card["ccn"]
-            hospital_index.append({"id": subject, "ccn": ccn, "name": name, "county_fips": county_fips, "status": status})
+            row = {"id": subject, "ccn": ccn, "name": name, "county_fips": county_fips, "status": status}
+            if outside:
+                row.update(registered_outside=True, state=card["state"])
+            hospital_index.append(row)
         else:
             label = name
             site = card["site_name"]
@@ -470,13 +630,14 @@ def build(root):
     # ---- program_340b summaries for hospital cards, by CCN
     cards = {i: b for k, i, b in entities}
     ccn_subjects = set(s for s in cards if s.startswith("facility:")) | set(dsh_by) | set(remedy_by) \
-        | {s for s in audits_by if s.startswith("facility:")} | {s for s in disclosures_by if s.startswith("facility:")}
+        | {s for s in audits_by if s.startswith("facility:")} | {s for s in disclosures_by if s.startswith("facility:")} \
+        | {"facility:" + c for c in prior}
     for subject in sorted(ccn_subjects):
         ccn = subject.split(":", 1)[1]
         card = cards.get(subject)
         dsh = card["dsh"] if card else _dsh_latest(dsh_by.get(subject, []))
         remedy = remedy_by.get(subject)
-        audits = card["audits"] if card else sorted((_audit_row(a) for a in audits_by.get(subject, [])),
+        audits = card["audits"] if card else sorted((_audit_row(a, R["clean"]) for a in audits_by.get(subject, [])),
                                                      key=lambda a: (-a["fiscal_year"], a["record_id"]))
         regs = card["registrations"] if card else []
         heads = [r for r in regs if not r["parent_id_340b"]] or regs
@@ -484,6 +645,10 @@ def build(root):
         med = card["medicaid_carve_in"] if card else None
         by_ccn[ccn] = {
             "status": card["status"] if card else "none",
+            # What a page may say when there is no registration: earlier participation with its evidence, or the export date.
+            "status_label": None if card else status_text(ccn),
+            "prior_participation": prior.get(ccn),
+            "registered_outside": bool(card and card["registered_outside"]),
             "entity_id": subject if card else None,
             "registrations": [{k: r[k] for k in ("id_340b", "type", "status", "start", "end", "termination_reason")} for r in heads],
             "sites": card["sites"] if card else {"participating": 0, "ended": 0, "future": 0, "total": 0},
@@ -517,6 +682,9 @@ def build(root):
             "termination_reason": next((r["fields"]["termination_reason"] for r in sorted(regs, key=lambda r: r["id"])
                                         if r["fields"]["termination_reason"]), None),
             "history": latest["history"], "record_id": latest["record_id"],
+            "cap": R["cap"].get(ccn) if abs(latest["dsh_pct"] - DSH_CAP_PCT) < 1e-9 else None,
+            "register_conflict": R["conflict"].get(ccn),
+            "status_label": status_text(ccn) if _entity_status(regs, as_of) == "none" else None,
         })
     dsh_rows.sort(key=lambda d: (d["dsh_pct"], d["ccn"]))
     lanes = {k: [d for d in dsh_rows if d["status"] == k] for k in ("participating", "future", "ended", "none")}
@@ -542,11 +710,12 @@ def build(root):
     entities.append(("340b", "dsh", dsh_body))
 
     # ---- overview
-    entities.append(("340b", "", _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, len(regs_by))))
+    reviewed = {"R": R, "prior": prior, "closed": closed, "not_in_export": not_in_export}
+    entities.append(("340b", "", _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, len(regs_by), reviewed)))
 
     # ---- events
     for a in AUD:
-        row = _audit_row(a)
+        row = _audit_row(a, R["clean"])
         counties = sorted(set(a["fields"].get("regional_county_fips") or [a["county_fips"]]))
         fy = str(a["fields"]["audit_fiscal_year"])
         items.append(("340b", "", "events", f"audit:{fy}:{a['id']}", {
@@ -554,7 +723,11 @@ def build(root):
             "entity": row["name"], "county_fips": a["county_fips"], "counties": counties,
             "subject_id": a["subject_id"],
             "entity_ids": sorted({entity_of_id[i] for i in a["fields"].get("regional_340b_ids") or [] if i in entity_of_id}),
-            "findings": row["findings"], "sanctions": row["sanctions"],
+            "findings": row["findings"], "findings_as_published": row["findings_as_published"],
+            "published_id_340b": row["published_id_340b"], "matched_registrations": row["matched_registrations"],
+            "match_note": row["match_note"],
+            "same_organization_audits": (R["clean"].get(a["id"]) or {}).get("same_organization_audits"),
+            "sanctions": row["sanctions"],
             "corrective_action_status": row["corrective_action_status"], "closed_on": row["closed_on"],
             "audited_340b_ids": row["audited_340b_ids"], "record_id": a["id"], "source_url": a["source_url"]}))
     for d in DIS:
@@ -568,6 +741,7 @@ def build(root):
             "county_fips": d["county_fips"] or (counties[0] if len(counties) == 1 else None), "counties": counties,
             "subject_id": d["subject_id"], "entity_ids": sorted({l["facility_id"] for l in links if l.get("facility_id")}),
             "amount_usd": f["amount_usd"], "disclosure_kind": f["disclosure_kind"], "scope": f["reporting_scope"],
+            "amount_kind": R["kinds"].get(d["id"]), "covers_hospitals": R["covers"].get(d["id"]),
             "record_id": d["id"], "source_url": d["source_url"]}))
     for x in REM:
         f = x["fields"]
@@ -601,11 +775,33 @@ def build(root):
     }
 
 
-def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_count):
+def _top_outside_site(rows):
+    """The one pharmacy address holding the most active contracts of entities registered outside the region."""
+    active = collections.Counter()
+    names = {}
+    for c in rows:
+        f = c["fields"]
+        if f["contract_status"] != "active":
+            continue
+        active[f["pharmacy_address_key"]] += 1
+        names.setdefault(f["pharmacy_address_key"], f)
+    if not active:
+        return None
+    key, n = sorted(active.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+    f = names[key]
+    # Only a site that holds an Express Scripts mail-order operation is called mail order; no other site is guessed at.
+    mail = "EXPRESS SCRIPTS" in f["pharmacy_name_as_reported"].upper() or "EXPRESS SCRIPTS" in (f["pharmacy_address_other_line_as_reported"] or "").upper()
+    return {"name": chain_name(f["pharmacy_name_as_reported"]) or f["pharmacy_name_as_reported"], "city": f["pharmacy_city_as_reported"],
+            "state": f["pharmacy_state"], "active": n, "mail_order": mail}
+
+
+def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_count, reviewed):
     REG, CON, OUT, REM, DIS, POL, pop = (D[k] for k in ("reg", "con", "out", "rem", "dis", "pol", "pop"))
+    R = reviewed["R"]
     years_spark = list(range(2012, int(as_of[:4]) + 1))
 
     # Counties (the design's county ledger rules).
+    REG_IDS = {r["fields"]["id_340b"] for r in REG}
     counties = []
     for fips in sorted(COUNTIES):
         regs = [r for r in REG if r["county_fips"] == fips]
@@ -632,6 +828,12 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
             "contracts_ended": sum(1 for c in cons if c["fields"]["contract_status"] == "ended"),
             "contracts_future": sum(1 for c in cons if c["fields"]["contract_status"] == "future"),
             "outside_contracts_active_here": sum(1 for c in OUT if c["county_fips"] == fips and c["fields"]["contract_status"] == "active"),
+            "pharmacies_active": len({c["fields"]["pharmacy_address_key"] for c in cons if c["fields"]["contract_status"] == "active"}),
+            # D062: a hospital site is a registered department or clinic; a parent hospital is a registration with no parent of its own.
+            "parent_hospitals": sum(1 for r in hosp if not r["fields"]["parent_id_340b"]),
+            "sites_of_outside_hospitals": sum(1 for r in hosp if r["fields"]["parent_id_340b"] and r["fields"]["parent_id_340b"] not in REG_IDS),
+            "parent_other_entities": len({r["fields"]["parent_id_340b"] or r["fields"]["id_340b"] for r in part if r["source_id"] != "hrsa-340b-hospitals"}),
+            "outside_top_site": _top_outside_site([c for c in OUT if c["county_fips"] == fips]),
             "remedy_usd": round(sum(x["fields"]["lump_sum_remedy_usd"] or 0 for x in rem), 2),
             "remedy_providers": len(rem),
             "remedy_positive": sum(1 for x in rem if (x["fields"]["lump_sum_remedy_usd"] or 0) > 0),
@@ -649,6 +851,10 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
         "contracts_future": status.get("future", 0), "dates_out_of_order": sum(1 for c in CON if not _valid(c)),
         "outside_contracts": len(OUT), "outside_active": sum(1 for c in OUT if c["fields"]["contract_status"] == "active"),
         "outside_entities": len({c["fields"]["id_340b"] for c in OUT}),
+        # D041: a row is a contract between one registration and one pharmacy; the same pharmacy can hold many.
+        "pharmacies_active": len({c["fields"]["pharmacy_address_key"] for c in CON if c["fields"]["contract_status"] == "active"}),
+        "outside_pharmacies_active": len({c["fields"]["pharmacy_address_key"] for c in OUT if c["fields"]["contract_status"] == "active"}),
+        "outside_top_site": _top_outside_site(OUT),
     }
 
     valid = [c for c in CON if _valid(c)]
@@ -660,7 +866,8 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
 
     mef_q = collections.Counter(x["period_start"][:7] for x in MEF if not x["fields"].get("registration_ended_by_quarter_start"))
     audit_fy = collections.Counter(str(a["fields"]["audit_fiscal_year"]) for a in AUD)
-    findings = collections.Counter(f for a in AUD for f in a["fields"]["findings"] or [])
+    # One reviewed list of finding groups; the published labels are kept on each audit.
+    findings = collections.Counter(g for a in AUD for g in R["clean"][a["id"]]["finding_groups"])
     sanctions = collections.Counter(s for a in AUD for s in a["fields"]["sanctions"] or [])
     cap = collections.Counter(a["fields"]["corrective_action_status"] for a in AUD)
     no_finding = sum(1 for a in AUD if not a["fields"]["findings"] or a["fields"]["findings"] == ["No adverse findings"])
@@ -729,6 +936,8 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
         "audits": {
             "count": len(AUD), "by_fy": dict(sorted(audit_fy.items())), "no_adverse_finding": no_finding,
             "findings": _ranked(findings), "sanctions": _ranked(sanctions), "corrective_action_status": _ranked(cap),
+            "finding_groups": list(R["label_map"]["groups"]), "label_to_group": dict(R["label_map"]["label_to_group"]),
+            "trend_note": R["label_map"]["trend_note"],
             "counties_with_audits": sum(1 for c in counties if c["audits"]),
         },
         "remedy": remedy,
@@ -741,14 +950,81 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
         "policy_milestones": milestones,
         "notice_index_count": sum(1 for p in POL if p["record_type"] == "340b-manufacturer-notice-index"),
         "hospitals": sorted(hospital_index, key=lambda h: (h["name"], h["id"])),
+        "remedy_review": _remedy_review(R),
+        "remedy_comparisons": _remedy_comparisons(R),
+        "manufacturer_notices": _notices(R, POL),
+        "earlier_participants": sorted(reviewed["prior"].values(), key=lambda p: p["ccn"]),
+        "not_in_export": reviewed["not_in_export"],
+        "closed_stores": _closed_stores(D["closed"]),
         "sources": _sources(D, as_of),
         "caution": CAUTION,
     }
 
 
+def _remedy_review(R):
+    """The 2018 to 2022 Medicare remedy payment as a table of its own, never beside current counts (D220)."""
+    record = R["remedy_summary"]
+    if not record:
+        return None
+    f = record["fields"]
+    return {
+        "heading": f["heading"], "period_start": record["period_start"], "period_end": record["period_end"],
+        "hospitals_listed": f["hospitals_listed"], "hospitals_paid": f["hospitals_paid_above_zero"], "total_usd": f["total_usd"],
+        "by_county": [{"county_fips": k, "county": COUNTIES[k], "hospitals_paid": v["hospitals_paid"], "usd": v["usd"]}
+                      for k, v in sorted(f["by_county"].items())],
+        "not_comparable_with": f["not_comparable_with"], "source_url": record["source_url"],
+    }
+
+
+def _remedy_comparisons(R):
+    """Each comparison of a remedy payment with a hospital's own statement, with what each side includes (D274)."""
+    out = []
+    for r in R["comparisons"]:
+        f = r["fields"]
+        comparable = f.get("comparable", True)
+        out.append({
+            "id": r["id"], "subject_id": r["subject_id"], "name": f.get("system") or f["hospital"], "comparable": comparable,
+            "statement_usd": f.get("statement_amount_usd") if comparable else f["savings_claimed_usd"],
+            "statement_text": f.get("statement"), "statement_period": f.get("statement_period"),
+            "list_usd": f.get("list_amount_usd", f.get("list_total_usd")) if comparable else f["payment_usd"],
+            "difference_usd": f.get("difference_usd"), "includes": f.get("includes"), "hospitals_summed": f.get("hospitals_summed"),
+            "what_it_shows": f.get("what_it_shows") or f.get("note"),
+        })
+    return out
+
+
+def _notices(R, POL):
+    """The manufacturer notices with the dates their text states, or none (D192)."""
+    out = []
+    for p in POL:
+        if p["record_type"] != "340b-manufacturer-notice-index":
+            continue
+        n = R["notices"][p["id"]]
+        out.append({
+            "record_id": p["id"], "manufacturer": n["manufacturer"], "directory_date": n["directory_date"],
+            "dates_stated": list(n["effective_dates_stated_in_notice"] or []), "source_url": p["source_url"],
+        })
+    return sorted(out, key=lambda n: (n["manufacturer"].lower(), n["directory_date"]))
+
+
+def _closed_stores(rows):
+    """The register's active contracts at stores press reports say have closed (D216)."""
+    out = []
+    for r in rows:
+        f = r["fields"]
+        out.append({
+            "contract_id": f["contract_id"], "entity_id": r["subject_id"], "id_340b": f["id_340b"], "county_fips": r["county_fips"],
+            "county": COUNTIES.get(r["county_fips"]), "pharmacy": f["pharmacy_name_as_reported"],
+            "store": f["pharmacy_address_other_line_as_reported"], "street": f["pharmacy_street_as_reported"],
+            "city": f["pharmacy_city_as_reported"], "state": f["pharmacy_state"], "begin": f["begin_date"],
+            **_closed_view(r),
+        })
+    return sorted(out, key=lambda c: (c["county_fips"] or "", c["city"] or "", c["contract_id"]))
+
+
 def _sources(D, as_of):
     groups = collections.defaultdict(list)
-    for key in ("reg", "con", "out", "dsh", "int", "rem", "dis", "pol"):
+    for key in ("reg", "con", "out", "dsh", "int", "rem", "dis", "pol", "out_reg", "out_con", "prior", "parents", "closed", "rev"):
         for r in D[key]:
             groups[(_track(r), r["source_id"])].append(r)
     out = []

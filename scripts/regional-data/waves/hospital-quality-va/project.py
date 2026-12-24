@@ -17,6 +17,23 @@ SITES = {
     'COATESVILLE': ('542', '42029', 'https://department.va.gov/privacy/wp-content/uploads/sites/5/2025/04/FY25AreaCoatesvillePIA.pdf'),
 }
 TRACK = 'hospital-quality-va'
+SPELLING = {'hopsital': 'hospital', 'recd': 'received'}
+
+
+def norm(text):
+    words = re.sub(r'[^a-z0-9]+', ' ', re.sub(r'^[a-z]\.\s*', '', (text or '').strip().lower())).split()
+    return ' '.join(SPELLING.get(w, w) for w in words)
+
+
+def measure_dates():
+    """VA's own Measure_Dates tables (FY2021-FY2023 workbooks carry no period column)."""
+    found = {}
+    for e in json.loads((HERE / 'measure-dates.json').read_text()):
+        found[(e['year'], e['quarter'], norm(e['description']))] = e
+    return found
+
+
+MEASURE_DATES = measure_dates()
 
 
 def period(text):
@@ -53,17 +70,26 @@ def project_book(source, name, book, town, year, quarter):
         raw = cells.get(facility_col)
         date_label = cells.get(cols.get('VA Data Time Frame'))
         start, end = period(date_label)
+        period_source = 'VA Data Time Frame column in the workbook' if start else None
+        if not start:
+            listed = MEASURE_DATES.get((year, quarter, norm(label)))
+            if listed:
+                start, end = period(listed['va_data_time'])
+                period_source = f"VA {listed['file']} (VA Data Time {listed['va_data_time']})"
         references = {v:cells[k] for k,v in header.items() if k in cells and k not in (
             'B', unit_col, facility_col, cols['Preferred Direction'], cols.get('VA Data Time Frame'))}
         if raw is not None and not re.fullmatch(r'-?\d+(\.\d+)?',raw):
             raise ValueError(f'Unreviewed score code {raw} at {name} row {i}')
         fields = {'facility_name_as_reported': hospital, 'station_number': station,
                   'category': category, 'subcategory': subgroup, 'measure_label': label,
+                  'value': float(raw) if raw is not None else None,
                   'score': float(raw) if raw is not None else None, 'source_value': raw,
                   'unit_as_reported': cells[unit_col], 'preferred_direction': cells.get(cols['Preferred Direction']),
                   'va_data_time_frame': date_label, 'source_comparisons': references,
                   'release_fiscal_year': year, 'release_fiscal_quarter': quarter,
-                  'station_evidence': evidence}
+                  'station_evidence': evidence,
+                  'period_source': period_source or 'period not given',
+                  'reason_not_reported': None if raw is not None else 'blank in the VA workbook; VA gives no reason'}
         yield {'id': f'{TRACK}:{year}:q{quarter}:{station}:r{i}', 'source_id': f'va-vac3-fy{year}',
                'subject_id': f'va-station:{station}', 'subject_type': 'va-medical-center',
                'record_type': 'va-community-care-comparison', 'period_start': start, 'period_end': end,

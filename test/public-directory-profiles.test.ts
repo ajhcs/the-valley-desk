@@ -66,7 +66,7 @@ test("county, topic and institution profiles keep their scope and expose their o
   assert.doesNotMatch(await d.text("/discover/county/camden", false), /chart=profile/);
   const institution = await d.text("/discover/institution/hospital");
   assert.match(institution, /Publication activity/);
-  assert.match(institution, /naming this institution directly/);
+  assert.match(institution, /naming this institution\./);
   assert.match(institution, /kind=publication&amp;institution=hospital">2 publications/);
   assert.match(institution, /Frequent partners · shared works[\s\S]*?Delta College<\/a><span class="bar-n">2/);
   const topic = await d.text("/discover/topic/medical-imaging");

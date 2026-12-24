@@ -67,7 +67,7 @@ test("R&D comparison uses each institution fiscal year and publisher values with
   const list = (await read(q)).content;
   assert.match(list, /From the records/);
   assert.match(list, /track=research-funding&amp;source_id=nsf-ncses-herd&amp;record_type=research-expenditures">View university R&amp;D records/);
-  assert.match(list, /Institution fiscal year 2025 · 3 reviewed institutions/);
+  assert.match(list, /Institution fiscal year 2025 · 16 reviewed institutions/);
   assert.match(list, /\$2.21B total/);
   assert.match(list, /\$1.05B federal/);
   const detail = (await read("id=research-funding%3Aherd%3A2025-upenn")).content;
@@ -146,4 +146,21 @@ test("a cost report whose amounts are all blank stays listed as a filing with no
   assert.match(zero, /<span>Net patient revenue<\/span><strong>\$0<\/strong>/);
   const listed = (await read("source_id=cms-hospital-cost-report-2022&status=unavailable")).content;
   assert.match(listed, /1<\/strong> reviewed record/);
+});
+
+test("an impossible or repeated injury report and a whole-university return say so beside their amounts", async (t) => {
+  const { read, db } = fixture();
+  t.after(() => db.close());
+  const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  const add = (id: string, type: string, fields: object) => insert.run(id, "institutions", "registry", "hospital:" + id, "hospital", type,
+    "2025-01-01", "2025-12-31", "42101", "reported", id, "https://example.org/row", "row", JSON.stringify(fields));
+  add("a:hours", "occupational-injury-summary", { establishment_name: "First Hospital", injuries: 5, usable_for_rates: false, rate_note: "Not usable for rates: 9 hours each" });
+  add("a:repeat", "occupational-injury-summary", { establishment_name: "Second Hospital", injuries: 5, counts_in_totals: false, repeat_note: "Repeat: establishment 1" });
+  add("a:bond", "tax-exempt-bond-filing", { name_as_reported: "A University", issue_price_usd: 10, issuer_name: "One Authority", issuer_name_as_filed: "ONE AUTH", filer_scope: "Return of the whole university" });
+  const list = (await read("source_id=registry")).content;
+  assert.match(list, /First Hospital[\s\S]*?<strong>Filed hours cannot be right<\/strong>/);
+  assert.match(list, /Second Hospital[\s\S]*?<strong>Repeats another report<\/strong>/);
+  assert.match(list, /One Authority/);
+  assert.match((await read("id=a:hours")).content, /<p class="rr-caution">Not usable for rates: 9 hours each<\/p>/);
+  assert.match((await read("id=a:bond")).content, /<p class="rr-caution">Return of the whole university<\/p>/);
 });

@@ -33,3 +33,9 @@ DataCite records need a health or biomedical signal in their title, description 
 For a historical recall build, set `TVD_DATASETS_REPLAY` to the prior immutable `reuse-decisions.jsonl`. The build rechecks only the prior date-based rejections. Missing public dates preserve the previous rejection. Build metadata records the replay status and any regional medical-creator rescue.
 
 `paper_provenance` records whether each paper produced the dataset or is linked to it. The producing label requires a matching repository citation or explicit evidence in the paper. A repository title or a supported paper description can supply the summary when a repository description is missing.
+
+## License, size and registration date
+
+`listing-metadata.jsonl.gz` holds what each repository states for 1,398 datasets and 2,127 software listings, read on
+2026-12-23. `apply_listing_metadata.py LISTINGS OUT` adds it to current listings and writes the files for
+`ops/load-research.py`. The nightly job keeps a license read from a repository's own file until GitHub names one.

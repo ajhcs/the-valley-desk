@@ -29,7 +29,7 @@ DEFAULT_RAW = '/workspace/build/builderbob/tvd-code-meanings-20261215/raw'
 OUT = os.path.join(HERE, 'out')
 OUT_FILE = 'hospital-quality.json'
 
-PRICE_FILES = os.path.join(CODE_MEANINGS, 'price-files.json')
+PRICE_FILES = os.path.join(CODE_MEANINGS, 'drugs', 'price-files.json')
 MATRIX = os.path.join(REGIONAL, 'hospital-coverage', 'matrix.json')
 CROSSWALK = os.path.join(HERE, '..', 'hcris', 'ccn-crosswalk.json')
 IDENTITIES = os.path.join(REGIONAL, 'hospital-coverage', 'roster', 'identities.jsonl')

@@ -23,5 +23,46 @@
     "metric_value",
     "geography_name",
     "year"
+  ],
+  "units": {
+    "percent_of_adult_population_without_bachelors_degree": "percent of adults",
+    "percent_of_population_age_65_or_older": "percent of people",
+    "percent_of_population_identifying_as_hispanic": "percent of people",
+    "percent_of_population_identifying_as_nh_asian_pi": "percent of people",
+    "percent_of_population_identifying_as_nh_black": "percent of people",
+    "percent_of_population_identifying_as_nh_multiracial": "percent of people",
+    "percent_of_population_identifying_as_nh_white": "percent of people",
+    "percent_of_population_in_poverty": "percent of people",
+    "percent_of_population_reporting_no_checkup_in_past_year": "percent of adults",
+    "percent_of_population_with_a_disability": "percent of people",
+    "percent_of_population_without_health_insurance": "percent of people",
+    "unemployment_rate_in_population_16_and_older": "percent of people aged 16 and older in the labor force"
+  },
+  "labels": {
+    "percent_of_adult_population_without_bachelors_degree": "Adults without a bachelor's degree",
+    "percent_of_population_age_65_or_older": "Residents aged 65 or older",
+    "percent_of_population_identifying_as_hispanic": "Hispanic residents",
+    "percent_of_population_identifying_as_nh_asian_pi": "Non-Hispanic Asian or Pacific Islander residents",
+    "percent_of_population_identifying_as_nh_black": "Non-Hispanic Black residents",
+    "percent_of_population_identifying_as_nh_multiracial": "Non-Hispanic multiracial residents",
+    "percent_of_population_identifying_as_nh_white": "Non-Hispanic White residents",
+    "percent_of_population_in_poverty": "Population below the poverty line",
+    "percent_of_population_reporting_no_checkup_in_past_year": "Adults with no routine checkup in the past year",
+    "percent_of_population_with_a_disability": "People with a disability",
+    "percent_of_population_without_health_insurance": "People without health insurance",
+    "unemployment_rate_in_population_16_and_older": "Unemployment rate"
+  },
+  "quality": {
+    "field": "quality_flag",
+    "marks": {
+      "unreliable": "unreliable",
+      "Unreliable": "unreliable",
+      "Unreliable; Preliminary estimate": "unreliable · preliminary",
+      "Preliminary estimate": "preliminary",
+      "Suppressed; Preliminary estimate": "preliminary"
+    }
+  },
+  "limitations": [
+    "The City repeats some rows exactly; one copy is kept. Values come from the Census Bureau (decennial and American Community Survey 5-year), as the source column states."
   ]
 }

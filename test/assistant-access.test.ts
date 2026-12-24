@@ -20,7 +20,7 @@ const projectFixture = "src/content/public-directory-projects.json";
 const projectRecords: { added?: string | null; language?: string | null; license?: string | null }[] = JSON.parse(readFileSync(projectFixture, "utf8"));
 const projectCount = projectRecords.length;
 
-function directory(study?: object) {
+function directory(study?: object, detail = false) {
   const sqlite = new DatabaseSync(":memory:");
   const db = {
     prepare(sql: string) {
@@ -46,6 +46,7 @@ function directory(study?: object) {
   load("--publications", papers, "--institutions", refs, "--projects", projectFixture);
   if (study) {
     sqlite.exec(readFileSync("migrations/0047_clinical_studies.sql", "utf8"));
+    if (detail) sqlite.exec(readFileSync("migrations/0063_study_details.sql", "utf8"));
     const studies = join(dir, "studies.jsonl");
     writeFileSync(studies, JSON.stringify(study) + "\n");
     load("--studies", studies);
@@ -840,4 +841,66 @@ test("static llms.txt and the regional directory generator expose the unified Co
   assert.match(llms, /kind \(one of publication, project, study, dataset, regional-data\)/);
   assert.match(llms, /\/api\/openapi\.json/);
   assert.match(llms, /\/api\/directory\/regional-data/);
+});
+
+test("study detail reaches the page, the API and the assistant, and is optional", async () => {
+  const id = "NCT00000002";
+  const source = "https://clinicaltrials.gov/study/" + id;
+  const study = {
+    id, title: "Example recruiting study", type: "INTERVENTIONAL", status: "RECRUITING", phases: ["PHASE2"],
+    first_posted: "2020-01-02", last_updated: "2024-11-18", conditions: ["Asthma"],
+    sites: [
+      { facility: "Example clinic", city: "Philadelphia", state: "PA", zip: "19104", county: "Philadelphia", status: "RECRUITING", kind: "named", display_name: "Example Clinic Campus", flags: [], institution_ids: [], match: "name" },
+      { facility: "Site 12", city: "Camden", state: "NJ", zip: "08103", county: "Camden", status: null, kind: "placeholder", display_name: "Site 12", flags: [], institution_ids: [], match: null },
+    ],
+    institutions: [], counties: ["Camden", "Philadelphia"], source, url: source, label: "Verified",
+    connection: "ClinicalTrials.gov lists a study site in the Delaware Valley.", added: "2026-11-22", checked: "2026-12-23",
+    sponsor: { name: "Example University", class: "OTHER" }, collaborators: [{ name: "Example Institute", class: "NIH" }],
+    enrollment: { count: 1200, type: "ESTIMATED" },
+    age: { min: "18 Years", max: null, min_years: 18, max_years: null, groups: ["ADULT"] }, sex: "FEMALE", healthy_volunteers: false,
+    interventions: [{ type: "DRUG", name: "Drug A" }], primary_outcomes: [{ measure: "Attacks", time_frame: "1 year" }],
+    why_stopped: null, design: { allocation: "RANDOMIZED" }, has_results: false, conditions_mesh: ["Asthma"], conditions_mesh_ancestors: ["Lung Diseases"],
+    start: { date: "2024-01", type: "ACTUAL" }, primary_completion: { date: "2027-01", type: "ESTIMATED" }, completion: null,
+    sites_total: 9, countries_total: 2, regional_sites: 2, placeholder_sites: 1, institutions_named: [], institutions_credit_trials: [],
+    institution_counties: [], stale_recruiting: true, lead_regional: null, topic: "Disease research", topic_basis: ["Asthma"], topic_assigned_by: "rule mesh-v1",
+  };
+  const { env, sqlite, close } = directory(study, true);
+  try {
+    sqlite.exec("UPDATE study_visibility SET enabled=1");
+    sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+    const html = await (await get(env, "/discover/study/" + id)).text();
+    for (const shown of [/Example University/, /Enrollment<\/dt><dd>1,200 estimated/, /Ages<\/dt><dd>18 Years and older/, /Sex<\/dt><dd>Female/,
+      /Start<\/dt><dd><time[^>]*>[^<]*2024<\/time> \(actual\)/, /Results posted<\/dt><dd>No/, /Sites here<\/strong> · 2 of 9 sites · 2 countries/,
+      /Example Clinic Campus/, /Site not named/, /Recruiting, not updated in over a year/, /assigned by rule/])
+      assert.match(html, shown);
+    assert.doesNotMatch(html, /Site 12|date added|Date added|Lung Diseases|Attacks.*Attacks/);
+    const api = (await (await get(env, "/api/directory/studies/" + id)).json()).study;
+    assert.equal(api.sponsor.name, "Example University");
+    assert.equal(api.sites_total, 9);
+    assert.equal(api.stale_recruiting, true);
+    assert.deepEqual(api.primary_outcomes, ["Attacks"]);
+    for (const left of ["conditions_mesh_ancestors", "topic_basis", "institution_counties", "eligibility", "contacts"]) assert.ok(!(left in api), left);
+    assert.ok(!("match" in api.sites[0]) && api.sites[1].kind === "placeholder");
+    const listed = (await (await get(env, "/api/directory/studies?q=asthma")).json()).items?.[0] ?? (await (await get(env, "/api/directory/studies?q=asthma")).json()).studies?.[0];
+    assert.ok(listed && !("age" in listed), "listing records carry no detail");
+    assert.match(await (await get(env, "/discover/works?kind=study&q=asthma")).text(), /Sponsor Example University[\s\S]*Enrollment 1,200 estimated/);
+    const fetched = (await call(env, "fetch", { id: origin + "/discover/study/" + id })).structuredContent.metadata;
+    assert.equal(fetched.sponsor.name, "Example University");
+    assert.equal(fetched.sites_total, 9);
+    assert.equal(fetched.sites[1].display_name, "Site not named");
+    assert.equal(fetched.has_results, false);
+    const found = (await call(env, "search", { kind: "study" })).structuredContent.results[0];
+    assert.equal(found.enrollment.count, 1200);
+    // Without the table the page is the listing as it was.
+    sqlite.exec("DROP TABLE research_study_places; DROP TABLE research_study_details");
+    const bare = await get(env, "/discover/study/" + id);
+    assert.equal(bare.status, 200);
+    const plain = await bare.text();
+    assert.match(plain, /Example Clinic Campus/);
+    assert.doesNotMatch(plain, /Ages<|Results posted|not updated in over a year/);
+    assert.equal((await (await get(env, "/api/directory/studies/" + id)).json()).study.age, undefined);
+    assert.equal((await get(env, "/api/directory/studies?institution=penn-medicine&county=camden")).status, 200);
+  } finally {
+    close();
+  }
 });

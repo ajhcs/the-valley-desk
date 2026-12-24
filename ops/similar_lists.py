@@ -28,7 +28,7 @@ SCHEMA = ("SELECT name,sql FROM sqlite_master WHERE type='table' AND name IN "
 STATE = "SELECT token,ready FROM research_similar_state WHERE id=1"
 # Only the fields that similarText() reads.
 FIELDS = "json_object(" + ",".join(f"'{field}',json_extract(l.record,'$.{field}')" for field in (
-    "title", "summary", "terms", "conditions", "name", "purpose", "topics")) + ")"
+    "title", "summary", "terms", "keywords", "conditions", "name", "purpose", "topics")) + ")"
 TEXT = ("SELECT l.rowid AS listing,l.kind,l.title,l.keywords," + FIELDS + " AS fields,{stored} "
         "FROM research_listings l {join} WHERE l.rowid>{after} ORDER BY l.rowid LIMIT {limit}")
 # The record count and the total words in each column, which every score depends on.

@@ -1,0 +1,314 @@
+establishment_id,hospital_ccn,link_kind,match_basis,note,names_filed,street_address,city,state,first_year,last_year,reports
+44618,310086,hospital,street address matches an address on the hospital card,"Cherry Hill campus; one Medicare number covers Cherry Hill, Stratford and Washington Township.",Jefferson Health NJ  Cherry Hill - Formerly Kennedy Health / Kennedy Hospital Cherry Hill,2201 Chapel Avenue West,Cherry Hill,NJ,2016,2019,4
+44643,310086,hospital,street address matches an address on the hospital card,Stratford campus.,"Jefferson Health NJ Stratford, - Formerly Kennedy Health / Kennedy Hospital Stratford",18 East Laurel Road,Stratford,NJ,2016,2019,4
+44656,310086,hospital,street address matches an address on the hospital card,Washington Township campus.,Jefferson Health NJ - Washington Twp.   - Formerly Kennedy Health / Kennedy Hospital Washington Township,435 Hurffville-Cross Keys Road,Turnersville,NJ,2016,2019,4
+44723,310086,department,street address matches an address on the hospital card,Building of the former Kennedy Health system.,Kennedy Center at Voorhees,1099 White Horse road,Voorhees,NJ,2016,2016,1
+44737,310086,department,street address matches an address on the hospital card,Support building of the former Kennedy Health system.,Management Services Center,500 Marlboro Avenue,Cherry Hill,NJ,2016,2016,1
+44745,310086,department,checked by hand: name and nearby street address,Building of the former Kennedy Health system.,Kennedy Employee Health/Per Diem Nursing Building,30 East Laurel Road,Stratford,NJ,2016,2016,1
+44758,310086,department,street address matches an address on the hospital card,Building of the former Kennedy Health system.,Kennedy 900 Building,900 Medical Center Drive,Sewell,NJ,2016,2016,1
+45223,310086,department,checked by hand: name and nearby street address,Behavioral health building of the former Kennedy Health system.,Kennedy Behavioral Health,454 Hurffville-Cross Keys Road,Sewell,NJ,2016,2016,1
+45227,310086,department,checked by hand: name and nearby street address,Support building of the former Kennedy Health system.,Kennedy Facilities Management,450 Hurffville-Cross Keys Road,Sewell,NJ,2016,2016,1
+45228,310086,department,checked by hand: name and nearby street address,Support building of the former Kennedy Health system.,Kennedy HIMS Center,498 Marlboro Avenue,Cherry Hill,NJ,2016,2016,1
+45237,310086,department,checked by hand: name and nearby street address,Building of the former Kennedy Health system.,Kennedy Sleep Center Building,19 E. Laurel Road,Stratford,NJ,2016,2016,1
+45240,310086,department,street address matches an address on the hospital card,Building of the former Kennedy Health system.,Kennedy Laurel Oak,333 Laurel Oak Rd.,Voorhees,NJ,2016,2016,1
+45860,310014,hospital,street address matches an address on the hospital card,,1 Cooper Plaza,1 Cooper Plaza,Camden,NJ,2016,2021,3
+45868,310014,department,checked by hand: name and nearby street address,Building or service of the Cooper health system.,900 Centenial Voorhees,1 Federal Street,Camden,NJ,2016,2021,3
+45874,310014,department,checked by hand: name and nearby street address,Building or service of the Cooper health system.,3 Cooper/Sheridan Pavilion,1 Federal Street,Camden,NJ,2016,2021,3
+47381,31S010,hospital,checked by hand: name and nearby street address,,Princeton House,905 Herrontown Rd,Princeton,NJ,2016,2016,1
+47799,,none,none,Administrative office; no hospital at this address.,Accounting/Finance,993 Lenox Drive,Lawrenceville,NJ,2016,2016,1
+48205,31S010,department,checked by hand: name and nearby street address,Princeton House marketing and education office.,PHCS- Community Ed/ Marketing,731 Alexander Rd,Princeton,NJ,2016,2016,1
+48211,31S010,department,checked by hand: name and nearby street address,Princeton House program office.,PHCS- ECT/ EAP/ Woman's Program,1000 Herrontown Rd,Princeton,NJ,2016,2016,1
+48555,,none,none,Administrative office; no hospital at this address.,MSO,4 Princess Rd Building 200,Lawrenceville,NJ,2016,2016,1
+48602,31S010,department,checked by hand: name and nearby street address,Princeton House outpatient site.,P.H. Mt. Lucas,741 Mt. Lucas Rd,Princeton,NJ,2016,2016,1
+48644,31S010,department,checked by hand: name and nearby street address,Outpatient site of Princeton House.,P.H.@ Moorestown,351 New Albany Rd,Moorestown,NJ,2016,2016,1
+54012,390097,hospital,street address matches an address on the hospital card,,Holy Redeemer Hospital,1648 Huntingdon Pike,Meadowbrook,PA,2016,2017,2
+62806,390123,hospital,street address matches an address on the hospital card,,Pottstown Hospital / Pottstown Hospital Co LLC DBA Pottstown Memorial Medical Center / Pottstown Hospital LLC,1600 E. High Street,Pottstown,PA,2016,2025,10
+63896,390057,hospital,checked by hand: name and nearby street address,Name is Grand View Health until 2025.,Grand View Health,700 Lawn Ave  (Human Resources),Sellersville,PA,2016,2024,7
+63929,310031,hospital,street address matches an address on the hospital card,,Deborah Heart and Lung Center,200 Trenton Road,Browns Mills,NJ,2016,2025,10
+65173,,none,none,Filed under a town name; no hospital at this address.,Berlin,100 Townsend Ave,Berlin,NJ,2023,2023,1
+65853,,none,none,Outpatient or office site; no hospital at this address.,WJ Camden,1000 Atlantic Avenue,Camden,NJ,2023,2023,1
+65864,,none,none,Office or outpatient site; no hospital at this address.,Virtua - 303 Lippincott,303 Lippincott Drive,Marlton,NJ,2023,2023,1
+65865,,none,none,Office or outpatient site; no hospital at this address.,Virtua - 301 Lippincott Drive,301 Lippincott Drive,Marlton,NJ,2023,2023,1
+66395,,none,none,Outpatient site; no hospital at this address.,WJ Marlton,Rt 73 and Brick Road,Marlton,NJ,2016,2023,8
+66962,,none,none,Outpatient site; no hospital at this address.,Mt. Laurel - Fellowship Rd,523 Fellowship Road,Mount Laurel,NJ,2023,2023,1
+66968,310057,hospital,street address matches an address on the hospital card,,Memorial Hospital - Burlington County,175 Madison Avenue,Mount Holly,NJ,2016,2023,8
+67137,,none,none,Billing office; no hospital at this address.,Patient Accounting,2000 Crawford Place,Mount Laurel,NJ,2023,2023,1
+76837,390180,hospital,street address matches an address on the hospital card,Closed June 2025.,Crozer Chester Medical Center,One Medical Center Blvd,Upland,PA,2016,2021,4
+76883,390155,hospital,street address matches an address on the hospital card,Medicare number ended 1996; the hospital kept operating as a campus of Crozer-Chester.,Springfield Hospital,190 W Sproul Rd,Springfield,PA,2017,2021,3
+76890,390081,hospital,street address matches an address on the hospital card,,Delaware County Memorial Hospital,501 N Lansdowne Ave,Drexel Hill,PA,2016,2021,4
+76920,390180,whole company,checked by hand: name and nearby street address,"Report for the whole Crozer health system, not one hospital.",Crozer Keystone Health System,"100 W Sproul Rd, Pav II",Springfield,PA,2016,2021,4
+91046,390035,hospital,street address matches an address on the hospital card,,St. Luke's Quakertown Hospital,1021 Park Avenue,Quakertown,PA,2016,2022,7
+97061,390329,hospital,street address matches an address on the hospital card,,Einstein Medical Center Montgomery,559 West Germantown Pike,East Norriton,PA,2016,2016,1
+98321,,none,none,Name is a company code; no hospital at this address.,4701-868,3601 A STREET,PHILADELPHIA,PA,2016,2016,1
+99716,392027,hospital,checked by hand: name and nearby street address,Havertown campus; shares Medicare number 392027 with Kindred Hospital Philadelphia. Name is a company code.,2253-H4510,2000 OLD WEST CHESTER PIKE,HAVERTOWN,PA,2016,2021,6
+99727,392027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,2253-H4614,6129 PALMETTO STREET,PHILADELPHIA,PA,2016,2021,6
+99778,392046,hospital,street address matches an address on the hospital card,"Name is a company code; Kindred South Philadelphia, closed 2019.",2253-H4857,1930 S. BROAD ST,PHILADELPHIA,PA,2016,2019,4
+101272,390312,hospital,street address matches an address on the hospital card,Closed June 2021.,Eastern Regional Medical Center,1331 E. Wyoming Avenue,Philadelphia,PA,2016,2016,1
+109901,390142,hospital,street address matches an address on the hospital card,,Einstein Medical Center Philadelphia,5501 Old York Road,Philadelphia,PA,2016,2016,1
+109903,390142,hospital,street address matches an address on the hospital card,Elkins Park campus.,Einstein Medical Center Elkins Park,60 East Township Line Road,Elkins Park,PA,2016,2016,1
+121067,390026,hospital,street address matches an address on the hospital card,,Chestnut Hill Hospital,8835 Germantown Ave.,Philadelphia,PA,2016,2021,6
+132166,390139,hospital,street address matches an address on the hospital card,,Bryn Mawr Hospital,130 South Bryn Mawr Avenue,Bryn Mawr,PA,2016,2025,10
+132184,393025,hospital,street address matches an address on the hospital card,,Bryn Mawr Rehabilitation Hospital,414 Paoli Pike,Malvern,PA,2016,2025,10
+132632,390153,hospital,street address matches an address on the hospital card,,Paoli Hospital,255 West Lancaster Avenue,Paoli,PA,2016,2025,10
+132667,390222,hospital,street address matches an address on the hospital card,,Riddle Hospital,1068 West Baltimore Pike,Media,PA,2016,2025,10
+132694,390195,hospital,street address matches an address on the hospital card,,Lankenau Medical Center,100 Lancaster Avenue,Wynnewood,PA,2016,2025,10
+135342,393055,hospital,street address matches an address on the hospital card,,6788 St Mary Rehab Hosp / Saint Mary Rehab Hospital - 4085,1208 Langhorne-Newtown Rd,Langhorne,PA,2016,2025,10
+135789,390290,hospital,checked by hand: name and nearby street address,Hahnemann. Name is a company code where numeric.,4701-855,230 N BROAD,Philadelphia,PA,2016,2016,1
+143786,,none,none,Residential treatment center; not a hospital card.,Saint John Vianney Center,151 Woodbine Road,Downingtown,PA,2016,2024,7
+156385,390027,hospital,street address matches an address on the hospital card,,TEMPLE UNIVERSITY HOSPITAL / Temple University Hospital,3401 N BROAD ST,PHILADELPHIA,PA,2016,2025,10
+160294,310029,hospital,street address matches an address on the hospital card,,Our Lady of Lourdes Medical Center,1600 Haddon Avenue,Camden,NJ,2016,2018,2
+160321,310061,hospital,street address matches an address on the hospital card,Named Lourdes Medical Center of Burlington County before Virtua.,Loudes Medical Center of Burlington County,218 A Sunset Road,Willingboro,NJ,2016,2018,2
+160623,390302,hospital,checked by hand: name and nearby street address,Closed June 2019 (Medicare number ended).,"Barix Clinics of Pennsylvania, LLC",280 Middletown Blvd,Langhorne,PA,2016,2017,2
+165314,394049,hospital,street address matches an address on the hospital card,Name is a company code (facility 512 or 0512).,2576-07553057-3057,7170 LAFAYETTE AVE.,FORT WASHINGTON,PA,2016,2017,2
+165315,394008,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,2576-07555115-5115,4641 ROOSEVELT BLVD.,PHILADELPHIA,PA,2016,2017,2
+165374,,none,none,Behavioral health hospital not among the cards. Name is a company code.,2576-13090000-13090,367 S. GULPH RD.,KING OF PRUSSIA,PA,2016,2016,1
+165473,394034,hospital,street address matches an address on the hospital card,Name is a company code (facility 044).,2576-90170000-9017,722 E BUTLER PIKE,AMBLER,PA,2016,2017,2
+165477,394027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,2576-90240000-9024,561 FAIRTHORNE AVE,PHILADELPHIA,PA,2016,2017,2
+165478,,none,none,Behavioral health treatment center; not among the hospital cards. Name is a company code (facility 034).,2576-90250000-9025,2001 PROVIDENCE AVE.,CHESTER,PA,2016,2017,2
+165481,314021,hospital,checked by hand: name and nearby street address,Name is a company code where numeric.,2576-90770000-9077,650 RANCOCAS RD,WESTHAMPTON,NJ,2016,2017,2
+165482,,none,none,Behavioral health site not among the cards. Name is a company code (facility 061).,2576-90780000-9078,108 BURRS RD,MT HOLLY,NJ,2016,2017,2
+165484,394038,hospital,street address matches an address on the hospital card,Name is a company code (facility 238).,2576-93060000-9306,833 E BUTLER AVE,DOYLESTOWN,PA,2016,2017,2
+184264,,none,none,Office; no hospital at this address.,Stow Road Offices,20 W Stow Rd,Marlton,NJ,2023,2023,1
+184294,310022,hospital,street address matches an address on the hospital card,,WJ Voorhees,100 Bowman Drive,Voorhees,NJ,2016,2023,8
+184342,,none,none,Outpatient site; no hospital at this address.,Vrhes-Carnie,Carnie Blvd,Voorhees,NJ,2023,2023,1
+186723,390258,hospital,street address matches an address on the hospital card,,St. Mary Medical Center / St. Mary Medical Center Hospital Langhorne-SMMC-PA,1201 Langhorne Newtown Road,Langhorne,PA,2016,2025,10
+193183,310092,hospital,street address matches an address on the hospital card,,CAPITAL HEALTH REGIONAL MEDICAL CENTER,750 BRUNSWICK AVENUE,TRENTON,NJ,2016,2019,3
+193244,310044,hospital,street address matches an address on the hospital card,,CAPITAL HEALTH CENTER HOPEWELL,ONE CAPITAL WAY,PENNINGTON,NJ,2016,2018,2
+194297,390204,hospital,street address matches an address on the hospital card,,Nazareth Hospital / Nazareth Hospital-MHS-PA,2601 Holme Avenue,Philadelphia,PA,2016,2025,10
+194435,,none,none,Support office of a health system; no hospital at this address.,Mercy Support Services,3805 West Chester Pike Suite,Newtown Square,PA,2016,2021,6
+194607,390156,hospital,street address matches an address on the hospital card,,Mercy Fitzgerald Hospital / Mercy Fitzgerald Hospital-MHS-PA,1500 Lansdowne Avenue,Darby,PA,2016,2025,10
+194654,,none,none,Closed hospital (2020) with no hospital card.,Mercy Philadelphia Hospital,501 South 54th Street,Philadelplhia,PA,2016,2020,5
+194701,390156,department,street address matches an address on the hospital card,Physician practice network at the hospital address.,Mercy Physician Network,1500 Lansdowne Avenue,Darby,PA,2016,2021,6
+212175,,none,none,Addiction treatment center; not a hospital card.,Recovery Centers of America,2701 Renaissance Blvd. 4th Floor,King of Prussia,PA,2016,2016,1
+217892,,none,none,Outpatient office building; no hospital at this address.,3535 Market Street,3535 Market Street,Philadelphia,PA,2016,2017,2
+217915,390226,hospital,street address matches an address on the hospital card,,H - Pennsylvania Hospital NICU,800 Spruce Street,Philadelphia,PA,2016,2021,6
+217916,310022,hospital,street address matches an address on the hospital card,,H - Virtua Voorhees Hospital Campus,100 Bowman Drive,Voorhees,NJ,2016,2021,6
+217917,,none,none,Outpatient or specialty-care office; no hospital at this address.,SC - CHOP at Virtua,"200 Bowman Drive, 2nd Floor",Voorhees,NJ,2016,2021,6
+217918,393303,hospital,street address matches an address on the hospital card,,The Children's Hospital of Philadelphia - Main / The Children's Hospital of Philadelphia - Main Campus,3401 Civic Center Blvd.,Philadelphia,PA,2016,2021,6
+217919,,none,none,Office building; no hospital at this address.,Wanamaker Building,1300 Market Street,Philadelphia,PA,2016,2021,6
+224528,393309,hospital,street address matches an address on the hospital card,,Shriners Hospitals for Children - Philadelphia,3551 N. Broad Street,Philadelphia,PA,2016,2016,1
+224592,390116,hospital,street address matches an address on the hospital card,,Mercy Suburban Hospital,2701 Dekalb Pike,Norristown,PA,2016,2016,1
+229502,390027,hospital,street address matches an address on the hospital card,Episcopal campus.,Episcopal Hospital / TEMPLE UNIVERSITY HOSPITAL - EPISCOPAL CAMPUS / Temple University Hospital - Episcopal Campus,100 E LEHIGH AVENUE,PHILADELPHIA,PA,2016,2025,10
+229559,390027,hospital,street address matches an address on the hospital card,"Jeanes campus (Jeanes had its own number, 390080, until it merged into Temple in 2020).",Jeanes Hospital / TEMPLE UNIVERSITY HOSPITAL - JEANES CAMPUS / Temple University Hospital - Jeanes Campus,7600 CENTRAL AVE,PHILADELPHIA,PA,2016,2025,10
+229636,390196,hospital,street address matches an address on the hospital card,"Fox Chase Cancer Center campus, filed as American Oncologic Hospital.",AMERICAN ONCOLOGIC HOSPITAL / American Oncologic Hospital,333 COTTMAN AVENUE,PHILADELPHIA,PA,2016,2025,10
+247592,390231,hospital,street address matches an address on the hospital card,,Abington Memorial Hospital,1200 Old York Road,Abington,PA,2016,2022,7
+247610,390012,hospital,street address matches an address on the hospital card,,Lansdale Hospital,100 Medical Campus Drive,Lansdale,PA,2016,2022,7
+257028,,none,none,Children rehabilitation hospital outside the card set.,Childrens Specialized Hospital Hamilton,3575 Quakerbridge Rd,Hamilton,NJ,2016,2016,1
+263795,310021,hospital,street address matches an address on the hospital card,"Name is only ""Hospital"". Closed December 2022.",Hospital,601 Hamilton Ave,Trenton,NJ,2016,2016,1
+268130,390174,hospital,street address matches an address on the hospital card,,Thomas Jefferson University Hospital,111 S 11th Street,Philadelphia,PA,2016,2025,9
+271461,390174,hospital,street address matches an address on the hospital card,Methodist campus of Jefferson.,TJUH Methodist Hospital,2301 South Broad Street,Philadelphia,PA,2017,2017,1
+279429,,none,none,Research center; no hospital at this address.,Roberts Center for Pediatric Research,2716 South Street,Philadelphia,PA,2017,2021,5
+282906,314013,hospital,checked by hand: name and nearby street address,,Trenton Psychiatric Hospital,100 Sullivan Way,W. Trenton,NJ,2017,2017,1
+285631,390142,hospital,street address matches an address on the hospital card,,*Einstein Medical Center Philadelphia,5501 Old York Road,Philadelphia,PA,2017,2021,5
+285635,390142,hospital,street address matches an address on the hospital card,Elkins Park campus.,*Einstein Medical Center Elkins Park,60 Township Line Rd,Elkins Park,PA,2017,2021,5
+285636,390329,hospital,street address matches an address on the hospital card,,*Einstein Medical Center Montgomery,559 West Germantown Pike,East Norriton,PA,2017,2021,5
+290882,,none,none,Behavioral health outpatient program; not a hospital card.,11-Philadelphia,1 Winding Way,Philadelphia,PA,2017,2017,1
+299187,390179,hospital,street address matches an address on the hospital card,,Chester County Hospital,701 E Marshall Street,West Chester,PA,2017,2024,8
+299471,390278,hospital,street address matches an address on the hospital card,,EAGLEVILLE HOSPITAL,100 EAGLEVILLE ROAD,EAGLEVILLE,PA,2017,2017,1
+299664,390111,hospital,checked by hand: name and nearby street address,,Hospital of University of Pennsylvania,34th & Spruce Street,Philadelphia,PA,2017,2024,8
+299678,390223,hospital,checked by hand: name and nearby street address,,Penn Presbyterian Medical Center,39th & Powellton Avenue,Philadelphia,PA,2017,2024,8
+299698,390226,hospital,street address matches an address on the hospital card,,Pennsylvania Hospital,800 Spruce Street,Philadelphia,PA,2017,2024,8
+308935,390116,hospital,street address matches an address on the hospital card,,Suburban Community Hospital,2701 dekalb pike,Norristown,PA,2017,2017,1
+313265,390304,hospital,street address matches an address on the hospital card,,Roxborough Memorial Hospital,5800 Ridge Ave.,Philadelphia,PA,2017,2019,2
+347071,,none,none,Outpatient site; no hospital at this address.,William G. Rohrer Center,2309 Evesham Road,Voorhees,NJ,2023,2023,1
+347089,,none,none,Outpatient or specialty-care office; no hospital at this address.,200 Bowman - Voorhees Health & Wellness Center,200 Bowman Drive,Voorhees,NJ,2023,2023,1
+353224,313032,hospital,street address matches an address on the hospital card,,Kessler Institute for Rehabilitation - Marlton,92 Brick Road,Marlton,NJ,2017,2024,8
+356343,313302,hospital,street address matches an address on the hospital card,,Weisman Children's Rehabilitation Hospital,92 Brick Rd,Marlton,NJ,2017,2021,5
+388753,390070,hospital,street address matches an address on the hospital card,,Lower Bucks Hospital,501 Bath Road,Bristol,PA,2017,2017,1
+409316,390097,hospital,street address matches an address on the hospital card,,Holy Redeemer Hospital,1648 Huntingdon Pike,Meadowbrook,PA,2018,2025,8
+460869,390174,hospital,street address matches an address on the hospital card,Methodist campus of Jefferson.,Jefferson Methodist Hospital,2301 South Broad Street,Philadelphia,PA,2018,2018,1
+479252,,none,none,Outpatient site; no hospital at this address.,Pennsauken - Access Center,6991 N. Park Dr.,Pennsauken,NJ,2023,2023,1
+495428,394038,hospital,street address matches an address on the hospital card,Name is a company code (facility 238).,2576-238,833 E BUTLER AVE,DOYLESTOWN,PA,2018,2022,5
+495443,394027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,2576-260,561 FAIRTHORNE AVE,PHILADELPHIA,PA,2018,2022,5
+495474,,none,none,Behavioral health treatment center; not among the hospital cards. Name is a company code (facility 034).,2576-34,2001 PROVIDENCE AVE.,CHESTER,PA,2018,2020,3
+495496,394034,hospital,street address matches an address on the hospital card,Name is a company code (facility 044).,2576-44,722 E BUTLER PIKE,AMBLER,PA,2018,2020,3
+495520,394049,hospital,street address matches an address on the hospital card,Name is a company code (facility 512 or 0512).,2576-512,7170 LAFAYETTE AVE.,FORT WASHINGTON,PA,2018,2022,5
+495532,394008,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,2576-528,4641 ROOSEVELT BLVD.,PHILADELPHIA,PA,2019,2021,3
+495536,394008,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,2576-535,4641 ROOSEVELT BLVD.,PHILADELPHIA,PA,2018,2022,5
+495564,314021,hospital,checked by hand: name and nearby street address,Name is a company code where numeric.,2576-57,650 RANCOCAS RD,WESTHAMPTON,NJ,2018,2020,3
+495599,,none,none,Behavioral health site not among the cards. Name is a company code (facility 061).,2576-61,108 BURRS RD,MT HOLLY,NJ,2018,2020,3
+498096,392050,hospital,street address matches an address on the hospital card,Good Shepherd Penn Partners hospital at Rittenhouse; one filing is named Hospital of the University of Pennsylvania.,Hospital of the University of Pennsylvania,1800 Lombard Street,Philadelphia,PA,2018,2020,3
+498106,390223,hospital,street address matches an address on the hospital card,,Penn Presbyterian Medical Center,51 N. 39th Street,Philadelphia,PA,2018,2020,3
+502991,392050,hospital,street address matches an address on the hospital card,Good Shepherd Penn Partners hospital at Rittenhouse; one filing is named Hospital of the University of Pennsylvania.,Good Shepherd Penn Partners - LTACH (Rittenhouse) / Good Shepherd Penn Partners - LTACH + PIRM (Rittenhouse),1800 Lombard St.,Philadelphia,PA,2018,2020,3
+503579,390203,whole company,street address matches an address on the hospital card,Report named for the whole health system.,Doylestown Health,595 West State Street,Doylestown,PA,2018,2022,4
+569307,310044,hospital,street address matches an address on the hospital card,,CAPITAL HEALTH HOPEWELL,ONE CAPITAL WAY,PENNINGTON,NJ,2019,2019,1
+570065,393307,hospital,street address matches an address on the hospital card,,St. Christopher's Hospital for Children,160 East Erie Avenue,Philadelphia,PA,2019,2019,1
+572499,390290,hospital,street address matches an address on the hospital card,Hahnemann. Name is a company code where numeric.,"Center City Heallthcare, LLC d/b/a Hahnemann University Hospital",230 N. Broad Street,Philadelphia,PA,2019,2019,1
+576112,310029,hospital,street address matches an address on the hospital card,,"Virtua Our Lady of Lourdes Hospital, Inc.",1600 Haddon Ave,Camden,NJ,2019,2022,4
+576118,310061,hospital,street address matches an address on the hospital card,Named Lourdes Medical Center of Burlington County before Virtua.,Virtua Willingboro Hospital,218 A Sunset Rd,Willingboro,NJ,2019,2023,5
+576428,390220,hospital,street address matches an address on the hospital card,Closed January 2022.,Jennersville Hospital,1015 W. Baltimore Pike,West Grove,PA,2019,2019,1
+593599,390127,hospital,street address matches an address on the hospital card,,Phoenixville Hospital,140 Nutt RD,Phoenixville,PA,2019,2020,2
+607286,390312,hospital,street address matches an address on the hospital card,Closed June 2021.,Cancer Treatment Centers of America- Philadelphia,1331 E Wyoming Ave,Philadelphia,PA,2019,2019,1
+645974,392050,hospital,street address matches an address on the hospital card,Good Shepherd Penn Partners hospital at Rittenhouse; one filing is named Hospital of the University of Pennsylvania.,Good Shepherd Penn Partners - Specialty Hospital at Rittenhouse - PIRM,1800 Lombard St.,Philadelphia,PA,2019,2020,2
+657793,310086,hospital,street address matches an address on the hospital card,Stratford campus.,Jefferson Hospital Stratford,18 E. Laurel Road,Stratford,NJ,2020,2025,6
+657802,310086,hospital,street address matches an address on the hospital card,"Cherry Hill campus; one Medicare number covers Cherry Hill, Stratford and Washington Township.",Jefferson Hospital Cherry Hill,2201 Chapel Avenue West,Cherry Hill,NJ,2020,2025,6
+657807,310086,hospital,street address matches an address on the hospital card,Washington Township campus.,Jefferson Hospital Washington Township,435 Hurffville-Cross Keys Road,Turnersville,NJ,2020,2025,6
+661002,310092,hospital,street address matches an address on the hospital card,,CapitalHealth Regional Medical Center,750 Brunswick Avenue,Trenton,NJ,2020,2024,5
+661095,310044,hospital,street address matches an address on the hospital card,,CAPITAL HEALTH MEDICAL CENTER HOPEWELL / Capital Health Medical Center Hopewell,ONE CAPITAL WAY,Pennington,NJ,2020,2025,6
+661139,313027,hospital,street address matches an address on the hospital card,,Saint Lawrence Rehabilitation Center,2381 Lawrenceville Road,Lawrenceville,NJ,2020,2020,1
+688393,390076,hospital,street address matches an address on the hospital card,,Brandywine Hospital LLC,201 Reeceville Road,Coatesville,PA,2020,2020,1
+709151,,none,none,Ambulatory surgery center; no hospital card.,Mount Holly Ambulatory Surgical Center,160 Madison Avenue,Mount Holly,NJ,2023,2023,1
+709233,,none,none,Outpatient site; no hospital at this address.,Moorestown-350 Young Ave,350 Young Ave,Moorestown,NJ,2023,2023,1
+727382,390220,hospital,street address matches an address on the hospital card,Closed January 2022.,Jennersville Hospital LLC,1015 West Baltimore Pike,West Grove,PA,2020,2021,2
+733909,312022,hospital,checked by hand: name and nearby street address,Specialty hospital inside the Willingboro hospital building.,Acuity Specialty Hospital of Southern New Jersey,218 A Sunset Road,Willingboro,NJ,2020,2020,1
+734498,310029,department,checked by hand: name and nearby street address,Outpatient site next to the hospital.,Lourdes Ambulatory-Camden,1601 Haddon Ave,Camden,NJ,2023,2023,1
+734753,,none,none,Outpatient or office site named for a street; no hospital at this address.,Barrington-50 East Gloucester Pike,50 East Gloucester Pike,Barrington,NJ,2023,2023,1
+749096,390174,hospital,street address matches an address on the hospital card,Methodist campus of Jefferson.,TJUH METHODIST HOSPITAL DIVISION / TJUH-Methodist Division,2301 South Broad Street,Philadelphia,PA,2020,2025,6
+751584,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Bucks campus.,MossRehab - Jeff Bucks,380 N Oxford Valley Rd,Langhorne,PA,2020,2020,1
+798943,394053,hospital,street address matches an address on the hospital card,Operating company at the hospital's neighboring street.,3301 Scotts Lane Operating Company LC,3301 Scotts Lane,Philadelphia,PA,2021,2021,1
+802421,,none,none,Community health center; no hospital at this address.,The Be Well Center at Girard,801 W Girard Ave,Philadelphia,PA,2021,2023,2
+807466,,none,none,Ambulatory surgery center; no hospital card.,Jefferson Surgery Center Cherry Hill,"2211 Chapel Hill Ave West, Suite 200",Cherry Hill,NJ,2021,2025,5
+813904,390322,hospital,street address matches an address on the hospital card,,ROTHMAN ORTHOPAEDIC SPECIALITY HOSPITAL LLC,3300 TILLMAN DRIVE,BENSALEM,PA,2021,2025,5
+817169,,none,none,Addiction treatment center; not a hospital card.,Recovery Centers of America at Lighthouse,2701 Renaissance BLVD,King of Prussia,PA,2021,2021,1
+819086,393303,hospital,street address matches an address on the hospital card,King of Prussia campus of Children's Hospital of Philadelphia.,King of Prussia Hospital (CHOP),550 Goddard Blvd.,King of Prussia,PA,2021,2021,1
+838273,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Bucks campus.,*Moss Rehab @ Jeff Bucks,380 N. Oxford Valley Rd,Langhorne,PA,2021,2021,1
+838274,390203,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the hospital address.,*Moss Rehab @ Doylestown Hospital,595 West State Street,Doylestown,PA,2021,2021,1
+838275,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Frankford campus.,*Moss Rehab @ Jeff Frankford,4900 Frankford Ave,Philadelphia,PA,2021,2021,1
+839215,390115,hospital,street address matches an address on the hospital card,Torresdale campus.,Aria Health / Aria Health - Torresdale,10800 Knights Rd,Philadelphia,PA,2021,2024,4
+839240,390115,hospital,street address matches an address on the hospital card,Frankford campus.,Aria Health - Frankford,4900 Frankford Ave,Philadelphia,PA,2021,2024,4
+839247,390115,hospital,street address matches an address on the hospital card,Bucks campus (street number typed 280 instead of 380).,Aria Health - Bucks,380 North Oxford Valley Rd,Langhorne,PA,2021,2024,4
+851854,312022,hospital,checked by hand: name and nearby street address,Specialty hospital inside the Willingboro hospital building.,"Acuity Specialty Hospital, LLC (d/b/a Select S / Acuity Specialty Hospital, LLC (d/b/a Select Specialty Hospital - Willingboro)",218 Sunset Road,Willingboro,NJ,2021,2024,4
+854912,390127,hospital,street address matches an address on the hospital card,,Phoenixville Hospital,140 Nutt Rd,Phoenixville,PA,2021,2025,5
+854919,390076,hospital,street address matches an address on the hospital card,,Brandywine Hospital,201 Reeceville Rd,Coatesville,PA,2021,2025,4
+874104,,none,none,Behavioral health treatment center; not among the hospital cards. Name is a company code (facility 034).,2576-034,2001 PROVIDENCE AVE.,CHESTER,PA,2021,2022,2
+874110,394034,hospital,street address matches an address on the hospital card,Name is a company code (facility 044).,2576-044,722 E BUTLER PIKE,AMBLER,PA,2021,2022,2
+874120,314021,hospital,checked by hand: name and nearby street address,Name is a company code where numeric.,2576-057,650 RANCOCAS RD,WESTHAMPTON,NJ,2021,2022,2
+874122,,none,none,Behavioral health site not among the cards. Name is a company code (facility 061).,2576-061,56 CHESTNUT STREET,LUMBERTON,NJ,2021,2022,2
+874137,,none,none,Behavioral health hospital not among the cards. Name is a company code.,2576-885,367 S. GULPH RD,KING OF PRUSSIA,PA,2021,2022,2
+880399,393038,hospital,street address matches an address on the hospital card,,Magee Rehabilitation Hospital,1513 Race Street,Philadelphia,PA,2021,2021,1
+888648,,none,none,Ambulatory surgery center; no hospital card.,Riddle Surgical Center,1118 W. Baltimore Pike,Media,PA,2021,2021,1
+891214,392050,whole company,street address matches an address on the hospital card,Corporate services report for the Specialty Hospital at Rittenhouse.,Good Shepherd Penn Partners Corporate Services / Good Shepherd Penn Partners Corporate Services (GSPP),1800 Lombard Street,Philadelphia,PA,2021,2025,4
+891224,390111,hospital,street address matches an address on the hospital card,,Hospital of the University of Pennsylvania (GS / Hospital of the University of Pennsylvania (GSPP),3400 Spruce Street,Philadelphia,PA,2021,2025,5
+891230,390223,hospital,street address matches an address on the hospital card,,Penn Presbyterian Medical Center (GSPP),51 North 39th Street,Philadelphia,PA,2021,2025,4
+891235,392050,hospital,street address matches an address on the hospital card,Good Shepherd Penn Partners hospital at Rittenhouse; one filing is named Hospital of the University of Pennsylvania.,Specialty Hospital at Rittenhouse - LTACH (GSP / Specialty Hospital at Rittenhouse - LTACH (GSPP),1800 Lombard Street,Philadelphia,PA,2021,2025,4
+891324,392050,hospital,street address matches an address on the hospital card,Good Shepherd Penn Partners hospital at Rittenhouse; one filing is named Hospital of the University of Pennsylvania.,Specialty Hospital at Rittenhouse - PIRM (GSPP / Specialty Hospital at Rittenhouse - PIRM (GSPP) / Specialty Hospital at Rittenhouse - PMR (GSPP),1800 Lombard Street,Philadelphia,PA,2021,2025,5
+894102,390115,hospital,street address matches an address on the hospital card,Torresdale campus.,Aria Health Physician Services,10800 Knights Rd,Philadelphia,PA,2021,2024,4
+910589,,none,none,Addiction treatment center; not a hospital card.,Recovery Village Cherry Hill,761 Cuthbert Boulevard,Cherry Hill,NJ,2023,2025,3
+930427,390304,hospital,street address matches an address on the hospital card,,Roxborough Memorial Hospital,5800 Ridge Ave,Philadelphia,PA,2022,2025,4
+955423,390026,hospital,street address matches an address on the hospital card,,Temple Health Chestnut Hill Hospital,8835 Germantown Ave.,Philadelphia,PA,2022,2022,1
+972556,392027,hospital,checked by hand: name and nearby street address,Havertown campus; shares Medicare number 392027 with Kindred Hospital Philadelphia. Name is a company code.,2253-H4510,2000 OLD WEST CHESTER PIKE,HAVERTOWN,PA,2022,2022,1
+972565,392027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,2253-H4614,6129 PALMETTO STREET,PHILADELPHIA,PA,2022,2022,1
+979529,393303,hospital,checked by hand: name and nearby street address,Seashore House building.,Children's Hospital of Philadelphia - Children's Seashore House,3405 Civic Center Boulevard,Philadelphia,PA,2022,2025,4
+979530,393303,hospital,street address matches an address on the hospital card,,Children's Hospital of Philadelphia - Main Hospital,3401 Civic Center Boulevard,Philadelphia,PA,2022,2025,4
+979531,,none,none,Office; no hospital at this address.,Cira Center,2929 Arch Street,Philadelphia,PA,2022,2022,1
+979533,390226,hospital,street address matches an address on the hospital card,,H - Pennsylvania Hospital NICU,800 Spruce Street,Philadelphia,PA,2022,2025,4
+979535,393303,hospital,street address matches an address on the hospital card,King of Prussia campus of Children's Hospital of Philadelphia.,King of Prussia Hospital (CHOP),550 Goddard Blvd.,King of Prussia,PA,2022,2025,3
+979536,,none,none,Research center; no hospital at this address.,Roberts Center for Pediatric Research,2716 South Street,Philadelphia,PA,2022,2022,1
+979537,,none,none,Outpatient or specialty-care office; no hospital at this address.,SC - CHOP at Virtua,"200 Bowman Drive, 2nd Floor",Voorhees,NJ,2022,2025,4
+979538,393303,department,street address matches an address on the hospital card,Research and collaboration building of the hospital.,The Hub for Clinical Collaboration,3500 Civic Center Blvd,Philadelphia,PA,2022,2022,1
+981251,390142,hospital,street address matches an address on the hospital card,,*Einstein Medical Center Philadelphia,5501 Old York Road,Philadelphia,PA,2022,2023,2
+981254,390142,hospital,street address matches an address on the hospital card,Elkins Park campus.,*Einstein Medical Center Elkins Park,60 Township Line Rd,Elkins Park,PA,2022,2023,2
+981266,390329,hospital,street address matches an address on the hospital card,,*Einstein Medical Center Montgomery,559 West Germantown Pike,East Norriton,PA,2022,2023,2
+981270,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Bucks campus.,*Moss Rehab @ Jeff Bucks,380 N. Oxford Valley Rd,Langhorne,PA,2022,2023,2
+981271,390203,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the hospital address.,*Moss Rehab @ Doylestown Hospital,595 West State Street,Doylestown,PA,2022,2023,2
+988821,,none,none,Outpatient sports medicine site; no hospital at this address.,INSPIRA SPORTS WOOLWICH OP 1224 336J,"100 LEXINGTON ROAD, SUITE 130",WOOLWICH TWP,NJ,2023,2023,1
+989135,313302,hospital,street address matches an address on the hospital card,,Weisman Children's Rehabilitation Hospital,92 Brick Road,MARLTON,NJ,2022,2024,3
+996657,390116,hospital,checked by hand: name and nearby street address,,Suburban Community Hospital,2701 Dekalb Pike,East Norriton,PA,2022,2023,2
+1010895,310014,hospital,checked by hand: name and nearby street address,Filed at the Cooper system address.,Cooper University Hospital,1 Federal Street,Camden,NJ,2022,2024,3
+1012200,310110,hospital,street address matches an address on the hospital card,,RWJ University Hospital at Hamilton,1 Hamilton Health Place,Hamilton,NJ,2022,2025,4
+1017673,390258,hospital,street address matches an address on the hospital card,,Quality Health Alliance Summit Square SMMC,1201 Langhorne Newtown Road,Langhorne,PA,2022,2022,1
+1026454,390278,hospital,street address matches an address on the hospital card,,Eagleville Hospital,100 Eagleville Road,Eagleville,PA,2022,2022,1
+1061806,,none,none,Behavioral health outpatient program; not a hospital card.,Rogers Behavioral Health Philadelphia,"1 Winding Drive, Suite 106",Philadelphia,PA,2022,2025,3
+1063281,390272,hospital,street address matches an address on the hospital card,,Avenue Recovery Medical Center,1033 W. Germantown Pike,Norristown,PA,2022,2023,2
+1079327,390203,hospital,street address matches an address on the hospital card,,Doylestown Hospital,595 West State Street,Doylestown,PA,2023,2025,3
+1090246,390324,hospital,street address matches an address on the hospital card,,Physicians Care Surgical Hospital,454 Enterprise Drive,Royersford,PA,2023,2025,3
+1116734,390057,hospital,street address matches an address on the hospital card,Name is Grand View Health until 2025.,Grand View Health,700 Lawn Ave,Sellersville,PA,2023,2024,2
+1118556,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Frankford campus.,*Moss Rehab @ Jeff Frankford,4900 Frankford Ave,Philadelphia,PA,2023,2023,1
+1128176,,none,none,Behavioral health treatment center; not among the hospital cards. Name is a company code (facility 034).,"034 KEYSTONE RICHLAND CENTER, LLC-UHS KEYSTONE",2001 PROVIDENCE AVE.,CHESTER,PA,2023,2023,1
+1128182,394034,hospital,street address matches an address on the hospital card,Name is a company code (facility 044).,"044 UHS OF PENNSYLVANIA, INC.-HORSHAM CLINIC",722 E BUTLER PIKE,AMBLER,PA,2023,2023,1
+1128192,314021,hospital,checked by hand: name and nearby street address,Name is a company code where numeric.,"057 UHS OF HAMPTON, INC-HAMPTON HOSPITAL",650 RANCOCAS RD,WESTHAMPTON,NJ,2023,2023,1
+1128206,394038,hospital,street address matches an address on the hospital card,Name is a company code (facility 238).,"238 UHS OF DOYLESTOWN, L.L.C.-FOUNDATIONS BEHAVIORAL HEALTH",833 E BUTLER AVE,DOYLESTOWN,PA,2023,2023,1
+1128219,394027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,"260 UHS OF FAIRMOUNT, INC.-FAIRMOUNT BEHAVIORAL HEALTH SYSTEM",561 FAIRTHORNE AVE,PHILADELPHIA,PA,2023,2023,1
+1128270,394049,hospital,street address matches an address on the hospital card,Name is a company code (facility 512 or 0512).,"512 BHC NORTHWEST PSYCHIATRIC HOSPITAL, LLC-BROOKE GLEN BEHAVIORAL",7170 LAFAYETTE AVE.,FORT WASHINGTON,PA,2023,2023,1
+1128285,394008,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,"535 FRIENDS BEHAVIORAL HEALTH SYSTEM, LP-FRIENDS HOSPITAL",4641 ROOSEVELT BLVD.,PHILADELPHIA,PA,2023,2023,1
+1144122,392027,hospital,checked by hand: name and nearby street address,Havertown campus; shares Medicare number 392027 with Kindred Hospital Philadelphia. Name is a company code.,H4510 KH HAVERTOWN,2000 OLD WEST CHESTER PIKE,HAVERTOWN,PA,2023,2025,3
+1144132,392027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,H4614 KH PHILADELPHIA,6129 PALMETTO STREET,PHILADELPHIA,PA,2023,2025,3
+1152560,390231,hospital,street address matches an address on the hospital card,,ABINGTON MEMORIAL HOSPITAL / Abington Memorial Hospital,1200 Old York Rd,Abington,PA,2023,2025,3
+1152617,390012,hospital,street address matches an address on the hospital card,,LANSDALE HOSPITAL / Lansdale Hospital,100 Medical Campus Drive,Lansdale,PA,2023,2025,3
+1176475,,none,none,Outpatient sports medicine site; no hospital at this address.,INSPIRA SPORTS WEST DEPTFORD 1715,800 JESSUP ROAD,WEST DEPTFORD,NJ,2023,2023,1
+1176537,392027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,SH - PHILADELPHIA - 7364 5617,6129 PALMETTO STREET,PHILADELPHIA,PA,2023,2023,1
+1177348,,none,none,Office or outpatient site; no hospital at this address.,100% Remote,303 Lippincott Drive,Marlton,NJ,2023,2023,1
+1177709,,none,none,Office or outpatient site; no hospital at this address.,Lippincott - 406 Lippincott Drive,406 Lippincott Drive,Marlton,NJ,2023,2023,1
+1180860,,none,none,Ambulance service address; no hospital at this address.,St. Luke's Emergency Transport Service Management,124 S 10th Street,Quakertown,PA,2023,2023,1
+1180861,390035,hospital,street address matches an address on the hospital card,,St. Luke's Quakertown & Upper Bucks Hospitals,1021 Park Avenue,Quakertown,PA,2023,2023,1
+1180864,,none,none,Behavioral health and addiction treatment organization; not among the hospital cards.,St. Luke's Penn Foundation,807 Lawn Avenue,Sellersville,PA,2023,2023,1
+1181620,390195,hospital,street address matches an address on the hospital card,,H - Lankenau Medical Center,100 E Lancaster Ave,Wynnewood,PA,2023,2025,3
+1181625,310022,hospital,street address matches an address on the hospital card,,H - Virtua Voorhees Hospital Campus,100 Bowman Drive,Voorhees,NJ,2023,2025,3
+1184212,393055,hospital,street address matches an address on the hospital card,,St Mary Rehabilitation Hospital,1208 Langhorne Newtown Rd,Langhorne,PA,2023,2023,1
+1190297,,none,none,Office; no hospital at this address.,Virtua - 1200 Howard Blvd,1200 Howard Blvd.,Mount Laurel,NJ,2023,2023,1
+1190298,310029,hospital,street address matches an address on the hospital card,,"Virtua Our Lady of Lourdes Hospital, Inc",1600 Haddon Ave,Camden,NJ,2023,2023,1
+1192149,394023,hospital,street address matches an address on the hospital card,,Belmont Behavioral Hospital,4200 Monument Rd,Philadelphia,PA,2023,2025,3
+1192151,,none,none,Senior living or care home; not a hospital card.,Bowling Green Brandywine,1375 Newark Rd,Kennett Square,PA,2023,2025,3
+1193112,394053,hospital,street address matches an address on the hospital card,,Haven Behavioral Health Hospital - Philadelphia,3300 Henry Ave,Philadelphia,PA,2023,2023,1
+1210352,393307,hospital,street address matches an address on the hospital card,,St. Christopher's Hospital for Children,160 East Erie Avenue,Philadelphia,PA,2023,2025,3
+1220932,390026,department,street address matches an address on the hospital card,Community health program of the hospital.,CHH COMMUNITY HEALTH / CHH Community Health,8835 GERMANTOWN AVE,PHILADELPHIA,PA,2023,2025,3
+1272118,390097,whole company,street address matches an address on the hospital card,Report named for the whole health system.,Redeemer Health System-Anesthesia.  Location Code #206,1648 Huntingdon Pike,MEADOWBROOK,PA,2024,2025,2
+1280583,390111,hospital,street address matches an address on the hospital card,,H - Hospital of the University of Pennsylvania,3400 Spruce Street,Philadelphia,PA,2024,2025,2
+1280584,393303,hospital,street address matches an address on the hospital card,King of Prussia campus of Children's Hospital of Philadelphia.,King of Prussia Hospital CHOP,550 Goddard Blvd.,King of Prussia,PA,2024,2025,2
+1288915,390142,hospital,street address matches an address on the hospital card,,Einstein Medical Center Philadelphia,5501 Old York Road,Philadelphia,PA,2024,2025,2
+1288918,390142,hospital,street address matches an address on the hospital card,Elkins Park campus.,Einstein Medical Center Elkins Park,60 Township Line Rd,Elkins Park,PA,2024,2025,2
+1288919,390329,hospital,street address matches an address on the hospital card,,Einstein Medical Center Montgomery,559 West Germantown Pike,East Norriton,PA,2024,2025,2
+1288922,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Bucks campus.,Moss Rehab  Jeff Bucks,380 N. Oxford Valley Rd,Langhorne,PA,2024,2024,1
+1288923,390203,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the hospital address.,Moss Rehab  Doylestown Hospital,595 West State Street,Doylestown,PA,2024,2024,1
+1288924,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Frankford campus.,Moss Rehab  Jeff Frankford,4900 Frankford Ave,Philadelphia,PA,2024,2024,1
+1312128,310092,hospital,street address matches an address on the hospital card,,CAPITAL HEALTH REGIONAL MEDICAL CENTER / Capital Health Regional Medical Center,750 BRUNSWICK AVENUE,Trenton,NJ,2024,2025,2
+1327338,390116,hospital,checked by hand: name and nearby street address,,Suburban Community Hospital,2701 DeKalb Pike,East Norriton,PA,2024,2024,1
+1336698,,none,none,Ambulance service address; no hospital at this address.,ST LUKES EMERGENCY TRANSPORT SERVICE MANAGEMENT,124 S 10TH STREET,QUAKERTOWN,PA,2024,2025,2
+1336703,,none,none,Behavioral health and addiction treatment organization; not among the hospital cards.,ST LUKES  PENN FOUNDATION,807 LAWN AVE,SELLERSVILLE,PA,2024,2024,1
+1336705,390035,hospital,street address matches an address on the hospital card,,ST LUKES QUAKERTOWN UPPER BUCKS HOSPITALS,1021 PARK AVENUE,QUAKERTOWN,PA,2024,2025,2
+1354910,,none,none,Behavioral health treatment center; not among the hospital cards. Name is a company code (facility 034).,"034 KEYSTONE RICHLAND CENTER, LLC",2001 PROVIDENCE AVE.,CHESTER,PA,2024,2024,1
+1354915,394034,hospital,street address matches an address on the hospital card,Name is a company code (facility 044).,"044 UHS OF PENNSYLVANIA, INC.",722 E BUTLER PIKE,AMBLER,PA,2024,2024,1
+1354924,314021,hospital,checked by hand: name and nearby street address,Name is a company code where numeric.,"057 UHS OF HAMPTON, INC",650 RANCOCAS RD,WESTHAMPTON,NJ,2024,2024,1
+1354938,394038,hospital,street address matches an address on the hospital card,Name is a company code (facility 238).,"238 UHS OF DOYLESTOWN, L.L.C.",833 E BUTLER AVE,DOYLESTOWN,PA,2024,2024,1
+1354951,394027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,"260 UHS OF FAIRMOUNT, INC.",561 FAIRTHORNE AVE,PHILADELPHIA,PA,2024,2024,1
+1355000,394049,hospital,street address matches an address on the hospital card,Name is a company code (facility 512 or 0512).,"512 BHC NORTHWEST PSYCHIATRIC HOSPITAL, LLC",7170 LAFAYETTE AVE.,FORT WASHINGTON,PA,2024,2024,1
+1355015,394008,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,"535 FRIENDS BEHAVIORAL HEALTH SYSTEM, LP",4641 ROOSEVELT BLVD.,PHILADELPHIA,PA,2024,2024,1
+1356697,,none,none,Behavioral health and addiction treatment organization; not among the hospital cards.,ST LUKES PENN FOUNDATION,807 LAWN AVE,SELLERSVILLE,PA,2024,2025,2
+1361866,310061,hospital,street address matches an address on the hospital card,Named Lourdes Medical Center of Burlington County before Virtua.,Burlington Hospital - 218 A Sunset Rd,218 A Sunset Rd,Willingboro,NJ,2024,2025,2
+1361878,310029,whole company,street address matches an address on the hospital card,Report named for the whole health system.,Lourdes Health System - 1600 Haddon Ave,1600 Haddon Ave,Camden,NJ,2024,2025,2
+1361884,,none,none,Outpatient site; no hospital at this address.,Marlton - Rt 73 and Brick Road,Rt 73 and Brick Road,Marlton,NJ,2024,2025,2
+1361888,310057,hospital,street address matches an address on the hospital card,,Mount Holly - 175 Madison Avenue,175 Madison Avenue,Mount Holly,NJ,2024,2025,2
+1361899,310022,hospital,street address matches an address on the hospital card,,Voorhees - 100 Bowman Drive,100 Bowman Drive,Voorhees,NJ,2024,2025,2
+1398793,394057,hospital,street address matches an address on the hospital card,,Malvern Constitution,1930 S. Broad Street,Philadelphia,PA,2024,2024,1
+1398989,394057,hospital,street address matches an address on the hospital card,,Malvern Institute for Psychiatric and Alcoholic Studies - Philadelphia,1930 S. Broad Street,Philadelphia,PA,2024,2024,1
+1398991,394057,department,checked by hand: name and nearby street address,Other site of the same employer as Malvern Behavioral Health.,Malvern Institute for Psychiatric and Alcoholic Studies - King Road,940 West King Road,Malvern,PA,2024,2024,1
+1398995,394057,department,checked by hand: name and nearby street address,Other site of the same employer as Malvern Behavioral Health.,Malvern Institute for Psychiatric and Alcoholic Studies - Willow Grove,240 Fitzwatertown Road,Willow Grove,PA,2024,2024,1
+1403492,393038,hospital,street address matches an address on the hospital card,,Magee Rehabilitation Hospital,1513 Race Street,Philadelphia,PA,2024,2025,2
+1406760,390272,hospital,street address matches an address on the hospital card,,Avenues Recovery Medical Center at Valley Forge,1033 West Germantown Pike,Norristown,PA,2024,2024,1
+1412213,,none,none,Ambulatory surgery center; no hospital card.,"Riddle Surgical Center, LLC",1118 W. Baltimore Pike,Media,PA,2025,2025,1
+1438685,390057,hospital,street address matches an address on the hospital card,Name is Grand View Health until 2025.,ST LUKES HOSPITAL GRANDVIEW CAMPUS,700 LAWN AVENUE,SELLERSVILLE,PA,2025,2025,1
+1447078,,none,none,Residential treatment center; not a hospital card.,Saint John Vianney Center,151 Woodbine Rd,Downingtown,PA,2025,2025,1
+1452094,310014,whole company,checked by hand: name and nearby street address,"Report for the whole Cooper health system, not one building.",Cooper University Health Care,1 Federal Street,Camden,NJ,2025,2025,1
+1454288,312022,hospital,checked by hand: name and nearby street address,Specialty hospital inside the Willingboro hospital building.,Acuity - Willingboro,218 Sunset Road,Willingboro,NJ,2025,2025,1
+1454305,313032,hospital,street address matches an address on the hospital card,,Kessler Marlton,92 Brick Rd,Marlton,NJ,2025,2025,1
+1466226,390272,hospital,street address matches an address on the hospital card,,Avenues Recovery Medical Center at Valley Forge,1033 W GERMANTOWN PIKE,NORRISTOWN,PA,2025,2025,1
+1466570,390142,hospital,street address matches an address on the hospital card,,Einstein Medical Center Philadelphia,5501 Old York Road,Philadelphia,PA,2025,2025,1
+1466587,390142,hospital,street address matches an address on the hospital card,Elkins Park campus.,Einstein Medical Center Elkins Park,60 Township Line Rd,Elkins Park,PA,2025,2025,1
+1466588,390329,hospital,street address matches an address on the hospital card,,Einstein Medical Center Montgomery,559 West Germantown Pike,East Norriton,PA,2025,2025,1
+1466610,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Bucks campus.,Moss Rehab Jeff Bucks,380 North Oxford Valley Rd,Langhorne,PA,2025,2025,1
+1466611,390203,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the hospital address.,Moss Rehab Doylestown Hospital,595 West State Street,Doylestown,PA,2025,2025,1
+1466654,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Frankford campus.,Moss Rehab Jeff Frankford,4900 Frankford Ave,Philadelphia,PA,2025,2025,1
+1467041,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Frankford campus.,Moss Rehab Jeff Frankford,4900 Frankford Ave,Philadelphia,PA,2025,2025,1
+1467042,390115,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the Bucks campus.,Moss Rehab Jeff Bucks,380 North Oxford Valley Rd,Langhorne,PA,2025,2025,1
+1467043,390203,department,street address matches an address on the hospital card,Moss Rehab inpatient unit at the hospital address.,Moss Rehab Doylestown Hospital,595 West State Street,Doylestown,PA,2025,2025,1
+1493031,390431,hospital,checked by hand: name and nearby street address,Took over the Jennersville site in 2022.,"CristianaCare Hospital, Westgrove",1015 West Baltimore Pike,Westgrove,PA,2025,2025,1
+1494650,,none,none,Physician practice group; no hospital at this address.,CCA - Clinical Care Associates Of Uphs,250 KING OF PRUSSIA ROAD,RADNOR,PA,2025,2025,1
+1494651,390179,hospital,street address matches an address on the hospital card,,CCH - The Chester County Hospital,701 E MARSHALL STREET,WEST CHESTER,PA,2025,2025,1
+1494652,390111,hospital,street address matches an address on the hospital card,,HUP - Hospital Of University Of Pennsylvania,3400 SPRUCE STREET,PHILADELPHIA,PA,2025,2025,1
+1494657,390226,hospital,street address matches an address on the hospital card,,PAH - Pennsylvania Hospital Of Uphs,800 SPRUCE STREET,PHILADELPHIA,PA,2025,2025,1
+1494658,390223,hospital,street address matches an address on the hospital card,,PMC - Presbyterian Medical Center,51 N 39TH STREET,PHILADELPHIA,PA,2025,2025,1
+1511209,390115,hospital,street address matches an address on the hospital card,Torresdale campus.,Aria Health System,Knights and Red Lion Roads,Philadelphia,PA,2025,2025,1
+1512926,,none,none,Addiction treatment center; not a hospital card.,Recovery Centers of America - ESC,2201 Renaissance Blvd,King of Prussia,PA,2025,2025,1
+1516042,394049,hospital,checked by hand: name and nearby street address,Name is a company code (facility 512 or 0512).,BROOKE GLEN BEHAVIORAL - 0512,7170 LAFAYETTE AVE,FT WASHINGTON,PA,2025,2025,1
+1516076,394027,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,FAIRMOUNT BEHAVIORAL HEALTH SYSTEM - 0260,561 FAIRTHORNE AVE,PHILADELPHIA,PA,2025,2025,1
+1516080,394038,hospital,street address matches an address on the hospital card,Name is a company code (facility 238).,FOUNDATIONS BEHAVIORAL HEALTH - 0238,833 E BUTLER AVE,DOYLESTOWN,PA,2025,2025,1
+1516082,394008,hospital,street address matches an address on the hospital card,Name is a company code where numeric.,FRIENDS HOSPITAL - 0535,4641 ROOSEVELT BLVD,PHILADELPHIA,PA,2025,2025,1
+1516104,394034,hospital,street address matches an address on the hospital card,Name is a company code (facility 044).,HORSHAM CLINIC - 0044,722 E BUTLER PIKE,AMBLER,PA,2025,2025,1
+1516221,,none,none,Behavioral health treatment center; not among the hospital cards. Name is a company code (facility 034).,UHS KEYSTONE - 0034,2001 PROVIDENCE AVE,CHESTER,PA,2025,2025,1
+1516698,314021,hospital,checked by hand: name and nearby street address,Name is a company code where numeric.,HAMPTON HOSPITAL - 0057,650 RANCOCAS RD,WESTHAMPTON,NJ,2025,2025,1
+1520065,390115,hospital,checked by hand: name and nearby street address,Frankford campus.,Aria Frankford Jefferson Health,Frankford and Wakeling St.,Philadelphia,PA,2025,2025,1
+1520066,390115,hospital,checked by hand: name and nearby street address,Bucks campus (street number typed 280 instead of 380).,Aria Bucks Jefferson Health,280 North Oxford Valley Rd,Langhorne,PA,2025,2025,1
+1558561,,none,none,Addiction treatment center; not a hospital card.,Beacon Point Recovery Center,2301 E. Allegheny Ave,Philadelphia,PA,2025,2025,1
+1558570,,none,none,Addiction treatment center; not a hospital card.,Sunrise Detox Cherry Hill,1417 Brace Road,Cherry Hill,NJ,2025,2025,1
+1558607,,none,none,Counseling office; not a hospital card.,"The Counseling Center at Cherry Hill, LLC",950 North Kings Highway,Cherry Hill,NJ,2025,2025,1
+1560562,390174,hospital,street address matches an address on the hospital card,,Thomas Jefferson University Hospital,111 South 11th Street,Philadelphia,PA,2025,2025,1

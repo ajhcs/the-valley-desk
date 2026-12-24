@@ -1,0 +1,1243 @@
+tract_geoid,kind,name,area_share_of_tract
+42101000101,neighborhood,Old City,0.9654
+42101000101,neighborhood,Riverfront,0.0346
+42101000101,planning-district,Central,1.0
+42101000102,neighborhood,Callowhill,0.0051
+42101000102,neighborhood,Old City,0.991
+42101000102,planning-district,Central,1.0
+42101000200,neighborhood,Callowhill,0.0069
+42101000200,neighborhood,Center City East,0.42
+42101000200,neighborhood,Chinatown,0.2985
+42101000200,neighborhood,Old City,0.2747
+42101000200,planning-district,Central,1.0
+42101000300,neighborhood,Center City East,0.0087
+42101000300,neighborhood,Logan Square,0.989
+42101000300,planning-district,Central,0.9979
+42101000401,neighborhood,Logan Square,0.5257
+42101000401,neighborhood,Rittenhouse,0.4567
+42101000401,neighborhood,University City,0.0176
+42101000401,planning-district,Central,0.9994
+42101000403,neighborhood,Center City East,0.0133
+42101000403,neighborhood,Logan Square,0.5617
+42101000403,neighborhood,Rittenhouse,0.425
+42101000403,planning-district,Central,1.0
+42101000404,neighborhood,Logan Square,0.5725
+42101000404,neighborhood,Rittenhouse,0.4275
+42101000404,planning-district,Central,1.0
+42101000500,neighborhood,Center City East,0.468
+42101000500,neighborhood,Old City,0.2007
+42101000500,neighborhood,Washington Square West,0.3301
+42101000500,planning-district,Central,1.0
+42101000600,neighborhood,Old City,0.1365
+42101000600,neighborhood,Washington Square West,0.8622
+42101000600,planning-district,Central,1.0
+42101000701,neighborhood,Rittenhouse,1.0
+42101000701,planning-district,Central,1.0
+42101000702,neighborhood,Rittenhouse,0.9888
+42101000702,neighborhood,University City,0.0112
+42101000702,planning-district,Central,1.0
+42101000801,neighborhood,Rittenhouse,0.9827
+42101000801,neighborhood,University City,0.0151
+42101000801,planning-district,Central,0.9958
+42101000803,neighborhood,Rittenhouse,1.0
+42101000803,planning-district,Central,1.0
+42101000805,neighborhood,Rittenhouse,1.0
+42101000805,planning-district,Central,1.0
+42101000806,neighborhood,Rittenhouse,0.9991
+42101000806,planning-district,Central,1.0
+42101000901,neighborhood,Washington Square West,0.9999
+42101000901,planning-district,Central,1.0
+42101000902,neighborhood,Society Hill,0.1852
+42101000902,neighborhood,Washington Square West,0.8148
+42101000902,planning-district,Central,1.0
+42101001001,neighborhood,Old City,0.2038
+42101001001,neighborhood,Society Hill,0.7962
+42101001001,planning-district,Central,1.0
+42101001002,neighborhood,Old City,0.2109
+42101001002,neighborhood,Society Hill,0.788
+42101001002,planning-district,Central,1.0
+42101001101,neighborhood,Washington Square West,0.9984
+42101001101,planning-district,Central,1.0
+42101001102,neighborhood,Society Hill,0.2519
+42101001102,neighborhood,Washington Square West,0.7481
+42101001102,planning-district,Central,1.0
+42101001201,neighborhood,Fitler Square,0.5612
+42101001201,neighborhood,Rittenhouse,0.4265
+42101001201,neighborhood,University City,0.0099
+42101001201,planning-district,Central,0.9789
+42101001201,planning-district,University Southwest,0.0211
+42101001203,neighborhood,Rittenhouse,0.9978
+42101001203,planning-district,Central,1.0
+42101001204,neighborhood,Rittenhouse,0.9975
+42101001204,planning-district,Central,1.0
+42101001301,neighborhood,Graduate Hospital,0.9944
+42101001301,planning-district,Central,0.9964
+42101001302,neighborhood,Fitler Square,0.1003
+42101001302,neighborhood,Graduate Hospital,0.8049
+42101001302,neighborhood,Grays Ferry,0.0875
+42101001302,neighborhood,University City,0.0073
+42101001302,planning-district,Central,0.9236
+42101001302,planning-district,University Southwest,0.072
+42101001400,neighborhood,Graduate Hospital,0.9986
+42101001400,planning-district,Central,1.0
+42101001500,neighborhood,Bella Vista,0.4744
+42101001500,neighborhood,Hawthorne,0.5184
+42101001500,planning-district,Central,1.0
+42101001600,neighborhood,Queen Village,0.9856
+42101001600,neighborhood,Society Hill,0.0099
+42101001600,planning-district,Central,1.0
+42101001700,neighborhood,Queen Village,0.9823
+42101001700,neighborhood,Riverfront,0.0151
+42101001700,planning-district,Central,0.9967
+42101001800,neighborhood,Bella Vista,0.5031
+42101001800,neighborhood,Hawthorne,0.4969
+42101001800,planning-district,Central,0.9955
+42101001900,neighborhood,Graduate Hospital,0.9935
+42101001900,planning-district,Central,0.997
+42101002000,neighborhood,Grays Ferry,0.373
+42101002000,neighborhood,Point Breeze,0.627
+42101002000,planning-district,South,0.9982
+42101002100,neighborhood,Point Breeze,0.9965
+42101002100,planning-district,South,1.0
+42101002200,neighborhood,Passyunk Square,0.0051
+42101002200,neighborhood,Point Breeze,0.9947
+42101002200,planning-district,South,1.0
+42101002300,neighborhood,Passyunk Square,1.0
+42101002300,planning-district,South,1.0
+42101002400,neighborhood,Bella Vista,0.2951
+42101002400,neighborhood,Dickinson Narrows,0.0808
+42101002400,neighborhood,Hawthorne,0.2761
+42101002400,neighborhood,Passyunk Square,0.3479
+42101002400,planning-district,South,0.9953
+42101002500,neighborhood,Dickinson Narrows,0.1957
+42101002500,neighborhood,Pennsport,0.2724
+42101002500,neighborhood,Queen Village,0.529
+42101002500,planning-district,South,0.9994
+42101002701,neighborhood,Dickinson Narrows,0.9982
+42101002701,planning-district,South,1.0
+42101002702,neighborhood,Pennsport,0.9945
+42101002702,neighborhood,Riverfront,0.0054
+42101002702,planning-district,South,0.9998
+42101002801,neighborhood,Dickinson Narrows,0.5052
+42101002801,neighborhood,East Passyunk,0.2471
+42101002801,neighborhood,Passyunk Square,0.2477
+42101002801,planning-district,South,1.0
+42101002802,neighborhood,East Passyunk,0.6538
+42101002802,neighborhood,Passyunk Square,0.3462
+42101002802,planning-district,South,1.0
+42101002900,neighborhood,East Passyunk,0.3487
+42101002900,neighborhood,Newbold,0.0204
+42101002900,neighborhood,Passyunk Square,0.6179
+42101002900,neighborhood,Point Breeze,0.013
+42101002900,planning-district,South,1.0
+42101003001,neighborhood,Newbold,0.9999
+42101003001,planning-district,South,1.0
+42101003002,neighborhood,Point Breeze,0.9986
+42101003002,planning-district,South,1.0
+42101003100,neighborhood,Point Breeze,0.9954
+42101003100,planning-district,South,1.0
+42101003200,neighborhood,Grays Ferry,0.3844
+42101003200,neighborhood,Point Breeze,0.6144
+42101003200,planning-district,South,1.0
+42101003300,neighborhood,Bartram Village,0.014
+42101003300,neighborhood,Grays Ferry,0.972
+42101003300,neighborhood,University City,0.0135
+42101003300,planning-district,South,0.992
+42101003600,neighborhood,Grays Ferry,0.9974
+42101003600,planning-district,South,0.9991
+42101003701,neighborhood,West Passyunk,0.9982
+42101003701,planning-district,South,1.0
+42101003702,neighborhood,West Passyunk,0.9934
+42101003702,planning-district,South,1.0
+42101003800,neighborhood,Girard Estates,0.9771
+42101003800,neighborhood,Industrial,0.0217
+42101003800,planning-district,South,0.9989
+42101003901,neighborhood,Girard Estates,0.2758
+42101003901,neighborhood,Newbold,0.7242
+42101003901,planning-district,South,1.0
+42101003902,neighborhood,Girard Estates,0.9995
+42101003902,planning-district,South,0.9989
+42101004001,neighborhood,East Passyunk,0.4616
+42101004001,neighborhood,Lower Moyamensing,0.5196
+42101004001,neighborhood,Newbold,0.0187
+42101004001,planning-district,South,1.0
+42101004002,neighborhood,Girard Estates,0.0235
+42101004002,neighborhood,Lower Moyamensing,0.9732
+42101004002,planning-district,South,1.0
+42101004101,neighborhood,East Passyunk,0.0999
+42101004101,neighborhood,Greenwich,0.3905
+42101004101,neighborhood,Lower Moyamensing,0.4062
+42101004101,neighborhood,Whitman,0.1021
+42101004101,planning-district,South,1.0
+42101004103,neighborhood,Lower Moyamensing,0.7984
+42101004103,neighborhood,Whitman,0.2016
+42101004103,planning-district,South,1.0
+42101004104,neighborhood,Lower Moyamensing,0.7832
+42101004104,neighborhood,Stadium District,0.022
+42101004104,neighborhood,Whitman,0.1948
+42101004104,planning-district,South,1.0
+42101004201,neighborhood,Greenwich,0.1089
+42101004201,neighborhood,Pennsport,0.3711
+42101004201,neighborhood,Whitman,0.5151
+42101004201,planning-district,South,1.0
+42101004202,neighborhood,Riverfront,0.096
+42101004202,neighborhood,Stadium District,0.0121
+42101004202,neighborhood,Whitman,0.8919
+42101004202,planning-district,South,1.0
+42101005400,neighborhood,Eastwick,0.9997
+42101005400,planning-district,Lower Southwest,0.9976
+42101005500,neighborhood,Clearview,0.551
+42101005500,neighborhood,Eastwick,0.4461
+42101005500,planning-district,Lower Southwest,0.9976
+42101005600,neighborhood,Eastwick,1.0
+42101005600,planning-district,Lower Southwest,1.0
+42101006000,neighborhood,Clearview,0.0056
+42101006000,neighborhood,Eastwick,0.0224
+42101006000,neighborhood,Elmwood,0.2861
+42101006000,neighborhood,Penrose,0.6855
+42101006000,planning-district,Lower Southwest,1.0
+42101006100,neighborhood,Elmwood,0.7923
+42101006100,neighborhood,Industrial,0.2012
+42101006100,planning-district,Lower Southwest,1.0
+42101006200,neighborhood,Elmwood,1.0
+42101006200,planning-district,Lower Southwest,1.0
+42101006300,neighborhood,Elmwood,0.0316
+42101006300,neighborhood,Paschall,0.9654
+42101006300,planning-district,Lower Southwest,1.0
+42101006400,neighborhood,Kingsessing,0.0119
+42101006400,neighborhood,Paschall,0.9879
+42101006400,planning-district,Lower Southwest,0.986
+42101006400,planning-district,University Southwest,0.0063
+42101006500,neighborhood,Kingsessing,0.9922
+42101006500,planning-district,University Southwest,0.9924
+42101006600,neighborhood,Bartram Village,0.005
+42101006600,neighborhood,Elmwood,0.0239
+42101006600,neighborhood,Paschall,0.9704
+42101006600,planning-district,Lower Southwest,1.0
+42101006700,neighborhood,Bartram Village,0.141
+42101006700,neighborhood,Elmwood,0.7592
+42101006700,neighborhood,Industrial,0.0996
+42101006700,planning-district,Lower Southwest,1.0
+42101007000,neighborhood,Southwest Schuylkill,0.9993
+42101007000,planning-district,University Southwest,0.9994
+42101007101,neighborhood,Kingsessing,0.9987
+42101007101,planning-district,University Southwest,1.0
+42101007102,neighborhood,Kingsessing,1.0
+42101007102,planning-district,University Southwest,1.0
+42101007200,neighborhood,Kingsessing,0.9979
+42101007200,planning-district,University Southwest,1.0
+42101007300,neighborhood,Cedar Park,0.3143
+42101007300,neighborhood,Kingsessing,0.6857
+42101007300,planning-district,University Southwest,1.0
+42101007400,neighborhood,Bartram Village,0.0285
+42101007400,neighborhood,Kingsessing,0.1327
+42101007400,neighborhood,Southwest Schuylkill,0.8376
+42101007400,planning-district,University Southwest,1.0
+42101007700,neighborhood,Southwest Schuylkill,0.3765
+42101007700,neighborhood,Spruce Hill,0.2214
+42101007700,neighborhood,University City,0.1007
+42101007700,neighborhood,Woodland Terrace,0.3013
+42101007700,planning-district,University Southwest,1.0
+42101007800,neighborhood,Cedar Park,0.8538
+42101007800,neighborhood,Spruce Hill,0.1419
+42101007800,planning-district,University Southwest,1.0
+42101007900,neighborhood,Cedar Park,0.5413
+42101007900,neighborhood,Garden Court,0.3069
+42101007900,neighborhood,Spruce Hill,0.1518
+42101007900,planning-district,University Southwest,1.0
+42101008000,neighborhood,Cedar Park,0.3555
+42101008000,neighborhood,Cobbs Creek,0.5037
+42101008000,neighborhood,Garden Court,0.1351
+42101008000,neighborhood,Kingsessing,0.0057
+42101008000,planning-district,West,0.9968
+42101008101,neighborhood,Cobbs Creek,0.9975
+42101008101,planning-district,West,0.9958
+42101008102,neighborhood,Cobbs Creek,1.0
+42101008102,planning-district,West,1.0
+42101008200,neighborhood,Cobbs Creek,0.9997
+42101008200,planning-district,West,0.9984
+42101008301,neighborhood,Cobbs Creek,0.9998
+42101008301,planning-district,West,0.9997
+42101008302,neighborhood,Cobbs Creek,1.0
+42101008302,planning-district,West,1.0
+42101008400,neighborhood,Cobbs Creek,0.9997
+42101008400,planning-district,West,1.0
+42101008500,neighborhood,Cobbs Creek,0.6001
+42101008500,neighborhood,Garden Court,0.0661
+42101008500,neighborhood,Walnut Hill,0.3326
+42101008500,planning-district,West,0.9995
+42101008601,neighborhood,Garden Court,0.3259
+42101008601,neighborhood,Spruce Hill,0.2632
+42101008601,neighborhood,Walnut Hill,0.4109
+42101008601,planning-district,University Southwest,1.0
+42101008602,neighborhood,Spruce Hill,0.1595
+42101008602,neighborhood,Walnut Hill,0.8405
+42101008602,planning-district,University Southwest,1.0
+42101008701,neighborhood,Spruce Hill,0.9987
+42101008701,planning-district,University Southwest,1.0
+42101008702,neighborhood,Spruce Hill,0.9943
+42101008702,planning-district,University Southwest,1.0
+42101008801,neighborhood,University City,1.0
+42101008801,planning-district,University Southwest,1.0
+42101008802,neighborhood,University City,0.9455
+42101008802,neighborhood,Woodland Terrace,0.0541
+42101008802,planning-district,University Southwest,1.0
+42101009000,neighborhood,Mantua,0.1068
+42101009000,neighborhood,Powelton,0.4489
+42101009000,neighborhood,University City,0.4444
+42101009000,planning-district,University Southwest,1.0
+42101009100,neighborhood,Mantua,0.0973
+42101009100,neighborhood,Powelton,0.1784
+42101009100,neighborhood,University City,0.456
+42101009100,neighborhood,West Powelton,0.2684
+42101009100,planning-district,University Southwest,1.0
+42101009200,neighborhood,West Powelton,0.992
+42101009200,planning-district,University Southwest,1.0
+42101009300,neighborhood,Dunlap,0.5379
+42101009300,neighborhood,Haddington,0.46
+42101009300,planning-district,West,0.9996
+42101009400,neighborhood,Haddington,0.9999
+42101009400,planning-district,West,1.0
+42101009500,neighborhood,Carroll Park,0.0053
+42101009500,neighborhood,Haddington,0.9942
+42101009500,planning-district,West,1.0
+42101009600,neighborhood,Haddington,0.9942
+42101009600,neighborhood,Overbrook,0.0053
+42101009600,planning-district,West,0.9998
+42101009801,neighborhood,Overbrook,1.0
+42101009801,planning-district,West Park,1.0
+42101009802,neighborhood,Overbrook,1.0
+42101009802,planning-district,West Park,0.9999
+42101010000,neighborhood,Overbrook,0.9986
+42101010000,planning-district,West,0.9987
+42101010100,neighborhood,Carroll Park,0.5355
+42101010100,neighborhood,Haddington,0.458
+42101010100,neighborhood,Overbrook,0.0065
+42101010100,planning-district,West,1.0
+42101010200,neighborhood,Haddington,0.9953
+42101010200,planning-district,West,1.0
+42101010300,neighborhood,Haddington,0.583
+42101010300,neighborhood,Mill Creek,0.4144
+42101010300,planning-district,West,1.0
+42101010400,neighborhood,Dunlap,0.0064
+42101010400,neighborhood,Mill Creek,0.9931
+42101010400,planning-district,West,0.9996
+42101010500,neighborhood,Mill Creek,0.9922
+42101010500,planning-district,West,0.9989
+42101010600,neighborhood,Belmont,0.0123
+42101010600,neighborhood,Haverford North,0.9864
+42101010600,planning-district,West,0.9972
+42101010700,neighborhood,Belmont,0.9968
+42101010700,planning-district,West,0.9882
+42101010700,planning-district,West Park,0.0118
+42101010800,neighborhood,Mantua,0.974
+42101010800,neighborhood,West Powelton,0.0248
+42101010800,planning-district,West,0.9987
+42101010900,neighborhood,Mantua,1.0
+42101010900,planning-district,West,0.8659
+42101010900,planning-district,West Park,0.1316
+42101011000,neighborhood,Belmont,0.095
+42101011000,neighborhood,East Parkside,0.7727
+42101011000,neighborhood,Mantua,0.1215
+42101011000,neighborhood,West Park,0.0106
+42101011000,planning-district,West Park,0.9986
+42101011100,neighborhood,Carroll Park,0.2984
+42101011100,neighborhood,Mill Creek,0.1449
+42101011100,neighborhood,Overbrook,0.0169
+42101011100,neighborhood,West Park,0.0054
+42101011100,neighborhood,West Parkside,0.5333
+42101011100,planning-district,West Park,0.9988
+42101011200,neighborhood,Carroll Park,0.9916
+42101011200,neighborhood,Overbrook,0.0084
+42101011200,planning-district,West,0.9999
+42101011300,neighborhood,Overbrook,0.9866
+42101011300,neighborhood,Wynnefield,0.0134
+42101011300,planning-district,West,0.9985
+42101011400,neighborhood,Overbrook,0.8039
+42101011400,neighborhood,Wynnefield,0.1961
+42101011400,planning-district,West,0.9997
+42101011500,neighborhood,Overbrook,1.0
+42101011500,planning-district,West,1.0
+42101011700,neighborhood,Overbrook,0.9984
+42101011700,planning-district,West Park,1.0
+42101011800,neighborhood,Wynnefield,0.9993
+42101011800,planning-district,West Park,0.9986
+42101011900,neighborhood,Wynnefield,0.9996
+42101011900,planning-district,West Park,1.0
+42101012000,neighborhood,Overbrook,0.6414
+42101012000,neighborhood,Wynnefield,0.3586
+42101012000,planning-district,West Park,1.0
+42101012100,neighborhood,Wynnefield,0.9997
+42101012100,planning-district,West Park,0.9994
+42101012201,neighborhood,West Park,0.0477
+42101012201,neighborhood,Wynnefield Heights,0.9523
+42101012201,planning-district,West Park,1.0
+42101012203,neighborhood,West Park,0.0149
+42101012203,neighborhood,Wynnefield Heights,0.9775
+42101012203,planning-district,West Park,0.9887
+42101012204,neighborhood,West Park,0.009
+42101012204,neighborhood,Wynnefield Heights,0.9896
+42101012204,planning-district,West Park,0.9992
+42101012501,neighborhood,Callowhill,0.0168
+42101012501,neighborhood,Logan Square,0.9588
+42101012501,neighborhood,Spring Garden,0.0231
+42101012501,planning-district,Central,1.0
+42101012502,neighborhood,East Park,0.0223
+42101012502,neighborhood,Logan Square,0.963
+42101012502,neighborhood,Spring Garden,0.0147
+42101012502,planning-district,Central,0.9903
+42101012502,planning-district,University Southwest,0.0097
+42101013100,neighborhood,East Poplar,0.7027
+42101013100,neighborhood,Northern Liberties,0.0064
+42101013100,neighborhood,West Poplar,0.291
+42101013100,planning-district,Central,1.0
+42101013200,neighborhood,Spring Garden,0.0066
+42101013200,neighborhood,West Poplar,0.9889
+42101013200,planning-district,Central,1.0
+42101013300,neighborhood,Francisville,0.4314
+42101013300,neighborhood,Spring Garden,0.5686
+42101013300,planning-district,Central,1.0
+42101013401,neighborhood,Spring Garden,0.9997
+42101013401,planning-district,Central,1.0
+42101013402,neighborhood,Spring Garden,1.0
+42101013402,planning-district,Central,1.0
+42101013500,neighborhood,Fairmount,0.4172
+42101013500,neighborhood,Francisville,0.5806
+42101013500,planning-district,Central,1.0
+42101013601,neighborhood,East Park,0.0481
+42101013601,neighborhood,Fairmount,0.9509
+42101013601,planning-district,Central,1.0
+42101013602,neighborhood,East Park,0.048
+42101013602,neighborhood,Fairmount,0.9503
+42101013602,planning-district,Central,1.0
+42101013701,neighborhood,Brewerytown,0.7695
+42101013701,neighborhood,Fairmount,0.0757
+42101013701,neighborhood,Strawberry Mansion,0.1541
+42101013701,planning-district,Lower North,0.9997
+42101013702,neighborhood,Brewerytown,0.8106
+42101013702,neighborhood,Fairmount,0.1894
+42101013702,planning-district,Lower North,0.9987
+42101013800,neighborhood,Brewerytown,0.5178
+42101013800,neighborhood,Fairmount,0.1031
+42101013800,neighborhood,Sharswood,0.3791
+42101013800,planning-district,Lower North,0.9993
+42101013900,neighborhood,Fairmount,0.0766
+42101013900,neighborhood,Francisville,0.0923
+42101013900,neighborhood,North Central,0.175
+42101013900,neighborhood,Sharswood,0.6561
+42101013900,planning-district,Lower North,0.9984
+42101014000,neighborhood,Francisville,0.2347
+42101014000,neighborhood,North Central,0.7653
+42101014000,planning-district,Lower North,0.9984
+42101014100,neighborhood,East Poplar,0.2109
+42101014100,neighborhood,Ludlow,0.197
+42101014100,neighborhood,West Poplar,0.2541
+42101014100,neighborhood,Yorktown,0.33
+42101014100,planning-district,Lower North,0.9979
+42101014201,neighborhood,Northern Liberties,1.0
+42101014201,planning-district,Central,1.0
+42101014202,neighborhood,Fishtown - Lower Kensington,0.1834
+42101014202,neighborhood,Northern Liberties,0.8161
+42101014202,planning-district,Central,0.9331
+42101014202,planning-district,River Wards,0.0088
+42101014300,neighborhood,Fishtown - Lower Kensington,0.9461
+42101014300,neighborhood,Northern Liberties,0.0532
+42101014300,planning-district,River Wards,0.9533
+42101014400,neighborhood,Fishtown - Lower Kensington,0.1016
+42101014400,neighborhood,"Kensington, Old",0.8967
+42101014400,planning-district,Lower North,0.9979
+42101014500,neighborhood,Ludlow,0.719
+42101014500,neighborhood,Yorktown,0.2733
+42101014500,planning-district,Lower North,1.0
+42101014600,neighborhood,North Central,0.0096
+42101014600,neighborhood,Yorktown,0.9895
+42101014600,planning-district,Lower North,1.0
+42101014700,neighborhood,North Central,1.0
+42101014700,planning-district,Lower North,1.0
+42101014800,neighborhood,North Central,0.9982
+42101014800,planning-district,Lower North,1.0
+42101014900,neighborhood,Brewerytown,0.5033
+42101014900,neighborhood,North Central,0.2008
+42101014900,neighborhood,Strawberry Mansion,0.2953
+42101014900,planning-district,Lower North,1.0
+42101015101,neighborhood,Strawberry Mansion,1.0
+42101015101,planning-district,Lower North,1.0
+42101015102,neighborhood,Brewerytown,0.3059
+42101015102,neighborhood,Stanton,0.0114
+42101015102,neighborhood,Strawberry Mansion,0.6823
+42101015102,planning-district,Lower North,1.0
+42101015200,neighborhood,North Central,0.6476
+42101015200,neighborhood,Stanton,0.2987
+42101015200,neighborhood,Strawberry Mansion,0.0537
+42101015200,planning-district,Lower North,1.0
+42101015300,neighborhood,North Central,0.7437
+42101015300,neighborhood,Stanton,0.2563
+42101015300,planning-district,Lower North,1.0
+42101015600,neighborhood,"Kensington, Old",0.1926
+42101015600,neighborhood,"Kensington, West",0.8074
+42101015600,planning-district,Lower North,1.0
+42101015700,neighborhood,Fishtown - Lower Kensington,0.2191
+42101015700,neighborhood,"Kensington, Old",0.1307
+42101015700,neighborhood,"Kensington, West",0.6477
+42101015700,planning-district,Lower North,0.9992
+42101015800,neighborhood,Fishtown - Lower Kensington,1.0
+42101015800,planning-district,River Wards,0.9998
+42101016001,neighborhood,Fishtown - Lower Kensington,0.998
+42101016001,planning-district,River Wards,1.0
+42101016002,neighborhood,Fishtown - Lower Kensington,0.9988
+42101016002,planning-district,River Wards,1.0
+42101016100,neighborhood,East Kensington,0.9962
+42101016100,planning-district,River Wards,0.9996
+42101016200,neighborhood,East Kensington,0.0064
+42101016200,neighborhood,Hartranft,0.039
+42101016200,neighborhood,"Kensington, West",0.9546
+42101016200,planning-district,Lower North,0.9996
+42101016300,neighborhood,East Kensington,0.0058
+42101016300,neighborhood,"Kensington, West",0.9942
+42101016300,planning-district,Lower North,0.9987
+42101016400,neighborhood,Hartranft,0.533
+42101016400,neighborhood,"Kensington, West",0.4669
+42101016400,planning-district,Lower North,1.0
+42101016500,neighborhood,Hartranft,1.0
+42101016500,planning-district,Lower North,1.0
+42101016600,neighborhood,Hartranft,0.98
+42101016600,neighborhood,Stanton,0.02
+42101016600,planning-district,Lower North,1.0
+42101016701,neighborhood,Stanton,0.8493
+42101016701,neighborhood,Strawberry Mansion,0.1507
+42101016701,planning-district,Lower North,1.0
+42101016702,neighborhood,Stanton,1.0
+42101016702,planning-district,Lower North,1.0
+42101016800,neighborhood,Stanton,0.3831
+42101016800,neighborhood,Strawberry Mansion,0.6169
+42101016800,planning-district,Lower North,1.0
+42101016901,neighborhood,Strawberry Mansion,0.9987
+42101016901,planning-district,Lower North,1.0
+42101016902,neighborhood,Allegheny West,0.0059
+42101016902,neighborhood,Strawberry Mansion,0.9941
+42101016902,planning-district,Lower North,1.0
+42101017000,neighborhood,Allegheny West,0.8353
+42101017000,neighborhood,Tioga,0.1623
+42101017000,planning-district,North,0.9942
+42101017100,neighborhood,Allegheny West,0.901
+42101017100,neighborhood,Tioga,0.099
+42101017100,planning-district,North,0.9994
+42101017201,neighborhood,Allegheny West,0.9918
+42101017201,neighborhood,Glenwood,0.0053
+42101017201,planning-district,North,0.9984
+42101017202,neighborhood,Allegheny West,0.9988
+42101017202,planning-district,North,0.9976
+42101017300,neighborhood,Glenwood,0.8577
+42101017300,neighborhood,Hartranft,0.0271
+42101017300,neighborhood,Stanton,0.0569
+42101017300,neighborhood,Tioga,0.0551
+42101017300,planning-district,North,0.9987
+42101017400,neighborhood,Franklinville,0.1418
+42101017400,neighborhood,Hartranft,0.8562
+42101017400,planning-district,North,0.9984
+42101017500,neighborhood,Fairhill,0.2971
+42101017500,neighborhood,Franklinville,0.085
+42101017500,neighborhood,Hartranft,0.6176
+42101017500,planning-district,North,0.9991
+42101017601,neighborhood,Fairhill,0.403
+42101017601,neighborhood,"Kensington, West",0.0119
+42101017601,neighborhood,McGuire,0.559
+42101017601,neighborhood,Upper Kensington,0.0261
+42101017601,planning-district,North,0.998
+42101017602,neighborhood,Fairhill,0.1419
+42101017602,neighborhood,Upper Kensington,0.8581
+42101017602,planning-district,North,1.0
+42101017701,neighborhood,Harrowgate,0.2015
+42101017701,neighborhood,Upper Kensington,0.7954
+42101017701,planning-district,North,0.9959
+42101017702,neighborhood,McGuire,0.014
+42101017702,neighborhood,Upper Kensington,0.9841
+42101017702,planning-district,North,0.9986
+42101017800,neighborhood,Richmond,0.9988
+42101017800,planning-district,River Wards,1.0
+42101017900,neighborhood,Richmond,0.9995
+42101017900,planning-district,River Wards,1.0
+42101018001,neighborhood,Port Richmond,0.0358
+42101018001,neighborhood,Richmond,0.9642
+42101018001,planning-district,River Wards,1.0
+42101018002,neighborhood,Richmond,0.9983
+42101018002,planning-district,River Wards,1.0
+42101018300,neighborhood,Bridesburg,0.9539
+42101018300,neighborhood,Richmond,0.046
+42101018300,planning-district,River Wards,0.997
+42101018400,neighborhood,Bridesburg,0.989
+42101018400,neighborhood,Wissinoming,0.0099
+42101018400,planning-district,North Delaware,0.0091
+42101018400,planning-district,River Wards,0.9643
+42101018801,neighborhood,Harrowgate,0.9995
+42101018801,planning-district,River Wards,1.0
+42101018802,neighborhood,Harrowgate,1.0
+42101018802,planning-district,River Wards,1.0
+42101019000,neighborhood,Juniata Park,0.9955
+42101019000,planning-district,North,0.9984
+42101019100,neighborhood,Juniata Park,0.9965
+42101019100,planning-district,North,0.9997
+42101019200,neighborhood,Harrowgate,0.5028
+42101019200,neighborhood,Upper Kensington,0.4969
+42101019200,planning-district,North,0.9989
+42101019501,neighborhood,Fairhill,0.3116
+42101019501,neighborhood,Upper Kensington,0.6884
+42101019501,planning-district,North,1.0
+42101019502,neighborhood,Fairhill,0.1732
+42101019502,neighborhood,Upper Kensington,0.8267
+42101019502,planning-district,North,1.0
+42101019700,neighborhood,Hunting Park,0.9998
+42101019700,planning-district,North,1.0
+42101019800,neighborhood,Franklinville,0.0227
+42101019800,neighborhood,Hunting Park,0.9773
+42101019800,planning-district,North,1.0
+42101019900,neighborhood,Franklinville,0.9963
+42101019900,planning-district,North,1.0
+42101020000,neighborhood,Franklinville,0.9919
+42101020000,planning-district,North,1.0
+42101020101,neighborhood,Glenwood,0.2966
+42101020101,neighborhood,Tioga,0.6999
+42101020101,planning-district,North,1.0
+42101020102,neighborhood,Tioga,0.9991
+42101020102,planning-district,North,1.0
+42101020200,neighborhood,Tioga,0.9995
+42101020200,planning-district,North,1.0
+42101020300,neighborhood,Franklinville,0.1852
+42101020300,neighborhood,Hunting Park,0.5317
+42101020300,neighborhood,Nicetown,0.0164
+42101020300,neighborhood,Tioga,0.2667
+42101020300,planning-district,North,1.0
+42101020400,neighborhood,Hunting Park,0.0479
+42101020400,neighborhood,Logan,0.4892
+42101020400,neighborhood,Nicetown,0.4598
+42101020400,planning-district,North,1.0
+42101020500,neighborhood,"Germantown, Southwest",0.0546
+42101020500,neighborhood,Logan,0.0312
+42101020500,neighborhood,Nicetown,0.2913
+42101020500,neighborhood,Tioga,0.623
+42101020500,planning-district,North,1.0
+42101020600,neighborhood,Allegheny West,0.0063
+42101020600,neighborhood,East Falls,0.9859
+42101020600,neighborhood,Tioga,0.0066
+42101020600,planning-district,Lower Northwest,0.9871
+42101020600,planning-district,North,0.0112
+42101020701,neighborhood,Allegheny West,0.0339
+42101020701,neighborhood,East Falls,0.9661
+42101020701,planning-district,Lower Northwest,0.9714
+42101020701,planning-district,North,0.0192
+42101020701,planning-district,West Park,0.0094
+42101020702,neighborhood,East Falls,0.9999
+42101020702,planning-district,Lower Northwest,0.9937
+42101020702,planning-district,West Park,0.0063
+42101020800,neighborhood,East Falls,0.9827
+42101020800,neighborhood,Wissahickon Park,0.0172
+42101020800,planning-district,Lower Northwest,0.9989
+42101020900,neighborhood,Roxborough,0.0812
+42101020900,neighborhood,Wissahickon,0.8718
+42101020900,neighborhood,Wissahickon Park,0.0462
+42101020900,planning-district,Lower Northwest,0.9971
+42101021000,neighborhood,Manayunk,0.3183
+42101021000,neighborhood,Roxborough,0.4944
+42101021000,neighborhood,Wissahickon,0.1866
+42101021000,planning-district,Lower Northwest,0.9903
+42101021100,neighborhood,Roxborough,0.6528
+42101021100,neighborhood,Wissahickon,0.3318
+42101021100,neighborhood,Wissahickon Park,0.0154
+42101021100,planning-district,Lower Northwest,1.0
+42101021200,neighborhood,Roxborough,0.9933
+42101021200,neighborhood,Wissahickon Park,0.0067
+42101021200,planning-district,Lower Northwest,1.0
+42101021300,neighborhood,Manayunk,0.0754
+42101021300,neighborhood,Roxborough,0.9246
+42101021300,planning-district,Lower Northwest,1.0
+42101021400,neighborhood,Manayunk,0.9985
+42101021400,planning-district,Lower Northwest,0.9933
+42101021500,neighborhood,Germany Hill,0.509
+42101021500,neighborhood,Manayunk,0.3604
+42101021500,neighborhood,Roxborough,0.1272
+42101021500,planning-district,Lower Northwest,0.9975
+42101021600,neighborhood,Dearnley Park,0.5167
+42101021600,neighborhood,Germany Hill,0.0576
+42101021600,neighborhood,Roxborough Park,0.4229
+42101021600,planning-district,Lower Northwest,0.9928
+42101021700,neighborhood,Roxborough,0.0517
+42101021700,neighborhood,Upper Roxborough,0.7654
+42101021700,neighborhood,Wissahickon Hills,0.1805
+42101021700,planning-district,Lower Northwest,1.0
+42101021800,neighborhood,Andorra,0.0856
+42101021800,neighborhood,Upper Roxborough,0.9016
+42101021800,neighborhood,Wissahickon Park,0.0121
+42101021800,planning-district,Lower Northwest,1.0
+42101021900,neighborhood,Dearnley Park,0.2807
+42101021900,neighborhood,Upper Roxborough,0.7192
+42101021900,planning-district,Lower Northwest,0.9996
+42101022000,neighborhood,Upper Roxborough,0.9997
+42101022000,planning-district,Lower Northwest,0.9982
+42101023100,neighborhood,Chestnut Hill,0.9967
+42101023100,planning-district,Upper Northwest,1.0
+42101023500,neighborhood,"Mount Airy, West",0.9632
+42101023500,neighborhood,Wissahickon Park,0.0368
+42101023500,planning-district,Upper Northwest,1.0
+42101023600,neighborhood,"Germantown, West Central",0.0081
+42101023600,neighborhood,"Mount Airy, West",0.9919
+42101023600,planning-district,Upper Northwest,1.0
+42101023700,neighborhood,"Germantown, West Central",0.0065
+42101023700,neighborhood,"Mount Airy, East",0.0066
+42101023700,neighborhood,"Mount Airy, West",0.9868
+42101023700,planning-district,Upper Northwest,1.0
+42101023800,neighborhood,"Germantown, West Central",0.9944
+42101023800,planning-district,Upper Northwest,1.0
+42101023900,neighborhood,"Germantown, West Central",0.9908
+42101023900,neighborhood,"Mount Airy, West",0.0052
+42101023900,planning-district,Upper Northwest,0.9996
+42101024000,neighborhood,"Germantown, West Central",0.2525
+42101024000,neighborhood,"Germantown, Westside",0.7437
+42101024000,planning-district,Upper Northwest,0.9998
+42101024100,neighborhood,"Germantown, Penn Knox",0.6222
+42101024100,neighborhood,"Germantown, West Central",0.37
+42101024100,neighborhood,"Germantown, Westside",0.0054
+42101024100,planning-district,Upper Northwest,1.0
+42101024200,neighborhood,"Germantown, Penn Knox",0.4041
+42101024200,neighborhood,"Germantown, Southwest",0.4878
+42101024200,neighborhood,"Germantown, Westside",0.1082
+42101024200,planning-district,Upper Northwest,1.0
+42101024300,neighborhood,"Germantown, Southwest",0.8502
+42101024300,neighborhood,"Germantown, Westside",0.1346
+42101024300,neighborhood,Tioga,0.015
+42101024300,planning-district,North,0.0151
+42101024300,planning-district,Upper Northwest,0.9848
+42101024400,neighborhood,"Germantown, Southwest",0.9979
+42101024400,planning-district,Upper Northwest,0.9991
+42101024500,neighborhood,"Germantown, East",0.192
+42101024500,neighborhood,Logan,0.0985
+42101024500,neighborhood,Wister,0.702
+42101024500,planning-district,Upper Northwest,0.9986
+42101024600,neighborhood,"Germantown, Morton",0.5797
+42101024600,neighborhood,Wister,0.4153
+42101024600,planning-district,Upper Northwest,1.0
+42101024700,neighborhood,"Germantown, East",0.9849
+42101024700,neighborhood,Wister,0.0102
+42101024700,planning-district,Upper Northwest,0.9998
+42101024800,neighborhood,"Germantown, East",0.8519
+42101024800,neighborhood,"Germantown, Morton",0.1481
+42101024800,planning-district,Upper Northwest,1.0
+42101024900,neighborhood,"Germantown, East",0.9745
+42101024900,neighborhood,Ogontz,0.0255
+42101024900,planning-district,Upper Northwest,0.9992
+42101025200,neighborhood,"Germantown, Morton",0.514
+42101025200,neighborhood,"Mount Airy, East",0.4858
+42101025200,planning-district,Upper Northwest,1.0
+42101025300,neighborhood,"Mount Airy, East",1.0
+42101025300,planning-district,Upper Northwest,1.0
+42101025400,neighborhood,"Mount Airy, East",1.0
+42101025400,planning-district,Upper Northwest,1.0
+42101025500,neighborhood,"Mount Airy, East",1.0
+42101025500,planning-district,Upper Northwest,1.0
+42101025600,neighborhood,"Mount Airy, East",0.9997
+42101025600,planning-district,Upper Northwest,1.0
+42101025700,neighborhood,Chestnut Hill,0.9939
+42101025700,neighborhood,"Mount Airy, East",0.0061
+42101025700,planning-district,Upper Northwest,0.9994
+42101025800,neighborhood,Cedarbrook,0.9971
+42101025800,planning-district,Upper North,0.9882
+42101025800,planning-district,Upper Northwest,0.0118
+42101025900,neighborhood,Cedarbrook,1.0
+42101025900,planning-district,Upper North,0.9997
+42101026000,neighborhood,Cedarbrook,0.9844
+42101026000,neighborhood,West Oak Lane,0.0156
+42101026000,planning-district,Upper North,0.9993
+42101026100,neighborhood,Cedarbrook,0.9843
+42101026100,neighborhood,"Mount Airy, East",0.0052
+42101026100,neighborhood,West Oak Lane,0.0104
+42101026100,planning-district,Upper North,0.9916
+42101026100,planning-district,Upper Northwest,0.0084
+42101026200,neighborhood,West Oak Lane,0.9958
+42101026200,planning-district,Upper North,0.9926
+42101026200,planning-district,Upper Northwest,0.0074
+42101026301,neighborhood,West Oak Lane,1.0
+42101026301,planning-district,Upper North,1.0
+42101026302,neighborhood,West Oak Lane,1.0
+42101026302,planning-district,Upper North,1.0
+42101026400,neighborhood,West Oak Lane,0.9968
+42101026400,planning-district,Upper North,0.9961
+42101026500,neighborhood,West Oak Lane,0.9965
+42101026500,planning-district,Upper North,0.9996
+42101026600,neighborhood,West Oak Lane,1.0
+42101026600,planning-district,Upper North,0.9992
+42101026700,neighborhood,West Oak Lane,0.997
+42101026700,planning-district,Upper North,1.0
+42101026800,neighborhood,East Oak Lane,0.7409
+42101026800,neighborhood,West Oak Lane,0.2552
+42101026800,planning-district,Upper North,0.9997
+42101026900,neighborhood,East Oak Lane,1.0
+42101026900,planning-district,Upper North,0.9985
+42101027000,neighborhood,East Oak Lane,0.9908
+42101027000,neighborhood,Olney,0.0065
+42101027000,planning-district,Upper North,1.0
+42101027100,neighborhood,East Oak Lane,0.9839
+42101027100,neighborhood,Melrose Park Gardens,0.0093
+42101027100,neighborhood,Olney,0.0068
+42101027100,planning-district,Upper North,1.0
+42101027200,neighborhood,Lawndale,0.0063
+42101027200,neighborhood,Melrose Park Gardens,0.9778
+42101027200,neighborhood,Olney,0.0158
+42101027200,planning-district,Upper North,0.9953
+42101027300,neighborhood,Olney,0.999
+42101027300,planning-district,Upper North,0.9996
+42101027401,neighborhood,Olney,1.0
+42101027401,planning-district,Upper North,1.0
+42101027402,neighborhood,Olney,1.0
+42101027402,planning-district,Upper North,1.0
+42101027500,neighborhood,Fern Rock,0.0071
+42101027500,neighborhood,Olney,0.9929
+42101027500,planning-district,Upper North,1.0
+42101027600,neighborhood,Fern Rock,0.9977
+42101027600,planning-district,Upper North,1.0
+42101027700,neighborhood,East Oak Lane,0.0055
+42101027700,neighborhood,Ogontz,0.7833
+42101027700,neighborhood,West Oak Lane,0.2111
+42101027700,planning-district,Upper North,1.0
+42101027800,neighborhood,Fern Rock,0.006
+42101027800,neighborhood,Logan,0.1988
+42101027800,neighborhood,Ogontz,0.7952
+42101027800,planning-district,Upper North,1.0
+42101027901,neighborhood,Ogontz,1.0
+42101027901,planning-district,Upper North,1.0
+42101027902,neighborhood,Logan,0.5697
+42101027902,neighborhood,Ogontz,0.273
+42101027902,neighborhood,Wister,0.1571
+42101027902,planning-district,Upper North,0.9972
+42101028000,neighborhood,Logan,1.0
+42101028000,planning-district,Upper North,0.9987
+42101028100,neighborhood,Logan,1.0
+42101028100,planning-district,Upper North,1.0
+42101028200,neighborhood,Fern Rock,0.12
+42101028200,neighborhood,Logan,0.6002
+42101028200,neighborhood,Olney,0.2798
+42101028200,planning-district,Upper North,1.0
+42101028300,neighborhood,Logan,1.0
+42101028300,planning-district,Upper North,0.9992
+42101028400,neighborhood,Hunting Park,0.1436
+42101028400,neighborhood,Logan,0.334
+42101028400,neighborhood,Olney,0.5224
+42101028400,planning-district,North,0.0067
+42101028400,planning-district,Upper North,0.9933
+42101028500,neighborhood,Olney,1.0
+42101028500,planning-district,Upper North,1.0
+42101028600,neighborhood,Olney,1.0
+42101028600,planning-district,Upper North,1.0
+42101028700,neighborhood,Feltonville,0.7381
+42101028700,neighborhood,Hunting Park,0.1785
+42101028700,neighborhood,Olney,0.0834
+42101028700,planning-district,North,0.8523
+42101028700,planning-district,Upper North,0.1477
+42101028800,neighborhood,Feltonville,0.9819
+42101028800,neighborhood,Olney,0.0181
+42101028800,planning-district,North,0.9715
+42101028800,planning-district,Upper North,0.0285
+42101028901,neighborhood,Feltonville,0.9267
+42101028901,neighborhood,Juniata Park,0.0717
+42101028901,planning-district,North,1.0
+42101028902,neighborhood,Feltonville,0.5287
+42101028902,neighborhood,Juniata Park,0.4438
+42101028902,neighborhood,Northwood,0.0071
+42101028902,neighborhood,Olney,0.0203
+42101028902,planning-district,North,0.9581
+42101028902,planning-district,Upper North,0.0395
+42101029000,neighborhood,Olney,0.9977
+42101029000,planning-district,Upper North,0.9993
+42101029100,neighborhood,Crescentville,0.1131
+42101029100,neighborhood,Lawndale,0.8831
+42101029100,planning-district,Lower Northeast,0.999
+42101029200,neighborhood,Crescentville,0.009
+42101029200,neighborhood,Lawndale,0.012
+42101029200,neighborhood,Mayfair,0.0095
+42101029200,neighborhood,Northwood,0.9426
+42101029200,neighborhood,Summerdale,0.0226
+42101029200,planning-district,Lower Northeast,0.999
+42101029300,neighborhood,Frankford,0.7097
+42101029300,neighborhood,Northwood,0.287
+42101029300,planning-district,Lower Northeast,0.9984
+42101029400,neighborhood,Frankford,0.9974
+42101029400,planning-district,Lower Northeast,0.9979
+42101029800,neighborhood,Wissinoming,0.9986
+42101029800,planning-district,Lower Northeast,0.9988
+42101029900,neighborhood,Frankford,0.9992
+42101029900,planning-district,Lower Northeast,0.9986
+42101030000,neighborhood,Frankford,0.7754
+42101030000,neighborhood,Wissinoming,0.2244
+42101030000,planning-district,Lower Northeast,1.0
+42101030100,neighborhood,Frankford,0.4142
+42101030100,neighborhood,Northwood,0.5858
+42101030100,planning-district,Lower Northeast,1.0
+42101030200,neighborhood,Frankford,0.2525
+42101030200,neighborhood,Mayfair,0.4153
+42101030200,neighborhood,Northwood,0.332
+42101030200,planning-district,Lower Northeast,0.9999
+42101030501,neighborhood,Crescentville,0.0226
+42101030501,neighborhood,Lawndale,0.9774
+42101030501,planning-district,Lower Northeast,1.0
+42101030502,neighborhood,Lawndale,0.9999
+42101030502,planning-district,Lower Northeast,0.9719
+42101030600,neighborhood,Lawndale,0.9948
+42101030600,planning-district,Lower Northeast,0.9872
+42101030700,neighborhood,Burholme,0.6804
+42101030700,neighborhood,Lawndale,0.3045
+42101030700,neighborhood,Oxford Circle,0.0124
+42101030700,planning-district,Central Northeast,0.999
+42101030800,neighborhood,Oxford Circle,1.0
+42101030800,planning-district,Central Northeast,0.9997
+42101030900,neighborhood,Oxford Circle,0.9998
+42101030900,planning-district,Lower Northeast,1.0
+42101031000,neighborhood,Oxford Circle,0.9999
+42101031000,planning-district,Central Northeast,0.9992
+42101031101,neighborhood,Oxford Circle,1.0
+42101031101,planning-district,Lower Northeast,1.0
+42101031102,neighborhood,Oxford Circle,0.9986
+42101031102,planning-district,Lower Northeast,1.0
+42101031200,neighborhood,Oxford Circle,1.0
+42101031200,planning-district,Lower Northeast,1.0
+42101031300,neighborhood,Oxford Circle,1.0
+42101031300,planning-district,Lower Northeast,1.0
+42101031401,neighborhood,Oxford Circle,1.0
+42101031401,planning-district,Central Northeast,0.9992
+42101031402,neighborhood,Oxford Circle,1.0
+42101031402,planning-district,Central Northeast,0.9994
+42101031501,neighborhood,Mayfair,0.9908
+42101031501,neighborhood,Tacony,0.0092
+42101031501,planning-district,North Delaware,1.0
+42101031502,neighborhood,Mayfair,0.9595
+42101031502,neighborhood,Oxford Circle,0.0405
+42101031502,planning-district,Central Northeast,0.068
+42101031502,planning-district,North Delaware,0.932
+42101031600,neighborhood,Mayfair,0.978
+42101031600,neighborhood,Oxford Circle,0.0133
+42101031600,neighborhood,Wissinoming,0.0058
+42101031600,planning-district,Lower Northeast,0.0211
+42101031600,planning-district,North Delaware,0.9787
+42101031700,neighborhood,Mayfair,0.9755
+42101031700,neighborhood,Oxford Circle,0.0203
+42101031700,planning-district,Lower Northeast,0.033
+42101031700,planning-district,North Delaware,0.967
+42101031800,neighborhood,Mayfair,0.9265
+42101031800,neighborhood,Oxford Circle,0.0735
+42101031800,planning-district,Lower Northeast,0.9989
+42101031900,neighborhood,Wissinoming,1.0
+42101031900,planning-district,North Delaware,0.9958
+42101032000,neighborhood,Tacony,0.5852
+42101032000,neighborhood,Wissinoming,0.4144
+42101032000,planning-district,North Delaware,1.0
+42101032100,neighborhood,Wissinoming,1.0
+42101032100,planning-district,North Delaware,0.9983
+42101032300,neighborhood,Tacony,0.5066
+42101032300,neighborhood,Wissinoming,0.4934
+42101032300,planning-district,North Delaware,1.0
+42101032500,neighborhood,Tacony,0.9998
+42101032500,planning-district,North Delaware,1.0
+42101032600,neighborhood,Tacony,0.9995
+42101032600,planning-district,North Delaware,1.0
+42101032900,neighborhood,Holmesburg,1.0
+42101032900,planning-district,North Delaware,1.0
+42101033000,neighborhood,Holmesburg,0.9974
+42101033000,planning-district,North Delaware,1.0
+42101033101,neighborhood,Holmesburg,0.2269
+42101033101,neighborhood,Mayfair,0.7725
+42101033101,planning-district,North Delaware,1.0
+42101033102,neighborhood,Holmesburg,0.9976
+42101033102,planning-district,North Delaware,0.9985
+42101033200,neighborhood,Mayfair,0.9731
+42101033200,neighborhood,Pennypack Park,0.0153
+42101033200,neighborhood,Rhawnhurst,0.0104
+42101033200,planning-district,Central Northeast,0.0251
+42101033200,planning-district,North Delaware,0.9749
+42101033300,neighborhood,Lexington Park,0.949
+42101033300,neighborhood,Rhawnhurst,0.0464
+42101033300,planning-district,Central Northeast,1.0
+42101033400,neighborhood,Rhawnhurst,0.9993
+42101033400,planning-district,Central Northeast,1.0
+42101033500,neighborhood,Rhawnhurst,0.9952
+42101033500,planning-district,Central Northeast,1.0
+42101033600,neighborhood,Rhawnhurst,0.999
+42101033600,planning-district,Central Northeast,1.0
+42101033701,neighborhood,Pennypack Park,0.0166
+42101033701,neighborhood,Rhawnhurst,0.9834
+42101033701,planning-district,Central Northeast,1.0
+42101033702,neighborhood,Pennypack Park,0.0432
+42101033702,neighborhood,Rhawnhurst,0.9536
+42101033702,planning-district,Central Northeast,1.0
+42101033800,neighborhood,Burholme,0.0182
+42101033800,neighborhood,Fox Chase,0.979
+42101033800,planning-district,Central Northeast,1.0
+42101033900,neighborhood,Burholme,0.4373
+42101033900,neighborhood,Fox Chase,0.5622
+42101033900,planning-district,Central Northeast,0.9999
+42101034000,neighborhood,Fox Chase,0.9947
+42101034000,planning-district,Central Northeast,1.0
+42101034100,neighborhood,Fox Chase,1.0
+42101034100,planning-district,Central Northeast,1.0
+42101034200,neighborhood,Fox Chase,0.7915
+42101034200,neighborhood,Pennypack Park,0.2084
+42101034200,planning-district,Central Northeast,1.0
+42101034400,neighborhood,Bustleton,0.9935
+42101034400,neighborhood,Pennypack Park,0.0065
+42101034400,planning-district,Upper Far Northeast,0.9974
+42101034501,neighborhood,Bustleton,0.96
+42101034501,neighborhood,Pennypack Park,0.0359
+42101034501,planning-district,Central Northeast,0.0272
+42101034501,planning-district,Upper Far Northeast,0.9728
+42101034502,neighborhood,Bustleton,0.9877
+42101034502,neighborhood,Pennypack Park,0.0079
+42101034502,planning-district,Central Northeast,0.0089
+42101034502,planning-district,Upper Far Northeast,0.9911
+42101034600,neighborhood,Pennypack,0.9986
+42101034600,planning-district,Lower Far Northeast,0.9827
+42101034600,planning-district,Upper Far Northeast,0.0173
+42101034701,neighborhood,Pennypack,0.8852
+42101034701,neighborhood,Pennypack Park,0.1025
+42101034701,neighborhood,Winchester Park,0.0123
+42101034701,planning-district,Central Northeast,0.0826
+42101034701,planning-district,Lower Far Northeast,0.894
+42101034701,planning-district,Upper Far Northeast,0.0234
+42101034702,neighborhood,Pennypack,0.3233
+42101034702,neighborhood,Pennypack Park,0.0342
+42101034702,neighborhood,Pennypack Woods,0.0661
+42101034702,neighborhood,Winchester Park,0.5758
+42101034702,planning-district,Central Northeast,0.0332
+42101034702,planning-district,Lower Far Northeast,0.9668
+42101034801,neighborhood,Academy Gardens,0.0755
+42101034801,neighborhood,Aston-Woodbridge,0.058
+42101034801,neighborhood,Pennypack Park,0.0089
+42101034801,neighborhood,Pennypack Woods,0.8492
+42101034801,neighborhood,Torresdale,0.0056
+42101034801,planning-district,Lower Far Northeast,0.9983
+42101034802,neighborhood,Academy Gardens,0.0065
+42101034802,neighborhood,Aston-Woodbridge,0.9882
+42101034802,planning-district,Lower Far Northeast,1.0
+42101034803,neighborhood,Academy Gardens,0.9992
+42101034803,planning-district,Lower Far Northeast,0.9989
+42101034900,neighborhood,Holmesburg,0.4128
+42101034900,neighborhood,Torresdale,0.5872
+42101034900,planning-district,North Delaware,1.0
+42101035100,neighborhood,Torresdale,0.9993
+42101035100,planning-district,North Delaware,0.8696
+42101035200,neighborhood,Torresdale,0.9972
+42101035200,planning-district,North Delaware,0.9965
+42101035301,neighborhood,Morrell Park,0.9937
+42101035301,planning-district,Lower Far Northeast,0.9994
+42101035302,neighborhood,Morrell Park,0.6469
+42101035302,neighborhood,West Torresdale,0.3505
+42101035302,planning-district,Lower Far Northeast,1.0
+42101035500,neighborhood,Bustleton,0.9943
+42101035500,neighborhood,Northeast Phila Airport,0.0051
+42101035500,planning-district,Upper Far Northeast,1.0
+42101035601,neighborhood,Bustleton,0.9999
+42101035601,planning-district,Upper Far Northeast,1.0
+42101035602,neighborhood,Bustleton,0.9999
+42101035602,planning-district,Upper Far Northeast,1.0
+42101035701,neighborhood,Bustleton,0.0072
+42101035701,neighborhood,Somerton,0.9928
+42101035701,planning-district,Upper Far Northeast,1.0
+42101035702,neighborhood,Bustleton,0.0058
+42101035702,neighborhood,Somerton,0.9942
+42101035702,planning-district,Upper Far Northeast,1.0
+42101035800,neighborhood,Somerton,1.0
+42101035800,planning-district,Upper Far Northeast,1.0
+42101035900,neighborhood,Somerton,0.9991
+42101035900,planning-district,Upper Far Northeast,1.0
+42101036000,neighborhood,Somerton,0.9953
+42101036000,planning-district,Upper Far Northeast,1.0
+42101036100,neighborhood,Normandy Village,0.607
+42101036100,neighborhood,Parkwood Manor,0.3845
+42101036100,planning-district,Lower Far Northeast,0.9838
+42101036100,planning-district,Upper Far Northeast,0.0162
+42101036201,neighborhood,Modena,0.9997
+42101036201,planning-district,Lower Far Northeast,1.0
+42101036202,neighborhood,Modena,1.0
+42101036202,planning-district,Lower Far Northeast,1.0
+42101036203,neighborhood,Crestmont Farms,0.2125
+42101036203,neighborhood,Millbrook,0.7592
+42101036203,neighborhood,Modena,0.0116
+42101036203,neighborhood,Morrell Park,0.0051
+42101036203,planning-district,Lower Far Northeast,0.9922
+42101036301,neighborhood,Franklin Mills,0.5699
+42101036301,neighborhood,Parkwood Manor,0.4197
+42101036301,planning-district,Lower Far Northeast,0.9931
+42101036302,neighborhood,Modena,0.0111
+42101036302,neighborhood,Parkwood Manor,0.9883
+42101036302,planning-district,Lower Far Northeast,1.0
+42101036303,neighborhood,Byberry,0.0156
+42101036303,neighborhood,Mechanicsville,0.0597
+42101036303,neighborhood,Parkwood Manor,0.9245
+42101036303,planning-district,Lower Far Northeast,0.9701
+42101036303,planning-district,Upper Far Northeast,0.0109
+42101036400,neighborhood,Byberry,0.9374
+42101036400,neighborhood,Somerton,0.0598
+42101036400,planning-district,Upper Far Northeast,0.9898
+42101036501,neighborhood,Somerton,1.0
+42101036501,planning-district,Upper Far Northeast,0.9994
+42101036502,neighborhood,Byberry,0.0052
+42101036502,neighborhood,Somerton,0.9947
+42101036502,planning-district,Upper Far Northeast,0.9788
+42101036600,neighborhood,Northern Liberties,0.0548
+42101036600,neighborhood,Old City,0.0081
+42101036600,neighborhood,Riverfront,0.9347
+42101036600,planning-district,Central,0.8761
+42101036600,planning-district,South,0.1105
+42101036700,neighborhood,Northern Liberties,0.9987
+42101036700,planning-district,Central,1.0
+42101036901,neighborhood,Southwest Schuylkill,0.0357
+42101036901,neighborhood,University City,0.9576
+42101036901,planning-district,University Southwest,0.998
+42101036902,neighborhood,University City,1.0
+42101036902,planning-district,University Southwest,0.9951
+42101037200,neighborhood,Stadium District,0.9966
+42101037200,planning-district,South,0.9984
+42101037300,neighborhood,Girard Estates,0.0074
+42101037300,neighborhood,Industrial,0.0388
+42101037300,neighborhood,Navy Yard,0.0261
+42101037300,neighborhood,Packer Park,0.8966
+42101037300,neighborhood,Stadium District,0.031
+42101037300,planning-district,Lower South,1.0
+42101037500,neighborhood,Overbrook,0.9998
+42101037500,planning-district,West Park,0.9987
+42101037600,neighborhood,Callowhill,0.7666
+42101037600,neighborhood,Center City East,0.0155
+42101037600,neighborhood,Chinatown,0.016
+42101037600,neighborhood,East Poplar,0.0577
+42101037600,neighborhood,West Poplar,0.1395
+42101037600,planning-district,Central,1.0
+42101037700,neighborhood,Hartranft,0.9911
+42101037700,planning-district,Lower North,1.0
+42101037800,neighborhood,Fishtown - Lower Kensington,0.1227
+42101037800,neighborhood,Port Richmond,0.2766
+42101037800,neighborhood,Richmond,0.6
+42101037800,planning-district,River Wards,0.9835
+42101037900,neighborhood,Richmond,0.9994
+42101037900,planning-district,River Wards,1.0
+42101038000,neighborhood,Bridesburg,0.0123
+42101038000,neighborhood,Frankford,0.9851
+42101038000,planning-district,River Wards,1.0
+42101038100,neighborhood,Holmesburg,0.3091
+42101038100,neighborhood,Tacony,0.4587
+42101038100,neighborhood,Wissinoming,0.231
+42101038100,planning-district,North Delaware,0.9754
+42101038200,neighborhood,Harrowgate,0.7049
+42101038200,neighborhood,Juniata Park,0.1928
+42101038200,neighborhood,Richmond,0.1011
+42101038200,planning-district,River Wards,0.9999
+42101038301,neighborhood,Feltonville,0.3114
+42101038301,neighborhood,Franklinville,0.1644
+42101038301,neighborhood,Hunting Park,0.5191
+42101038301,planning-district,North,1.0
+42101038400,neighborhood,Andorra,0.8425
+42101038400,neighborhood,Upper Roxborough,0.0608
+42101038400,neighborhood,Wissahickon Park,0.0967
+42101038400,planning-district,Lower Northwest,1.0
+42101038500,neighborhood,Chestnut Hill,0.9719
+42101038500,neighborhood,Wissahickon Park,0.0281
+42101038500,planning-district,Upper Northwest,1.0
+42101038600,neighborhood,Chestnut Hill,0.7401
+42101038600,neighborhood,"Mount Airy, West",0.2426
+42101038600,neighborhood,Wissahickon Park,0.0173
+42101038600,planning-district,Upper Northwest,0.9973
+42101038700,neighborhood,Chestnut Hill,0.9999
+42101038700,planning-district,Upper Northwest,0.999
+42101038800,neighborhood,Chestnut Hill,0.0128
+42101038800,neighborhood,"Mount Airy, East",0.0078
+42101038800,neighborhood,"Mount Airy, West",0.9794
+42101038800,planning-district,Upper Northwest,1.0
+42101038900,neighborhood,"Germantown, East",0.5569
+42101038900,neighborhood,"Germantown, Morton",0.0306
+42101038900,neighborhood,"Mount Airy, East",0.4124
+42101038900,planning-district,Upper Northwest,1.0
+42101039001,neighborhood,Crescentville,0.7004
+42101039001,neighborhood,Lawndale,0.0615
+42101039001,neighborhood,Oxford Circle,0.0055
+42101039001,neighborhood,Summerdale,0.2278
+42101039001,planning-district,Lower Northeast,1.0
+42101039002,neighborhood,Crescentville,0.6166
+42101039002,neighborhood,Summerdale,0.3832
+42101039002,planning-district,Lower Northeast,1.0
+42101039100,neighborhood,Bartram Village,0.9131
+42101039100,neighborhood,Industrial,0.0202
+42101039100,neighborhood,Southwest Schuylkill,0.0666
+42101039100,planning-district,University Southwest,0.996
+42101980001,neighborhood,East Park,0.938
+42101980001,neighborhood,Mantua,0.0115
+42101980001,neighborhood,Strawberry Mansion,0.042
+42101980001,planning-district,Central,0.1873
+42101980001,planning-district,Lower North,0.7824
+42101980001,planning-district,West Park,0.0295
+42101980002,neighborhood,Mantua,0.0934
+42101980002,neighborhood,West Park,0.8901
+42101980002,neighborhood,Wynnefield,0.0066
+42101980002,planning-district,West Park,0.9966
+42101980003,neighborhood,Logan Square,0.0154
+42101980003,neighborhood,Mantua,0.0551
+42101980003,neighborhood,University City,0.9291
+42101980003,planning-district,University Southwest,0.9954
+42101980100,neighborhood,Chestnut Hill,0.0093
+42101980100,neighborhood,East Falls,0.0055
+42101980100,neighborhood,Wissahickon Park,0.9763
+42101980100,planning-district,Lower Northwest,0.6712
+42101980100,planning-district,Upper Northwest,0.3288
+42101980200,neighborhood,Holmesburg,0.0055
+42101980200,neighborhood,Lexington Park,0.0071
+42101980200,neighborhood,Pennypack Park,0.974
+42101980200,planning-district,Central Northeast,0.9809
+42101980200,planning-district,Lower Far Northeast,0.0069
+42101980200,planning-district,North Delaware,0.0099
+42101980300,neighborhood,Northeast Phila Airport,0.9947
+42101980300,planning-district,Lower Far Northeast,0.9827
+42101980300,planning-district,Upper Far Northeast,0.0173
+42101980400,neighborhood,Airport,0.999
+42101980400,planning-district,Lower Southwest,0.9988
+42101980500,neighborhood,Hunting Park,0.8097
+42101980500,neighborhood,Logan,0.1903
+42101980500,planning-district,North,0.9985
+42101980600,neighborhood,Packer Park,0.1899
+42101980600,neighborhood,Stadium District,0.8101
+42101980600,planning-district,Lower South,1.0
+42101980701,neighborhood,Riverfront,0.5244
+42101980701,neighborhood,Stadium District,0.4755
+42101980701,planning-district,Lower South,0.9881
+42101980702,neighborhood,Riverfront,0.9936
+42101980702,planning-district,South,0.9761
+42101980800,neighborhood,Overbrook,0.9987
+42101980800,planning-district,West,0.0209
+42101980800,planning-district,West Park,0.9777
+42101980901,neighborhood,Airport,0.4585
+42101980901,neighborhood,Eastwick,0.2211
+42101980901,neighborhood,Industrial,0.3191
+42101980901,planning-district,Lower Southwest,0.9829
+42101980902,neighborhood,Bartram Village,0.2799
+42101980902,neighborhood,Grays Ferry,0.7199
+42101980902,planning-district,Lower South,0.9219
+42101980902,planning-district,University Southwest,0.0781
+42101980903,neighborhood,Grays Ferry,1.0
+42101980903,planning-district,Lower South,0.9874
+42101980903,planning-district,South,0.0126
+42101980904,neighborhood,Grays Ferry,0.0917
+42101980904,neighborhood,Industrial,0.9083
+42101980904,planning-district,Lower South,0.997
+42101980905,neighborhood,Industrial,0.9878
+42101980905,neighborhood,Navy Yard,0.0114
+42101980905,planning-district,Lower South,0.9985
+42101980906,neighborhood,Industrial,0.9996
+42101980906,planning-district,Lower South,0.9733
+42101980906,planning-district,Lower Southwest,0.0263
+42101989100,neighborhood,Holmesburg,0.6817
+42101989100,neighborhood,Torresdale,0.3176
+42101989100,planning-district,North Delaware,0.96
+42101989200,neighborhood,Airport,0.0095
+42101989200,neighborhood,Industrial,0.0252
+42101989200,neighborhood,Navy Yard,0.9288
+42101989200,neighborhood,Riverfront,0.0149
+42101989200,neighborhood,Stadium District,0.0209
+42101989200,planning-district,Lower South,0.9816
+42101989200,planning-district,Lower Southwest,0.0119
+42101989300,neighborhood,Feltonville,0.2588
+42101989300,neighborhood,Hunting Park,0.6592
+42101989300,neighborhood,Juniata Park,0.0051
+42101989300,neighborhood,Upper Kensington,0.0766
+42101989300,planning-district,North,1.0

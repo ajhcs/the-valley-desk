@@ -3,23 +3,23 @@
   "include": true,
   "kind": "observations",
   "license_basis": "CMS Provider Data Catalog publishes the CSV publicly. CMS describes its public domain reuse and agency attribution at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",
-  "notice": "Source: Centers for Medicare & Medicaid Services. Unplanned Hospital Visits - Hospital. November 12, 2026 release. 30-day risk-standardized unplanned readmission measures (%). CMS Footnote Crosswalk: https://data.cms.gov/provider-data/dataset/y9us-9xdf.",
+  "notice": "Source: Centers for Medicare & Medicaid Services. Unplanned Hospital Visits - Hospital. November 12, 2026 release. 30-day risk-standardized unplanned readmission measures (%), for Medicare patients (CMS counts 'Eligible [Medicare] Discharges'; hospitals with fewer than 25 eligible cases are not reported). CMS has suppressed the national comparison and confidence intervals for these measures until its July 2027 release, so none is published. The other field carries CMS footnote numbers; each value's note says how many eligible discharges it rests on. CMS Footnote Crosswalk: https://data.cms.gov/provider-data/dataset/y9us-9xdf.",
   "geography": {
     "type": "facility",
-    "code": "Facility ID",
-    "name": "Facility Name",
+    "code": "facility_id",
+    "name": "facility_name",
     "county": {
-      "field": "County/Parish",
-      "state_field": "State"
+      "field": "county_fips",
+      "fips": true
     }
   },
   "period": {
-    "start": "Start Date",
-    "end": "End Date",
-    "input_format": "%m/%d/%Y"
+    "start": "period_start",
+    "end": "period_end",
+    "input_format": "%Y-%m-%d"
   },
   "keep": {
-    "Measure ID": [
+    "measure_code": [
       "READM_30_AMI",
       "READM_30_CABG",
       "READM_30_COPD",
@@ -29,40 +29,36 @@
     ]
   },
   "measure": {
-    "field": "Measure ID",
-    "label_field": "Measure Name",
-    "unit": "%",
+    "field": "measure_code",
+    "source_field": "source_field",
+    "label_field": "measure_label",
+    "unit_field": "unit",
     "topic": "Hospital quality"
   },
-  "value": "Score",
-  "low": "Lower Estimate",
-  "high": "Higher Estimate",
+  "value": "value",
   "strata": {
     "other": [
-      "Footnote"
+      "footnotes"
     ]
   },
   "suppressed": {
-    "field": "Footnote",
+    "field": "status",
     "values": [
-      "1",
-      "4"
+      "suppressed"
     ]
   },
   "keep_missing": true,
   "preserve_geography_names": true,
   "required_fields": [
-    "Facility ID",
-    "Facility Name",
-    "County/Parish",
-    "State",
-    "Start Date",
-    "End Date",
-    "Measure ID",
-    "Measure Name",
-    "Score",
-    "Lower Estimate",
-    "Higher Estimate",
-    "Footnote"
-  ]
+    "facility_id",
+    "county_fips",
+    "period_start",
+    "period_end",
+    "measure_code",
+    "value",
+    "status"
+  ],
+  "publisher_release_date": "2026-11-12",
+  "cms_quality_snapshot": true,
+  "marks": "count_note"
 }

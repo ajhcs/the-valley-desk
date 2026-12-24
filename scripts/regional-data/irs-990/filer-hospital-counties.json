@@ -1,0 +1,2905 @@
+[
+ {
+  "ein": "204193243",
+  "filer": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+  "role": "hospital-operator",
+  "basis": [],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL",
+      "city": "East Norriton",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390329 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 3
+  }
+ },
+ {
+  "ein": "208065139",
+  "filer": "PRIME HEALTHCARE FOUNDATION INC",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202643209349331244; 12 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "SUBURBAN COMMUNITY HOSPITAL",
+      "city": "EAST NORRITON",
+      "state": "PA",
+      "state_license": "197201",
+      "basis": "Schedule H Part V section A of return 202643209349331244 (year ended 2025-12-31)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "PRIME HEALTHCARE SERVICES - ROXBOROUGH LLC",
+      "city": "PHILADEPHIA",
+      "state": "PA",
+      "state_license": "910401",
+      "basis": "Schedule H Part V section A of return 202643209349331244 (year ended 2025-12-31)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "None": 12
+  }
+ },
+ {
+  "ein": "208283421",
+  "filer": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+  "role": "hospital-operator",
+  "basis": [],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "Good Shepherd Penn Partners Specialty Hospital",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:392050 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "210634462",
+  "filer": "The Cooper Health System",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202643209349336034; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "COOPER NORCROSS HEALTH A NJ NONPROFIT CORPORATION",
+      "city": "CAMDEN",
+      "state": "NJ",
+      "state_license": "10402",
+      "basis": "Schedule H Part V section A of return 202643209349336034 (year ended 2025-12-31)"
+     },
+     {
+      "hospital": "COOPER UNIVERSITY HOSPITAL",
+      "city": "Camden",
+      "state": "NJ",
+      "state_license": null,
+      "basis": "open hospital card facility:310014 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34007": 16
+  }
+ },
+ {
+  "ein": "210634484",
+  "filer": "Inspira Medical Centers, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202613179349309566; 1 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34011",
+    "county_name": "Cumberland",
+    "in_region": false,
+    "hospitals": [
+     {
+      "hospital": "INSPIRA MEDICAL CENTER VINELAND",
+      "city": "VINELAND",
+      "state": "NJ",
+      "state_license": "10603",
+      "basis": "Schedule H Part V section A of return 202613179349309566 (year ended 2025-12-31)"
+     },
+     {
+      "hospital": "INSPIRA HEALTH CENTER BRIDGETON",
+      "city": "BRIDGETON",
+      "state": "NJ",
+      "state_license": "10603",
+      "basis": "Schedule H Part V section A of return 202613179349309566 (year ended 2025-12-31)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34015",
+    "county_name": "Gloucester",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "INSPIRA MEDICAL CENTER MULLICA HILL",
+      "city": "MULLICA HILL",
+      "state": "NJ",
+      "state_license": "10803",
+      "basis": "Schedule H Part V section A of return 202613179349309566 (year ended 2025-12-31)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34033",
+    "county_name": "Salem",
+    "in_region": false,
+    "hospitals": [
+     {
+      "hospital": "INSPIRA MEDICAL CENTER ELMER",
+      "city": "ELMER",
+      "state": "NJ",
+      "state_license": "11701",
+      "basis": "Schedule H Part V section A of return 202613179349309566 (year ended 2025-12-31)"
+     },
+     {
+      "hospital": "INSPIRA MEDICAL CENTER MANNINGTON",
+      "city": "SALEM",
+      "state": "NJ",
+      "state_license": "71702",
+      "basis": "Schedule H Part V section A of return 202613179349309566 (year ended 2025-12-31)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34011": 15
+  }
+ },
+ {
+  "ein": "210634532",
+  "filer": "Virtua-West Jersey Health System, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202603189349303970; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34005",
+    "county_name": "Burlington",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "VIRTUA - MARLTON",
+      "city": "MARLTON",
+      "state": "NJ",
+      "state_license": "10302",
+      "basis": "Schedule H Part V section A of return 202603189349303970 (year ended 2025-12-31)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "VIRTUA - VOORHEES",
+      "city": "VOORHEES",
+      "state": "NJ",
+      "state_license": "10405",
+      "basis": "Schedule H Part V section A of return 202603189349303970 (year ended 2025-12-31)"
+     },
+     {
+      "hospital": "Virtua Voorhees Hospital",
+      "city": "Voorhees",
+      "state": "NJ",
+      "state_license": null,
+      "basis": "open hospital card facility:310022 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34005": 16
+  }
+ },
+ {
+  "ein": "210634562",
+  "filer": "Virtua-Memorial Hospital Burlington County, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202603189349304055; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34005",
+    "county_name": "Burlington",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "VIRTUA MEMORIAL HOSPITAL",
+      "city": "MOUNT HOLLY",
+      "state": "NJ",
+      "state_license": "LICENSE #10301",
+      "basis": "Schedule H Part V section A of return 202603189349304055 (year ended 2025-12-31)"
+     },
+     {
+      "hospital": "VIRTUA MOUNT HOLLY HOSPITAL",
+      "city": "Mount Holly",
+      "state": "NJ",
+      "state_license": null,
+      "basis": "open hospital card facility:310057 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34005": 16
+  }
+ },
+ {
+  "ein": "210634572",
+  "filer": "Robert Wood Johnson University Hospital at",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 201943199349310514; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34021",
+    "county_name": "Mercer",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "RWJ UNIVERSITY HOSPITAL HAMILTON",
+      "city": "HAMILTON",
+      "state": "NJ",
+      "state_license": "11101",
+      "basis": "Schedule H Part V section A of return 201943199349310514 (year ended 2018-12-31)"
+     },
+     {
+      "hospital": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+      "city": "Hamilton",
+      "state": "NJ",
+      "state_license": null,
+      "basis": "open hospital card facility:310110 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34021": 9
+  }
+ },
+ {
+  "ein": "210635001",
+  "filer": "Virtua Our Lady of Lourdes Hospital, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202643189349303969; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+      "city": "CAMDEN",
+      "state": "NJ",
+      "state_license": "LICENSE # 10404",
+      "basis": "Schedule H Part V section A of return 202643189349303969 (year ended 2025-12-31)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34005": 7,
+   "34007": 9
+  }
+ },
+ {
+  "ein": "221773439",
+  "filer": "Kennedy University Hospital, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202621339349308052; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "JEFFERSON CHERRY HILL HOSPITAL",
+      "city": "CHERRY HILL",
+      "state": "NJ",
+      "state_license": "10401",
+      "basis": "Schedule H Part V section A of return 202621339349308052 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "JEFFERSON STRATFORD HOSPITAL",
+      "city": "STRATFORD",
+      "state": "NJ",
+      "state_license": "10403",
+      "basis": "Schedule H Part V section A of return 202621339349308052 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34015",
+    "county_name": "Gloucester",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "JEFFERSON WASHINGTON TWNSHIP HOSPITAL",
+      "city": "TURNERSVILLE",
+      "state": "NJ",
+      "state_license": "10802",
+      "basis": "Schedule H Part V section A of return 202621339349308052 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34007": 9,
+   "42101": 7
+  }
+ },
+ {
+  "ein": "222442036",
+  "filer": "KENNEDY HEALTH SYSTEM INC",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "34007": 6,
+   "42101": 6
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON CHERRY HILL HOSPITAL",
+       "JEFFERSON STRATFORD HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34015",
+    "county_name": "Gloucester",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON WASHINGTON TWNSHIP HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON BUCKS HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "ROTHMAN ORTHO SPECIALTY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Abington Memorial Hospital",
+      "related_ein": "231352152",
+      "hospitals": [
+       "ABINGTON MEMORIAL HOSPITAL",
+       "JEFFERSON ABINGTON HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "related_ein": "204193243",
+      "hospitals": [
+       "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "LANSDALE HOSPITAL",
+      "related_ein": "263359979",
+      "hospitals": [
+       "LANSDALE HOSPITAL CORPORATION",
+       "JEFFERSON LANSDALE HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "PHYSICIANS CARE SURGICAL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "ALBERT EINSTEIN MEDICAL CENTER",
+      "related_ein": "231396794",
+      "hospitals": [
+       "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON FRANKFORD HOSPITAL",
+       "JEFFERSON TORRESDALE HOSPITAL",
+       "Jefferson Health – Northeast"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "The Magee Memorial Hospital for Convalescents",
+      "related_ein": "231476328",
+      "hospitals": [
+       "MAGEE REHABILITATION HOSPITAL",
+       "Jefferson Moss-Magee Rehabilitation Hospital – Center City"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+       "JEFFERSON METHODIST HOSPITAL",
+       "JEFFERSON HOSPITAL FOR NEUROSCIENCE"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "223524939",
+  "filer": "VIRTUA HEALTH INC",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "34005": 16
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "34005",
+    "county_name": "Burlington",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Virtua-Memorial Hospital Burlington County, Inc.",
+      "related_ein": "210634562",
+      "hospitals": [
+       "VIRTUA MEMORIAL HOSPITAL",
+       "VIRTUA MOUNT HOLLY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Virtua-West Jersey Health System, Inc.",
+      "related_ein": "210634532",
+      "hospitals": [
+       "VIRTUA - MARLTON"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Virtua Willingboro Hospital, Inc.",
+      "related_ein": "223612265",
+      "hospitals": [
+       "VIRTUA WILLINGBORO HOSPITAL INC"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Virtua-West Jersey Health System, Inc.",
+      "related_ein": "210634532",
+      "hospitals": [
+       "VIRTUA - VOORHEES",
+       "Virtua Voorhees Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Virtua Our Lady of Lourdes Hospital, Inc.",
+      "related_ein": "210635001",
+      "hospitals": [
+       "VIRTUA OUR LADY OF LOURDES HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "223548695",
+  "filer": "Capital Health System, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202613179349311116; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34005",
+    "county_name": "Burlington",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "CH EMERGENCY DEPARTMENT - DEBORAH",
+      "city": "BROWNS MILLS",
+      "state": "NJ",
+      "state_license": "11104",
+      "basis": "Schedule H Part V section A of return 202613179349311116 (year ended 2025-12-31)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34021",
+    "county_name": "Mercer",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "CAPITAL HEALTH MEDICAL CNTR-HOPEWELL",
+      "city": "PENNINGTON",
+      "state": "NJ",
+      "state_license": "11104",
+      "basis": "Schedule H Part V section A of return 202613179349311116 (year ended 2025-12-31)"
+     },
+     {
+      "hospital": "CAPITAL HEALTH REGIONAL MEDICAL CNTR",
+      "city": "TRENTON",
+      "state": "NJ",
+      "state_license": "11102",
+      "basis": "Schedule H Part V section A of return 202613179349311116 (year ended 2025-12-31)"
+     },
+     {
+      "hospital": "CH EAST TRENTON EMERGENCY DEPT",
+      "city": "TRENTON",
+      "state": "NJ",
+      "state_license": "11102",
+      "basis": "Schedule H Part V section A of return 202613179349311116 (year ended 2025-12-31)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34021": 16
+  }
+ },
+ {
+  "ein": "223612265",
+  "filer": "Virtua Willingboro Hospital, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202613159349306551; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34005",
+    "county_name": "Burlington",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "VIRTUA WILLINGBORO HOSPITAL INC",
+      "city": "WILLINGBORO",
+      "state": "NJ",
+      "state_license": "10303",
+      "basis": "Schedule H Part V section A of return 202613159349306551 (year ended 2025-12-31)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34005": 16
+  }
+ },
+ {
+  "ein": "230469150",
+  "filer": "Chester County Hospital",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202631349349306233; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42029",
+    "county_name": "Chester",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "CHESTER COUNTY HOSPITAL",
+      "city": "WEST CHESTER",
+      "state": "PA",
+      "state_license": "LICENSE #290801",
+      "basis": "Schedule H Part V section A of return 202631349349306233 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42029": 16
+  }
+ },
+ {
+  "ein": "230596940",
+  "filer": "JEFFERSON HEALTH - NORTHEAST",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202611349349300946; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "JEFFERSON BUCKS HOSPITAL",
+      "city": "LANGHORNE",
+      "state": "PA",
+      "state_license": "061801",
+      "basis": "Schedule H Part V section A of return 202611349349300946 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "JEFFERSON FRANKFORD HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "061801",
+      "basis": "Schedule H Part V section A of return 202611349349300946 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "JEFFERSON TORRESDALE HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "061801",
+      "basis": "Schedule H Part V section A of return 202611349349300946 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Jefferson Health – Northeast",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390115 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 15
+  }
+ },
+ {
+  "ein": "231352115",
+  "filer": "EAGLEVILLE HOSPITAL",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202610919349301761; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "EAGLEVILLE HOSPITAL",
+      "city": "EAGLEVILLE",
+      "state": "PA",
+      "state_license": null,
+      "basis": "Schedule H Part V section A of return 202610919349301761 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42091": 16
+  }
+ },
+ {
+  "ein": "231352152",
+  "filer": "Abington Memorial Hospital",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202601339349306555; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "ABINGTON MEMORIAL HOSPITAL",
+      "city": "ABINGTON",
+      "state": "PA",
+      "state_license": "270501",
+      "basis": "Schedule H Part V section A of return 202601339349306555 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "JEFFERSON ABINGTON HOSPITAL",
+      "city": "Abington",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390231 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42091": 9,
+   "42101": 7
+  }
+ },
+ {
+  "ein": "231352156",
+  "filer": "The American Oncologic Hospital",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641289349303809; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "The American Oncologic Hospital",
+      "city": "Furlong",
+      "state": "PA",
+      "state_license": "012901",
+      "basis": "Schedule H Part V section A of return 202641289349303809 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "The American Oncologic Hospital",
+      "city": "Rockledge",
+      "state": "PA",
+      "state_license": "012901",
+      "basis": "Schedule H Part V section A of return 202641289349303809 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "The American Oncologic Hospital",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "012901",
+      "basis": "Schedule H Part V section A of return 202641289349303809 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "HOSPITAL OF THE FOX CHASE CANCER CENTER",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390196 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 13
+  }
+ },
+ {
+  "ein": "231352160",
+  "filer": "Main Line Hospitals, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202631339349306823; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42029",
+    "county_name": "Chester",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "MAIN LINE HOSPITALS INC-PAOLI",
+      "city": "Paoli",
+      "state": "PA",
+      "state_license": "161081",
+      "basis": "Schedule H Part V section A of return 202631339349306823 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "MAIN LINE HOSPITALS INC-BM REHAB",
+      "city": "Malvern",
+      "state": "PA",
+      "state_license": "540201",
+      "basis": "Schedule H Part V section A of return 202631339349306823 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "PAOLI HOSPITAL",
+      "city": "Paoli",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390153 carries this tax number"
+     },
+     {
+      "hospital": "BRYN MAWR REHABILITATION HOSPITAL",
+      "city": "Malvern",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:393025 carries this tax number"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "MAIN LINE HOSPITALS INC-LANKENAU",
+      "city": "Wynnewood",
+      "state": "PA",
+      "state_license": "120401",
+      "basis": "Schedule H Part V section A of return 202631339349306823 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "MAIN LINE HOSPITALS INC-BRYN MAWR",
+      "city": "Bryn Mawr",
+      "state": "PA",
+      "state_license": "280701",
+      "basis": "Schedule H Part V section A of return 202631339349306823 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "PHYSICIAN CARE SURGICAL HOSPITAL",
+      "city": "ROYERSFORD",
+      "state": "PA",
+      "state_license": "22630101",
+      "basis": "Schedule H Part V section A of return 202631339349306823 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "BRYN MAWR HOSPITAL",
+      "city": "Bryn Mawr",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390139 carries this tax number"
+     },
+     {
+      "hospital": "Lankenau Medical Center",
+      "city": "Wynnewood",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390195 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42045": 10,
+   "42091": 6
+  }
+ },
+ {
+  "ein": "231352166",
+  "filer": "The Children's Hospital of Philadelphia",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202631279349303503; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "THE CHILDREN'S HOSPITAL OF PHILA",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "550401",
+      "basis": "Schedule H Part V section A of return 202631279349303503 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "231352174",
+  "filer": "Doylestown Hospital",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202601349349311615; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "DOYLESTOWN HOSPITAL",
+      "city": "DOYLESTOWN",
+      "state": "PA",
+      "state_license": "LICENSE# 300401",
+      "basis": "Schedule H Part V section A of return 202601349349311615 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42017": 16
+  }
+ },
+ {
+  "ein": "231352181",
+  "filer": "Grand View Hospital",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641349349313734; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "GRAND VIEW HOSPITAL",
+      "city": "SELLERSVILLE",
+      "state": "PA",
+      "state_license": "071001",
+      "basis": "Schedule H Part V section A of return 202641349349313734 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "ST LUKE'S HOSPITAL - GRAND VIEW CAMPUS",
+      "city": "Sellersville",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390057 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42017": 16
+  }
+ },
+ {
+  "ein": "231352191",
+  "filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202611349349302056; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42045",
+    "county_name": "Delaware",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "MERCY CATHOLIC MEDICAL CENTER",
+      "city": "DARBY",
+      "state": "PA",
+      "state_license": "391901",
+      "basis": "Schedule H Part V section A of return 202611349349302056 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Mercy Fitzgerald Hospital",
+      "city": "Darby",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390156 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42045": 5,
+   "42091": 10
+  }
+ },
+ {
+  "ein": "231352203",
+  "filer": "ST LUKE'S QUAKERTOWN HOSPITAL",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202621349349308107; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "ST LUKE'S UPPER BUCKS CAMPUS",
+      "city": "QUAKERTOWN",
+      "state": "PA",
+      "state_license": "170301",
+      "basis": "Schedule H Part V section A of return 202621349349308107 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "ST LUKE'S QUAKERTOWN CAMPUS",
+      "city": "QUAKERTOWN",
+      "state": "PA",
+      "state_license": "170301",
+      "basis": "Schedule H Part V section A of return 202621349349308107 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "ST LUKE'S HOSPITAL - UPPER BUCKS CAMPUS",
+      "city": "Quakertown",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390035 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42077": 6,
+   "None": 9
+  }
+ },
+ {
+  "ein": "231352213",
+  "filer": "ST LUKE'S HOSPITAL OF BETHLEHEM PA",
+  "role": "parent-system",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641349349305574; 2 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42025",
+    "county_name": "Carbon",
+    "in_region": false,
+    "hospitals": [
+     {
+      "hospital": "ST LUKE'S LEHIGHTON CAMPUS",
+      "city": "LEHIGHTON",
+      "state": "PA",
+      "state_license": "070501",
+      "basis": "Schedule H Part V section A of return 202641349349305574 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42077",
+    "county_name": "Lehigh",
+    "in_region": false,
+    "hospitals": [
+     {
+      "hospital": "ST LUKE'S HOSPITAL-ALLENTOWN CAMPUS",
+      "city": "ALLENTOWN",
+      "state": "PA",
+      "state_license": "451201",
+      "basis": "Schedule H Part V section A of return 202641349349305574 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "SACRED HEART HOSPITAL OF ALLENTOWN",
+      "city": "ALLENTOWN",
+      "state": "PA",
+      "state_license": "195501",
+      "basis": "Schedule H Part V section A of return 202641349349305574 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "ST LUKE'S HOSPITAL-WEST END CAMPUS",
+      "city": "ALLENTOWN",
+      "state": "PA",
+      "state_license": "451201",
+      "basis": "Schedule H Part V section A of return 202641349349305574 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42077": 6,
+   "None": 9
+  }
+ },
+ {
+  "ein": "231352651",
+  "filer": "THOMAS JEFFERSON UNIVERSITY",
+  "role": "university",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42101": 16
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON CHERRY HILL HOSPITAL",
+       "JEFFERSON STRATFORD HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34015",
+    "county_name": "Gloucester",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON WASHINGTON TWNSHIP HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON BUCKS HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "ROTHMAN ORTHO SPECIALTY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Abington Memorial Hospital",
+      "related_ein": "231352152",
+      "hospitals": [
+       "ABINGTON MEMORIAL HOSPITAL",
+       "JEFFERSON ABINGTON HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "related_ein": "204193243",
+      "hospitals": [
+       "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "LANSDALE HOSPITAL",
+      "related_ein": "263359979",
+      "hospitals": [
+       "LANSDALE HOSPITAL CORPORATION",
+       "JEFFERSON LANSDALE HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "PHYSICIANS CARE SURGICAL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "ALBERT EINSTEIN MEDICAL CENTER",
+      "related_ein": "231396794",
+      "hospitals": [
+       "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON FRANKFORD HOSPITAL",
+       "JEFFERSON TORRESDALE HOSPITAL",
+       "Jefferson Health – Northeast"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "The Magee Memorial Hospital for Convalescents",
+      "related_ein": "231476328",
+      "hospitals": [
+       "MAGEE REHABILITATION HOSPITAL",
+       "Jefferson Moss-Magee Rehabilitation Hospital – Center City"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+       "JEFFERSON METHODIST HOSPITAL",
+       "JEFFERSON HOSPITAL FOR NEUROSCIENCE"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "231352685",
+  "filer": "Trustees of the University of Pennsylvania",
+  "role": "university",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202611349349308646; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "THE HOSPITAL OF THE UNIV OF PENN",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "LICENSE# 341101",
+      "basis": "Schedule H Part V section A of return 202611349349308646 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "231381447",
+  "filer": "KENSINGTON HOSPITAL",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202610479349300911; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "KENSINGTON HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "111101",
+      "basis": "Schedule H Part V section A of return 202610479349300911 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 6
+  }
+ },
+ {
+  "ein": "231396794",
+  "filer": "ALBERT EINSTEIN MEDICAL CENTER",
+  "role": "hospital-operator",
+  "basis": [],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390142 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 3
+  }
+ },
+ {
+  "ein": "231476328",
+  "filer": "The Magee Memorial Hospital for Convalescents",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202601339349306595; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "MAGEE REHABILITATION HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "135301",
+      "basis": "Schedule H Part V section A of return 202601339349306595 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Jefferson Moss-Magee Rehabilitation Hospital – Center City",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:393038 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "231529076",
+  "filer": "Riddle Memorial Hospital",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641339349306854; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42045",
+    "county_name": "Delaware",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "RIDDLE MEMORIAL HOSPITAL",
+      "city": "MEDIA",
+      "state": "PA",
+      "state_license": "440501",
+      "basis": "Schedule H Part V section A of return 202641339349306854 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42045": 10,
+   "42091": 6
+  }
+ },
+ {
+  "ein": "231534300",
+  "filer": "Holy Redeemer Health System",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202621359349311357; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "HOLY REDEEMER HOSPITAL",
+      "city": "MEADOWBROOK",
+      "state": "PA",
+      "state_license": "083901",
+      "basis": "Schedule H Part V section A of return 202621359349311357 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42091": 16
+  }
+ },
+ {
+  "ein": "231550955",
+  "filer": "DEBORAH HEART AND LUNG CENTER",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202603179349304785; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "34005",
+    "county_name": "Burlington",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "DEBORAH HEART AND LUNG CENTER",
+      "city": "BROWNS MILLS",
+      "state": "NJ",
+      "state_license": "20301",
+      "basis": "Schedule H Part V section A of return 202603179349304785 (year ended 2025-12-31)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "34005": 16
+  }
+ },
+ {
+  "ein": "231894907",
+  "filer": "MONTGOMERY COUNTY EMERGENCY SERVICE INC",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202631359349316458; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "MONTGOMERY COUNTY EMERGENCY SERVICE",
+      "city": "NORRISTOWN",
+      "state": "PA",
+      "state_license": null,
+      "basis": "Schedule H Part V section A of return 202631359349316458 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42091": 14
+  }
+ },
+ {
+  "ein": "231913910",
+  "filer": "St. Mary Medical Center",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202601349349302055; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "ST MARY MEDICAL CENTER",
+      "city": "LANGHORNE",
+      "state": "PA",
+      "state_license": "710201",
+      "basis": "Schedule H Part V section A of return 202601349349302055 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "ST MARY REHABILITATION HOSPITAL",
+      "city": "LANGHORNE",
+      "state": "PA",
+      "state_license": "23760101",
+      "basis": "Schedule H Part V section A of return 202601349349302055 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42017": 15
+  }
+ },
+ {
+  "ein": "232201344",
+  "filer": "TOWER HEALTH",
+  "role": "parent-system",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641359349304479; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42029",
+    "county_name": "Chester",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "PHOENIXVILLE HOSPITAL",
+      "city": "PHOENIXVILLE",
+      "state": "PA",
+      "state_license": "420901",
+      "basis": "Schedule H Part V section A of return 202641359349304479 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "POTTSTOWN HOSPITAL",
+      "city": "POTTSTOWN",
+      "state": "PA",
+      "state_license": "163201",
+      "basis": "Schedule H Part V section A of return 202641359349304479 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42011": 15
+  }
+ },
+ {
+  "ein": "232212638",
+  "filer": "TRINITY HEALTH OF THE MID-ATLANTIC",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42045": 5,
+   "42091": 10
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "St. Mary Medical Center",
+      "related_ein": "231913910",
+      "hospitals": [
+       "ST MARY MEDICAL CENTER",
+       "ST MARY REHABILITATION HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42045",
+    "county_name": "Delaware",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+      "related_ein": "231352191",
+      "hospitals": [
+       "MERCY CATHOLIC MEDICAL CENTER",
+       "Mercy Fitzgerald Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "NAZARETH HOSPITAL",
+      "related_ein": "232794121",
+      "hospitals": [
+       "NAZARETH HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232239131",
+  "filer": "JEFFERSON HEALTH - NORTHEAST SYSTEM",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42101": 14
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON CHERRY HILL HOSPITAL",
+       "JEFFERSON STRATFORD HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34015",
+    "county_name": "Gloucester",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON WASHINGTON TWNSHIP HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON BUCKS HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "ROTHMAN ORTHO SPECIALTY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Abington Memorial Hospital",
+      "related_ein": "231352152",
+      "hospitals": [
+       "ABINGTON MEMORIAL HOSPITAL",
+       "JEFFERSON ABINGTON HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "related_ein": "204193243",
+      "hospitals": [
+       "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "LANSDALE HOSPITAL",
+      "related_ein": "263359979",
+      "hospitals": [
+       "LANSDALE HOSPITAL CORPORATION",
+       "JEFFERSON LANSDALE HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "PHYSICIANS CARE SURGICAL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "ALBERT EINSTEIN MEDICAL CENTER",
+      "related_ein": "231396794",
+      "hospitals": [
+       "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON FRANKFORD HOSPITAL",
+       "JEFFERSON TORRESDALE HOSPITAL",
+       "Jefferson Health – Northeast"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "The Magee Memorial Hospital for Convalescents",
+      "related_ein": "231476328",
+      "hospitals": [
+       "MAGEE REHABILITATION HOSPITAL",
+       "Jefferson Moss-Magee Rehabilitation Hospital – Center City"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+       "JEFFERSON METHODIST HOSPITAL",
+       "JEFFERSON HOSPITAL FOR NEUROSCIENCE"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232290323",
+  "filer": "JEFFERSON HEALTH CORPORATION",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42101": 16
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "34007",
+    "county_name": "Camden",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON CHERRY HILL HOSPITAL",
+       "JEFFERSON STRATFORD HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "34015",
+    "county_name": "Gloucester",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Kennedy University Hospital, Inc.",
+      "related_ein": "221773439",
+      "hospitals": [
+       "JEFFERSON WASHINGTON TWNSHIP HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON BUCKS HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "ROTHMAN ORTHO SPECIALTY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Abington Memorial Hospital",
+      "related_ein": "231352152",
+      "hospitals": [
+       "ABINGTON MEMORIAL HOSPITAL",
+       "JEFFERSON ABINGTON HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "related_ein": "204193243",
+      "hospitals": [
+       "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "LANSDALE HOSPITAL",
+      "related_ein": "263359979",
+      "hospitals": [
+       "LANSDALE HOSPITAL CORPORATION",
+       "JEFFERSON LANSDALE HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "PHYSICIANS CARE SURGICAL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "ALBERT EINSTEIN MEDICAL CENTER",
+      "related_ein": "231396794",
+      "hospitals": [
+       "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "JEFFERSON HEALTH - NORTHEAST",
+      "related_ein": "230596940",
+      "hospitals": [
+       "JEFFERSON FRANKFORD HOSPITAL",
+       "JEFFERSON TORRESDALE HOSPITAL",
+       "Jefferson Health – Northeast"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "The Magee Memorial Hospital for Convalescents",
+      "related_ein": "231476328",
+      "hospitals": [
+       "MAGEE REHABILITATION HOSPITAL",
+       "Jefferson Moss-Magee Rehabilitation Hospital – Center City"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "Thomas Jefferson University Hospitals, Inc.",
+      "related_ein": "232829095",
+      "hospitals": [
+       "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+       "JEFFERSON METHODIST HOSPITAL",
+       "JEFFERSON HOSPITAL FOR NEUROSCIENCE"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232331531",
+  "filer": "MAIN LINE HEALTH INC",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42045": 10,
+   "42091": 6
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "42029",
+    "county_name": "Chester",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Main Line Hospitals, Inc.",
+      "related_ein": "231352160",
+      "hospitals": [
+       "MAIN LINE HOSPITALS INC-PAOLI",
+       "MAIN LINE HOSPITALS INC-BM REHAB",
+       "PAOLI HOSPITAL",
+       "BRYN MAWR REHABILITATION HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42045",
+    "county_name": "Delaware",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Riddle Memorial Hospital",
+      "related_ein": "231529076",
+      "hospitals": [
+       "RIDDLE MEMORIAL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Main Line Hospitals, Inc.",
+      "related_ein": "231352160",
+      "hospitals": [
+       "MAIN LINE HOSPITALS INC-LANKENAU",
+       "MAIN LINE HOSPITALS INC-BRYN MAWR",
+       "PHYSICIAN CARE SURGICAL HOSPITAL",
+       "BRYN MAWR HOSPITAL",
+       "Lankenau Medical Center"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232384282",
+  "filer": "ST LUKE'S HEALTH NETWORK INC",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42077": 6,
+   "None": 9
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "ST LUKE'S QUAKERTOWN HOSPITAL",
+      "related_ein": "231352203",
+      "hospitals": [
+       "ST LUKE'S UPPER BUCKS CAMPUS",
+       "ST LUKE'S QUAKERTOWN CAMPUS",
+       "ST LUKE'S HOSPITAL - UPPER BUCKS CAMPUS"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42025",
+    "county_name": "Carbon",
+    "in_region": false,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "ST LUKE'S HOSPITAL OF BETHLEHEM PA",
+      "related_ein": "231352213",
+      "hospitals": [
+       "ST LUKE'S LEHIGHTON CAMPUS"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42077",
+    "county_name": "Lehigh",
+    "in_region": false,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "ST LUKE'S HOSPITAL OF BETHLEHEM PA",
+      "related_ein": "231352213",
+      "hospitals": [
+       "ST LUKE'S HOSPITAL-ALLENTOWN CAMPUS",
+       "SACRED HEART HOSPITAL OF ALLENTOWN",
+       "ST LUKE'S HOSPITAL-WEST END CAMPUS"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232467337",
+  "filer": "Fox Chase Network Inc",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42101": 9
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "The American Oncologic Hospital",
+      "related_ein": "231352156",
+      "hospitals": [
+       "The American Oncologic Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "The American Oncologic Hospital",
+      "related_ein": "231352156",
+      "hospitals": [
+       "The American Oncologic Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Temple University Hospital, Inc.",
+      "related_ein": "232825878",
+      "hospitals": [
+       "Temple University Hospital Inc",
+       "Temple University Hospital Jeanes Campus",
+       "Temple Univ Hosp Episcopal Campus",
+       "Northeastern Ambulatory Care Center",
+       "Temple Univ Hosp Infusion Rm Fox Chase Cancer Center",
+       "Temple Women & Families Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "The American Oncologic Hospital",
+      "related_ein": "231352156",
+      "hospitals": [
+       "The American Oncologic Hospital",
+       "HOSPITAL OF THE FOX CHASE CANCER CENTER"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "CHH Community Health",
+      "related_ein": "883577015",
+      "hospitals": [
+       "Chestnut Hill Hospital",
+       "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232794121",
+  "filer": "NAZARETH HOSPITAL",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202631349349300233; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "NAZARETH HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "400301",
+      "basis": "Schedule H Part V section A of return 202631349349300233 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42045": 5,
+   "42101": 10
+  }
+ },
+ {
+  "ein": "232810852",
+  "filer": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202631349349310558; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "PENN PRESBYTERIAN MEDICAL CTR",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "LICENSE #421101",
+      "basis": "Schedule H Part V section A of return 202631349349310558 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "232814503",
+  "filer": "MAIN LINE HEALTH SYSTEM",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42045": 15
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "42029",
+    "county_name": "Chester",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Main Line Hospitals, Inc.",
+      "related_ein": "231352160",
+      "hospitals": [
+       "MAIN LINE HOSPITALS INC-PAOLI",
+       "MAIN LINE HOSPITALS INC-BM REHAB",
+       "PAOLI HOSPITAL",
+       "BRYN MAWR REHABILITATION HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42045",
+    "county_name": "Delaware",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Riddle Memorial Hospital",
+      "related_ein": "231529076",
+      "hospitals": [
+       "RIDDLE MEMORIAL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Main Line Hospitals, Inc.",
+      "related_ein": "231352160",
+      "hospitals": [
+       "MAIN LINE HOSPITALS INC-LANKENAU",
+       "MAIN LINE HOSPITALS INC-BRYN MAWR",
+       "PHYSICIAN CARE SURGICAL HOSPITAL",
+       "BRYN MAWR HOSPITAL",
+       "Lankenau Medical Center"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232825878",
+  "filer": "Temple University Hospital, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202601319349302245; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "Temple University Hospital Inc",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "200701",
+      "basis": "Schedule H Part V section A of return 202601319349302245 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Temple University Hospital Jeanes Campus",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "200701",
+      "basis": "Schedule H Part V section A of return 202601319349302245 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Temple Univ Hosp Episcopal Campus",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "200701",
+      "basis": "Schedule H Part V section A of return 202601319349302245 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Northeastern Ambulatory Care Center",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "200701",
+      "basis": "Schedule H Part V section A of return 202601319349302245 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Temple Univ Hosp Infusion Rm Fox Chase Cancer Center",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "200701",
+      "basis": "Schedule H Part V section A of return 202601319349302245 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "Temple Women & Families Hospital",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "200701",
+      "basis": "Schedule H Part V section A of return 202601319349302245 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "232825881",
+  "filer": "Temple University Health System Inc",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "42101": 16
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "The American Oncologic Hospital",
+      "related_ein": "231352156",
+      "hospitals": [
+       "The American Oncologic Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "The American Oncologic Hospital",
+      "related_ein": "231352156",
+      "hospitals": [
+       "The American Oncologic Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Temple University Hospital, Inc.",
+      "related_ein": "232825878",
+      "hospitals": [
+       "Temple University Hospital Inc",
+       "Temple University Hospital Jeanes Campus",
+       "Temple Univ Hosp Episcopal Campus",
+       "Northeastern Ambulatory Care Center",
+       "Temple Univ Hosp Infusion Rm Fox Chase Cancer Center",
+       "Temple Women & Families Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "The American Oncologic Hospital",
+      "related_ein": "231352156",
+      "hospitals": [
+       "The American Oncologic Hospital",
+       "HOSPITAL OF THE FOX CHASE CANCER CENTER"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     },
+     {
+      "related_filer": "CHH Community Health",
+      "related_ein": "883577015",
+      "hospitals": [
+       "Chestnut Hill Hospital",
+       "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "232829095",
+  "filer": "Thomas Jefferson University Hospitals, Inc.",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641349349301439; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "ROTHMAN ORTHO SPECIALTY HOSPITAL",
+      "city": "BENSALEM",
+      "state": "PA",
+      "state_license": "22620101",
+      "basis": "Schedule H Part V section A of return 202641349349301439 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "PHYSICIANS CARE SURGICAL HOSPITAL",
+      "city": "ROYERSFORD",
+      "state": "PA",
+      "state_license": "22630101",
+      "basis": "Schedule H Part V section A of return 202641349349301439 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "200801",
+      "basis": "Schedule H Part V section A of return 202641349349301439 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "JEFFERSON METHODIST HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "200801",
+      "basis": "Schedule H Part V section A of return 202641349349301439 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "JEFFERSON HOSPITAL FOR NEUROSCIENCE",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "200801",
+      "basis": "Schedule H Part V section A of return 202641349349301439 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "236000204",
+  "filer": "CITY OF PHILADELPHIA TRUSTEE",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641359349315934; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "WILLS EYE HOSPITAL",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "PA 23700101",
+      "basis": "Schedule H Part V section A of return 202641359349315934 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 15
+  }
+ },
+ {
+  "ein": "263359979",
+  "filer": "LANSDALE HOSPITAL",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202641339349306554; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "LANSDALE HOSPITAL CORPORATION",
+      "city": "LANSDALE",
+      "state": "PA",
+      "state_license": "660101",
+      "basis": "Schedule H Part V section A of return 202641339349306554 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "JEFFERSON LANSDALE HOSPITAL",
+      "city": "Lansdale",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390012 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42091": 9,
+   "42101": 7
+  }
+ },
+ {
+  "ein": "311538725",
+  "filer": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202621349349310777; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "PENNSYLVANIA HOSPITAL OF UPHS",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "LICENSE# 162701",
+      "basis": "Schedule H Part V section A of return 202621349349310777 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 16
+  }
+ },
+ {
+  "ein": "351443425",
+  "filer": "TRINITY HEALTH CORPORATION",
+  "role": "parent-system",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "26125": 2,
+   "26163": 14
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "42017",
+    "county_name": "Bucks",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "St. Mary Medical Center",
+      "related_ein": "231913910",
+      "hospitals": [
+       "ST MARY MEDICAL CENTER",
+       "ST MARY REHABILITATION HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42045",
+    "county_name": "Delaware",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+      "related_ein": "231352191",
+      "hospitals": [
+       "MERCY CATHOLIC MEDICAL CENTER",
+       "Mercy Fitzgerald Hospital"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "NAZARETH HOSPITAL",
+      "related_ein": "232794121",
+      "hospitals": [
+       "NAZARETH HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "362193608",
+  "filer": "SHRINERS HOSPITALS FOR CHILDREN",
+  "role": "parent-system",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202611989349301101; 9 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "SHRINERS HOSPITAL FOR CHILDREN-PHILADELPHIA",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "07470100",
+      "basis": "Schedule H Part V section A of return 202611989349301101 (year ended 2025-12-31)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "12057": 16
+  }
+ },
+ {
+  "ein": "465338502",
+  "filer": "Albert Einstein Healthcare Network Group Letter Ruling",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202611339349308571; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42091",
+    "county_name": "Montgomery",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+      "city": "EAST NORRITON",
+      "state": "PA",
+      "state_license": "227101",
+      "basis": "Schedule H Part V section A of return 202611339349308571 (year ended 2025-06-30)"
+     }
+    ]
+   },
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "ALBERT EINSTEIN MEDICAL CENTER",
+      "city": "PHILADELPHIA",
+      "state": "PA",
+      "state_license": "270601",
+      "basis": "Schedule H Part V section A of return 202611339349308571 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 12
+  }
+ },
+ {
+  "ein": "510103684",
+  "filer": "CHRISTIANA CARE HEALTH SERVICES INC",
+  "role": "parent-system",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202601349349304980; 1 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "10003",
+    "county_name": "New Castle",
+    "in_region": false,
+    "hospitals": [
+     {
+      "hospital": "WILMINGTON HOSPITAL",
+      "city": "WILMINGTON",
+      "state": "DE",
+      "state_license": "LICENSE #HSPTL-001",
+      "basis": "Schedule H Part V section A of return 202601349349304980 (year ended 2025-06-30)"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "10003": 16
+  }
+ },
+ {
+  "ein": "883155785",
+  "filer": "CHRISTIANA CARE WEST GROVE INC",
+  "role": "hospital-operator",
+  "basis": [],
+  "hospital_counties": [],
+  "mailing_counties_by_return": {
+   "10003": 3
+  },
+  "hospital_counties_via_related_filers": [
+   {
+    "county_fips": "10003",
+    "county_name": "New Castle",
+    "in_region": false,
+    "basis": "Schedule R of return 202601289349303810 names the related filer; the county is where that filer's hospitals are",
+    "via": [
+     {
+      "related_filer": "CHRISTIANA CARE HEALTH SERVICES INC",
+      "related_ein": "510103684",
+      "hospitals": [
+       "WILMINGTON HOSPITAL"
+      ],
+      "schedule_r_kind": "related tax-exempt organization (Part II)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "ein": "883577015",
+  "filer": "CHH Community Health",
+  "role": "hospital-operator",
+  "basis": [
+   "Schedule H Part V hospital facilities in return 202601289349303810; 0 facilities in cities outside PA/NJ/DE not placed"
+  ],
+  "hospital_counties": [
+   {
+    "county_fips": "42101",
+    "county_name": "Philadelphia",
+    "in_region": true,
+    "hospitals": [
+     {
+      "hospital": "Chestnut Hill Hospital",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": "036101",
+      "basis": "Schedule H Part V section A of return 202601289349303810 (year ended 2025-06-30)"
+     },
+     {
+      "hospital": "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL",
+      "city": "Philadelphia",
+      "state": "PA",
+      "state_license": null,
+      "basis": "open hospital card facility:390026 carries this tax number"
+     }
+    ]
+   }
+  ],
+  "mailing_counties_by_return": {
+   "42101": 3
+  }
+ }
+]

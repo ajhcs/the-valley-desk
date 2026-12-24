@@ -1,0 +1,390 @@
+{
+ "facility:390278": {
+  "status": "return_loaded",
+  "basis": "name_and_city_match: Schedule H Part V lists EAGLEVILLE HOSPITAL, Eagleville PA (return 202610919349301761)",
+  "filers": [
+   {
+    "ein": "231352115",
+    "filer": "Eagleville Hospital",
+    "evidence": "https://apps.irs.gov/pub/epostcard/990/xml/2026/2026_TEOS_XML_11A.zip"
+   }
+  ]
+ },
+ "facility:394033": {
+  "status": "return_loaded",
+  "basis": "name_and_city_match: Schedule H Part V lists MONTGOMERY COUNTY EMERGENCY SERVICE, Norristown PA (return 202631359349316458)",
+  "filers": [
+   {
+    "ein": "231894907",
+    "filer": "Montgomery County Emergency Service Inc",
+    "evidence": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+   }
+  ]
+ },
+ "facility:390431": {
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "note": "Medicare lists the owner as proprietary, and the tax number on the card (934487584) is an LLC. Christiana Care West Grove Inc (883155785) files returns from the year ended June 2023, before this hospital opened in August 2025, and lists no hospital on Schedule H, so its returns are not shown as this hospital's."
+ },
+ "facility:390329": {
+  "status": "return_loaded",
+  "basis": "name_match: group return lists EINSTEIN MEDICAL CENTER MONTGOMERY, East Norriton PA; its own returns for June 2010 to 2012 are under EIN 204193243",
+  "filers": [
+   {
+    "ein": "465338502",
+    "filer": "Albert Einstein Healthcare Network Group Letter Ruling",
+    "evidence": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+   }
+  ]
+ },
+ "facility:314005": {
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://nj.gov/health/integratedhealth/hospitals/ancora/APH%20Fact%20Sheet%20Revised%202022.pdf",
+    "text": "State of New Jersey psychiatric hospital (one of the four state psychiatric hospitals)"
+   }
+  ],
+  "note": "Medicare label says Voluntary non-profit - Other; the state page shows it is a state hospital"
+ },
+ "facility:314013": {
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.nj.gov/health/integratedhealth/hospitals/",
+    "text": "State of New Jersey psychiatric hospital"
+   }
+  ]
+ },
+ "facility:394001": {
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.pa.gov/agencies/dhs/departments-offices/dhs-facilities/state-hospitals/norristown-state-hospital",
+    "text": "Pennsylvania Department of Human Services state hospital"
+   }
+  ]
+ },
+ "facility:39004F": {
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.va.gov/coatesville-health-care/",
+    "text": "US Department of Veterans Affairs medical center"
+   }
+  ]
+ },
+ "facility:39009F": {
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.va.gov/philadelphia-health-care/",
+    "text": "US Department of Veterans Affairs medical center"
+   }
+  ]
+ },
+ "facility:312022": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://resources.selectmedical.com/Pricing-Transparency/critical-illness-recovery/86-1139477_Acuity_Specialty_Hospital-Willingboro_standardcharges.csv",
+    "text": "Publisher price-file filename 86-1139477_Acuity_Specialty_Hospital-Willingboro_standardcharges.csv; Independence Blue Cross in-network rate file updated 2026-10-30, /provider_references/90/provider_groups/0, lists EIN 86-1139477 with the site's verified NPI 1578543468 as Lourdes Specialty Hospital of Southern New Jersey in a provider group carrying institutional rates (https://highmarkbspa.mrf.bcb"
+   },
+   {
+    "text": "No Form 990-series return for EIN 861139477: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Select Medical (Acuity/Lourdes Specialty) operating company"
+ },
+ "facility:313032": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://resources.selectmedical.com/Pricing-Transparency/inpatient-rehabilitation/22-3486125_Kessler_Institute_for_Rehabilitation-Marlton_standardcharges.csv",
+    "text": "Publisher price-file filename 22-3486125_Kessler_Institute_for_Rehabilitation-Marlton_standardcharges.csv; SEC Form S-4/A cover table lists Kessler Institute for Rehabilitation, Inc., NJ, 22-3486125 (https://www.sec.gov/Archives/edgar/data/1143244/000089322003001854/w89896a1sv4za.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 223486125: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Kessler Institute for Rehabilitation, Inc. is a Select Medical subsidiary"
+ },
+ "facility:393057": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://edge.sitecorecloud.io/encompasshee178-encompasshed9db-prodb258-07da/media/Project/EncompassHealth/encompasshealth/Files/1-price-transparency/932117695_Encompass-Health-Rehabilitation-Hospital-of-Concordville_standardcharges.csv",
+    "text": "Publisher price-file filename 932117695_Encompass-Health-Rehabilitation-Hospital-of-Concordville_standardcharges.csv; Encompass SEC 2026 registration exhibit lists Encompass Health Rehabilitation Hospital of Concordville, LLC and 93-2117695 (https://www.sec.gov/Archives/edgar/data/2095767/000078516126000205/a2026s-3asrex251.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 932117695: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Encompass Health Rehabilitation Hospital of Concordville, LLC"
+ },
+ "facility:394008": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/202523648_friends_standardcharges.csv",
+    "text": "Publisher price-file filename 202523648_friends_standardcharges.csv; Highmark Blue Shield in-network rate file updated 2026-11-16, /provider_references/37/provider_groups/0, lists EIN 20-2523648 with the site's verified NPI 1023099405 as FRIENDS BEHAVIORAL HEALTH SYSTEM LP in a provider group carrying institutional rates (https://mrfdata.hmhs.com/files/378/pa/inbound/local/2026-11-24_000000061_in-"
+   },
+   {
+    "text": "No Form 990-series return for EIN 202523648: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Friends Behavioral Health System LP (UHS)"
+ },
+ "facility:394027": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/233044432_fairmount_standardcharges.csv",
+    "text": "Publisher price-file filename 233044432_fairmount_standardcharges.csv; Delaware County council contract names Fairmount Behavioral Health System and its federal ID 23-3044432 (https://d3n9y02raazwpg.cloudfront.net/delcopa/6c6552f0-67d3-11eb-920e-0050569183fa-541dea03-b8aa-43fc-adb2-a201c9607e91-1630343106.pdf#page=199)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 233044432: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS Fairmount Behavioral Health System"
+ },
+ "facility:394034": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/232842434_horsham_standardcharges.csv",
+    "text": "Publisher price-file filename 232842434_horsham_standardcharges.csv; UHS 2026 SEC registration statement lists UHS of Pennsylvania, Inc., 23-2842434. The approved CMS enrollment identifies this organization for Horsham Clinic (https://www.sec.gov/Archives/edgar/data/1513592/000119312526340333/d139895dposasr.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 232842434: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS of Pennsylvania, Inc."
+ },
+ "facility:394038": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/208179692_foundations_standardcharges.csv",
+    "text": "Publisher price-file filename 208179692_foundations_standardcharges.csv; UHS 2026 SEC registration statement lists UHS of Doylestown, L.L.C., 20-8179692. The approved CMS enrollment names this organization for Foundations Behavioral Health (https://www.sec.gov/Archives/edgar/data/1513592/000119312526340333/d139895dposasr.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 208179692: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS of Doylestown, L.L.C."
+ },
+ "facility:314021": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/232985430_hampton_standardcharges.csv",
+    "text": "Publisher price-file filename 232985430_hampton_standardcharges.csv; UHS 2026 SEC registration statement lists UHS of Hampton, Inc., NJ, 23-2985430 (https://www.sec.gov/Archives/edgar/data/1513592/000119312526340333/d139895dposasr.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 232985430: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS of Hampton, Inc."
+ },
+ "facility:394049": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/200085660_brooke-glen_standardcharges.csv",
+    "text": "Publisher price-file filename 200085660_brooke-glen_standardcharges.csv; Signed W-9 in the Delaware County council packet names BHC Northwest Psychiatric LLC doing business as Brooke Glen Behavioral Hospital, 20-0085660 (https://d3n9y02raazwpg.cloudfront.net/delcopa/dc12e921-ec10-11ec-9ad4-0050569183fa-541dea03-b8aa-43fc-adb2-a201c9607e91-1655396346.pdf#page=187)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 200085660: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "BHC Northwest Psychiatric LLC (UHS); Medicare label says non-profit but the operator is an LLC or for-profit company"
+ },
+ "facility:394053": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://oceanshealthcare.com/wp-content/uploads/2026/11/371707104_Haven-Behavioral-Hospital-Philadelphia_standardcharges.csv",
+    "text": "Publisher price-file filename 371707104_Haven-Behavioral-Hospital-Philadelphia_standardcharges.csv; Independence Blue Cross in-network rate file updated 2026-10-31, /provider_references/1950/provider_groups/0, lists EIN 37-1707104 with the site's verified NPI 1912341629 as Haven Bhvrl Svcs of Philadelphia in a provider group carrying professional rates (https://highmarkbspa.mrf.bcbs.com/2026-12_36"
+   },
+   {
+    "text": "No Form 990-series return for EIN 371707104: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Haven Behavioral Services of Philadelphia"
+ },
+ "facility:394062": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://oceanshealthcare.com/wp-content/uploads/2026/11/881405126_Haven-Behavioral-Hospital-of-West-Chester_standardcharges.csv",
+    "text": "Publisher price-file filename 881405126_Haven-Behavioral-Hospital-of-West-Chester_standardcharges.csv; Independence Blue Cross in-network rate file updated 2026-10-31, /provider_references/3970/provider_groups/0, lists EIN 88-1405126 with the site's verified NPI 1376248369 as HAVEN BEHAVIORAL SERVICES OF WEST CHESTER, LLC in a provider group carrying institutional rates (https://highmarkbspa.mrf.b"
+   },
+   {
+    "text": "No Form 990-series return for EIN 881405126: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Haven Behavioral Services of West Chester, LLC"
+ },
+ "facility:313027": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://secure.claraprice.net/price-transparency/JVBA-1741623867178/machine-readable/882935009_lawrence-rehabilitation-center_standardcharges.json",
+    "text": "Publisher price-file filename 882935009_lawrence-rehabilitation-center_standardcharges.json; Independence Blue Cross in-network rate file updated 2026-10-31, /provider_references/12591/provider_groups/0, lists EIN 88-2935009 with the site's verified NPI 1417679481 as LAWRENCE OPERATOR LLC in a provider group carrying institutional rates (https://highmarkbspa.mrf.bcbs.com/2026-12_362_52G0_in-networ"
+   },
+   {
+    "text": "No Form 990-series return for EIN 882935009: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Lawrence Operator LLC"
+ },
+ "facility:393307": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://towerhealth.org/sites/default/files/pricing/84-3224793_StChristophers-Hospital-For-Children_StandardCharges.csv",
+    "text": "Publisher price-file filename 84-3224793_StChristophers-Hospital-For-Children_StandardCharges.csv; CMS 2026 Open Payments teaching hospital list pairs CCN 393307 and EIN 84-3224793 with St. Christopher’s Hospital for Children (https://www.cms.gov/files/document/2026-reporting-cycle-teaching-hospital-list-october-2025.pdf#page=9)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 843224793: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Price-file EIN 84-3224793 has no Form 990-series return in the IRS yearly indexes 2017-2026 or the mirror's per-EIN index; Medicare ownership label is Proprietary. The legal owner was not confirmed beyond the price file and the CMS teaching-hospital list."
+ },
+ "facility:394023": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://www.belmontbehavioral.com/wp-content/uploads/pricing/2026/361/30-0827397_Belmont-Behavioral-Hospital-LLC_standardcharges.csv",
+    "text": "Publisher price-file filename 30-0827397_Belmont-Behavioral-Hospital-LLC_standardcharges.csv; Grantor Gamers Outreach’s public Form 990, Schedule I, names Belmont Behavioral Hospital and 30-0827397 in the grantee row (https://gamer-outreach.s3.us-west-1.amazonaws.com/files/2023/02/07151652/Gamers-Outreach-990-Public-Download.pdf#page=30)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 300827397: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Belmont Behavioral Hospital LLC; Medicare label says non-profit but the operator is an LLC or for-profit company"
+ },
+ "facility:313302": {
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ]
+ },
+ "facility:314018": {
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ]
+ },
+ "facility:314023": {
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ]
+ },
+ "facility:392027": {
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: None. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ]
+ },
+ "facility:390272": {
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ]
+ },
+ "facility:390304": {
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ]
+ },
+ "facility:390070": {
+  "status": "unresolved",
+  "basis": "medicare_label_nonprofit_but_no_return_found",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Voluntary non-profit - Private. No Form 990 return under this name in the IRS yearly indexes 2017-2026 or in the raw mirror; owner or tax number not yet reviewed."
+   }
+  ]
+ },
+ "facility:394057": {
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "directory_listings_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://builtin.com/company/malvern-constitution-llc",
+    "text": "Directory listing: Malvern Behavioral Health is operated by Malvern Constitution LLC (legal chain Malvern Health, Inc. / Malvern Constitution LLC not confirmed in a state record)."
+   },
+   {
+    "text": "No Form 990-series return for Malvern Constitution LLC, Malvern Health Inc or Malvern Institute in the IRS yearly indexes 2017-2026 (the only Malvern health-sounding filer, Malvern Center EIN 232511625, is a small Frazier PA organization filing 990-EZ)."
+   }
+  ],
+  "note": "Medicare label says Voluntary non-profit - Other; the operator found is an LLC. Needs a state corporation record or CMS ownership check to firm up."
+ }
+}

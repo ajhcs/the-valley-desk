@@ -203,9 +203,9 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   const fullKey: Key = { geo_id: key.geo_id, geo_type: geoType ?? "", geo_name: geo?.name ?? "", period: key.period, sex: key.sex, race: key.race, age: key.age, other: key.other };
   const keyArgs = [measureId, fullKey.geo_id, fullKey.period, fullKey.sex, fullKey.race, fullKey.age, fullKey.other];
   const keySql = "measure_id=? AND geo_id=? AND period=? AND sex=? AND race=? AND age=? AND other=?";
-  const [now] = await rows<{ value: number | null; low: number | null; high: number | null; suppressed: number }>(db, `SELECT value,low,high,suppressed FROM observations WHERE ${keySql}`, ...keyArgs);
-  const versions = recorded ? await rows<{ release_seq: number; release_id: string; value: number | null; low: number | null; high: number | null; suppressed: number; absent: number }>(db,
-    `SELECT release_seq,release_id,value,low,high,suppressed,absent FROM commons_value_versions WHERE ${keySql} ORDER BY release_seq`, ...keyArgs) : [];
+  const [now] = await rows<{ value: number | null; low: number | null; high: number | null; suppressed: number; marks: string }>(db, `SELECT value,low,high,suppressed,marks FROM observations WHERE ${keySql}`, ...keyArgs);
+  const versions = recorded ? await rows<{ release_seq: number; release_id: string; value: number | null; low: number | null; high: number | null; suppressed: number; marks: string; absent: number }>(db,
+    `SELECT release_seq,release_id,value,low,high,suppressed,marks,absent FROM commons_value_versions WHERE ${keySql} ORDER BY release_seq`, ...keyArgs) : [];
   // The value in force for a release is the first kept version at or after it, else the current value.
   // A withdrawal keeps every value of the withdrawn release, so a release at or before one reads no
   // further than it: a key a later reload added did not exist then.
@@ -219,7 +219,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   // Every code any description of the measure names: a release described before its mapping named
   // a code, or not described at all (backfilled), still never shows the code as a value.
   const codes = [...new Set(descriptions.flatMap((d) => (JSON.parse(d.locator) as Locator).missing_codes ?? []))];
-  const shown = at ? { ...uncoded({ value: at.value, low: at.low, high: at.high }, codes), suppressed: Boolean(at.suppressed) } : null;
+  const shown = at ? { ...uncoded({ value: at.value, low: at.low, high: at.high }, codes), suppressed: Boolean(at.suppressed), ...(at.marks ? { marks: at.marks } : {}) } : null;
   out.value = {
     key: { measure_id: measureId, geo_id: fullKey.geo_id, geo_name: fullKey.geo_name || null, period: fullKey.period, sex: fullKey.sex, race: fullKey.race, age: fullKey.age, other: fullKey.other },
     ...(shown ? shown : { value: null, low: null, high: null, suppressed: false }),
@@ -228,7 +228,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     release: unrecorded ? null : kept ? kept.release_id : selected?.id ?? current?.id ?? null,
     native_row: locator ? nativeRow(locator, fullKey) : null,
     versions: versions.map((v) => ({ release: v.release_id, superseded_by: history.find((r) => r.seq === v.release_seq)?.superseded_by ?? null,
-      ...(v.absent ? { absent: true } : { ...uncoded({ value: v.value, low: v.low, high: v.high }, codes), suppressed: Boolean(v.suppressed) }) })),
+      ...(v.absent ? { absent: true } : { ...uncoded({ value: v.value, low: v.low, high: v.high }, codes), suppressed: Boolean(v.suppressed), ...(v.marks ? { marks: v.marks } : {}) }) })),
   };
   if (out.value && (out.value as { status: string }).status === "not_found") return { ...out, value: { ...(out.value as object), message: "No value with that key in any recorded release." } };
   return out;
@@ -250,16 +250,13 @@ export function provenanceUrl(origin: string, measureId: string, key?: Partial<R
 }
 
 export type Disclosure = {
-  source: { title: string; href: string; publisher?: string; release?: string | null; loaded?: string | null; updated?: string | null; notice?: string;
-    /** The release in force was backfilled: its load date is the last before release tracking began, not the first. */
-    backfilled?: boolean };
+  source: { title: string; href: string; publisher?: string; release?: string | null; updated?: string | null; notice?: string };
   calculation: string; limits?: string[]; withheld?: { what: string; reason: string }[]; trace?: string;
 };
 
 /** Source notes can include additional rendered coverage and attribution. */
 export function disclosure(d: Disclosure, coverageHtml = "") {
-  const loaded = d.source.loaded && "loaded " + d.source.loaded + (d.source.backfilled ? " (the last load before release tracking began; earlier loads were not recorded, so the Commons may have served this data before then)" : "");
-  const release = [d.source.release, loaded, d.source.updated && "publisher update " + d.source.updated].filter(Boolean).join(" · ");
+  const release = [d.source.release, d.source.updated && "publisher update " + d.source.updated].filter(Boolean).join(" · ");
   const items = [
     `<dt>Source</dt><dd><a href="${html(d.source.href)}">${html(d.source.title)}</a>${d.source.publisher ? ", " + html(d.source.publisher) : ""}${release ? ` · ${html(release)}` : ""}</dd>`,
     ...(d.source.notice ? [`<dt>Credit</dt><dd>${html(d.source.notice)}</dd>`] : []),

@@ -1,5 +1,5 @@
 import type { CommonsDb } from "./commons";
-import { countyNames } from "./commons-query";
+import { countyFull, countyNames } from "./commons-query";
 import { html } from "../ingest/public-directory-ui";
 
 export const countyComparisonGroups = ["sex", "race", "age", "other"] as const;
@@ -46,7 +46,7 @@ export function countyComparison(path: string, params: URLSearchParams, rows: Re
   const counties = Object.entries(countyNames).filter(([, name]) => !selected.length || selected.includes(name));
   const places = counties.map(([code, name]) => {
     const row = rows.find((r) => r.county_fips === code);
-    return { code, name, value: typeof row?.value === "number" && !row.suppressed ? row.value : null, suppressed: Boolean(row?.suppressed) };
+    return { code, name, value: typeof row?.value === "number" && !row.suppressed ? row.value : null, suppressed: Boolean(row?.suppressed), marks: String(row?.marks || "") };
   });
   const reported = places.filter((p): p is typeof p & { value: number } => p.value !== null).sort((a, b) => a.name.localeCompare(b.name));
   if (!period || reported.length < 2) return '<p class="measure-empty" role="status">A county comparison needs two reported values for the same period and group. Change the filters to see another selection.</p>';
@@ -54,7 +54,7 @@ export function countyComparison(path: string, params: URLSearchParams, rows: Re
   const requested = params.get("reference");
   const chosen = reported.find((place) => place.code === requested);
   const reference = chosen ?? reported.find((place) => place.name === "Philadelphia") ?? reported[0]!;
-  const referenceNote = requested && !chosen ? `<p class="muted">The requested reference is unavailable in this selection. Showing differences from ${html(reference.name)}.</p>` : "";
+  const referenceNote = requested && !chosen ? `<p class="muted">The requested reference is unavailable in this selection. Showing differences from ${html(countyFull(reference.code))}.</p>` : "";
   const magnitude = Math.max(...reported.map((p) => Math.abs(p.value - reference.value)));
   const deltaUnit = ["%", "percent", "percentage"].includes(unit.trim().toLowerCase()) ? "percentage points" : unit;
   const ranked = places.sort((a, b) => {
@@ -74,8 +74,8 @@ export function countyComparison(path: string, params: URLSearchParams, rows: Re
       ? '<line x1="50" x2="50" y1="2" y2="8" class="measure-zero-mark"/>'
       : `<rect x="${difference < 0 ? 50 - width : 50}" y="2" width="${width}" height="6" class="measure-${difference < 0 ? "below" : "above"}"/>`;
     const missing = place.suppressed ? "Suppressed" : "No value";
-    return `<tr${place.code === reference.code ? ' class="measure-reference"' : ""}><th scope="row">${html(place.name)}${place.code === reference.code ? ' <span class="measure-reference-tag">Reference</span>' : ""}</th>
-      <td class="measure-figure">${place.value === null ? missing : displayValue.format(place.value)}</td>
+    return `<tr${place.code === reference.code ? ' class="measure-reference"' : ""}><th scope="row">${html(countyFull(place.code))}${place.code === reference.code ? ' <span class="measure-reference-tag">Reference</span>' : ""}</th>
+      <td class="measure-figure">${place.value === null ? missing : displayValue.format(place.value)}${place.marks ? `<br><small>${html(place.marks)}</small>` : ""}</td>
       <td><div class="measure-difference"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line x1="50" x2="50" y1="0" y2="10"/>${mark}</svg><span>${difference === null ? "—" : displayDifference.format(difference)}</span></div></td></tr>`;
   }).join("");
   const state = new URLSearchParams(params);
@@ -89,6 +89,6 @@ export function countyComparison(path: string, params: URLSearchParams, rows: Re
   const scope = [period, ...countyComparisonGroups.map((key) => params.get(key)).filter(Boolean)].join(" · ");
   return `<section class="measure-benchmark" aria-labelledby="measure-benchmark-title">
     <header><div><h2 id="measure-benchmark-title">County differences</h2><p>${html(scope)} · ${reported.length} of ${places.length} counties reporting</p></div>
-    <form method="get" action="${html(path)}">${inputs}<label>Reference county <select name="reference">${reported.map((p) => `<option value="${p.code}"${p.code === reference.code ? " selected" : ""}>${html(p.name)}</option>`).join("")}</select></label><button type="submit" class="button">Compare</button></form></header>
-    ${referenceNote}<table data-readout="${readout}"><thead><tr><th scope="col">County</th><th scope="col" class="measure-figure">Value${unit ? " (" + html(unit) + ")" : ""}</th><th scope="col">Difference from ${html(reference.name)}${deltaUnit ? " (" + html(deltaUnit) + ")" : ""}</th></tr></thead><tbody>${series}</tbody></table></section>`;
+    <form method="get" action="${html(path)}">${inputs}<label>Reference county <select name="reference">${reported.map((p) => `<option value="${p.code}"${p.code === reference.code ? " selected" : ""}>${html(countyFull(p.code))}</option>`).join("")}</select></label><button type="submit" class="button">Compare</button></form></header>
+    ${referenceNote}<table data-readout="${readout}"><thead><tr><th scope="col">County</th><th scope="col" class="measure-figure">Value${unit ? " (" + html(unit) + ")" : ""}</th><th scope="col">Difference from ${html(countyFull(reference.code))}${deltaUnit ? " (" + html(deltaUnit) + ")" : ""}</th></tr></thead><tbody>${series}</tbody></table></section>`;
 }

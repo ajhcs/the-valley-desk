@@ -74,7 +74,7 @@ test("the OpenAPI document lists every query parameter the search routes read", 
     assert.ok(listings.includes(name), name);
   }
   const scoped: Record<string, string> = {
-    language: "project", license: "project", owner: "project", paper: "project", site: "study", status: "study", local_recruiting: "study",
+    language: "project", license: "project", owner: "project", paper: "project", type: "publication", site: "study", status: "study", local_recruiting: "study",
     publisher: "regional-data", granularity: "regional-data", time_span: "regional-data",
   };
   for (const [name, kind] of Object.entries(scoped)) {
@@ -149,4 +149,13 @@ test("the OpenAPI document lists every Data Commons provenance parameter the han
   const response = await worker.fetch(new Request(origin + "/api/data/v1/provenance?measure_id=x&unlisted=1"), { ...env, VALLEY_DATA_DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }), all: async () => ({ results: [] }) }) } }, {});
   assert.equal(response.status, 400);
   assert.match((await response.json()).message, /Unknown parameter unlisted/);
+});
+
+test("the clinical study schema describes the stored registry detail and leaves out private fields", () => {
+  const study = doc.components.schemas.ClinicalStudy.properties;
+  for (const name of ["sponsor", "enrollment", "sites_total", "countries_total", "age", "sex", "healthy_volunteers", "interventions", "design",
+    "start", "primary_completion", "completion", "why_stopped", "has_results", "collaborators", "conditions_mesh", "primary_outcomes",
+    "lead_regional", "stale_recruiting", "topic", "topic_assigned_by"]) assert.ok(study[name], name);
+  assert.deepEqual(Object.keys(study.sites.items.properties).sort(), ["city", "county", "display_name", "facility", "kind", "state", "status", "zip"]);
+  for (const name of ["eligibility", "contacts", "investigators", "conditions_mesh_ancestors", "topic_basis"]) assert.ok(!(name in study), name);
 });

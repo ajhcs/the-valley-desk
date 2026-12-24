@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { program340bView } from "../src/data/commons-340b-view";
 
 const origin = "https://thevalleydesk.org";
@@ -207,12 +208,22 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
     assert.ok(jump.includes(`href="#${id}"`), id);
     assert.ok(c.includes(`id="${id}"`), id);
   }
-  // The band: 948 participating, 2,494 active contracts, 779 listings, 32 audits, with their changes.
+  // The band: 948 participating, 2,483 active contracts, 779 of 948 listed for Medicaid billing, 32 audits, with their changes.
   const bandHtml = c.slice(c.indexOf('<dl class="figure-band is-traced">'), c.indexOf("</dl>", c.indexOf("figure-band")));
-  for (const figure of ["<strong>948</strong>", "<strong>2,494</strong>", "<strong>779</strong>", "<strong>32</strong>"]) assert.ok(bandHtml.includes(figure), figure);
+  for (const figure of ["<strong>948</strong>", "<strong>2,494</strong>", "<strong>779 of 948</strong>", "<strong>32</strong>"]) assert.ok(bandHtml.includes(figure), figure);
   assert.match(bandHtml, /▲ Up 18\.9% from end of 2025/);
   assert.match(bandHtml, /▲ Up 14\.2% from Jan 2025/);
-  assert.match(bandHtml, /▲ Up 21\.3% from Q4 2025/);
+  // D221: the share of participating sites on the list, with its date and the caution; no change between two quarterly lists.
+  assert.match(bandHtml, /Listed for Medicaid billing<\/dt>.*779 of 948<\/strong>/s);
+  assert.match(bandHtml, /participating sites, Oct 2026 list/);
+  assert.match(c, /being absent proves nothing/);
+  assert.doesNotMatch(bandHtml, /from Q4 2025/);
+  // D041 and D062: contracts are named as contracts; the county table names registered sites, parent hospitals and ended contracts.
+  assert.match(bandHtml, /Active pharmacy contracts/);
+  // Cards from before the parent-hospital fields print a dash, never a false 0.
+  assert.match(c, /<td class="num">— · —<\/td>/);
+  assert.doesNotMatch(c, /<td class="num">0 · 0<\/td>/);
+  assert.match(c, /<th class="num" scope="col">Registered sites<\/th>.*Parent hospitals · other organizations.*Ended contracts<\/th>/s);
   assert.match(bandHtml, /2 in FY2025/);
   assert.doesNotMatch(bandHtml, /7 with no adverse finding/);
   assert.match(c, /<details class="methods"><summary>Methods<\/summary><dl>.*?7 with no adverse finding.*?<\/dl>/s);
@@ -227,7 +238,8 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   const rows = counties.slice(counties.indexOf("<tbody>"));
   assert.ok(rows.indexOf("Philadelphia") < rows.indexOf("Camden") && rows.indexOf("Camden") < rows.indexOf("Burlington"));
   assert.match(counties, /Nine counties<\/th><td class="num">948<\/td>/);
-  assert.match(counties, /\$227M/);
+  assert.doesNotMatch(counties, /remedy|\$227/i, "the 2018 to 2022 payment has its own table");
+  assert.match(counties, /A contract does not show how many prescriptions or dollars pass through it\./);
   assert.match(counties, /Burlington entities hold <strong>4<\/strong> active contracts; <strong>1,349<\/strong>/);
   assert.match(counties, /role="group" aria-label="Participating 340B sites per 100K residents by county"/);
   // Charts are labelled SVGs with a table or readouts.
@@ -312,12 +324,12 @@ test("a county narrows the band, the ledger, the hospitals and the audits", asyn
     statements.length = 0;
     const page = await view("county=" + encodeURIComponent(county));
     assert.equal(page.status, 200, county);
-    assert.equal(page.title, "340B drug pricing program · Camden County");
+    assert.equal(page.title, "340B drug pricing program · Camden County, NJ");
     const c = page.content;
-    assert.match(c, /in Camden County<\/h1>/);
+    assert.match(c, /in Camden County, NJ<\/h1>/);
     assert.match(c, /<option value="34007" selected>Camden<\/option>/);
     const bandHtml = c.slice(c.indexOf("figure-band"), c.indexOf("</dl>"));
-    assert.ok(bandHtml.includes("<strong>42</strong>") && bandHtml.includes("<strong>148</strong>") && bandHtml.includes("<strong>26</strong>") && bandHtml.includes("<strong>4</strong>"));
+    assert.ok(bandHtml.includes("<strong>42</strong>") && bandHtml.includes("<strong>148</strong>") && bandHtml.includes("<strong>26 of 42</strong>") && bandHtml.includes("<strong>4</strong>"));
     assert.match(bandHtml, /of 32 in the nine counties/);
     const ledger = sectionOf(c, "counties");
     assert.doesNotMatch(ledger, /<th scope="row"><a[^>]*>Philadelphia/);
@@ -460,10 +472,10 @@ test("the County filter narrows B4's files and ledger line; health centers and g
   const b4 = sectionOf((await view("county=42101")).content, "drug-prices");
   assert.match(b4, /median per file · Philadelphia County/);
   assert.match(b4, /340B: 2 files, median 1\.06×.*\nOther: 1 file, median 1\.10×/);
-  assert.match(b4, /<strong>2<\/strong> of 3 price files with drug ratios in Philadelphia County map to participating 340B hospitals · 1 to registrations not yet started<\/p>/);
+  assert.match(b4, /<strong>2<\/strong> of 3 price files with drug ratios in Philadelphia County, PA map to participating 340B hospitals · 1 to registrations not yet started<\/p>/);
   assert.match(b4, /Files below ASP −22\.5%: 0 of 24\./);
   const nj = sectionOf((await view("county=34005")).content, "drug-prices");
-  assert.match(nj, /No price file in Burlington County reports negotiated rates for these drugs\./);
+  assert.match(nj, /No price file in Burlington County, NJ reports negotiated rates for these drugs\./);
   // Covered entity = health centers and grantees: hospital price files do not apply, and nothing is read.
   const before = drugReads();
   const other = (await view("entity=other")).content;
@@ -536,7 +548,10 @@ test("the real staged unified tables render, and the page shows what the loader 
   execFileSync("python3", ["-B", "ops/code_meanings_d1.py", join(dir, "cm"), "--generation", "3", "--loaded", "2026-12-16"], { stdio: "ignore" });
   const cm = JSON.parse(readFileSync(join(dir, "cm", "receipt.json"), "utf8")) as { order: string[] };
   for (const file of cm.order) if (file !== "prune.sql") sql.exec(readFileSync(join(dir, "cm", file), "utf8"));
-  const ov = JSON.parse((sql.prepare("SELECT body FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='' AND key=''").get() as { body: string }).body);
+  // The 647-drug overview is a compressed page: the head row plus its ~page part rows, joined and unzipped here.
+  const head = JSON.parse((sql.prepare("SELECT body FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='' AND key=''").get() as { body: string }).body) as { gzip_page: string };
+  const parts = (sql.prepare("SELECT body FROM code_meaning_context WHERE generation=3 AND section='drug-overview' AND collection='~page::' ORDER BY key").all() as { body: string }[]).map((r) => (JSON.parse(r.body) as { gzip_page: string }).gzip_page);
+  const ov = JSON.parse(gunzipSync(Buffer.from([head.gzip_page, ...parts].join(""), "base64")).toString("utf8"));
   const col = (name: string) => (ov.drugs.columns as string[]).indexOf(name);
   const withRates = (ov.drugs.rows as unknown[][]).filter((r) => r[col("neg_median")] !== null).sort((p, q) => (p[col("rank")] as number) - (q[col("rank")] as number));
   const top = withRates.slice(0, 8).map((r) => r[col("code")] as string);
@@ -559,5 +574,7 @@ test("the real staged unified tables render, and the page shows what the loader 
   for (const caution of stored.caution as string[]) assert.equal(occurrences(drawn, caution.replaceAll("'", "&#39;")), /ceiling prices/.test(caution) ? 0 : 1, caution);
   assert.equal((drawn.match(/<select name="drug">[\s\S]*?<\/select>/)![0].match(/<option/g) ?? []).length, withRates.length + 1);
   assert.doesNotMatch(b4, /phone|street|contact/i);
-  assert.deepEqual(drugReads(), { statements: 3, rows: 10 });
+  // The 647-drug overview is one compressed page row (medians below three publishers are stored as nulls, which keeps it
+  // within one row): the overview row, the release row, and the 8 drug rows.
+  assert.deepEqual(drugReads(), { statements: 4, rows: 11 });
 });

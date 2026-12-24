@@ -1,0 +1,11 @@
+{
+  "key": "infections",
+  "dataset_id": "77hc-ibv8",
+  "source_id": "cms-hospital-hai-2026-11",
+  "title": "Healthcare Associated Infections - Hospital",
+  "landing": "https://data.cms.gov/provider-data/dataset/77hc-ibv8",
+  "url": "https://data.cms.gov/provider-data/sites/default/files/resources/43825e12dc0c923df9ba5cbdf473c9d5_1792599610/Healthcare_Associated_Infections-Hospital.csv",
+  "release": "2026-11-12",
+  "cache_file": "77hc-ibv8.csv",
+  "sha256": "586b831541f567106c438c7f72cb312786282a55fe8a98559e8d990fa8144001"
+}

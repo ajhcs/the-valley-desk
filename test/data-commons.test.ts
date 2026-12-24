@@ -10,22 +10,26 @@ import { readdirSync } from "node:fs";
 function commons() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  db.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019
   db.exec(`
     INSERT INTO datasets VALUES('regional:cdc-swc5-untb','PLACES county','CDC','https://data.cdc.gov/d/swc5-untb','Public Domain','Cite PLACES','Source: CDC. No endorsement.','observations','2026-12-01','2025-12-04',4,'r1');
     INSERT INTO datasets VALUES('regional:pa-hospitals-2025','Hospitals','PA DOH','https://example.org/h',NULL,'Cite DOH','Provided by PA DOH.','places','2026-12-01',NULL,2,'r1');
     INSERT INTO measures VALUES('cdc-swc5-untb/diabetes-ageadjprv','regional:cdc-swc5-untb','Diagnosed diabetes among adults (Age-adjusted prevalence)','%','Health Outcomes','DIABETES/AgeAdjPrv','["county"]','2022','2023',4);
     INSERT INTO measures VALUES('cdc-swc5-untb/obesity-ageadjprv','regional:cdc-swc5-untb','Obesity among adults (Age-adjusted prevalence)','%','Health Outcomes','OBESITY/AgeAdjPrv','["county"]','2023','2023',0);
     INSERT INTO geographies VALUES('county:42101','county','42101','Philadelphia','42101'),('county:34007','county','34007','Camden','34007'),('county:42017','county','42017','Bucks','42017');
-    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42101','2022','','','','',13.1,12,14.2,0,'42101');
-    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','2023','','','','',9.9,8.6,11.3,0,'34007');
-    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42017','2022','','','','',8.1,7,9.3,0,'42017');
-    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','2022','','','','',NULL,NULL,NULL,1,'34007');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42101','2022','','','','',13.1,12,14.2,0,'42101');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','2023','','','','',9.9,8.6,11.3,0,'34007');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42017','2022','','','','',8.1,7,9.3,0,'42017');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','2022','','','','',NULL,NULL,NULL,1,'34007');
     INSERT INTO places VALUES('regional:pa-hospitals-2025','1','Abington Hospital','Hospital','1200 Old York Road','Abington','19001','42091',40.1,-75.1,'','{"Website":"https://www.jeffersonhealth.org"}');
     INSERT INTO places VALUES('regional:pa-hospitals-2025','2','=cmd() Clinic','Hospital','1 Main St','Philadelphia','19104','42101',NULL,NULL,'','{}');
   `);
   const d1 = { prepare(sql: string) { const all = (...a: unknown[]) => ({ results: db.prepare(sql).all(...(a as never[])) }); return { all: async () => all(), bind: (...a: unknown[]) => ({ all: async () => all(...a) }) }; } };
   return { db, env: { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: d1 } as Record<string, unknown> };
 }
+
+// Counties where a reviewed Schedule H Part V facility sits, among the filers in roster.json.
+const reviewedCounties = ["34005:Burlington", "34015:Gloucester", "34021:Mercer", "42017:Bucks", "42029:Chester", "42045:Delaware", "42091:Montgomery", "42101:Philadelphia"].map((c) => ({ fips: c.slice(0, 5), name: c.slice(6) }));
 
 test("the filter grammar compiles to bounded, parameterized SQL and rejects unsafe or unanchored queries", () => {
   const filters = { op: "and", content: [{ op: "=", content: { field: "measure_id", value: "m" } }, { op: "in", content: { field: "county", value: ["Camden", "42101"] } }, { op: "not", content: { field: "value", value: "missing" } }] };
@@ -183,7 +187,7 @@ test("the explorer finds measures, shows values with their source notice, and li
   assert.match(landing, /view=hospital-index">Hospital care<\/a>/);
   const page = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&county=Camden&county=Philadelphia&sort=value");
   assert.match(page, /<h1>Diagnosed diabetes among adults \(Age-adjusted prevalence\)<\/h1>/);
-  assert.match(page, /<th scope="row">Philadelphia<\/th><td>Philadelphia<\/td><td>2022<\/td><td class="num">13.1<\/td><td class="num">12–14.2<\/td>/);
+  assert.match(page, /<th scope="row">Philadelphia<\/th><td>Philadelphia County, PA<\/td><td>2022<\/td><td class="num">13.1<\/td><td class="num">12–14.2<\/td>/);
   assert.match(page, /<td class="num">Suppressed<\/td>/);
   assert.match(page, /<svg viewBox="0 0 640 44" role="img"/);
   assert.match(page, /Source: CDC\. No endorsement\./);
@@ -230,9 +234,9 @@ test("the PLACES example returns both counties and historical values stay in the
     INSERT INTO datasets VALUES('regional:cdc-fu4u-a9bh','PLACES County Data 2024 release','CDC','https://data.cdc.gov/d/fu4u-a9bh','Public Domain','Cite PLACES 2024','Source: CDC. 2024 release.','observations','2026-12-01','2025-09-11',1,'r2');
     INSERT INTO measures VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','regional:cdc-fu4u-a9bh','Diagnosed diabetes among adults (Age-adjusted prevalence)','%','Health Outcomes','DIABETES/AgeAdjPrv','["county"]','2022','2022',1);
     INSERT INTO measures VALUES('cdc-swc5-untb/sleep-ageadjprv','regional:cdc-swc5-untb','Short sleep duration among adults (Age-adjusted prevalence)','%','Health Risk Behaviors','SLEEP/AgeAdjPrv','["county"]','2022','2022',2);
-    INSERT INTO observations VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','county:42101','2022','','','','',14.4,13.1,15.8,0,'42101');
-    INSERT INTO observations VALUES('cdc-swc5-untb/sleep-ageadjprv','county:42017','2022','','','','',38.6,37,40.1,0,'42017');
-    INSERT INTO observations VALUES('cdc-swc5-untb/sleep-ageadjprv','county:34007','2022','','','','',40.8,39.1,42.3,0,'34007');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','county:42101','2022','','','','',14.4,13.1,15.8,0,'42101');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/sleep-ageadjprv','county:42017','2022','','','','',38.6,37,40.1,0,'42017');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/sleep-ageadjprv','county:34007','2022','','','','',40.8,39.1,42.3,0,'34007');
   `);
   const get = (path: string, init?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org" + path, init), env, {});
   const { example } = await (await get("/api/data/v1/_mapping")).json();
@@ -305,8 +309,8 @@ test("PLACES pages name the CDC release and the BRFSS survey year, list the newe
     INSERT INTO datasets VALUES('regional:acs-2024-poverty','Poverty','Census','https://example.org/p',NULL,'Cite ACS','Source: Census.','observations','2026-12-01',NULL,1,'r1');
     INSERT INTO measures VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','regional:cdc-fu4u-a9bh','Diagnosed diabetes among adults (Age-adjusted prevalence)','%','Health Outcomes','DIABETES/AgeAdjPrv','["county"]','2022','2022',1);
     INSERT INTO measures VALUES('acs-2024-poverty/below','regional:acs-2024-poverty','People below poverty','people','Income','B17001_002E','["county"]','2020-2024','2020-2024',1);
-    INSERT INTO observations VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','county:42101','2022','','','','',14.4,13.1,15.8,0,'42101');
-    INSERT INTO observations VALUES('acs-2024-poverty/below','county:42101','2020-2024','','','','',300000,NULL,NULL,0,'42101');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-fu4u-a9bh/diabetes-ageadjprv','county:42101','2022','','','','',14.4,13.1,15.8,0,'42101');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('acs-2024-poverty/below','county:42101','2020-2024','','','','',300000,NULL,NULL,0,'42101');
   `);
   const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
   const text = async (path: string) => (await get(path)).text();
@@ -332,7 +336,7 @@ test("PLACES pages name the CDC release and the BRFSS survey year, list the newe
   assert.match(current, /<strong>CDC release 2025 · BRFSS survey year 2022\/2023\.<\/strong> The year beside each value is the BRFSS survey year, not the CDC release year\. CSV and JSON give it as <code>period<\/code>; <code>dataset_id<\/code> \(regional:cdc-swc5-untb\) identifies the release\./);
   assert.match(current, /<th scope="col">Survey year<\/th>/);
   assert.match(current, /<label>Survey year <select name="period">/);
-  assert.match(current, /Health Outcomes · BRFSS survey year 2022 to 2023 · 4 values/);
+  assert.match(current, /Health outcomes \(publisher: Health Outcomes\) · BRFSS survey year 2022 to 2023 · 4 values/);
   assert.doesNotMatch(current, /CDC PLACES 2025 coverage/);
   assert.match(await text("/discover/data?measure=cdc-fu4u-a9bh%2Fdiabetes-ageadjprv"), /<strong>CDC release 2024 · BRFSS survey year 2022\.<\/strong>/);
   const other = await text("/discover/data?measure=acs-2024-poverty%2Fbelow");
@@ -429,10 +433,10 @@ test("hospital filings are filterable by EIN and link to the loaded IRS provenan
     INSERT INTO geographies VALUES
       ('filing-organization:231352166','filing-organization','231352166','CHOP','42101'),
       ('filing-organization:210634462','filing-organization','210634462','The Cooper Health System','34007');
-    INSERT INTO observations VALUES
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES
       ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','${chop}',7485010,NULL,NULL,0,'42101'),
       ('${measure}','filing-organization:210634462','2024-01-01/2024-12-31','','','','${cooper}',41484501,NULL,NULL,0,'34007');
-    INSERT INTO observations SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
   `);
   const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
   const params = new URLSearchParams({
@@ -459,15 +463,15 @@ test("hospital filings are filterable by EIN and link to the loaded IRS provenan
   assert.match(filings[0].sha256, /^[0-9a-f]{64}$/);
   assert.equal(filings[0].values, undefined);
   assert.equal(filings[0].schedule_h_present, true);
-  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?fiscal_end_year=2010")).json(), { filings: [], reviewed_facility_counties: [{ fips: "34015", name: "Gloucester" }] });
+  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?fiscal_end_year=2010")).json(), { filings: [], reviewed_facility_counties: reviewedCounties });
   assert.equal((await get("/api/data/v1/irs-990/filings?fiscal_end_year=bad")).status, 400);
-  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?object_id=200000000000000000")).json(), { filings: [], reviewed_facility_counties: [{ fips: "34015", name: "Gloucester" }] });
+  assert.deepEqual(await (await get("/api/data/v1/irs-990/filings?object_id=200000000000000000")).json(), { filings: [], reviewed_facility_counties: reviewedCounties });
   assert.match(page, /· 2023-07-01 to 2024-12-31 ·/);
   assert.match(page, /<th scope="col">IRS return<\/th><th scope="col" class="num">Organization total \(IRS return\)<\/th>/);
   assert.equal((await get("/api/data/v1/irs-990/filings?object_id=invalid")).status, 400);
   db.exec(`
     INSERT INTO geographies VALUES('filing-organization:210635001','filing-organization','210635001','Virtua Our Lady of Lourdes Hospital, Inc.','34005');
-    INSERT INTO observations VALUES('irs-990-hospital-filings/total-revenue','filing-organization:210635001','2019-07-01/2019-12-31','','','','pdf-2022030819703689',162268248,NULL,NULL,0,'34005');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('irs-990-hospital-filings/total-revenue','filing-organization:210635001','2019-07-01/2019-12-31','','','','pdf-2022030819703689',162268248,NULL,NULL,0,'34005');
   `);
   const historical = await (await get("/api/data/v1/irs-990/filings?return_id=pdf-2022030819703689&fiscal_end_year=2019")).json();
   assert.equal(historical.filings.length, 1);
@@ -491,15 +495,15 @@ test("Gloucester facility coverage selects filers without changing their mailing
       ('filing-organization:221773439','filing-organization','221773439','Kennedy University Hospital, Inc.','42101'),
       ('filing-organization:210634484','filing-organization','210634484','Inspira Medical Centers, Inc.','34011'),
       ('filing-organization:231352166','filing-organization','231352166','CHOP','42101');
-    INSERT INTO observations VALUES
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES
       ('${measure}','filing-organization:221773439','2023-07-01/2024-06-30','','','','202521349349308057',69232025,NULL,NULL,0,'42101'),
       ('${measure}','filing-organization:210634484','2024-01-01/2024-12-31','','','','202523189349306272',176111982,NULL,NULL,0,'34011'),
       ('${measure}','filing-organization:231352166','2023-07-01/2024-06-30','','','','202511269349301781',549843476,NULL,NULL,0,'42101');
-    INSERT INTO observations SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) SELECT 'irs-990-hospital-filings/total-revenue',geo_id,period,sex,race,age,other,NULL,NULL,NULL,suppressed,county_fips FROM observations WHERE measure_id='${measure}';
   `);
   const get = (path: string) => worker.fetch(new Request("https://thevalleydesk.org" + path), env, {});
   const { filings, reviewed_facility_counties } = await (await get("/api/data/v1/irs-990/filings?facility_county=Gloucester&fiscal_end_year=2024")).json();
-  assert.deepEqual(reviewed_facility_counties, [{ fips: "34015", name: "Gloucester" }]);
+  assert.deepEqual(reviewed_facility_counties, reviewedCounties);
   assert.deepEqual((await (await get("/api/data/v1/irs-990/filings?facility_county=34015&fiscal_end_year=2024")).json()).filings, filings);
   assert.deepEqual(filings.map((f: { ein: string; county_fips: string }) => [f.ein, f.county_fips]), [["210634484", "34011"], ["221773439", "42101"]]);
   assert.deepEqual(filings[0].facilities.map((f: { section: string; name: string }) => [f.section, f.name]), [
@@ -512,9 +516,9 @@ test("Gloucester facility coverage selects filers without changing their mailing
   const detail = await unreviewed.json();
   assert.equal(detail.error, "facility_county_not_reviewed");
   assert.equal(detail.filings, undefined);
-  assert.match(detail.message, /have not been reviewed for Camden County.+Reviewed facility counties: Gloucester\./);
+  assert.match(detail.message, /have not been reviewed for Camden County.+Reviewed facility counties: Burlington, Gloucester, Mercer, Bucks, Chester, Delaware, Montgomery, Philadelphia\./);
   assert.deepEqual(detail.facility_county, { fips: "34007", name: "Camden" });
-  assert.deepEqual(detail.reviewed_facility_counties, [{ fips: "34015", name: "Gloucester" }]);
+  assert.deepEqual(detail.reviewed_facility_counties, reviewedCounties);
   const outside = await get("/api/data/v1/irs-990/filings?facility_county=Cumberland");
   assert.equal(outside.status, 400);
   assert.equal((await outside.json()).error, "invalid_query");
@@ -522,11 +526,11 @@ test("Gloucester facility coverage selects filers without changing their mailing
   // The explorer takes the county's name as the API does, and offers only reviewed counties.
   const byName = await (await get("/discover/data?" + new URLSearchParams({ measure, facility_county: "Gloucester" }))).text();
   assert.equal(byName.replaceAll("facility_county=Gloucester", "facility_county=34015"), page);
-  assert.deepEqual([...page.matchAll(/<select name="facility_county"[^>]*>(.*?)<\/select>/g)].map((m) => [...m[1]!.matchAll(/<option value="(\d+)"/g)].map((o) => o[1])), [["34015"]]);
-  assert.match(page, /id="facility-county-note">[^<]*lists a reviewed facility in that county\. Their mailing county can differ: Gloucester returns organizations that mail from Philadelphia and Cumberland\. Amounts cover the whole filing organization, not the facility or the county\. Reviewed facilities are a subset of the sites each return lists, and only Gloucester has been reviewed\./);
+  assert.deepEqual([...page.matchAll(/<select name="facility_county"[^>]*>(.*?)<\/select>/g)].map((m) => [...m[1]!.matchAll(/<option value="(\d+)"/g)].map((o) => o[1])), [["34005", "34015", "34021", "42017", "42029", "42045", "42091", "42101"]]);
+  assert.match(page, /id="facility-county-note">[^<]*lists a reviewed facility in this county\. Mailing county can differ\. Amounts cover the whole filing organization\. Reviewed counties: Burlington, Gloucester, Mercer, Bucks, Chester, Delaware, Montgomery, Philadelphia\./);
   assert.match(page, /<th scope="col">Reviewed facility in Gloucester County<\/th>/);
-  assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td><td>Inspira Medical Center Mullica Hill, Mullica Hill<br>Inspira Health Center Woodbury, Woodbury<\/td>/);
-  assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia<\/td><td>Jefferson Washington Township Hospital, Turnersville<\/td>/);
+  assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland County, NJ<\/td><td>Inspira Medical Center Mullica Hill, Mullica Hill<br>Inspira Health Center Woodbury, Woodbury<\/td>/);
+  assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia County, PA<\/td><td>Jefferson Washington Township Hospital, Turnersville<\/td>/);
   const all = await (await get("/discover/data?" + new URLSearchParams({ measure }))).text();
   assert.doesNotMatch(all, /Reviewed facility in/);
   const camden = await get("/discover/data?" + new URLSearchParams({ measure, facility_county: "Camden" }));
@@ -559,20 +563,20 @@ test("Gloucester facility coverage selects filers without changing their mailing
   assert.match(mailedByCode, /name="county" value="Cumberland" checked/);
   assert.match(mailedByCode, /<h2>Observations<\/h2><span>1 value<\/span>/);
   assert.match(mailed, /<h2>Observations<\/h2><span>1 value<\/span>/);
-  assert.match(mailed, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
+  assert.match(mailed, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland County, NJ<\/td>/);
   assert.doesNotMatch(await (await get("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv")).text(), /value="Cumberland"/);
   for (const filing of JSON.parse(readFileSync("scripts/regional-data/irs-990/filings.json", "utf8")) as { county_fips: string | null }[])
     if (filing.county_fips) assert.doesNotThrow(() => compile("observations", { op: "and", content: [{ op: "=", content: { field: "measure_id", value: measure } }, { op: "=", content: { field: "county", value: filing.county_fips } }] }));
   assert.match(page, /<option value="34015" selected>Gloucester<\/option>/);
   assert.match(page, /<h2>Observations<\/h2><span>2 values<\/span>/);
-  assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland<\/td>/);
-  assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia<\/td>/);
+  assert.match(page, /Inspira Medical Centers, Inc\.<\/th><td>Cumberland County, NJ<\/td>/);
+  assert.match(page, /Kennedy University Hospital, Inc\.<\/th><td>Philadelphia County, PA<\/td>/);
   assert.doesNotMatch(page, /object_id=202511269349301781/);
 });
 
 test("wide queries stop counting at 10,000, skip facets, and count without joins when they can", async () => {
   const { db, env } = commons();
-  const insert = db.prepare("INSERT INTO observations VALUES('cdc-swc5-untb/obesity-ageadjprv',?,'2023','','','','',?,NULL,NULL,0,?)");
+  const insert = db.prepare("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/obesity-ageadjprv',?,'2023','','','','',?,NULL,NULL,0,?)");
   db.exec("BEGIN");
   for (let i = 0; i < 10050; i++) {
     const county = i % 2 ? "42101" : "34007";
@@ -608,7 +612,7 @@ test("the explorer charts signed values around zero, including an all-negative c
       ('block-group:421010001012','block-group','421010001012','Block group 2, tract 000101','42101'),
       ('block-group:340057001021','block-group','340057001021','Block group 1, tract 700102','34005'),
       ('block-group:340057001031','block-group','340057001031','Block group 1, tract 700103','34005');
-    INSERT INTO observations VALUES
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES
       ('dvrpc-chstp-priority-score/eta-score','block-group:421010001011','2024','','','','',-6,NULL,NULL,0,'42101'),
       ('dvrpc-chstp-priority-score/eta-score','block-group:421010001012','2024','','','','',-9,NULL,NULL,0,'42101'),
       ('dvrpc-chstp-priority-score/eta-score','block-group:340057001021','2024','','','','',0,NULL,NULL,0,'34005'),
@@ -647,7 +651,7 @@ test("CMS cost-report values are labelled as facility figures with their report 
     INSERT INTO datasets VALUES('regional:cms-hospital-cost-report-2024','Hospital Provider Cost Report','CMS','https://data.cms.gov/',NULL,'Cite CMS','Source: CMS.','observations','2026-12-01',NULL,2,'r1');
     INSERT INTO measures VALUES('${measure}','regional:cms-hospital-cost-report-2024','Net Patient Revenue','USD','Hospital finances','Net Patient Revenue','["facility"]','2023-07-01','2024-12-31',2);
     INSERT INTO geographies VALUES('facility:390111','facility','390111','Hospital A','42101'),('facility:310014','facility','310014','Hospital B','34007');
-    INSERT INTO observations VALUES
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES
       ('${measure}','facility:390111','2023-07-01/2024-06-30','','','','827301',8131937980,NULL,NULL,0,'42101'),
       ('${measure}','facility:310014','2024-01-01/2024-12-31','','','','830122',2550029191,NULL,NULL,0,'34007');
   `);
@@ -670,7 +674,7 @@ test("the chart keeps long value labels and organization names inside its frame"
       ('facility:1','facility','1','${long}','42101'),
       ('facility:2','facility','2','Hospital B','34007'),
       ('facility:3','facility','3','Hospital C','42017');
-    INSERT INTO observations VALUES
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES
       ('x-finance/net','facility:1','2023-07-01/2024-06-30','','','','p',8131937980,NULL,NULL,0,'42101'),
       ('x-finance/net','facility:2','2023-07-01/2024-06-30','','','','p',176111982,NULL,NULL,0,'34007'),
       ('x-finance/net','facility:3','2023-07-01/2024-06-30','','','','p',1234,NULL,NULL,0,'42017'),

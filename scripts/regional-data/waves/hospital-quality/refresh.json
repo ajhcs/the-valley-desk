@@ -64,6 +64,14 @@
     ]
   },
   {
+    "source_id": "cms-hospital-readmissions-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca"
+    ]
+  },
+  {
     "source_id": "cms-hospital-payment-factor-hrrp-2026",
     "mode": "review",
     "interval_days": 30,

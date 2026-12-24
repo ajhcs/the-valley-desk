@@ -1,6 +1,7 @@
 {
   "id": "regional:pa-integrated-report-streams-2026",
   "include": true,
+  "publisher_release_date": "2025-12-11",
   "license_basis": "Owner decision 2026-12-01 to load for this free, non-commercial public directory under PA DEP open data terms: 'Not for commercial use or resale', as is, with a hold-harmless clause (https://newdata-padep-1.opendata.arcgis.com).",
   "notice": "Source: Pennsylvania Department of Environmental Protection. Not for commercial use or resale. Provided as is; the Commonwealth is held harmless for any use.",
   "kind": "places",
@@ -14,6 +15,10 @@
     "state": "PA"
   },
   "attributes": [
+    {
+      "field": "ATTAINS_ID",
+      "label": "Segment ID (ATTAINS)"
+    },
     {
       "field": "ASSESSMENT_DECISION",
       "label": "Assessment"
@@ -35,24 +40,43 @@
       "label": "Pollutant"
     },
     {
-      "field": "ATTAINS_ID",
-      "label": "ATTAINS ID"
-    },
-    {
       "field": "HUC_8_NAME",
       "label": "Watershed"
     },
     {
       "field": "DATE_LISTED_AS_IMPAIRED",
-      "label": "Listed as impaired"
+      "label": "Year listed as impaired"
+    },
+    {
+      "field": "LENGTH_MILES",
+      "label": "Segment length (miles)",
+      "decimals": 2
     }
-  ],
-  "date_fields": [
-    "DATE_LISTED_AS_IMPAIRED"
   ],
   "required_fields": [
     "OBJECTID",
     "COUNTY",
     "ASSESSMENT_DECISION"
-  ]
+  ],
+  "limitations": [
+    "A row is one assessed use and one cause for a stream segment: the same ATTAINS ID repeats once per designated use and cause. Count stream segments by ATTAINS ID (11,867 distinct stream segments in the five counties) or by length, not by row.",
+    "Segment length is the publisher's LENGTH_MILES (the same on each row of a segment); the median ratio of that to length measured from the published line is 1.000. Do not add lengths across rows of one segment.",
+    "Year listed as impaired is a plain year published by the state: 34,264 stream rows have one (1996 to 2026; 5,760 in 2026) and 8,668 do not, because they are not listed as impaired.",
+    "'Unnamed Tributary to X' names many separate stretches: use the ATTAINS ID and municipality to tell them apart.",
+    "The map position is the middle of the line along its length; the full line is in a separate map file (pa-stream-lines.json.gz)."
+  ],
+  "sidecar": {
+    "table": "environment/sidecars/pa-integrated-report-centres.csv.gz",
+    "where": {
+      "dataset": "streams"
+    },
+    "on": {
+      "OBJECTID": "objectid",
+      "ATTAINS_ID": "attains_id"
+    },
+    "set": {
+      "__lat": "lat",
+      "__lon": "lon"
+    }
+  }
 }

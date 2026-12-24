@@ -1,0 +1,350 @@
+{
+ "esp-abbvie-2026-11-23": {
+  "effective_dates": [],
+  "pages_read": 3,
+  "pdf_sha256": "2141002fe56f93a07d045d57af4faafeedc6e8bdec10b55335e4c2b86a897f8f",
+  "text_found": true
+ },
+ "esp-amgen-2026-08-26": {
+  "effective_dates": [
+   "2026-06-01",
+   "2026-11-15"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "33e079e05cf2f6ea5e681a8143d2676f8e53e51510d8580489cb927b267238c4",
+  "text_found": true
+ },
+ "esp-astellas-2025-08-29": {
+  "effective_dates": [
+   "2025-09-19",
+   "2025-10-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "169e5cf96a90c051fa61199be87bed2e03e8b85083456107d5592a40462957e6",
+  "text_found": true
+ },
+ "esp-astrazeneca-2026-11-23": {
+  "effective_dates": [
+   "2026-11-20",
+   "2027-01-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "ffb7374496354f760367702bf458a2c09a5e650fb5f157bfd5bfa841aa5c7308",
+  "text_found": true
+ },
+ "esp-bausch_n_lomb-2024-06-05": {
+  "effective_dates": [
+   "2024-07-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "3c24cbd75bdd0523f1b5694af6f0101b20d0b284eba5a8ba7720f9c3c84757a4",
+  "text_found": true
+ },
+ "esp-bayer-2026-08-24": {
+  "effective_dates": [
+   "2023-06-01",
+   "2024-06-24",
+   "2024-09-20",
+   "2024-10-01",
+   "2026-09-24"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "161709d143bb0a7187fbc8954e8f707dbc246a7692e91fc3436b10b106600213",
+  "text_found": true
+ },
+ "esp-biogen-2026-10-26": {
+  "effective_dates": [
+   "2026-11-23"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "ec74d8bfd8745b5c86d61caf359c6f4a168715425c235133c137ae3f52bb8183",
+  "text_found": true
+ },
+ "esp-boehringer_ingelheim-2026-10-02": {
+  "effective_dates": [
+   "2027-01-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "e74df14c4d28498360c8687bf5e7f2ac7e5edd5b7cae6fe93d81e2698ecf923b",
+  "text_found": true
+ },
+ "esp-bristol_myers_squibb-2026-12-03": {
+  "effective_dates": [
+   "2024-07-01",
+   "2024-10-01",
+   "2025-07-01",
+   "2026-05-01",
+   "2026-09-18",
+   "2026-12-14"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "3c7db534486c8ca4ae8502fab28d3ddd2ed64992028ed712b0f12f13aa65d72f",
+  "text_found": true
+ },
+ "esp-cytokinetics-2026-06-29": {
+  "effective_dates": [
+   "2026-08-03"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "df7a8297b8bbeefcbcfb7d827f3126127fa5f8f4e9134bade5778d1917b3f6e3",
+  "text_found": true
+ },
+ "esp-eisai-2026-10-26": {
+  "effective_dates": [],
+  "pages_read": 3,
+  "pdf_sha256": "2e7fd07fb8d398c7b42093efba3f805122bdd818b14993d02ca711188a2d845c",
+  "text_found": true
+ },
+ "esp-eli_lilly-2024-06-19": {
+  "effective_dates": [
+   "2024-06-25",
+   "2024-07-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "e980167ce705291cfbaae6214c8bb7bfd1438a11f86120a361a14291eba44083",
+  "text_found": true
+ },
+ "esp-emd_serono-2024-08-30": {
+  "effective_dates": [
+   "2024-08-30",
+   "2024-10-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "75acfd35fe78564c79de2b25d00cb6bb8b77603cb51d43aba993a8d9859ca417",
+  "text_found": true
+ },
+ "esp-exelixis-2025-09-03": {
+  "effective_dates": [
+   "2025-10-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "0d2596b889451b00595fe5e7572985cc55cc6ad31e1f50748697aa71175b6543",
+  "text_found": true
+ },
+ "esp-genentech-2026-07-31": {
+  "effective_dates": [
+   "2026-07-31",
+   "2026-08-31"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "884ed8039f95bd3bebf5cdc9cc132c53779339978391b285a450326ac8fb1208",
+  "text_found": true
+ },
+ "esp-glaxosmithkline-2026-11-06": {
+  "effective_dates": [
+   "2023-05-01",
+   "2023-08-01",
+   "2024-07-01",
+   "2024-08-01",
+   "2024-08-28",
+   "2025-05-07",
+   "2025-07-01",
+   "2025-08-01",
+   "2025-09-23",
+   "2025-09-28",
+   "2025-10-01",
+   "2026-01-01",
+   "2026-08-06",
+   "2026-11-06"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "cf5631af51c65c82271fd3c00c85b464a518e1d6c997696d779de633e023cc3c",
+  "text_found": true
+ },
+ "esp-incyte-2026-11-16": {
+  "effective_dates": [
+   "2026-11-16",
+   "2027-01-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "06e33772af5ed2977f27cb577728d9a52555b0a3637bfdc9b09a51e37f9fc6d0",
+  "text_found": true
+ },
+ "esp-jazz-2026-04-30": {
+  "effective_dates": [
+   "2023-09-11",
+   "2023-10-09",
+   "2024-06-30",
+   "2024-07-01",
+   "2026-04-30",
+   "2026-05-15"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "475aab77b7a092ff2241a89b1e388e735ec06b6d8b30d8859f19e8f43d9e2f25",
+  "text_found": true
+ },
+ "esp-johnson_n_johnson-2026-09-04": {
+  "effective_dates": [
+   "2026-09-15",
+   "2026-10-20",
+   "2026-11-03"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "bbcf3c5db689119b41d00a1276a35f59b71566ec55ad36ce1ff16ab9ec3705f1",
+  "text_found": true
+ },
+ "esp-leo-2026-05-27": {
+  "effective_dates": [],
+  "pages_read": 3,
+  "pdf_sha256": "48d1d21b471e57cdb79a76de8170d2b3c3f6507adab601429836580b2f8138c7",
+  "text_found": false
+ },
+ "esp-liquidia-2026-11-01": {
+  "effective_dates": [
+   "2026-11-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "3209410ca83f43a87b209f5c64dec601462aaff12148a8cb43ca030e5d31d13b",
+  "text_found": true
+ },
+ "esp-merck-2026-09-23": {
+  "effective_dates": [
+   "2024-04-12",
+   "2025-04-09",
+   "2025-05-07",
+   "2025-06-11",
+   "2025-07-01",
+   "2025-08-06",
+   "2025-09-24",
+   "2025-09-26",
+   "2025-10-01",
+   "2026-01-01",
+   "2026-06-11",
+   "2026-08-07",
+   "2026-09-23",
+   "2026-10-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "4a6cd055f4cece70d18e8d603fbe7055630be28a7079d1d6d0d9405b10aa4e56",
+  "text_found": true
+ },
+ "esp-mtpa-2026-12-01": {
+  "effective_dates": [
+   "2026-12-01",
+   "2026-12-02"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "250ae9bbab6aa51900e8776443668affc3af24571d6764fbe1ec5253b08c2878",
+  "text_found": true
+ },
+ "esp-novartis-2026-08-14": {
+  "effective_dates": [
+   "2025-01-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "4acd2b191b572f973dfe7f9f0a3f7d4cc19c334ddbad3a665ca66e83f7a8c08f",
+  "text_found": true
+ },
+ "esp-novo_nordisk-2026-08-21": {
+  "effective_dates": [
+   "2026-03-02",
+   "2026-03-20",
+   "2026-04-01",
+   "2026-08-21"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "4e7cae98081041a6724ba2316a3696d36f373fadeaab7995b56c9ecba28db0a5",
+  "text_found": true
+ },
+ "esp-pfizer-2026-10-16": {
+  "effective_dates": [
+   "2026-03-31",
+   "2026-10-16",
+   "2026-12-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "77b1c5c5266e3d680f51fd48eb9db2e6c87fcac591e0f742338d5ec12a49ebc7",
+  "text_found": true
+ },
+ "esp-sandoz-2026-01-28": {
+  "effective_dates": [
+   "2023-12-01",
+   "2025-11-18",
+   "2026-02-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "861717ae814834036b2f7e14b73e0b0221fa0ca2f1439651c9fa5ce2e7b13577",
+  "text_found": true
+ },
+ "esp-sanofi-2026-06-01": {
+  "effective_dates": [
+   "2025-09-03",
+   "2026-06-15"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "4ae00aa878b6322869fe048f132e2caca0e234bf0a073a75a6d0d283d1d16468",
+  "text_found": true
+ },
+ "esp-sobi-2026-11-01": {
+  "effective_dates": [
+   "2024-07-01",
+   "2026-07-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "b89b702056a7aa45675be11d699a3925794dfd911a63f49fdba7a9eed3e46ede",
+  "text_found": true
+ },
+ "esp-stemline-2026-04-20": {
+  "effective_dates": [
+   "2026-05-18"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "952e077103590f818f9560a6932bbd1924dc84a14d20f95955fefbb5a4fb065a",
+  "text_found": true
+ },
+ "esp-sumitomo-2026-10-15": {
+  "effective_dates": [],
+  "pages_read": 3,
+  "pdf_sha256": "73e3775166cfaec16aaf67d65d5df8fdc6347db2c5fb2996400e9638389bb115",
+  "text_found": true
+ },
+ "esp-takeda-2026-11-23": {
+  "effective_dates": [
+   "2024-01-22",
+   "2024-02-16",
+   "2024-03-22",
+   "2025-05-23",
+   "2026-08-28",
+   "2026-11-12"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "94fb14fb37435b6f22f9d6be022446ca07d362740afe128a2fa62ee4948f3939",
+  "text_found": true
+ },
+ "esp-teva-2025-07-18": {
+  "effective_dates": [
+   "2023-07-05",
+   "2026-11-02",
+   "2026-12-22"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "2c176b583c8291d1ade7c3b48165adc8565b1afc2ee0c702a1f660779e118049",
+  "text_found": true
+ },
+ "esp-ucb-2026-05-08": {
+  "effective_dates": [
+   "2026-06-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "e475e648ac8f3cebb8e058db024fd176ea31dcad176886a3dec8dbf50b2864b8",
+  "text_found": true
+ },
+ "esp-vertex-2025-05-06": {
+  "effective_dates": [
+   "2024-07-01",
+   "2025-02-04"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "bf87b9b8ae90faf271db4f96c2cb2688fd7637113be1f630d04ffa127cd5eba9",
+  "text_found": true
+ },
+ "esp-viatris-2026-12-01": {
+  "effective_dates": [
+   "2026-12-01",
+   "2027-01-01"
+  ],
+  "pages_read": 3,
+  "pdf_sha256": "0ca633a5a99a18dce49a919cbf1f10b38e694beada457e0755a994404efb8c25",
+  "text_found": true
+ }
+}

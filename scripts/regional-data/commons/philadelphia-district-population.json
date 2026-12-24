@@ -1,0 +1,16 @@
+{
+  "id": "regional:philadelphia-district-population",
+  "include": true,
+  "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use. Population of the 18 planning districts: the City's published 2010 and 2020 Decennial Census counts (Vital_Population_PD) and, marked calculated, sums of Census Bureau American Community Survey 5-year tract totals (table B01003, 2008-2012 through 2020-2024) over the tracts assigned to each district. The City publishes no district population for other years.",
+  "kind": "observations",
+  "publisher_release_date": "2026-01-29",
+  "reviewed_table": "philadelphia-district-population.csv.gz",
+  "limitations": [
+    "Calculated rows are 5-year average populations that the Valley Desk summed from census tracts; the City did not publish them. low and high are 90% bounds (root sum of squares of the tract margins of error).",
+    "Each tract is placed in the planning district holding the largest share of its area; 2020 tracts reproduce the City's own 2020 district totals in all 18 districts, and 2010 tracts do after two park-and-airport tracts follow the City's totals. 5 of 384 2010 tracts and 8 of 408 2020 tracts have under 95% of their area in one district.",
+    "The ACS counts about 1.4% fewer residents than the 2020 Census (1,581,531 for 2016-2020 against 1,603,797), so ACS windows and Census counts differ and should not be differenced.",
+    "The City's technical notes say its district rates use Decennial Census table P12 aggregated to districts, so no other district population exists in its published data."
+  ],
+  "other_dimensions": "(?!)"
+}

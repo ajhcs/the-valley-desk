@@ -1,13 +1,18 @@
 {
   "id": "regional:dvrpc-2050-population-employment-forecasts",
   "include": true,
+  "publisher_release_date": "2025-12-11",
   "license_basis": "DVRPC Data License (https://catalog.dvrpc.org/dvrpc_data_license.html) requires crediting DVRPC as the source and places no limit on redistribution; the Regional Health Indicators catalog entry states 'Unrestricted: can be shared internally and externally'.",
   "notice": "Source: Delaware Valley Regional Planning Commission (DVRPC).",
   "kind": "observations",
   "geography": {
     "type": "county",
     "code": "county_id",
-    "code_width": 5
+    "code_width": 5,
+    "county": {
+      "field": "county",
+      "state_field": "state"
+    }
   },
   "measure": {
     "patterns": [
@@ -32,5 +37,22 @@
     "county_id",
     "pop2020",
     "pop2050"
-  ]
+  ],
+  "limitations": [
+    "DVRPC's county table labels Delaware County, Pennsylvania with county_id 42046. The correct Census code is 42045. The mapping therefore identifies each county by its name and state (Delaware + PA gives 42045) rather than by county_id; 42046 is the publisher's error (checked 2026-12-23 against the table's own pop2020 of 576,830 and the Census 2020 count for Delaware County). Report the error to DVRPC.",
+    "The title 'Population & Employment' is wrong for what is held: the table holds population and households only (pop and hh for 2019 to 2050), no employment.",
+    "The 2025 figures are forecasts made from the 2020 count, not measurements. The Bureau of Economic Analysis publishes its own 2025 population estimate (table CAINC1, released 2026-12-02), checked 2026-12-24: forecast against estimate is Burlington, NJ 474,938 against 481,439 (-1.4%); Camden, NJ 529,829 against 535,799 (-1.1%); Gloucester, NJ 306,671 against 312,638 (-1.9%); Mercer, NJ 398,254 against 399,289 (-0.3%); Bucks, PA 653,800 against 647,828 (+0.9%); Chester, PA 564,292 against 557,116 (+1.3%); Montgomery, PA 881,522 against 877,643 (+0.4%); Philadelphia, PA 1,649,774 against 1,574,281 (+4.8%). Philadelphia's forecast is 75,493 above the estimate. Delaware, PA (estimate 580,937) has no forecast rows until the county-code fix is loaded."
+  ],
+  "expected_counties": [
+    "42017",
+    "42029",
+    "42045",
+    "42091",
+    "42101",
+    "34005",
+    "34007",
+    "34015",
+    "34021"
+  ],
+  "expected_rows": 144
 }

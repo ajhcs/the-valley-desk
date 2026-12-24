@@ -294,3 +294,10 @@ test("MCP query_history reads events, one event and the as-of view", async (t) =
   const missing = await rpc("tools/call", { name: "query_history", arguments: { event_id: "fixture:none" } });
   assert.equal(missing.isError, true);
 });
+
+test("the history list shows the date the events were last reviewed", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  const page = await historyView(d1, new URLSearchParams());
+  assert.match(page.content, /<\/strong> events · reviewed December 13, 2026<\/p>/);
+});

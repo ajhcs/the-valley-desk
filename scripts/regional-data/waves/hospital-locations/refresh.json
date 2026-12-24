@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "hospital-map-positions",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=909"
+    ]
+  },
+  {
+    "source_id": "cms-hospitals-near-region",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-hospital-non-hospital-facilities"
+    ]
+  }
+]

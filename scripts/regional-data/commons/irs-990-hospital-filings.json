@@ -3,7 +3,7 @@
   "include": true,
   "irs_filing_snapshot": true,
   "license_basis": "The IRS makes the selected exempt-organization filings publicly available at https://www.irs.gov/charities-non-profits/form-990-series-downloads. Only factual aggregate values and source identifiers are reproduced.",
-  "notice": "Source: IRS Tax Exempt Organization Search and public mirrors of IRS returns. The verified facility county filter finds returns that list a reviewed facility there. Dollar amounts cover the filing organization unless the source field identifies a specific component. Lines, subtotals, and related filings can overlap. Each fiscal period and return remains distinct.",
+  "notice": "Source: IRS Form 990 e-files (IRS yearly archive; for 2011 to 2016, public copies). Scope: the filing organization, not one hospital; each return and fiscal period stays separate. A blank line is not zero.",
   "kind": "observations",
   "geography": {
     "type": "filing-organization",
@@ -132,5 +132,6 @@
     "source_path",
     "value"
   ],
-  "value": "value"
+  "value": "value",
+  "marks": "marks"
 }

@@ -289,6 +289,21 @@ def prepare(workspace, output, roster):
                       'observations': sum(len(values) for _, values in output_amounts), 'unavailable': missing}))
 
 
+ROLES = ('hospital-operator', 'parent-system', 'university')
+
+
+def return_marks(filing):
+    """What the return itself says about every value on it, in the observation's marks column (never in `other`)."""
+    start, end = (date.fromisoformat(filing[key]) for key in ('period_start', 'period_end'))
+    months = (end.year - start.year) * 12 + end.month - start.month + 1
+    marks = []
+    if months < 12:
+        marks.append(f'short year, {months} months')
+    if filing['replaced_by']:
+        marks.append('replaced by a later return')
+    return marks
+
+
 def rows_from_history(folder, regional_counties):
     filings = json.loads((folder / 'filings.json').read_text())
     measures = json.loads((folder / 'measures.json').read_text())
@@ -312,9 +327,11 @@ def rows_from_history(folder, regional_counties):
                         and county in (*regional_counties, None)) if filing['source_format'] == 'pdf' else (
                             OBJECT_ID.fullmatch(oid) and filing['object_id'] == oid and Path(member).name == oid + '_public.xml'
                             and (archive in (MIRROR_XML + oid + '_public.xml', NCCS_XML + oid + '_public.xml')
-                                 or ARCHIVE_LINK.fullmatch(archive)) and spec is not None and county in (spec['county_fips'], None))
+                                 or ARCHIVE_LINK.fullmatch(archive)) and spec is not None
+                                 and (county is None or re.fullmatch(r'\d{5}', county)))
         if (not valid_source or spec is None or oid not in amounts or filing['name'] != spec['name']
-                or not re.fullmatch(r'[a-f0-9]{64}', filing['sha256'])
+                or not re.fullmatch(r'[a-f0-9]{64}', filing['sha256']) or spec['role'] not in ROLES
+                or not set(filing.get('not_reported_lines', []) + filing.get('nothing_reported_lines', [])) <= measures.keys()
                 or any(f['county_fips'] not in regional_counties for f in filing['facilities'])):
             raise ValueError(f'Unapproved historic IRS filing {oid}')
         if date.fromisoformat(filing['period_start']) > date.fromisoformat(filing['period_end']):
@@ -325,6 +342,12 @@ def rows_from_history(folder, regional_counties):
         # Keep a filing present in the trace index even when its revenue line is blank.
         if 'total-revenue' not in values:
             values['total-revenue'] = None
+        # A line the filer left blank stays a null value, marked; it is never written as zero.
+        blank = {code: 'nothing reported' if code in filing.get('nothing_reported_lines', []) else 'not reported'
+                 for code in filing.get('not_reported_lines', []) + filing.get('nothing_reported_lines', [])}
+        if blank.keys() & values.keys():
+            raise ValueError(f'A blank line also has a value in {oid}')
+        values.update({code: None for code in blank})
         for code, value in values.items():
             details = measures[code]
             if value is not None and (type(value) not in (int, float) or not math.isfinite(value)
@@ -332,7 +355,8 @@ def rows_from_history(folder, regional_counties):
                 raise ValueError(f'Invalid historic IRS measure {oid} {code}')
             yield {**{key: filing[key] for key in ('ein', 'name', 'county_fips', 'period_start', 'period_end')}, 'object_id': oid,
                    'measure_code': code, 'measure_label': details['label'], 'measure_unit': details['unit'],
-                   'measure_topic': details['topic'], 'source_path': ' | '.join(details['paths']), 'value': value}
+                   'measure_topic': details['topic'], 'source_path': ' | '.join(details['paths']), 'value': value,
+                   'marks': ' · '.join([*([blank[code]] if code in blank else []), *return_marks(filing)])}
 
 
 def main():

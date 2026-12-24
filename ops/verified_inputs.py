@@ -42,7 +42,7 @@ def opais_proof(folder, db):
                    "WHERE s.track='drug-pricing-340b' AND s.active=1", 'verify OPAIS release')
     actual = {row['source_id']: {'revision': row['revision'], 'row_count': row['row_count']}
               for row in rows if row['actual'] == row['row_count']}
-    if len(expected) != 3 or actual != expected:
+    if set(expected) != set(sources) or actual != expected:
         raise ValueError('OPAIS release not verified')
     return expected
 

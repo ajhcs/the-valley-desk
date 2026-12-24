@@ -1,0 +1,18 @@
+{
+  "id": "regional:sdwa-drinking-water-systems",
+  "include": true,
+  "license_basis": "EPA open data: U.S. Government works; EPA data license https://edg.epa.gov/epa_data_license.html. Source: EPA ECHO Safe Drinking Water Act bulk download (SDWIS Federal), https://echo.epa.gov/tools/data-downloads. PFAS: EPA UCMR 5 occurrence data (https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule), a U.S. Government work.",
+  "notice": "Source: U.S. EPA ECHO, SDWIS Federal bulk download of the Safe Drinking Water Act data, quarter 2026Q3 (file dated 2026-10-14). Public water systems that EPA lists as active and serving one of the nine counties; a system serving several counties has one row for each. Violations are counted by the year the non-compliance period began, 2016 to 2026; 'health-based' is the file's own flag. Lead is the system's latest 90th percentile of tap samples compared with the federal action level of 0.015 mg/L. Names of administrators, e-mail addresses and telephone numbers in the source are not loaded. PFAS at the tap: results of EPA's fifth Unregulated Contaminant Monitoring Rule (UCMR 5), samples collected 2023 to 2026 at the entry point to the distribution system, in nanograms per litre; only systems required to test have results; 'detected' means at or above the method reporting level. Not a statement that a result is above or below any legal limit.",
+  "kind": "places",
+  "publisher_release_date": "2026-10-14",
+  "reviewed_table": "sdwa-drinking-water-systems.csv.gz",
+  "limitations": [
+    "Which counties a system serves is as the state reports it to EPA; a large utility that serves a county without a county record in the file is missing there (Delaware County lists only 5 active community systems).",
+    "Inactive and non-public systems are left out.",
+    "The file has no map positions for systems.",
+    "A system serving several counties is counted in each of them, so county rows must not be added across counties.",
+    "People served are summed over systems and can be counted twice where systems overlap.",
+    "Violations are counted by the year the non-compliance period began; 'health-based' is the file's own flag.",
+    "PFAS 'detected' means at or above the method reporting level; only systems required to test under UCMR 5 have results."
+  ]
+}

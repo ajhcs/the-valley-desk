@@ -1,5 +1,65 @@
 [
   {
+    "ein": "204193243",
+    "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "201206",
+    "object_id": "201321349349301532",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "files_outside_region": false
+  },
+  {
+    "ein": "208065139",
+    "name": "PRIME HEALTHCARE FOUNDATION INC",
+    "county_fips": null,
+    "mailing_city": "Ontario",
+    "mailing_state": "CA",
+    "tax_period": "202512",
+    "object_id": "202643209349331244",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Suburban Community Hospital",
+        "filed_name": "SUBURBAN COMMUNITY HOSPITAL",
+        "city": "EAST NORRITON",
+        "state": "PA",
+        "zip": "19401",
+        "county_fips": "42091",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      },
+      {
+        "name": "Prime Healthcare Services - Roxborough Llc",
+        "filed_name": "PRIME HEALTHCARE SERVICES - ROXBOROUGH LLC",
+        "city": "PHILADEPHIA",
+        "state": "PA",
+        "zip": "19128",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_11B",
+    "files_outside_region": true
+  },
+  {
+    "ein": "208283421",
+    "name": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641259349301114",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
     "ein": "210634462",
     "name": "The Cooper Health System",
     "county_fips": "34007",
@@ -8,7 +68,9 @@
     "tax_period": "202412",
     "object_id": "202503219349324655",
     "archive_batch": "2025_TEOS_XML_11A",
-    "regional_evidence": "https://www.cooperhealth.org/cooper-university-health-care-financial-reporting"
+    "regional_evidence": "https://www.cooperhealth.org/cooper-university-health-care-financial-reporting",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "210634484",
@@ -41,7 +103,9 @@
         "section": "D",
         "regional_evidence": "https://www.nj.gov/health/healthfacilities/documents/certificate-need/transfer_agreements/Inspira_Hospital%20to%20CooperHospital%20Level%20I.pdf#page=1"
       }
-    ]
+    ],
+    "role": "hospital-operator",
+    "files_outside_region": true
   },
   {
     "ein": "210634532",
@@ -52,7 +116,9 @@
     "tax_period": "202412",
     "object_id": "202523219349322932",
     "archive_batch": "2025_TEOS_XML_11C",
-    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "210634562",
@@ -63,7 +129,33 @@
     "tax_period": "202412",
     "object_id": "202543219349323369",
     "archive_batch": "2025_TEOS_XML_11B",
-    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "210634572",
+    "name": "Robert Wood Johnson University Hospital at",
+    "county_fips": "34021",
+    "mailing_city": "Hamilton",
+    "mailing_state": "NJ",
+    "tax_period": "201812",
+    "object_id": "201943199349310514",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Rwj University Hospital Hamilton",
+        "filed_name": "RWJ UNIVERSITY HOSPITAL HAMILTON",
+        "city": "HAMILTON",
+        "state": "NJ",
+        "zip": "08690",
+        "county_fips": "34021",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "files_outside_region": false
   },
   {
     "ein": "210635001",
@@ -74,7 +166,9 @@
     "tax_period": "202412",
     "object_id": "202533219349324388",
     "archive_batch": "2025_TEOS_XML_11B",
-    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "221773439",
@@ -98,7 +192,35 @@
         "section": "A",
         "regional_evidence": "https://www.nj.gov/humanservices/dmahs/documents/news/Gloucester_County_F_E_Attachments_SFY27_01222026.pdf#page=2"
       }
-    ]
+    ],
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "222442036",
+    "name": "KENNEDY HEALTH SYSTEM INC",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202501349349307720",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "223524939",
+    "name": "VIRTUA HEALTH INC",
+    "county_fips": "34005",
+    "mailing_city": "Marlton",
+    "mailing_state": "NJ",
+    "tax_period": "202512",
+    "object_id": "202603169349306325",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_11C",
+    "files_outside_region": false
   },
   {
     "ein": "223548695",
@@ -109,7 +231,9 @@
     "tax_period": "202412",
     "object_id": "202523189349311227",
     "archive_batch": "2025_TEOS_XML_11C",
-    "regional_evidence": "https://www.capitalhealth.org/sites/default/files/2024-11/2024%20GMPHP%20Community%20Health%20Needs%20Assessment.pdf#page=153"
+    "regional_evidence": "https://www.capitalhealth.org/sites/default/files/2024-11/2024%20GMPHP%20Community%20Health%20Needs%20Assessment.pdf#page=153",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "223612265",
@@ -120,7 +244,9 @@
     "tax_period": "202412",
     "object_id": "202533219349323633",
     "archive_batch": "2025_TEOS_XML_11B",
-    "regional_evidence": "https://www.virtua.org/About/Financial-Statements"
+    "regional_evidence": "https://www.virtua.org/About/Financial-Statements",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "230469150",
@@ -131,7 +257,79 @@
     "tax_period": "202406",
     "object_id": "202501349349311255",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://www.pennmedicine.org/locations/chester-county-hospital"
+    "regional_evidence": "https://www.pennmedicine.org/locations/chester-county-hospital",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "230596940",
+    "name": "JEFFERSON HEALTH - NORTHEAST",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202611349349300946",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Jefferson Frankford Hospital",
+        "filed_name": "JEFFERSON FRANKFORD HOSPITAL",
+        "city": "PHILADELPHIA",
+        "state": "PA",
+        "zip": "19124",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      },
+      {
+        "name": "Jefferson Bucks Hospital",
+        "filed_name": "JEFFERSON BUCKS HOSPITAL",
+        "city": "LANGHORNE",
+        "state": "PA",
+        "zip": "19047",
+        "county_fips": "42017",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      },
+      {
+        "name": "Jefferson Torresdale Hospital",
+        "filed_name": "JEFFERSON TORRESDALE HOSPITAL",
+        "city": "PHILADELPHIA",
+        "state": "PA",
+        "zip": "19114",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231352115",
+    "name": "EAGLEVILLE HOSPITAL",
+    "county_fips": "42091",
+    "mailing_city": "Eagleville",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202610919349301761",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Eagleville Hospital",
+        "filed_name": "EAGLEVILLE HOSPITAL",
+        "city": "EAGLEVILLE",
+        "state": "PA",
+        "zip": "194080045",
+        "county_fips": "42091",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_04A",
+    "files_outside_region": false
   },
   {
     "ein": "231352152",
@@ -143,7 +341,54 @@
     "object_id": "202531349349311603",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us"
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231352156",
+    "name": "The American Oncologic Hospital",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641289349303809",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "The American Oncologic Hospital",
+        "filed_name": "The American Oncologic Hospital",
+        "city": "Philadelphia",
+        "state": "PA",
+        "zip": "19111",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      },
+      {
+        "name": "The American Oncologic Hospital",
+        "filed_name": "The American Oncologic Hospital",
+        "city": "Furlong",
+        "state": "PA",
+        "zip": "18925",
+        "county_fips": "42017",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      },
+      {
+        "name": "The American Oncologic Hospital",
+        "filed_name": "The American Oncologic Hospital",
+        "city": "Rockledge",
+        "state": "PA",
+        "zip": "19046",
+        "county_fips": "42091",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "231352160",
@@ -155,7 +400,9 @@
     "object_id": "202531349349312973",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://www.mainlinehealth.org/about/policies/terms-of-use"
+    "regional_evidence": "https://www.mainlinehealth.org/about/policies/terms-of-use",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "231352166",
@@ -166,7 +413,9 @@
     "tax_period": "202406",
     "object_id": "202511269349301781",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://www.chop.edu/locations/main-hospital"
+    "regional_evidence": "https://www.chop.edu/locations/main-hospital",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "231352174",
@@ -177,7 +426,9 @@
     "tax_period": "202406",
     "object_id": "202511289349302236",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://prod-cm.doylestownhealth.org/-/media/files/doylestown-health/financial-assistance/plain/doylestownhospitalfinancialassistancepolicy.pdf#page=1"
+    "regional_evidence": "https://prod-cm.doylestownhealth.org/-/media/files/doylestown-health/financial-assistance/plain/doylestownhospitalfinancialassistancepolicy.pdf#page=1",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "231352181",
@@ -188,7 +439,9 @@
     "tax_period": "202406",
     "object_id": "202501359349305715",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://www.gvh.org/wp-content/uploads/2019/08/19_08_area_map_wdirections.pdf#page=2"
+    "regional_evidence": "https://www.gvh.org/wp-content/uploads/2019/08/19_08_area_map_wdirections.pdf#page=2",
+    "role": "hospital-operator",
+    "files_outside_region": false
   },
   {
     "ein": "231352191",
@@ -200,7 +453,70 @@
     "object_id": "202531349349303983",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://www.trinityhealthma.org/accountable-care/for-providers/join-us"
+    "regional_evidence": "https://www.trinityhealthma.org/accountable-care/for-providers/join-us",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231352203",
+    "name": "ST LUKE'S QUAKERTOWN HOSPITAL",
+    "county_fips": "42077",
+    "mailing_city": "Allentown",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202621349349308107",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "St Luke'S Upper Bucks Campus",
+        "filed_name": "ST LUKE'S UPPER BUCKS CAMPUS",
+        "city": "QUAKERTOWN",
+        "state": "PA",
+        "zip": "18951",
+        "county_fips": "42017",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      },
+      {
+        "name": "St Luke'S Quakertown Campus",
+        "filed_name": "ST LUKE'S QUAKERTOWN CAMPUS",
+        "city": "QUAKERTOWN",
+        "state": "PA",
+        "zip": "18951",
+        "county_fips": "42017",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231352213",
+    "name": "ST LUKE'S HOSPITAL OF BETHLEHEM PA",
+    "county_fips": "42077",
+    "mailing_city": "Allentown",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641349349305574",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": true
+  },
+  {
+    "ein": "231352651",
+    "name": "THOMAS JEFFERSON UNIVERSITY",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202631349349301748",
+    "role": "university",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "231352685",
@@ -212,7 +528,96 @@
     "object_id": "202541349349311824",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://researchservices.upenn.edu/resources/penn-data-for-proposals/"
+    "regional_evidence": "https://researchservices.upenn.edu/resources/penn-data-for-proposals/",
+    "role": "university",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231381447",
+    "name": "KENSINGTON HOSPITAL",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202610479349300911",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Kensington Hospital",
+        "filed_name": "KENSINGTON HOSPITAL",
+        "city": "PHILADELPHIA",
+        "state": "PA",
+        "zip": "19122",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_02A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231396794",
+    "name": "ALBERT EINSTEIN MEDICAL CENTER",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "201206",
+    "object_id": "201331349349301808",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231476328",
+    "name": "The Magee Memorial Hospital for Convalescents",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202601339349306595",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Magee Rehabilitation Hospital",
+        "filed_name": "MAGEE REHABILITATION HOSPITAL",
+        "city": "PHILADELPHIA",
+        "state": "PA",
+        "zip": "191021177",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231529076",
+    "name": "Riddle Memorial Hospital",
+    "county_fips": "42045",
+    "mailing_city": "Radnor",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641339349306854",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Riddle Memorial Hospital",
+        "filed_name": "RIDDLE MEMORIAL HOSPITAL",
+        "city": "MEDIA",
+        "state": "PA",
+        "zip": "19063",
+        "county_fips": "42045",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "231534300",
@@ -223,7 +628,59 @@
     "tax_period": "202406",
     "object_id": "202511359349304866",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://www.abingtonpa.gov/DocumentCenter/View/1169/August-2022-PDF#page=3"
+    "regional_evidence": "https://www.abingtonpa.gov/DocumentCenter/View/1169/August-2022-PDF#page=3",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231550955",
+    "name": "DEBORAH HEART AND LUNG CENTER",
+    "county_fips": "34005",
+    "mailing_city": "Browns Mills",
+    "mailing_state": "NJ",
+    "tax_period": "202512",
+    "object_id": "202603179349304785",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Deborah Heart And Lung Center",
+        "filed_name": "DEBORAH HEART AND LUNG CENTER",
+        "city": "BROWNS MILLS",
+        "state": "NJ",
+        "zip": "08015",
+        "county_fips": "34005",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_11C",
+    "files_outside_region": false
+  },
+  {
+    "ein": "231894907",
+    "name": "MONTGOMERY COUNTY EMERGENCY SERVICE INC",
+    "county_fips": "42091",
+    "mailing_city": "Norristown",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202631359349316458",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Montgomery County Emergency Service",
+        "filed_name": "MONTGOMERY COUNTY EMERGENCY SERVICE",
+        "city": "NORRISTOWN",
+        "state": "PA",
+        "zip": "19403",
+        "county_fips": "42091",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "231913910",
@@ -234,7 +691,147 @@
     "tax_period": "202406",
     "object_id": "202501349349303935",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://www.trinityhealthma.org/togethercare/langhorne"
+    "regional_evidence": "https://www.trinityhealthma.org/togethercare/langhorne",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232201344",
+    "name": "TOWER HEALTH",
+    "county_fips": "42011",
+    "mailing_city": "Reading",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641359349304479",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Pottstown Hospital",
+        "filed_name": "POTTSTOWN HOSPITAL",
+        "city": "POTTSTOWN",
+        "state": "PA",
+        "zip": "19464",
+        "county_fips": "42091",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      },
+      {
+        "name": "Phoenixville Hospital",
+        "filed_name": "PHOENIXVILLE HOSPITAL",
+        "city": "PHOENIXVILLE",
+        "state": "PA",
+        "zip": "19460",
+        "county_fips": "42029",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232212638",
+    "name": "TRINITY HEALTH OF THE MID-ATLANTIC",
+    "county_fips": "42045",
+    "mailing_city": "Newtown Square",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641349349301814",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232239131",
+    "name": "JEFFERSON HEALTH - NORTHEAST SYSTEM",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202406",
+    "object_id": "202531349349311078",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2025_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232290323",
+    "name": "JEFFERSON HEALTH CORPORATION",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202621339349307402",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232331531",
+    "name": "MAIN LINE HEALTH INC",
+    "county_fips": "42045",
+    "mailing_city": "Radnor",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641339349306594",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232384282",
+    "name": "ST LUKE'S HEALTH NETWORK INC",
+    "county_fips": "42077",
+    "mailing_city": "Allentown",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202631349349307928",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": true
+  },
+  {
+    "ein": "232467337",
+    "name": "Fox Chase Network Inc",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202611319349301786",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232794121",
+    "name": "NAZARETH HOSPITAL",
+    "county_fips": "42045",
+    "mailing_city": "Newtown Square",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202631349349300233",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Nazareth Hospital",
+        "filed_name": "NAZARETH HOSPITAL",
+        "city": "PHILADELPHIA",
+        "state": "PA",
+        "zip": "191522007",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "232810852",
@@ -246,7 +843,22 @@
     "object_id": "202541349349311679",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://www.pennmedicine.org/locations/penn-presbyterian-medical-center"
+    "regional_evidence": "https://www.pennmedicine.org/locations/penn-presbyterian-medical-center",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232814503",
+    "name": "MAIN LINE HEALTH SYSTEM",
+    "county_fips": "42045",
+    "mailing_city": "Radnor",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641339349306539",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "232825878",
@@ -257,7 +869,22 @@
     "tax_period": "202406",
     "object_id": "202501299349303065",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://990.templehealth.org/T3%20990%20-%20FY24%20Final%20Public.pdf#page=31"
+    "regional_evidence": "https://990.templehealth.org/T3%20990%20-%20FY24%20Final%20Public.pdf#page=31",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "232825881",
+    "name": "Temple University Health System Inc",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202621329349305012",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "232829095",
@@ -269,7 +896,59 @@
     "object_id": "202541349349308729",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us"
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "236000204",
+    "name": "CITY OF PHILADELPHIA TRUSTEE",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641359349315934",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Wills Eye Hospital",
+        "filed_name": "WILLS EYE HOSPITAL",
+        "city": "PHILADELPHIA",
+        "state": "PA",
+        "zip": "19107",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "263359979",
+    "name": "LANSDALE HOSPITAL",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202641339349306554",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Lansdale Hospital Corporation",
+        "filed_name": "LANSDALE HOSPITAL CORPORATION",
+        "city": "LANSDALE",
+        "state": "PA",
+        "zip": "19446",
+        "county_fips": "42091",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   },
   {
     "ein": "311538725",
@@ -280,7 +959,47 @@
     "tax_period": "202406",
     "object_id": "202501349349312040",
     "archive_batch": "2025_TEOS_XML_05A",
-    "regional_evidence": "https://www.pennmedicine.org/locations/pennsylvania-hospital/directions-parking"
+    "regional_evidence": "https://www.pennmedicine.org/locations/pennsylvania-hospital/directions-parking",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "351443425",
+    "name": "TRINITY HEALTH CORPORATION",
+    "county_fips": "26163",
+    "mailing_city": "Livonia",
+    "mailing_state": "MI",
+    "tax_period": "202506",
+    "object_id": "202601349349300440",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": true
+  },
+  {
+    "ein": "362193608",
+    "name": "SHRINERS HOSPITALS FOR CHILDREN",
+    "county_fips": "12057",
+    "mailing_city": "Tampa",
+    "mailing_state": "FL",
+    "tax_period": "202512",
+    "object_id": "202611989349301101",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Shriners Hospital For Children-Philadelphia",
+        "filed_name": "SHRINERS HOSPITAL FOR CHILDREN-PHILADELPHIA",
+        "city": "PHILADELPHIA",
+        "state": "PA",
+        "zip": "191404131",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_07A",
+    "files_outside_region": true
   },
   {
     "ein": "465338502",
@@ -292,6 +1011,59 @@
     "object_id": "202521349349309452",
     "index_batch": "2025_TEOS_XML_05A",
     "archive_batch": "2025_TEOS_XML_05B",
-    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us"
+    "regional_evidence": "https://www.jeffersonhealth.org/physicians/residency-and-fellowship-programs/fellowship/contact-us",
+    "role": "hospital-operator",
+    "files_outside_region": false
+  },
+  {
+    "ein": "510103684",
+    "name": "CHRISTIANA CARE HEALTH SERVICES INC",
+    "county_fips": "10003",
+    "mailing_city": "Wilmington",
+    "mailing_state": "DE",
+    "tax_period": "202506",
+    "object_id": "202601349349304980",
+    "role": "parent-system",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": true
+  },
+  {
+    "ein": "883155785",
+    "name": "CHRISTIANA CARE WEST GROVE INC",
+    "county_fips": "10003",
+    "mailing_city": "Wilmington",
+    "mailing_state": "DE",
+    "tax_period": "202506",
+    "object_id": "202611349349306871",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
+  },
+  {
+    "ein": "883577015",
+    "name": "CHH Community Health",
+    "county_fips": "42101",
+    "mailing_city": "Philadelphia",
+    "mailing_state": "PA",
+    "tax_period": "202506",
+    "object_id": "202601289349303810",
+    "role": "hospital-operator",
+    "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv",
+    "facilities": [
+      {
+        "name": "Chestnut Hill Hospital",
+        "filed_name": "Chestnut Hill Hospital",
+        "city": "Philadelphia",
+        "state": "PA",
+        "zip": "19118",
+        "county_fips": "42101",
+        "section": "A",
+        "regional_evidence": "https://data.cms.gov/sites/default/files/2025-08/ab6b6f06-c7e6-49f1-a93d-c4564dfa394f/Hospital_and_Other_data_Q2_2025.csv"
+      }
+    ],
+    "archive_batch": "2026_TEOS_XML_05A",
+    "files_outside_region": false
   }
 ]

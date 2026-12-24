@@ -1,6 +1,7 @@
 {
   "id": "regional:pa-integrated-report-lakes-2026",
   "include": true,
+  "publisher_release_date": "2025-12-11",
   "license_basis": "Owner decision 2026-12-01 to load for this free, non-commercial public directory under PA DEP open data terms: 'Not for commercial use or resale', as is, with a hold-harmless clause (https://newdata-padep-1.opendata.arcgis.com).",
   "notice": "Source: Pennsylvania Department of Environmental Protection. Not for commercial use or resale. Provided as is; the Commonwealth is held harmless for any use.",
   "kind": "places",
@@ -14,6 +15,10 @@
     "state": "PA"
   },
   "attributes": [
+    {
+      "field": "ATTAINS_ID",
+      "label": "Lake ID (ATTAINS)"
+    },
     {
       "field": "ASSESSMENT_DETERMINATION",
       "label": "Assessment"
@@ -35,24 +40,42 @@
       "label": "Pollutant"
     },
     {
-      "field": "ATTAINS_ID",
-      "label": "ATTAINS ID"
-    },
-    {
       "field": "HUC_8_NAME",
       "label": "Watershed"
     },
     {
       "field": "DATE_LISTED_AS_IMPAIRED",
-      "label": "Listed as impaired"
+      "label": "Year listed as impaired"
+    },
+    {
+      "field": "AREA_ACRES",
+      "label": "Lake area (acres)",
+      "decimals": 1
     }
-  ],
-  "date_fields": [
-    "DATE_LISTED_AS_IMPAIRED"
   ],
   "required_fields": [
     "OBJECTID",
     "COUNTY",
     "ASSESSMENT_DETERMINATION"
-  ]
+  ],
+  "limitations": [
+    "A row is one assessed use and one cause for a lake: the 101 rows are 24 lakes (ATTAINS IDs). Count lakes by ATTAINS ID.",
+    "Lake area is the publisher's AREA_ACRES. The map position is inside the lake outline; outlines are in pa-lake-shapes.json.gz.",
+    "Year listed as impaired is a plain year published by the state.",
+    "Pennsylvania only: New Jersey assesses watersheds, not lakes, and this publisher does not cover it, so the page should say 'not covered by this publisher', not 0."
+  ],
+  "sidecar": {
+    "table": "environment/sidecars/pa-integrated-report-centres.csv.gz",
+    "where": {
+      "dataset": "lakes"
+    },
+    "on": {
+      "OBJECTID": "objectid",
+      "ATTAINS_ID": "attains_id"
+    },
+    "set": {
+      "__lat": "lat",
+      "__lon": "lon"
+    }
+  }
 }

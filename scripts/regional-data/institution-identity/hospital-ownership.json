@@ -1,0 +1,850 @@
+{
+ "about": "Each open hospital's ownership as Medicare words it (Care Compare) and as checked against the CMS owners file and Form 990 status. status: agrees, corrected (Medicare's word differs), filled (Medicare gives none), unresolved.",
+ "hospitals": {
+  "310014": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under The Cooper Health System, a corporation, flagged nonprofit.",
+    "IRS Form 990 check: Return loaded (The Cooper Health System)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310022": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Virtua - West Jersey Health System Inc, flagged nonprofit, owned by Virtua Health , Inc.",
+    "IRS Form 990 check: Return loaded (Virtua-West Jersey Health System, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310029": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Virtua Our Lady of Lourdes Hospital Inc, a corporation, flagged nonprofit, owned by Virtua Health , Inc.",
+    "IRS Form 990 check: Return loaded (Virtua Our Lady of Lourdes Hospital, Inc.)."
+   ],
+   "medicare": "Government - State",
+   "status": "corrected"
+  },
+  "310031": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Deborah Heart and Lung Center, a corporation, flagged nonprofit.",
+    "IRS Form 990 check: Return loaded (Deborah Heart and Lung Center)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310044": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Capital Health System, Inc., a corporation, flagged nonprofit.",
+    "IRS Form 990 check: Return loaded (Capital Health System, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310057": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Virtua - Memorial Hospital Burlington County, Inc., a corporation, flagged nonprofit, owned by Virtua Health , Inc.",
+    "IRS Form 990 check: Return loaded (Virtua-Memorial Hospital Burlington County, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310061": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Virtua Willingboro Hospital Inc, a corporation, flagged nonprofit, owned by Our Lady of Lourdes Health Care Services, Inc and Virtua Health , Inc.",
+    "IRS Form 990 check: Return loaded (Virtua Willingboro Hospital, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310069": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Inspira Medical Centers Inc, a corporation, flagged nonprofit, owned by Inspira Health Network Inc.",
+    "IRS Form 990 check: Return loaded (Inspira Medical Centers, Inc.)."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "310086": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Kennedy University Hospital, Inc, a corporation, flagged nonprofit, owned by Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Return loaded (Kennedy University Hospital, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310092": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Capital Health System, Inc., a corporation, flagged nonprofit.",
+    "IRS Form 990 check: Return loaded (Capital Health System, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "310110": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Robert Wood Johnson University Hospital at Hamilton, flagged nonprofit, owned by RWJ Barnabas Health Inc.",
+    "IRS Form 990 check: Return loaded (Robert Wood Johnson University Hospital at)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "312022": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Acuity Specialty Hospital, LLC, a limited liability company, flagged for-profit, owned by Acuity General Partner LLC, Acuity Healthcare Holdings, Inc. and Acuity Healthcare LP.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "313027": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Lawrence Operator LLC, a limited liability company, flagged for-profit, owned by Nfr 2020 Irrv Tr, Quinto Nexgen LLC and Rsbrmk Holdings LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "313032": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Kessler Institute for Rehabilitation Inc, a corporation, flagged for-profit, owned by California Public Employees' Retirement System, Kessler Rehabilitation Corporation and Muir Woods Partners LP.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "313302": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Hba Management, Inc., a corporation, flagged for-profit, owned by 2012 Lipschutz Family Trust, B. Weisman Grantor Trust Fbo Andrew Weisman and Marcia Langley and Nonmarital Trust Under the Howard Lipschutz Revocable Trust.",
+    "IRS Form 990 check: Medicare lists it as for-profit."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "314005": {
+   "basis": "The owners file lists it as government (legal structure or owner status); no Form 990 is filed.",
+   "checked": "government",
+   "checked_label": "Government",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under State of New Jersey Omb Centralized Payroll, a government body, flagged nonprofit.",
+    "IRS Form 990 check: Does not file: government hospital."
+   ],
+   "medicare": "Voluntary non-profit - Other",
+   "status": "corrected"
+  },
+  "314013": {
+   "basis": "The owners file lists it as government (legal structure or owner status); no Form 990 is filed.",
+   "checked": "government",
+   "checked_label": "Government",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under State of New Jersey Omb Centralized Payroll, flagged nonprofit.",
+    "IRS Form 990 check: Does not file: government hospital."
+   ],
+   "medicare": "Government - State",
+   "status": "agrees"
+  },
+  "314018": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Elmwood Hills Healthcare Center LLC, a limited liability company, flagged for-profit, owned by Manufacturers & Traders Trust Company and Mdf Family 2015 Trust.",
+    "IRS Form 990 check: Medicare lists it as for-profit."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "314021": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Uhs of Hampton Inc, a corporation, flagged for-profit, owned by Uhs of Delaware Inc and Universal Health Services, Inc.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "314023": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Aspen Hills Healthcare Center, LLC, a limited liability company, flagged for-profit, owned by Manufacturers & Traders Trust Company.",
+    "IRS Form 990 check: Medicare lists it as for-profit."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "390012": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Lansdale Hospital Corporation, a corporation, flagged nonprofit, owned by Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Return loaded (Lansdale Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390025": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Kensington Hospital, a corporation, flagged nonprofit, owned by Clinic Kensington Hospital.",
+    "IRS Form 990 check: Return loaded (Kensington Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Other",
+   "status": "agrees"
+  },
+  "390026": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Chh Community Health, a corporation, flagged nonprofit, owned by Phila College of Osteo Medicine and Temple University Health Systems Inc.",
+    "IRS Form 990 check: Return loaded (CHH Community Health, Tower Health)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390027": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Temple University Hospital, Inc, a corporation, flagged nonprofit, owned by Temple University Health Systems Inc.",
+    "IRS Form 990 check: Return loaded (Temple University Hospital, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390035": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under St. Luke's Quakertown Hospital, a corporation, flagged nonprofit, owned by St Luke's Health Network Inc.",
+    "IRS Form 990 check: Return loaded (St Luke's Quakertown Hospital)."
+   ],
+   "medicare": "Proprietary",
+   "status": "corrected"
+  },
+  "39004F": {
+   "basis": "Veterans Health Administration hospital; files no Medicare cost report or Form 990.",
+   "checked": "federal",
+   "checked_label": "Federal (Veterans Affairs)",
+   "evidence": [
+    "IRS Form 990 check: Does not file: government hospital."
+   ],
+   "medicare": "Veterans Health Administration",
+   "status": "agrees"
+  },
+  "390057": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under St. Luke's Hospital Grand View Campus, a corporation, flagged nonprofit, owned by St Luke's Health Network Inc.",
+    "IRS Form 990 check: Return loaded (Grand View Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Other",
+   "status": "agrees"
+  },
+  "390070": {
+   "basis": "Medicare says nonprofit; the owners file lists Prime Healthcare Services Inc. (for-profit); the Form 990 loaded is Prime Healthcare Foundation's. The records do not settle which owns the hospital.",
+   "checked": "unresolved",
+   "checked_label": "Not settled",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Prime Healthcare Services Lower Bucks LLC, a limited liability company, flagged for-profit, owned by Prime Healthcare Services Inc.",
+    "IRS Form 990 check: Return loaded (Prime Healthcare Foundation Inc)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "unresolved"
+  },
+  "390097": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Holy Redeemer Health System, a corporation, flagged nonprofit, owned by Holy Redeemer Health System.",
+    "IRS Form 990 check: Return loaded (Holy Redeemer Health System)."
+   ],
+   "medicare": "Voluntary non-profit - Church",
+   "status": "agrees"
+  },
+  "39009F": {
+   "basis": "Veterans Health Administration hospital; files no Medicare cost report or Form 990.",
+   "checked": "federal",
+   "checked_label": "Federal (Veterans Affairs)",
+   "evidence": [
+    "IRS Form 990 check: Does not file: government hospital."
+   ],
+   "medicare": "Veterans Health Administration",
+   "status": "agrees"
+  },
+  "390111": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Trustees of the University of Pennsylvania, a corporation, flagged nonprofit, owned by Trustees of the University of Pennsylvania.",
+    "IRS Form 990 check: Return loaded (Trustees of the University of Pennsylvania)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390115": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Jefferson Health - Northeast, a corporation, flagged nonprofit, owned by Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Return loaded (Jefferson Health - Northeast)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390123": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Pottstown Hospital LLC, a limited liability company, flagged nonprofit, owned by Reading Hospital.",
+    "IRS Form 990 check: Return loaded (Tower Health)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390127": {
+   "basis": "The enrollment is an LLC flagged for-profit, but its only owning organization is Reading Hospital, a Tower Health member; Tower Health files the Form 990.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Phoenixville Hospital LLC, a limited liability company, flagged for-profit, owned by Reading Hospital.",
+    "IRS Form 990 check: Return loaded (Tower Health)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390139": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Main Line Hospitals, Inc., a corporation, flagged nonprofit, owned by Main Line Health, Inc.",
+    "IRS Form 990 check: Return loaded (Main Line Hospitals, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390142": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Albert Einstein Medical Center, a corporation, flagged nonprofit, owned by Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Covered by the Einstein group return (Albert Einstein Medical Center, Albert Einstein Healthcare Network Group Letter Ruling)."
+   ],
+   "medicare": "Voluntary non-profit - Other",
+   "status": "agrees"
+  },
+  "390153": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Main Line Hospitals, Inc., a corporation, flagged nonprofit, owned by Main Line Health, Inc.",
+    "IRS Form 990 check: Return loaded (Main Line Hospitals, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390156": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Mercy Catholic Medical Center of Southeastern PA, a corporation, flagged nonprofit, owned by Trinity Health - Michigan and Trinity Health of the Mid-Atlantic Region.",
+    "IRS Form 990 check: Return loaded (Mercy Catholic Medical Center of Southeastern Pennsylvania)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390174": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Thomas Jefferson University Hospitals Inc, flagged nonprofit, owned by Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Return loaded (Thomas Jefferson University Hospitals, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390179": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Chester County Hospital, a corporation, flagged nonprofit, owned by Chester County Hospital and Health System and Trustees of the University of Pennsylvania.",
+    "IRS Form 990 check: Return loaded (Chester County Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390195": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Main Line Hospitals, Inc., a corporation, flagged nonprofit, owned by Main Line Health, Inc.",
+    "IRS Form 990 check: Return loaded (Main Line Hospitals, Inc.)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390196": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under American Oncologic Hospital, a corporation, flagged nonprofit, owned by Temple University Health Systems Inc.",
+    "IRS Form 990 check: Return loaded (The American Oncologic Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390203": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Doylestown Hospital, a corporation, flagged nonprofit, owned by Doylestown Hospital and Trustees of the University of Pennsylvania.",
+    "IRS Form 990 check: Return loaded (Doylestown Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390204": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Nazareth Hospital, a corporation, flagged nonprofit, owned by Trinity Health - Michigan and Trinity Health of the Mid-Atlantic Region.",
+    "IRS Form 990 check: Return loaded (Nazareth Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390222": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Riddle Memorial Hospital, a corporation, flagged nonprofit, owned by Main Line Health, Inc.",
+    "IRS Form 990 check: Return loaded (Riddle Memorial Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390223": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Presbyterian Medical Center of the University of Pennsylvania Health S, a corporation, flagged nonprofit, owned by Presbyterian Medical Center of the University of PA Health System and Trustees of the University of Pennsylvania.",
+    "IRS Form 990 check: Return loaded (Presbyterian Medical Center of the University of Pennsylvania Health System)."
+   ],
+   "medicare": "Voluntary non-profit - Other",
+   "status": "agrees"
+  },
+  "390226": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under The Pennsylvania Hospital of the University of Pennsylvania Health Sys, a corporation, flagged nonprofit, owned by The Pennsylvania Hospital of the University of Pennsylvania Health Sys and Trustees of the University of Pennsylvania.",
+    "IRS Form 990 check: Return loaded (Pennsylvania Hospital of the University of Pennsylvania Health System)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390231": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Abington Memorial Hospital, a corporation, flagged nonprofit, owned by Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Return loaded (Abington Memorial Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390258": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under St Mary Medical Center, a corporation, flagged nonprofit, owned by Trinity Health Corporation and Trinity Health of the Mid-Atlantic Region.",
+    "IRS Form 990 check: Return loaded (St. Mary Medical Center)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390272": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Avenues Recovery Medical Center at Valley Forge, a limited liability company, flagged for-profit, owned by Livorno Trust.",
+    "IRS Form 990 check: Medicare lists it as for-profit."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "390278": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Eagleville Hospital, a corporation, flagged nonprofit, owned by Eagleville Foundation.",
+    "IRS Form 990 check: Return loaded (Eagleville Hospital)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390304": {
+   "basis": "Medicare says Proprietary; the owners file lists Prime Healthcare Services Inc. (for-profit); the Form 990 loaded is Prime Healthcare Foundation's. The records do not settle which owns the hospital.",
+   "checked": "unresolved",
+   "checked_label": "Not settled",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Prime Healthcare Services Roxborough LLC, a limited liability company, flagged for-profit, owned by Prime Healthcare Services Inc.",
+    "IRS Form 990 check: Return loaded (Prime Healthcare Foundation Inc)."
+   ],
+   "medicare": "Proprietary",
+   "status": "unresolved"
+  },
+  "390322": {
+   "basis": "Physician-owned LLC with hospital-system co-owners; flagged for-profit; Medicare says Physician.",
+   "checked": "physician",
+   "checked_label": "Physician-owned",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Rothman Orthopaedic Specialty Hospital LLC, a limited liability company, flagged for-profit, owned by Asc Group, Lc, Holy Redeemer Health System and Nueterra Healthcare Management LLC.",
+    "IRS Form 990 check: Return loaded (Thomas Jefferson University Hospitals, Inc.)."
+   ],
+   "medicare": "Physician",
+   "status": "agrees"
+  },
+  "390324": {
+   "basis": "Physician-owned partnership with hospital-system co-owners; flagged for-profit; Medicare says Physician.",
+   "checked": "physician",
+   "checked_label": "Physician-owned",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Physicians Care Surgical Hospital LP, flagged for-profit, owned by Asc Group, Lc, Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Return loaded (Thomas Jefferson University Hospitals, Inc., Main Line Hospitals, Inc.)."
+   ],
+   "medicare": "Physician",
+   "status": "agrees"
+  },
+  "390329": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Einstein Medical Center Montgomery, a corporation, flagged nonprofit, owned by Jefferson Health Corporation, Jefferson Oral & Maxillofacial Surgery and Us Bank, N.a.",
+    "IRS Form 990 check: Covered by the Einstein group return (Einstein Medical Center Montgomery, Albert Einstein Healthcare Network Group Letter Ruling)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390331": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under City of Phila Trustee Acting By the Brd of Dir of City Trusts, flagged nonprofit, owned by Pnc Capital Finance LLC.",
+    "IRS Form 990 check: Return loaded (City of Philadelphia Trustee)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "390431": {
+   "basis": "A joint venture of Christiana Care Health System (nonprofit) and Emerus (for-profit), enrolled as an LLC flagged for-profit; Medicare says Proprietary.",
+   "checked": "venture",
+   "checked_label": "Joint venture",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Christiana Care Emerus Neighborhood Hospital Pennsylvania LLC, a limited liability company, flagged for-profit, owned by Christiana Care Emerus LLC, Christiana Care Health Services and Christiana Care Health System, Inc.",
+    "IRS Form 990 check: Medicare lists it as for-profit."
+   ],
+   "medicare": "Proprietary",
+   "status": "corrected"
+  },
+  "392027": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Kindred Hospitals East LLC, a limited liability company, flagged for-profit, owned by Kentucky Hospital Holdings Jv LP, Kentucky Hospital Holdings LLC and Kentucky Hospital Intermediate LLC.",
+    "IRS Form 990 check: Medicare lists it as for-profit."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "392050": {
+   "basis": "An LLC owned by Good Shepherd Rehabilitation Network and the Trustees of the University of Pennsylvania, flagged nonprofit; Care Compare gives no ownership word.",
+   "checked": "venture",
+   "checked_label": "Joint venture",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Philadelphia Post-Acute Partners LLC, a limited liability company, flagged nonprofit, owned by Good Shepherd Rehabilitation Network and Trustees of the University of Pennsylvania.",
+    "IRS Form 990 check: Return loaded (Philadelphia Post-Acute Partners LLC)."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "393025": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Main Line Hospitals, Inc., a corporation, flagged nonprofit, owned by Main Line Health, Inc.",
+    "IRS Form 990 check: Return loaded (Main Line Hospitals, Inc.)."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "393038": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Magee Rehabilitation Hospital, a corporation, flagged nonprofit, owned by Jefferson Health Corporation and Jefferson Oral & Maxillofacial Surgery.",
+    "IRS Form 990 check: Return loaded (The Magee Memorial Hospital for Convalescents)."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "393055": {
+   "basis": "An LLP owned by LifePoint (for-profit) with St. Mary Medical Center; flagged for-profit; Care Compare gives no ownership word.",
+   "checked": "venture",
+   "checked_label": "Joint venture",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under St Mary Rehabilitation Hospital LLP, a partnership, flagged for-profit, owned by Centerre Healthcare LLC, Chc Management Services LLC and Crh of Langhorne LLC.",
+    "IRS Form 990 check: Return loaded (St. Mary Medical Center)."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "393057": {
+   "basis": "The owners file gives no for-profit or nonprofit flag; the return check finds it operated by a for-profit company, with no Form 990.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Encompass Health Rehabilitation Hospital of Concordville, LLC, a limited liability company, owned by Blackrock Inc, Encompass Health Corporation and Encompass Health Owned Hospitals Holdings LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "393303": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Children's Hospital of Philadelphia, a corporation, flagged nonprofit.",
+    "IRS Form 990 check: Return loaded (The Children's Hospital of Philadelphia)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "393307": {
+   "basis": "The enrollment's owners are Drexel University and Reading Hospital (Tower Health), both nonprofits, through an operating LLC that files no return; Medicare's word is Proprietary.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Stc Opco LLC, a limited liability company, flagged nonprofit, owned by Drexel University, Reading Hospital and Stc Healthcare Partners LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Proprietary",
+   "status": "corrected"
+  },
+  "393309": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Shriners Hospitals for Children, a corporation, flagged nonprofit, owned by Shriners Hospital for Children - Los Angeles.",
+    "IRS Form 990 check: Return loaded (Shriners Hospitals for Children)."
+   ],
+   "medicare": "Voluntary non-profit - Other",
+   "status": "agrees"
+  },
+  "394001": {
+   "basis": "The owners file lists it as government (legal structure or owner status); no Form 990 is filed.",
+   "checked": "government",
+   "checked_label": "Government",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Pennsylvania Department of Human Services, a government body, flagged nonprofit, owned by PA Dept of Public Welfare Wernersville State Hospital.",
+    "IRS Form 990 check: Does not file: government hospital."
+   ],
+   "medicare": "Government - State",
+   "status": "agrees"
+  },
+  "394008": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Friends Behavioral Health System, LP, a partnership, flagged for-profit, owned by Friends Gp LLC, Hhc Pennsylvania , Inc and Horizon Health Hospital Services LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "394023": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Belmont Behavioral Hospital LLC, a limited liability company, flagged for-profit, owned by Acadia Healthcare Company Inc, Acadia Healthcare Intermediate Holdings LLC and Acute Bh Services LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "corrected"
+  },
+  "394027": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Uhs of Fairmount Inc, a corporation, flagged for-profit, owned by Uhs of Delaware Inc and Universal Health Services, Inc.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "394033": {
+   "basis": "The owners file flags it nonprofit and a Form 990 return is loaded.",
+   "checked": "nonprofit",
+   "checked_label": "Nonprofit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Montgomery County Mh-Mr Emergency Service, a corporation, flagged nonprofit.",
+    "IRS Form 990 check: Return loaded (Montgomery County Emergency Service Inc)."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "agrees"
+  },
+  "394034": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Uhs of Pennsylvania, Inc., a corporation, flagged for-profit, owned by Uhs of Delaware Inc and Universal Health Services, Inc.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "394038": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Uhs of Doylestown LLC, a limited liability company, flagged for-profit, owned by Uhs of Delaware Inc, Uhs of Pennsylvania Inc and Universal Health Services, Inc.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": null,
+   "status": "filled"
+  },
+  "394049": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Bhc Northwest Psychiatric Hospital LLC, a limited liability company, flagged for-profit, owned by Ardent Health Services Inc, Ardent Medical Services, Inc. and Bhc Properties LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Voluntary non-profit - Private",
+   "status": "corrected"
+  },
+  "394053": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Haven Behavioral Services of Philadelphia, LLC, a limited liability company, flagged for-profit, owned by Haven Behavioral Healthcare Inc, Haven Behavioral Services Holdings LLC and Haven Behavioral Services LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  },
+  "394057": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Malvern Constitution LLC, a limited liability company, flagged for-profit, owned by Progression Companies Inc.",
+    "IRS Form 990 check: No Form 990 return was found."
+   ],
+   "medicare": "Voluntary non-profit - Other",
+   "status": "corrected"
+  },
+  "394062": {
+   "basis": "The owners file flags it for-profit and no Form 990 is filed.",
+   "checked": "for_profit",
+   "checked_label": "For-profit",
+   "evidence": [
+    "The CMS Hospital All Owners file for November 2026 lists it as enrolled under Haven Behavioral Services of West Chester LLC, a limited liability company, flagged for-profit, owned by Haven Behavioral Healthcare Inc, Haven Behavioral Services Holdings LLC and Haven Behavioral Services LLC.",
+    "IRS Form 990 check: Does not file its own Form 990: operated by a for-profit company or LLC."
+   ],
+   "medicare": "Proprietary",
+   "status": "agrees"
+  }
+ }
+}

@@ -18,6 +18,7 @@ import {
   studiesApi,
   studyPath,
   studyId,
+  studyWithDetails,
   datasetsApi,
   dataCommonsPath,
   datasetsPath,
@@ -102,6 +103,7 @@ import { DirectoryTimings } from "./public-directory-timings";
 import { renderResultsRegion } from "./public-directory-results";
 import { counties } from "./public-directory-data";
 import { healthTopic, partialDateText } from "./public-directory-ui";
+import { groupedInstitutions } from "./public-directory-institution-facts";
 import { icon } from "./public-directory-icons";
 import {
   entityHeader,
@@ -460,7 +462,8 @@ function publicationSchema(p: Publication, origin: string) {
       ...(ids.length ? { identifier: ids } : {}),
       ...(same.length ? { sameAs: [...new Set(same)] } : {}),
       about: p.topic,
-      ...(p.terms.length ? { keywords: p.terms } : {}),
+      ...(p.terms.length || p.keywords?.length ? { keywords: [...p.terms, ...(p.keywords ?? [])] } : {}),
+      ...(p.funders?.length ? { funder: p.funders.map((name) => ({ "@type": "Organization", name })) } : {}),
     },
   };
 }
@@ -554,7 +557,7 @@ async function datasetFacetChoices(db: ResearchDb, readNames: () => Promise<Name
       { name: "access", label: "Access", all: "Any access", choices: (Object.keys(accessLevels) as Dataset["access"][]).filter((a) => pick("access").some((r) => r.value === a)).map((a): [string, string] => [a, accessLevels[a].name]) },
       { name: "datatype", label: "Data type", all: "All data types", choices: sorted(pick("datatype").map((r): [string, string] => [r.value, dataTypeLabel(r.name ?? r.value)])) },
       { name: "repository", label: "Repository", all: "All repositories", choices: sorted([...repositories]) },
-      { name: "institution", label: "Institution", all: "All institutions", choices: sorted(pick("institution").map((r): [string, string] => [r.value, names.institution(r.value)])) },
+      { name: "institution", label: "Institution", all: "All institutions", choices: groupedInstitutions(pick("institution").map((r): [string, string] => [r.value, names.institution(r.value)])) },
       ]),
       { name: "county", label: "County", all: "All counties", choices: sorted(pick("county").map((r): [string, string] => [r.value, names.county(r.value)])) },
       { name: "topic", label: "Topic", all: "All topics", choices: sorted(pick("topic").map((r): [string, string] => [r.value, r.name ?? names.topic(r.value)]).filter(([, n]) => healthTopic(n))) },
@@ -830,7 +833,7 @@ async function renderPublicDirectory(
       }
       const [entry] = fetched?.records ?? await rows<InstitutionRecord>(researchDb, studySql, id);
       if (!entry) return missing();
-      const study: ClinicalStudy = JSON.parse(entry.record);
+      const study = await studyWithDetails(researchDb, JSON.parse(entry.record) as ClinicalStudy);
       if (studyApi) return json(() => ({ study }));
       const similar = await similarListings(researchDb, { kind: "study", record: study }, []);
       return page({

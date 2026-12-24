@@ -52,6 +52,8 @@
 .study-registry > div:first-child dd { color: var(--accent); }
 .study-page .sites-heading { font: 600 1.13rem/1.3 var(--serif); }
 .study-page .study-sites { max-width: 80ch; }
+.study-page .study-totals { margin-block: .35rem; font-size: .95rem; }
+.study-page .study-stale { color: var(--warn, #8a4b00); }
 
 /* Only the command scrolls. The copy action stays outside the scroll area. */
 .record-command {

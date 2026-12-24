@@ -1,0 +1,232 @@
+{
+ "group_return_ein": "465338502",
+ "group_return_name": "Albert Einstein Healthcare Network Group Letter Ruling",
+ "covers": [
+  {
+   "hospital": "Albert Einstein Medical Center (Jefferson Einstein Philadelphia)",
+   "card_id": "facility:390142",
+   "own_ein": "231396794",
+   "own_returns_through": "2012-06-30",
+   "state_license": "270601"
+  },
+  {
+   "hospital": "Einstein Medical Center Montgomery (Jefferson Einstein Montgomery)",
+   "card_id": "facility:390329",
+   "own_ein": "204193243",
+   "own_returns_through": "2012-06-30",
+   "state_license": "227101"
+  },
+  {
+   "hospital": "Einstein Medical Center Elkins Park",
+   "card_id": null,
+   "own_ein": null,
+   "state_license": "840154",
+   "note": "Third licence listed in the year-ended 2014-06-30 and 2015-06-30 group returns only (later returns list two hospitals); the 2025 return text says its Elkins Park campus operated until June 30, 2023"
+  }
+ ],
+ "by_year": [
+  {
+   "year_end": "2014-06-30",
+   "object_id": "201531409349300238",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": null,
+     "city": null,
+     "state_license_as_filed": "LICENSE #: 270601"
+    },
+    {
+     "name": null,
+     "city": null,
+     "state_license_as_filed": "LICENSE #: 2271010"
+    },
+    {
+     "name": null,
+     "city": null,
+     "state_license_as_filed": "LICENSE #: 840154"
+    }
+   ]
+  },
+  {
+   "year_end": "2015-06-30",
+   "object_id": "201611379349304016",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "Albert Einstein Medical Center",
+     "city": "philadelphia",
+     "state_license_as_filed": "LICENSE #: 270601"
+    },
+    {
+     "name": "Einstein Medical Center Montgomery",
+     "city": "East Norriton",
+     "state_license_as_filed": "LICENSE #: 227101"
+    },
+    {
+     "name": "Belmont Center for Comprehensive Trea",
+     "city": "Philadelphia",
+     "state_license_as_filed": "LICENSE #: 840154"
+    }
+   ]
+  },
+  {
+   "year_end": "2016-06-30",
+   "object_id": "201741359349308264",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "LICENSE #: 270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "LICENSE #: 227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2017-06-30",
+   "object_id": "201821359349303957",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "LICENSE #: 270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "LICENSE #: 227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2018-06-30",
+   "object_id": "201941359349302329",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "LICENSE #: 270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "LICENSE #: 227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2019-06-30",
+   "object_id": "202021979349302662",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "LICENSE #: 270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "LICENSE #: 227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2020-06-30",
+   "object_id": "202141349349302549",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "LICENSE #: 270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "LICENSE #: 227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2021-06-30",
+   "object_id": "202211369349304311",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2022-06-30",
+   "object_id": "202331359349317948",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2023-06-30",
+   "object_id": "202401369349306095",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2024-06-30",
+   "object_id": "202521349349309452",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "227101"
+    }
+   ]
+  },
+  {
+   "year_end": "2025-06-30",
+   "object_id": "202611339349308571",
+   "schedule_h_part_v_facilities": [
+    {
+     "name": "ALBERT EINSTEIN MEDICAL CENTER",
+     "city": "PHILADELPHIA",
+     "state_license_as_filed": "270601"
+    },
+    {
+     "name": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+     "city": "EAST NORRITON",
+     "state_license_as_filed": "227101"
+    }
+   ]
+  }
+ ],
+ "basis": "Schedule H Part V section A of each group return; licence numbers match the card site ids (270601; 227101 is the printed form of 22710101)"
+}

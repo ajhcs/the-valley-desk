@@ -57,6 +57,9 @@ def source_location(config, mapping):
     elif mapping.get('cms_quality_snapshot'):
         platform, source = 'snapshot', 'scripts/regional-data/waves/hospital-quality/records.jsonl'
         files = [{'path': source, 'sha256': file_digest(source)}]
+    elif mapping.get('reviewed_table'):
+        platform, source = 'snapshot', 'scripts/regional-data/tables/' + mapping['reviewed_table']
+        files = [{'path': source, 'sha256': file_digest(source)}]
     elif platform == 'socrata':
         source = f"https://{config['domain']}/resource/{config['view']}.json"
     elif platform == 'arcgis':
@@ -176,6 +179,10 @@ def transformation(mapping, measure):
         steps.append('CDC tract reporting areas kept only when every member tract lies in one regional county.')
     if mapping.get('irs_filing_snapshot'):
         steps.append('Amounts from the reviewed IRS Form 990 and Schedule H snapshot; repeated line groups keep their position in the form.')
+    if rule := mapping.get('quality'):
+        steps.append(f"The publisher's {rule['field']} is carried as a mark on the value.")
+    if mapping.get('reviewed_table'):
+        steps.append(f"Read from the publisher's files into a reviewed table by scripts/regional-data/tables/{mapping['reviewed_table'].removesuffix('.csv.gz')}.py.")
     if mapping.get('labels'):
         steps.append('Measure labels from the reviewed mapping.')
     _, period_note = period_fields(mapping.get('period'), column.get('field'))
@@ -186,6 +193,7 @@ def transformation(mapping, measure):
 
 def loader_limitations(mapping, measure, records):
     out = list(mapping.get('limitations', []))
+    out += mapping.get('measure_limitations', {}).get(measure.get('source_field'), [])
     if (measure['_source'].get('column') or {}).get('range'):
         out.append('Range only: no point value to compute with.')
     if mapping.get('preserve_geography_names'):
@@ -277,7 +285,7 @@ def release_sql(provenance, today, *, replace_values=True, staging=None, incomin
     rid, dataset = quote(release['id']), quote(release['dataset_id'])
     same = ' AND '.join(f'n.{c}=o.{c}' for c in KEY)
     previous = f"r.dataset_id={dataset} AND r.status='current' AND r.id<>{rid}"
-    columns = 'measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent'
+    columns = 'measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent,marks'
     before = [
         # A revision that was already loaded and has since been superseded or withdrawn cannot be
         # reloaded under the same ID: the release history would lose its order. This statement then
@@ -285,12 +293,12 @@ def release_sql(provenance, today, *, replace_values=True, staging=None, incomin
         f"INSERT INTO commons_releases(id,seq,dataset_id,revision,source_url,loaded,row_count,status) SELECT {rid},NULL,NULL,NULL,NULL,NULL,NULL,NULL "
         f"WHERE EXISTS (SELECT 1 FROM commons_releases WHERE id={rid} AND status<>'current');",
         'INSERT INTO commons_releases(id,seq,dataset_id,revision,series,edition,source_url,source_files,source_updated,loaded,'
-        'coverage_start,coverage_end,row_count,mapping_sha256,status) VALUES('
+        'coverage_start,coverage_end,row_count,mapping_sha256,status,note) VALUES('
         + ','.join([rid, '(SELECT coalesce(max(seq),0)+1 FROM commons_releases)', dataset, literal(release['revision']),
                     literal(release['series']), literal(release['edition']), literal(release['source_url']),
                     json_literal(release['source_files']), literal(release['source_updated']), literal(today),
                     literal(release['coverage_start']), literal(release['coverage_end']), str(release['row_count']),
-                    literal(release['mapping_sha256']), "'current'"])
+                    literal(release['mapping_sha256']), "'current'", literal(release.get('note', ''))])
         # A release backfilled by 0007 with this revision gains what the loader knows about it.
         + ') ON CONFLICT(id) DO UPDATE SET series=excluded.series,edition=excluded.edition,source_files=excluded.source_files,'
         'coverage_start=excluded.coverage_start,coverage_end=excluded.coverage_end,mapping_sha256=excluded.mapping_sha256,'
@@ -301,13 +309,13 @@ def release_sql(provenance, today, *, replace_values=True, staging=None, incomin
         before += [
             # Values the new release changes or drops stay readable under the release that published them.
             f'INSERT OR IGNORE INTO commons_value_versions({columns}) '
-            'SELECT o.measure_id,o.geo_id,o.period,o.sex,o.race,o.age,o.other,r.seq,r.id,o.value,o.low,o.high,o.suppressed,0 '
+            'SELECT o.measure_id,o.geo_id,o.period,o.sex,o.race,o.age,o.other,r.seq,r.id,o.value,o.low,o.high,o.suppressed,0,o.marks '
             f'FROM commons_releases r JOIN observations o ON o.measure_id IN (SELECT id FROM measures WHERE dataset_id={dataset}) '
             f'WHERE {previous} AND NOT EXISTS (SELECT 1 FROM {incoming} n WHERE {same} '
-            'AND n.value IS o.value AND n.low IS o.low AND n.high IS o.high AND n.suppressed=o.suppressed);',
+            'AND n.value IS o.value AND n.low IS o.low AND n.high IS o.high AND n.suppressed=o.suppressed AND n.marks=o.marks);',
             # Keys the new release adds did not exist in the previous one.
             f'INSERT OR IGNORE INTO commons_value_versions({columns}) '
-            'SELECT n.measure_id,n.geo_id,n.period,n.sex,n.race,n.age,n.other,r.seq,r.id,NULL,NULL,NULL,0,1 '
+            'SELECT n.measure_id,n.geo_id,n.period,n.sex,n.race,n.age,n.other,r.seq,r.id,NULL,NULL,NULL,0,1,\'\' '
             f'FROM commons_releases r JOIN {incoming} n WHERE {previous} AND NOT EXISTS (SELECT 1 FROM observations o WHERE {same});',
         ]
     before.append(f"UPDATE commons_releases SET status='superseded',superseded_by={rid},superseded_on={quote(today)} "
@@ -334,7 +342,7 @@ def release_sql(provenance, today, *, replace_values=True, staging=None, incomin
             'ON CONFLICT DO NOTHING;')
     after = []
     if replace_values and provenance['kind'] == 'observations':
-        mutable = ('value', 'low', 'high', 'suppressed', 'county_fips')
+        mutable = ('value', 'low', 'high', 'suppressed', 'county_fips', 'marks')
         fields = ','.join(KEY + mutable)
         write = f'INSERT INTO observations({fields}) SELECT {fields} FROM {incoming}'
         if staging:
@@ -365,8 +373,8 @@ def withdraw_sql(dataset_id, today, note):
     measures = f'(SELECT id FROM measures WHERE dataset_id={dataset})'
     release = f"(SELECT id FROM commons_releases WHERE dataset_id={dataset} AND status='current')"
     return '\n'.join([
-        'INSERT OR IGNORE INTO commons_value_versions(measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent) '
-        'SELECT o.measure_id,o.geo_id,o.period,o.sex,o.race,o.age,o.other,r.seq,r.id,o.value,o.low,o.high,o.suppressed,0 '
+        'INSERT OR IGNORE INTO commons_value_versions(measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent,marks) '
+        'SELECT o.measure_id,o.geo_id,o.period,o.sex,o.race,o.age,o.other,r.seq,r.id,o.value,o.low,o.high,o.suppressed,0,o.marks '
         f"FROM observations o JOIN commons_releases r ON r.dataset_id={dataset} AND r.status='current' WHERE o.measure_id IN {measures};",
         f"UPDATE commons_releases SET status='withdrawn',superseded_on={quote(today)},note={quote(note.strip())} WHERE id={release};",
         f'DELETE FROM observations WHERE measure_id IN {measures};',

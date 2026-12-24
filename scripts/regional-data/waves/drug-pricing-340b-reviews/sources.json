@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "hrsa-340b-reviewed-views",
+    "publisher": "Valley Desk review of public 340B records (HRSA, CMS, IRS, manufacturers)",
+    "title": "Reviewed views of 340B audits, disclosures, manufacturer notices, Medicare remedy and DSH percentages",
+    "url": "https://340bopais.hrsa.gov/Reports",
+    "reuse_evidence_url": "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm",
+    "attribution": "Derived from the sibling 340B tracks in this repository (HRSA audit results and OPAIS, CMS-1793-F Addendum AAA, CMS HCRIS cost reports, IRS Form 990, 340B ESP manufacturer notices). Each record names its source records."
+  }
+]

@@ -1,0 +1,888 @@
+{
+ "jumps": [
+  {
+   "current": 55641640,
+   "ein": "208065139",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2018-12-31",
+   "previous": 111790448,
+   "previous_period_end": "2017-12-31",
+   "return_id": "201943199349306544",
+   "times": 0.5
+  },
+  {
+   "current": 78560520,
+   "ein": "210634462",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2013-12-31",
+   "previous": 37874241,
+   "previous_period_end": "2012-12-31",
+   "return_id": "201443179349303609",
+   "times": 2.07
+  },
+  {
+   "current": 49348697,
+   "ein": "210634484",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2021-12-31",
+   "previous": 19606323,
+   "previous_period_end": "2020-12-31",
+   "return_id": "202343179349306639",
+   "times": 2.52
+  },
+  {
+   "current": 13647300,
+   "ein": "221773439",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2022-06-30",
+   "previous": 36363081,
+   "previous_period_end": "2021-06-30",
+   "return_id": "202321359349308462",
+   "times": 0.38
+  },
+  {
+   "current": 19891825,
+   "ein": "223548695",
+   "explanation": "The filer says New Jersey expanded Medicaid in January 2014, which moved patients out of charity care, and cut charity care funding by $148 million from July 2014.",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2014-12-31",
+   "previous": 40783197,
+   "previous_period_end": "2013-12-31",
+   "return_id": "201503209349304680",
+   "times": 0.49
+  },
+  {
+   "current": 20696073,
+   "ein": "223548695",
+   "explanation": "The filer says New Jersey expanded Medicaid in January 2014, which moved patients out of charity care, and cut charity care funding by $148 million from July 2014.",
+   "line": "total-community-benefits",
+   "period_end": "2014-12-31",
+   "previous": 42916891,
+   "previous_period_end": "2013-12-31",
+   "return_id": "201503209349304680",
+   "times": 0.48
+  },
+  {
+   "current": 3881444,
+   "ein": "223612265",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2019-06-30",
+   "previous": 7860224,
+   "previous_period_end": "2018-06-30",
+   "return_id": "202031959349303338",
+   "times": 0.49
+  },
+  {
+   "current": 5306836,
+   "ein": "230469150",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2011-06-30",
+   "previous": 15127400,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201211309349300206",
+   "times": 0.35
+  },
+  {
+   "current": 10147952,
+   "ein": "230469150",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2021-06-30",
+   "previous": 24730563,
+   "previous_period_end": "2020-06-30",
+   "return_id": "202231339349303038",
+   "times": 0.41
+  },
+  {
+   "current": 26872506,
+   "ein": "230469150",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2022-06-30",
+   "previous": 10147952,
+   "previous_period_end": "2021-06-30",
+   "return_id": "202311329349301021",
+   "times": 2.65
+  },
+  {
+   "current": 10184912,
+   "ein": "230596940",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2024-06-30",
+   "previous": 47743857,
+   "previous_period_end": "2023-06-30",
+   "return_id": "202521349349308267",
+   "times": 0.21
+  },
+  {
+   "current": 94950468,
+   "ein": "230596940",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2025-06-30",
+   "previous": 10184912,
+   "previous_period_end": "2024-06-30",
+   "return_id": "202611349349300946",
+   "times": 9.32
+  },
+  {
+   "current": 144554044,
+   "ein": "230596940",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2025-06-30",
+   "previous": 55910156,
+   "previous_period_end": "2024-06-30",
+   "return_id": "202611349349300946",
+   "times": 2.59
+  },
+  {
+   "current": 559095,
+   "ein": "231352115",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2012-06-30",
+   "previous": 1495614,
+   "previous_period_end": "2011-06-30",
+   "return_id": "201301199349300745",
+   "times": 0.37
+  },
+  {
+   "current": 2817790,
+   "ein": "231352115",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2016-06-30",
+   "previous": 893701,
+   "previous_period_end": "2015-06-30",
+   "return_id": "201740969349300629",
+   "times": 3.15
+  },
+  {
+   "current": 2053069,
+   "ein": "231352115",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2018-06-30",
+   "previous": 4972154,
+   "previous_period_end": "2017-06-30",
+   "return_id": "201930919349300423",
+   "times": 0.41
+  },
+  {
+   "current": 6986102,
+   "ein": "231352115",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2021-06-30",
+   "previous": 2481871,
+   "previous_period_end": "2020-06-30",
+   "return_id": "202231049349301118",
+   "times": 2.81
+  },
+  {
+   "current": 257527,
+   "ein": "231352115",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2024-06-30",
+   "previous": 10154678,
+   "previous_period_end": "2023-06-30",
+   "return_id": "202530929349300413",
+   "times": 0.03
+  },
+  {
+   "current": 6379458,
+   "ein": "231352156",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2011-06-30",
+   "previous": 3044864,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201212849349301151",
+   "times": 2.1
+  },
+  {
+   "current": 11343326,
+   "ein": "231352156",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2011-06-30",
+   "previous": 4649520,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201212849349301151",
+   "times": 2.44
+  },
+  {
+   "current": 1854965,
+   "ein": "231352156",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2012-06-30",
+   "previous": 6379458,
+   "previous_period_end": "2011-06-30",
+   "return_id": "201331349349305318",
+   "times": 0.29
+  },
+  {
+   "current": 103745014,
+   "ein": "231352166",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2011-06-30",
+   "previous": 50418685,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201241329349301849",
+   "times": 2.06
+  },
+  {
+   "current": 195051826,
+   "ein": "231352166",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2014-06-30",
+   "previous": 400579346,
+   "previous_period_end": "2013-06-30",
+   "return_id": "201541349349309034",
+   "times": 0.49
+  },
+  {
+   "current": 5587040,
+   "ein": "231352181",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2011-06-30",
+   "previous": 2510376,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201231299349301438",
+   "times": 2.23
+  },
+  {
+   "current": 5662680,
+   "ein": "231352191",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2015-06-30",
+   "previous": 16931722,
+   "previous_period_end": "2014-06-30",
+   "return_id": "201641349349301679",
+   "times": 0.33
+  },
+  {
+   "current": 16519915,
+   "ein": "231352191",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2016-06-30",
+   "previous": 5662680,
+   "previous_period_end": "2015-06-30",
+   "return_id": "201731309349302873",
+   "times": 2.92
+  },
+  {
+   "current": 6735828,
+   "ein": "231352191",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2023-06-30",
+   "previous": 27396027,
+   "previous_period_end": "2022-06-30",
+   "return_id": "202441359349307644",
+   "times": 0.25
+  },
+  {
+   "current": 174230421,
+   "ein": "231352685",
+   "explanation": "The filer says IRS instructions changed for fiscal 2014: restricted research grants must now be subtracted. It reports no change in its activities.",
+   "line": "total-community-benefits",
+   "period_end": "2014-06-30",
+   "previous": 747096730,
+   "previous_period_end": "2013-06-30",
+   "return_id": "201531339349302918",
+   "times": 0.23
+  },
+  {
+   "current": 776945,
+   "ein": "231381447",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2022-06-30",
+   "previous": 2265513,
+   "previous_period_end": "2021-06-30",
+   "return_id": "202330139349300608",
+   "times": 0.34
+  },
+  {
+   "current": 1532702,
+   "ein": "231476328",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2011-06-30",
+   "previous": 3291058,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201231369349304048",
+   "times": 0.47
+  },
+  {
+   "current": 201561,
+   "ein": "231476328",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2012-06-30",
+   "previous": 1532702,
+   "previous_period_end": "2011-06-30",
+   "return_id": "201341359349301394",
+   "times": 0.13
+  },
+  {
+   "current": 4690459,
+   "ein": "231476328",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2013-06-30",
+   "previous": 201561,
+   "previous_period_end": "2012-06-30",
+   "return_id": "201421359349302202",
+   "times": 23.27
+  },
+  {
+   "current": 5983925,
+   "ein": "231476328",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2015-06-30",
+   "previous": 2929543,
+   "previous_period_end": "2014-06-30",
+   "return_id": "201621379349303482",
+   "times": 2.04
+  },
+  {
+   "current": 1778141,
+   "ein": "231476328",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2016-06-30",
+   "previous": 5983925,
+   "previous_period_end": "2015-06-30",
+   "return_id": "201701329349301835",
+   "times": 0.3
+  },
+  {
+   "current": 6065135,
+   "ein": "231476328",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2017-06-30",
+   "previous": 1778141,
+   "previous_period_end": "2016-06-30",
+   "return_id": "201811309349300041",
+   "times": 3.41
+  },
+  {
+   "current": 2325569,
+   "ein": "231529076",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2011-06-30",
+   "previous": 1096419,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201241329349302044",
+   "times": 2.12
+  },
+  {
+   "current": 5999723,
+   "ein": "231534300",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2018-06-30",
+   "previous": 17521755,
+   "previous_period_end": "2017-06-30",
+   "return_id": "201921339349300702",
+   "times": 0.34
+  },
+  {
+   "current": 7154092,
+   "ein": "231534300",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2018-06-30",
+   "previous": 18835674,
+   "previous_period_end": "2017-06-30",
+   "return_id": "201921339349300702",
+   "times": 0.38
+  },
+  {
+   "current": 12131405,
+   "ein": "231534300",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2019-06-30",
+   "previous": 5999723,
+   "previous_period_end": "2018-06-30",
+   "return_id": "202031969349302808",
+   "times": 2.02
+  },
+  {
+   "current": 13588497,
+   "ein": "231550955",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2011-12-31",
+   "previous": 5407708,
+   "previous_period_end": "2010-12-31",
+   "return_id": "201213199349301461",
+   "times": 2.51
+  },
+  {
+   "current": 15345026,
+   "ein": "231550955",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2011-12-31",
+   "previous": 7173721,
+   "previous_period_end": "2010-12-31",
+   "return_id": "201213199349301461",
+   "times": 2.14
+  },
+  {
+   "current": 6988173,
+   "ein": "231913910",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2024-06-30",
+   "previous": 14015890,
+   "previous_period_end": "2023-06-30",
+   "return_id": "202501349349303935",
+   "times": 0.5
+  },
+  {
+   "current": 47015029,
+   "ein": "232201344",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2020-06-30",
+   "previous": 23014365,
+   "previous_period_end": "2019-06-30",
+   "return_id": "202101329349303260",
+   "times": 2.04
+  },
+  {
+   "current": 11819985,
+   "ein": "232794121",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2019-06-30",
+   "previous": 5038730,
+   "previous_period_end": "2018-06-30",
+   "return_id": "202021959349302437",
+   "times": 2.35
+  },
+  {
+   "current": 86419503,
+   "ein": "232825878",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2025-06-30",
+   "previous": 37494984,
+   "previous_period_end": "2024-06-30",
+   "return_id": "202601319349302245",
+   "times": 2.3
+  },
+  {
+   "current": 210499036,
+   "ein": "465338502",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2025-06-30",
+   "previous": 84215127,
+   "previous_period_end": "2024-06-30",
+   "return_id": "202611339349308571",
+   "times": 2.5
+  },
+  {
+   "current": 63994358,
+   "ein": "510103684",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2022-06-30",
+   "previous": 31840789,
+   "previous_period_end": "2021-06-30",
+   "return_id": "202311359349305831",
+   "times": 2.01
+  },
+  {
+   "current": 16110604,
+   "ein": "883577015",
+   "explanation": "Filer gives no reason",
+   "line": "charity-care-and-medicaid",
+   "period_end": "2024-06-30",
+   "previous": 4464141,
+   "previous_period_end": "2023-06-30",
+   "return_id": "202501299349303070",
+   "times": 3.61
+  },
+  {
+   "current": 17233852,
+   "ein": "883577015",
+   "explanation": "Filer gives no reason",
+   "line": "total-community-benefits",
+   "period_end": "2024-06-30",
+   "previous": 5781988,
+   "previous_period_end": "2023-06-30",
+   "return_id": "202501299349303070",
+   "times": 2.98
+  }
+ ],
+ "named_organizations": {
+  "221773439": {
+   "looked_at": "Medicaid line, years ended June 2020 to June 2025: $39.9, $30.6, $4.9, $20.6, $11.2, $5.7 million. Schedule O of the 2020 to 2025 returns was read.",
+   "name": "Kennedy University Hospital",
+   "return_id": "202621339349308052",
+   "text": "Filer gives no reason"
+  },
+  "223548695": {
+   "looked_at": "Charity care $46.9 million (2018), $72.4 million (2022), $108.7 million (2023), $161.6 million (2024) with the Medicaid line at zero. Schedule O of the 2022, 2023 and 2024 returns was read.",
+   "name": "Capital Health System",
+   "return_id": "202523189349311227",
+   "text": "Filer gives no reason"
+  },
+  "230469150": {
+   "looked_at": "Opening balance, year ended June 2024: $413.9 million closing against $548.2 million reopened.",
+   "name": "Chester County Hospital",
+   "return_id": "202501349349311255",
+   "text": "The filer says certain prior-year balances were restated to match the current presentation."
+  },
+  "232825878": {
+   "looked_at": "Medicaid line $17.6 million (2019), zero for four years, $7.8 million, $55.9 million. Schedule O of the 2020 to 2025 returns was read; it gives its cost method (total expenses over total gross charges) but no reason for the changes.",
+   "name": "Temple University Hospital",
+   "return_id": "202601319349302245",
+   "text": "Filer gives no reason"
+  },
+  "465338502": {
+   "looked_at": "Medicaid line $42.0 million, $67.3 million, $187.9 million. Schedule O of the 2022 to 2025 returns was read.",
+   "name": "Albert Einstein Healthcare Network",
+   "return_id": "202611339349308571",
+   "text": "Filer gives no reason"
+  }
+ },
+ "pairs_compared": 753,
+ "restated_opening": [
+  {
+   "difference": 153462,
+   "ein": "208283421",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 40438153,
+   "period_end": "2017-06-30",
+   "previous_closing_assets": 40284691,
+   "previous_period_end": "2016-06-30",
+   "return_id": "201801289349301210"
+  },
+  {
+   "difference": 11150666,
+   "ein": "210634462",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 1153361000,
+   "period_end": "2017-12-31",
+   "previous_closing_assets": 1142210334,
+   "previous_period_end": "2016-12-31",
+   "return_id": "201813189349304906"
+  },
+  {
+   "difference": 593857,
+   "ein": "210634462",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 2521653852,
+   "period_end": "2024-12-31",
+   "previous_closing_assets": 2521059995,
+   "previous_period_end": "2023-12-31",
+   "return_id": "202503219349324655"
+  },
+  {
+   "difference": -572621,
+   "ein": "221773439",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 1249670035,
+   "period_end": "2025-06-30",
+   "previous_closing_assets": 1250242656,
+   "previous_period_end": "2024-06-30",
+   "return_id": "202621339349308052"
+  },
+  {
+   "difference": -22,
+   "ein": "230469150",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 205401770,
+   "period_end": "2014-06-30",
+   "previous_closing_assets": 205401792,
+   "previous_period_end": "2013-06-30",
+   "return_id": "201541339349301709"
+  },
+  {
+   "difference": 134219154,
+   "ein": "230469150",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 548163514,
+   "period_end": "2024-06-30",
+   "previous_closing_assets": 413944360,
+   "previous_period_end": "2023-06-30",
+   "return_id": "202501349349311255"
+  },
+  {
+   "difference": -200347,
+   "ein": "231352174",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 308715257,
+   "period_end": "2011-06-30",
+   "previous_closing_assets": 308915604,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201211369349301296"
+  },
+  {
+   "difference": 8325508,
+   "ein": "231352174",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 321631544,
+   "period_end": "2012-06-30",
+   "previous_closing_assets": 313306036,
+   "previous_period_end": "2011-06-30",
+   "return_id": "201311359349302491"
+  },
+  {
+   "difference": 950000,
+   "ein": "231352174",
+   "explanation": "The filer says it restated its June 30, 2012 balances for reclassifications, with no change to net assets.",
+   "opening_assets": 316755181,
+   "period_end": "2013-06-30",
+   "previous_closing_assets": 315805181,
+   "previous_period_end": "2012-06-30",
+   "return_id": "201411359349304636"
+  },
+  {
+   "difference": 327,
+   "ein": "231352181",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 323928327,
+   "period_end": "2013-06-30",
+   "previous_closing_assets": 323928000,
+   "previous_period_end": "2012-06-30",
+   "return_id": "201411339349300726"
+  },
+  {
+   "difference": 36278111,
+   "ein": "231352191",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 177153917,
+   "period_end": "2012-12-31",
+   "previous_closing_assets": 140875806,
+   "previous_period_end": "2011-12-31",
+   "return_id": "201303199349304450"
+  },
+  {
+   "difference": 199495,
+   "ein": "231352203",
+   "explanation": "The filer says certain prior-year balances were reclassified to match the current presentation, with no effect on net assets.",
+   "opening_assets": 83210443,
+   "period_end": "2020-06-30",
+   "previous_closing_assets": 83010948,
+   "previous_period_end": "2019-06-30",
+   "return_id": "202141339349305419"
+  },
+  {
+   "difference": -47725977,
+   "ein": "231352213",
+   "explanation": "The filer says it adjusted the opening balances in place of amending its prior return, to match its audited statements.",
+   "opening_assets": 1032952594,
+   "period_end": "2011-06-30",
+   "previous_closing_assets": 1080678571,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201201369349300630"
+  },
+  {
+   "difference": 601296,
+   "ein": "231352213",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 1412935604,
+   "period_end": "2016-06-30",
+   "previous_closing_assets": 1412334308,
+   "previous_period_end": "2015-06-30",
+   "return_id": "201741299349302689"
+  },
+  {
+   "difference": -2626082,
+   "ein": "231352651",
+   "explanation": "The filer says certain prior-year balances were reclassified to match the current presentation, with no effect on net assets.",
+   "opening_assets": 1685906748,
+   "period_end": "2017-06-30",
+   "previous_closing_assets": 1688532830,
+   "previous_period_end": "2016-06-30",
+   "return_id": "201821349349305152"
+  },
+  {
+   "difference": 412000,
+   "ein": "231352685",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 13721179000,
+   "period_end": "2013-06-30",
+   "previous_closing_assets": 13720767000,
+   "previous_period_end": "2012-06-30",
+   "return_id": "201421339349302062"
+  },
+  {
+   "difference": 37915000,
+   "ein": "231352685",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 17618787000,
+   "period_end": "2017-06-30",
+   "previous_closing_assets": 17580872000,
+   "previous_period_end": "2016-06-30",
+   "return_id": "201811319349305006"
+  },
+  {
+   "difference": 3,
+   "ein": "231529076",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 129337623,
+   "period_end": "2013-06-30",
+   "previous_closing_assets": 129337620,
+   "previous_period_end": "2012-06-30",
+   "return_id": "201421299349300437"
+  },
+  {
+   "difference": -61412,
+   "ein": "232290323",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 63436137,
+   "period_end": "2019-06-30",
+   "previous_closing_assets": 63497549,
+   "previous_period_end": "2018-06-30",
+   "return_id": "202021979349302487"
+  },
+  {
+   "difference": -24461836,
+   "ein": "232384282",
+   "explanation": "The filer says it corrected the fair value of its interest rate swaps in the prior year and changed Part X to match.",
+   "opening_assets": 441419364,
+   "period_end": "2012-06-30",
+   "previous_closing_assets": 465881200,
+   "previous_period_end": "2011-06-30",
+   "return_id": "201331339349300413"
+  },
+  {
+   "difference": -902595,
+   "ein": "232384282",
+   "explanation": "The filer says the opening balances were adjusted to reflect changes in its audited financial statements.",
+   "opening_assets": 540287854,
+   "period_end": "2014-06-30",
+   "previous_closing_assets": 541190449,
+   "previous_period_end": "2013-06-30",
+   "return_id": "201511319349301421"
+  },
+  {
+   "difference": 4151247,
+   "ein": "232810852",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 359861273,
+   "period_end": "2013-06-30",
+   "previous_closing_assets": 355710026,
+   "previous_period_end": "2012-06-30",
+   "return_id": "201401339349303090"
+  },
+  {
+   "difference": 25490350,
+   "ein": "232810852",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 508593679,
+   "period_end": "2015-06-30",
+   "previous_closing_assets": 483103329,
+   "previous_period_end": "2014-06-30",
+   "return_id": "201641329349303954"
+  },
+  {
+   "difference": 18886306,
+   "ein": "232810852",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 673954465,
+   "period_end": "2017-06-30",
+   "previous_closing_assets": 655068159,
+   "previous_period_end": "2016-06-30",
+   "return_id": "201841349349301579"
+  },
+  {
+   "difference": -3041887,
+   "ein": "232810852",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 809647290,
+   "period_end": "2021-06-30",
+   "previous_closing_assets": 812689177,
+   "previous_period_end": "2020-06-30",
+   "return_id": "202241339349303694"
+  },
+  {
+   "difference": -12850795,
+   "ein": "232810852",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 934371448,
+   "period_end": "2024-06-30",
+   "previous_closing_assets": 947222243,
+   "previous_period_end": "2023-06-30",
+   "return_id": "202541349349311679"
+  },
+  {
+   "difference": -90087503,
+   "ein": "232829095",
+   "explanation": "Filer gives no reason",
+   "opening_assets": 1133327146,
+   "period_end": "2011-06-30",
+   "previous_closing_assets": 1223414649,
+   "previous_period_end": "2010-06-30",
+   "return_id": "201221329349302247"
+  },
+  {
+   "difference": -18342370,
+   "ein": "465338502",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 1328766628,
+   "period_end": "2019-06-30",
+   "previous_closing_assets": 1347108998,
+   "previous_period_end": "2018-06-30",
+   "return_id": "202021979349302662"
+  },
+  {
+   "difference": -1622451,
+   "ein": "510103684",
+   "explanation": "The filer says certain prior-year balances were reclassified to match the current audited statements.",
+   "opening_assets": 2713743603,
+   "period_end": "2017-06-30",
+   "previous_closing_assets": 2715366054,
+   "previous_period_end": "2016-06-30",
+   "return_id": "201811349349302551"
+  },
+  {
+   "difference": -4316997,
+   "ein": "510103684",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 4231902873,
+   "period_end": "2023-06-30",
+   "previous_closing_assets": 4236219870,
+   "previous_period_end": "2022-06-30",
+   "return_id": "202431739349300043"
+  },
+  {
+   "difference": -8396303,
+   "ein": "510103684",
+   "explanation": "The filer says certain prior-year balances were restated to match the current presentation.",
+   "opening_assets": 4808897196,
+   "period_end": "2025-06-30",
+   "previous_closing_assets": 4817293499,
+   "previous_period_end": "2024-06-30",
+   "return_id": "202601349349304980"
+  }
+ ]
+}

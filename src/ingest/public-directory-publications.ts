@@ -1,4 +1,5 @@
-import { browsePath, counties } from "./public-directory-data";
+import { browsePath, counties, methodPath } from "./public-directory-data";
+import { isMember } from "./public-directory-institution-facts";
 import { barList, entityHref, type Bar, type Names } from "./public-directory-entity";
 import { icon } from "./public-directory-icons";
 import { facetSlug, pageLinks, pageNumber, readStoredSummary, renderListingCards, rows, type Listing, type ResearchDb } from "./public-directory-research";
@@ -17,6 +18,8 @@ type Tally = { value: string; n: number };
 export type PublicationFigures = {
   total: number;
   open: number;
+  /** The same works by kind of access: open licence, accepted manuscript, free to read. */
+  openStatus: Map<string, number>;
   /** Publications that name two or more counties, and those that name at least one. */
   multi: number;
   located: number;
@@ -27,7 +30,7 @@ export type PublicationFigures = {
   topics: Tally[];
   institutions: Tally[];
   counties: Tally[];
-  /** Institutions at their top level: a medical school counts toward its university. */
+  /** Institutions at their top level: a medical school counts toward its university. A health system stands apart from its university. */
   roots: Tally[];
   /** Older summaries without membership evidence cannot safely adjust for removals. */
   pairCountsPending?: boolean;
@@ -46,7 +49,7 @@ export type PublicationFigures = {
 
 /** What each page reads, so a page costs only the rows it shows. */
 export const figureFields = {
-  activity: ["open", "multi", "located", "journals", "month", "venue", "topic", "institution", "term", "term-since"],
+  activity: ["open", "open-status", "multi", "located", "journals", "month", "venue", "topic", "institution", "term", "term-since"],
   filters: ["open", "year", "topic", "institution", "county"],
   connections: ["multi", "located", "county", "county-pair", "root", "root-pair", "topic-multi", "topic-located", "bridge"],
 } as const;
@@ -118,6 +121,7 @@ export async function publicationFigures(db: ResearchDb, fields: readonly string
   return {
     total,
     open: one("open"),
+    openStatus: map("open-status"),
     multi: one("multi"),
     located: one("located"),
     journals: one("journals"),
@@ -138,6 +142,13 @@ export async function publicationFigures(db: ResearchDb, fields: readonly string
     terms: list("term"),
     termSince: of("term-since")[0]?.value ?? "",
   };
+}
+
+/** The free-access figure in its three kinds, each counted once per work. */
+function accessParts({ open, openStatus }: PublicationFigures) {
+  const parts: [string, string][] = [["open", "open licence"], ["accepted manuscript", "accepted manuscript"], ["free to read", "free to read only"], ["not stated", "kind not stated"]];
+  const found = parts.filter(([key]) => openStatus.get(key));
+  return found.length ? found.map(([key, label]) => `${count(openStatus.get(key)!)} ${label}`).join(" · ") : `${count(open)} with a link`;
 }
 
 const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
@@ -170,6 +181,12 @@ export function chartMonths(months: Map<string, number>, today: string) {
   return monthRange(first > earliest ? first : earliest, dated.at(-1)![0]);
 }
 
+/** The month before a "YYYY-MM" key. */
+const monthBefore = (key: string) => {
+  const month = Number(key.slice(5, 7));
+  return month === 1 ? `${Number(key.slice(0, 4)) - 1}-12` : `${key.slice(0, 5)}${String(month - 1).padStart(2, "0")}`;
+};
+
 function niceStep(maximum: number, ticks: number) {
   const raw = maximum / ticks;
   const power = 10 ** Math.floor(Math.log10(raw || 1));
@@ -192,9 +209,11 @@ export function monthChart(months: Map<string, number>, today: string, { name, c
   const grid: string[] = [];
   for (let value = step; value <= top; value += step) grid.push(`<span style="--y:${((value / top) * 100).toFixed(2)}%"><em>${count(value)}</em></span>`);
   const current = today.slice(0, 7);
-  const partial = keys.at(-1) === current;
+  // Papers reach the directory weeks after they are published, so the month before this one is still filling too.
+  const previous = monthBefore(current);
+  const mark = (key: string) => (key === current ? " so far" : key === previous ? " · still filling in" : "");
   const bars = keys
-    .map((key, i) => `<i style="--v:${((values[i] / top) * 100).toFixed(2)}%"${key === current ? ' class="is-partial"' : ""}><b>${monthName(key).replace(/^(\w{3})\w*/, "$1")} · ${count(values[i])}${key === current ? " so far" : ""}</b></i>`)
+    .map((key, i) => `<i style="--v:${((values[i] / top) * 100).toFixed(2)}%"${key === current || key === previous ? ' class="is-partial"' : ""}><b>${monthName(key).replace(/^(\w{3})\w*/, "$1")} · ${count(values[i])}${mark(key)}</b></i>`)
     .join("");
   const years: string[] = [];
   keys.forEach((key, i) => {
@@ -215,7 +234,7 @@ export function monthChart(months: Map<string, number>, today: string, { name, c
       return `<tr><th scope="row">${monthName("2000-" + month).split(" ")[0]}</th>${columns.map(year => {
         const key = year + "-" + month;
         const at = keys.indexOf(key);
-        return `<td>${at < 0 ? "–" : count(values[at]) + (key === current ? " so far" : "")}</td>`;
+        return `<td>${at < 0 ? "–" : count(values[at]) + mark(key)}</td>`;
       }).join("")}</tr>`;
     }).join("")}</tbody></table></div>
     <p>A dash marks months outside the chart. Zero means no matching listings.</p>
@@ -225,7 +244,7 @@ export function monthChart(months: Map<string, number>, today: string, { name, c
     <div class="mc-bars" role="img" aria-label="${html(summary)}">${bars}</div>
     <div class="mc-years">${years.join("")}</div>
   </div>
-  ${partial ? `<p class="mc-partial">${monthName(current)} is a partial month.</p>` : ""}
+  ${keys.includes(current) || keys.includes(previous) ? `<p class="mc-partial">${[keys.includes(previous) && monthName(previous), keys.includes(current) && monthName(current)].filter(Boolean).join(" and ")} ${keys.includes(previous) && keys.includes(current) ? "are" : "is"} still filling in.</p>` : ""}
   ${table}`;
 }
 
@@ -236,9 +255,9 @@ const figureBand = (figures: Figure[]) =>
     .map(([value, label, detail]) => `<div><dt>${label}</dt><dd><strong>${value}</strong>${detail ? `<span>${detail}</span>` : ""}</dd></div>`)
     .join("")}</dl>`;
 
-/** Average publications a month across the months charted, the current month left out as incomplete. */
+/** Average publications a month across the months charted, the last two left out as still filling in. */
 function monthlyRate(months: Map<string, number>, today: string) {
-  const keys = chartMonths(months, today).filter((key) => key < today.slice(0, 7));
+  const keys = chartMonths(months, today).filter((key) => key < monthBefore(today.slice(0, 7)));
   if (keys.length < 3) return "";
   const rate = keys.reduce((sum, key) => sum + (months.get(key) ?? 0), 0) / keys.length;
   return `about ${count(rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10)} per month from ${monthName(keys[0])} through ${monthName(keys.at(-1)!)}`;
@@ -249,8 +268,10 @@ const topicBars = (figures: PublicationFigures, names: Names, limit: number): Ba
     .map((row) => ({ name: names.topic(row.value), n: row.n, href: `${publicationsPath}&topic=${encodeURIComponent(row.value)}` }))
     .filter((bar) => healthTopic(bar.name))
     .slice(0, limit);
+/** One level only: a school or hospital is counted in its university or health system, and is reached from that page. */
 const institutionBars = (figures: PublicationFigures, names: Names, limit: number): Bar[] =>
-  figures.institutions.slice(0, limit).map((row) => ({ name: names.institution(row.value), n: row.n, href: `${publicationsPath}&institution=${encodeURIComponent(row.value)}` }));
+  figures.institutions.filter((row) => !isMember(row.value)).slice(0, limit)
+    .map((row) => ({ name: names.institution(row.value), n: row.n, href: `${publicationsPath}&institution=${encodeURIComponent(row.value)}` }));
 /** A journal has no page or filter of its own, so its row is a figure without a link. */
 const venueBars = (figures: PublicationFigures, limit: number): Bar[] =>
   figures.venues.slice(0, limit).map((row) => ({ name: row.value.split(" : ")[0].trim() || row.value, n: row.n }));
@@ -266,22 +287,22 @@ export function publicationsOverview(figures: PublicationFigures, names: Names, 
     <div class="pub-timeline">
     <div>${figureBand([
       [count(figures.total), "Publications", "Distinct works"],
-      [percent(figures.open, figures.total), "Free full text", `${count(figures.open)} with a link`],
+      [percent(figures.open, figures.total), "Free full text", accessParts(figures)],
       [count(figures.multi), "Cross-county", `Of ${count(figures.located)} with a county`],
       [count(figures.journals), "Venues", "Distinct names on record"],
     ])}
     <details class="figure-source"><summary>About the counts</summary>
-      <p>A work counts once across versions. A missing full-text link leaves access unknown. Venues include preprint servers and may have several names.</p>
+      <p>A work counts once across versions, and once in the most open kind of access it has. Open licence means the paper carries an open licence; accepted manuscript means the authors’ version is in a repository; free to read means readable without a licence to reuse it. A missing link leaves access unknown. Venues include preprint servers and may have several names.</p>
       <p>A cross-county work names at least two counties on the same record. ${count(figures.total - figures.located)} works have no county on record.</p>
       ${chart ? `<p>Counts follow publication dates. Versions of one paper can appear in different months.${rate ? ` The directory averages ${rate}.` : ""}</p>` : ""}
       <p>Each list has its own scale. Papers can name several institutions. Subject links also find papers that mention the term in the text.</p>
     </details></div>
-    ${chart ? `<div class="pub-pulse"><h2>Publications by month</h2><p class="section-note">Counts follow publication dates. Sources vary by year and recent months may be incomplete.</p>${chart}</div>` : ""}
+    ${chart ? `<div class="pub-pulse"><h2>Publications by month</h2><p class="section-note">Counts follow publication dates. Sources vary by year.</p>${chart}</div>` : ""}
     </div>
     <h2 class="sr-only">Publications by topic, institution and venue</h2>
     <div class="pub-leaders">
-      ${barList("Topics", topicBars(figures, names, 8))}
-      ${barList("Institutions", institutionBars(figures, names, 8))}
+      ${barList("Topics", topicBars(figures, names, 8), `<p class="bar-note"><a href="${methodPath}#topics">How topics are assigned</a></p>`)}
+      ${barList("Institutions", institutionBars(figures, names, 8), `<p class="bar-note">Papers from sites in the region only</p>`)}
       ${barList("Venues", venueBars(figures, 8))}
     </div>
     <p class="pub-more"><a href="${connectionsPath}">Shared publications ${icon("arrow")}</a></p>
@@ -332,10 +353,7 @@ function legacyPair(field: PairField) {
     WHERE l.field='county' AND l.value=?`;
   return `
     WITH roots AS (
-      SELECT id,CASE coalesce(json_extract(record,'$.parent'),id)
-        WHEN 'penn-medicine' THEN 'upenn' WHEN 'jefferson-health' THEN 'thomas-jefferson-university'
-        WHEN 'temple-health' THEN 'temple-university' ELSE coalesce(json_extract(record,'$.parent'),id) END root
-      FROM research_institutions),
+      SELECT id,coalesce(json_extract(record,'$.parent'),id) root FROM research_institutions),
     members AS MATERIALIZED (
       SELECT DISTINCT v.id,v.group_id,r.root FROM roots r
       JOIN research_facets f ON f.field='institution' AND f.value=r.id

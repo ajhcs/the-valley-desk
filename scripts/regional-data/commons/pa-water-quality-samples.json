@@ -23,6 +23,14 @@
       "label": "Sample ID"
     },
     {
+      "field": "__date_note",
+      "label": "Date note"
+    },
+    {
+      "field": "__position_note",
+      "label": "Position note"
+    },
+    {
       "field": "PROTOCOL",
       "label": "Protocol"
     },
@@ -71,5 +79,40 @@
     "SAMPLE_SID",
     "COUNTY_NAME",
     "COLLECTION_DATE"
-  ]
+  ],
+  "date_formats": [
+    "%m/%d/%Y",
+    "%Y%m%d"
+  ],
+  "limitations": [
+    "A row is one sample of one kind (water chemistry, bacteria, bugs, habitat, fish tissue and so on), not a place and not a lab result: lab values are mostly not in this layer. Four generic result slots (Result 1 to 4, Value 1 to 4) are filled for field measurements only.",
+    "Measured results for the region's lakes, streams and wells, including Pennsylvania DEP's own, are summarised by county and year in regional:wqp-water-quality-results (Water Quality Portal).",
+    "Dates are year-month-day. 150 samples carry January 1 as a stand-in for an unknown day, and one has the impossible date 0125-08-08 (probably 2025-08-08; the state has not confirmed).",
+    "352 samples have a map position more than one mile outside the county they are filed under (144 filed under Philadelphia lie in Chester County); they are listed with a note and left off the map.",
+    "The collector's name is in the source and is not loaded."
+  ],
+  "sidecar": {
+    "table": "environment/sidecars/pa-water-quality-sample-flags.csv.gz",
+    "on": {
+      "SAMPLE_SID": "sample_sid"
+    },
+    "set": {
+      "__date_note": "date_status",
+      "__position_note": "position_status"
+    },
+    "values": {
+      "__date_note": {
+        "year only": "The state gives only the year; January 1 stands in for the day.",
+        "impossible": "The state gives this impossible date."
+      },
+      "__position_note": {
+        "position does not match county": "Not mapped: the state's position is more than a mile outside the county it files the sample under."
+      }
+    },
+    "unplace": {
+      "position_status": [
+        "position does not match county"
+      ]
+    }
+  }
 }

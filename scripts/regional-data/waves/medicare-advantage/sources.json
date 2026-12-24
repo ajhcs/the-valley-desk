@@ -1,0 +1,18 @@
+[
+  {
+    "source_id": "cms-cpsc-monthly-enrollment",
+    "title": "Medicare Advantage enrollment by contract, plan, state and county (CPSC), December 2024, December 2025, June 2026 and December 2026",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/monthly-enrollment-contract/plan/state/county",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services, Monthly Enrollment by Contract/Plan/State/County. CMS withholds enrollment of 10 or fewer members. Stand-alone Part D drug plans are left out."
+  },
+  {
+    "source_id": "cms-ma-plan-crosswalk-2027",
+    "title": "Medicare Advantage and Part D plan crosswalk, 2026 to 2027",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/plan-crosswalks/2027-part-cd-plan-crosswalk",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services, 2027 Part C and D Plan Crosswalk (October 1, 2026). Plans are those CMS lists in the nine counties in the December 2026 enrollment file."
+  }
+]

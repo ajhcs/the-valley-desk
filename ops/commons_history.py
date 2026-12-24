@@ -34,6 +34,7 @@ from regional_commons import COUNTIES
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / 'scripts/regional-data/hospital-coverage/matrix.json'
+PUBLISHERS = ROOT / 'scripts/regional-data/history/publishers.json'
 
 CATEGORIES = {'closure', 'emergency', 'maternity', 'inpatient', 'ownership', 'network', 'capacity', 'name',
               'finance-components', 'other'}
@@ -405,10 +406,17 @@ def insert(table, row):
     return statement
 
 
+def publisher_names():
+    """Spelling as filed -> the one name used for that publisher (publishers.json also holds its kind)."""
+    table = json.loads(PUBLISHERS.read_text(encoding='utf-8'))['publishers']
+    return {spelling: row['name'] for spelling, row in table.items()}
+
+
 def stage(records, loaded=None):
     """SQL that atomically replaces the history tables with these published records."""
     revision = hashlib.sha256(packed(records).encode()).hexdigest()[:16]
     loaded = loaded or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    names = publisher_names()
     lines = [f'DELETE FROM {t};' for t in TABLES]
     for r in sorted(records, key=lambda r: r['event_id']):
         eid, stages = r['event_id'], r['stages']
@@ -430,7 +438,8 @@ def stage(records, loaded=None):
             'planned_knowable_from': s['planned'] and s['planned']['knowable_from'], 'status': s['status'],
             'source_ids': packed(s['source_ids']), 'note': s['note']}) for i, s in enumerate(stages))
         lines.extend(insert('history_organizations', {'event_id': eid, 'position': i, **o}) for i, o in enumerate(r['organizations']))
-        lines.extend(insert('history_sources', {'event_id': eid, 'position': i, **s}) for i, s in enumerate(r['sources']))
+        lines.extend(insert('history_sources', {'event_id': eid, 'position': i, **s, 'publisher': names.get(s['publisher'], s['publisher'])})
+                     for i, s in enumerate(r['sources']))
         lines.extend(insert('history_competing_evidence', {'event_id': eid, 'position': i, 'claim': c['claim'],
                                                            'source_ids': packed(c['source_ids']), 'resolution': c['resolution']})
                      for i, c in enumerate(r['competing_evidence']))

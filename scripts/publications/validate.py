@@ -130,6 +130,11 @@ def validate_record(row, institutions, projects, claimed_identifiers):
         raise ValueError('inconsistent byline and total author count')
     if not any(author['regional'] for author in row['authors']):
         raise ValueError('at least one visible regional author required')
+    if any(not author['regional'] or not set(author['institutions']) <= set(row['institutions'])
+           for author in row['authors'] if 'institutions' in author):
+        raise ValueError('author institution outside the listed institutions')
+    if not set(row.get('major_terms', [])) <= set(row['terms']):
+        raise ValueError('main subject missing from the headings')
     if not set(row['institutions']) <= institutions.keys() or not set(row['projects']) <= projects:
         raise ValueError('unknown institution or project reference')
     allowed_counties = {s['county'] for slug in row['institutions'] for s in institutions[slug]['sites']}

@@ -145,6 +145,12 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
   const gapFinding = offset && offsetLabel && offsetDollars !== undefined
     ? `For ${count(offset)} of those groups, ${schedule.payer} posted a rate about ${offsetLabel} ${offsetDollars > 0 ? "above" : "below"} the hospital’s rate.`
     : offset ? `${count(offset)} of ${sharedCodes} showed a recurring dollar gap` : "";
+  // D169: the rule for "recurring", the exceptions, and the stays named from an older CMS definition.
+  const exceptions = groups.find((group) => group.kind === "unexplained")?.count ?? 0;
+  const olderNames = new Set(groups.flatMap((group) => group.codes).filter((row) => { const t = stayTitle(row.code); return t && t.year !== 2026; }).map((row) => row.code)).size;
+  const ruleLine = [offset ? "A gap counts as recurring when each code’s difference rounds to the same whole dollar." : "",
+    exceptions ? `${count(exceptions)} ${exceptions === 1 ? "code is an exception" : "codes are exceptions"} (see Exceptions below).` : "",
+    olderNames ? `${count(olderNames)} stay ${olderNames === 1 ? "name comes" : "names come"} from an older CMS definition; each shows its year.` : ""].filter(Boolean).join(" ");
   const ratioExplanation = ratioBasisCopy[ratio?.ratio_basis as keyof typeof ratioBasisCopy];
   const source = schedule.hospital_source;
   const payer = schedule.payer_source;
@@ -155,7 +161,8 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
         <h2 id="rate-schedule-finding">${html(schedule.hospital)} and ${html(schedule.payer)}</h2>
         <p>Both files list ${count(schedule.shared_codes)} ${schedule.shared_codes === 1 ? "type" : "types"} of inpatient stay.
         ${html(gapFinding)}${ratioFinding ? ` ${html(ratioFinding)}.` : ""}</p>
-        <p>The files cannot tell us why the rates differ, whether they describe the same network or what a patient would pay.</p>
+        <p>The files cannot tell us why the rates differ, whether they describe the same network or what a patient would pay. This is one hospital and one insurer; no other pair is shown until the network and contract are confirmed.</p>
+        ${ruleLine ? `<p>${html(ruleLine)}</p>` : ""}
 
       </section>
       <section class="rate-schedule-codes" id="schedule-results" aria-labelledby="rate-schedule-codes-title"><h2 id="rate-schedule-codes-title">Find a type of stay</h2>

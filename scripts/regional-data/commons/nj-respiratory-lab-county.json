@@ -1,0 +1,14 @@
+{
+  "id": "regional:nj-respiratory-lab-county",
+  "include": true,
+  "kind": "observations",
+  "license_basis": "State of New Jersey terms (https://www.nj.gov/nj/legal.shtml): 'anyone may view, copy or distribute State information found here without obligation to the State'; the reports are public NJDOH publications (https://www.nj.gov/health/cd/statistics/flu-stats/archive.shtml).",
+  "notice": "Source: New Jersey Department of Health, Communicable Disease Service, weekly Influenza (and Respiratory Illness) Surveillance Reports, table 'NJ Active Influenza-Like Illness Surveillance Statistics', read from the PDF reports of October 2017 to December 2022 that the Department keeps in its archive. Counts are rapid influenza tests and RSV tests reported by participating facilities for the printed surveillance date; they are test counts, not people or cases, and a county with 0 tests simply reported none. The archive is incomplete: only the weeks listed in the source files are present. Since 2023 the Department publishes statewide reports only. County sums equal the printed state total in every report. Each date is the report's surveillance date; the Department says rapid-test data are for the week before.",
+  "publisher_release_date": "2023-01-03",
+  "reviewed_table": "nj-respiratory-lab-county.csv.gz",
+  "other_dimensions": "",
+  "drop_other": [
+    "surveillance date; publisher says rapid-test data are for the week before the report week",
+    "laboratory-reported"
+  ]
+}

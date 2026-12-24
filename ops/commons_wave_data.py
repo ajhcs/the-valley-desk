@@ -151,6 +151,13 @@ def cms_hai_rows(waves=WAVES):
             }
 
 
+def count_note(count):
+    """How many patients, discharges or surveys a figure rests on, in Medicare's own terms."""
+    if not count or not isinstance(count.get('value'), (int, float)):
+        return ''
+    return f"{count['value']:,} {count['meaning'].split(' (CMS:')[0]}"
+
+
 def cms_quality_rows(source_id, waves=WAVES):
     """Expose the reviewed facility scores and their CMS footnotes as observations."""
     folder = waves / 'hospital-quality'
@@ -166,6 +173,7 @@ def cms_quality_rows(source_id, waves=WAVES):
             'measure_label': fields['measure_label'], 'unit': fields['unit'],
             'value': fields['value'], 'status': record['status'],
             'footnotes': ', '.join(fields.get('footnotes', [])),
+            'count_note': count_note(fields.get('count')),
         }
 
 

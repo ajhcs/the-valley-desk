@@ -36,6 +36,8 @@ COVERAGE = ROOT / 'scripts/regional-data/hospital-coverage'
 UTILIZATION = ROOT / 'scripts/regional-data/waves/hospital-utilization/records.jsonl'
 IRS = ROOT / 'scripts/regional-data/irs-990'
 IDENTITY = ROOT / 'scripts/regional-data/institution-identity'
+OSHA_TABLE = ROOT / 'scripts/regional-data/waves/hospital-workforce/establishment-hospitals.csv'
+OSHA_URL = 'https://www.osha.gov/itadata'
 COST_REPORT_DATASET = 'regional:cms-hospital-cost-report-{}'
 IRS_DATASET = 'regional:irs-990-hospital-filings'
 KINDS = {'site', 'medicare_provider', 'financial_reporter', 'price_file_host'}
@@ -341,6 +343,20 @@ def site_counties(build, sites, decided):
                      site['source_url'], site['source_locator'], decided, note=note)
 
 
+def osha_establishments(build):
+    """OSHA establishment numbers that the reviewed table ties to a hospital's Medicare provider.
+
+    The table gives every number a hospital or a reason it has none; only the ties are identifiers.
+    The role says what the number covers: the hospital, a department, or a whole company."""
+    with OSHA_TABLE.open(newline='') as handle:
+        for row in csv.DictReader(handle):
+            provider = 'provider:' + row['hospital_ccn']
+            if row['hospital_ccn'] and provider in build.entities:
+                build.identifier(provider, 'osha-establishment', row['establishment_id'], OSHA_URL,
+                                 f"{row['names_filed']}, {row['street_address']}, {row['city']}, {row['state']}; {row['match_basis']}",
+                                 row['link_kind'])
+
+
 def build_identity():
     reviewed = json.loads((IDENTITY / 'county-decisions.json').read_text())
     decided = reviewed['decided']
@@ -350,6 +366,7 @@ def build_identity():
     site_providers(build, sites)
     irs_filers(build, sites, decided, reviewed['mailing'])
     price_file_hosts(build, sites)
+    osha_establishments(build)
     site_counties(build, sites, decided)
     validate(build)
     return build

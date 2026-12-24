@@ -10,7 +10,9 @@
   "site": "One listed site or record.",
   "county-workplace": "Jobs and pay counted where the work is (BLS QCEW), not where workers live.",
   "county-residents": "Income of the people who live in a county (BEA).",
-  "business-filings": "Applications filed with a county business address (Census Business Formation Statistics)."
+  "business-filings": "Applications filed with a county business address (Census Business Formation Statistics).",
+  "reporting-county": "Cases counted in the county of the provider that reported them, not where the patients live.",
+  "county-basis-unstated": "Counts by county where the publisher does not say whether that is where the person lived or died."
  },
  "unit_classes": {
   "rules": [
@@ -19,11 +21,27 @@
     "percent"
    ],
    [
+    "^percent of ",
+    "percent"
+   ],
+   [
+    "^0 = |^flag: |^weekly trend|^categories |^activity level",
+    "ordinal"
+   ],
+   [
     "proportion",
     "proportion"
    ],
    [
-    "per [0-9,]+",
+    "(USD|dollars).*(per |median|average)",
+    "average-currency"
+   ],
+   [
+    "(per|/) ?[0-9,]+",
+    "rate"
+   ],
+   [
+    "\\bper (week|resident|provider|meter|service-area)|^residents per|/(L|m³)|mean days|^daily mean",
     "rate"
    ],
    [
@@ -31,7 +49,7 @@
     "currency"
    ],
    [
-    "^ratio$",
+    "\\bratio\\b",
     "ratio"
    ],
    [
@@ -43,15 +61,15 @@
     "ordinal"
    ],
    [
-    "index score|^score$|mean score",
+    "index|^score$|mean score|mean grade level",
     "index"
    ],
    [
-    "^years$",
+    "^years$|^years of age",
     "years"
    ],
    [
-    "^(estimate|deaths|cases|people|households|children|stores|restaurants|engagements|strips|kits|places|zones|services|count|[a-z_]+_(days|procedures)|patient_days)$",
+    "^(estimate|events|births|deaths|cases|people|residents|households|renter households|workers|children|jobs|workplaces|applications|weeks|days|beds|discharges|sites|systems|results|tests|violations|stores|restaurants|engagements|strips|kits|places|zones|services|count|years of life lost|[a-z_]+_(days|procedures)|(bed|patient)[ _]days|districts .*)$",
     "count"
    ]
   ],
@@ -66,33 +84,66 @@
    "index": "index score",
    "years": "years",
    "count": "count",
-   "unstated": "unit not stated"
+   "unstated": "unit not stated",
+   "average-currency": "average or median dollars"
   },
   "note": "County Health Rankings leaves units blank; the proportion columns listed in src/data/commons-units.ts are proportions, the rest stay unstated. An unstated unit supports comparisons within one measure only."
  },
  "datasets": {
   "regional:acs-2024-commute": {
    "scope": "population",
-   "period_kind": "acs-5-year"
+   "period_kind": "acs-1-and-5-year"
   },
   "regional:acs-2024-disability": {
    "scope": "population",
-   "period_kind": "acs-5-year"
+   "period_kind": "acs-1-and-5-year"
   },
   "regional:acs-2024-health-insurance": {
    "scope": "population",
-   "period_kind": "acs-5-year"
+   "period_kind": "acs-1-and-5-year"
   },
   "regional:acs-2024-poverty": {
    "scope": "population",
-   "period_kind": "acs-5-year"
+   "period_kind": "acs-1-and-5-year"
   },
   "regional:acs-2024-rent-burden": {
    "scope": "households",
-   "period_kind": "acs-5-year"
+   "period_kind": "acs-1-and-5-year"
   },
   "regional:acs-2024-vehicle-access": {
    "scope": "households",
+   "period_kind": "acs-1-and-5-year"
+  },
+  "regional:acs-age-sex": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-disability-by-race": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-income": {
+   "scope": "households",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-language": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-poverty-by-race": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-poverty-by-race-age": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-race-ethnicity": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
+  },
+  "regional:acs-school-enrollment": {
+   "scope": "population",
    "period_kind": "acs-5-year"
   },
   "regional:cdc-4day-mt2f": {
@@ -123,9 +174,17 @@
    "scope": "population",
    "period_kind": "reporting-window"
   },
+  "regional:cdc-overdose-injury-series": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
   "regional:cdc-p56q-jrxg": {
    "scope": "population",
    "period_kind": "calendar-year"
+  },
+  "regional:cdc-places-place-2024-2025": {
+   "scope": "population",
+   "period_kind": "survey-year"
   },
   "regional:cdc-psx4-wq38": {
    "scope": "population",
@@ -135,6 +194,10 @@
    "scope": "population",
    "period_kind": "survey-year",
    "trend": "places"
+  },
+  "regional:census-tract-lookup": {
+   "scope": "area",
+   "period_kind": "release-snapshot"
   },
   "regional:cms-hospital-cost-report-2022": {
    "scope": "medicare-provider",
@@ -147,6 +210,11 @@
    "trend": "cost-report"
   },
   "regional:cms-hospital-cost-report-2024": {
+   "scope": "medicare-provider",
+   "period_kind": "fiscal-period",
+   "trend": "cost-report"
+  },
+  "regional:cms-hospital-cost-report-history": {
    "scope": "medicare-provider",
    "period_kind": "fiscal-period",
    "trend": "cost-report"
@@ -175,6 +243,14 @@
    "scope": "population",
    "period_kind": "release-snapshot"
   },
+  "regional:county-health-rankings-history": {
+   "scope": "population",
+   "period_kind": "release-years"
+  },
+  "regional:county-health-rankings-supplement-2026": {
+   "scope": "population",
+   "period_kind": "release-snapshot"
+  },
   "regional:dvrpc-2050-population-employment-forecasts": {
    "scope": "population",
    "period_kind": "forecast-year"
@@ -185,6 +261,22 @@
   },
   "regional:dvrpc-regional-health-indicators": {
    "scope": "population",
+   "period_kind": "release-snapshot"
+  },
+  "regional:economy-trends": {
+   "scope": "county-workplace",
+   "period_kind": "calendar-year",
+   "measures": {
+    "per-capita-income": "county-residents",
+    "personal-income": "county-residents",
+    "population": "county-residents",
+    "bfs-applications": "business-filings",
+    "bfs-applications-per-week": "business-filings",
+    "bfs-weeks": "business-filings"
+   }
+  },
+  "regional:food-sites-region": {
+   "scope": "site",
    "period_kind": "release-snapshot"
   },
   "regional:hrsa-health-center-sites": {
@@ -199,9 +291,25 @@
    "scope": "site",
    "period_kind": "release-snapshot"
   },
+  "regional:nj-bloodlead-surveillance": {
+   "scope": "population",
+   "period_kind": "fiscal-year"
+  },
   "regional:nj-naloxone365": {
    "scope": "site",
    "period_kind": "release-snapshot"
+  },
+  "regional:nj-overdose-deaths": {
+   "scope": "county-basis-unstated",
+   "period_kind": "calendar-year"
+  },
+  "regional:nj-respiratory-ed-county-nssp": {
+   "scope": "population",
+   "period_kind": "week"
+  },
+  "regional:nj-respiratory-lab-county": {
+   "scope": "population",
+   "period_kind": "week"
   },
   "regional:pa-estimated-drug-overdose-deaths": {
    "scope": "population",
@@ -227,6 +335,14 @@
    "scope": "site",
    "period_kind": "release-snapshot"
   },
+  "regional:pa-respiratory-cases-2025-2026": {
+   "scope": "reporting-county",
+   "period_kind": "season-to-date"
+  },
+  "regional:pa-vitals-births-deaths": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
   "regional:pa-water-quality-samples": {
    "scope": "site",
    "period_kind": "release-snapshot"
@@ -238,6 +354,14 @@
   "regional:philadelphia-covid-vaccinations": {
    "scope": "population",
    "period_kind": "release-snapshot"
+  },
+  "regional:philadelphia-district-coverage": {
+   "scope": "area",
+   "period_kind": "calendar-year"
+  },
+  "regional:philadelphia-district-population": {
+   "scope": "population",
+   "period_kind": "acs-5-year"
   },
   "regional:philadelphia-free-food-meal-sites": {
    "scope": "site",
@@ -263,6 +387,10 @@
    "scope": "site",
    "period_kind": "release-snapshot"
   },
+  "regional:philadelphia-vital-citywide": {
+   "scope": "population",
+   "period_kind": "calendar-year"
+  },
   "regional:philadelphia-vital-mortality": {
    "scope": "population",
    "period_kind": "calendar-year"
@@ -277,6 +405,18 @@
   },
   "regional:philadelphia-vital-social-determinants": {
    "scope": "population",
+   "period_kind": "calendar-year"
+  },
+  "regional:sdwa-drinking-water-county": {
+   "scope": "area",
+   "period_kind": "calendar-year"
+  },
+  "regional:sdwa-drinking-water-systems": {
+   "scope": "site",
+   "period_kind": "release-snapshot"
+  },
+  "regional:wqp-water-quality-results": {
+   "scope": "area",
    "period_kind": "calendar-year"
   }
  },

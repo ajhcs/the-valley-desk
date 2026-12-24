@@ -16,6 +16,14 @@
     "attribution": "Centers for Medicare & Medicaid Services"
   },
   {
+    "source_id": "cms-hospital-cost-report-2024",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital Provider Cost Report : 2024",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services"
+  },
+  {
     "source_id": "njhcffa-recent-financings",
     "publisher": "New Jersey Health Care Facilities Financing Authority",
     "title": "Recent Financings",
@@ -27,6 +35,30 @@
     "source_id": "irs-form-990-compensation",
     "publisher": "Internal Revenue Service",
     "title": "Form 990 series downloads",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2",
+    "attribution": "Internal Revenue Service; National Center for Charitable Statistics (NCCS) at the Urban Institute"
+  },
+  {
+    "source_id": "irs-form-990-compensation-2019-2021",
+    "publisher": "Internal Revenue Service",
+    "title": "Form 990 series downloads, Part VII compensation, calendar 2019 to 2021",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2",
+    "attribution": "Internal Revenue Service; National Center for Charitable Statistics (NCCS) at the Urban Institute"
+  },
+  {
+    "source_id": "irs-form-990-compensation-2022-2023",
+    "publisher": "Internal Revenue Service",
+    "title": "Form 990 series downloads, Part VII compensation, calendar 2022 to 2023",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2",
+    "attribution": "Internal Revenue Service; National Center for Charitable Statistics (NCCS) at the Urban Institute"
+  },
+  {
+    "source_id": "irs-form-990-compensation-2024-2025",
+    "publisher": "Internal Revenue Service",
+    "title": "Form 990 series downloads, Part VII compensation, calendar 2024 and 2025 (filers added after the first review)",
     "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
     "reuse_evidence_url": "https://www.irs.gov/pub/irs-access/p5891_accessible.pdf#page=2",
     "attribution": "Internal Revenue Service; National Center for Charitable Statistics (NCCS) at the Urban Institute"

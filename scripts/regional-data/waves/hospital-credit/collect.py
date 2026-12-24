@@ -63,6 +63,14 @@ def verified(cache, key):
     return data
 
 
+def sheet_group(name):
+    """The worksheet's entry in NJ_SHEETS: its name up to the year list, so each workbook edition matches."""
+    for key, entry in NJ_SHEETS.items():
+        if name == key or name.startswith(re.split(r'[0-9$]', key, 1)[0]) and re.split(r'[0-9$]', key, 1)[0]:
+            return entry
+    return None
+
+
 def read_sheets(data):
     with ZipFile(io.BytesIO(data)) as book:
         ss = ElementTree.fromstring(book.read('xl/sharedStrings.xml'))
@@ -72,7 +80,7 @@ def read_sheets(data):
         workbook = ElementTree.fromstring(book.read('xl/workbook.xml'))
         for sheet in workbook.iter(NS + 'sheet'):
             name = sheet.get('name')
-            if name not in NJ_SHEETS:
+            if sheet_group(name) is None:
                 continue
             rel = sheet.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
             target = destinations[rel]
@@ -90,7 +98,8 @@ def read_sheets(data):
 
 
 def number(value):
-    if value is None:
+    if value is None or value == '#DIV/0!':
+        # A spreadsheet error cell (ratio over zero) is a missing value, never a number.
         return None
     amount = Decimal(value)
     if not amount.is_finite():
@@ -98,36 +107,91 @@ def number(value):
     return int(amount) if amount == amount.to_integral_value() else float(amount)
 
 
-def hospital_filings(data):
+DOUBTFUL = {
+    ('92', '2024'): {
+        'field': 'net_patient_revenue_usd',
+        'status': 'doubtful',
+        'reason': ('Capital Health Regional Medical Center 2024: the by-payer split shows Medicaid net revenue of -$73,399,000 and '
+                   'uninsured net revenue of $391,366,000, 97% of the $402,874,000 total. The hospital\'s Medicare cost report for the '
+                   'year starting 2024-01-01 (CCN 310092) shows total net patient revenue of $416,892,000 and Medicaid net revenue of '
+                   '$65,471,718. The total agrees within 3.4%; the split does not. No state PDF carrying a different split was found '
+                   'on the state site (checked 2026-12-23). Use the total, not the split.'),
+        'compared_with_url': 'https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv',
+    },
+}
+DOUBTFUL[('1069', '2022')] = {
+    'field': 'net_profit',
+    'status': 'blank in this edition',
+    'reason': ('The CY22-24 workbook leaves net income, total revenue and margin blank for Inspira Mullica Hill 2022. The CY20-22 workbook '
+               'printed net income -$24,690,000 on total revenue $381,370,000 (margin -6.47%) for the same year; the CY21-23 workbook is blank '
+               'like this one. The earlier figures are not used as values.'),
+    'compared_with_url': 'https://www.nj.gov/health/hcf/documents/CY20-22_Annual_Report_Hospital_Finanical_Transparency.xlsx',
+}
+MONEY_GROUPS = ('expenses', 'operating', 'net_patient_revenue_usd', 'gross_patient_revenue_usd', 'net_profit')
+
+
+def mark_not_operating(record):
+    """A row whose every money group is zero is a hospital that was closed or had moved: the state keeps the row.
+
+    Money and ratio fields become missing with the reason, and the record is unavailable, never zero.
+    """
+    fields = record['fields']
+    profit = fields.get('net_profit')
+    if profit and profit['income_usd'] is None and profit['total_revenue_usd'] is None and profit['margin_ratio'] == 0:
+        # A margin of exactly zero with no income and no revenue is a blank filled with zero.
+        profit['margin_ratio'] = None
+        profit['reason'] = 'The state workbook shows no net income or total revenue for this hospital-year; its 0 margin is not a value.'
+    groups = [fields[g] for g in MONEY_GROUPS if g in fields]
+    if len(groups) != len(MONEY_GROUPS) or not all(v in (0, None) for g in groups for v in g.values()):
+        return
+    for group in groups:
+        for key in group:
+            group[key] = None
+    for group in ('gross_patient_revenue_share',):
+        if group in fields:
+            for key, value in fields[group].items():
+                if value in (0, None):
+                    fields[group][key] = None
+    if fields.get('cash', {}).get('year_end_cash_on_hand_usd') in (0, None):
+        fields['cash']['year_end_cash_on_hand_usd'] = None
+        fields['cash'].setdefault('status', 'unavailable')
+        fields['cash'].setdefault('reason', 'Hospital not operating.')
+    record['status'] = 'unavailable'
+    fields['not_operating'] = {
+        'reason': 'Hospital not operating (closed or moved). The state keeps a row for it with zero in every money field; the zeros are not values.',
+        'display': 'Closed or moved'}
+
+
+def hospital_filings(data, source=NJ, years=('2022', '2023', '2024'), url=None, label='CY2024 workbook', expected=48):
     sheets = dict(read_sheets(data))
     # Six sheets place Mannington (1169) in Salem. The last calls it Gloucester.
     # Qualify facilities against the licensed hospital rows on the expenses sheet.
-    roster = {r['A'] for r in sheets['Total Operating Expenses'].values()
+    roster = {r['A'] for r in sheets[next(n for n in sheets if n.startswith('Total Operating Expenses'))].values()
               if r.get('D') in COUNTIES and r.get('A', '').isdigit()}
     result = {}
     for sheet, rows in sheets.items():
-        group, measures = NJ_SHEETS[sheet]
+        group, measures = sheet_group(sheet)
         header = rows[3]
         for number_in_sheet, cells in rows.items():
             county = cells.get('D')
             if cells.get('A') not in roster:
                 continue
             code = cells['A']
-            for year in ['2022', '2023', '2024']:
+            for year in years:
                 cols = [col for col, label in header.items() if year in label]
                 if len(cols) != len(measures):
                     raise ValueError(f'{sheet}: invalid columns for {year}')
                 key = (year, code)
                 if key not in result:
                     result[key] = {
-                        'id': f'hospital-credit:njdoh:{code}:{year}', 'source_id': NJ,
+                        'id': f'hospital-credit:njdoh:{code}:{year}', 'source_id': source,
                         'subject_id': f'njdoh-hospital:{code}', 'subject_type': 'licensed-hospital',
                         'record_type': 'state-hospital-financial-report',
                         'period_start': year + '-01-01', 'period_end': year + '-12-31',
                         'county_fips': COUNTIES[county], 'status': 'reported',
                         'source_record_id': f'{code}:{year}',
-                        'source_url': CREDIT_FILES['nj.xlsx']['url'],
-                        'source_locator': f'CY2024 workbook, NJDOH hospital code {code}, {year} columns',
+                        'source_url': url or CREDIT_FILES['nj.xlsx']['url'],
+                        'source_locator': f'{label}, NJDOH hospital code {code}, {year} columns',
                         'fields': {
                             'hospital_code': code, 'hospital_name_as_reported': cells['B'],
                             'county_as_reported': county, 'health_system_as_reported': cells['C'],
@@ -158,8 +222,13 @@ def hospital_filings(data):
                     fields['scope_notes'].append('NJDOH reports Inspira cash on hand across sites (cash worksheet, note ***).')
                 if group == 'operating' and cells['C'].startswith('Jefferson'):
                     fields['scope_notes'].append('The operating and net margin worksheets include Jefferson operating investment revenue reported at system level across three sites (worksheet note).')
-    if len(result) != 48 or any(len(r['fields']['workbook_rows']) != 7 for r in result.values()):
+    if (expected and len(result) != expected) or any(len(r['fields']['workbook_rows']) != 7 for r in result.values()):
         raise ValueError('Incomplete reviewed NJ hospital-year rows')
+    for record in result.values():
+        mark_not_operating(record)
+        note = DOUBTFUL.get((record['fields']['hospital_code'], str(record['fields']['calendar_year'])))
+        if note and source == NJ:
+            record['fields']['review_note'] = note
     return list(result.values())
 
 

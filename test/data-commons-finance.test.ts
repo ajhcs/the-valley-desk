@@ -8,11 +8,12 @@ import { cmsMetrics } from "../src/data/commons-finance";
 function fixture() {
   const sql = new DatabaseSync(":memory:");
   sql.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  sql.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019
   const slug = "net-income-from-service-to-patients";
   const addDataset = sql.prepare("INSERT INTO datasets VALUES(?,?,?,'https://data.cms.gov/','',?,'CMS notice','observations','2026-12-01',NULL,1,'r1')");
   const addMeasure = sql.prepare(`INSERT INTO measures VALUES(?,?,?,'USD','Hospital finances','Net Income from Service to Patients','["facility"]',NULL,NULL,1)`);
   const addGeo = sql.prepare("INSERT INTO geographies VALUES(?,'facility',?,?,?)");
-  const addValue = sql.prepare("INSERT INTO observations VALUES(?,?,?,'','','',?,?,NULL,NULL,?,?)");
+  const addValue = sql.prepare("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES(?,?,?,'','','',?,?,NULL,NULL,?,?)");
   for (const year of ["2022", "2024"]) {
     const name = `cms-hospital-cost-report-${year}`;
     addDataset.run("regional:" + name, "Cost report " + year, "CMS", "CMS " + year);
@@ -62,7 +63,7 @@ test("three-file cohorts require reported values from one fiscal report per rele
     for (const [key, label] of cmsMetrics) {
       if (key === metric) continue;
       addMeasure.run(dataset + "/" + key, "regional:" + dataset, label);
-      sql.prepare("INSERT INTO observations SELECT ?,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations WHERE geo_id='facility:001' AND measure_id=?")
+      sql.prepare("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) SELECT ?,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations WHERE geo_id='facility:001' AND measure_id=?")
         .run(dataset + "/" + key, dataset + "/" + metric);
     }
   }
@@ -113,7 +114,7 @@ test("finance filters and display limits are shareable and preserve a no-results
   assert.match(regional, /Show all 8 providers/);
   assert.match(regional, /<details class="finance-source"><summary>Source files and reporting periods<\/summary>[\s\S]*?Bars share one dollar scale\.[\s\S]*?CMS notice[\s\S]*?<\/details>/);
   const county = await (await get("&cms_county=34015")).text();
-  assert.match(county, /Gloucester County · Net income from service to patients/);
+  assert.match(county, /Gloucester County, NJ · Net income from service to patients/);
   assert.match(county, /from_finances=cms_metric%3Dnet-income-from-service-to-patients%26cms_county%3D34015/);
   assert.match(county, /All filing organizations<\/strong> · The facility county filter applies only to CMS cost reports/);
   assert.match(await (await get("&cms_rows=all")).text(), /from_finances=cms_metric%3Dnet-income-from-service-to-patients%26cms_rows%3Dall/);
@@ -127,7 +128,7 @@ test("finance filters and display limits are shareable and preserve a no-results
 test("filer timelines show gaps and both fiscal periods when two end in one year", async (t) => {
   const { sql, get } = fixture();
   t.after(() => sql.close());
-  const add = sql.prepare("INSERT INTO observations VALUES('irs-990-hospital-filings/total-revenue','filing-organization:210635001',?,'','','',?,?,NULL,NULL,0,'34007')");
+  const add = sql.prepare("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('irs-990-hospital-filings/total-revenue','filing-organization:210635001',?,'','','',?,?,NULL,NULL,0,'34007')");
   add.run("2012-01-01/2012-12-31", "201303199349303680", 10);
   add.run("2013-07-01/2014-06-30", "201511349349305081", 11);
   add.run("2018-07-01/2019-06-30", "202001959349304065", 12);
@@ -136,4 +137,34 @@ test("filer timelines show gaps and both fiscal periods when two end in one year
   assert.match(page, /data-tip="2013\nRevenue: not reported"/);
   assert.match(page, /data-tip="Jun 2019\nRevenue: \$12"/);
   assert.match(page, /data-tip="Dec 2019\nRevenue: \$13"/);
+});
+
+test("a restated opening balance or a twofold jump is marked on the return, with the filer's reason or none", async (t) => {
+  const { sql, get } = fixture();
+  t.after(() => sql.close());
+  const chester = await (await get("&filer=230469150")).text();
+  assert.match(chester, /Opening assets restated: \$413,944,360 at Jun 2023, reopened at \$548,163,514\. The filer says certain prior-year balances were restated to match the current presentation\./);
+  const kennedy = await (await get("&filer=221773439")).text();
+  assert.match(kennedy, /Charity care and Medicaid together fell from \$36\.4M to \$13\.6M \(0\.38×\) since Jun 2021\. Filer gives no reason/);
+  const capital = await (await get("&filer=223548695")).text();
+  assert.match(capital, /Charity care and Medicaid together fell from \$40\.8M to \$19\.9M \(0\.49×\) since Dec 2013\. The filer says New Jersey expanded Medicaid in January 2014/);
+  // The lines a page uses are described in plain words.
+  assert.match(chester, /<summary>What each line counts<\/summary>[\s\S]*Unreimbursed Medicaid<\/th><td>Schedule H Part I<\/td><td>What it cost to treat Medicaid patients beyond what Medicaid paid\./);
+});
+
+test("the University of Pennsylvania's whole-university return is never shown as a hospital's or Penn Medicine's", async (t) => {
+  const { sql, get } = fixture();
+  t.after(() => sql.close());
+  const hub = await (await get("")).text();
+  assert.match(hub, /filer=231352685">University of Pennsylvania<\/a><span class="muted"> EIN 231352685<\/span><small><strong class="identity-flag">Whole university, including its hospital<\/strong><\/small>/);
+  assert.doesNotMatch(hub, /Trustees of the University of Pennsylvania/);
+  const page = await (await get("&filer=231352685")).text();
+  assert.match(page, /<h1>University of Pennsylvania<\/h1>/);
+  assert.match(page, /These amounts cover the whole university, including the Hospital of the University of Pennsylvania\. They are not Penn Medicine&#39;s\./);
+  // Jefferson's hospitals file their own returns, so the university's return is the university only.
+  assert.match(hub, /University only; its hospitals file separately/);
+  assert.match(await (await get("&filer=231352651")).text(), /These amounts cover the university only\. The Jefferson hospitals file their own returns\./);
+  // A hospital operator's own page keeps the plain wording.
+  const chop = await (await get("&filer=231352166")).text();
+  assert.match(chop, /Every amount here covers the whole organization, not one hospital or county\./);
 });

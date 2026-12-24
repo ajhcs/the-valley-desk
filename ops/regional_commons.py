@@ -15,6 +15,7 @@ or the publisher's fields no longer match the mapping.
 """
 import argparse
 import csv
+import gzip
 import hashlib
 import io
 import ipaddress
@@ -37,6 +38,7 @@ from daily_d1 import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMONS = ROOT / 'scripts/regional-data/commons'
+TABLES = ROOT / 'scripts/regional-data/tables'
 COUNTIES = {
     '42017': ('Bucks', 'PA'), '42029': ('Chester', 'PA'), '42045': ('Delaware', 'PA'),
     '42091': ('Montgomery', 'PA'), '42101': ('Philadelphia', 'PA'), '34005': ('Burlington', 'NJ'),
@@ -46,7 +48,9 @@ BY_NAME = {(name.casefold(), state): fips for fips, (name, state) in COUNTIES.it
 # tract-2010 and block-group-2010 hold publisher IDs on 2010 Census boundaries (geoid10), kept apart from
 # the 2020 tracts and block groups that the 2024 Census frame lists.
 GEO_TYPES = {'county', 'tract', 'tract-2010', 'tract-group', 'block-group', 'block-group-2010', 'zcta', 'place',
-             'planning-district', 'city', 'facility', 'filing-organization'}
+             'planning-district', 'city', 'facility', 'filing-organization', 'municipality', 'state', 'nation'}
+# Comparison figures for the two states and the country sit outside the counties, so their county is ''.
+BENCHMARKS = {'state:42': 'Pennsylvania', 'state:34': 'New Jersey', 'nation:US': 'United States'}
 SMALL_AREAS = {'tract': '', 'tract-2010': ' (2010)', 'block-group': '', 'block-group-2010': ' (2010)'}
 KINDS = {'observations', 'places'}
 DROP_LIMIT = 0.25
@@ -186,8 +190,88 @@ def csv_rows(config, fetch, mapping=None):
     return rows, dict(zip(names, labels))
 
 
+TABLE_VALUES = ('geo_type', 'geo_code', 'geo_name', 'county_fips', 'measure', 'measure_label', 'unit', 'topic', 'period',
+                'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'status')
+TABLE_SITES = ('id', 'name', 'category', 'address', 'city', 'zip', 'county_fips', 'lat', 'lon', 'date', 'attributes')
+
+
+# Words that describe a value rather than split a measure. A table may add its own by naming, in
+# `other_dimensions`, the pattern of the parts that do split it; every other part is then a mark.
+MARKS = re.compile(r'modeled|preliminary|provisional|unreliable|calculated', re.I)
+
+
+def split_marks(mapping, row):
+    """Move a reviewed table row's marks out of `other`, so a marked year stays in its series."""
+    splits = mapping.get('other_dimensions')
+    kept, marks = [], []
+    for part in filter(None, row['other'].split(' · ')):
+        is_mark = not re.fullmatch(splits, part) if splits is not None else MARKS.fullmatch(part)
+        if part not in mapping.get('drop_other', []):
+            (marks if is_mark else kept).append(part.lower() if MARKS.fullmatch(part) else part)
+    return {**row, 'other': ' · '.join(kept), 'marks': ' · '.join(marks)}
+
+
+def reviewed_table_mapping(mapping):
+    """The full mapping for a reviewed table, whose columns are the same for every source.
+
+    A publisher that offers only ZIP, Excel, PDF or one file per year is projected once into
+    scripts/regional-data/tables/<slug>.csv.gz by the builder beside it. Everything after that
+    (suppression, provenance, release history) is the ordinary long-form path.
+    """
+    if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*\.csv\.gz', mapping['reviewed_table']):
+        raise CommonsError('invalid reviewed table name')
+    if mapping['kind'] == 'places':
+        return {**mapping, 'key': 'id', 'name': 'name', 'category': 'category', 'address': 'address', 'city': 'city',
+                'zip': 'zip', 'lat': 'lat', 'lon': 'lon', 'date': 'date', 'county': {'field': 'county_fips', 'fips': True}}
+    return {**mapping, 'keep_missing': True,
+            'geography': {'type_field': 'geo_type', 'type_map': {kind: kind for kind in GEO_TYPES}, 'code': 'geo_code',
+                          'name': 'geo_name', 'county': {'field': 'county_fips', 'fips': True}},
+            'period': {'field': 'period'}, 'strata': {'sex': 'sex', 'race': 'race', 'age': 'age', 'other': ['other']},
+            'measure': {'field': 'measure', 'label_field': 'measure_label', 'unit_field': 'unit', 'topic_field': 'topic'},
+            'value': 'value', 'low': 'low', 'high': 'high', 'marks': 'marks', 'suppressed': {'field': 'status', 'values': ['suppressed']}}
+
+
+def reviewed_table_rows(mapping):
+    """Read a reviewed table, refusing anything its contract does not allow."""
+    columns = TABLE_SITES if mapping['kind'] == 'places' else TABLE_VALUES
+    with gzip.open(TABLES / mapping['reviewed_table'], 'rt', encoding='utf-8', newline='') as stream:
+        reader = csv.DictReader(stream)
+        if tuple(reader.fieldnames or ()) != columns:
+            raise CommonsError('reviewed table columns differ from the contract')
+        rows = list(reader)
+    seen = set()
+    for number_, row in enumerate(rows, start=2):
+        if None in row or None in row.values():
+            raise CommonsError(f'reviewed table row {number_}: wrong number of cells')
+        if mapping['kind'] == 'places':
+            key = row['id']
+            attributes = json.loads(row['attributes'] or '{}')
+            if not isinstance(attributes, dict) or not all(isinstance(v, str) for v in attributes.values()):
+                raise CommonsError(f'reviewed table row {number_}: attributes must map labels to text')
+        else:
+            key = tuple(row[c] for c in ('measure', 'geo_type', 'geo_code', 'period', 'sex', 'race', 'age', 'other'))
+            if row['status'] not in ('reported', 'suppressed', 'missing'):
+                raise CommonsError(f'reviewed table row {number_}: unknown status')
+            has_number = any(number(row[c], allow_large_negative=True) is not None for c in ('value', 'low'))
+            if has_number != (row['status'] == 'reported') or (row['status'] != 'reported' and any(row[c] for c in ('value', 'low', 'high'))):
+                raise CommonsError(f'reviewed table row {number_}: status and value disagree')
+            if not row['unit'] or not row['measure_label']:
+                raise CommonsError(f'reviewed table row {number_}: a measure needs a label and a unit')
+        if key in seen:
+            raise CommonsError(f'reviewed table row {number_}: repeated key')
+        seen.add(key)
+    if mapping['kind'] != 'places':
+        described = {}
+        for row in rows:  # The Commons keeps one label and one unit for a measure.
+            if described.setdefault(row['measure'], (row['measure_label'], row['unit'])) != (row['measure_label'], row['unit']):
+                raise CommonsError(f"reviewed table measure {row['measure']} has more than one label or unit")
+    return rows if mapping['kind'] == 'places' else [split_marks(mapping, row) for row in rows]
+
+
 def fetch_rows(config, mapping, fetch):
     """The source's in-region rows, and any labels the source itself gives its columns."""
+    if mapping.get('reviewed_table'):
+        return reviewed_table_rows(mapping), {}
     if mapping.get('irs_filing_snapshot'):
         return list(irs_990_history.rows_from_history(irs_990.SOURCE_DIR, COUNTIES)), {}
     if mapping.get('cms_hai_snapshot'):
@@ -342,6 +426,9 @@ def geography(spec, row):
         code = code if code in COUNTIES else county or ''
         county = code or None
         name = COUNTIES[code][0] if code in COUNTIES else name
+    if kind in ('state', 'nation'):
+        benchmark = f'{kind}:{code}'
+        return (benchmark, kind, code, BENCHMARKS[benchmark], '') if benchmark in BENCHMARKS else None
     if not county and kind != 'filing-organization':
         return None
     if kind in ('planning-district', 'city', 'place') and not code:
@@ -350,7 +437,7 @@ def geography(spec, row):
         return None
     if not code:
         return None
-    if kind in ('planning-district', 'city'):
+    if kind in ('planning-district', 'city') and not code.startswith(county + '-'):
         code = county + '-' + code
     if kind in ('tract', 'tract-2010') and not name:
         name = f'Census tract {code[5:9].lstrip("0") or "0"}{("." + code[9:]) if code[9:] != "00" else ""}{SMALL_AREAS[kind]}'
@@ -374,8 +461,12 @@ def period(spec, row, column=None):
         if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 10_000_000_000:
             return datetime.fromtimestamp(value / 1000, timezone.utc).date().isoformat()
         value = text(value)
+        if spec.get('as_date'):
+            return date.fromisoformat(value[:10]).isoformat()
         if 'input_format' in spec:
             return datetime.strptime(value, spec['input_format']).date().isoformat()
+        if re.fullmatch(r'\d{4}-\d{2}-\d{2}/\d{4}-\d{2}-\d{2}', value):
+            return value
         return value[:10] if re.match(r'\d{4}-\d{2}-\d{2}', value) else value
     if 'start' in spec:
         start, end = one(spec['start']), one(spec['end'])
@@ -391,6 +482,14 @@ def strata(spec, row):
     values = {key: text(row.get(field)) for key, field in (spec or {}).items() if key in ('sex', 'race', 'age')}
     other = [text(row.get(field)) for field in (spec or {}).get('other', [])]
     return values.get('sex', ''), values.get('race', ''), values.get('age', ''), ' · '.join(v for v in other if v and v not in blank)
+
+
+def value_marks(mapping, row):
+    """What the publisher says about this row's value: a marks column, or a quality flag's wording."""
+    rule = mapping.get('quality')
+    if rule:
+        return rule['marks'].get(text(row.get(rule['field'])), '')
+    return text(row.get(mapping['marks'])) if mapping.get('marks') else ''
 
 
 def expand(template, match):
@@ -443,6 +542,7 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
         if geo is None:
             continue
         sex, race, age, other = strata(mapping.get('strata'), row)
+        marks = value_marks(mapping, row)
         items = []
         if long:
             key = '/'.join(text(row.get(f)) for f in [spec['field'], *spec.get('key_extra', [])])
@@ -463,6 +563,7 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
                               column.get('unit', spec.get('unit', '')), column.get('topic', spec.get('topic', '')),
                               row.get(column['field']), row.get(column.get('low', '')), row.get(column.get('high', '')), column))
         for key, label, unit, topic, raw, low, high, column in items:
+            unit = mapping.get('units', {}).get(key, unit)
             measure_id = f"{dataset_id.removeprefix('regional:')}/{slug(key)}"
             value = number(raw, allow_large_negative=mapping.get('allow_large_negative_values', False))
             low, high = number(low), number(high)
@@ -528,6 +629,8 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
             records[record_key] = {'measure_id': measure_id, 'geo': geo, 'period': the_period, 'sex': sex, 'race': race,
                                    'age': age, 'other': other, 'value': value, 'low': low, 'high': high,
                                    'suppressed': suppressed}
+            if marks:  # Absent when empty, so a dataset without marks keeps its revision.
+                records[record_key]['marks'] = marks
     if conflicts:
         for key in conflicts:
             del records[key]
@@ -544,13 +647,68 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
     return list(measures.values()), list(records.values())
 
 
+WEEK = (('mon', 'Mon'), ('tues', 'Tue'), ('wed', 'Wed'), ('thurs', 'Thu'), ('fri', 'Fri'), ('sat', 'Sat'), ('sun', 'Sun'))
+
+
+def weekly_hours(row, prefix):
+    """The City of Philadelphia's hours columns (hours_mon_start1, hours_mon_end1 ...) as one line."""
+    def clock(value):
+        found = re.fullmatch(r'(\d{1,2}):(\d{2})', text(value))
+        return f"{int(found[1]) % 12 or 12}:{found[2]} {'a.m.' if int(found[1]) < 12 else 'p.m.'}" if found else ''
+    days = []
+    for key, name in WEEK:
+        spans = [(clock(row.get(f'{prefix}_{key}_start{n}')), clock(row.get(f'{prefix}_{key}_end{n}'))) for n in (1, 2, 3)]
+        note = text(row.get(f'{prefix}_{key}_exceptions'))
+        parts = ', '.join(f'{start} to {end}' for start, end in spans if start and end)
+        if parts or note:
+            days.append(' '.join(filter(None, [name, parts, f'({note})' if note else ''])))
+    return '; '.join(days)
+
+
+def join_sidecar(mapping, rows):
+    """Add columns worked out from the publisher's own files, such as the middle of a stream line.
+
+    A row takes them only when every `on` field matches, so a republished layer that reuses object
+    numbers leaves its rows without the columns instead of with another row's. `values` turns codes
+    into words. Rows that match `unplace` keep their note and lose their map position.
+    """
+    spec = mapping.get('sidecar')
+    if not spec:
+        return rows
+    with gzip.open(ROOT / 'scripts/regional-data' / spec['table'], 'rt', encoding='utf-8', newline='') as file:
+        table = {tuple(entry[column] for column in spec['on'].values()): entry for entry in csv.DictReader(file)
+                 if all(entry[column] == value for column, value in spec.get('where', {}).items())}
+    joined = []
+    for row in rows:
+        entry = table.get(tuple(text(row.get(field)) for field in spec['on']))
+        if entry:
+            row = dict(row)
+            for field, column in spec['set'].items():
+                value = entry[column]
+                row[field] = spec['values'][field].get(value, '') if field in spec.get('values', {}) else value
+            if any(entry[column] in values for column, values in spec.get('unplace', {}).items()):
+                row['__lat'] = row['__lon'] = None
+        joined.append(row)
+    return joined
+
+
+def published_date(value, formats):
+    """A text date in the first format it fits, or as the publisher wrote it."""
+    for each in formats:
+        try:
+            return datetime.strptime(text(value), each).date().isoformat()
+        except ValueError:
+            pass
+    return value
+
+
 def places(mapping, rows, dataset_id):
     result, rank = {}, {}
     # A key the publisher repeats keeps one row: by default the first read; with repeated_key.keep_lowest,
     # the row with the lowest value of that field, whatever order the rows arrive in.
     lowest = (mapping.get('repeated_key') or {}).get('keep_lowest')
     object_id_fallback = mapping.get('object_id_fallback')
-    for row in rows:
+    for row in join_sidecar(mapping, rows):
         if any(text(row.get(field)) not in allowed for field, allowed in mapping.get('keep', {}).items()):
             continue
         if any(not text(row.get(field)) for field in mapping.get('nonempty', [])):
@@ -588,27 +746,39 @@ def places(mapping, rows, dataset_id):
             zip_code = zip_code.zfill(9)[:5]  # ZIP+4 without its hyphen; a number loses a leading zero.
         attributes = {}
         for attribute in mapping.get('attributes', []):
+            if 'weekly_hours' in attribute and not isinstance(attribute, str):
+                if hours := weekly_hours(row, attribute['weekly_hours']):
+                    attributes[attribute['label']] = hours
+                continue
             name, label = (attribute, attribute) if isinstance(attribute, str) else (attribute['field'], attribute['label'])
             value = row.get(name)
             if isinstance(value, (int, float)) and not isinstance(value, bool) and name in mapping.get('date_fields', []):
                 value = datetime.fromtimestamp(value / 1000, timezone.utc).date().isoformat()
+            if not isinstance(attribute, str) and 'decimals' in attribute and number(value) is not None:
+                value = round(number(value), attribute['decimals'])
             value = text(value)
             if value:
                 attributes[label] = value
+        if mapping.get('reviewed_table'):
+            attributes = {label: value for label, value in json.loads(row['attributes'] or '{}').items() if value}
+        full = mapping.get('reviewed_names', {}).get(key)
+        shown_name = field('name') or key
+        if full and shown_name == full['when']:
+            # The publisher's file cuts long names at 35 characters; the registry's full name replaces the cut one.
+            attributes['Name as cut in the CMS file'] = shown_name
+            attributes['Full name source'] = full['source']
         review = mapping.get('address_reviews', {}).get(key)
         if review and all(text(row.get(k)) == v for k, v in review['when'].items()):
             attributes['Address review'] = review['note']
             attributes['Address review source'] = review['source']
         when = row.get(mapping['date']) if mapping.get('date') else None
+        if mapping.get('date_formats'):
+            when = published_date(when, mapping['date_formats'])
         if isinstance(when, (int, float)) and not isinstance(when, bool):
             when = datetime.fromtimestamp(when / 1000, timezone.utc).date().isoformat()
-        result[key] = {'dataset_id': dataset_id, 'id': key, 'name': field('name') or key, 'category': field('category') or mapping.get('category_value', ''),
-                       'address': field('address'), 'city': field('city'), 'zip': zip_code, 'county': county,
+        result[key] = {'dataset_id': dataset_id, 'id': key, 'name': full['name'] if full and shown_name == full['when'] else shown_name, 'category': field('category') or mapping.get('category_value', ''),
+                       'address': field('address'), 'city': field('city') or mapping.get('city_constant', ''), 'zip': zip_code, 'county': county,
                        'lat': lat, 'lon': lon, 'date': text(when)[:10], 'attributes': attributes}
-    if dataset_id == 'regional:philadelphia-free-food-meal-sites':
-        for place in result.values():
-            if place['attributes'].get('Status') == 'Permanently Closed':
-                place['attributes']['Address review'] = 'The City of Philadelphia lists this location as permanently closed.'
     for key, point in mapping.get('reviewed_points', {}).items():
         # A publisher may reassign an object ID to another program between editions.
         site = result.get(key)
@@ -703,10 +873,12 @@ def dataset_sql(dataset, measures, records, sites, today, *, preserve_geography_
 
     identifier = dataset['id']
     observation_columns = ['measure_id', 'geo_id', 'period', 'sex', 'race', 'age', 'other', 'value', 'low', 'high', 'suppressed', 'county_fips']
+    if provenance:  # Databases with release history also have migration 0019.
+        observation_columns.append('marks')
     exact = identifier == 'regional:irs-990-hospital-filings'
     statements, after = [], []
     replace_rows = not metadata_only and places_delta is None
-    observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4]} for r in records] if replace_rows else []
+    observation_rows = [{**r, 'geo_id': r['geo'][0], 'county_fips': r['geo'][4], 'marks': r.get('marks', '')} for r in records] if replace_rows else []
     staged_values = staging and replace_rows and provenance and provenance['kind'] == 'observations'
     if provenance:
         import commons_provenance
@@ -773,6 +945,8 @@ def mappings(allow_pending=False):
     found = {}
     for path in sorted(COMMONS.glob('*.json')):
         mapping = json.loads(path.read_text())
+        if mapping.get('reviewed_table'):
+            mapping = reviewed_table_mapping(mapping)
         validate_mapping(mapping, mapping.get('id'), allow_pending)
         if mapping['include'] or allow_pending:
             found[mapping['id']] = mapping
@@ -804,6 +978,14 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
         expected = (profile or {}).get('regional_row_count')
         if require_complete and expected is not None and len(rows) != expected:
             raise CommonsError(f'place query count changed: expected {expected}, received {len(rows)}')
+    if expected := mapping.get('expected_counties'):
+        absent = set(expected) - {r['geo'][4] for r in records} - {s['county'] for s in sites}
+        if absent:
+            raise CommonsError('expected counties are missing: ' + ', '.join(sorted(absent)))
+    if (expected := mapping.get('expected_rows')) and len(records) + len(sites) < expected:
+        raise CommonsError(f'expected at least {expected} rows, mapped {len(records) + len(sites)}')
+    if mapping.get('reviewed_table') and len(records) + len(sites) != len(rows):
+        raise CommonsError(f'reviewed table lost rows: read {len(rows)}, mapped {len(records) + len(sites)}')
     # The revision digest covers the published rows, not the loader's provenance notes.
     public = [{k: v for k, v in m.items() if not k.startswith('_')} for m in measures]
     digest = hashlib.sha256(json.dumps([public, records, sites], sort_keys=True, default=lambda v: sorted(v) if isinstance(v, set) else str(v)).encode()).hexdigest()[:16]
@@ -813,6 +995,28 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
                'source_updated': mapping.get('publisher_release_date') or (profile or {}).get('publisher_updated'),
                'revision': f'{today}-{digest}'}
     return dataset, measures, records, sites
+
+
+def row_change_note(identifier, previous_count, count, mapping_changed, register, mapping_sha256=None):
+    """The note a release carries when its row count moved, or None when it did not.
+
+    A live source that changed while our loader settings did not never blocks a load: the note
+    is written automatically. When our own settings (the reviewed mapping or a reviewed table)
+    changed and the count moved, a person made the change and must give the reason in the
+    reviewed release register: row_change_notes with either the previous and new counts, or the
+    sha256 of the new mapping file, which stays right when a live source moves before the load.
+    """
+    if not previous_count or count == previous_count:
+        return None
+    if mapping_changed:
+        for entry in (register.get('datasets', {}).get(identifier) or {}).get('row_change_notes', []):
+            matches = (entry['mapping_sha256'] == mapping_sha256 if 'mapping_sha256' in entry
+                       else entry.get('from') == previous_count and entry.get('to') == count)
+            if matches and str(entry.get('note', '')).strip():
+                return entry['note'].strip()
+        raise CommonsError(f'{identifier}: row count moved from {previous_count} to {count} with changed loader settings'
+                           '; add its reason to row_change_notes in scripts/regional-data/provenance/releases.json before loading')
+    return f"Publisher's file went from {previous_count:,} to {count:,} rows."
 
 
 def gate(previous, count, identifier):
@@ -931,6 +1135,8 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
     for identifier, mapping in mappings().items():
         if ids and identifier not in ids:
             continue
+        if mapping.get('reviewed_table'):  # Read from this repository; its publisher files are named in its builder.
+            sources.setdefault(identifier, {'platform': 'document', 'url': seed.get(identifier, {}).get('url', '')})
         prior = live.get(identifier)
         detailed_ids = source_changes.detailed(mapping)
         slug = identifier.removeprefix('regional:')
@@ -950,13 +1156,18 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
                 # Keep a receipt of the publisher's observed schema even if the loader
                 # refuses the layer because the publisher replaced its reviewed edition.
                 profile_config = {key: value for key, value in profile_config.items() if key != 'layer_name'}
-            profile = profiles.harvest(identifier, profile_config, date.fromisoformat(today),
-                                       fetch=fetch or profiles.default_fetch, check_sample=not reviewed_layer)
+            if mapping.get('reviewed_table'):  # The reviewed file is the source; the publisher is not read again.
+                columns = TABLE_SITES if mapping['kind'] == 'places' else TABLE_VALUES
+                profile = {'fields': [{'name': name, 'type': 'text'} for name in columns]}
+            else:
+                profile = profiles.harvest(identifier, profile_config, date.fromisoformat(today),
+                                           fetch=fetch or profiles.default_fetch, check_sample=not reviewed_layer)
             publisher_date = mapping.get('publisher_release_date') or profile.get('publisher_updated')
             metadata = source_changes.source_metadata(identifier, profile, publisher_date)
             saved_current = prior and saved.get('revision') == prior.get('revision')
             checked_on = (saved.get('checked_on') if saved_current else None) or (prior or {}).get('loaded')
-            fresh = prior and prior.get('source_updated') == publisher_date and \
+            # A corrected table has no new publisher date, so it is always rebuilt and compared by content.
+            fresh = prior and not mapping.get('reviewed_table') and prior.get('source_updated') == publisher_date and \
                 0 <= (date.fromisoformat(today) - date.fromisoformat(checked_on)).days < 7
             previous_schema = saved.get('fields') if prior and saved.get('revision') == prior.get('revision') else None
             legacy_fields = source_changes.LEGACY_FIELDS.get(identifier, []) if previous_schema is None and prior and not prior.get('source_updated') else []
@@ -1010,6 +1221,17 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
             elif recorded:
                 import commons_provenance
                 described = commons_provenance.describe(identifier, mapping, sources[identifier], dataset, measures, records, sites, today)
+            if recorded and described is not None and prior and not metadata_only and prior.get('row_count'):
+                import commons_provenance
+                old_mapping = d1.rows(f"SELECT mapping_sha256 FROM commons_releases WHERE id={quote(identifier + '@' + prior['revision'])}",
+                                      'commons previous mapping') if d1 is not None else []
+                changed_mapping = bool(mapping.get('reviewed_table')
+                                       or (old_mapping and old_mapping[0]['mapping_sha256']
+                                           and old_mapping[0]['mapping_sha256'] != described['release']['mapping_sha256']))
+                note = row_change_note(identifier, prior['row_count'], projected['row_count'], changed_mapping,
+                                       commons_provenance.releases_register(), described['release']['mapping_sha256'])
+                if note:
+                    described['release']['note'] = note
             sql = dataset_sql(dataset, measures, records, sites, today,
                               preserve_geography_names=mapping.get('preserve_geography_names', False),
                               provenance=described, metadata_only=metadata_only)

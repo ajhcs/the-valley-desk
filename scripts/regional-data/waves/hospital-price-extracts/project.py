@@ -70,10 +70,17 @@ def item_record(index, src):
             'payer_entry_count': src['pc'], 'top_payer_dollar_rates': rates}
 
 
+def read_day(fields):
+    """The day Hospital Ledger read the hospital's file: the date these standardized prices are as of."""
+    fetched = fields.get('ledger_fetched_at_as_published') or ''
+    return fetched[:10] if len(fetched) >= 10 and fetched[4] == '-' else None
+
+
 def commons(ccn, review, kind, key, status, url, locator, fields):
+    day = read_day(fields)
     return {'id': f'{TRACK}:{ccn}:{key}', 'source_id': SOURCE, 'subject_id': 'facility:' + ccn,
             'subject_type': 'hospital', 'record_type': 'hospital-price-extract-' + kind,
-            'period_start': None, 'period_end': None, 'county_fips': review['county_fips'],
+            'period_start': day, 'period_end': day, 'county_fips': review['county_fips'],
             'status': status, 'source_record_id': f'{ccn}/{key}', 'source_url': url,
             'source_locator': locator, 'fields': fields}
 

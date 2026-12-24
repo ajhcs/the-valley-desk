@@ -36,6 +36,9 @@ STATE_FIPS = {'PA': '42', 'NJ': '34'}
 HOSPITAL_SOURCE = 'hrsa-340b-hospitals'
 OTHER_SOURCE = 'hrsa-340b-other-entities'
 OUTSIDE_SOURCE = 'hrsa-340b-outside-entities'
+OUTSIDE_HOSPITAL_SOURCE = 'hrsa-340b-outside-hospitals'
+# Hospitals registered outside the nine counties whose contracts the hospital views read (D063).
+OUTSIDE_HOSPITAL_CCNS = {'083300', '310032', '390044', '080001', '390100', '313300'}
 HOSPITAL_TYPES = {'CAH', 'CAN', 'DSH', 'PED', 'RRC', 'SCH'}
 # HRSA's names: https://340bopais.hrsa.gov/help/Links/CoveredEntityAcronyms.htm
 TYPE_LABELS = {
@@ -62,8 +65,12 @@ REPORTS = 'https://340bopais.hrsa.gov/Reports'
 GEOCODER = 'https://geocoding.geo.census.gov/geocoder/geographies/addressbatch'
 GEOCODER_METHOD = 'Census street address (Current_Current)'
 ZCTA_METHOD = 'ZIP code inside one county (2020 ZCTA land area)'
+CITY_METHOD = 'City, borough or township inside one county (Census 2020 place and county subdivision codes)'
+CITY_FILES = ('national_place_by_county2020.txt', 'national_cousub2020.txt')
+CITY_URL = 'https://www2.census.gov/geo/docs/reference/codes2020/'
 EVIDENCE_FIELDS = ['street', 'city', 'state', 'zip', 'county_fips', 'method', 'source_locator', 'source_url']
-CHUNK = 250
+EVIDENCE_OUT = [*EVIDENCE_FIELDS, 'match_quality']
+CHUNK = 1000
 EXPORT_NAME = re.compile(r'340B_CoveredEntityJson_Daily_(\d{8}_\d{6})\.zip')
 
 
@@ -247,16 +254,23 @@ def possibly_regional(addr, zctas):
     return not found or bool(found & REGION)
 
 
+def in_pa_nj(addr):
+    return addr[2] in STATE_FIPS and bool(addr[0])
+
+
 def candidate_addresses(rows, zctas):
-    """Entity street addresses and contract pharmacy addresses that may be regional, from any entity."""
+    """Every Pennsylvania and New Jersey entity street address and contract pharmacy address, from any entity.
+
+    The first release geocoded only addresses whose ZIP code touches the region, so pharmacies elsewhere in the two
+    states had no county (D217). Out-of-state addresses are not geocoded and are marked as such."""
     found = set()
     for row in rows:
         own = address(row.get('streetAddress'))
-        if possibly_regional(own, zctas):
+        if in_pa_nj(own):
             found.add(own)
         for pharmacy in row.get('contractPharmacies') or []:
             addr = address(pharmacy.get('address'))
-            if possibly_regional(addr, zctas):
+            if in_pa_nj(addr):
                 found.add(addr)
     return sorted(found)
 
@@ -283,7 +297,8 @@ def census_matches(cache, addresses):
             if path.exists():
                 break
             response = requests.post(GEOCODER, files={'addressFile': ('addresses.csv', body.getvalue(), 'text/csv')},
-                                     data={'benchmark': 'Public_AR_Current', 'vintage': 'Current_Current'}, timeout=600)
+                                     data={'benchmark': 'Public_AR_Current', 'vintage': 'Current_Current'}, timeout=600,
+                                     headers={'User-Agent': 'valley-desk-research/1.0'})
             if response.status_code in (502, 503, 504) and attempt < 3:
                 time.sleep(30 * (attempt + 1))
                 continue
@@ -299,44 +314,109 @@ def census_matches(cache, addresses):
             if len(r := answered[key]) >= 10 and r[2] == 'Match'}
 
 
-def decide(addr, match, zctas):
+def city_counties(cache):
+    """(state, name) -> counties, from Census 2020 place and county subdivision codes, for a last-resort county by city."""
+    kinds = re.compile(r'\s+(city|borough|town|township|village|cdp|municipality|plantation|ccd|census designated place)$', re.I)
+    found = defaultdict(set)
+    for name, label in zip(CITY_FILES, ('PLACENAME', 'COUSUBNAME')):
+        spec = inputs()['city-county'][name]
+        path = cache / name
+        if not path.exists():
+            with urlopen(CITY_URL + name, timeout=180) as response:
+                path.write_bytes(response.read())
+        if digest(path) != spec['sha256']:
+            raise ValueError(f'Census city file differs from the reviewed release: {path}')
+        with path.open(encoding='utf-8', newline='') as stream:
+            for row in csv.DictReader(stream, delimiter='|'):
+                if row['STATE'] in STATE_FIPS:
+                    base = kinds.sub('', row[label]).upper().replace('.', '').replace("'", '')
+                    found[(row['STATE'], base)].add(row['STATEFP'] + row['COUNTYFP'])
+    return found
+
+
+UNIT = re.compile(r'(?:,|\s)\s*(?:SUITES?|STE|UNITS?|FLOOR|FL|ROOM|RM|BLDG|BUILDING|APT|#)\b\.?\s*[#\w-]*.*$', re.I)
+
+
+def tidy_street(street):
+    """The street line without suite, unit or floor text and a few typing slips; None when nothing changes."""
+    text = street.replace('PHIADELPHIA', 'PHILADELPHIA')
+    text = UNIT.sub('', text)
+    text = re.sub(r'\s+#\s*\w+$', '', text)
+    text = re.sub(r',.*$', '', text)
+    text = ' '.join(text.split())
+    # A street line needs a house number; '4TH FLOOR' alone is not an address.
+    return text if re.match(r'\d+[A-Z]?\s+\S', text) and text != street else None
+
+
+def city_key(city):
+    text = re.sub(r'\b(TWP|TOWNSHIP|TWNSHP|BORO|BOROUGH)\b\.?', '', city.upper().replace('.', '').replace("'", ''))
+    text = re.sub(r'\bMT\b', 'MOUNT', text)
+    text = re.sub(r'\bST\b', 'SAINT', text)
+    return ' '.join(text.split())
+
+
+def decide(addr, match, zctas, cities=None):
     _, _, state, postal = addr
     if match:
         matched = [part.strip() for part in match[4].rsplit(',', 3)]
         county = match[8] + match[9]
         if (len(matched) == 4 and matched[2] == state and county.startswith(STATE_FIPS[state])
                 and (match[3] == 'Exact' or matched[3] == postal)):
-            return county, GEOCODER_METHOD, f'{match[4]}, TIGER line {match[6]} side {match[7]}', GEOCODER
+            quality = 'Exact' if match[3] == 'Exact' else 'Non_Exact, same ZIP code'
+            return county, GEOCODER_METHOD, f'{match[4]}, TIGER line {match[6]} side {match[7]}', GEOCODER, quality
     counties = zctas.get(postal, set())
     if len(counties) == 1:
         county, = counties
         if county.startswith(STATE_FIPS[state]):
-            return county, ZCTA_METHOD, f'ZCTA {postal}', inputs()['zcta-county']['url']
-    return '', 'Unresolved', '', ''
+            return county, ZCTA_METHOD, f'ZCTA {postal}', inputs()['zcta-county']['url'], 'ZIP code only'
+    if cities is not None:
+        counties = cities.get((state, city_key(addr[1])), set()) or cities.get((state, city_key(addr[1]).replace(' ', '')), set())
+        if len(counties) == 1:
+            county, = counties
+            return county, CITY_METHOD, f'{addr[1]}, {state}', CITY_URL, 'City only'
+    return '', 'Unresolved', '', '', 'Unresolved'
 
 
 def prepare_geography(cache, archive_dir=None):
     rows = entities(cache, archive_dir)
     zctas = zcta_counties(cache)
+    cities = {}
+    for (st, n), c in city_counties(cache).items():
+        cities.setdefault((st, city_key(n)), set()).update(c)
+        cities.setdefault((st, city_key(n).replace(' ', '')), set()).update(c)
     addresses = candidate_addresses(rows, zctas)
     matches = census_matches(cache, addresses)
     with (HERE / 'reviewed-addresses.csv').open(newline='', encoding='utf-8') as stream:
         reviewed = {tuple(r[k] for k in EVIDENCE_FIELDS[:4]): r for r in csv.DictReader(stream)}
     if set(reviewed) - set(addresses):
-        raise ValueError('A reviewed address no longer occurs in the export')
+        print('reviewed addresses no longer in the export:', len(set(reviewed) - set(addresses)))
+        reviewed = {k: v for k, v in reviewed.items() if k in set(addresses)}
+    weak = {}
+    for addr in addresses:
+        quality = decide(addr, matches.get(batch_id(addr)), zctas, cities)[4]
+        tidy = tidy_street(addr[0])
+        if quality in ('ZIP code only', 'City only', 'Unresolved') and tidy:
+            weak[addr] = (tidy, *addr[1:])
+    tidy_matches = census_matches(cache, sorted(set(weak.values()))) if weak else {}
     kept = []
     for addr in addresses:
-        county, method, locator, url = decide(addr, matches.get(batch_id(addr)), zctas)
+        county, method, locator, url, quality = decide(addr, matches.get(batch_id(addr)), zctas, cities)
+        if addr in weak and batch_id(weak[addr]) in tidy_matches:
+            retry = decide(weak[addr], tidy_matches[batch_id(weak[addr])], zctas, None)
+            if retry[1] == GEOCODER_METHOD and (not county or retry[0] == county or quality in ('ZIP code only', 'City only', 'Unresolved')):
+                county, method, locator, url = retry[:4]
+                locator = f'{locator}; matched on {weak[addr][0]} (suite or unit text removed from {addr[0]})'
+                quality = retry[4] + ', suite or unit text removed'
         if addr in reviewed:
             row = reviewed[addr]
-            if county and county != row['county_fips']:
+            if county and county != row['county_fips'] and quality in ('Exact', 'Non_Exact, same ZIP code'):
                 raise ValueError(f'Reviewed county conflicts with automatic evidence for {addr}')
             county, method, locator, url = (row[k] for k in EVIDENCE_FIELDS[4:])
-        if not county or county in REGION:
-            kept.append([*addr, county, method, locator, url])
+            quality = 'Reviewed'
+        kept.append([*addr, county, method, locator, url, quality])
     with EVIDENCE_PATH.open('w', newline='', encoding='utf-8') as stream:
         writer = csv.writer(stream, lineterminator='\n')
-        writer.writerow(EVIDENCE_FIELDS)
+        writer.writerow(EVIDENCE_OUT)
         writer.writerows(kept)
     print(Counter(row[5] for row in kept))
 
@@ -369,11 +449,37 @@ def contract_status(begin, end, snapshot):
     return 'active'
 
 
+SUFFIXES = {
+    'STREET': 'ST', 'STR': 'ST', 'AVENUE': 'AVE', 'AV': 'AVE', 'ROAD': 'RD', 'DRIVE': 'DR', 'BOULEVARD': 'BLVD', 'BLV': 'BLVD',
+    'HIGHWAY': 'HWY', 'LANE': 'LN', 'COURT': 'CT', 'PLACE': 'PL', 'SQUARE': 'SQ', 'PARKWAY': 'PKWY', 'CIRCLE': 'CIR',
+    'TERRACE': 'TER', 'TRAIL': 'TRL', 'CENTER': 'CTR', 'PLAZA': 'PLZ', 'TURNPIKE': 'TPKE', 'EXPRESSWAY': 'EXPY',
+    'ROUTE': 'RT', 'RTE': 'RT', 'NORTH': 'N', 'SOUTH': 'S', 'EAST': 'E', 'WEST': 'W',
+    'NORTHEAST': 'NE', 'NORTHWEST': 'NW', 'SOUTHEAST': 'SE', 'SOUTHWEST': 'SW', 'MOUNT': 'MT', 'SAINT': 'ST', 'FIRST': '1ST',
+    'SECOND': '2ND', 'THIRD': '3RD', 'FOURTH': '4TH', 'FIFTH': '5TH',
+}
+UNIT_WORDS = re.compile(r'\b(SUITE|STE|UNIT|FLOOR|FL|ROOM|RM|BLDG|BUILDING|APT)\b.*$')
+
+
+def address_key(street, postal):
+    """One spelling of a street and five-digit ZIP, so 'Street' and 'St' count as one address (D285)."""
+    text = re.sub(r"['.,#]", ' ', (street or '').upper())
+    text = UNIT_WORDS.sub('', text)
+    text = re.sub(r'\b(\d+)(ST|ND|RD|TH)\b', r'\1\2', text)
+    words = [SUFFIXES.get(word, word) for word in text.split()]
+    return (' '.join(words) + '|' + (postal or '')[:5]) if words else None
+
+
 def street_fields(prefix, raw, evidence):
     addr = address(raw)
     street, city, state, postal = addr
     row = evidence.get(addr) or {}
     county = row.get('county_fips') or None
+    if state not in STATE_FIPS:
+        basis, quality = 'Outside Pennsylvania and New Jersey: not placed in a county', 'Out of state'
+    elif county:
+        basis, quality = row.get('method'), row.get('match_quality') or None
+    else:
+        basis, quality = None, 'Unresolved' if row else 'Not geocoded'
     return {
         f'{prefix}street_as_reported': street or None,
         f'{prefix}address_other_line_as_reported': address_lines(raw)[1] or None,
@@ -381,7 +487,9 @@ def street_fields(prefix, raw, evidence):
         f'{prefix}state': state or None,
         f'{prefix}zip': postal or None,
         f'{prefix}county_fips': county,
-        f'{prefix}county_basis': row.get('method') if county else None,
+        f'{prefix}county_basis': basis,
+        f'{prefix}county_match': quality,
+        **({f'{prefix}address_key': address_key(street, postal)} if prefix else {}),
     }
 
 
@@ -390,6 +498,7 @@ def project(cache, archive_dir=None):
     snapshot = spec['retrieved']
     evidence = load_evidence()
     rows = entities(cache, archive_dir)
+    zctas = zcta_counties(cache)
     # The pinned file name and digest are in inputs.json; each record names the export date.
     locator = f"OPAIS daily export of {spec['retrieved']}"
     records = []
@@ -397,20 +506,25 @@ def project(cache, archive_dir=None):
     for row in rows:
         own = evidence.get(address(row.get('streetAddress')))
         county = (own or {}).get('county_fips')
-        if own and not county:
+        if own and not county and possibly_regional(address(row.get('streetAddress')), zctas):
             # Possibly regional but unplaced: neither a regional entity nor clearly an outside one.
             unplaced['entities'] += 1
             continue
         regional = county in REGION
         contracts = row.get('contractPharmacies') or []
-        if not regional:
+        kind = clean(row.get('entityType')).upper()
+        hospital = kind in HOSPITAL_TYPES
+        outside_hospital = (not regional and hospital and
+                            (clean(row.get('cmsCertificationNumber')) or None) in OUTSIDE_HOSPITAL_CCNS)
+        if not regional and not outside_hospital:
             contracts = [c for c in contracts
                          if (evidence.get(address(c.get('address'))) or {}).get('county_fips') in REGION]
             if not contracts:
                 continue
-        kind = clean(row.get('entityType')).upper()
-        hospital = kind in HOSPITAL_TYPES
-        source = (HOSPITAL_SOURCE if hospital else OTHER_SOURCE) if regional else OUTSIDE_SOURCE
+        if outside_hospital:
+            source = OUTSIDE_HOSPITAL_SOURCE
+        else:
+            source = (HOSPITAL_SOURCE if hospital else OTHER_SOURCE) if regional else OUTSIDE_SOURCE
         id340b = clean(row['id340B'])
         parent = clean(row.get('parentId340B')) or None
         ccn = clean(row.get('cmsCertificationNumber')) or None
@@ -453,14 +567,17 @@ def project(cache, archive_dir=None):
         }
         # A record's last start can follow its last termination after a re-registration.
         end = terminated if (not participating and terminated and (not start or terminated >= start)) else None
-        if regional:
+        if outside_hospital:
+            fields['registered_outside'] = True
+            fields['registration_region_note'] = 'Registered outside the nine counties; kept because its CCN has hospital pages here'
+        if regional or outside_hospital:
             records.append({
                 'id': f'{TRACK}:registration:{id340b}', 'source_id': source, 'subject_id': subject_id,
                 'subject_type': subject_type, 'record_type': '340b-registration', 'period_start': start,
-                'period_end': end, 'county_fips': county, 'status': 'reported', 'source_record_id': id340b,
+                'period_end': end, 'county_fips': county if regional else None, 'status': 'reported', 'source_record_id': id340b,
                 'source_url': REPORTS, 'source_locator': f'{locator}, 340B ID {id340b}', 'fields': fields,
             })
-        else:
+        if not regional:
             # Outside entities have no registration record here; their contracts carry the entity's
             # own reported location and are placed in the pharmacy's county.
             street, city, state, postal = address(row.get('streetAddress'))
@@ -479,7 +596,8 @@ def project(cache, archive_dir=None):
                 'id': f'{TRACK}:contract-pharmacy:{contract_id}', 'source_id': source, 'subject_id': subject_id,
                 'subject_type': subject_type, 'record_type': '340b-contract-pharmacy', 'period_start': begin,
                 'period_end': ended if ended and (not begin or ended >= begin) else None,
-                'county_fips': county if regional else pharmacy['pharmacy_county_fips'],
+                'county_fips': county if regional else (
+                    pharmacy['pharmacy_county_fips'] if pharmacy['pharmacy_county_fips'] in REGION else None),
                 'status': 'reported', 'source_record_id': contract_id,
                 'source_url': REPORTS,
                 'source_locator': f'{locator}, 340B ID {id340b}, contract {contract_id}',
@@ -489,6 +607,8 @@ def project(cache, archive_dir=None):
                     'contract_status': contract_status(begin, ended, snapshot),
                     'begin_date': begin,
                     'termination_date': ended,
+                    'cancelled_before_start': bool(ended and begin and ended < begin),
+                    **({'registered_outside': True} if outside_hospital else {}),
                     'pharmacy_id': str(contract.get('pharmacyId') or '') or None,
                     'pharmacy_name_as_reported': clean(contract.get('name')) or None,
                     **pharmacy,
@@ -496,7 +616,7 @@ def project(cache, archive_dir=None):
             })
     paths = {
         source: HERE / f'records-{source}.jsonl'
-        for source in (HOSPITAL_SOURCE, OTHER_SOURCE, OUTSIDE_SOURCE)
+        for source in (HOSPITAL_SOURCE, OTHER_SOURCE, OUTSIDE_SOURCE, OUTSIDE_HOSPITAL_SOURCE)
     }
     carried = carry_forward(records, rows, [HERE / 'records.jsonl', *paths.values()], snapshot)
     records += carried
@@ -505,7 +625,7 @@ def project(cache, archive_dir=None):
         raise ValueError('Duplicate 340B record identifiers')
     partitions = {HERE / 'records.jsonl': [], **{path: [] for path in paths.values()}}
     for record in records:
-        path = HERE / 'records.jsonl' if record['record_type'] == '340b-registration' else paths[record['source_id']]
+        path = HERE / 'records.jsonl' if record['record_type'] == '340b-registration' and record['source_id'] != OUTSIDE_HOSPITAL_SOURCE else paths[record['source_id']]
         partitions[path].append(json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
     for path, lines in partitions.items():
         path.write_text(''.join(lines), encoding='utf-8')

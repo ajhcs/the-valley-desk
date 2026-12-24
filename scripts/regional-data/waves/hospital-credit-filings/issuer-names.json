@@ -1,0 +1,219 @@
+[
+ {
+  "issuer_name": "Berks County Industrial Development Authority",
+  "usual_number": "237418629",
+  "numbers_filed": {
+   "237418629": 8
+  },
+  "spellings": 1,
+  "rows": 8
+ },
+ {
+  "issuer_name": "Berks County Municipal Authority",
+  "usual_number": "236647630",
+  "numbers_filed": {
+   "236647630": 38
+  },
+  "spellings": 12,
+  "rows": 38
+ },
+ {
+  "issuer_name": "Bucks County Industrial Development Authority",
+  "usual_number": "232174016",
+  "numbers_filed": {
+   "232174016": 23,
+   "911886539": 4
+  },
+  "spellings": 2,
+  "rows": 27
+ },
+ {
+  "issuer_name": "Camden County Improvement Authority",
+  "usual_number": "222681222",
+  "numbers_filed": {
+   "222681222": 45
+  },
+  "spellings": 3,
+  "rows": 45
+ },
+ {
+  "issuer_name": "Chester County Health and Education Facilities Authority",
+  "usual_number": "232265260",
+  "numbers_filed": {
+   "232265260": 71,
+   "123456789": 1
+  },
+  "spellings": 2,
+  "rows": 72
+ },
+ {
+  "issuer_name": "Delaware Health Facilities Authority",
+  "usual_number": "510272458",
+  "numbers_filed": {
+   "510272458": 45
+  },
+  "spellings": 6,
+  "rows": 45
+ },
+ {
+  "issuer_name": "Doylestown Hospital Authority",
+  "usual_number": "264834726",
+  "numbers_filed": {
+   "264834726": 51,
+   "231352174": 3
+  },
+  "spellings": 6,
+  "rows": 54
+ },
+ {
+  "issuer_name": "Hospitals and Higher Education Facilities Authority of Philadelphia",
+  "usual_number": "231929132",
+  "numbers_filed": {
+   "231929132": 112
+  },
+  "spellings": 18,
+  "rows": 112
+ },
+ {
+  "issuer_name": "Lehigh County General Purpose Authority",
+  "usual_number": "911886539",
+  "numbers_filed": {
+   "231352213": 9,
+   "911886539": 7,
+   "231653718": 2
+  },
+  "spellings": 2,
+  "rows": 18
+ },
+ {
+  "issuer_name": "Montgomery County Higher Education and Health Authority",
+  "usual_number": "232447147",
+  "numbers_filed": {
+   "232447147": 55,
+   "232328939": 30,
+   "232247147": 11
+  },
+  "spellings": 5,
+  "rows": 96
+ },
+ {
+  "issuer_name": "Montgomery County Industrial Development Authority",
+  "usual_number": "232245125",
+  "numbers_filed": {
+   "232245125": 25
+  },
+  "spellings": 6,
+  "rows": 25
+ },
+ {
+  "issuer_name": "National Finance Authority",
+  "usual_number": "521034598",
+  "numbers_filed": {
+   "521034598": 4
+  },
+  "spellings": 1,
+  "rows": 4
+ },
+ {
+  "issuer_name": "New Jersey Economic Development Authority",
+  "usual_number": "222045817",
+  "numbers_filed": {
+   "222045817": 16
+  },
+  "spellings": 4,
+  "rows": 16
+ },
+ {
+  "issuer_name": "New Jersey Health Care Facilities Financing Authority",
+  "usual_number": "221987084",
+  "numbers_filed": {
+   "221987084": 127,
+   "222845542": 21,
+   "210634484": 5
+  },
+  "spellings": 9,
+  "rows": 153
+ },
+ {
+  "issuer_name": "Northampton County General Purpose Authority",
+  "usual_number": "233007498",
+  "numbers_filed": {
+   "231352213": 84,
+   "233007498": 54,
+   "221352213": 2,
+   "231653718": 1
+  },
+  "spellings": 9,
+  "rows": 141
+ },
+ {
+  "issuer_name": "Pennsylvania Economic Development Financing Authority",
+  "usual_number": "236003102",
+  "numbers_filed": {
+   "236003102": 8,
+   "232331531": 2
+  },
+  "spellings": 6,
+  "rows": 10
+ },
+ {
+  "issuer_name": "Pennsylvania Higher Educational Facilities Authority",
+  "usual_number": "222243852",
+  "numbers_filed": {
+   "222243852": 254,
+   "232243852": 57,
+   "222243582": 1
+  },
+  "spellings": 59,
+  "rows": 312
+ },
+ {
+  "issuer_name": "Philadelphia Authority for Industrial Development",
+  "usual_number": "232237287",
+  "numbers_filed": {
+   "232237287": 23,
+   "231929132": 21,
+   "222237287": 2
+  },
+  "spellings": 7,
+  "rows": 46
+ },
+ {
+  "issuer_name": "Public Finance Authority",
+  "usual_number": "273866124",
+  "numbers_filed": {
+   "273866124": 8
+  },
+  "spellings": 1,
+  "rows": 8
+ },
+ {
+  "issuer_name": "Saint Mary Hospital Authority",
+  "usual_number": "231913910",
+  "numbers_filed": {
+   "231913910": 69,
+   "221913910": 16
+  },
+  "spellings": 9,
+  "rows": 85
+ },
+ {
+  "issuer_name": "Telford Industrial Development Authority",
+  "usual_number": "232253252",
+  "numbers_filed": {
+   "232253252": 4,
+   "231352174": 3
+  },
+  "spellings": 2,
+  "rows": 7
+ },
+ {
+  "issuer_name": "Washington County Authority",
+  "usual_number": "222243852",
+  "numbers_filed": {
+   "222243852": 17
+  },
+  "spellings": 3,
+  "rows": 17
+ }
+]

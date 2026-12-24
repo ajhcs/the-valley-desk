@@ -1,0 +1,34 @@
+[
+    {
+        "source_id": "cms-part-b-spending-by-drug",
+        "mode": "review",
+        "interval_days": 90,
+        "probes": [
+            "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-quarterly-part-b-spending-by-drug"
+        ]
+    },
+    {
+        "source_id": "cms-part-d-spending-by-drug",
+        "mode": "review",
+        "interval_days": 90,
+        "probes": [
+            "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-quarterly-part-d-spending-by-drug"
+        ]
+    },
+    {
+        "source_id": "cms-part-d-geography-by-drug",
+        "mode": "review",
+        "interval_days": 180,
+        "probes": [
+            "https://data.cms.gov/data-api/v1/dataset/c8ea3f8e-3a09-4fea-86f2-8902fb4b0920/data?size=1"
+        ]
+    },
+    {
+        "source_id": "cms-part-b-drug-services-by-geography",
+        "mode": "review",
+        "interval_days": 180,
+        "probes": [
+            "https://data.cms.gov/data-api/v1/dataset/6fea9d79-0129-4e4c-b1b8-23cd86a4f435/data?size=1"
+        ]
+    }
+]

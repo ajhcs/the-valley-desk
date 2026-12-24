@@ -3,7 +3,7 @@ import type { PriceBucket, PriceContext } from "./hospital-price-store";
 import { dataFault, type CommonsTrace } from "./commons-telemetry";
 import { commonsVersion } from "./commons-version";
 import type { ProjectionCache } from "../ingest/public-projection-cache";
-import { compile, countyCode, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
+import { compile, countyCode, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { noProjects } from "../ingest/public-directory-data";
 import { externalLink, html, partialDate } from "../ingest/public-directory-ui";
@@ -31,8 +31,9 @@ import { historyView } from "./commons-history-view";
 import { infectionView } from "./commons-infections";
 import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance";
 import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
-import { adjustment, displayUnit, estimateParts, observationPeriod, placesReleases, rankingMeta, rankingsForYear, scaleValue } from "./commons-units";
+import { adjustment, displayUnit, earlierPlaces, estimateParts, modelEstimate, observationPeriod, placesReleases, rankingMeta, rankingsForYear, scaleValue, unitWithEstimate } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
+import { lookAlike, mergeTopics, topicGroup, topicLine, topicWords } from "./commons-topics";
 import { explorerData, explorerView } from "./commons-explorer";
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
 import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureViews } from "./commons-measure-comparison";
@@ -244,7 +245,12 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
   // The topic plot keeps the other filters so each link opens the count shown.
   const topicWhere = [...where, "m.topic<>''"];
   const topicArgs = [...args];
-  if (options.topic) { where.push(options.catalog ? "m.topic=? COLLATE NOCASE" : "m.topic=?"); args.push(options.topic); }
+  // One short topic list: a topic stands for every publisher word grouped under it.
+  if (options.topic) {
+    const words = topicWords(options.topic);
+    where.push(`m.topic COLLATE NOCASE IN (${words.map(() => "?").join(",")})`);
+    args.push(...words);
+  }
   const size = Math.min(Math.max(options.size ?? 50, 1), 200);
   const from = Math.min(Math.max(options.from ?? 0, 0), options.catalog ? Number.MAX_SAFE_INTEGER : 5000);
   const filter = where.length ? " WHERE " + where.join(" AND ") : "";
@@ -267,13 +273,16 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
     all<MeasureRow & { dataset_title: string; position?: number; notice?: string; citation?: string }>(db,
       options.rankLabel ? search : `SELECT m.*,d.title AS dataset_title ${data} ORDER BY ${releaseOrder("d.title")},d.title,d.id,m.label,m.id LIMIT ? OFFSET ?`,
       ...rankWords.map((word) => `%${word}%`), ...args, ...(options.rankLabel ? [from, from + size] : [size, from])),
-    all<{ n: number }>(db, `SELECT count(${options.rankLabel ? "DISTINCT " + group : "*"}) AS n ${data}`, ...args),
+    all<{ n: number; lines: number | null; earlier: number | null }>(db, `SELECT count(${options.rankLabel ? "DISTINCT " + group : "*"}) AS n,
+      sum(m.dataset_id=?) AS lines,sum(m.dataset_id IN (${earlierPlaces.map(() => "?").join(",") || "''"})) AS earlier ${data}`, irsDatasetId, ...earlierPlaces, ...args),
     options.catalog && (options.q || options.geo_type || options.dataset_id)
-      ? all<{ topic: string; n: number }>(db, `SELECT min(m.topic) AS topic,count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE ${topicWhere.join(" AND ")} GROUP BY m.topic COLLATE NOCASE`, ...topicArgs)
+      ? all<{ topic: string; n: number }>(db, `SELECT min(m.topic) AS topic,count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE ${topicWhere.join(" AND ")} GROUP BY m.topic COLLATE NOCASE`, ...topicArgs).then(mergeTopics)
       : undefined,
   ]);
-  return { total: total[0]?.n ?? 0, from, size, ...(topics ? { topics } : {}), measures: rows.map((m) => ({
-    ...m, geo_types: JSON.parse(m.geo_types) as string[],
+  // Tax form lines and earlier PLACES releases are counted apart from the measures a reader looks for.
+  const apart = { tax_form_lines: total[0]?.lines ?? 0, earlier_places_releases: total[0]?.earlier ?? 0 };
+  return { total: total[0]?.n ?? 0, from, size, ...(options.catalog ? { apart } : {}), ...(topics ? { topics } : {}), measures: rows.map((m) => ({
+    ...m, topic_group: topicGroup(m.topic), geo_types: JSON.parse(m.geo_types) as string[],
     ...(options.rankLabel && options.period && { searchPeriod: !m.period_start && !m.period_end && snapshots.includes(m.id) ? "" : options.period }),
   })) };
 }
@@ -593,13 +602,13 @@ const columnLabels: Record<string, typeof defaultColumnLabels> = {
   [cmsCostReportId]: { place: "Hospital", county: "County", group: "CMS report record number", value: "Facility value (CMS cost report)" },
   "regional:cms-hospital-readmissions-2026-11": { place: "Hospital", county: "County", group: "CMS footnote", value: "Readmission rate (%)" },
 };
-export const geoLabels: Record<string, string> = { county: "County", municipality: "Municipality", tract: "Census tract", "tract-2010": "Census tract (2010 boundaries)", "tract-group": "CDC tract reporting area", "block-group": "Block group", "block-group-2010": "Block group (2010 boundaries)", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization" };
+export const geoLabels: Record<string, string> = { county: "County", municipality: "Municipality", tract: "Census tract", "tract-2010": "Census tract (2010 boundaries)", "tract-group": "CDC tract reporting area", "block-group": "Block group", "block-group-2010": "Block group (2010 boundaries)", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization", state: "State", nation: "United States" };
 const numberFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
 const fmt = (v: unknown) => typeof v === "number" ? numberFormat.format(v) : v == null ? "" : String(v);
 const fmtMeasure = (v: unknown, unit: string) => unit === "ratio" && typeof v === "number" ? String(v) : fmt(v);
 
-function sourceNote(sources: { id: string; title: string; notice: string; citation: string; source_url: string; source_updated?: string | null; loaded?: string }[]) {
-  return sources.map((s) => `<p class="data-source"><a href="${commonsPath}?view=measures&amp;source_q=${encodeURIComponent(s.id)}#sources">${html(s.title)}</a>. ${html(s.notice || s.citation)}${externalLink(s.source_url, "Publisher’s source") ? " " + externalLink(s.source_url, "Publisher’s source") + "." : ""}${s.loaded ? ` Loaded ${html(s.loaded)}${s.source_updated ? `; publisher's update ${html(s.source_updated)}` : ""}.` : ""}</p>`).join("");
+function sourceNote(sources: { id: string; title: string; notice: string; citation: string; source_url: string; source_updated?: string | null }[]) {
+  return sources.map((s) => `<p class="data-source"><a href="${commonsPath}?view=measures&amp;source_q=${encodeURIComponent(s.id)}#sources">${html(s.title)}</a>. ${html(s.notice || s.citation)}${externalLink(s.source_url, "Publisher’s source") ? " " + externalLink(s.source_url, "Publisher’s source") + "." : ""}${s.source_updated ? ` Publisher's update ${html(s.source_updated)}.` : ""}</p>`).join("");
 }
 
 function comparisonReturn(measure: MeasureRow, from: URLSearchParams) {
@@ -638,12 +647,12 @@ function singleAnswer(measure: MeasureRow, row: Record<string, unknown>, showSup
   const low = limits && typeof row.low === "number" ? format(row.low) : "";
   const high = limits && typeof row.high === "number" ? format(row.high) : "";
   const interval = low && high ? "Interval " + low + "–" + high : low ? "Lower limit " + low : high ? "Upper limit " + high : "";
-  const location = row.geo_type === "county" ? String(row.county || row.geo_name) + " County"
+  const location = row.geo_type === "county" ? countyFullByName(String(row.county || row.geo_name))
     : row.geo_type === "filing-organization" ? row.geo_name + " · Filing organization"
     : [row.geo_name, row.county && row.county + " County"].filter(Boolean).join(" · ");
   const group = [row.sex, row.race, row.age, !["facility", "filing-organization"].includes(String(row.geo_type)) && row.other].filter(Boolean);
-  const context = [qualifier, adjustment(measure.id, measure.label), observationPeriod(measure.dataset_id, String(row.period || ""), measure.id),
-    reported && !scale.unit && "Unit not stated", ...group].filter(Boolean).join(" · ");
+  const context = [qualifier, modelEstimate(measure.dataset_id) && "Model estimate", adjustment(measure.id, measure.label), observationPeriod(measure.dataset_id, String(row.period || ""), measure.id),
+    reported && !scale.unit && "Unit not stated", ...group, row.marks].filter(Boolean).join(" · ");
   return `<section class="measure-answer" aria-label="Selected observation">
     <p class="measure-location">${html(location)}</p>
     <p class="measure-value"><strong>${html(value)}</strong>${interval ? `<span>${html(interval)}</span>` : ""}</p>
@@ -654,11 +663,11 @@ function singleAnswer(measure: MeasureRow, row: Record<string, unknown>, showSup
 }
 
 /** One county per row, in the requested order. The plot spans the reported intervals. */
-function countyPlot(rows: Record<string, unknown>[], unit: string) {
+function countyPlot(rows: Record<string, unknown>[], unit: string, modelled = false) {
   const points = rows.flatMap(r => {
     if (r.suppressed || typeof r.value !== "number") return [];
     const hasRange = typeof r.low === "number" && typeof r.high === "number" && r.low <= r.high;
-    return [{ name: String(r.county || r.geo_name), value: r.value,
+    return [{ name: countyFullByName(String(r.county || r.geo_name)), value: r.value,
       low: hasRange ? Number(r.low) : r.value, high: hasRange ? Number(r.high) : r.value }];
   });
   const min = Math.min(...points.map(p => Math.min(p.low, p.value)));
@@ -672,7 +681,7 @@ function countyPlot(rows: Record<string, unknown>[], unit: string) {
       const range = p.low === p.high ? "" : `<i style="left:${at(p.low)}%;width:${at(p.high) - at(p.low)}%"></i>`;
       const hint = [p.name, fmtMeasure(p.value, unit), range && `${fmtMeasure(p.low, unit)}–${fmtMeasure(p.high, unit)}`].filter(Boolean).join(" · ");
       return `<div data-tip="${html(hint)}"><span>${html(p.name)}</span><span class="county-span" aria-hidden="true">${range}<b style="left:${at(p.value)}%"></b></span><strong>${html(plotLabel(p.value))}</strong></div>`;
-    }).join("")}</div>${intervals ? "<figcaption>Dots show estimates. Bars show reported intervals.</figcaption>" : ""}</figure>`;
+    }).join("")}</div>${intervals ? `<figcaption>Dots show ${modelled ? "model estimates" : "estimates"}. Bars show reported intervals.</figcaption>` : ""}</figure>`;
 }
 
 // Keep small nonzero values legible. Raw observations and exports retain publisher precision.
@@ -681,7 +690,10 @@ const plotLabel = (v: number) => v.toLocaleString("en-US", Math.abs(v) < 1
 
 /** A small server-drawn bar chart: one bar per row, labeled, with its interval when present. */
 function chart(rows: Record<string, unknown>[], unit: string) {
-  const reported = rows.filter((r) => typeof r.value === "number" && !r.suppressed);
+  // A state or national total would flatten the bars of the places inside it. The table keeps it.
+  const wider = (r: Record<string, unknown>) => r.geo_type === "state" || r.geo_type === "nation";
+  const mixed = rows.some(wider) && !rows.every(wider);
+  const reported = rows.filter((r) => typeof r.value === "number" && !r.suppressed && !(mixed && wider(r)));
   const bars = reported.slice(0, 30);
   const labelOther = new Set(bars.map((r) => r.other)).size > 1;
   if (bars.length < 2) return "";
@@ -713,7 +725,7 @@ function chart(rows: Record<string, unknown>[], unit: string) {
     const end = x(v);
     const label = labels[i]!;
     const interval = typeof r.low === "number" && typeof r.high === "number" ? `<line x1="${x(r.low)}" x2="${x(r.high)}" y1="${y + 10}" y2="${y + 10}" class="chart-interval"/>` : "";
-    return `<g><title>${html(`${label}: ${values[i]}${unit ? " " + unit : ""}`)}</title><text x="${labelWidth - 8}" y="${y + 14}" text-anchor="end">${html(label.length > labelLength ? label.slice(0, labelLength - 1) + "…" : label)}</text><rect x="${Math.min(zero, end)}" y="${y + 4}" width="${Math.max(1, Math.abs(end - zero))}" height="12" class="chart-bar"/>${interval}<text x="${(v < 0 ? Math.min(end, typeof r.low === "number" ? x(r.low) : end) : Math.max(end, typeof r.high === "number" ? x(r.high) : end)) + (v < 0 ? -gap : gap)}" y="${y + 14}" text-anchor="${v < 0 ? "end" : "start"}">${html(values[i]!)}</text></g>`;
+    return `<g><title>${html(`${label}: ${values[i]}${unit ? " " + unit : ""}${r.marks ? " · " + r.marks : ""}`)}</title><text x="${labelWidth - 8}" y="${y + 14}" text-anchor="end">${html(label.length > labelLength ? label.slice(0, labelLength - 1) + "…" : label)}</text><rect x="${Math.min(zero, end)}" y="${y + 4}" width="${Math.max(1, Math.abs(end - zero))}" height="12" class="chart-bar"/>${interval}<text x="${(v < 0 ? Math.min(end, typeof r.low === "number" ? x(r.low) : end) : Math.max(end, typeof r.high === "number" ? x(r.high) : end)) + (v < 0 ? -gap : gap)}" y="${y + 14}" text-anchor="${v < 0 ? "end" : "start"}">${html(values[i]!)}</text></g>`;
   }).join("");
   const caption = [reported.length > bars.length ? `First ${bars.length} reported values on this page.` : "",
     bars.some(r => typeof r.low === "number" && typeof r.high === "number") ? "Lines show reported intervals." : ""].filter(Boolean).join(" ");
@@ -896,8 +908,8 @@ function siteCoverage(id: string, fips: string) {
 const siteCount = (n: number) => n.toLocaleString("en-US");
 const siteCounties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
 function siteSourceDate(dataset: DatasetRow) {
-  const date = dataset.source_updated || dataset.loaded;
-  return `${dataset.source_updated ? "Publisher update" : "Loaded"} ${partialDate(date) || html(date)}`;
+  const date = dataset.source_updated;
+  return date ? `Publisher update ${partialDate(date) || html(date)}` : "Publisher update date not stated";
 }
 const sitesHref = (id: string, counties: string[] = [], category = "") => {
   const params = new URLSearchParams({ places: id });
@@ -964,7 +976,7 @@ async function placeReleaseChange(db: CommonsDb, dataset: DatasetRow) {
   const delta = now.row_count - prior.row_count;
   const change = !delta ? "Same row count. Individual records may have changed."
     : `${siteCount(Math.abs(delta))} ${delta > 0 ? "more" : "fewer"} ${Math.abs(delta) === 1 ? "entry" : "entries"} in the full list.`;
-  return `<p class="site-map-note"><strong>Last two loads.</strong> ${partialDate(prior.loaded) || html(prior.loaded)} (${siteCount(prior.row_count)}) → ${partialDate(now.loaded) || html(now.loaded)} (${siteCount(now.row_count)}). ${change}
+  return `<p class="site-map-note"><strong>Last two versions.</strong> ${siteCount(prior.row_count)} → ${siteCount(now.row_count)} entries. ${change}
     <a href="${commonsApi}/provenance?dataset_id=${encodeURIComponent(dataset.id)}">Release history (JSON)</a></p>`;
 }
 
@@ -1140,6 +1152,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const defaultCountyView = geoTypes.length > 1 && comparable && Array.from(params.keys()).every((key) => key === "measure");
     const benchmark = Boolean(countyEligible && (params.get("comparison") === "counties" || defaultCountyView));
     const views = measureViews(commonsPath, params, comparable?.period ?? null, benchmark);
+    // Without a year to compare, a measure that also has state, national or small-area rows still opens on counties.
+    if (!benchmark && geoTypes.length > 1 && countyEligible && Array.from(params.keys()).every((key) => key === "measure")) params.set("geo_type", "county");
     if (benchmark) {
       params.set("comparison", "counties");
       params.set("geo_type", "county");
@@ -1148,7 +1162,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const filters = filterTree(params, measure.id, facilityCounty, benchmark);
     const page = benchmark && comparable ? 1 : Math.max(1, Math.min(500, Number.parseInt(params.get("page") ?? "", 10) || 1));
     const sort = params.get("sort") === "value" ? ["value:desc"] : ["geo_name:asc"];
-    const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed", "value_status"], sort, size: 100, from: (page - 1) * 100 },
+    const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed", "marks", "value_status"], sort, size: 100, from: (page - 1) * 100 },
       [[{ ...measure, id: measure.dataset_id, title: measure.dataset_title, kind: "observations", row_count: 0 }], releases]);
     const rows = result.observations ?? [];
     const release = placesReleases[measure.dataset_id];
@@ -1173,6 +1187,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       .filter((facility) => facility.county_fips === facilityCounty)
       .map((facility) => html(`${facility.name}, ${facility.city.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase())}`)).join("<br>");
     const showsSuppressedRange = measure.dataset_id === "regional:cdc-psx4-wq38" || measure.dataset_id === "regional:cdc-4day-mt2f";
+    const hasMarks = rows.some((r) => r.marks);
     const hasInterval = rows.some((r) => (!r.suppressed || showsSuppressedRange) && (typeof r.low === "number" || typeof r.high === "number"));
     const interval = (r: Record<string, unknown>) => {
       if (r.suppressed && !showsSuppressedRange) return "";
@@ -1182,8 +1197,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       return "";
     };
     const table = rows.length ? `<div class="table-scroll"><table class="data-table">
-      <thead><tr><th scope="col">${labels.place}</th><th scope="col">${labels.county}</th>${showFacilities ? `<th scope="col">Reviewed facility in ${html(countyLabel(facilityCounty!))} County</th>` : ""}<th scope="col">${periodLabel}</th>${showStrata ? `<th scope="col">${labels.group}</th>` : ""}<th scope="col" class="num">${labels.value}</th>${hasInterval ? '<th scope="col" class="num">Interval</th>' : ""}</tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(String(r.county ?? ""))}</td>${showFacilities ? `<td>${facilities(r)}</td>` : ""}<td>${html(String(r.period || sourceYears || "Period not stated"))}</td>${showStrata ? `<td>${isIrs ? `<a href="${filingLink(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${missingValue(r)?.[0] ?? html(fmtMeasure(r.value, measure.unit))}</td>${hasInterval ? `<td class="num">${interval(r)}</td>` : ""}</tr>`).join("")}</tbody>
+      <thead><tr><th scope="col">${labels.place}</th><th scope="col">${labels.county}</th>${showFacilities ? `<th scope="col">Reviewed facility in ${html(countyLabel(facilityCounty!))} County</th>` : ""}<th scope="col">${periodLabel}</th>${showStrata ? `<th scope="col">${labels.group}</th>` : ""}<th scope="col" class="num">${labels.value}</th>${hasInterval ? '<th scope="col" class="num">Interval</th>' : ""}${hasMarks ? '<th scope="col">Note</th>' : ""}</tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(countyFullByName(String(r.county ?? "")))}</td>${showFacilities ? `<td>${facilities(r)}</td>` : ""}<td>${html(String(r.period || sourceYears || "Period not stated"))}</td>${showStrata ? `<td>${isIrs ? `<a href="${filingLink(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${missingValue(r)?.[0] ?? html(fmtMeasure(r.value, measure.unit))}</td>${hasInterval ? `<td class="num">${interval(r)}</td>` : ""}${hasMarks ? `<td>${html(String(r.marks || ""))}</td>` : ""}</tr>`).join("")}</tbody>
     </table></div>` : facilityReviewed ? "<p>No values match these filters. There is no matching record in this release. Broaden the filters to check what was collected.</p>" : "";
     const answer = !benchmark && rows.length === 1 && result.total === 1 ? singleAnswer(measure, rows[0]!, showsSuppressedRange) : "";
     const extent = measure.period_start ? span(measure.period_start, measure.period_end) : sourceYears || "Period not stated";
@@ -1198,13 +1213,12 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     });
     const coverage = coveragePanel([
       ["Source", `${measure.publisher}${release ? ` · CDC release ${release}` : ""}`],
-      ["Full measure", [measure.topic, (release ? "BRFSS survey year " : "") + extent,
+      ["Full measure", [topicLine(measure.topic), (release ? "BRFSS survey year " : "") + extent,
         `${measure.n.toLocaleString("en-US")} ${measure.n === 1 ? "value" : "values"}`].filter(Boolean).join(" · ")],
       [release ? "BRFSS survey years" : isIrs || isCostReport ? "Fiscal periods" : "Observation period",
         measure.period_start || sourceYears ? extent : "Not stated by the publisher"],
       ["Geography", geoTypes.map((g) => geoLabels[g] ?? g).join(", ")],
       ["Publisher's update", measure.source_updated ?? "Not stated"],
-      ["Loaded", measure.loaded],
     ]);
     const scale = displayUnit(measure.id, measure.unit);
     // Only the presentation copy is scaled. The table and exports stay on the publisher's scale.
@@ -1221,7 +1235,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const geoNote = shownType ? geographyStatus(shownType)?.note : undefined;
     const figureSource = disclosure({
       source: { title: measure.dataset_title, href: `${commonsPath}?dataset=${encodeURIComponent(measure.dataset_id)}`, publisher: measure.publisher,
-        release: sourceRelease?.edition ?? sourceRelease?.id ?? null, loaded: measure.loaded, updated: measure.source_updated, backfilled: sourceRelease?.recorded_by === "backfill" },
+        release: sourceRelease?.edition ?? null, updated: measure.source_updated },
       calculation: [description?.transformation ?? asPublished,
         scale.factor === 100_000 ? "The chart and estimates multiply the source rate per resident by 100,000. Downloads retain the source rate." : "",
         differs?.ok ? "Each difference is the county's value minus the reference county's, for the same period and group." + (differs.note ? " " + differs.note : "") : ""].filter(Boolean).join(" "),
@@ -1241,7 +1255,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       const insights = await measureInsights(db, { ...measure, unit: scale.unit }, { params, rows: plot, total: result.total, periods, geoTypes, isIrs, filingNames });
       mapped = Boolean(insights.map);
       chartBody = insights.lead + (insights.map
-        ? `<div class="viz-pair">${insights.map}${countyPlot(plot, scale.unit)}</div>`
+        ? `<div class="viz-pair">${insights.map}${countyPlot(plot, scale.unit, modelEstimate(measure.dataset_id))}</div>`
         : insights.replaces ? "" : chart(plot, scale.unit));
     }
     const reset = commonsPath + "?" + new URLSearchParams({ measure: measure.id, comparison: "observations" });
@@ -1258,7 +1272,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       status: 200, title: measure.label,
       content: `${answer ? `<p class="measure-back">${comparisonReturn(measure, fromFinances)}</p>` : ""}
       <h1>${html(measure.label)}</h1>
-      ${answer || `<p class="lede">${html([scale.unit, (measure.period_start || sourceYears) && (release ? "BRFSS survey year " : "") + extent].filter(Boolean).join(" · "))}</p>`}
+      ${answer || `<p class="lede">${html([unitWithEstimate(measure.dataset_id, scale.unit), (measure.period_start || sourceYears) && (release ? "BRFSS survey year " : "") + extent].filter(Boolean).join(" · "))}</p>`}
+      ${lookAlike(measure.label, measure.id) ? `<p class="lede">${html(lookAlike(measure.label, measure.id))}</p>` : ""}
       <div class="measure-toolbar">${views}
       <details class="measure-tools"><summary>Filters${activeFilters.length ? ` · ${activeFilters.length}` : ""}</summary>
       <form class="data-filters" method="get" action="${commonsPath}">
@@ -1267,7 +1282,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         ${benchmark && params.get("reference") ? `<input type="hidden" name="reference" value="${html(params.get("reference")!)}">` : ""}
         <fieldset><legend>${isIrs ? "Mailing counties" : "Counties"}</legend>${countyChoices.map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
         ${isIrs && reviewedFacilityCounties.length ? `<label>Verified facility county <select name="facility_county" aria-describedby="facility-county-note"><option value="">All</option>${reviewedFacilityCounties.map((c) => `<option value="${c.fips}"${facilityCounty === c.fips ? ' selected' : ''}>${html(c.name)}</option>`).join("")}</select></label>
-        <p class="muted filter-note" id="facility-county-note">Verified facility county finds filing organizations whose return lists a reviewed facility in that county. Their mailing county can differ: Gloucester returns organizations that mail from Philadelphia and Cumberland. Amounts cover the whole filing organization, not the facility or the county. Reviewed facilities are a subset of the sites each return lists, and only ${html(reviewedFacilityCounties.map((c) => c.name).join(", "))} ${reviewedFacilityCounties.length === 1 ? "has" : "have"} been reviewed.</p>` : ""}
+        <p class="muted filter-note" id="facility-county-note">Filing organizations whose return lists a reviewed facility in this county. Mailing county can differ. Amounts cover the whole filing organization. Reviewed counties: ${html(reviewedFacilityCounties.map((c) => c.name).join(", "))}.</p>` : ""}
         ${select("geo_type", "Geography", geoTypes, (v) => geoLabels[v] ?? v)}
         ${select("geo_id", isIrs ? "Filing organization" : "Geography ID", [...filingNames.keys()], (id) => filingNames.get(id) ?? id)}
         ${isIrs ? select("fiscal_end_year", "Fiscal year end", [...(periods ?? [])].reverse())
@@ -1368,7 +1383,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       }).join("")}</tbody></table></div>` : `<p>${page > 1 ? `No entries on this page. <a href="${pageUrl(1)}">First page</a>.` : "No sites match these filters."}</p>`}
       ${hasNext || page > 1 ? `<nav class="data-pager" aria-label="Site list pages">${page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a> · ` : ""}Page ${page}${result.total_is_lower_bound || !rows.length ? "" : ` of ${pageCount}`}${hasNext && page < lastPage ? ` · <a href="${pageUrl(page + 1)}">Next</a>` : ""}${hasNext && page === lastPage ? " · Narrow the county or category to see more entries." : ""}</nav>` : ""}</section>
       <section id="site-source" tabindex="-1"><h2>Source information</h2>
-        ${coveragePanel([["Source", dataset.publisher], [noun === "sites" ? "Sites" : "Records", siteCount(dataset.row_count)], ["Publisher's update", dataset.source_updated ?? "Not stated"], ["Loaded", dataset.loaded]])}
+        ${coveragePanel([["Source", dataset.publisher], [noun === "sites" ? "Sites" : "Records", siteCount(dataset.row_count)], ["Publisher's update", dataset.source_updated ?? "Not stated"]])}
         ${sourceNote(result.sources.length ? result.sources : [dataset])}
       </section></div>`,
     };
@@ -1396,10 +1411,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   const [list, found, topics] = await Promise.all([
     datasets(db),
     findMeasures(db, { q, topic: topic || undefined, geo_type: geoType || undefined, dataset_id: datasetFilter || undefined, size: pageSize, from: measuresFrom, catalog: true }),
-    all<{ topic: string; n: number }>(db, "SELECT min(topic) AS topic,count(*) AS n FROM measures WHERE topic<>'' GROUP BY measures.topic COLLATE NOCASE ORDER BY topic"),
+    all<{ topic: string; n: number }>(db, "SELECT min(topic) AS topic,count(*) AS n FROM measures WHERE topic<>'' GROUP BY measures.topic COLLATE NOCASE").then(mergeTopics),
   ]);
-  // Keep publisher terms on measure detail pages and in the API. The index treats capitalization as a display difference.
-  const displayTopic = (raw: string) => topics.find((t) => t.topic.toLowerCase() === raw.toLowerCase())?.topic ?? raw;
+  // The index lists one short set of topics. Measure pages and the API keep the publisher's own word.
+  const displayTopic = (raw: string) => topicGroup(raw);
   const searchForm = `<form class="data-filters" method="get" action="${commonsPath}" role="search">
         <input type="hidden" name="view" value="measures">
         <label>Find a measure <input type="search" name="q" value="${html(q)}" placeholder="diabetes, poverty, overdose"></label>

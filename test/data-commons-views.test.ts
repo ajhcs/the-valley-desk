@@ -9,6 +9,7 @@ import { countyGeometry } from "../src/ingest/public-directory-counties";
 function commons() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  db.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019
   const irs = "irs-990-hospital-filings";
   db.exec(`
     INSERT INTO datasets VALUES('regional:cdc-swc5-untb','PLACES county','CDC','https://data.cdc.gov/d/swc5-untb','Public Domain','Cite PLACES','Source: CDC.','observations','2026-12-01','2025-12-04',6,'r1');
@@ -19,7 +20,7 @@ function commons() {
     INSERT INTO measures VALUES('${irs}/total-expenses','regional:${irs}','Form 990 total expenses','USD','Nonprofit finances','IRS990/CYTotalExpensesAmt','["filing-organization"]','2023-07-01','2025-06-30',2);
     INSERT INTO geographies VALUES('county:42101','county','42101','Philadelphia','42101'),('county:34007','county','34007','Camden','34007'),('county:42017','county','42017','Bucks','42017'),
       ('filing-organization:231352166','filing-organization','231352166','The Children''s Hospital of Philadelphia','42101');
-    INSERT INTO observations VALUES
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES
       ('cdc-swc5-untb/sleep','county:42101','2021','','','','',41.1,38,44,0,'42101'),('cdc-swc5-untb/sleep','county:42101','2022','','','','',42.7,38.6,46.6,0,'42101'),
       ('cdc-swc5-untb/sleep','county:34007','2021','','','','',39.9,36,44,0,'34007'),('cdc-swc5-untb/sleep','county:34007','2022','','','','',40.8,36.1,45.5,0,'34007'),
       ('cdc-swc5-untb/sleep','county:42017','2021','','','','',37.5,32,43,0,'42017'),('cdc-swc5-untb/sleep','county:42017','2022','','','','',38.6,32.5,44.3,0,'42017'),
@@ -142,15 +143,15 @@ test("a measure groups coverage with its source and draws the chart its shape ca
   // One survey year: one value per county, so the map sits beside the ranked bars.
   const year = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep&period=2022&sort=value")).text();
   assert.match(year, /<div class="viz-pair"><figure class="viz viz-map">[\s\S]*?<figure class="data-chart">/);
-  assert.match(year, /class="county-plot"[\s\S]*<span>Philadelphia<\/span>[\s\S]*<strong>42\.7<\/strong>/);
+  assert.match(year, /class="county-plot"[\s\S]*<span>Philadelphia County, PA<\/span>[\s\S]*<strong>42\.7<\/strong>/);
   assert.match(year, /class="county-axis"><span>32\.5<\/span><span>46\.6<\/span>/);
-  assert.match(year, /data-tip="Philadelphia · 42\.7 · 38\.6–46\.6"/);
+  assert.match(year, /data-tip="Philadelphia County, PA · 42\.7 · 38\.6–46\.6"/);
   assert.match(year, /Show values and intervals/);
   db.exec("UPDATE observations SET value=0.0000314,low=NULL,high=NULL WHERE period='2022'");
   const flat = await (await get("/discover/data?measure=cdc-swc5-untb%2Fsleep&period=2022")).text();
   assert.match(flat, /<b style="left:50%"><\/b><\/span><strong>0\.0000314<\/strong>/);
   assert.doesNotMatch(flat, /county-axis|NaN%|Infinity%/);
-  assert.match(year, /<g data-tone="4" data-tip="Philadelphia County: 42\.7">/);
+  assert.match(year, /<g data-tone="4" data-tip="Philadelphia County, PA: 42\.7">/);
   assert.match(year, /<g data-tone="0"><path/, "a county without a value is unshaded");
 });
 
@@ -173,7 +174,7 @@ test("hospital finances start from the reporting entity and never merge the two 
   assert.match(hub, /<strong>The filing organization\.<\/strong>/);
   assert.match(hub, /<strong>The reporting provider\.<\/strong>/);
   assert.match(hub, /never added together/);
-  assert.equal((hub.match(/view=finances&filer=\d{9}">[^<]+<\/a><span class="muted"> EIN/g) ?? []).length, 23);
+  assert.equal((hub.match(/view=finances&filer=\d{9}">[^<]+<\/a><span class="muted"> EIN/g) ?? []).length, 58);
   assert.match(hub, /view=finances&filer=231352166">The Children&#39;s Hospital of Philadelphia<\/a>[\s\S]*?<td class="nowrap">Jun 2025<\/td><td class="num">\$4,165,576,231<\/td>|view=finances&filer=231352166">The Children's Hospital of Philadelphia<\/a>[\s\S]*?<td class="nowrap">Jun 2025<\/td><td class="num">\$4,165,576,231<\/td>/);
   assert.match(hub, /<figure class="viz viz-grid">/);
   assert.match(hub, /a paper return is indexed but its values are not verified/);
@@ -203,7 +204,7 @@ test("plain-language homepage search returns matching public charts and maps and
     UPDATE measures SET label='Population forecasts',id='places/population' WHERE id='cdc-swc5-untb/sleep';
     UPDATE observations SET measure_id='places/population' WHERE measure_id='cdc-swc5-untb/sleep';
     INSERT INTO measures SELECT 'places/households',dataset_id,'Households',unit,topic,source_field,geo_types,period_start,period_end,n FROM measures WHERE id='places/population';
-    INSERT INTO observations SELECT 'places/households',geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations WHERE measure_id='places/population';`);
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) SELECT 'places/households',geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations WHERE measure_id='places/population';`);
   const directory = { prepare: () => ({ all: () => ({ results: [{ publications: 1, studies: 1, datasets: 1, regionalData: 1, regionalEnabled: 1 }] }) }) };
   const env = { DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: directory, VALLEY_DATA_DB: d1 };
   const ask = (q: string, options?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org/discover/search?" + new URLSearchParams({ q }), options), env, {});

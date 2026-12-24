@@ -2,37 +2,13 @@
   "id": "regional:philadelphia-vacant-property-indicators",
   "include": true,
   "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
-  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
+  "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use. These are properties the City's vacancy model rates as likely to be vacant buildings; the City has not confirmed that any of them is vacant. Owner names are not loaded.",
   "kind": "places",
-  "key": "opa_id",
-  "name": "address",
-  "category": "bldg_desc",
-  "address": "address",
-  "zip": "zipcode",
-  "county": "42101",
-  "date": "date_update",
-  "attributes": [
-    {
-      "field": "build_rank",
-      "label": "Vacancy rank (buildings)"
-    },
-    {
-      "field": "councildistrict",
-      "label": "Council district"
-    },
-    {
-      "field": "zoningbasedistrict",
-      "label": "Zoning"
-    },
-    {
-      "field": "opa_id",
-      "label": "OPA account"
-    }
-  ],
-  "required_fields": [
-    "opa_id",
-    "address",
-    "build_rank"
-  ],
-  "note": "Owner names are not loaded."
+  "publisher_release_date": "2026-12-15",
+  "reviewed_table": "philadelphia-vacant-property-indicators.csv.gz",
+  "limitations": [
+    "Likely vacant, not confirmed: the City's model (Office of Innovation and Technology with L+I, the Office of Property Assessment, the Land Bank and the Water Department) scores each tax parcel on positive and negative indicators of vacancy. A score is divided by the highest score, 6; only parcels above 0.50 are published, so the vacancy rank takes four values: 0.50, 0.67, 0.83 and 1.00 (scores 3 to 6). Higher means more indicators of vacancy.",
+    "The map position is the centre of the City's building outline for the parcel. The City's vacant land layer (28,559 lots, land rank on the same scale) is a separate layer and is not in this dataset.",
+    "Six OPA account numbers appear on two building outlines each; the second carries the layer's object number after a dash. Seven outlines have no account number."
+  ]
 }

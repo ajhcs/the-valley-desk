@@ -24,12 +24,16 @@ from daily_notify import queue
 import daily_datasets
 import daily_institutional_research
 import regional_data_freshness
+import study_records
 
 NY = ZoneInfo("America/New_York")
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY = Path("/workspace/build/builderbob/tvd-weekly-publications")
 READY = "SELECT enabled FROM study_visibility WHERE id=1"
 SUMMARY_MARKER = "SELECT count(*) AS n FROM research_current_snapshot"
+STUDY_TABLES = "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('research_study_details','research_study_places')"
+# More study rows than this changing in one run is held, not loaded, until the run is started with --allow-study-update.
+STUDY_CHANGE_LIMIT = 2000
 INBOX_TABLE = "SELECT name FROM sqlite_master WHERE type='table' AND name='reader_inbox'"
 GITHUB = re.compile(r"/([A-Za-z0-9-]{1,39})/([A-Za-z0-9_.-]{1,100})/?")
 NCT = re.compile(r"/study/(NCT[0-9]{8})/?", re.I)
@@ -128,7 +132,7 @@ def check_staged_dates(deltas, day):
                 raise StopRun(f"{kind} checked date precedes its listing date")
 
 
-def studies(run_dir, previous, day):
+def studies(run_dir, previous, day, detail=True):
     source = run_dir / "clinical"
     source.mkdir(mode=0o700)
     prior = source / "previous.jsonl"
@@ -136,7 +140,8 @@ def studies(run_dir, previous, day):
     result = json.loads(command(ROOT, sys.executable, "scripts/trials/collect.py", str(source),
                                 "--previous", str(prior), "--date", day, "--verify-missing", label="ClinicalTrials.gov collector",
                                 timeout=2400))
-    with (source / "clinical-studies.jsonl").open(encoding="utf-8") as stream:
+    extended = source / "clinical-studies-extended.jsonl"
+    with (extended if detail and extended.exists() else source / "clinical-studies.jsonl").open(encoding="utf-8") as stream:
         rows = [json.loads(line) for line in stream]
     outside = set(result["confirmed_outside"])
     return rows, result["candidates"] - len(rows), outside, result["previous_missing"] - len(outside)
@@ -303,7 +308,13 @@ def hold_publications(receipt, first, last, error):
     receipt["loaded_through"] = (first - timedelta(days=1)).isoformat()
 
 
-def collect(d1, state, run_dir, day, first, last, receipt):
+def hold_studies(receipt, changed):
+    receipt["study_hold"] = {"changed": changed, "limit": STUDY_CHANGE_LIMIT,
+                             "reason": f"{changed:,} study rows would change in one run (limit {STUDY_CHANGE_LIMIT:,}); "
+                                       "live study rows left alone until the run is started with --allow-study-update"}
+
+
+def collect(d1, state, run_dir, day, first, last, receipt, allow_study_update=False):
     removed = {kind: {row["id"] for row in d1.rows(REMOVALS[kind], f"{kind} removals")} for kind in KINDS}
     baseline = {"project": d1.listings("project")}
     deltas = {}
@@ -340,9 +351,19 @@ def collect(d1, state, run_dir, day, first, last, receipt):
 
     receipt["stage"] = "ClinicalTrials.gov"
     baseline["study"] = d1.listings("study")
-    registry, skipped, outside, missing = studies(run_dir, baseline["study"], day)
+    detail = len(d1.rows(STUDY_TABLES, "study detail schema")) == 2
+    receipt["study_detail_tables"] = detail
+    registry, skipped, outside, missing = studies(run_dir, baseline["study"], day, detail)
     receipt["registry_unresolved"] = missing
-    deltas["study"], receipt["counts"]["study"] = changes(baseline["study"], registry, removed["study"], skipped)
+    # Compare what the listing stores. The detail fields have no stored copy to compare with, and the registry's
+    # update date moves with any of them.
+    stored = [study_records.split(row)[0] for row in registry]
+    deltas["study"], receipt["counts"]["study"] = changes(baseline["study"], stored, removed["study"], skipped)
+    full = {row["id"]: row for row in registry}
+    deltas["study"] = {key: {**full[key], "added": row["added"]} for key, row in deltas["study"].items()}
+    if len(deltas["study"]) > STUDY_CHANGE_LIMIT and not allow_study_update:
+        hold_studies(receipt, len(deltas["study"]))
+        deltas["study"], receipt["counts"]["study"] = changes({}, (), set(), skipped)
     receipt["counts"]["study"]["removed"] = len(outside)
     new_removals["study"] = outside
 
@@ -460,6 +481,8 @@ def daily_line(receipt):
         details.append(receipt["error"])
     if hold := receipt.get("publication_hold"):
         details.append(f"Publications held {hold['from']} through {hold['through']} ({hold['error']})")
+    if hold := receipt.get("study_hold"):
+        details.append(f"Study update held ({hold['changed']:,} rows, limit {hold['limit']:,})")
     if hold := receipt.get("publication_inbox_hold"):
         details.append(f"Publication suggestions held ({hold['error']})")
     if events := receipt.get("read_events"):
@@ -664,7 +687,7 @@ def supplemental_refresh(state, d1, run_dir, today, receipt, *, scheduled):
             receipt.setdefault("attempt_errors", []).append("Regional data commons failed")
 
 
-def run(state, d1, *, plan, scheduled):
+def run(state, d1, *, plan, scheduled, allow_study_update=False):
     today = datetime.now(NY).date()
     day = today.isoformat()
     cursor = state / "cursor.json"
@@ -715,7 +738,8 @@ def run(state, d1, *, plan, scheduled):
                 raise StopRun("Production inbox or study visibility is unavailable")
         if not resuming:
             receipt["base_revision"] = d1.revision()
-            deltas, decisions, removals = collect(d1, state, run_dir, day, previous + timedelta(days=1), last, receipt)
+            deltas, decisions, removals = collect(d1, state, run_dir, day, previous + timedelta(days=1), last, receipt,
+                                                **({"allow_study_update": True} if allow_study_update else {}))
             receipt["stage"] = "staged date validation"
             check_staged_dates(deltas, day)
             prepare_load(run_dir, deltas, decisions, receipt["revision"], removals)
@@ -826,6 +850,8 @@ def main():
     mode.add_argument("--measure", action="store_true")
     mode.add_argument("--plan", action="store_true")
     mode.add_argument("--scheduled", action="store_true")
+    cli.add_argument("--allow-study-update", action="store_true",
+                     help=f"load a study update that changes more than {STUDY_CHANGE_LIMIT:,} rows")
     args = cli.parse_args()
     os.umask(0o077)
     state = args.state.resolve(strict=True)
@@ -839,7 +865,7 @@ def main():
             save(state / "production-rows-read.json", measured)
             print(compact(measured))
             return 0
-        return run(state, d1, plan=args.plan, scheduled=args.scheduled)
+        return run(state, d1, plan=args.plan, scheduled=args.scheduled, allow_study_update=args.allow_study_update)
 
 
 if __name__ == "__main__":

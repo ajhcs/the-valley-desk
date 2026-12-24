@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "price-file-review-2026-12",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals"
+    ]
+  },
+  {
+    "source_id": "price-gap-reasons-2026-12",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.cms.gov/priorities/key-initiatives/hospital-price-transparency/hospitals"
+    ]
+  },
+  {
+    "source_id": "ledger-download-dates-2026-12",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://hospitalledger.com/api/prices-index"
+    ]
+  }
+]

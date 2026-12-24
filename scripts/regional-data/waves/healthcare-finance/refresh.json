@@ -18,6 +18,15 @@
     ]
   },
   {
+    "source_id": "cms-hospital-cost-report-2024",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report/api-docs",
+      "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+    ]
+  },
+  {
     "source_id": "njhcffa-recent-financings",
     "mode": "review",
     "interval_days": 30,
@@ -27,6 +36,33 @@
   },
   {
     "source_id": "irs-form-990-compensation",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+      "https://nccsgit.urban.org/nccs/catalogs/catalog-efile-v3_1.html"
+    ]
+  },
+  {
+    "source_id": "irs-form-990-compensation-2019-2021",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+      "https://nccsgit.urban.org/nccs/catalogs/catalog-efile-v3_1.html"
+    ]
+  },
+  {
+    "source_id": "irs-form-990-compensation-2022-2023",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+      "https://nccsgit.urban.org/nccs/catalogs/catalog-efile-v3_1.html"
+    ]
+  },
+  {
+    "source_id": "irs-form-990-compensation-2024-2025",
     "mode": "review",
     "interval_days": 30,
     "probes": [

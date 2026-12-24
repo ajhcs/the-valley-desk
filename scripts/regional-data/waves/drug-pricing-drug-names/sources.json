@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "fda-ndc-cms-asp-crosswalk",
+    "publisher": "U.S. Food and Drug Administration and Centers for Medicare & Medicaid Services",
+    "title": "Full drug names for Medicare Part B billing codes: FDA NDC Directory joined through CMS's NDC-HCPCS crosswalks, 2021 to January 2027",
+    "url": "https://open.fda.gov/apis/drug/ndc/",
+    "reuse_evidence_url": "https://open.fda.gov/license/",
+    "attribution": "openFDA NDC Directory (CC0) and CMS Medicare Part B NDC-HCPCS crosswalks. A listing in the NDC Directory does not mean FDA has approved the product. HCPCS Level II descriptors are CMS's; CPT descriptors are not read."
+  }
+]

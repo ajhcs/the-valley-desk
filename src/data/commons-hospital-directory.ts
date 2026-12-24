@@ -1,10 +1,14 @@
 import { icon, iconSymbols, iconUse, type IconName } from "../ingest/public-directory-icons";
-import { count, dateText, html, searchInput } from "../ingest/public-directory-ui";
+import { count, dateText, externalLink, html, searchInput } from "../ingest/public-directory-ui";
 import { recordTrackLabel } from "./commons-records-view";
 import type { CommonsDb } from "./commons";
-import { QueryError, countyNames } from "./commons-query";
+import { countyFull, countyFullByName, countyNames, QueryError } from "./commons-query";
+import { hospitalDefinitions } from "./commons-hospital-nav";
+import { hospitalClosedLabel } from "./hospital-names";
+import filerScope from "../../scripts/regional-data/irs-990/filer-scope.json" with { type: "json" };
 import { countyParam, hospitalCsv, hospitalDirectoryData, unifiedReader } from "./commons-unified";
 import { comparisonBar, hospitalReadmissions, readmissionComparison } from "./commons-hospital-comparison";
+import returnStatus from "../../scripts/regional-data/irs-990/hospital-return-status.json" with { type: "json" };
 
 // The Hospitals page and one page per hospital, both read from the unified Commons cards
 // (the same answers as /api/data/v1/hospitals), so the page and the API never disagree.
@@ -66,6 +70,23 @@ function hospitalRatings(cards: [Row, Row]) {
   </section>`;
 }
 
+/** A hospital that took part in 340B before, with what shows it, when the current register no longer lists it. */
+function earlierProgram(p340: Row, pageName: string) {
+  const prior = p340.prior_participation as Row;
+  // A Medicare number can pass between campuses. Say when the source named another hospital under it.
+  const words = (name: string) => name.toLowerCase().match(/[a-z]+/g) ?? [];
+  const here = new Set([...words(pageName), ..."a at campus center health hospital hospitals inc medical memorial of system the".split(" ")]);
+  const reported = String(prior.name ?? "");
+  const other = words(reported).some((w) => !here.has(w)) ? displayName(reported) : "";
+  const evidence = ((prior.evidence as Row[]) ?? []).map((e) => {
+    const what = typeof e.amount_usd === "number"
+      ? `${e.kind}, $${e.amount_usd.toLocaleString("en-US", { minimumFractionDigits: 2 })}, ${e.years}`
+      : `${e.kind}, fiscal year ${e.audit_fiscal_year}, ${e.id_340b}`;
+    return `<li>${externalLink(String(e.source_url), what) || html(what)}</li>`;
+  }).join("");
+  return `<p>${html(String(prior.status_label))}</p>${other ? `<p>Reported under this Medicare number as ${html(other)}</p>` : ""}${evidence ? `<ul>${evidence}</ul>` : ""}`;
+}
+
 function hospitalComparisonSources(card: Row) {
   const quality = card.quality as Row | undefined;
   const files = (card.price_files as Row[] | undefined) ?? [];
@@ -120,7 +141,7 @@ async function comparisonPanel(db: CommonsDb, params: URLSearchParams, origin: s
         results = `<div class="hc-results">
           <div class="hc-pair hc-hospitals">${cards.map((card, i) => `<div>
             <a href="${html(hospitalPath(hospitals[i]!.id))}">${html(hospitals[i]!.name)}</a>
-            <p>${[card.county ? card.county + " County" : "", typeLabels[String(card.type)], "CCN " + card.ccn].filter(Boolean).map(x => html(String(x))).join(" · ")}</p>
+            <p>${[card.county ? countyFullByName(String(card.county)) : "", typeLabels[String(card.type)], "CCN " + card.ccn].filter(Boolean).map(x => html(String(x))).join(" · ")}</p>
           </div>`).join("")}</div>
           ${hospitalRatings(cards)}
           ${readings ? readmissionComparison(readings, hospitals) : '<p class="hc-feedback" role="status">CMS readmission records could not be loaded. Try again shortly.</p>'}
@@ -223,20 +244,24 @@ export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchPara
     const name = displayName(String(r.name));
     const match = matched.get(String(r.id));
     const extra = match && match.toLowerCase() !== name.toLowerCase() ? `Matched “${displayName(match)}”` : "";
-    const meta = [r.status === "unit" && r.parent_name ? `Campus of ${displayName(String(r.parent_name))}` : typeLabels[String(r.type)] ?? "",
-      [r.city, r.county && (!county || r.status === "unit") ? r.county + " County" : ""].filter(Boolean).join(", "),
-      q && `CCN\u00a0${r.ccn}`, Number(r.sites) > 1 ? `${r.sites} campuses` : "", stars(r.stars),
-      r.status === "closed" ? "Closed" : "", extra].filter(Boolean).map(v => html(String(v))).join(" · ");
+    const meta = [r.status === "unit" && r.parent_name ? `Campus of ${displayName(String(r.parent_name))}` : !r.ccn && r.type === "other" ? "" : typeLabels[String(r.type)] ?? "",
+      [r.city, r.county && (!county || r.status === "unit") ? countyFullByName(String(r.county)) : ""].filter(Boolean).join(", "),
+      r.ccn ? q && `CCN\u00a0${r.ccn}` : "No Medicare number", Number(r.sites) > 1 ? `${r.sites} campuses` : "", stars(r.stars),
+      r.status === "closed" ? hospitalClosedLabel(r.ccn) ?? "Closed" : "", extra].filter(Boolean).map(v => html(String(v))).join(" · ");
     const compare = reportingHospital(r)
       ? `<a class="hd-compare" href="${url({ hospital_a: String(r.id), hospital_b: "" })}#compare-hospitals" aria-label="${html("Compare " + name)}">Compare</a>` : "";
     return `<li class="hd-row"><div><a class="hd-name" href="${html(hospitalPath(String(r.id)))}">${html(name)}</a><p class="hd-meta">${meta}</p>${compare}</div>${marks(r, name)}</li>`;
   }).join("");
   const counties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
   const campuses = list.filter(r => r.status === "unit").length;
+  const withoutNumber = list.filter(r => !r.ccn).length;
+  const byNumber = list.length - campuses - withoutNumber;
   const noun = show === "open" ? "open hospital" : "record";
   const total = (n: number, text: string, plural = text + "s") => `<strong>${count(n)}</strong> ${n === 1 ? text : plural}`;
-  const summary = [list.length !== campuses || !campuses ? total(list.length - campuses, noun) : "",
-    campuses ? total(campuses, "campus", "campuses") : ""].filter(Boolean).join(" and ");
+  // Name the unit of each count: a hospital is one Medicare number, a campus one address.
+  const summary = [byNumber || !(campuses || withoutNumber) ? total(byNumber, noun) + " by Medicare number" : "",
+    campuses ? total(campuses, "campus", "campuses") + " by address" : "",
+    withoutNumber ? total(withoutNumber, "hospital", "hospitals") + " with no Medicare number" : ""].filter(Boolean).join(", ").replace(/, (?!.*, )/, " and ");
   const coverage = dataKinds.map(([key, , label]) => {
     const n = candidates.filter(r => available(r, key)).length;
     const action = has === key ? "Clear data filter" : "Filter by " + label;
@@ -263,15 +288,18 @@ export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchPara
     </div></div>
     ${comparison}
     <section class="hd-results" aria-label="Hospitals">
-      <div class="hd-head"><h2>${summary}${county ? " in " + html(countyNames[county]!) + " County" : ""}</h2>
+      <div class="hd-head"><h2>${summary}${county ? " in " + html(countyFull(county)) : ""}</h2>
         ${candidates.length ? `<div>${has ? `<small class="hd-caption">${candidates.length === 1 ? "Available data" : "Availability across all " + count(candidates.length) + " entries"}</small>` : ""}<div class="hd-coverage">${coverage}</div></div>` : ""}</div>
       ${list.length ? `<ul class="hd-list">${items}</ul>` : `<p>No hospital matches. <a href="${cleared}">Show every open hospital</a>.</p>`}
     </section>
+    ${hospitalDefinitions()}
   </div>` };
 }
 
 /** CMS names come in capitals; show them in title case, keeping short initialisms. */
-export function displayName(name: string) {
+export function displayName(name: string): string {
+  const trailing = /^(.*?),\s*the$/i.exec(name);  // state lists file "Hospital of X, The"
+  if (trailing) return "The " + displayName(trailing[1]!);
   if (name !== name.toUpperCase()) return name;
   const keep = new Set(["VA", "UPMC", "CHOP", "LLC", "INC", "PA", "NJ", "II", "III", "MCES", "ICU", "UPHS", "AI", "DuPont"]);
   const small = new Set(["of", "the", "and", "at", "for", "in", "on"]);
@@ -300,7 +328,7 @@ const none = (text: string) => `<p class="hp-none">${html(text)}</p>`;
 
 // Use a common count scale across the three outcomes, not a score or an
 // average of unrelated measures. Incomplete groups have no implied zero.
-function qualityComparison(quality: Row) {
+function qualityComparison(quality: Row, scope = "") {
   const groups = (quality.groups ?? {}) as Record<string, Row>;
   const fields = ["better", "no_different", "worse"];
   const rows = Object.entries({ mortality: "Mortality", safety: "Safety", readmission: "Readmission" }).flatMap(([key, label]) => {
@@ -312,9 +340,54 @@ function qualityComparison(quality: Row) {
   });
   if (!rows.length) return "";
   const high = Math.max(1, ...rows.flatMap(r => r.values));
-  return `<table class="hp-quality"><caption>Measures compared with the national average</caption>
+  return `<table class="hp-quality"><caption>Measures compared with the national average${scope ? " · " + html(scope) : ""}</caption>
     <thead><tr><th scope="col">Topic</th><th scope="col">Better</th><th scope="col">No different</th><th scope="col">Worse</th></tr></thead>
     <tbody>${rows.map(r => `<tr><th scope="row">${r.label}</th>${r.values.map(v => `<td><span>${v}</span><svg viewBox="0 0 100 7" preserveAspectRatio="none" aria-hidden="true"><rect width="${100 * v / high}" height="7"/></svg></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const longMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "Jul 2022 – Jun 2025" from two ISO dates; one month when both fall in it. */
+function monthsCovered(start: unknown, end: unknown) {
+  const month = (v: unknown) => { const m = /^(\d{4})-(\d{2})/.exec(String(v ?? "")); return m ? `${monthNames[Number(m[2]) - 1]} ${m[1]}` : ""; };
+  const a = month(start), b = month(end);
+  return a && b ? (a === b ? a : `${a} – ${b}`) : "";
+}
+const shortMonth = (v: unknown) => { const m = /^(\d{4})-(\d{2})/.exec(String(v ?? "")); return m ? `${monthNames[Number(m[2]) - 1]} ${m[1]}` : ""; };
+/** "November 2026" from a release date. */
+const releaseMonth = (v: unknown) => { const m = /^(\d{4})-(\d{2})/.exec(String(v ?? "")); return m ? `${longMonths[Number(m[2]) - 1]} ${m[1]}` : ""; };
+const num = (n: unknown) => typeof n === "number" ? n.toLocaleString("en-US") : "";
+/** Names that differ only in case, punctuation, "Inc." or "The" are one name. */
+const sameName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter(w => w && w !== "the" && w !== "inc").join(" ");
+
+/** Bed counts side by side, each with its source and meaning, and the reason for any gap over 50 beds. */
+function bedTable(beds: Row | null | undefined) {
+  if (!beds) return "";
+  const rows: string[][] = [];
+  const certified = beds.certified as Row | null, licensed = beds.licensed as Row | null, report = beds.cost_report as Row | null, gap = beds.gap as Row | null;
+  if (certified?.count != null) rows.push(["Certified", `${num(certified.count)} certified`, `Medicare (${certified.source}, ${certified.as_of})`, String(certified.meaning)]);
+  if (licensed) rows.push(["Licensed", `${num(licensed.count)} licensed` + (typeof licensed.staffed === "number" ? `, ${num(licensed.staffed)} staffed` : ""),
+    `${licensed.source}${licensed.sites && Number(licensed.sites) > 1 ? `, ${licensed.sites} sites` : ""}`, String(licensed.meaning)]);
+  if (report) rows.push(["Cost report", `${num(report.hospital)} in the hospital` + (report.with_units != null && report.with_units !== report.hospital ? `, ${num(report.with_units)} with units` : ""),
+    `Medicare cost report, year ending ${dateText(String(report.period_end))}`, "Beds at the end of the report year; units with their own numbers are added in the second figure."]);
+  if (!rows.length) return "";
+  return `<table class="hp-quality hp-beds"><caption>Each count and what it covers</caption>
+    <thead><tr><th scope="col">Count</th><th scope="col">Beds</th><th scope="col">Source</th><th scope="col">What it counts</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><th scope="row">${html(r[0]!)}</th><td>${html(r[1]!)}</td><td>${html(r[2]!)}</td><td>${html(r[3]!)}</td></tr>`).join("")}</tbody></table>
+    ${gap ? `<p>${html(String(gap.reason))}</p>` : ""}`;
+}
+
+/** The quality figures with their months: the star rating release, then each family of measures. */
+function qualityPeriods(q: Row, closed: string | null) {
+  const periods = (q.periods as Row[] | undefined) ?? [];
+  const release = releaseMonth(q.release);
+  const rows: string[][] = [];
+  if (typeof q.stars === "number") rows.push(["Overall star rating", `${q.stars} of 5`, release ? `Released ${shortMonth(q.release)}, several periods` : "Several periods"]);
+  for (const p of periods) rows.push([String(p.label), `${num(p.measures)} ${Number(p.measures) === 1 ? "measure" : "measures"}`, monthsCovered(p.start, p.end)]);
+  if (!rows.length) return "";
+  return `<table class="hp-quality hp-periods"><caption>Months covered by each figure${closed ? ` · last results before this hospital closed` : ""}</caption>
+    <thead><tr><th scope="col">Figure</th><th scope="col">Reported</th><th scope="col">Months covered</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><th scope="row">${html(r[0]!)}</th><td>${html(r[1]!)}</td><td>${html(r[2]!)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 /** One page per hospital: summary tiles, then every kind of data on one scrolling page. */
@@ -349,15 +422,27 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
   const ids = (c.identifiers as Row) ?? {};
   const l: Row = { ...((src.links as Row) ?? {}), contract_pharmacies: (c.links as Row)?.contract_pharmacies, program_340b: (c.links as Row)?.program_340b };
   const contracts = (p340?.contract_pharmacies as Row | undefined) ?? undefined;
-  const status = c.status === "closed" ? `Closed${c.terminated_on ? " " + c.terminated_on : ""}` : c.status === "program" ? "Transplant program" : "";
-  const facts = [typeLabels[String(c.type)] ?? "", status, c.beds ? `${c.beds} beds` : "",
-    q?.emergency_services === true || q?.emergency_services === "Yes" ? "Emergency services" : ""].filter(Boolean);
-  const identifiers = [q?.ownership, `CCN\u00a0${c.ccn}`, ...((ids.ein as string[]) ?? []).map((e) => `EIN ${e.slice(0, 2)}-${e.slice(2)}`)].filter(Boolean);
+  // A campus with its own number shows no rating of its own: Medicare reports quality for the parent's whole number.
+  const own = via ? null : q;
+  const covers = (src.covers as Row | null) ?? null;
+  const campuses = ((covers?.campuses as Row[] | undefined) ?? []).filter(x => x.kind !== "outpatient");
+  const campusLabel = (n: unknown) => sameName(String(n)) === sameName(name) ? name : displayName(String(n));
+  const coverNames = campuses.map(x => campusLabel(x.name)).join("; ");
+  const noNumber = !c.ccn;
+  const status = hospitalClosedLabel(c.ccn) ?? (c.status === "closed" ? `Closed${c.terminated_on ? " " + c.terminated_on : ""}` : c.status === "program" ? "Transplant program" : "");
+  const checked = (own?.ownership_checked as Row | undefined) ?? undefined;
+  const licensedBeds = (c.bed_counts as Row | null | undefined)?.licensed as Row | null | undefined;
+  const facts = [noNumber && c.type_label ? String(c.type_label) : typeLabels[String(c.type)] ?? "", noNumber ? "No Medicare number" : "", status,
+    c.beds ? `${num(c.beds)} certified beds` : noNumber && licensedBeds ? `${num(licensedBeds.count)} licensed beds` : "",
+    checked && checked.status !== "unresolved" ? String(checked.value) : "",
+    own?.emergency_services === true || own?.emergency_services === "Yes" ? "Emergency services" : ""].filter(Boolean);
+  const stateId = typeof ids.state_facility_id === "string" ? `State facility number ${ids.state_facility_id}` : "";
+  const identifiers = [noNumber ? "" : `CCN\u00a0${c.ccn}`, stateId, ...((ids.ein as string[]) ?? []).map((e) => `EIN ${e.slice(0, 2)}-${e.slice(2)}`)].filter(Boolean);
   const parentName = displayName(String(c.parent_name ?? via?.name ?? String(c.parent ?? "").replace("facility:", "CCN ")));
   const parent = c.parent ? `<p class="hp-parent">Campus of <a href="${html(hospitalPath(String(c.parent)))}">${html(parentName)}</a>${via ? ", which reports its prices, finances and quality" : ""}.</p>`
     : c.successor ? `<p class="hp-parent">CMS lists <a href="${html(hospitalPath(String(c.successor)))}">${html(String(c.successor).replace("facility:", "CCN "))}</a> as its successor.</p>` : "";
   const tiles = [
-    q ? tile("CMS stars", typeof q.stars === "number" ? `${q.stars} of 5` : "Not rated", "#quality") : "",
+    own ? tile(`CMS stars${releaseMonth(own.release) ? " · " + releaseMonth(own.release) : ""}`, typeof own.stars === "number" ? `${own.stars} of 5` : "Not rated", "#quality") : "",
     files.length && drugs?.drugs != null ? tile("Part B drugs", count(Number(drugs.drugs)), "#drugs") : files.length ? tile("Price files", count(files.length), "#prices") : "",
     contracts?.active != null && p340?.status !== "none" ? tile("Active 340B contracts", count(Number(contracts.active)), "#program-340b") : "",
     typeof p340?.dsh_pct === "number" ? tile("DSH percentage", `${p340.dsh_pct.toFixed(2)}%`, "#program-340b") : "",
@@ -365,7 +450,9 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
 
   const recordCounts = ((c.records as Row)?.by_track as Record<string, number>) ?? {};
   const tracks = Object.entries(recordCounts).sort((a, b) => b[1] - a[1]);
-  const recordsPath = (id: unknown, track: string) => `${base}?view=records&subject_id=${encodeURIComponent(String(id))}&track=${encodeURIComponent(track)}`;
+  // The VA comparison is filed under the station number, so a track can name its own subject.
+  const subjects = (((c.records as Row)?.subjects ?? (src.records as Row)?.subjects) as Record<string, string> | undefined) ?? {};
+  const recordsPath = (id: unknown, track: string) => `${base}?view=records&subject_id=${encodeURIComponent(subjects[track] ?? String(id))}&track=${encodeURIComponent(track)}`;
   const qualityTracks = Object.entries(((src.records as Row)?.by_track as Record<string, number>) ?? {})
     .filter(([key]) => key.startsWith("hospital-quality") || key === "health-measures");
 
@@ -388,34 +475,68 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
       ["DSH comparison", typeof p340.dsh_pct === "number" ? `${base}?view=340b#dsh` : null]])}
     ${Array.isArray(p340.audits) && p340.audits.length ? `<details><summary>HRSA audits (${p340.audits.length})</summary><ul>${(p340.audits as Row[]).map(audit =>
       `<li>${audit.record_id ? `<a href="${base}?view=records&amp;id=${encodeURIComponent(String(audit.record_id))}">FY ${html(String(audit.fiscal_year))}</a>` : html(String(audit.fiscal_year))} · ${html((audit.findings as string[] ?? []).join(", ") || "No findings listed")}</li>`).join("")}</ul></details>` : ""}`
-    : none("No 340B registration in the HRSA records."));
-  const finances = section("finances", "hospital-finances", "Finances", l.finances && src.county_fips ?
+    : p340?.prior_participation ? earlierProgram(p340, name) : none(p340?.status_label ? `No 340B registration. ${p340.status_label}.` : "No 340B registration in the HRSA records."));
+  // Form 990: return loaded, does not file (with the reason), or whose return covers it. Never more than the evidence says.
+  const form990 = returnStatus.find((r) => r.ccn === String(c.ccn)) ?? returnStatus.find((r) => r.ccn === String(src.ccn));
+  const wholeUniversity = new Set((filerScope as { ein: string; scope?: string }[]).filter(r => r.scope === "whole_university").map(r => r.ein));
+  const form990Note = form990 ? `<p class="hp-aka">Form 990: ${html(form990.label)}${form990.filers.map((f) => ` · <a href="${base}?view=finances&amp;filer=${f.ein}">${html(f.name)}${wholeUniversity.has(f.ein) ? " (whole university)" : ""}</a> ${html(f.years)}`).join("")}</p>` : "";
+  const wholeNumber = via ? `<p class="hp-aka">Reported by ${html(parentName)} for its whole Medicare number.</p>`
+    : campuses.length > 1 ? `<p class="hp-aka">Reported for all ${campuses.length} campuses.</p>` : "";
+  const finances = section("finances", "hospital-finances", "Finances", wholeNumber + form990Note + (l.finances && src.county_fips ?
     links([["Compare cost reports", `${base}?view=finances&cms_county=${src.county_fips}#facilities`], ["Cost reports (CSV)", relative(l.finances, origin) + "&format=csv"],
       ["Financial filings", recordCounts["healthcare-finance"] ? recordsPath(c.id, "healthcare-finance") : null]])
-    : none(c.type === "veterans" ? "VA hospitals file no Medicare cost report." : "No Medicare cost report in our data."));
-  const quality = section("quality", "hospital-quality", "Quality and safety", q ? `
-    ${qualityComparison(q)}
-    <p class="hp-aka">CMS Care Compare${q.release ? " · " + html(String(q.release)) : ""}${q.birthing_friendly ? " · Birthing-friendly designation" : ""}</p>
+    : none(c.type === "veterans" ? "VA hospitals file no Medicare cost report." : "No Medicare cost report in our data.")));
+  const quality = section("quality", "hospital-quality", "Quality and safety", via
+    ? `<p>Medicare reports quality for ${html(parentName)}’s whole Medicare number. See <a href="${html(hospitalPath(String(c.parent)))}#quality">its ratings and measures</a>.</p>`
+    : q ? `
+    ${qualityComparison(q, campuses.length > 1 ? `Whole Medicare number, ${campuses.length} campuses: ${coverNames}` : "")}
+    ${qualityPeriods(q, status.startsWith("Closed") || status.startsWith("Medicare number ended") ? status : null)}
+    <p class="hp-aka">CMS Care Compare${releaseMonth(q.release) ? " · released " + html(releaseMonth(q.release)) : ""}${q.birthing_friendly === true || q.birthing_friendly === "Yes" ? " · Birthing-friendly designation" : ""}</p>
     ${links([...qualityTracks.map(([track, n]): [string, string] => [`${recordTrackLabel(track)} (${count(n)})`, recordsPath(src.id, track)]),
       ["Infection comparisons", src.county_fips ? `${base}?view=infections&county=${src.county_fips}` : null]])}`
-    : none(c.type === "psychiatric" ? "No CMS psychiatric quality measures available here." : "No CMS Care Compare data here."));
-  const knownNames = new Set([name, ...sites.map(s => displayName(String(s.name)))]);
-  const aliases = [...new Set(((c.names as string[]) ?? []).map(displayName))].filter(n => !knownNames.has(n));
+    : qualityTracks.length ? `<p>${c.status === "closed" ? "Last results before closing" : "Quality records"}</p>
+      ${links(qualityTracks.map(([track, n]): [string, string] => [`${recordTrackLabel(track)} (${count(n)})`, recordsPath(src.id, track)]))}`
+    : none(noNumber ? "No Medicare number, so no CMS Care Compare ratings." : c.type === "psychiatric" ? "No CMS psychiatric quality measures available here." : "No CMS Care Compare data here."));
+  // Names the hospital's sources file it under, one row each. Campus names and spellings that differ only in case,
+  // punctuation, "Inc." or "The" are left out; names we also publish it under join the same table.
+  const skip = new Set([sameName(name), ...sites.map(x => sameName(String(x.name))), ...((covers?.campuses as Row[] | undefined) ?? []).map(x => sameName(String(x.name)))]);
+  const filedRows = new Map<string, { name: string; source: string[] }>();
+  for (const f of (c.filed_as as Row[] | undefined) ?? []) {
+    const key = sameName(String(f.name));
+    if (!key || skip.has(key)) continue;
+    const row = filedRows.get(key) ?? { name: displayName(String(f.name)), source: [] };
+    row.source.push(...(f.sources as string[] ?? []));
+    filedRows.set(key, row);
+  }
+  for (const n of (c.names as string[] | undefined) ?? []) {
+    const key = sameName(n);
+    if (key && !skip.has(key) && !filedRows.has(key)) filedRows.set(key, { name: displayName(n), source: ["Also published as"] });
+  }
+  const filedNames = filedRows.size ? `<details><summary>Filed names (${filedRows.size})</summary><table class="hp-quality hp-names">
+    <thead><tr><th scope="col">Name</th><th scope="col">Source</th></tr></thead>
+    <tbody>${[...filedRows.values()].map(r => `<tr><th scope="row">${html(r.name)}</th><td>${html([...new Set(r.source)].join(", "))}</td></tr>`).join("")}</tbody></table></details>` : "";
   const history = section("history", "hospital-history", "History and campuses", sites.length ? `
-    <ul class="hp-sites">${sites.map(s => `<li><a href="${base}?view=history&amp;site=${encodeURIComponent(String(s.site_id))}">${html(displayName(String(s.name)))}</a></li>`).join("")}</ul>
-    ${aliases.length ? `<details><summary>Other names (${aliases.length})</summary><ul>${aliases.map(n => `<li>${html(n)}</li>`).join("")}</ul></details>` : ""}`
+    <ul class="hp-sites">${sites.map(s => `<li><a href="${base}?view=history&amp;site=${encodeURIComponent(String(s.site_id))}">${html(campusLabel(s.name))}</a></li>`).join("")}</ul>
+    ${((covers?.campuses as Row[] | undefined) ?? []).filter(x => !sites.some(s => s.site_id === x.site_id)).length ? `<p>Also covered by this number:</p><ul class="hp-sites">${((covers?.campuses as Row[]) ?? []).filter(x => !sites.some(s => s.site_id === x.site_id)).map(x => `<li><a href="${base}?view=history&amp;site=${encodeURIComponent(String(x.site_id))}">${html(campusLabel(x.name))}</a>${x.kind === "outpatient" ? " · outpatient site" : ""}</li>`).join("")}</ul>` : ""}`
     : none("No state licence history linked."));
+  const ownershipNote = checked ? `<details><summary>Ownership: ${html(String(checked.value))}${checked.status === "unresolved" ? " (not settled)" : ""}</summary>
+    <p>${html(String(checked.basis))}${checked.medicare && checked.medicare !== checked.value ? ` Medicare’s Care Compare lists: ${html(String(checked.medicare))}.` : ""}</p>
+    ${Array.isArray(checked.evidence) && checked.evidence.length ? `<ul>${(checked.evidence as string[]).map(e => `<li>${html(e)}</li>`).join("")}</ul>` : ""}</details>` : "";
+  const bedNote = bedTable(c.bed_counts as Row | undefined);
   const sources = section("sources", "source", "Source records", `
     <p>${identifiers.map(v => html(String(v))).join(" · ")}</p>
+    ${noNumber && c.no_medicare_number ? `<p>${html(String(c.no_medicare_number))}</p>` : ""}
+    ${filedNames}${bedNote ? `<details><summary>Bed counts${c.beds ? ": " + num(c.beds) + " certified" : licensedBeds ? ": " + num(licensedBeds.count) + " licensed" : ""}</summary>${bedNote}</details>` : ""}${ownershipNote}
     ${tracks.length ? `<ul class="hp-tracks">${tracks.map(([track, n]) => `<li><a href="${html(recordsPath(c.id, track))}">${html(recordTrackLabel(track))}</a><span>${count(n)}</span></li>`).join("")}</ul>` : ""}
     ${links([["Profile JSON", `${api}/hospitals/${encodeURIComponent(String(c.id))}`],
       ["340B JSON", registered ? relative(l.program_340b, origin) : null], ["Pharmacies JSON", registered ? relative(l.contract_pharmacies, origin) : null],
       ...files.map((f, i): [string,string] => [`Price file${files.length > 1 ? " " + (i + 1) : ""} JSON`, `${api}/hospital-prices?file=${encodeURIComponent(String(f.id))}`])])}`);
 
   return { status: 200, title: name, content: `<div class="hospital-profile">
-    <p class="hp-crumbs"><a href="${base}?view=hospital-index">Hospitals</a> › <a href="${base}?view=hospital-index&amp;county=${html(String(c.county_fips))}">${html(String(c.county))} County</a></p>
+    <p class="hp-crumbs"><a href="${base}?view=hospital-index">Hospitals</a> › <a href="${base}?view=hospital-index&amp;county=${html(String(c.county_fips))}">${html(countyFull(String(c.county_fips)))}</a></p>
     <h1>${html(name)}</h1>
-    ${facts.length ? `<p class="hp-facts">${facts.map(f => html(f)).join(" · ")}</p>` : ""}${parent}
+    ${facts.length ? `<p class="hp-facts">${facts.map(f => html(f)).join(" · ")}</p>` : ""}
+    ${parent}
     ${reportingHospital(src) ? `<p><a href="${base}?view=compare&amp;hospital_a=${encodeURIComponent(String(src.id))}#compare-hospitals">
       ${via ? "Compare the reporting hospital" : "Compare with another hospital"}</a></p>` : ""}
     ${tiles ? `<div class="hp-tiles">${tiles}</div>` : ""}

@@ -7,6 +7,7 @@ import { serveCommonsPage, type CommonsDb } from "../src/data/commons";
 function catalog() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  sqlite.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019
   sqlite.exec(`
     INSERT INTO datasets VALUES ('regional:one','Annual measures','First publisher','https://example.org/1',NULL,'','','observations','2026-12-01',NULL,6000,'r1');
     INSERT INTO datasets VALUES ('regional:two','Monthly series','Second publisher','https://example.org/2',NULL,'','','observations','2026-12-01',NULL,10,'r1');
@@ -112,12 +113,24 @@ test("the catalog combines topic case variants and verifies shared county covera
     UPDATE observations SET county_fips='34007',period='2023' WHERE measure_id='g3' AND county_fips='34005';
   `);
   const page = await get("view=measures&topic=Health+outcomes&q=local");
-  assert.match(page, /<option selected>Health Outcomes<\/option>/);
-  assert.doesNotMatch(page, />Health outcomes</);
+  assert.match(page, /<option selected>Health outcomes<\/option>/);
+  assert.doesNotMatch(page, />Health Outcomes</);
   assert.match(page, /<summary>All topics \(1\)<\/summary>/);
   assert.match(page, /<h2>3 measures<\/h2>/);
   assert.equal(page.match(/class="catalog-field">Geography<\/span>9 counties/g)?.length, 2);
   assert.match(page, /measure=g3">Local jobs<\/a>.*?class="catalog-field">Period<\/span>2024.*?class="catalog-field">Geography<\/span>8 counties/s);
   assert.equal(page.match(/class="catalog-field">Rows<\/span>9/g)?.length, 3);
   assert.equal(sqlite.prepare("SELECT topic FROM measures WHERE id='g2'").get()?.topic, "Health outcomes");
+});
+
+test("topic names from the publishers fall into one short list and keep the publisher's word", async () => {
+  const { topicGroup, topicWords, mergeTopics, topicLine } = await import("../src/data/commons-topics");
+  assert.equal(topicGroup("Health Outcomes"), "Health outcomes");
+  assert.equal(topicGroup("Infectious Health Conditions"), "Infectious disease");
+  assert.equal(topicGroup("Social determinants"), topicGroup("Social Determinants of Health"));
+  assert.equal(topicGroup("Hospital quality"), "Hospital quality");
+  assert.ok(topicWords("Health outcomes").includes("Health Outcomes") && topicWords("Health outcomes").includes("Health Status"));
+  assert.deepEqual(mergeTopics([{ topic: "Mortality", n: 13 }, { topic: "Mortality and Life Expectancy", n: 6 }]), [{ topic: "Mortality", n: 19 }]);
+  assert.equal(topicLine("Health Status"), "Health outcomes (publisher: Health Status)");
+  assert.equal(topicLine("Prevention"), "Prevention");
 });

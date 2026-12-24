@@ -1,0 +1,10 @@
+[
+  {
+    "source_id": "cms-asp-payment-limits",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://www.cms.gov/medicare/payment/part-b-drugs/asp-pricing-files"
+    ]
+  }
+]

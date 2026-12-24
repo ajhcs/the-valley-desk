@@ -1,0 +1,9 @@
+{
+  "cpsc": [
+    {"month": "2024-12", "zip": "monthly-enrollment-cpsc-december-2024.zip", "url": "https://www.cms.gov/files/zip/monthly-enrollment-cpsc-december-2024.zip"},
+    {"month": "2025-12", "zip": "monthly-enrollment-cpsc-december-2025.zip", "url": "https://www.cms.gov/files/zip/monthly-enrollment-cpsc-december-2025.zip"},
+    {"month": "2026-06", "zip": "monthly-enrollment-cpsc-june-2026.zip", "url": "https://www.cms.gov/files/zip/monthly-enrollment-cpsc-june-2026.zip"},
+    {"month": "2026-12", "zip": "monthly-enrollment-cpsc-december-2026.zip", "url": "https://www.cms.gov/files/zip/monthly-enrollment-cpsc-december-2026.zip"}
+  ],
+  "crosswalk": {"zip": "plan-crosswalk-2027.zip", "member": "PlanCrosswalk2027_10012026.txt", "url": "https://www.cms.gov/files/zip/plan-crosswalk-2027.zip", "release": "2026-10-01"}
+}

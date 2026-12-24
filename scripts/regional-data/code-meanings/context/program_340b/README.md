@@ -1,8 +1,8 @@
 # 340B status of each price file
 
-`out/file-status.json` gives the 340B status of the hospital behind each of the 75 indexed price files (`../../price-files.json`). The drug pages use it to mark each file's rows, to split the 340B rug from the others, and to print the ledger line "29 of 75 files map to participating hospitals".
+`out/file-status.json` gives the 340B status of the hospital behind each of the 77 indexed price files (`../../price-files.json`). The drug pages use it to mark each file's rows, to split the 340B rug from the others, and to print the ledger line "29 of 77 files map to participating hospitals".
 
-Nothing is downloaded. The status comes from the OPAIS Covered Entity Daily Export of December 10, 2026, as committed in `scripts/regional-data/waves/drug-pricing-340b/`. The file-to-CCN link and the CCN's status are the ones the unified Commons loader serves on hospital and price-file cards, so the drug pages and the cards agree. `build_program_340b.py` calls the loader's own builders:
+Nothing is downloaded. The status comes from the OPAIS Covered Entity Daily Export of December 23, 2026, as committed in `scripts/regional-data/waves/drug-pricing-340b/`. The file-to-CCN link and the CCN's status are the ones the unified Commons loader serves on hospital and price-file cards, so the drug pages and the cards agree. `build_program_340b.py` calls the loader's own builders:
 
 - `ops/unified_hospitals.py` links each file to a CCN through the reviewed cost-report crosswalk (`../hcris/ccn-crosswalk.json`), the new-CCN files, the reviewed file headers (`REVIEWED_FILE_CCNS`) and the roster identities (`hospital-coverage/roster/identities.jsonl`).
 - `ops/unified_340b.py` groups OPAIS registrations by CCN.

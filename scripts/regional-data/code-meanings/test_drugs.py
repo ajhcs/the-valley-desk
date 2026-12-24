@@ -3,11 +3,15 @@
 from decimal import Decimal as D
 from decimal import Decimal
 import drug_prices
+import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "context", "enrollment"))
+from payer_rules import stated_type
 import json
 import unittest
 
 from drug_lines import csv_lines, dollar, json_lines
-from drug_prices import (choose_divisor, plan_type, dosage, file_convention, quarter_for, stated_billing_units,
+from drug_prices import (choose_divisor, plan_type, plan_type_from_words, dosage, file_convention, quarter_for, stated_billing_units,
                          strength_mg_per_ml)
 
 
@@ -109,34 +113,57 @@ class UnitTests(unittest.TestCase):
 
 
 class PlanTypeTests(unittest.TestCase):
-    def test_plan_type(self):
-        self.assertEqual(plan_type("Aetna", "Medicare Advantage HMO"), "medicare")
-        self.assertEqual(plan_type("Keystone First", "Medicaid"), "medicaid")
-        self.assertEqual(plan_type("PA Medical Assistance", "Medicaid"), "medicaid")
-        self.assertEqual(plan_type("Aetna", "Better Health CHIP"), "medicaid")
-        self.assertEqual(plan_type("Cigna", "PPO"), "other")
-        self.assertEqual(plan_type("SELF-PAY", "SELF-PAY"), "self_pay")
-        self.assertEqual(plan_type("Charity Care", "Charity Care"), "self_pay")
-        self.assertEqual(plan_type("MEDIGAP", "MEDIGAP"), "supplement")
-        self.assertEqual(plan_type("VA_Champus_Tricare", "JNJ001_JNJ002_JNJ003 Military"), "military")
-        self.assertEqual(plan_type("TriCare", "TriCare"), "military")
-        self.assertEqual(plan_type("Optum VA CCN", "JCC001_JCC002 VA CCN"), "military")
-        self.assertEqual(plan_type("BLUE CROSS - VA (ANTHEM)", "INDEPENDENCE BLUE CROSS HMO/PPO"), "other")
-        self.assertEqual(plan_type("Independence", "Keystone 65 Medicare"), "medicare")
-        self.assertEqual(plan_type("Horizon NJ Health", "Horizon NJ Health"), "medicaid")
-        self.assertEqual(plan_type("UnitedHealthcare Community (fka AmeriChoice MA)", ""), "medicaid")
-        self.assertEqual(plan_type("Keystone First", "Keystone First VIP Choice"), "medicare")
-        self.assertEqual(plan_type("UPMC", "UPMC MEDICAID ADVANTAGE"), "medicaid")
-        self.assertEqual(plan_type("JMR001", "Dual SNP"), "medicare")
-        self.assertEqual(plan_type("Highmark", "Medicare Advantage PPO"), "medicare")
-        self.assertEqual(plan_type(None, None), "other")
+    def test_plan_type_from_words(self):
+        self.assertEqual(plan_type_from_words("Aetna", "Medicare Advantage HMO"), "medicare")
+        self.assertEqual(plan_type_from_words("Keystone First", "Medicaid"), "medicaid")
+        self.assertEqual(plan_type_from_words("PA Medical Assistance", "Medicaid"), "medicaid")
+        self.assertEqual(plan_type_from_words("Aetna", "Better Health CHIP"), "medicaid")
+        self.assertEqual(plan_type_from_words("Cigna", "PPO"), "other")
+        self.assertEqual(plan_type_from_words("SELF-PAY", "SELF-PAY"), "self_pay")
+        self.assertEqual(plan_type_from_words("Charity Care", "Charity Care"), "self_pay")
+        self.assertEqual(plan_type_from_words("MEDIGAP", "MEDIGAP"), "supplement")
+        self.assertEqual(plan_type_from_words("VA_Champus_Tricare", "JNJ001_JNJ002_JNJ003 Military"), "military")
+        self.assertEqual(plan_type_from_words("TriCare", "TriCare"), "military")
+        self.assertEqual(plan_type_from_words("Optum VA CCN", "JCC001_JCC002 VA CCN"), "military")
+        self.assertEqual(plan_type_from_words("BLUE CROSS - VA (ANTHEM)", "INDEPENDENCE BLUE CROSS HMO/PPO"), "other")
+        self.assertEqual(plan_type_from_words("Independence", "Keystone 65 Medicare"), "medicare")
+        self.assertEqual(plan_type_from_words("Horizon NJ Health", "Horizon NJ Health"), "medicaid")
+        self.assertEqual(plan_type_from_words("UnitedHealthcare Community (fka AmeriChoice MA)", ""), "medicaid")
+        self.assertEqual(plan_type_from_words("Keystone First", "Keystone First VIP Choice"), "medicare")
+        self.assertEqual(plan_type_from_words("UPMC", "UPMC MEDICAID ADVANTAGE"), "medicaid")
+        self.assertEqual(plan_type_from_words("JMR001", "Dual SNP"), "medicare")
+        self.assertEqual(plan_type_from_words("Highmark", "Medicare Advantage PPO"), "medicare")
+        self.assertEqual(plan_type_from_words(None, None), "other")
         # US Family Health Plan is TRICARE Prime; one file splits the name into payer and plan.
-        self.assertEqual(plan_type("US Family Health Plan", "US Family Health Plan"), "military")
-        self.assertEqual(plan_type("US", "Family"), "military")
-        self.assertEqual(plan_type("United Healthcare", "VA Community Care"), "military")
-        self.assertEqual(plan_type("Not Adjusted", "Not Adjusted"), "self_pay")
-        self.assertEqual(plan_type("Aetna", "Medicare Supplement"), "supplement")
-        self.assertEqual(plan_type("Uninsured", ""), "self_pay")
+        self.assertEqual(plan_type_from_words("US Family Health Plan", "US Family Health Plan"), "military")
+        self.assertEqual(plan_type_from_words("US", "Family"), "military")
+        self.assertEqual(plan_type_from_words("United Healthcare", "VA Community Care"), "military")
+        self.assertEqual(plan_type_from_words("Not Adjusted", "Not Adjusted"), "self_pay")
+        self.assertEqual(plan_type_from_words("Aetna", "Medicare Supplement"), "supplement")
+        self.assertEqual(plan_type_from_words("Uninsured", ""), "self_pay")
+
+    def test_payer_map_corrections(self):
+        # A name the payer map cannot match to an enrollment table keeps the plan type its own text states.
+        self.assertEqual(plan_type("PA Medical Assistance", "Medicaid"), "medicaid")
+        self.assertEqual(plan_type("St Agnes", "Medicare"), "medicare")
+        self.assertEqual(plan_type("Managed Medicaid NJ Other", "Managed Medicaid NJ Other"), "medicaid")
+        self.assertEqual(plan_type("Commercial Other", "Commercial Other"), "other")
+        # PACE and LIFE programs are Medicare plans; the name words alone say commercial.
+        self.assertEqual(plan_type_from_words("Elder Health", "PACE"), "other")
+        self.assertEqual(plan_type("Elder Health", "PACE"), "medicare")
+        self.assertEqual(plan_type("PENN LIFE (Living Independently For Elders)", "PENN LIFE"), "medicare")
+        # Only a name that states no plan type is 'unknown' (the words alone said Medicaid for 'Health | Partners').
+        self.assertEqual(plan_type_from_words("Health", "Partners"), "medicaid")
+        self.assertEqual(plan_type("Health", "Partners"), "unknown")
+        self.assertEqual(plan_type("Preferred Care", "Preferred Care"), "unknown")
+        self.assertEqual(drug_prices.plan_group("unknown"), "unknown")
+        # Self-pay, Medigap and military lines are never corrected.
+        self.assertEqual(plan_type("SELF-PAY", "SELF-PAY"), "self_pay")
+        for entry in drug_prices.CORRECTIONS:
+            self.assertEqual(len(entry), 3)
+        self.assertGreater(len(drug_prices.CORRECTIONS), 60)
+        unknown = [k for k, v in drug_prices.CORRECTIONS.items() if v == "unknown"]
+        self.assertTrue(all(stated_type(k[0], k[1])[0] is None for k in unknown))
 
     def test_plan_group(self):
         self.assertEqual(drug_prices.plan_group("other"), "commercial_other")
@@ -272,7 +299,8 @@ class PayerLineOutputs(unittest.TestCase):
     def test_every_negotiated_row_has_its_group(self):
         for r in self.rows:
             if r["kind"] == "negotiated":
-                self.assertEqual(r["plan_type"], plan_type(r["payer"], r["plan"]))
+                if r["payer"] != "Aggregate of reported contracts":  # look-up-only files name only the plan type
+                    self.assertEqual(r["plan_type"], plan_type(r["payer"], r["plan"]))
                 self.assertEqual(r["plan_group"], drug_prices.plan_group(r["plan_type"]))
             else:
                 self.assertIsNone(r["plan_type"])
@@ -286,15 +314,19 @@ class PayerLineOutputs(unittest.TestCase):
             files.add(r["file"])
             if r["kind"] == "negotiated" and re.search(words, f"{r['payer']} {r['plan']}", re.I):
                 self.assertEqual(r["plan_group"], "self_pay_supplemental", (r["file"], r["payer"], r["plan"]))
-        self.assertEqual(len(files), 58)
+        self.assertEqual(len(files), 61)  # price files with at least one ratio line
+
+    def test_case_rate_and_per_diem_amounts_have_no_ratio(self):
+        self.assertEqual(drug_prices.BUNDLED_METHODOLOGIES, ("case rate", "per diem"))
+        self.assertGreater(self.summary["amounts_without_ratio_by_reason"]["bundled_amount_not_per_unit"], 10000)
 
     def test_regional_negotiated_median_leaves_the_group_out(self):
         from collections import defaultdict
         from statistics import median
-        files = {f["id"]: f["publisher"] for f in json.loads((drug_prices.HERE / "price-files.json").read_text())["files"]}
+        files = {f["id"]: f["publisher"] for f in json.loads((drug_prices.HERE / "drugs" / "price-files.json").read_text())["files"]}
         pubs = defaultdict(lambda: defaultdict(list))
         for r in self.rows:
-            if r["kind"] == "negotiated" and r["plan_group"] != "self_pay_supplemental":
+            if r["kind"] == "negotiated" and r["plan_group"] != "self_pay_supplemental" and r["file"] not in drug_prices.OUTSIDE_REGION:
                 pubs[r["drug"]][files[r["file"]]].append(D(r["median_ratio"]))
         self.assertEqual(self.summary["plan_groups"]["excluded_from_negotiated"], ["self_pay_supplemental"])
         for drug, by_pub in pubs.items():
@@ -303,6 +335,16 @@ class PayerLineOutputs(unittest.TestCase):
             # The build takes medians of unrounded ratios; the rows hold them rounded to 4 places.
             self.assertLessEqual(abs(D(got["median_ratio"]) - want), D("0.0002"), drug)
             self.assertEqual(got["publishers"], len(by_pub), drug)
+
+    def test_kept_amounts_match_the_ratio_rows(self):
+        """Each drug's compared count is its rows' amounts in the nine counties; every left-out amount has a reason."""
+        kept = {}
+        for r in self.rows:
+            if r["file"] not in drug_prices.OUTSIDE_REGION:
+                kept[r["drug"]] = kept.get(r["drug"], 0) + r["amounts"]
+        counts = self.summary["amounts_by_drug"]
+        self.assertEqual({d: c["compared"] for d, c in counts.items() if c.get("compared")}, kept)
+        self.assertLessEqual({k for c in counts.values() for k in c} - {"compared"}, set(self.summary["amounts_without_ratio_by_reason"]))
 
     def test_bands_are_stated_per_kind(self):
         self.assertEqual(self.summary["band"], ["0.25", "40"])

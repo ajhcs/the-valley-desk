@@ -3,8 +3,8 @@
  "counts": {
   "hospitals": 75,
   "in_region": 74,
-  "price_files": 75,
-  "price_files_mapped": 72,
+  "price_files": 77,
+  "price_files_mapped": 74,
   "regional_ccns_without_reports": 2,
   "reports": 150,
   "reports_with_ccr": 129
@@ -2777,7 +2777,9 @@
    "cost_report_name": "VALLEY FORGE MEDICAL CENTER",
    "county_fips": "42091",
    "in_region": true,
-   "price_files": [],
+   "price_files": [
+    "6d14acacf8f23d57"
+   ],
    "reports": [
     {
      "drug_ccr": "0.323130",
@@ -3565,7 +3567,9 @@
    "cost_report_name": "SHRINERS HOSPITAL FOR CHILDREN",
    "county_fips": "42101",
    "in_region": true,
-   "price_files": [],
+   "price_files": [
+    "d18d31c68197d82a"
+   ],
    "reports": [
     {
      "drug_ccr": null,
@@ -4362,6 +4366,13 @@
    "publisher": "Jefferson Health"
   },
   {
+   "basis": "file_header",
+   "ccn": "390272",
+   "id": "6d14acacf8f23d57",
+   "name": "Valley Forge Medical Center & Hospital",
+   "publisher": "Valley Forge Medical Center"
+  },
+  {
    "basis": "name_address",
    "ccn": "390097",
    "id": "746a82c63de94aa3",
@@ -4584,6 +4595,13 @@
    "id": "d04458a61fabeb2d",
    "name": "Einstein Medical Center Montgomery",
    "publisher": "Jefferson Health"
+  },
+  {
+   "basis": "roster_identity",
+   "ccn": "393309",
+   "id": "d18d31c68197d82a",
+   "name": "Shriners Children's Philadelphia",
+   "publisher": "Shriners Children's Philadelphia"
   },
   {
    "basis": "name_address",

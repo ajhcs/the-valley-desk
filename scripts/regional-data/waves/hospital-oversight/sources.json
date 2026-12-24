@@ -22,5 +22,21 @@
     "url": "https://qcor.cms.gov/Hospital_2567_Reports",
     "reuse_evidence_url": "https://data.cms.gov/about",
     "attribution": "Centers for Medicare & Medicaid Services"
+  },
+  {
+    "source_id": "cms-hospital-2567-outcomes",
+    "title": "Hospital survey visit outcomes derived from Form CMS-2567 opening comments",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://qcor.cms.gov/Hospital_2567_Reports",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services. The outcome (no deficiencies, deficiencies cited, not stated) is derived by Valley Desk from the opening comment and tag types in the CMS Hospital 2567s workbook. The statement text itself is not included."
+  },
+  {
+    "source_id": "cms-hospital-owner-history",
+    "title": "Hospital Enrollments and Hospital All Owners \u2014 November releases, 2022 to 2026",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "url": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-all-owners",
+    "reuse_evidence_url": "https://data.cms.gov/about",
+    "attribution": "Centers for Medicare & Medicaid Services. One release a year (November 2022, 2023, 2024, 2025 and 2026). Organizations only; individual owners, directors and officers are counted by role and not named."
   }
 ]

@@ -1,0 +1,79 @@
+{
+ "added_priced_filings": 56,
+ "added_priced_publishers": 20,
+ "added_ratio_rows": 52115,
+ "additional_prices": {
+  "bytes": 1706627,
+  "sha256": "f8cb185acbedbce7c22f9f758cc8a16c2f8b92f4e9bcd25c9d975802fc37b890"
+ },
+ "candidate_codes": 686,
+ "detections_with_published_kind": 6796769,
+ "expanded_panel_codes": 647,
+ "expanded_ratio_rows": 196382,
+ "expanded_spending_share": "0.9648",
+ "files_screened": 77,
+ "observed_file_drug_kind_plan_quarter_groups": 41473,
+ "official_sources": {
+  "payment_limits": "https://www.cms.gov/medicare/payment/part-b-drugs/asp-pricing-files",
+  "spending": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-part-b-spending-by-drug"
+ },
+ "old_panel_codes": 113,
+ "old_ratio_rows": 144267,
+ "old_spending_share": "0.8683",
+ "overlay_files": {
+  "context/patient_cost/out/medicare-coinsurance.json": {
+   "bytes": 3062799,
+   "sha256": "ccd6eba8ce2b2d68d092695cc8e44751d4407e9fa81edf5b930a894a8acccc92"
+  },
+  "context/program_340b/out/file-status.json": {
+   "bytes": 37890,
+   "sha256": "1bb56666765426d9c0dbf5b1d128c0a17890077b32f8caa3adf54a48fb423e35"
+  },
+  "drugs/conventions.json": {
+   "bytes": 21265,
+   "sha256": "0a57cd1e8d38882dd0f457f30df6620bd883371fab16bdd910714129e7785674"
+  },
+  "drugs/drug-set.json": {
+   "bytes": 159612,
+   "sha256": "2b0068cfa738e3aea6cc8efa8fc65415a1e24a2d6a649d47fb18130e786bfc7d"
+  },
+  "drugs/hospital-drug-ratios.jsonl": {
+   "bytes": 48080011,
+   "sha256": "3b28b5213fae2d10fd4173af9718e250af7f4a464d79e25df1be28caaef55dd8"
+  },
+  "drugs/price-files.json": {
+   "bytes": 18739,
+   "sha256": "4bce17aebf1d8c864b1700635295f4fc6ab57f49dad5dc63bac4e4efd97980a6"
+  },
+  "drugs/summary.json": {
+   "bytes": 856436,
+   "sha256": "04321f807394ee49aaaa4823ffbd80cd6245b04935d410a08615a9506eceff5b"
+  }
+ },
+ "payer_and_plan_names_aggregated_for_lookup_only": true,
+ "qualified_amounts": 2588793,
+ "qualified_codes_added": 534,
+ "qualified_file_drug_pairs": 11115,
+ "reported_amount_kinds": {
+  "cash": 7231,
+  "gross": 9677,
+  "negotiated": 24565
+ },
+ "reported_quarters": [
+  "2025-10",
+  "2026-01",
+  "2026-04",
+  "2026-07",
+  "2026-10"
+ ],
+ "scan_receipt_sha256": "5ff658a1b2e70595a565e4ba1d82354c239904e576725c9dd6ae4118af3764e8",
+ "withheld_amounts_by_reason": {
+  "bundled_amount_not_per_unit": 197835,
+  "file_rule_excludes_all": 1125384,
+  "ndc_names_other_code": 34658,
+  "ndc_other_product": 13301,
+  "none_in_band": 557462,
+  "several_in_band": 656258,
+  "unit_not_independently_supported": 1623078
+ }
+}

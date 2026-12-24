@@ -202,7 +202,7 @@ function inventory(data: Coverage) {
         <small>${html(h.scope.replaceAll("_"," "))}${entries.length > 1 ? " · " + count(entries.length) + " linked records" : ""}</small></summary>
         ${entries.map(e => `<p><a href="${html(e.href)}">Inspect rows</a> · ${html(e.subject)} · ${dates(e.first,e.last)} ·
           ${count(e.periods)} dated ${e.periods === 1 ? "period" : "periods"} · ${count(e.reported)} of ${count(e.total)} rows reported · ${count(e.suppressed)} suppressed</p>`).join("")}
-        <p>${externalLink(h.source_url,h.publisher)} · Loaded ${html(h.loaded)} · Revision ${html(h.revision)}</p>
+        <p>${externalLink(h.source_url,h.publisher)} · Revision ${html(h.revision)}</p>
         ${h.notice ? `<p>${html(h.notice)}</p>` : ""}</details>`;
     }).join("")}</section>`;
 }
@@ -293,7 +293,7 @@ export async function coverageView(db: CommonsDb, params: URLSearchParams, direc
   if (![...params.keys()].some(k => k !== "view")) return coverageOverview(db, data);
   const title = unitLabel(data.filters) + " coverage";
   const s = data.filters;
-  const sources = data.sources?.map(d => `<p>${externalLink(d.source_url,d.title)} · ${html(d.publisher)} · Loaded ${html(d.loaded)}${d.source_updated ? " · Publisher update " + html(d.source_updated) : ""}<br>${html(d.citation)} ${html(d.notice)}</p>`).join("") ?? "";
+  const sources = data.sources?.map(d => `<p>${externalLink(d.source_url,d.title)} · ${html(d.publisher)}${d.source_updated ? " · Publisher update " + html(d.source_updated) : ""}<br>${html(d.citation)} ${html(d.notice)}</p>`).join("") ?? "";
   return { status: 200, title, content: `<div class="cv">
     <header class="commons-title"><h1>${title}</h1><a href="${base}?view=coverage&amp;unit=${s.unit}">Reset filters</a></header>
     ${data.referenceOnly ? '<p class="data-notice">This is a list of Census subdivisions. Municipal estimates are unavailable. A gap here says nothing about conditions in the municipality.</p>' : ""}

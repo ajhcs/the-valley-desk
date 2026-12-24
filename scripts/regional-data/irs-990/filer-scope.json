@@ -1,0 +1,37 @@
+[
+  {
+    "ein": "231352685",
+    "name": "Trustees of the University of Pennsylvania",
+    "scope": "whole_university",
+    "not": "Penn Medicine, the Hospital of the University of Pennsylvania, or any single hospital",
+    "why": "The return covers the whole university (schools, research and the health system as one tax filer). Hospital of the University of Pennsylvania is one facility listed inside it. Revenue, expenses, assets, pay and bonds on these returns are the university's, never a hospital's or Penn Medicine's. Its 264 Schedule K lines and 29 bonds are the university's.",
+    "evidence": "Schedule H Part V lists the facility; Form 990 Part I totals are consolidated university amounts (Trustees of the University of Pennsylvania, EIN 23-1352685).",
+    "kind": "filer",
+    "display_name": "University of Pennsylvania",
+    "flag": "Whole university, including its hospital",
+    "relation": "operates",
+    "relation_to": "Hospital of the University of Pennsylvania",
+    "separate_from": "Penn Medicine",
+    "record_text": "Return of the whole University of Pennsylvania, including its hospital; not a hospital return and not Penn Medicine",
+    "reader_text": "These amounts cover the whole university, including the Hospital of the University of Pennsylvania. They are not Penn Medicine's."
+  },
+  {
+    "ein": "231352651",
+    "name": "Thomas Jefferson University",
+    "scope": "university_only",
+    "not": "Jefferson Health or its hospitals",
+    "why": "Thomas Jefferson University files its own return, which is not a group return. It says the filer operates no hospital. The Jefferson hospitals and Jefferson Health's other companies file separately and appear on Schedule R as related organizations.",
+    "kind": "filer",
+    "display_name": "Thomas Jefferson University",
+    "flag": "University only; its hospitals file separately",
+    "record_text": "Return of Thomas Jefferson University only; the Jefferson hospitals file their own returns",
+    "evidence": "Form 990 for the year ended June 2025, return 202631349349301748: Part IV line 20a (operates a hospital) No; heading H(a) (group return) No; total revenue $1,581,285,779. Thomas Jefferson University Hospitals, Inc. (EIN 23-2829095) filed its own return for the same year with total revenue of $2,987,121,392.",
+    "reader_text": "These amounts cover the university only. The Jefferson hospitals file their own returns."
+  },
+  {
+    "ein": "232810852",
+    "name": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+    "scope": "hospital_filer",
+    "why": "Hospital-level filer in the Penn Medicine health system (University of Pennsylvania Health System); this is the filer for Penn Presbyterian, distinct from the university return."
+  }
+]

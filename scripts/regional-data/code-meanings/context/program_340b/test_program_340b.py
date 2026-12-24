@@ -85,9 +85,9 @@ class Output(unittest.TestCase):
         return "ended"
 
     def test_every_indexed_file_once(self):
-        listing = json.loads((b.CODE / "price-files.json").read_text())["files"]
+        listing = json.loads((b.CODE / "drugs" / "price-files.json").read_text())["files"]
         self.assertEqual(sorted(f["file"] for f in self.files), sorted(f["id"] for f in listing))
-        self.assertEqual(len(self.files), 75)
+        self.assertEqual(len(self.files), 77)
 
     def test_statuses_match_the_registrations(self):
         for f in self.files:
@@ -135,7 +135,7 @@ class Output(unittest.TestCase):
 
     def test_rebuild_matches(self):
         unified_hospitals, unified_340b = b.load_builders()
-        listing = json.loads((b.CODE / "price-files.json").read_text())["files"]
+        listing = json.loads((b.CODE / "drugs" / "price-files.json").read_text())["files"]
         drug_files = {json.loads(line)["file"] for line in open(b.CODE / "drugs/hospital-drug-ratios.jsonl")}
         fresh = b.render(b.build(unified_hospitals.build(b.ROOT)["entities"], unified_340b.build(b.ROOT), listing, drug_files))
         self.assertEqual(fresh, b.OUT.read_text(encoding="utf-8"))

@@ -1,0 +1,2022 @@
+{
+ "2020": {
+  "v001": {
+   "name": "Premature death",
+   "years": "2016-2018"
+  },
+  "v002": {
+   "name": "Poor or fair health",
+   "years": "2017"
+  },
+  "v003": {
+   "name": "Uninsured adults",
+   "years": "2017"
+  },
+  "v004": {
+   "name": "Primary care physicians",
+   "years": "2017"
+  },
+  "v005": {
+   "name": "Preventable hospital stays",
+   "years": "2017"
+  },
+  "v009": {
+   "name": "Adult smoking",
+   "years": "2017"
+  },
+  "v011": {
+   "name": "Adult obesity",
+   "years": "2016"
+  },
+  "v014": {
+   "name": "Teen births",
+   "years": "2012-2018"
+  },
+  "v015": {
+   "name": "Homicides",
+   "years": "2012-2018"
+  },
+  "v021": {
+   "name": "High school graduation",
+   "years": "Varies"
+  },
+  "v023": {
+   "name": "Unemployment",
+   "years": "2018"
+  },
+  "v024": {
+   "name": "Children in poverty",
+   "years": "2018"
+  },
+  "v036": {
+   "name": "Poor physical health days",
+   "years": "2017"
+  },
+  "v037": {
+   "name": "Low birthweight",
+   "years": "2012-2018"
+  },
+  "v039": {
+   "name": "Motor vehicle crash deaths",
+   "years": "2012-2018"
+  },
+  "v042": {
+   "name": "Poor mental health days",
+   "years": "2017"
+  },
+  "v043": {
+   "name": "Violent crime",
+   "years": "2014&2016"
+  },
+  "v044": {
+   "name": "Income inequality",
+   "years": "2014-2018"
+  },
+  "v045": {
+   "name": "Sexually transmitted infections",
+   "years": "2017"
+  },
+  "v049": {
+   "name": "Excessive drinking",
+   "years": "2017"
+  },
+  "v050": {
+   "name": "Mammography screening",
+   "years": "2017"
+  },
+  "v051": {
+   "name": "Population",
+   "years": "2018"
+  },
+  "v052": {
+   "name": "% below 18 years of age",
+   "years": "2018"
+  },
+  "v053": {
+   "name": "% 65 and older",
+   "years": "2018"
+  },
+  "v054": {
+   "name": "% Non-Hispanic Black",
+   "years": "2018"
+  },
+  "v055": {
+   "name": "% American Indian & Alaska Native",
+   "years": "2018"
+  },
+  "v056": {
+   "name": "% Hispanic",
+   "years": "2018"
+  },
+  "v057": {
+   "name": "% Females",
+   "years": "2018"
+  },
+  "v058": {
+   "name": "% Rural",
+   "years": "2010"
+  },
+  "v059": {
+   "name": "% not proficient in English",
+   "years": "2014-2018"
+  },
+  "v060": {
+   "name": "Diabetes prevalence",
+   "years": "2016"
+  },
+  "v061": {
+   "name": "HIV prevalence",
+   "years": "2016"
+  },
+  "v062": {
+   "name": "Mental health providers",
+   "years": "2019"
+  },
+  "v063": {
+   "name": "Median household income",
+   "years": "2018"
+  },
+  "v065": {
+   "name": "Children eligible for free or reduced price lunch",
+   "years": "2017-2018"
+  },
+  "v067": {
+   "name": "Driving alone to work",
+   "years": "2014-2018"
+  },
+  "v069": {
+   "name": "Some college",
+   "years": "2014-2018"
+  },
+  "v070": {
+   "name": "Physical inactivity",
+   "years": "2016"
+  },
+  "v080": {
+   "name": "% Native Hawaiian/Other Pacific Islander",
+   "years": "2018"
+  },
+  "v081": {
+   "name": "% Asian",
+   "years": "2018"
+  },
+  "v082": {
+   "name": "Children in single-parent households",
+   "years": "2014-2018"
+  },
+  "v083": {
+   "name": "Limited access to healthy foods",
+   "years": "2015"
+  },
+  "v085": {
+   "name": "Uninsured",
+   "years": "2017"
+  },
+  "v088": {
+   "name": "Dentists",
+   "years": "2018"
+  },
+  "v122": {
+   "name": "Uninsured children",
+   "years": "2017"
+  },
+  "v124": {
+   "name": "Drinking water violations",
+   "years": "2018"
+  },
+  "v125": {
+   "name": "Air pollution - particulate matter",
+   "years": "2014"
+  },
+  "v126": {
+   "name": "% Non-Hispanic White",
+   "years": "2018"
+  },
+  "v127": {
+   "name": "Premature age-adjusted mortality",
+   "years": "2016-2018"
+  },
+  "v128": {
+   "name": "Child mortality",
+   "years": "2015-2018"
+  },
+  "v129": {
+   "name": "Infant mortality",
+   "years": "2012-2018"
+  },
+  "v131": {
+   "name": "Other primary care providers",
+   "years": "2019"
+  },
+  "v132": {
+   "name": "Access to exercise opportunities",
+   "years": "2010 & 2019"
+  },
+  "v133": {
+   "name": "Food environment index",
+   "years": "2015 & 2017"
+  },
+  "v134": {
+   "name": "Alcohol-impaired driving deaths",
+   "years": "2014-2018"
+  },
+  "v135": {
+   "name": "Injury deaths",
+   "years": "2014-2018"
+  },
+  "v136": {
+   "name": "Severe housing problems",
+   "years": "2012-2016"
+  },
+  "v137": {
+   "name": "Long commute - driving alone",
+   "years": "2014-2018"
+  },
+  "v138": {
+   "name": "Drug overdose deaths",
+   "years": "2016-2018"
+  },
+  "v139": {
+   "name": "Food insecurity",
+   "years": "2017"
+  },
+  "v140": {
+   "name": "Social associations",
+   "years": "2017"
+  },
+  "v141": {
+   "name": "Residential segregation - Black/White",
+   "years": "2014-2018"
+  },
+  "v142": {
+   "name": "Residential segregation - non-White/White",
+   "years": "2014-2018"
+  },
+  "v143": {
+   "name": "Insufficient sleep",
+   "years": "2016"
+  },
+  "v144": {
+   "name": "Frequent physical distress",
+   "years": "2017"
+  },
+  "v145": {
+   "name": "Frequent mental distress",
+   "years": "2017"
+  },
+  "v147": {
+   "name": "Life expectancy",
+   "years": "2016-2018"
+  },
+  "v148": {
+   "name": "Firearm fatalities",
+   "years": "2014-2018"
+  },
+  "v149": {
+   "name": "Disconnected youth",
+   "years": "2014-2018"
+  },
+  "v153": {
+   "name": "Homeownership",
+   "years": "2014-2018"
+  },
+  "v154": {
+   "name": "Severe housing cost burden",
+   "years": "2014-2018"
+  },
+  "v155": {
+   "name": "Flu vaccinations",
+   "years": "2017"
+  },
+  "v156": {
+   "name": "Traffic volume",
+   "years": "2018"
+  },
+  "v158": {
+   "name": "Juvenile arrests",
+   "years": "2017"
+  },
+  "v159": {
+   "name": "Reading scores",
+   "years": "2016"
+  },
+  "v160": {
+   "name": "Math scores",
+   "years": "2016"
+  },
+  "v161": {
+   "name": "Suicides",
+   "years": "2014-2018"
+  }
+ },
+ "2021": {
+  "v001": {
+   "name": "Premature death",
+   "years": "2017-2019"
+  },
+  "v002": {
+   "name": "Poor or fair health",
+   "years": "2018"
+  },
+  "v003": {
+   "name": "Uninsured adults",
+   "years": "2018"
+  },
+  "v004": {
+   "name": "Primary care physicians",
+   "years": "2018"
+  },
+  "v005": {
+   "name": "Preventable hospital stays",
+   "years": "2018"
+  },
+  "v009": {
+   "name": "Adult smoking",
+   "years": "2018"
+  },
+  "v011": {
+   "name": "Adult obesity",
+   "years": "2017"
+  },
+  "v014": {
+   "name": "Teen births",
+   "years": "2013-2019"
+  },
+  "v015": {
+   "name": "Homicides",
+   "years": "2013-2019"
+  },
+  "v021": {
+   "name": "High school graduation",
+   "years": "2017-2018"
+  },
+  "v023": {
+   "name": "Unemployment",
+   "years": "2019"
+  },
+  "v024": {
+   "name": "Children in poverty",
+   "years": "2019"
+  },
+  "v036": {
+   "name": "Poor physical health days",
+   "years": "2018"
+  },
+  "v037": {
+   "name": "Low birthweight",
+   "years": "2013-2019"
+  },
+  "v039": {
+   "name": "Motor vehicle crash deaths",
+   "years": "2013-2019"
+  },
+  "v042": {
+   "name": "Poor mental health days",
+   "years": "2018"
+  },
+  "v043": {
+   "name": "Violent crime",
+   "years": "2014 & 2016"
+  },
+  "v044": {
+   "name": "Income inequality",
+   "years": "2015-2019"
+  },
+  "v045": {
+   "name": "Sexually transmitted infections",
+   "years": "2018"
+  },
+  "v049": {
+   "name": "Excessive drinking",
+   "years": "2018"
+  },
+  "v050": {
+   "name": "Mammography screening",
+   "years": "2018"
+  },
+  "v051": {
+   "name": "Population",
+   "years": "2019"
+  },
+  "v052": {
+   "name": "% below 18 years of age",
+   "years": "2019"
+  },
+  "v053": {
+   "name": "% 65 and older",
+   "years": "2019"
+  },
+  "v054": {
+   "name": "% Non-Hispanic Black",
+   "years": "2019"
+  },
+  "v055": {
+   "name": "% American Indian & Alaska Native",
+   "years": "2019"
+  },
+  "v056": {
+   "name": "% Hispanic",
+   "years": "2019"
+  },
+  "v057": {
+   "name": "% Females",
+   "years": "2019"
+  },
+  "v058": {
+   "name": "% Rural",
+   "years": "2010"
+  },
+  "v059": {
+   "name": "% not proficient in English",
+   "years": "2015-2019"
+  },
+  "v060": {
+   "name": "Diabetes prevalence",
+   "years": "2017"
+  },
+  "v061": {
+   "name": "HIV prevalence",
+   "years": "2018"
+  },
+  "v062": {
+   "name": "Mental health providers",
+   "years": "2020"
+  },
+  "v063": {
+   "name": "Median household income",
+   "years": "2019"
+  },
+  "v065": {
+   "name": "Children eligible for free or reduced price lunch",
+   "years": "2018-2019"
+  },
+  "v067": {
+   "name": "Driving alone to work",
+   "years": "2015-2019"
+  },
+  "v069": {
+   "name": "Some college",
+   "years": "2015-2019"
+  },
+  "v070": {
+   "name": "Physical inactivity",
+   "years": "2017"
+  },
+  "v080": {
+   "name": "% Native Hawaiian/Other Pacific Islander",
+   "years": "2019"
+  },
+  "v081": {
+   "name": "% Asian",
+   "years": "2019"
+  },
+  "v082": {
+   "name": "Children in single-parent households",
+   "years": "2015-2019"
+  },
+  "v083": {
+   "name": "Limited access to healthy foods",
+   "years": "2015"
+  },
+  "v085": {
+   "name": "Uninsured",
+   "years": "2018"
+  },
+  "v088": {
+   "name": "Dentists",
+   "years": "2019"
+  },
+  "v122": {
+   "name": "Uninsured children",
+   "years": "2018"
+  },
+  "v124": {
+   "name": "Drinking water violations",
+   "years": "2019"
+  },
+  "v125": {
+   "name": "Air pollution - particulate matter",
+   "years": "2016"
+  },
+  "v126": {
+   "name": "% Non-Hispanic White",
+   "years": "2019"
+  },
+  "v127": {
+   "name": "Premature age-adjusted mortality",
+   "years": "2017-2019"
+  },
+  "v128": {
+   "name": "Child mortality",
+   "years": "2016-2019"
+  },
+  "v129": {
+   "name": "Infant mortality",
+   "years": "2013-2019"
+  },
+  "v131": {
+   "name": "Other primary care providers",
+   "years": "2020"
+  },
+  "v132": {
+   "name": "Access to exercise opportunities",
+   "years": "2010 & 2019"
+  },
+  "v133": {
+   "name": "Food environment index",
+   "years": "2015 & 2018"
+  },
+  "v134": {
+   "name": "Alcohol-impaired driving deaths",
+   "years": "2015-2019"
+  },
+  "v135": {
+   "name": "Injury deaths",
+   "years": "2015-2019"
+  },
+  "v136": {
+   "name": "Severe housing problems",
+   "years": "2013-2017"
+  },
+  "v137": {
+   "name": "Long commute - driving alone",
+   "years": "2015-2019"
+  },
+  "v138": {
+   "name": "Drug overdose deaths",
+   "years": "2017-2019"
+  },
+  "v139": {
+   "name": "Food insecurity",
+   "years": "2018"
+  },
+  "v140": {
+   "name": "Social associations",
+   "years": "2018"
+  },
+  "v141": {
+   "name": "Residential segregation - Black/White",
+   "years": "2015-2019"
+  },
+  "v142": {
+   "name": "Residential segregation - non-White/White",
+   "years": "2015-2019"
+  },
+  "v143": {
+   "name": "Insufficient sleep",
+   "years": "2018"
+  },
+  "v144": {
+   "name": "Frequent physical distress",
+   "years": "2018"
+  },
+  "v145": {
+   "name": "Frequent mental distress",
+   "years": "2018"
+  },
+  "v147": {
+   "name": "Life expectancy",
+   "years": "2017-2019"
+  },
+  "v148": {
+   "name": "Firearm fatalities",
+   "years": "2015-2019"
+  },
+  "v149": {
+   "name": "Disconnected youth",
+   "years": "2015-2019"
+  },
+  "v153": {
+   "name": "Homeownership",
+   "years": "2015-2019"
+  },
+  "v154": {
+   "name": "Severe housing cost burden",
+   "years": "2015-2019"
+  },
+  "v155": {
+   "name": "Flu vaccinations",
+   "years": "2018"
+  },
+  "v156": {
+   "name": "Traffic volume",
+   "years": "2019"
+  },
+  "v158": {
+   "name": "Juvenile arrests",
+   "years": "2018"
+  },
+  "v159": {
+   "name": "Reading scores",
+   "years": "2018"
+  },
+  "v160": {
+   "name": "Math scores",
+   "years": "2018"
+  },
+  "v161": {
+   "name": "Suicides",
+   "years": "2015-2019"
+  },
+  "v166": {
+   "name": "Broadband access",
+   "years": "2015-2019"
+  },
+  "v168": {
+   "name": "High school completion",
+   "years": "2015-2019"
+  }
+ },
+ "2022": {
+  "v001": {
+   "name": "Premature death",
+   "years": "2018-2020"
+  },
+  "v002": {
+   "name": "Poor or fair health",
+   "years": "2019"
+  },
+  "v003": {
+   "name": "Uninsured adults",
+   "years": "2019"
+  },
+  "v004": {
+   "name": "Primary care physicians",
+   "years": "2019"
+  },
+  "v005": {
+   "name": "Preventable hospital stays",
+   "years": "2019"
+  },
+  "v009": {
+   "name": "Adult smoking",
+   "years": "2019"
+  },
+  "v011": {
+   "name": "Adult obesity",
+   "years": "2019"
+  },
+  "v014": {
+   "name": "Teen births",
+   "years": "2014-2020"
+  },
+  "v015": {
+   "name": "Homicides",
+   "years": "2014-2020"
+  },
+  "v021": {
+   "name": "High school graduation",
+   "years": "2018-2019"
+  },
+  "v023": {
+   "name": "Unemployment",
+   "years": "2020"
+  },
+  "v024": {
+   "name": "Children in poverty",
+   "years": "2020"
+  },
+  "v036": {
+   "name": "Poor physical health days",
+   "years": "2019"
+  },
+  "v037": {
+   "name": "Low birthweight",
+   "years": "2014-2020"
+  },
+  "v039": {
+   "name": "Motor vehicle crash deaths",
+   "years": "2014-2020"
+  },
+  "v042": {
+   "name": "Poor mental health days",
+   "years": "2019"
+  },
+  "v043": {
+   "name": "Violent crime",
+   "years": "2014 & 2016"
+  },
+  "v044": {
+   "name": "Income inequality",
+   "years": "2016-2020"
+  },
+  "v045": {
+   "name": "Sexually transmitted infections",
+   "years": "2019"
+  },
+  "v049": {
+   "name": "Excessive drinking",
+   "years": "2019"
+  },
+  "v050": {
+   "name": "Mammography screening",
+   "years": "2019"
+  },
+  "v051": {
+   "name": "Population",
+   "years": "2020"
+  },
+  "v052": {
+   "name": "% below 18 years of age",
+   "years": "2020"
+  },
+  "v053": {
+   "name": "% 65 and older",
+   "years": "2020"
+  },
+  "v054": {
+   "name": "% non-Hispanic Black",
+   "years": "2020"
+  },
+  "v055": {
+   "name": "% American Indian & Alaska Native",
+   "years": "2020"
+  },
+  "v056": {
+   "name": "% Hispanic",
+   "years": "2020"
+  },
+  "v057": {
+   "name": "% female",
+   "years": "2020"
+  },
+  "v058": {
+   "name": "% rural",
+   "years": "2010"
+  },
+  "v059": {
+   "name": "% not proficient in English",
+   "years": "2016-2020"
+  },
+  "v060": {
+   "name": "Diabetes prevalence",
+   "years": "2019"
+  },
+  "v061": {
+   "name": "HIV prevalence",
+   "years": "2019"
+  },
+  "v062": {
+   "name": "Mental health providers",
+   "years": "2021"
+  },
+  "v063": {
+   "name": "Median household income",
+   "years": "2020"
+  },
+  "v065": {
+   "name": "Children eligible for free or reduced price lunch",
+   "years": "2019-2020"
+  },
+  "v067": {
+   "name": "Driving alone to work",
+   "years": "2016-2020"
+  },
+  "v069": {
+   "name": "Some college",
+   "years": "2016-2020"
+  },
+  "v070": {
+   "name": "Physical inactivity",
+   "years": "2019"
+  },
+  "v080": {
+   "name": "% Native Hawaiian/Other Pacific Islander",
+   "years": "2020"
+  },
+  "v081": {
+   "name": "% Asian",
+   "years": "2020"
+  },
+  "v082": {
+   "name": "Children in single-parent households",
+   "years": "2016-2020"
+  },
+  "v083": {
+   "name": "Limited access to healthy foods",
+   "years": "2019"
+  },
+  "v085": {
+   "name": "Uninsured",
+   "years": "2019"
+  },
+  "v088": {
+   "name": "Dentists",
+   "years": "2020"
+  },
+  "v122": {
+   "name": "Uninsured children",
+   "years": "2019"
+  },
+  "v124": {
+   "name": "Drinking water violations",
+   "years": "2020"
+  },
+  "v125": {
+   "name": "Air pollution - particulate matter",
+   "years": "2018"
+  },
+  "v126": {
+   "name": "% non-Hispanic white",
+   "years": "2020"
+  },
+  "v127": {
+   "name": "Premature age-adjusted mortality",
+   "years": "2018-2020"
+  },
+  "v128": {
+   "name": "Child mortality",
+   "years": "2017-2020"
+  },
+  "v129": {
+   "name": "Infant mortality",
+   "years": "2014-2020"
+  },
+  "v131": {
+   "name": "Other primary care providers",
+   "years": "2021"
+  },
+  "v132": {
+   "name": "Access to exercise opportunities",
+   "years": "2010 & 2021"
+  },
+  "v133": {
+   "name": "Food environment index",
+   "years": "2019"
+  },
+  "v134": {
+   "name": "Alcohol-impaired driving deaths",
+   "years": "2016-2020"
+  },
+  "v135": {
+   "name": "Injury deaths",
+   "years": "2016-2020"
+  },
+  "v136": {
+   "name": "Severe housing problems",
+   "years": "2014-2018"
+  },
+  "v137": {
+   "name": "Long commute - driving alone",
+   "years": "2016-2020"
+  },
+  "v138": {
+   "name": "Drug overdose deaths",
+   "years": "2018-2020"
+  },
+  "v139": {
+   "name": "Food insecurity",
+   "years": "2019"
+  },
+  "v140": {
+   "name": "Social associations",
+   "years": "2019"
+  },
+  "v141": {
+   "name": "Residential segregation - Black/white",
+   "years": "2016-2020"
+  },
+  "v142": {
+   "name": "Residential segregation - non-white/white",
+   "years": "2016-2020"
+  },
+  "v143": {
+   "name": "Insufficient sleep",
+   "years": "2018"
+  },
+  "v144": {
+   "name": "Frequent physical distress",
+   "years": "2019"
+  },
+  "v145": {
+   "name": "Frequent mental distress",
+   "years": "2019"
+  },
+  "v147": {
+   "name": "Life expectancy",
+   "years": "2018-2020"
+  },
+  "v148": {
+   "name": "Firearm fatalities",
+   "years": "2016-2020"
+  },
+  "v149": {
+   "name": "Disconnected youth",
+   "years": "2016-2020"
+  },
+  "v151": {
+   "name": "Gender pay gap",
+   "years": "2016-2020"
+  },
+  "v153": {
+   "name": "Homeownership",
+   "years": "2016-2020"
+  },
+  "v154": {
+   "name": "Severe housing cost burden",
+   "years": "2016-2020"
+  },
+  "v155": {
+   "name": "Flu vaccinations",
+   "years": "2019"
+  },
+  "v156": {
+   "name": "Traffic volume",
+   "years": "2019"
+  },
+  "v158": {
+   "name": "Juvenile arrests",
+   "years": "2019"
+  },
+  "v159": {
+   "name": "Reading scores",
+   "years": "2018"
+  },
+  "v160": {
+   "name": "Math scores",
+   "years": "2018"
+  },
+  "v161": {
+   "name": "Suicides",
+   "years": "2016-2020"
+  },
+  "v166": {
+   "name": "Broadband access",
+   "years": "2016-2020"
+  },
+  "v167": {
+   "name": "School segregation",
+   "years": "2020-2021"
+  },
+  "v168": {
+   "name": "High school completion",
+   "years": "2016-2020"
+  },
+  "v169": {
+   "name": "School funding adequacy",
+   "years": "2019"
+  },
+  "v170": {
+   "name": "Living wage",
+   "years": "2021"
+  },
+  "v171": {
+   "name": "Childcare cost burden",
+   "years": "2021 & 2020"
+  },
+  "v172": {
+   "name": "Childcare centers",
+   "years": "2021"
+  },
+  "v173": {
+   "name": "COVID-19 age-adjusted mortality",
+   "years": "2020"
+  }
+ },
+ "2023": {
+  "v001": {
+   "name": "Premature Death",
+   "years": "2018-2020"
+  },
+  "v002": {
+   "name": "Poor or Fair Health",
+   "years": "2020"
+  },
+  "v003": {
+   "name": "Uninsured Adults",
+   "years": "2020"
+  },
+  "v004": {
+   "name": "Primary Care Physicians",
+   "years": "2020"
+  },
+  "v005": {
+   "name": "Preventable Hospital Stays",
+   "years": "2020"
+  },
+  "v009": {
+   "name": "Adult Smoking",
+   "years": "2020"
+  },
+  "v011": {
+   "name": "Adult Obesity",
+   "years": "2020"
+  },
+  "v014": {
+   "name": "Teen Births",
+   "years": "2014-2020"
+  },
+  "v015": {
+   "name": "Homicides",
+   "years": "2014-2020"
+  },
+  "v021": {
+   "name": "High School Graduation",
+   "years": "2019-2020"
+  },
+  "v023": {
+   "name": "Unemployment",
+   "years": "2021"
+  },
+  "v024": {
+   "name": "Children in Poverty",
+   "years": "2021"
+  },
+  "v036": {
+   "name": "Poor Physical Health Days",
+   "years": "2020"
+  },
+  "v037": {
+   "name": "Low Birthweight",
+   "years": "2014-2020"
+  },
+  "v039": {
+   "name": "Motor Vehicle Crash Deaths",
+   "years": "2014-2020"
+  },
+  "v042": {
+   "name": "Poor Mental Health Days",
+   "years": "2020"
+  },
+  "v044": {
+   "name": "Income Inequality",
+   "years": "2017-2021"
+  },
+  "v045": {
+   "name": "Sexually Transmitted Infections",
+   "years": "2020"
+  },
+  "v049": {
+   "name": "Excessive Drinking",
+   "years": "2020"
+  },
+  "v050": {
+   "name": "Mammography Screening",
+   "years": "2020"
+  },
+  "v051": {
+   "name": "Population",
+   "years": "2021"
+  },
+  "v052": {
+   "name": "% Below 18 Years of Age",
+   "years": "2021"
+  },
+  "v053": {
+   "name": "% 65 and Older",
+   "years": "2021"
+  },
+  "v054": {
+   "name": "% Non-Hispanic Black",
+   "years": "2021"
+  },
+  "v055": {
+   "name": "% American Indian or Alaska Native",
+   "years": "2021"
+  },
+  "v056": {
+   "name": "% Hispanic",
+   "years": "2021"
+  },
+  "v057": {
+   "name": "% Female",
+   "years": "2021"
+  },
+  "v058": {
+   "name": "% Rural",
+   "years": "2010"
+  },
+  "v059": {
+   "name": "% Not Proficient in English",
+   "years": "2017-2021"
+  },
+  "v060": {
+   "name": "Diabetes Prevalence",
+   "years": "2020"
+  },
+  "v061": {
+   "name": "HIV Prevalence",
+   "years": "2020"
+  },
+  "v062": {
+   "name": "Mental Health Providers",
+   "years": "2022"
+  },
+  "v063": {
+   "name": "Median Household Income",
+   "years": "2021"
+  },
+  "v065": {
+   "name": "Children Eligible for Free or Reduced Price Lunch",
+   "years": "2020-2021"
+  },
+  "v067": {
+   "name": "Driving Alone to Work",
+   "years": "2017-2021"
+  },
+  "v069": {
+   "name": "Some College",
+   "years": "2017-2021"
+  },
+  "v070": {
+   "name": "Physical Inactivity",
+   "years": "2020"
+  },
+  "v080": {
+   "name": "% Native Hawaiian or Other Pacific Islander",
+   "years": "2021"
+  },
+  "v081": {
+   "name": "% Asian",
+   "years": "2021"
+  },
+  "v082": {
+   "name": "Children in Single-Parent Households",
+   "years": "2017-2021"
+  },
+  "v083": {
+   "name": "Limited Access to Healthy Foods",
+   "years": "2019"
+  },
+  "v085": {
+   "name": "Uninsured",
+   "years": "2020"
+  },
+  "v088": {
+   "name": "Dentists",
+   "years": "2021"
+  },
+  "v122": {
+   "name": "Uninsured Children",
+   "years": "2020"
+  },
+  "v124": {
+   "name": "Drinking Water Violations",
+   "years": "2021"
+  },
+  "v125": {
+   "name": "Air Pollution - Particulate Matter",
+   "years": "2019"
+  },
+  "v126": {
+   "name": "% Non-Hispanic White",
+   "years": "2021"
+  },
+  "v127": {
+   "name": "Premature Age-Adjusted Mortality",
+   "years": "2018-2020"
+  },
+  "v128": {
+   "name": "Child Mortality",
+   "years": "2017-2020"
+  },
+  "v129": {
+   "name": "Infant Mortality",
+   "years": "2014-2020"
+  },
+  "v131": {
+   "name": "Other Primary Care Providers",
+   "years": "2022"
+  },
+  "v132": {
+   "name": "Access to Exercise Opportunities",
+   "years": "2022 & 2020"
+  },
+  "v133": {
+   "name": "Food Environment Index",
+   "years": "2019 & 2020"
+  },
+  "v134": {
+   "name": "Alcohol-Impaired Driving Deaths",
+   "years": "2016-2020"
+  },
+  "v135": {
+   "name": "Injury Deaths",
+   "years": "2016-2020"
+  },
+  "v136": {
+   "name": "Severe Housing Problems",
+   "years": "2015-2019"
+  },
+  "v137": {
+   "name": "Long Commute - Driving Alone",
+   "years": "2017-2021"
+  },
+  "v138": {
+   "name": "Drug Overdose Deaths",
+   "years": "2018-2020"
+  },
+  "v139": {
+   "name": "Food Insecurity",
+   "years": "2020"
+  },
+  "v140": {
+   "name": "Social Associations",
+   "years": "2020"
+  },
+  "v141": {
+   "name": "Residential Segregation - Black/White",
+   "years": "2017-2021"
+  },
+  "v143": {
+   "name": "Insufficient Sleep",
+   "years": "2020"
+  },
+  "v144": {
+   "name": "Frequent Physical Distress",
+   "years": "2020"
+  },
+  "v145": {
+   "name": "Frequent Mental Distress",
+   "years": "2020"
+  },
+  "v147": {
+   "name": "Life Expectancy",
+   "years": "2018-2020"
+  },
+  "v148": {
+   "name": "Firearm Fatalities",
+   "years": "2016-2020"
+  },
+  "v149": {
+   "name": "Disconnected Youth",
+   "years": "2017-2021"
+  },
+  "v151": {
+   "name": "Gender Pay Gap",
+   "years": "2017-2021"
+  },
+  "v153": {
+   "name": "Homeownership",
+   "years": "2017-2021"
+  },
+  "v154": {
+   "name": "Severe Housing Cost Burden",
+   "years": "2017-2021"
+  },
+  "v155": {
+   "name": "Flu Vaccinations",
+   "years": "2020"
+  },
+  "v156": {
+   "name": "Traffic Volume",
+   "years": "2019"
+  },
+  "v158": {
+   "name": "Juvenile Arrests",
+   "years": "2019"
+  },
+  "v159": {
+   "name": "Reading Scores",
+   "years": "2018"
+  },
+  "v160": {
+   "name": "Math Scores",
+   "years": "2018"
+  },
+  "v161": {
+   "name": "Suicides",
+   "years": "2016-2020"
+  },
+  "v166": {
+   "name": "Broadband Access",
+   "years": "2017-2021"
+  },
+  "v167": {
+   "name": "School Segregation",
+   "years": "2021-2022"
+  },
+  "v168": {
+   "name": "High School Completion",
+   "years": "2017-2021"
+  },
+  "v169": {
+   "name": "School Funding Adequacy",
+   "years": "2020"
+  },
+  "v170": {
+   "name": "Living Wage",
+   "years": "2022"
+  },
+  "v171": {
+   "name": "Child Care Cost Burden",
+   "years": "2022 & 2021"
+  },
+  "v172": {
+   "name": "Child Care Centers",
+   "years": "2010-2022"
+  },
+  "v177": {
+   "name": "Voter Turnout",
+   "years": "2020 & 2016-2020"
+  },
+  "v178": {
+   "name": "Census Participation",
+   "years": "2020"
+  }
+ },
+ "2024": {
+  "v001": {
+   "name": "Premature Death",
+   "years": "2019-2021"
+  },
+  "v002": {
+   "name": "Poor or Fair Health",
+   "years": "2021"
+  },
+  "v003": {
+   "name": "Uninsured Adults",
+   "years": "2021"
+  },
+  "v004": {
+   "name": "Primary Care Physicians",
+   "years": "2021"
+  },
+  "v005": {
+   "name": "Preventable Hospital Stays",
+   "years": "2021"
+  },
+  "v009": {
+   "name": "Adult Smoking",
+   "years": "2021"
+  },
+  "v011": {
+   "name": "Adult Obesity",
+   "years": "2021"
+  },
+  "v014": {
+   "name": "Teen Births",
+   "years": "2016-2022"
+  },
+  "v015": {
+   "name": "Homicides",
+   "years": "2015-2021"
+  },
+  "v021": {
+   "name": "High School Graduation",
+   "years": "2020-2021"
+  },
+  "v023": {
+   "name": "Unemployment",
+   "years": "2022"
+  },
+  "v024": {
+   "name": "Children in Poverty",
+   "years": "2022 & 2018-2022"
+  },
+  "v036": {
+   "name": "Poor Physical Health Days",
+   "years": "2021"
+  },
+  "v037": {
+   "name": "Low Birthweight",
+   "years": "2016-2022"
+  },
+  "v039": {
+   "name": "Motor Vehicle Crash Deaths",
+   "years": "2015-2021"
+  },
+  "v042": {
+   "name": "Poor Mental Health Days",
+   "years": "2021"
+  },
+  "v044": {
+   "name": "Income Inequality",
+   "years": "2018-2022"
+  },
+  "v045": {
+   "name": "Sexually Transmitted Infections",
+   "years": "2021"
+  },
+  "v049": {
+   "name": "Excessive Drinking",
+   "years": "2021"
+  },
+  "v050": {
+   "name": "Mammography Screening",
+   "years": "2021"
+  },
+  "v051": {
+   "name": "Population",
+   "years": "2022"
+  },
+  "v052": {
+   "name": "% Below 18 Years of Age",
+   "years": "2022"
+  },
+  "v053": {
+   "name": "% 65 and Older",
+   "years": "2022"
+  },
+  "v054": {
+   "name": "% Non-Hispanic Black",
+   "years": "2022"
+  },
+  "v055": {
+   "name": "% American Indian or Alaska Native",
+   "years": "2022"
+  },
+  "v056": {
+   "name": "% Hispanic",
+   "years": "2022"
+  },
+  "v057": {
+   "name": "% Female",
+   "years": "2022"
+  },
+  "v058": {
+   "name": "% Rural",
+   "years": "2020"
+  },
+  "v059": {
+   "name": "% Not Proficient in English",
+   "years": "2018-2022"
+  },
+  "v060": {
+   "name": "Diabetes Prevalence",
+   "years": "2021"
+  },
+  "v061": {
+   "name": "HIV Prevalence",
+   "years": "2021"
+  },
+  "v062": {
+   "name": "Mental Health Providers",
+   "years": "2023"
+  },
+  "v063": {
+   "name": "Median Household Income",
+   "years": "2022 & 2018-2022"
+  },
+  "v065": {
+   "name": "Children Eligible for Free or Reduced Price Lunch",
+   "years": "2021-2022"
+  },
+  "v067": {
+   "name": "Driving Alone to Work",
+   "years": "2018-2022"
+  },
+  "v069": {
+   "name": "Some College",
+   "years": "2018-2022"
+  },
+  "v070": {
+   "name": "Physical Inactivity",
+   "years": "2021"
+  },
+  "v080": {
+   "name": "% Native Hawaiian or Other Pacific Islander",
+   "years": "2022"
+  },
+  "v081": {
+   "name": "% Asian",
+   "years": "2022"
+  },
+  "v082": {
+   "name": "Children in Single-Parent Households",
+   "years": "2018-2022"
+  },
+  "v083": {
+   "name": "Limited Access to Healthy Foods",
+   "years": "2019"
+  },
+  "v085": {
+   "name": "Uninsured",
+   "years": "2021"
+  },
+  "v088": {
+   "name": "Dentists",
+   "years": "2022"
+  },
+  "v122": {
+   "name": "Uninsured Children",
+   "years": "2021"
+  },
+  "v124": {
+   "name": "Drinking Water Violations",
+   "years": "2022"
+  },
+  "v125": {
+   "name": "Air Pollution - Particulate Matter",
+   "years": "2019"
+  },
+  "v126": {
+   "name": "% Non-Hispanic White",
+   "years": "2022"
+  },
+  "v127": {
+   "name": "Premature Age-Adjusted Mortality",
+   "years": "2019-2021"
+  },
+  "v128": {
+   "name": "Child Mortality",
+   "years": "2018-2021"
+  },
+  "v129": {
+   "name": "Infant Mortality",
+   "years": "2015-2021"
+  },
+  "v131": {
+   "name": "Other Primary Care Providers",
+   "years": "2023"
+  },
+  "v132": {
+   "name": "Access to Exercise Opportunities",
+   "years": "2023, 2022 & 2020"
+  },
+  "v133": {
+   "name": "Food Environment Index",
+   "years": "2019 & 2021"
+  },
+  "v134": {
+   "name": "Alcohol-Impaired Driving Deaths",
+   "years": "2017-2021"
+  },
+  "v135": {
+   "name": "Injury Deaths",
+   "years": "2017-2021"
+  },
+  "v136": {
+   "name": "Severe Housing Problems",
+   "years": "2016-2020"
+  },
+  "v137": {
+   "name": "Long Commute - Driving Alone",
+   "years": "2018-2022"
+  },
+  "v138": {
+   "name": "Drug Overdose Deaths",
+   "years": "2019-2021"
+  },
+  "v139": {
+   "name": "Food Insecurity",
+   "years": "2021"
+  },
+  "v140": {
+   "name": "Social Associations",
+   "years": "2021"
+  },
+  "v141": {
+   "name": "Residential Segregation - Black/White",
+   "years": "2018-2022"
+  },
+  "v143": {
+   "name": "Insufficient Sleep",
+   "years": "2020"
+  },
+  "v144": {
+   "name": "Frequent Physical Distress",
+   "years": "2021"
+  },
+  "v145": {
+   "name": "Frequent Mental Distress",
+   "years": "2021"
+  },
+  "v147": {
+   "name": "Life Expectancy",
+   "years": "2019-2021"
+  },
+  "v148": {
+   "name": "Firearm Fatalities",
+   "years": "2017-2021"
+  },
+  "v149": {
+   "name": "Disconnected Youth",
+   "years": "2018-2022"
+  },
+  "v151": {
+   "name": "Gender Pay Gap",
+   "years": "2018-2022"
+  },
+  "v153": {
+   "name": "Homeownership",
+   "years": "2018-2022"
+  },
+  "v154": {
+   "name": "Severe Housing Cost Burden",
+   "years": "2018-2022"
+  },
+  "v155": {
+   "name": "Flu Vaccinations",
+   "years": "2021"
+  },
+  "v156": {
+   "name": "Traffic Volume",
+   "years": "2023"
+  },
+  "v158": {
+   "name": "Juvenile Arrests",
+   "years": "2021"
+  },
+  "v159": {
+   "name": "Reading Scores",
+   "years": "2018"
+  },
+  "v160": {
+   "name": "Math Scores",
+   "years": "2018"
+  },
+  "v161": {
+   "name": "Suicides",
+   "years": "2017-2021"
+  },
+  "v166": {
+   "name": "Broadband Access",
+   "years": "2018-2022"
+  },
+  "v167": {
+   "name": "School Segregation",
+   "years": "2022-2023"
+  },
+  "v168": {
+   "name": "High School Completion",
+   "years": "2018-2022"
+  },
+  "v169": {
+   "name": "School Funding Adequacy",
+   "years": "2021"
+  },
+  "v170": {
+   "name": "Living Wage",
+   "years": "2023"
+  },
+  "v171": {
+   "name": "Child Care Cost Burden",
+   "years": "2023 & 2022"
+  },
+  "v172": {
+   "name": "Child Care Centers",
+   "years": "2010-2022"
+  },
+  "v177": {
+   "name": "Voter Turnout",
+   "years": "2020 & 2016-2020"
+  },
+  "v178": {
+   "name": "Census Participation",
+   "years": "2020"
+  }
+ },
+ "2025": {
+  "v001": {
+   "name": "Premature Death",
+   "years": "2020-2022"
+  },
+  "v002": {
+   "name": "Poor or Fair Health",
+   "years": "2022"
+  },
+  "v003": {
+   "name": "Uninsured Adults",
+   "years": "2022"
+  },
+  "v004": {
+   "name": "Primary Care Physicians",
+   "years": "2021"
+  },
+  "v005": {
+   "name": "Preventable Hospital Stays",
+   "years": "2022"
+  },
+  "v009": {
+   "name": "Adult Smoking",
+   "years": "2022"
+  },
+  "v011": {
+   "name": "Adult Obesity",
+   "years": "2022"
+  },
+  "v014": {
+   "name": "Teen Births",
+   "years": "2017-2023"
+  },
+  "v015": {
+   "name": "Homicides",
+   "years": "2016-2022"
+  },
+  "v021": {
+   "name": "High School Graduation",
+   "years": "2021-2022"
+  },
+  "v023": {
+   "name": "Unemployment",
+   "years": "2023"
+  },
+  "v024": {
+   "name": "Children in Poverty",
+   "years": "2023 & 2019-2023"
+  },
+  "v036": {
+   "name": "Poor Physical Health Days",
+   "years": "2022"
+  },
+  "v037": {
+   "name": "Low Birth Weight",
+   "years": "2017-2023"
+  },
+  "v039": {
+   "name": "Motor Vehicle Crash Deaths",
+   "years": "2016-2022"
+  },
+  "v042": {
+   "name": "Poor Mental Health Days",
+   "years": "2022"
+  },
+  "v044": {
+   "name": "Income Inequality",
+   "years": "2019-2023"
+  },
+  "v045": {
+   "name": "Sexually Transmitted Infections",
+   "years": "2022"
+  },
+  "v049": {
+   "name": "Excessive Drinking",
+   "years": "2022"
+  },
+  "v050": {
+   "name": "Mammography Screening",
+   "years": "2022"
+  },
+  "v051": {
+   "name": "Population",
+   "years": "2023"
+  },
+  "v052": {
+   "name": "% Below 18 Years of Age",
+   "years": "2023"
+  },
+  "v053": {
+   "name": "% 65 and Older",
+   "years": "2023"
+  },
+  "v054": {
+   "name": "% Non-Hispanic Black",
+   "years": "2023"
+  },
+  "v055": {
+   "name": "% American Indian or Alaska Native",
+   "years": "2023"
+  },
+  "v056": {
+   "name": "% Hispanic",
+   "years": "2023"
+  },
+  "v057": {
+   "name": "% Female",
+   "years": "2023"
+  },
+  "v058": {
+   "name": "% Rural",
+   "years": "2020"
+  },
+  "v059": {
+   "name": "% Not Proficient in English",
+   "years": "2019-2023"
+  },
+  "v060": {
+   "name": "Diabetes Prevalence",
+   "years": "2022"
+  },
+  "v061": {
+   "name": "HIV Prevalence",
+   "years": "2022"
+  },
+  "v062": {
+   "name": "Mental Health Providers",
+   "years": "2024"
+  },
+  "v063": {
+   "name": "Median Household Income",
+   "years": "2023 & 2019-2023"
+  },
+  "v065": {
+   "name": "Children Eligible for Free or Reduced Price Lunch",
+   "years": "2022-2023"
+  },
+  "v067": {
+   "name": "Driving Alone to Work",
+   "years": "2019-2023"
+  },
+  "v069": {
+   "name": "Some College",
+   "years": "2019-2023"
+  },
+  "v070": {
+   "name": "Physical Inactivity",
+   "years": "2022"
+  },
+  "v080": {
+   "name": "% Native Hawaiian or Other Pacific Islander",
+   "years": "2023"
+  },
+  "v081": {
+   "name": "% Asian",
+   "years": "2023"
+  },
+  "v082": {
+   "name": "Children in Single-Parent Households",
+   "years": "2019-2023"
+  },
+  "v083": {
+   "name": "Limited Access to Healthy Foods",
+   "years": "2019"
+  },
+  "v085": {
+   "name": "Uninsured",
+   "years": "2022"
+  },
+  "v088": {
+   "name": "Dentists",
+   "years": "2022"
+  },
+  "v122": {
+   "name": "Uninsured Children",
+   "years": "2022"
+  },
+  "v124": {
+   "name": "Drinking Water Violations",
+   "years": "2023"
+  },
+  "v125": {
+   "name": "Air Pollution: Particulate Matter",
+   "years": "2020"
+  },
+  "v126": {
+   "name": "% Non-Hispanic White",
+   "years": "2023"
+  },
+  "v127": {
+   "name": "Premature Age-Adjusted Mortality",
+   "years": "2020-2022"
+  },
+  "v128": {
+   "name": "Child Mortality",
+   "years": "2019-2022"
+  },
+  "v129": {
+   "name": "Infant Mortality",
+   "years": "2016-2022"
+  },
+  "v131": {
+   "name": "Other Primary Care Providers",
+   "years": "2024"
+  },
+  "v132": {
+   "name": "Access to Exercise Opportunities",
+   "years": "2024, 2022 & 2020"
+  },
+  "v133": {
+   "name": "Food Environment Index",
+   "years": "2019 & 2022"
+  },
+  "v134": {
+   "name": "Alcohol-Impaired Driving Deaths",
+   "years": "2018-2022"
+  },
+  "v135": {
+   "name": "Injury Deaths",
+   "years": "2018-2022"
+  },
+  "v136": {
+   "name": "Severe Housing Problems",
+   "years": "2017-2021"
+  },
+  "v137": {
+   "name": "Long Commute - Driving Alone",
+   "years": "2019-2023"
+  },
+  "v138": {
+   "name": "Drug Overdose Deaths",
+   "years": "2020-2022"
+  },
+  "v139": {
+   "name": "Food Insecurity",
+   "years": "2022"
+  },
+  "v140": {
+   "name": "Social Associations",
+   "years": "2022"
+  },
+  "v141": {
+   "name": "Residential Segregation - Black/White",
+   "years": "2019-2023"
+  },
+  "v143": {
+   "name": "Insufficient Sleep",
+   "years": "2022"
+  },
+  "v144": {
+   "name": "Frequent Physical Distress",
+   "years": "2022"
+  },
+  "v145": {
+   "name": "Frequent Mental Distress",
+   "years": "2022"
+  },
+  "v147": {
+   "name": "Life Expectancy",
+   "years": "2020-2022"
+  },
+  "v148": {
+   "name": "Firearm Fatalities",
+   "years": "2018-2022"
+  },
+  "v149": {
+   "name": "Disconnected Youth",
+   "years": "2019-2023"
+  },
+  "v151": {
+   "name": "Gender Pay Gap",
+   "years": "2019-2023"
+  },
+  "v153": {
+   "name": "Homeownership",
+   "years": "2019-2023"
+  },
+  "v154": {
+   "name": "Severe Housing Cost Burden",
+   "years": "2019-2023"
+  },
+  "v155": {
+   "name": "Flu Vaccinations",
+   "years": "2022"
+  },
+  "v156": {
+   "name": "Traffic Volume",
+   "years": "2020"
+  },
+  "v159": {
+   "name": "Reading Scores",
+   "years": "2019"
+  },
+  "v160": {
+   "name": "Math Scores",
+   "years": "2019"
+  },
+  "v161": {
+   "name": "Suicides",
+   "years": "2018-2022"
+  },
+  "v166": {
+   "name": "Broadband Access",
+   "years": "2019-2023"
+  },
+  "v167": {
+   "name": "School Segregation",
+   "years": "2023-2024"
+  },
+  "v168": {
+   "name": "High School Completion",
+   "years": "2019-2023"
+  },
+  "v169": {
+   "name": "School Funding Adequacy",
+   "years": "2022"
+  },
+  "v170": {
+   "name": "Living Wage",
+   "years": "2024"
+  },
+  "v171": {
+   "name": "Child Care Cost Burden",
+   "years": "2024 & 2023"
+  },
+  "v172": {
+   "name": "Child Care Centers",
+   "years": "2010-2022"
+  },
+  "v177": {
+   "name": "Voter Turnout",
+   "years": "2020 & 2016-2020"
+  },
+  "v178": {
+   "name": "Census Participation",
+   "years": "2020"
+  },
+  "v179": {
+   "name": "Access to Parks",
+   "years": "2024 & 2020"
+  },
+  "v180": {
+   "name": "% Disability: Functional Limitations",
+   "years": "2022"
+  },
+  "v181": {
+   "name": "Library Access",
+   "years": "2022"
+  },
+  "v182": {
+   "name": "Adverse Climate Events",
+   "years": "2019-2023"
+  },
+  "v183": {
+   "name": "Feelings of Loneliness",
+   "years": "2022"
+  },
+  "v184": {
+   "name": "Lack of Social and Emotional Support",
+   "years": "2022"
+  }
+ }
+}

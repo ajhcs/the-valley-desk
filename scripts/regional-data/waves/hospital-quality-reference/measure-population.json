@@ -1,0 +1,96 @@
+{
+ "documents": {
+  "dictionary": {"title": "CMS Hospital Downloadable Database Data Dictionary, October 2026", "sha256": "9688c69950c0052ff3b0e1af05065c563aeb3dcc626a116b6dff4e70d31ee962", "url": "https://data.cms.gov/provider-data/topics/hospitals"},
+  "guide": {"title": "CMS Public Reporting Preview Help Guide, November 2026 preview / January 2027 release (QualityNet / Hospital Quality Reporting)", "sha256": "56cb623667f8a3e9c545b35ca96867c155a9993c4908c7de4830f665bc5c7118", "url": "https://www.qualityreportingcenter.com/globalassets/2026/11/iqr/pr_january-2027-combined-public-reporting-preview-help-guide_vfinal_508.pdf"}
+ },
+ "families": {
+  "mortality": {
+   "who": "Medicare patients. CMS calculates this rate from Medicare claims and enrollment data, not from data the hospital submits. The count shown is CMS's 'Eligible [Medicare] Discharges'. Hospitals with fewer than 25 eligible cases are not reported.",
+   "quote": "Eligible [Medicare] Discharges; Hospitals are not required to submit these data because CMS calculates the measures from claims and enrollment data; Hospitals with fewer than 25 eligible cases ... are assigned to a separate category",
+   "document": "guide", "section": "Complications & Deaths: 30 Day Death Rate",
+   "population_stated": "Medicare patients; age and plan type are in CMS's methodology reports, not in these two documents",
+   "comparison_published": false,
+   "comparison_note": "CMS states the national comparison and confidence intervals for the 30-day death measures are suppressed ('Not Available') until the July 2027 release; hospital rates were not affected."
+  },
+  "hip-knee-complications": {
+   "who": "Patients electively admitted for primary total hip and/or total knee replacement; CMS calculates the rate from claims and enrollment data. The count shown is 'Eligible [Medicare] Discharges'. Hospitals with fewer than 25 eligible cases are not reported.",
+   "quote": "for patients electively admitted for primary total hip and/or knee replacement; Eligible [Medicare] Discharges",
+   "document": "dictionary", "section": "Complications: Surgical Complications - Hip/Knee Measure; guide: Surgical Complications",
+   "population_stated": "elective primary hip/knee replacement patients; Medicare discharges counted",
+   "comparison_published": false,
+   "comparison_note": "National comparison and intervals suppressed ('Not Available') until the July 2027 release, per CMS."
+  },
+  "patient-safety": {
+   "who": "Adult Medicare beneficiaries discharged from a hospital paid through the Inpatient Prospective Payment System. CMS calculates these from Medicare claims; the count shown is 'Eligible [Medicare] Discharges' (none for the PSI 90 composite).",
+   "quote": "CMS PSIs only apply to Medicare beneficiaries who were discharged from a hospital paid through the IPPS",
+   "document": "dictionary", "section": "Complications: Surgical Complications - CMS Patient Safety Indicators (PSIs)",
+   "population_stated": "Medicare beneficiaries discharged from IPPS hospitals",
+   "comparison_published": true,
+   "comparison_note": "Better / no different / worse than the national rate, with 95% intervals, is published for these measures."
+  },
+  "readmission": {
+   "who": "Medicare patients. 30-day unplanned readmission to any acute care hospital after discharge from a hospitalization for the condition or procedure (hospital-wide: any eligible admission). CMS calculates the rate from claims and enrollment data; the count shown is 'Eligible [Medicare] Discharges'. Hospitals with fewer than 25 eligible cases are not reported.",
+   "quote": "Eligible [Medicare] Discharges; Hospitals with fewer than 25 eligible cases for the readmission measures are assigned to a separate category",
+   "document": "guide", "section": "Unplanned Hospital Visits: Condition Specific, Procedure Specific and Hospital Wide Readmissions",
+   "population_stated": "Medicare patients; age and plan type are in CMS's methodology reports, not in these two documents",
+   "comparison_published": false,
+   "comparison_note": "National comparison and confidence intervals are suppressed ('Not Available') until the July 2027 release, per CMS. The Hospital Readmissions Reduction Program file gives predicted and expected rates and an excess ratio instead."
+  },
+  "excess-days": {
+   "who": "Medicare patients. Days spent back in acute care (emergency department, observation, or inpatient) within 30 days after discharge for a heart attack, heart failure or pneumonia stay. The count shown is 'Eligible [Medicare] Discharges'; hospitals with fewer than 25 eligible cases (50 for heart attack) are not reported.",
+   "quote": "EDAC measures display: Eligible [Medicare] Discharges; Patients Included; Returning to a Hospital",
+   "document": "guide", "section": "Unplanned Hospital Visits: Excess Days in Acute Care",
+   "population_stated": "Medicare patients",
+   "comparison_published": false,
+   "comparison_note": "National comparison suppressed until the July 2027 release, per CMS."
+  },
+  "outpatient-visits": {
+   "who": "Outpatients: after outpatient colonoscopy (OP-32: Medicare fee-for-service patients aged 65 and older, hospital visit within 7 days), outpatient chemotherapy (OP-35: admissions or emergency visits within 30 days) and hospital outpatient surgery (OP-36: visit ratio within 7 days, compared with 1 rather than a national average).",
+   "quote": "among Medicare Fee-For-Service (FFS) patients aged 65 years and older (OP-32)",
+   "document": "guide", "section": "Outpatient Hospital Measures: Unplanned Hospital Visit",
+   "population_stated": "OP-32 states Medicare FFS patients aged 65+; the guide does not state the Medicare group for OP-35 and OP-36",
+   "comparison_published": true,
+   "comparison_note": "Compared with the national rate (OP-32, OP-35) or with expected (OP-36)."
+  },
+  "infections": {
+   "who": "All patients treated in the hospital's acute care units that CMS counts for the infection type (adult, pediatric and neonatal; Medicare and non-Medicare). Reported to the CDC's National Healthcare Safety Network by the hospital.",
+   "quote": "The HAI measures apply to all patients treated in acute care hospitals, including adult, pediatric, neonatal, Medicare, and non-Medicare patients.",
+   "document": "dictionary", "section": "Healthcare-Associated Infections (HAI)",
+   "population_stated": "all patients, Medicare and non-Medicare",
+   "comparison_published": true,
+   "comparison_note": "Better / no different / worse than the national benchmark of 1, with the 95% interval of the standardized infection ratio."
+  },
+  "patient-experience": {
+   "who": "Adult patients who stayed in the hospital: a random sample of adult inpatients surveyed after discharge (not only Medicare patients, and not outpatients).",
+   "quote": "The survey is administered to a random sample of adult inpatients after discharge.",
+   "document": "dictionary", "section": "Hospital Consumer Assessment of Healthcare Providers and Systems (HCAHPS) Patient Survey",
+   "population_stated": "adult inpatients (survey sample)",
+   "comparison_published": false,
+   "comparison_note": "No interval is published; the count of completed surveys and the response rate are."
+  },
+  "timely-care": {
+   "who": "Adults and children treated at hospitals paid under the inpatient or outpatient prospective payment systems (and voluntary reporters), counting only patients for whom the recommended treatment would be appropriate; includes Medicare, Medicare managed care and non-Medicare patients. The 'Sample' column is the number of cases counted where CMS gives one.",
+   "quote": "These measures only apply to patients for whom the recommended treatment would be appropriate ... Medicare patients, Medicare managed care patients, and non-Medicare patients.",
+   "document": "dictionary", "section": "Timely and Effective Care",
+   "population_stated": "eligible adults and children, all payers",
+   "comparison_published": false,
+   "comparison_note": "No national comparison or interval is published for these measures."
+  },
+  "maternal-health": {
+   "who": "CMS's dictionary and public reporting guide do not state the patient group for these maternal measures in the text collected here; the file's 'Sample' column is the number of cases counted where CMS gives one.",
+   "quote": "",
+   "document": "dictionary", "section": "Maternal Health (file description only)",
+   "population_stated": "not stated in the collected documents",
+   "comparison_published": false,
+   "comparison_note": ""
+  },
+  "program-score": {
+   "who": "A Medicare payment-program or summary score, not a rate for a patient group: the overall star rating summarizes measures publicly reported on Care Compare; the Hospital-Acquired Condition Reduction, Hospital Readmissions Reduction and Value-Based Purchasing programs adjust Medicare payments to subsection (d) hospitals paid under the inpatient prospective payment system.",
+   "quote": "The Overall Star Ratings show the quality of care a hospital may provide compared to other hospitals based on the quality measures reported on Care Compare.",
+   "document": "dictionary", "section": "General Information: Overall Rating; HACRP; HRRP; HVBP",
+   "population_stated": "hospital-level summary; see the measures it combines",
+   "comparison_published": false,
+   "comparison_note": ""
+  }
+ }
+}

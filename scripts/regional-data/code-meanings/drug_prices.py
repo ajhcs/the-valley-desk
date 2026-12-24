@@ -64,6 +64,8 @@ STATED_SLOPE, PER_UNIT_SLOPE, MIN_DRUGS = 0.8, 0.2, 3
 BAND = (Decimal("0.25"), Decimal("40"))
 BANDS = {"gross": (Decimal("0.8"), Decimal("40"))}
 CHARGE_BASED = ("gross", "cash")
+BUNDLED_METHODOLOGIES = ("case rate", "per diem")  # one amount for a whole case or day: never a price per drug unit
+OUTSIDE_REGION = {"6003faeadb2be3b5"}  # Penn Medicine Princeton Medical Center, Plainsboro: on its own page, in no nine-county figure
 PUBLISHED_KINDS = ("gross", "cash", "negotiated")  # min and max only summarize the row's payer rates
 RATIO_PLACES = Decimal("0.0001")
 REFERENCES = {
@@ -296,7 +298,7 @@ MILITARY_WORDS = r"tricare|champus|champva|veterans|\bva (?:ccn|community care|m
 # of a negotiated median: they are not commercial contracts, and hospitals often list the gross charge there.
 PLAN_GROUPS = {"other": "commercial_other", "medicare": "medicare", "medicaid": "medicaid",
                "self_pay": "self_pay_supplemental", "supplement": "self_pay_supplemental",
-               "military": "self_pay_supplemental"}
+               "military": "self_pay_supplemental", "unknown": "unknown"}
 NOT_NEGOTIATED_GROUP = "self_pay_supplemental"
 
 
@@ -305,7 +307,25 @@ def plan_group(plan_type_value):
     return PLAN_GROUPS[plan_type_value]
 
 
+def _corrections():
+    path = HERE / "plan-group-corrections.json"
+    if not path.is_file():
+        return {}
+    return {(e["payer"], e["plan"], e["from"]): e["to"] for e in json.loads(path.read_text())["entries"]}
+
+
+CORRECTIONS = _corrections()
+
+
 def plan_type(payer, plan):
+    """The plan type from the names, then the payer map's reviewed correction (plan-group-corrections.json)."""
+    base = plan_type_from_words(payer, plan)
+    if base in ("self_pay", "supplement", "military"):
+        return base
+    return CORRECTIONS.get((payer, plan, base)) or CORRECTIONS.get((payer, plan, "*")) or base
+
+
+def plan_type_from_words(payer, plan):
     """'medicare', 'medicaid', 'military', 'supplement', 'self_pay' or 'other', from words in the payer
     and plan names. Names only; no roster.
 
@@ -342,7 +362,26 @@ def mid(values):
     return str(Decimal(median(values)).quantize(RATIO_PLACES))
 
 
-def build(v, lines, listing):
+def apply_date_corrections(files):
+    """Fill a filing's missing update date from the reviewed table that the price-file records also use.
+
+    The table (waves/hospital-prices/date-corrections.json) is keyed by file address; each entry holds the file id,
+    the date and where it came from. It was checked against the filing's SHA-256, so the date belongs to that exact
+    filing. A date given as a month ('2026-11') stays a month: quarter_for reads only the month."""
+    path = HERE.parent / "waves" / "hospital-prices" / "date-corrections.json"
+    fixes = {fix["file"]: fix["last_updated_on"] for fix in json.loads(path.read_text())["dates"].values()}
+    for f in files:
+        date = fixes.get(f["id"])
+        if date is None:
+            continue
+        if f.get("updated") not in (None, date):
+            raise ValueError("the filing states its own date; review " + f["id"])
+        f["updated"] = date
+    return files
+
+
+def build(v, lines, listing, locked_conventions=None):
+    locked_conventions = locked_conventions or {}
     files = {f["id"]: f for f in listing}
     ndc_items, ndc_packages = defaultdict(set), defaultdict(set)  # (hcpcs, ndc) → BILLUNITS, BILLUNITSPKG
     for (hcpcs, ndc), terms in v.crosswalk.items():
@@ -420,6 +459,11 @@ def build(v, lines, listing):
                     one = dose[0] * MASS_DOSE[dose[1]]
                     evidence[line["file"]].append((number(line["drug_unit"]), pack, pack * one, one))
     me_units = {f for f, ev in evidence.items() if me_convention(ev)}
+    for file, convention in locked_conventions.items():  # a fixed convention for filings already published
+        if convention["me_is_units"]:
+            me_units.add(file)
+        else:
+            me_units.discard(file)
 
     # Pass 1: billing code, stated quantity and the file test.
     prepared, points = [], defaultdict(lambda: defaultdict(set))
@@ -467,10 +511,13 @@ def build(v, lines, listing):
         prepared.append((line, quarter, code, limit, basis, problem, units, how, candidates))
     conventions = {f: {**file_convention(points.get(f, {})), "me_is_units": f in me_units}
                    for f in sorted({l["file"] for l in lines})}
+    for file in conventions.keys() & locked_conventions.keys():
+        conventions[file] = locked_conventions[file]
 
     # Pass 2: each amount chooses its divisor.
     private, groups = [], defaultdict(list)
     reasons, bases, methods = Counter(), Counter(), Counter()
+    by_drug = defaultdict(Counter)  # drug → {'compared' or the reason an amount has no ratio: amounts}, nine counties only
     for line, quarter, code, limit, limit_basis, problem, units, how, candidates in prepared:
         decision = conventions[line["file"]]["decision"]
         limit_value = number(limit[1]) if limit else None
@@ -495,6 +542,8 @@ def build(v, lines, listing):
                 rec["reason"] = problem
             elif limit_value is None:
                 rec["reason"] = "payment_limit_not_numeric"
+            elif (a.get("methodology") or "").strip().lower() in BUNDLED_METHODOLOGIES:
+                rec["reason"] = "bundled_amount_not_per_unit"
             else:
                 chosen, method = choose_divisor(amount, limit_value, offered, a["kind"], a.get("methodology"), decision,
                                                 conventions[line["file"]]["me_is_units"])
@@ -507,6 +556,8 @@ def build(v, lines, listing):
                             "per_unit": str(per_unit.quantize(RATIO_PLACES)), "ratio": str(ratio.quantize(RATIO_PLACES))}
                     if a["kind"] in PUBLISHED_KINDS:
                         groups[(line["file"], line["drug"], a["kind"], a.get("payer"), a.get("plan"))].append(ratio)
+            if a["kind"] in PUBLISHED_KINDS and line["file"] not in OUTSIDE_REGION:
+                by_drug[line["drug"]][rec.get("reason") or "compared"] += 1
             if rec["basis"]:
                 bases[rec["basis"]] += 1
                 methods[rec["method"]] += 1
@@ -527,6 +578,8 @@ def build(v, lines, listing):
     # 'negotiated' pools plan contracts only: self-pay, charity, Medigap and military lines keep their own keys.
     by_publisher = defaultdict(lambda: defaultdict(list))
     for (fid, drug, kind, payer, plan), ratios in groups.items():
+        if fid in OUTSIDE_REGION:
+            continue
         value = Decimal(median(ratios))
         if kind != "negotiated":
             by_publisher[(drug, kind)][files[fid]["publisher"]].append(value)
@@ -562,6 +615,7 @@ def build(v, lines, listing):
         "amounts_by_method": dict(sorted(methods.items())),
         "amounts_without_ratio_by_reason": dict(sorted(reasons.items())),
         "file_decisions": dict(sorted(Counter(c["decision"] for c in conventions.values()).items())),
+        "amounts_by_drug": {drug: dict(sorted(n.items())) for drug, n in sorted(by_drug.items())},
         "regional_by_drug": regional,
     }
     return private, conventions, ratio_lines, summary
@@ -573,7 +627,11 @@ def main():
     cli.add_argument("drug_lines", type=Path)
     cli.add_argument("private_out", type=Path)
     cli.add_argument("--check", action="store_true")
+    cli.add_argument("--listing", type=Path, default=HERE / "price-files.json", help="price-files.json to read dates from")
+    cli.add_argument("--out", type=Path, default=OUT, help="folder for conventions, ratios and summary")
     args = cli.parse_args()
+    OUTDIR = args.out
+    OUTDIR.mkdir(parents=True, exist_ok=True)
     if args.private_out.exists():
         raise SystemExit("private output exists; choose a new path")
     body = gzip.decompress(args.drug_lines.read_bytes())
@@ -581,7 +639,7 @@ def main():
     if sha256(body).hexdigest() != receipt["output_sha256"]:
         raise SystemExit("drug lines do not match their receipt")
     lines = [json.loads(x) for x in body.decode().splitlines() if x]
-    listing = json.loads((HERE / "price-files.json").read_text())["files"]
+    listing = apply_date_corrections(json.loads(args.listing.read_text())["files"])
     private, conventions, ratio_lines, summary = build(Vocabulary(args.raw), lines, listing)
     summary["inputs"] = {"drug_lines_sha256": receipt["output_sha256"], "drug_set_sha256": receipt["drug_set_sha256"],
                          "sources_sha256": sha256((HERE / "sources.json").read_bytes()).hexdigest(),
@@ -591,10 +649,10 @@ def main():
                "summary.json": json.dumps(summary, indent=1, sort_keys=True, ensure_ascii=False) + "\n"}
     for name, text in outputs.items():
         if args.check:
-            if (OUT / name).read_text() != text:
+            if (OUTDIR / name).read_text() != text:
                 raise SystemExit(f"{name} differs")
         else:
-            (OUT / name).write_text(text)
+            (OUTDIR / name).write_text(text)
     private_body = ("\n".join(private) + "\n").encode()
     args.private_out.write_bytes(gzip.compress(private_body, mtime=0))
     print(("checked " if args.check else "wrote ") + ", ".join(outputs), json.dumps(summary["amounts_by_method"]),

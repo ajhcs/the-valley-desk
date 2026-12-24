@@ -49,6 +49,8 @@ class Loader(unittest.TestCase):
         self.assertIn(("390174", "340b-entity", "facility:390174"), data["aliases"])
         entity = next(b for k, i, b in data["entities"] if k == "340b-entity" and i == "facility:390174")
         self.assertEqual(entity["links"]["hospital"], "/api/data/v1/hospitals/facility:390174")
+        outside = loader.links_340b("facility:390044", {("hospital", "facility:390174")})
+        self.assertNotIn("hospital", outside)
         loader.check(data)
 
     def test_licensed_descriptor_text_is_refused(self):

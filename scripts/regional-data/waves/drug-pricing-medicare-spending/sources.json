@@ -1,0 +1,34 @@
+[
+  {
+    "source_id": "cms-part-b-spending-by-drug",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Medicare Part B Spending by Drug (2020 to 2024) and Medicare Quarterly Part B Spending by Drug (2025 and first half of 2026)",
+    "url": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-part-b-spending-by-drug",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "CMS Medicare Part B Spending by Drug. National fee-for-service totals by billing code. Medicare Part B, not including Medicare Advantage."
+  },
+  {
+    "source_id": "cms-part-d-spending-by-drug",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Medicare Part D Spending by Drug (2020 to 2024) and Medicare Quarterly Part D Spending by Drug (2025 and first half of 2026)",
+    "url": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-part-d-spending-by-drug",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "CMS Medicare Part D Spending by Drug. National totals by brand and generic name, all manufacturers combined, gross spending before manufacturer rebates."
+  },
+  {
+    "source_id": "cms-part-d-geography-by-drug",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Medicare Part D Prescribers - by Geography and Drug (Pennsylvania, New Jersey and national, 2019 to 2024)",
+    "url": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-part-d-prescribers/medicare-part-d-prescribers-by-geography-and-drug",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "CMS Medicare Part D Prescribers - by Geography and Drug. State and national totals by brand and generic name; no county level is published."
+  },
+  {
+    "source_id": "cms-part-b-drug-services-by-geography",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Medicare Physician & Other Practitioners - by Geography and Service (drug codes only; Pennsylvania, New Jersey and national, 2019 to 2024)",
+    "url": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-geography-and-service",
+    "reuse_evidence_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+    "attribution": "CMS Medicare Physician & Other Practitioners - by Geography and Service, rows with the drug indicator Y. Fee-for-service Part B; descriptions not copied."
+  }
+]

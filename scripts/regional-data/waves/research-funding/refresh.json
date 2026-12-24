@@ -35,5 +35,49 @@
       "https://www.ncses.nsf.gov/surveys/higher-education-research-development/2025",
       "https://ncses.nsf.gov/pubs/nsf27308/assets/data-tables/tables/nsf27308-tab006.xlsx"
     ]
+  },
+  {
+    "source_id": "nih-reporter-awards-fy2022",
+    "mode": "monitor",
+    "interval_days": 14,
+    "probes": [
+      "https://reporter.nih.gov/exporter",
+      "https://reporter.nih.gov/exporter/projects/download/2025"
+    ]
+  },
+  {
+    "source_id": "nih-reporter-awards-fy2023",
+    "mode": "monitor",
+    "interval_days": 14,
+    "probes": [
+      "https://reporter.nih.gov/exporter",
+      "https://reporter.nih.gov/exporter/projects/download/2025"
+    ]
+  },
+  {
+    "source_id": "nih-reporter-awards-fy2024",
+    "mode": "monitor",
+    "interval_days": 14,
+    "probes": [
+      "https://reporter.nih.gov/exporter",
+      "https://reporter.nih.gov/exporter/projects/download/2025"
+    ]
+  },
+  {
+    "source_id": "nih-reporter-awards-fy2026",
+    "mode": "monitor",
+    "interval_days": 14,
+    "probes": [
+      "https://reporter.nih.gov/exporter",
+      "https://reporter.nih.gov/exporter/projects/download/2025"
+    ]
+  },
+  {
+    "source_id": "usaspending-assistance-obligations",
+    "mode": "monitor",
+    "interval_days": 30,
+    "probes": [
+      "https://api.usaspending.gov/api/v2/awards/last_updated/"
+    ]
   }
 ]

@@ -17,3 +17,13 @@ python3 -B scripts/regional-data/waves/hospital-workforce/project.py /workspace/
 ```
 
 To prepare new county evidence, pass `--geography-output /workspace/path/to/county-evidence.csv` instead of `--output`. This requests Census batch address matches using the Current and Census 2020 vintages and reads the pinned CMS and ZCTA files. A new cache obtains fresh Census matches. Review changes in county assignment and source coverage before replacing the checked-in evidence and records.
+
+## Cost report staffing (added December 23, 2026)
+
+`project_s3_staffing.py` adds `cms-hcris-s3-staffing`: Medicare cost report worksheet S-3 for hospitals in the nine counties, from the CMS HCRIS hospital releases for 2022, 2023 and 2024 (225 reports, 77 hospitals). Each record has employees on payroll in full-time equivalents (all lines, and line 14 alone, which is the figure in CMS's cost report public use file; 56 of 56 reports checked match it), interns and residents in full-time equivalents, and total paid hours from Part III. Several reports can exist for one hospital and fiscal year (as submitted, settled, reopened); each is kept with its status. Worksheet S-3 does not report nurses separately, so `nurse_fte` is empty on every record. Run `python3 -I project_s3_staffing.py CACHE_DIR` with the three zips and `pos.csv` in CACHE_DIR.
+
+## Marks, hospital links and coverage
+
+- `mark_reports.py` adds `usable_for_rates`, `counts_in_totals`, `repeat_of_establishment_id` and notes to every report. A report is unusable when staff or hours are missing or hours per employee fall outside 200–4,000; a repeat is the same year, hours and injuries filed under two establishment numbers (the number with more years filed is kept). Filed values are never changed.
+- `establishment-hospitals.csv` ties each of 313 OSHA establishment numbers to a hospital (by street address, or by hand) or gives the reason it has none; `commons_identity.py` stores them as `osha-establishment` identifiers.
+- `hospital-injury-coverage.csv` lists, for each of 113 hospital cards, whether a report was found and, if not, why (public employer, too small, not found, unit of another number).

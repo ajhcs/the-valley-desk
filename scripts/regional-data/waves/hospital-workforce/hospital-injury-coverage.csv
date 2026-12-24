@@ -1,0 +1,114 @@
+hospital_ccn,card_name,card_status,reports_found,establishments,years,reason
+310014,COOPER UNIVERSITY HOSPITAL,open,yes,5,2016-2025,
+310021,ST FRANCIS MEDICAL CENTER,closed,yes,1,2016-2016,
+310022,Virtua Voorhees Hospital,open,yes,4,2016-2025,
+310029,VIRTUA OUR LADY OF LOURDES HOSPITAL,open,yes,5,2016-2025,
+310031,DEBORAH HEART AND LUNG CENTER,open,yes,1,2016-2025,
+310044,CAPITAL HEALTH MEDICAL CENTER - HOPEWELL,open,yes,3,2016-2025,
+310057,VIRTUA MOUNT HOLLY HOSPITAL,open,yes,2,2016-2025,
+310061,VIRTUA WILLINGBORO HOSPITAL,open,yes,3,2016-2025,
+310069,INSPIRA MEDICAL CENTER MULLICA HILL,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+310081,INSPIRA MEDICAL CENTER WOODBURY,closed,no,0,,Closed December 2019. Not found: no report from this address in any of the ten yearly files.
+310086,JEFFERSON STRATFORD HOSPITAL,open,yes,15,2016-2025,
+310092,CAPITAL HEALTH REGIONAL MEDICAL CENTER,open,yes,3,2016-2025,
+310110,ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON,open,yes,1,2022-2025,
+312022,SELECT SPECIALTY HOSPITAL-WILLINGBORO,open,yes,3,2020-2025,
+313027,LAWRENCE REHABILITATION HOSPITAL,open,yes,1,2020-2020,
+313032,Kessler Institute for Rehabilitation – Marlton,open,yes,2,2017-2025,
+313302,WEISMAN CHILDRENS REHABILITATION HOSPITAL,open,yes,2,2017-2024,
+314005,Ancora Psychiatric Hospital,open,no,0,,"Government employer: federal, state and county workplaces are outside the private-employer filing rule (29 CFR 1904.41); OSHA page could not be read by script (HTTP 403). State hospital."
+314013,Trenton Psychiatric Hospital,open,yes,1,2017-2017,
+314018,NORTHBROOK BEHAVIORAL HEALTH HOSPITAL,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+314021,HAMPTON BEHAVIORAL HEALTH CENTER,open,yes,6,2016-2025,
+314023,ASPEN HILLS HEALTHCARE CENTER,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+319800,OUR LADY OF LOURDES MEDICAL CENTER (transplant program),program,no,0,,"Transplant or program number, not a separate workplace; Lourdes reports are linked to 310029."
+31S010,Princeton House Behavioral Health – Inpatient Princeton,unit,yes,5,2016-2016,
+31S032A,Inspira Inpatient Behavioral Health Woodbury,unit,no,0,,"Unit inside Inspira Woodbury (310081), not a separate workplace. Not found: no report from this address in any of the ten yearly files."
+390012,JEFFERSON LANSDALE HOSPITAL,open,yes,2,2016-2025,
+390025,KENSINGTON HOSPITAL,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+390026,TEMPLE HEALTH - CHESTNUT HILL HOSPITAL,open,yes,3,2016-2025,
+390027,TEMPLE UNIVERSITY HOSPITAL,open,yes,3,2016-2025,
+390035,ST LUKE'S HOSPITAL - UPPER BUCKS CAMPUS,open,yes,3,2016-2025,
+39004F,COATESVILLE VA MEDICAL CENTER,open,no,0,,"Government employer: federal, state and county workplaces are outside the private-employer filing rule (29 CFR 1904.41); OSHA page could not be read by script (HTTP 403). Federal VA hospital."
+390057,ST LUKE'S HOSPITAL - GRAND VIEW CAMPUS,open,yes,3,2016-2025,
+390070,LOWER BUCKS HOSPITAL,open,yes,1,2017-2017,
+390076,BRANDYWINE HOSPITAL,closed,yes,2,2020-2025,
+390080,JEANES HOSPITAL,closed,no,0,,Closed February 2020 and merged into Temple; reports from the Jeanes address are linked to 390027.
+390081,DELAWARE COUNTY MEMORIAL HOSPITAL,closed,yes,1,2016-2021,
+390097,HOLY REDEEMER HOSPITAL AND MEDICAL CENTER,open,yes,3,2016-2025,
+39009F,PHILADELPHIA VA MEDICAL CENTER,open,no,0,,"Government employer: federal, state and county workplaces are outside the private-employer filing rule (29 CFR 1904.41); OSHA page could not be read by script (HTTP 403). Federal VA hospital."
+390108,MONTGOMERY HOSPITAL,closed,no,0,,"Closed 2012, before the first report year (2016)."
+390111,Hospital of the University of Pennsylvania,open,yes,4,2017-2025,
+390115,Jefferson Health – Northeast,open,yes,18,2020-2025,
+390115A,Jefferson Bucks Hospital,unit,no,0,,Campus of 390115; reports from its address are linked there.
+390115B,Jefferson Frankford Hospital,unit,no,0,,Campus of 390115; reports from its address are linked there.
+390116,SUBURBAN COMMUNITY HOSPITAL,closed,yes,4,2016-2024,
+390123,POTTSTOWN HOSPITAL,open,yes,1,2016-2025,
+390127,PHOENIXVILLE HOSPITAL,open,yes,2,2019-2025,
+390132,ST JOSEPH'S HOSPITAL,closed,no,0,,Closed March 2016. Not found: no report from this address in any of the ten yearly files.
+390139,BRYN MAWR HOSPITAL,open,yes,1,2016-2025,
+390142,JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL,open,yes,10,2016-2025,
+390153,PAOLI HOSPITAL,open,yes,1,2016-2025,
+390155,SPRINGFIELD HOSP,closed,yes,1,2017-2021,
+390156,Mercy Fitzgerald Hospital,open,yes,2,2016-2025,
+390167,TAYLOR HOSPITAL,closed,no,0,,"Closed 1997, before the first report year (2016)."
+390174,THOMAS JEFFERSON UNIVERSITY HOSPITAL,open,yes,5,2016-2025,
+390179,CHESTER COUNTY HOSPITAL,open,yes,2,2017-2025,
+390180,CROZER CHESTER MEDICAL CENTER,closed,yes,2,2016-2021,
+390195,Lankenau Medical Center,open,yes,2,2016-2025,
+390196,HOSPITAL OF THE FOX CHASE CANCER CENTER,open,yes,1,2016-2025,
+390203,DOYLESTOWN HOSPITAL,open,yes,7,2018-2025,
+390204,NAZARETH HOSPITAL,open,yes,1,2016-2025,
+390220,JENNERSVILLE HOSPITAL,closed,yes,2,2019-2021,
+390222,RIDDLE MEMORIAL HOSPITAL,open,yes,1,2016-2025,
+390223,PENN PRESBYTERIAN MEDICAL CENTER,open,yes,4,2017-2025,
+390226,PENNSYLVANIA HOSPITAL,open,yes,4,2016-2025,
+390231,JEFFERSON ABINGTON HOSPITAL,open,yes,2,2016-2025,
+390258,ST MARY MEDICAL CENTER,open,yes,2,2016-2025,
+390272,Avenues Recovery Medical Center at Valley Forge,open,yes,3,2022-2025,
+390278,EAGLEVILLE HOSPITAL,open,yes,2,2017-2022,
+390290,HAHNEMANN UNIVERSITY HOSPITAL,closed,yes,2,2016-2019,
+390302,BARIX CLINICS OF PENNSYLVANIA,closed,yes,1,2016-2017,
+390304,ROXBOROUGH MEMORIAL HOSPITAL,open,yes,2,2017-2025,
+390312,"CANCER TREATMENT CENTERS OF AMERICA, PHILADELPHIA",closed,yes,2,2016-2019,
+390322,Rothman Orthopaedic Specialty Hospital,open,yes,1,2021-2025,
+390324,PHYSICIANS CARE SURGICAL HOSPITAL,open,yes,1,2023-2025,
+390329,JEFFERSON EINSTEIN MONTGOMERY HOSPITAL,open,yes,5,2016-2025,
+390331,WILLS EYE HOSPITAL,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+390431,"CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS",open,yes,1,2025-2025,
+392027,KINDRED HOSPITAL PHILADELPHIA,open,yes,7,2016-2025,
+392046,KINDRED HOSPITAL SOUTH PHILADELPHIA,closed,yes,1,2016-2019,
+392048,LIFECARE HOSPITALS OF CHESTER COUNTY,closed,no,0,,Closed May 2019. Not found: no report from this address in any of the ten yearly files.
+392050,Good Shepherd Penn Partners Specialty Hospital,open,yes,6,2018-2025,
+393025,BRYN MAWR REHABILITATION HOSPITAL,open,yes,1,2016-2025,
+393038,Jefferson Moss-Magee Rehabilitation Hospital – Center City,open,yes,2,2021-2025,
+393055,ST MARY REHABILITATION HOSPITAL,open,yes,2,2016-2025,
+393057,ENCOMPASS HEALTH REHABILITATION HOSPITAL OF CONCORDVILLE,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+393303,CHILDREN'S HOSPITAL OF PHILADELPHIA,open,yes,7,2016-2025,
+393307,ST CHRISTOPHER'S HOSPITAL FOR CHILDREN,open,yes,2,2019-2025,
+393309,SHRINERS HOSPITALS FOR CHILDREN - PHILADELPHIA,open,yes,1,2016-2016,
+394001,NORRISTOWN STATE HOSPITAL,open,no,0,,"Government employer: federal, state and county workplaces are outside the private-employer filing rule (29 CFR 1904.41); OSHA page could not be read by script (HTTP 403). State hospital."
+394007,KIRKBRIDE CENTER,closed,no,0,,Closed February 2019. Not found: no report from this address in any of the ten yearly files.
+394008,FRIENDS HOSPITAL,open,yes,6,2016-2025,
+394023,BELMONT BEHAVIORAL HOSPITAL,open,yes,1,2023-2025,
+394027,FAIRMOUNT BEHAVIORAL HEALTH SYSTEM,open,yes,5,2016-2025,
+394033,MONTGOMERY COUNTY EMERGENCY SERVICE,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+394034,HORSHAM CLINIC,open,yes,6,2016-2025,
+394038,FOUNDATIONS BEHAVIORAL HEALTH,open,yes,5,2016-2025,
+394049,BROOKE GLEN BEHAVIORAL HOSPITAL,open,yes,5,2016-2025,
+394053,HAVEN BEHAVIORAL HOSPITAL OF PHILADELPHIA,open,yes,2,2021-2023,
+394057,MALVERN BEHAVIORAL HEALTH,open,yes,4,2024-2024,
+394062,HAVEN BEHAVIORAL HOSPITAL OF WEST CHESTER,open,no,0,,Not found: no report from this address in any of the ten yearly files.
+399805,HAHNEMANN UNIVERSITY HOSPITAL TRANSPLANT CENTER,closed,no,0,,"Transplant program number, not a separate workplace."
+399806,TEMPLE UNIVERSITY HOSPITAL - TRANSPLANT CENTER,program,no,0,,"Transplant program number, not a separate workplace."
+399808,HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA - TRANSPLANT CENTER,program,no,0,,"Transplant program number, not a separate workplace."
+399810,THOMAS JEFFERSON UNIVERSITY HOSPITAL - TRANSPLANT CENTER,program,no,0,,"Transplant program number, not a separate workplace."
+399811,MAIN LINE HOSPITAL LANKENAU TRANSPLANT CENTER,closed,no,0,,"Transplant program number, not a separate workplace."
+399812,CHILDRENS HOSPITAL OF PHILADELPHIA - TRANSPLANT CENTER,program,no,0,,"Transplant program number, not a separate workplace."
+399813,JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL - TRANSPLANT CENTER,program,no,0,,"Transplant program number, not a separate workplace."
+399814,ST CHRISTOPHERS HOSPITAL FOR CHILDREN TRANSPLANT,closed,no,0,,"Transplant program number, not a separate workplace."
+399816,CROZER CHESTER MEDICAL CENTER - TRANSPLANT CENTER,closed,no,0,,"Transplant program number, not a separate workplace."
+399818,ST CHRISTOPHER'S HOSPITAL FOR CHILDREN- TRANSPLANT,closed,no,0,,"Transplant program number, not a separate workplace."
+39T111,Penn Medicine Rehabilitation at Rittenhouse,unit,no,0,,Unit of 392050 (Specialty Hospital at Rittenhouse); reports from 1800 Lombard Street are linked there.
+39T142A,Jefferson Moss-Magee Rehabilitation Hospital – Elkins Park,unit,no,0,,"Unit at the Elkins Park campus, not a separate workplace. Not found: no report from this address in any of the ten yearly files."
+39TA27,Kindred Hospital Philadelphia – Havertown,unit,no,0,,Havertown campus shares Medicare number 392027; its reports are linked there.

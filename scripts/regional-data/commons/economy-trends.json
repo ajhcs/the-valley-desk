@@ -1,0 +1,10 @@
+{
+  "id": "regional:economy-trends",
+  "include": true,
+  "license_basis": "BLS, BEA and Census Bureau data are U.S. Government works with agency credit requested (https://www.bls.gov/opub/copyright-information.htm, https://www.bea.gov/help/faq/147, https://www.census.gov/about/policies/open-gov.html).",
+  "notice": "Sources: U.S. Bureau of Labor Statistics QCEW annual files (each year as last revised by BLS; jobs counted where the work is; private and all employers; health care and social assistance is shown as 621, 622, 623 and 624 separately; ownership 'all' only for all industries; 'withheld by the publisher' stays empty), U.S. Bureau of Economic Analysis CAGDP1 and CAINC1 (release of 2026-12-02), and U.S. Census Bureau Business Formation Statistics (county annual file of 2026-06-10, with added statistical noise; state and national applications are calculated sums of the weekly counts, each published rounded to 10; a BFS year has 52 or 53 weeks, so compare applications per week). Nine counties, Pennsylvania, New Jersey and the United States, 2015 to 2025. Earlier NAICS editions apply before 2022 (codes 62x are unchanged).",
+  "kind": "observations",
+  "publisher_release_date": "2026-12-02",
+  "reviewed_table": "economy-trends.csv.gz",
+  "other_dimensions": "(?!)"
+}

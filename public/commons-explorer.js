@@ -39,11 +39,20 @@
   const place = (v, [low, high]) => high === low ? 50 : 4 + 92 * (v - low) / (high - low);
 
   const unit = (m) => m.displayUnit ?? m.unit;
-  const years = (m, period) => period || m.sourceYears;
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // A 12-month window reads "Jun 2025 to May 2026". A period the publisher has not finished counting says so.
+  function periodName(p) {
+    const w = /^(\d{4})-(\d\d)-\d\d\/(\d{4})-(\d\d)-\d\d$/.exec(p ?? "");
+    return w ? `${monthNames[Number(w[2]) - 1]} ${w[1]} to ${monthNames[Number(w[4]) - 1]} ${w[3]}` : p;
+  }
+  const edge = (p) => p.includes("/") ? periodName(p).split(" to ")[1] : p.slice(0, 10);
+  const periodText = (m, p) => p == null ? p : periodName(p) + (m?.preliminary?.includes(p) ? " (preliminary)" : "");
+  const years = (m, period) => periodText(m, period) || m.sourceYears;
   const sourceDate = (m, period) => [m.source, years(m, period) || "Period not stated"].join(" · ");
   function caption(m, period) {
     const u = unit(m);
-    return [years(m, period) || "Period not stated", !u ? "Unit not stated" : !["%", "$", "USD", "years"].includes(u) && u].filter(Boolean).join(" · ");
+    return [years(m, period) || "Period not stated", !u ? "Unit not stated" : !["%", "$", "USD", "years"].includes(u) && u,
+      m.modelEstimate && "model estimate", m.rangeKind === "calculated" && "calculated"].filter(Boolean).join(" · ");
   }
   const precise = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
   function format(v, m, full = false, includeUnit = true) {
@@ -143,6 +152,7 @@
   // Drawing ----------------------------------------------------------------------------------
   const shapes = `<svg class="cx-defs" aria-hidden="true" width="0" height="0"><defs>${counties.map((c) => `<path id="cx-shape-${c.fips}" d="${c.path}" fill-rule="evenodd"/>`).join("")}</defs></svg>`;
   const countyName = (fips) => counties.find((c) => c.fips === fips)?.name ?? "";
+  const countyFull = (fips) => counties.find((c) => c.fips === fips)?.full ?? "";
 
   function map(id, hue) {
     const m = measures.get(id);
@@ -151,8 +161,8 @@
     const order = [...counties].sort((x, y) => Number(x.fips === state.county) - Number(y.fips === state.county));
     const paths = order.map((c) => {
       const v = by[c.fips];
-      const tip = `${c.name} County\n${format(v, m, true)}`;
-      return `<g data-map="${hue}" data-tone="${tone(v, range)}" data-county="${c.fips}" data-tip="${esc(tip)}" role="button" tabindex="0" aria-label="${esc(c.name + " County, " + format(v, m, true))}" aria-pressed="${c.fips === state.county}"${c.fips === state.county ? ' class="on"' : ""}><use href="#cx-shape-${c.fips}"/></g>`;
+      const tip = `${c.full}\n${format(v, m, true)}`;
+      return `<g data-map="${hue}" data-tone="${tone(v, range)}" data-county="${c.fips}" data-tip="${esc(tip)}" role="button" tabindex="0" aria-label="${esc(c.full + ", " + format(v, m, true))}" aria-pressed="${c.fips === state.county}"${c.fips === state.county ? ' class="on"' : ""}><use href="#cx-shape-${c.fips}"/></g>`;
     }).join("");
     const labels = counties.map((c) => {
       const v = by[c.fips];
@@ -176,19 +186,36 @@
     return `<svg viewBox="${data.viewBox}" aria-hidden="true">${counties.map((c) => `<use href="#cx-shape-${c.fips}" data-tone="${tone(by[c.fips], range)}"/>`).join("")}</svg>`;
   }
 
+  const overlaps = (x, y) => Boolean(x && y && x[0] <= y[1] && y[0] <= x[1]);
   function rank() {
     const a = measures.get(state.a), b = state.b ? measures.get(state.b) : null;
     const left = slice(a.id, state.period), right = b ? slice(b.id, state.period) : null;
-    const ra = extent(left.by), rb = right ? extent(right.by) : null;
-    const rows = [...counties].sort((x, y) => (left.by[y.fips] ?? -Infinity) - (left.by[x.fips] ?? -Infinity));
+    // Ranges are drawn for one measure. Equal values share a rank and are listed by name, not in an order.
+    const spans = b ? {} : a.ranges?.[left.period] ?? {};
+    const any = Object.keys(spans).length > 0;
+    const ra = extent(Object.assign({}, left.by, ...Object.entries(spans).flatMap(([fips, [lo, hi]]) => [{ [fips + "lo"]: lo, [fips + "hi"]: hi }])));
+    const rb = right ? extent(right.by) : null;
+    const rows = [...counties].sort((x, y) => (left.by[y.fips] ?? -Infinity) - (left.by[x.fips] ?? -Infinity) || x.name.localeCompare(y.name));
+    const reported = rows.filter((c) => left.by[c.fips] != null);
+    const first = (c) => reported.findIndex((o) => left.by[o.fips] === left.by[c.fips]) + 1;
+    const tied = (c) => reported.filter((o) => left.by[o.fips] === left.by[c.fips]).length > 1;
+    const near = (c) => {
+      const i = reported.indexOf(c);
+      return [reported[i - 1], reported[i + 1]].find((o) => o && overlaps(spans[c.fips], spans[o.fips]));
+    };
+    const key = b ? "" : !any ? "No range published" : a.rangeKind === "calculated" ? "Bar: range calculated from the published margins · ≈ overlaps a neighboring county" : "Bar: published range · ≈ overlaps a neighboring county";
     const axis = !b && ra[0] !== ra[1]
       ? `<div class="cx-axis-rank" aria-hidden="true"><span>County</span><span><b>${esc(format(ra[0], a))}</b><b>${esc(format(ra[1], a))}</b></span><span>Value</span></div>` : "";
-    return `${axis}<ol class="cx-rank">${rows.map((c) => {
-      const va = left.by[c.fips], vb = right?.by[c.fips];
+    return `${axis}${key ? `<p class="cx-rank-key">${esc(key)}</p>` : ""}<ol class="cx-rank">${rows.map((c) => {
+      const va = left.by[c.fips], vb = right?.by[c.fips], span = spans[c.fips], other = va == null ? null : near(c);
+      const bar = span ? `<i class="cx-range" style="left:${place(span[0], ra)}%;width:${Math.max(.8, place(span[1], ra) - place(span[0], ra))}%"></i>` : "";
+      const note = b || va == null ? "" : span
+        ? `<small>${esc(format(span[0], a).replace(/ years$/, ""))}–${esc(format(span[1], a))}${other ? ` <span class="cx-near" aria-hidden="true">≈</span><span class="sr-only"> overlaps ${esc(other.full)}</span>` : ""}</small>`
+        : any ? "<small>no range published</small>" : "";
       return `<li><button type="button" data-county="${c.fips}"${c.fips === state.county ? ' aria-pressed="true"' : ' aria-pressed="false"'}>
-        <span class="cx-rank-name">${esc(c.name)}</span>
-        <span class="cx-track">${va == null ? "" : `<i class="cx-dot cx-dot-a" style="left:${place(va, ra)}%"></i>`}${vb == null ? "" : `<i class="cx-dot cx-dot-b" style="left:${place(vb, rb)}%"></i>`}</span>
-        <span class="cx-rank-value"><b>${esc(format(va, a))}</b>${b ? `<em>${esc(format(vb, b))}</em>` : ""}</span></button></li>`;
+        <span class="cx-rank-name">${va == null ? "" : `<b class="cx-no">${first(c)}${tied(c) ? "=" : ""}</b> `}${esc(c.name)}<small>County, ${esc(c.full.slice(-2))}</small></span>
+        <span class="cx-track">${bar}${va == null ? "" : `<i class="cx-dot cx-dot-a" style="left:${place(va, ra)}%"></i>`}${vb == null ? "" : `<i class="cx-dot cx-dot-b" style="left:${place(vb, rb)}%"></i>`}</span>
+        <span class="cx-rank-value"><b>${esc(format(va, a))}</b>${b ? `<em>${esc(format(vb, b))}</em>` : note}</span></button></li>`;
     }).join("")}</ol>${b ? '<p class="cx-note">Separate scales for each measure.</p>' : ""}`;
   }
 
@@ -256,7 +283,7 @@
     part("pairs").innerHTML = countyTable(a, b);
     const reading = (m, result, hue) => `<div class="cx-reading-${hue}"><dt>${esc(m.label)}</dt>
       <dd>${result.by[state.county] == null ? "No value" : esc(format(result.by[state.county], m, true, !m.sourceYears))}</dd></div>`;
-    const readout = `<div class="cx-summary" aria-live="polite"><h2>${esc(countyName(state.county))} County</h2>
+    const readout = `<div class="cx-summary" aria-live="polite"><h2>${esc(countyFull(state.county))}</h2>
       <dl>${reading(a, left, "a")}${reading(b, right, "b")}</dl></div>`;
     const W = 440, H = 330, L = 79, R = 16, T = 26, B = 44;
     const rx = extent(Object.fromEntries(points.map((p) => [p.c.fips, p.x]))), ry = extent(Object.fromEntries(points.map((p) => [p.c.fips, p.y])));
@@ -281,7 +308,7 @@
     }
     const dots = [...points].sort((p, q) => Number(p.c.fips === state.county) - Number(q.c.fips === state.county)).map((p) => {
       const on = p.c.fips === state.county, x = px(p.x), y = py(p.y), flip = named.get(p.c.fips);
-      return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${p.c.name} County: ${a.label} ${format(p.y, a, true)}, ${b.label} ${format(p.x, b, true)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a, true)}\n${b.label}: ${format(p.x, b, true)}`)}"${on ? ' class="on"' : ""}>
+      return `<g data-county="${p.c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${p.c.full}: ${a.label} ${format(p.y, a, true)}, ${b.label} ${format(p.x, b, true)}`)}" data-tip="${esc(`${p.c.name} County\n${a.label}: ${format(p.y, a, true)}\n${b.label}: ${format(p.x, b, true)}`)}"${on ? ' class="on"' : ""}>
         <circle cx="${x}" cy="${y}" r="${on ? 9 : 6.5}"/>${named.has(p.c.fips) ? `<text x="${x + (flip ? -13 : 13)}" y="${y + 4}" text-anchor="${flip ? "end" : "start"}">${esc(short[p.c.name] ?? p.c.name)}</text>` : ""}</g>`;
     }).join("");
     // The map and table retain the full label. Keep short axis names intact.
@@ -303,7 +330,7 @@
   function trendSummary(m, periods, all) {
     const first = periods[0], last = periods.at(-1);
     const start = all[first][state.county], end = all[last][state.county];
-    const endpoint = (p, v) => `<div><dt>${esc(p)}</dt><dd>${v == null ? "No value" : esc(format(v, m, true))}</dd></div>`;
+    const endpoint = (p, v) => `<div><dt>${esc(periodText(m, p))}</dt><dd>${v == null ? "No value" : esc(format(v, m, true))}</dd></div>`;
     let change = "Unavailable";
     if (start != null && end != null) {
       const diff = end - start;
@@ -315,7 +342,7 @@
         change += ` (${sign}${percent}%)`;
       }
     }
-    return `<div class="cx-summary" aria-live="polite"><h2>${esc(countyName(state.county))} County</h2>
+    return `<div class="cx-summary" aria-live="polite"><h2>${esc(countyFull(state.county))}</h2>
       <dl>${endpoint(first, start)}${endpoint(last, end)}<div><dt>Change</dt><dd>${esc(change)}</dd></div></dl>${m.rules?.trendNote ? `<p class="cx-note">${esc(m.rules.trendNote)}</p>` : ""}</div>`;
   }
 
@@ -335,30 +362,35 @@
     const W = 440, H = 320, L = 78, R = 80, T = 14, B = 30;
     const every = periods.flatMap((p) => Object.values(all[p]));
     const low = Math.min(...every), high = Math.max(...every);
-    const years = periods.map((p) => Number(p.slice(0, 4)));
+    // A 12-month window sits at the year it ends in.
+    const years = periods.map((p) => Number(p.includes("/") ? p.split("/")[1].slice(0, 4) : p.slice(0, 4)));
     const numeric = years.every((y, i) => Number.isFinite(y) && (i === 0 || y > years[i - 1]));
     const at = (i) => numeric ? (years[i] - years[0]) / (years.at(-1) - years[0]) : i / (periods.length - 1);
     const px = (i) => L + at(i) * (W - L - R), py = (v) => H - B - (high === low ? .5 : (v - low) / (high - low)) * (H - T - B);
     const current = slice(a.id, state.period).period;
     const lines = [...counties].sort((x, y) => Number(x.fips === state.county) - Number(y.fips === state.county)).map((c) => {
-      let path = "", pen = false, last = null;
+      let path = "", dashed = "", pen = false, last = null, before = "";
       periods.forEach((p, i) => {
         const v = all[p][c.fips];
         if (v == null) { pen = false; return; }
-        path += `${pen ? "L" : "M"}${px(i).toFixed(1)} ${py(v).toFixed(1)}`;
+        const point = `${px(i).toFixed(1)} ${py(v).toFixed(1)}`;
+        path += `${pen ? "L" : "M"}${point}`;
+        // The step into a period the publisher has not finished counting is dashed.
+        if (pen && a.preliminary?.includes(p)) dashed += `M${before}L${point}`;
+        before = point;
         pen = true; last = { i, v };
       });
       if (!last) return "";
       const on = c.fips === state.county;
-      const marks = on ? periods.map((p, i) => all[p][c.fips] == null ? "" : `<circle cx="${px(i)}" cy="${py(all[p][c.fips])}" r="3.5" data-tip="${esc(`${c.name} County, ${p}\n${format(all[p][c.fips], a)}`)}"/>`).join("") : "";
-      return `<g data-county="${c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(c.name + " County over time")}" data-tip="${esc(`${c.name} County\n${periods[last.i]}: ${format(last.v, a)}`)}"${on ? ' class="on"' : ""}><path class="cx-hit" d="${path}"/><path d="${path}"/>${marks}${on ? `<text x="${px(last.i) + 7}" y="${py(last.v) + 4}">${esc(short[c.name] ?? c.name)}</text>` : ""}</g>`;
+      const marks = on ? periods.map((p, i) => all[p][c.fips] == null ? "" : `<circle cx="${px(i)}" cy="${py(all[p][c.fips])}" r="3.5" data-tip="${esc(`${c.full}, ${periodText(a, p)}\n${format(all[p][c.fips], a)}`)}"/>`).join("") : "";
+      return `<g data-county="${c.fips}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(c.full + " over time")}" data-tip="${esc(`${c.full}\n${periodText(a, periods[last.i])}: ${format(last.v, a)}`)}"${on ? ' class="on"' : ""}><path class="cx-hit" d="${path}"/><path d="${path}"/>${dashed ? `<path class="cx-prelim" d="${dashed}"/>` : ""}${marks}${on ? `<text x="${px(last.i) + 7}" y="${py(last.v) + 4}">${esc(short[c.name] ?? c.name)}</text>` : ""}</g>`;
     }).join("");
     const now = periods.indexOf(current);
-    const ticks = [0, periods.length - 1].map((i) => `<text class="cx-tick" x="${px(i)}" y="${H - 10}" text-anchor="middle">${esc(periods[i].slice(0, 10))}</text>`).join("");
+    const ticks = [0, periods.length - 1].map((i) => `<text class="cx-tick" x="${px(i)}" y="${H - 10}" text-anchor="middle">${esc(edge(periods[i]))}${a.preliminary?.includes(periods[i]) ? "*" : ""}</text>`).join("");
     return `${trendSummary(a, periods, all)}<svg class="cx-time" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(a.label + " over time, one line per county")}">
       <line class="cx-axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
       <text class="cx-tick" x="${L - 6}" y="${py(high) + 4}" text-anchor="end">${esc(format(high, a))}</text><text class="cx-tick" x="${L - 6}" y="${py(low) + 4}" text-anchor="end">${esc(format(low, a))}</text>${ticks}
-      ${now >= 0 ? `<line class="cx-now" x1="${px(now)}" y1="${T}" x2="${px(now)}" y2="${H - B}"/>` : ""}${lines}</svg>`;
+      ${now >= 0 ? `<line class="cx-now" x1="${px(now)}" y1="${T}" x2="${px(now)}" y2="${H - B}"/>` : ""}${lines}</svg>${a.preliminary?.length ? `<p class="cx-note">* ${esc(a.preliminary.map(periodName).join(", "))}: preliminary, dashed.</p>` : ""}`;
   }
 
   // What the current chart computes, and where each value came from.
@@ -388,7 +420,7 @@
     const rows = state.full ? data.measures : brief;
     const toggle = brief.length < data.measures.length
       ? `<button type="button" data-profile-all aria-expanded="${state.full}" aria-controls="cx-profile-list">${state.full ? "Show highlights" : `All ${data.measures.length} measures`}</button>` : "";
-    return `<div class="cx-profile-head"><h2>How ${esc(name)} compares</h2><button type="button" data-copy-url>Copy link</button></div>
+    return `<div class="cx-profile-head"><h2>How ${esc(countyFull(state.county))} compares</h2><button type="button" data-copy-url>Copy link</button></div>
       ${countyChips()}
       <div class="cx-profile-head"><p class="cx-key"><i class="cx-dot cx-dot-a" aria-hidden="true"></i>${esc(name)}<i class="cx-dot" aria-hidden="true"></i>Other counties</p>${toggle}</div>
       <ul class="cx-profile" id="cx-profile-list">${rows.map((m) => {
@@ -398,7 +430,7 @@
       return `<li><button type="button" data-a="${esc(m.id)}" aria-pressed="${m.id === state.a}"><span class="cx-profile-name">${esc(m.label)}<small>${esc(caption(m, period))}</small></span>
         <span class="cx-track">${dots}${own == null ? "" : `<i class="cx-dot cx-dot-a" style="left:${place(own, range)}%"></i>`}</span><b>${esc(format(own, m))}</b></button></li>`;
     }).join("")}</ul>
-      <p class="cx-note"><a href="/discover/county/${encodeURIComponent(name.toLowerCase())}">Research in ${esc(name)} County</a></p>`;
+      <p class="cx-note"><a href="/discover/county/${encodeURIComponent(name.toLowerCase())}">Research in ${esc(countyFull(state.county))}</a></p>`;
   }
 
   function grid() {
@@ -409,7 +441,7 @@
         const date = years(m, period) || "Period not stated";
         const range = extent(by);
         return `<tr${m.id === state.a ? ' class="on"' : ""}><th scope="row"><button type="button" data-a="${esc(m.id)}">${esc(m.label)}<small>${esc(date)}</small></button></th>${counties.map((c) => {
-          const detail = `${m.label}, ${date}, ${c.name} County, ${format(by[c.fips], m, true)}`;
+          const detail = `${m.label}, ${date}, ${c.full}, ${format(by[c.fips], m, true)}`;
           return `<td${c.fips === state.county ? ' class="on"' : ""}><button type="button" class="cx-cell" data-tone="${tone(by[c.fips], range)}" data-a="${esc(m.id)}" data-county="${c.fips}" data-tip="${esc(detail)}" aria-label="${esc(detail)}"></button></td>`;
         }).join("")}</tr>`;
       }).join("")}</tbody></table></div><p class="cx-note">Each row has its own scale.</p>`;
@@ -463,12 +495,12 @@
     const range = part("foot").querySelector(".cx-period input");
     if (footKey === drawnFoot && range) {
       range.value = String(Math.max(0, periods.indexOf(current)));
-      range.setAttribute("aria-valuetext", current ?? "");
-      part("foot").querySelector(".cx-period output").textContent = current ?? "";
+      range.setAttribute("aria-valuetext", periodText(measures.get(series), current) ?? "");
+      part("foot").querySelector(".cx-period output").textContent = periodText(measures.get(series), current) ?? "";
     } else {
       drawnFoot = footKey;
       const slider = periods.length > 1
-        ? `<label class="cx-period"><span>${esc(periods[0].slice(0, 10))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period" aria-valuetext="${esc(current ?? "")}"><span>${esc(periods.at(-1).slice(0, 10))}</span><output>${esc(current ?? "")}</output></label>` : "";
+        ? `<label class="cx-period"><span>${esc(edge(periods[0]))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period" aria-valuetext="${esc(periodText(measures.get(series), current) ?? "")}"><span>${esc(edge(periods.at(-1)))}</span><output>${esc(periodText(measures.get(series), current) ?? "")}</output></label>` : "";
       part("foot").innerHTML = `${slider}<div class="cx-figure"></div><div class="cx-links"></div>`;
     }
     part("figure").innerHTML = figureSource(a, b, open);

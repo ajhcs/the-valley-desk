@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "cms-pch-complications-unplanned-visits-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/z8ax-x9j1"
+    ]
+  },
+  {
+    "source_id": "cms-pch-patient-experience-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/iy27-wz37"
+    ]
+  },
+  {
+    "source_id": "cms-pch-patient-engagement-2026-11",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/1su6-zfft"
+    ]
+  }
+]

@@ -8,6 +8,14 @@
     "attribution": "New Jersey Department of Health, Office of Health Care Financing. Licensed hospital reporting rows from the CY2024 Hospital Transparency Report. Amounts and ratios retain the reporting boundaries and exceptions in the original workbook."
   },
   {
+    "source_id": "nj-hospital-financial-transparency-2021",
+    "publisher": "New Jersey Department of Health",
+    "title": "New Jersey acute-care hospital financial transparency report, calendar years 2019–2021 (earlier editions CY19-21, CY20-22, CY21-23)",
+    "url": "https://www.nj.gov/health/hcf/financial-reports/",
+    "reuse_evidence_url": "https://www.nj.gov/nj/legal.shtml",
+    "attribution": "New Jersey Department of Health, Office of Health Care Financing. Licensed hospital reporting rows from the CY2021, CY2022 and CY2023 Hospital Transparency Reports; each year comes from the newest edition that carries it. Amounts and ratios retain the reporting boundaries and exceptions in the original workbooks."
+  },
+  {
     "source_id": "njhcffa-hospital-credit-disclosures",
     "publisher": "New Jersey Health Care Facilities Financing Authority",
     "title": "Hospital bond closings and credit ratings reported in New Jersey authority minutes",

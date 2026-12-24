@@ -115,7 +115,7 @@ test("two releases loaded the same day stay distinguishable through release and 
     UPDATE commons_releases SET status='superseded', superseded_by='regional:cdc-swc5-untb@r3', superseded_on='2026-12-05' WHERE id='regional:cdc-swc5-untb@r2';
     INSERT INTO commons_releases VALUES('regional:cdc-swc5-untb@r3',3,'regional:cdc-swc5-untb','r3','cdc-places-county','PLACES 2025 release','https://data.cdc.gov/d/swc5-untb',
       '[]','2025-12-04','2026-12-05','2022','2023',3,'abc','current',NULL,NULL,'','loader');
-    INSERT INTO commons_value_versions VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42101','2022','','','','',2,'regional:cdc-swc5-untb@r2',13.4,12.2,14.6,0,0);
+    INSERT INTO commons_value_versions(measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42101','2022','','','','',2,'regional:cdc-swc5-untb@r2',13.4,12.2,14.6,0,0);
     UPDATE observations SET value=13.6 WHERE geo_id='county:42101';
   `);
   const key = `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42101&period=2022`;
@@ -142,12 +142,12 @@ test("a withdrawn release reads only what it published, even after a reload", as
   t.after(() => db.close());
   // r2 withdrawn on 2026-12-09 (its values archived), then r4 reloaded on 2026-12-12 with a new county.
   db.exec(`
-    INSERT INTO commons_value_versions SELECT measure_id,geo_id,period,sex,race,age,other,2,'regional:cdc-swc5-untb@r2',value,low,high,suppressed,0 FROM observations;
+    INSERT INTO commons_value_versions(measure_id,geo_id,period,sex,race,age,other,release_seq,release_id,value,low,high,suppressed,absent) SELECT measure_id,geo_id,period,sex,race,age,other,2,'regional:cdc-swc5-untb@r2',value,low,high,suppressed,0 FROM observations;
     UPDATE commons_releases SET status='withdrawn', superseded_on='2026-12-09', note='Retracted.' WHERE id='regional:cdc-swc5-untb@r2';
     INSERT INTO commons_releases VALUES('regional:cdc-swc5-untb@r4',4,'regional:cdc-swc5-untb','r4','cdc-places-county','PLACES 2025 release','https://data.cdc.gov/d/swc5-untb',
       '[]','2025-12-04','2026-12-12','2022','2023',4,'abc','current',NULL,NULL,'','loader');
     INSERT INTO geographies VALUES('county:42045','county','42045','Delaware','42045');
-    INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42045','2022','','','','',11.0,10,12,0,'42045');
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42045','2022','','','','',11.0,10,12,0,'42045');
   `);
   const added = `/provenance?measure_id=${encodeURIComponent(measure)}&geo_id=county:42045&period=2022`;
   assert.equal((await (await get(env, added)).json()).value.status, "current");
@@ -246,18 +246,18 @@ test("a backfilled release says its date is the last load before tracking began,
   const plain = await (await get(env, "/provenance?" + new URLSearchParams(key))).json();
   assert.doesNotMatch(plain.value.message, /backfilled/);
   assert.match(plain.value.message, /not the days the publisher released the data/);
-  // The page says the same of a backfilled release in force.
+  // The page gives the publisher's date only; load dates stay in the provenance record.
   const page = (path: string) => worker.fetch(new Request(origin + path), env, {}).then((r) => r.text());
   const measurePage = `/discover/data?measure=${encodeURIComponent(measure)}&geo_id=county:42101`;
-  assert.doesNotMatch(await page(measurePage), /last load before release tracking began/);
-  db.exec("UPDATE commons_releases SET recorded_by='backfill' WHERE id='regional:cdc-swc5-untb@r2'");
-  assert.match(await page(measurePage), /loaded 2026-12-05 \(the last load before release tracking began; earlier loads were not recorded/);
+  const shown = await page(measurePage);
+  assert.match(shown, /Source and calculation/);
+  assert.doesNotMatch(shown, /loaded 20\d\d|last load before/i);
 });
 
 test("trace_value traces a value published without a period, as query_data returns it", async (t) => {
   const { db, env } = provenanceCommons();
   t.after(() => db.close());
-  db.exec("INSERT INTO observations VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','','','','','',7.5,NULL,NULL,0,'34007')");
+  db.exec("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:34007','','','','','',7.5,NULL,NULL,0,'34007')");
   const api = await (await get(env, "/provenance?" + new URLSearchParams({ measure_id: measure, geo_id: "county:34007", period: "" }))).json();
   assert.deepEqual([api.value.value, api.value.status, api.value.key.period], [7.5, "current", ""]);
   // A single-row page must link to that exact value, including the blank period.
@@ -323,8 +323,11 @@ test("the validity registry withholds calculations the data cannot support", () 
   // Values: suppression and ranges stop a calculation with the reason.
   assert.equal((check("difference", { ...places, suppressed: 1, value: null }, { ...places, value: 2 }) as { reason: string }).reason, "The publisher suppressed this value.");
   assert.match((check("rank", { ...places, value: null, low: 6, high: 7.9 }) as { reason: string }).reason, /range/);
-  // ACS: one vintage, no trend; County Health Rankings proportions are proportions.
-  assert.match((check("trend", acs) as { reason: string }).reason, /Overlapping 5-year/);
+  // ACS: no trend across 5-year estimates; one-year estimates may trend. County Health Rankings proportions are proportions.
+  assert.match((check("trend", side("acs-income/x", "regional:acs-income", "households", { geo_type: "tract" })) as { reason: string }).reason, /Overlapping 5-year/);
+  assert.match((check("trend", acs) as { note: string }).note, /no one-year figures for 2020/);
+  assert.equal(side("economy-trends/population", "regional:economy-trends", "people").scope, "county-residents");
+  assert.equal(side("economy-trends/qcew-jobs-10-all", "regional:economy-trends", "jobs").scope, "county-workplace");
   assert.equal(unitClass("county-health-rankings-2025/v060", ""), "proportion");
   assert.equal(unitClass("county-health-rankings-2025/v001", ""), "rate");
   const chr = (code: string) => side("county-health-rankings-2025/" + code, "regional:county-health-rankings-2025", "");

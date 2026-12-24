@@ -1,8 +1,9 @@
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import type { CommonsDb, DatasetRow } from "./commons";
-import { QueryError, countyNames } from "./commons-query";
+import { countyFull, countyNames, QueryError } from "./commons-query";
 import { hasPublishedRateSchedules } from "./commons-rate-schedules";
 import { hospitalDisclosureTrack, hospitalRecordFilter, missingReviewedSchema, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
+import { hospitalClosedLabel, hospitalDisplayName } from "./hospital-names";
 import { listingItem, recordDetail, recordTitle, sourceCredit, sourceLabel } from "./commons-records-view";
 
 const base = "/discover/data";
@@ -112,14 +113,14 @@ export async function hospitalIndexView(db: CommonsDb, params: URLSearchParams, 
     ${matching.length ? `<ul class="hospital-hits">${matching.map((s) => {
       const target = new URLSearchParams({ view: "hospital-coverage", county: s.county_fips, site: s.id });
       return `<li><a href="${base}?${html(target.toString())}#site-checklist">${html(s.name)}</a>
-        <small>${html([s.city, countyNames[s.county_fips] + " County"].filter(Boolean).join(" · "))} · ${s.in_hospital_denominator ? "Inpatient site" : "Outside the inpatient hospital count"}</small></li>`;
+        <small>${html([s.city, countyFull(s.county_fips)].filter(Boolean).join(" · "))} · ${s.in_hospital_denominator ? "Inpatient site" : "Outside the inpatient hospital count"}</small></li>`;
     }).join("")}</ul>` : "<p>Try a shorter name or search across all counties.</p>"}
     <a href="${base}?view=hospital-sites">Clear search</a></section>` : "";
   const related = companionLinks(datasets, sources, county, await hasPublishedRateSchedules(db, sources));
   const inpatient = sites.filter((s) => s.in_hospital_denominator).length;
   return { status: 200, title: "Licensed hospital sites", content: `<div class="rr-view hospital-index">
     <h1>Licensed hospital sites</h1>
-    <p><strong>${count(inpatient)} inpatient hospital ${inpatient === 1 ? "site" : "sites"}</strong> among ${count(sites.length)} roster ${sites.length === 1 ? "entry" : "entries"} ${county ? "in " + html(countyNames[county]!) + " County" : "across nine counties"}.</p>
+    <p><strong>${count(inpatient)} inpatient hospital ${inpatient === 1 ? "site" : "sites"}</strong> among ${count(sites.length)} roster ${sites.length === 1 ? "entry" : "entries"} ${county ? "in " + html(countyFull(county)) : "across nine counties"}.</p>
     <form class="hospital-picker" action="${base}" method="get">
       <input type="hidden" name="view" value="hospital-sites">
       <label>Facility name or city<input type="search" name="q" maxlength="160" value="${html(search)}" list="hospital-names"></label>
@@ -178,8 +179,10 @@ const option = (value: string, label: string, current: string) => `<option value
 function filters(sources: SourceRow[], selected: string, county: string, facilities: Facility[], facility: string, measures: Measure[], measure: string) {
   const groups = byCategory(sources);
   const counties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
+  // One reviewed name per Medicare number; a closed hospital says so in the list.
+  const shown = (f: Facility): Facility => ({ ...f, name: (hospitalDisplayName(f.id) ?? f.name) + (hospitalClosedLabel(f.id) ? " (closed)" : "") });
   const displayed = [...new Map(facilities.filter((f) => !county || f.county === county || f.id === facility)
-    .map((f) => [f.id, f])).values()].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    .map((f) => [f.id, shown(f)])).values()].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   return `<form class="rr-form hr-form" action="${base}" method="get"><input type="hidden" name="view" value="hospitals">
     <label><span id="hr-county">County</span><select aria-labelledby="hr-county" name="county">${option("", "All counties", county)}${counties.map(([code, name]) => option(code, name, county)).join("")}</select></label>
     <label><span id="hr-source">Reporting source</span><select aria-labelledby="hr-source" name="source">${option("", "All hospital sources", selected)}${[...groups].map(([name, group]) => `<optgroup label="${html(name)}">${group.map((s) => option(sourceKey(s), sourceLabel(s), selected)).join("")}</optgroup>`).join("")}</select></label>

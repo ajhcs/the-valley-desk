@@ -6,5 +6,13 @@
     "url": "https://www.osha.gov/itadata",
     "reuse_evidence_url": "https://www.dol.gov/general/aboutdol/copyright",
     "attribution": "U.S. Department of Labor, OSHA Injury Tracking Application. County evidence from the U.S. Census Bureau, CMS and New Jersey Department of Health."
+  },
+  {
+    "source_id": "cms-hcris-s3-staffing",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "title": "Hospital employee full-time equivalents and paid hours from Medicare cost report worksheet S-3, 2022-2024 releases",
+    "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/hospital-2552-10",
+    "reuse_evidence_url": "https://www.cms.gov/about-cms/web-policies-notices/website-linking-policy",
+    "attribution": "Centers for Medicare & Medicaid Services, Healthcare Cost Report Information System (HCRIS), hospital form CMS-2552-10, worksheet S-3."
   }
 ]

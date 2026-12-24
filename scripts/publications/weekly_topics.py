@@ -33,10 +33,14 @@ MAX_PAYLOAD_BYTES = 6200
 MAX_REQUESTS = 60
 
 
+def all_terms(row):
+    return [*row["terms"], *row.get("keywords", [])]
+
+
 def source_topic(row):
     # A structured signal is accepted only when the title supports the same topic.
     title = plain(row["title"]).casefold()
-    supported = {SOURCE_TOPICS[t.casefold()] for t in row["terms"]
+    supported = {SOURCE_TOPICS[t.casefold()] for t in all_terms(row)
                  if t.casefold() in SOURCE_TOPICS and t.casefold() in title}
     return next(iter(supported)) if len(supported) == 1 else None
 
@@ -46,7 +50,7 @@ def public_inputs(rows):
         {"key": i, "title": plain(row["title"])[:360],
          "venue": (row["venue"] or "")[:90],
          **({"abstract_excerpt": row["topic_context"][:480]} if row.get("topic_context") else {}),
-         "terms": [term[:55] for term in row["terms"][:8]]}
+         "terms": [term[:55] for term in all_terms(row)[:8]]}
         for i, row in enumerate(rows)
     ]
 

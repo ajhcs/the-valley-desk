@@ -34,3 +34,18 @@ export function hospitalNavigation(view: string, input = "") {
   }).join("");
   return `<nav class="hospital-nav" aria-label="Hospital data">${links}</nav>`;
 }
+
+/**
+ * One definition of each word a count can use, shown beside the counts on the hospital list and coverage pages.
+ * A hospital is one Medicare number; a campus is one address; a price file is one posted file.
+ */
+export function hospitalDefinitions() {
+  const terms: [string, string][] = [
+    ["Hospital", "One Medicare number. Medicare reports quality, finances and beds once for the whole number. The Hospitals list counts these."],
+    ["Campus", "One street address. A hospital can have several; the coverage pages count them as inpatient sites."],
+    ["Unit", "A distinct part or program filed under another hospital’s number (letters in the number, such as 39T111). It is counted with its hospital."],
+    ["Price file", "One standard-charge file a hospital posts. A system can post one per campus, so files outnumber hospitals."],
+    ["Licensed facility", "One state licence. New Jersey’s licensed acute care facilities include 13 general hospitals and their off-site clinics."],
+  ];
+  return `<details class="figure-source hospital-definitions"><summary>What is counted</summary><dl>${terms.map(([term, text]) => `<dt>${html(term)}</dt><dd>${html(text)}</dd>`).join("")}</dl></details>`;
+}

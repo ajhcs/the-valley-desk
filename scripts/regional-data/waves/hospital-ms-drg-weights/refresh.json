@@ -1,0 +1,10 @@
+[
+    {
+        "source_id": "cms-ipps-table-5",
+        "mode": "review",
+        "interval_days": 180,
+        "probes": [
+            "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps"
+        ]
+    }
+]

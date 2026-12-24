@@ -1,0 +1,21 @@
+{
+  "id": "regional:acs-race-ethnicity",
+  "include": true,
+  "license_basis": "Census Bureau data are open data, free for use and re-use (https://www.census.gov/about/policies/open-gov.html). Terms require a no-endorsement notice, no implied endorsement, no misrepresentation, and no use to identify a person, household or business.",
+  "notice": "Source: U.S. Census Bureau, American Community Survey (ACS), from the Census Bureau summary files. This product is not endorsed or certified by the Census Bureau. Survey estimates: lower and upper values are the estimate minus and plus the published 90% margin of error and are not cut off at zero. Periods: 2020-2024 and 2015-2019 are five-year estimates (they do not overlap; 2015-2019 tracts use the 2010 tract boundaries and are stored as tract-2010, never mixed with 2020 tracts); a single year (2019, 2021-2024) is a one-year estimate, published only for places with 65,000 or more people (all nine counties, Pennsylvania, New Jersey, the United States, and a few large towns). The 2020 one-year file was not released in the regular series and is not included. Pennsylvania, New Jersey and the United States rows use the same tables and definitions as the county rows. A value the Census Bureau withholds stays empty. Who is counted: B02001: Total population (counted as people); B03002: Total population (counted as people). Coverage: 2020-2024 five-year (counties, tracts, 351 towns, states, nation); counties, tracts, 351 towns, states and the nation.",
+  "kind": "observations",
+  "publisher_release_date": "2026-01-29",
+  "reviewed_table": "acs-race-ethnicity.csv.gz",
+  "universe": {
+    "B02001": {
+      "title": "Race",
+      "who_is_counted": "Total population",
+      "unit": "people"
+    },
+    "B03002": {
+      "title": "Hispanic or Latino Origin by Race",
+      "who_is_counted": "Total population",
+      "unit": "people"
+    }
+  }
+}

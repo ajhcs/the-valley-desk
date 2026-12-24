@@ -87,12 +87,13 @@ def merge_340b(hospitals, p340b):
 API = "/api/data/v1"
 
 
-def links_340b(id_, body):
+def links_340b(id_, cards):
     """Links on a covered entity's card: its hospital card when it is one, its contracts and its events."""
     out = {"contract_pharmacies": f"{API}/340b/entities/{id_}/contract-pharmacies",
            "events": f"{API}/340b/events?subject_id={id_}",
            "records": f"{API}/records?subject_id={id_}"}
-    if id_.startswith("facility:"):
+    # Hospitals registered outside the nine counties have no hospital card to link to.
+    if ("hospital", id_) in cards:
         out["hospital"] = f"{API}/hospitals/{id_}"
     return out
 
@@ -108,7 +109,7 @@ def gather(builders=None):
     cards = {(k, i) for k, i, _b in entities}
     for kind, id_, body in p340b["entities"]:
         if kind == "340b-entity":
-            body = {**body, "links": links_340b(id_, body)}
+            body = {**body, "links": links_340b(id_, cards)}
         entities.append((kind, id_, body))
         cards.add((kind, id_))
     items += p340b["items"]

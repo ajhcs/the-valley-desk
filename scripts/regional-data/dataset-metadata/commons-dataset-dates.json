@@ -1,0 +1,345 @@
+{
+ "regional:acs-2024-commute": {
+  "publisher_release_date": "2026-01-29",
+  "updated_source_url": "https://www.census.gov/programs-surveys/acs/news/data-releases/2024/release-schedule.html",
+  "license": "CC0 1.0 (Census API catalog rights); U.S. Census Bureau open data",
+  "license_url": "https://api.census.gov/data/2024/acs/acs5.json",
+  "note": "Census release schedule (updated Dec 4, 2025; page revised Feb 3, 2026) lists the 2020-2024 5-year data release on January 29, 2026. The Census API catalog's 'modified' 2025-09-02 is pre-release staging, not the release. Open-data terms: https://www.census.gov/about/policies/open-gov.html"
+ },
+ "regional:acs-2024-disability": {
+  "publisher_release_date": "2026-01-29",
+  "updated_source_url": "https://www.census.gov/programs-surveys/acs/news/data-releases/2024/release-schedule.html",
+  "license": "CC0 1.0 (Census API catalog rights); U.S. Census Bureau open data",
+  "license_url": "https://api.census.gov/data/2024/acs/acs5.json",
+  "note": "Census release schedule (updated Dec 4, 2025; page revised Feb 3, 2026) lists the 2020-2024 5-year data release on January 29, 2026. The Census API catalog's 'modified' 2025-09-02 is pre-release staging, not the release. Open-data terms: https://www.census.gov/about/policies/open-gov.html"
+ },
+ "regional:acs-2024-health-insurance": {
+  "publisher_release_date": "2026-01-29",
+  "updated_source_url": "https://www.census.gov/programs-surveys/acs/news/data-releases/2024/release-schedule.html",
+  "license": "CC0 1.0 (Census API catalog rights); U.S. Census Bureau open data",
+  "license_url": "https://api.census.gov/data/2024/acs/acs5.json",
+  "note": "Census release schedule (updated Dec 4, 2025; page revised Feb 3, 2026) lists the 2020-2024 5-year data release on January 29, 2026. The Census API catalog's 'modified' 2025-09-02 is pre-release staging, not the release. Open-data terms: https://www.census.gov/about/policies/open-gov.html"
+ },
+ "regional:acs-2024-poverty": {
+  "publisher_release_date": "2026-01-29",
+  "updated_source_url": "https://www.census.gov/programs-surveys/acs/news/data-releases/2024/release-schedule.html",
+  "license": "CC0 1.0 (Census API catalog rights); U.S. Census Bureau open data",
+  "license_url": "https://api.census.gov/data/2024/acs/acs5.json",
+  "note": "Census release schedule (updated Dec 4, 2025; page revised Feb 3, 2026) lists the 2020-2024 5-year data release on January 29, 2026. The Census API catalog's 'modified' 2025-09-02 is pre-release staging, not the release. Open-data terms: https://www.census.gov/about/policies/open-gov.html"
+ },
+ "regional:acs-2024-rent-burden": {
+  "publisher_release_date": "2026-01-29",
+  "updated_source_url": "https://www.census.gov/programs-surveys/acs/news/data-releases/2024/release-schedule.html",
+  "license": "CC0 1.0 (Census API catalog rights); U.S. Census Bureau open data",
+  "license_url": "https://api.census.gov/data/2024/acs/acs5.json",
+  "note": "Census release schedule (updated Dec 4, 2025; page revised Feb 3, 2026) lists the 2020-2024 5-year data release on January 29, 2026. The Census API catalog's 'modified' 2025-09-02 is pre-release staging, not the release. Open-data terms: https://www.census.gov/about/policies/open-gov.html"
+ },
+ "regional:acs-2024-vehicle-access": {
+  "publisher_release_date": "2026-01-29",
+  "updated_source_url": "https://www.census.gov/programs-surveys/acs/news/data-releases/2024/release-schedule.html",
+  "license": "CC0 1.0 (Census API catalog rights); U.S. Census Bureau open data",
+  "license_url": "https://api.census.gov/data/2024/acs/acs5.json",
+  "note": "Census release schedule (updated Dec 4, 2025; page revised Feb 3, 2026) lists the 2020-2024 5-year data release on January 29, 2026. The Census API catalog's 'modified' 2025-09-02 is pre-release staging, not the release. Open-data terms: https://www.census.gov/about/policies/open-gov.html"
+ },
+ "regional:cdc-4day-mt2f": {
+  "publisher_release_date": "2026-12-07",
+  "updated_source_url": "https://data.cdc.gov/api/views/4day-mt2f.json",
+  "license": "Public Domain U.S. Government",
+  "license_url": "https://www.usa.gov/government-works",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2025-01-13 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-ai6z-tcin": {
+  "publisher_release_date": "2025-09-11",
+  "updated_source_url": "https://data.cdc.gov/api/views/ai6z-tcin.json",
+  "license": "Public Domain",
+  "license_url": "https://data.cdc.gov/api/views/ai6z-tcin.json",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2025-12-04 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-cwsq-ngmh": {
+  "publisher_release_date": "2025-12-12",
+  "updated_source_url": "https://data.cdc.gov/api/views/cwsq-ngmh.json",
+  "license": "Public Domain",
+  "license_url": "https://data.cdc.gov/api/views/cwsq-ngmh.json",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2024-08-23 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-eav7-hnsx": {
+  "publisher_release_date": "2025-12-12",
+  "updated_source_url": "https://data.cdc.gov/api/views/eav7-hnsx.json",
+  "license": "Public Domain",
+  "license_url": "https://data.cdc.gov/api/views/eav7-hnsx.json",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2024-08-23 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-fu4u-a9bh": {
+  "publisher_release_date": "2025-09-11",
+  "updated_source_url": "https://data.cdc.gov/api/views/fu4u-a9bh.json",
+  "license": "Public Domain",
+  "license_url": "https://data.cdc.gov/api/views/fu4u-a9bh.json",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2025-12-04 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-kn79-hsxy": {
+  "publisher_release_date": "2023-06-28",
+  "updated_source_url": "https://data.cdc.gov/api/views/kn79-hsxy.json",
+  "license": "Public Domain U.S. Government",
+  "license_url": "https://www.usa.gov/government-works",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2021-02-24 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-p56q-jrxg": {
+  "publisher_release_date": "2018-01-22",
+  "updated_source_url": "https://data.cdc.gov/api/views/p56q-jrxg.json",
+  "license": "Public Domain U.S. Government",
+  "license_url": "https://www.usa.gov/government-works",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2018-01-22 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-psx4-wq38": {
+  "publisher_release_date": "2026-12-07",
+  "updated_source_url": "https://data.cdc.gov/api/views/psx4-wq38.json",
+  "license": "Public Domain U.S. Government",
+  "license_url": "https://www.usa.gov/government-works",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2025-01-13 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cdc-swc5-untb": {
+  "publisher_release_date": "2025-12-04",
+  "updated_source_url": "https://data.cdc.gov/api/views/swc5-untb.json",
+  "license": "Public Domain",
+  "license_url": "https://data.cdc.gov/api/views/swc5-untb.json",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2024-08-23 and page-metadata edited 2026-12-14, which are not data releases."
+ },
+ "regional:cms-hospital-cost-report-2022": {
+  "publisher_release_date": "2026-10-05",
+  "updated_source_url": "https://data.cms.gov/data.json",
+  "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+  "license_url": "https://data.cms.gov/about",
+  "note": "CMS data.json 'issued' 2026-10-05 for the 2022 Hospital Provider Cost Report. The file's own HTTP Last-Modified is 2026-10-02. Both dates are CMS's; 'modified' in data.json carries the data-year label and is not a release date."
+ },
+ "regional:cms-hospital-cost-report-2023": {
+  "publisher_release_date": "2026-10-05",
+  "updated_source_url": "https://data.cms.gov/data.json",
+  "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+  "license_url": "https://data.cms.gov/about",
+  "note": "CMS data.json 'issued' 2026-10-05 for the 2023 Hospital Provider Cost Report. The file's own HTTP Last-Modified is 2026-10-02. Both dates are CMS's; 'modified' in data.json carries the data-year label and is not a release date."
+ },
+ "regional:cms-hospital-cost-report-2024": {
+  "publisher_release_date": "2026-10-05",
+  "updated_source_url": "https://data.cms.gov/data.json",
+  "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+  "license_url": "https://data.cms.gov/about",
+  "note": "CMS data.json 'issued' 2026-10-05 for the 2024 Hospital Provider Cost Report. The file's own HTTP Last-Modified is 2026-10-02. Both dates are CMS's; 'modified' in data.json carries the data-year label and is not a release date."
+ },
+ "regional:cms-hospital-hai-2026-11": {
+  "publisher_release_date": "2026-11-12",
+  "updated_source_url": "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/77hc-ibv8",
+  "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+  "license_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+  "note": "CMS 'released' 2026-11-12 (the November 2026 release). The same record gives the file 'modified' 2026-10-19 and first 'issued' 2023-07-05: two dates, both CMS's; the release date is the one the quality release is known by."
+ },
+ "regional:cms-hospital-overall-stars-2026-11": {
+  "publisher_release_date": "2026-11-12",
+  "updated_source_url": "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u",
+  "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+  "license_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+  "note": "CMS 'released' 2026-11-12 (the November 2026 release). The same record gives the file 'modified' 2026-10-26 and first 'issued' 2025-01-08: two dates, both CMS's; the release date is the one the quality release is known by."
+ },
+ "regional:cms-hospital-patient-experience-2026-11": {
+  "publisher_release_date": "2026-11-12",
+  "updated_source_url": "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/dgck-syfz",
+  "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+  "license_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+  "note": "CMS 'released' 2026-11-12 (the November 2026 release). The same record gives the file 'modified' 2026-10-19 and first 'issued' 2026-10-19: two dates, both CMS's; the release date is the one the quality release is known by."
+ },
+ "regional:cms-hospital-readmissions-2026-11": {
+  "publisher_release_date": "2026-11-12",
+  "updated_source_url": "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/632h-zaca",
+  "license": "Works of the U.S. Government, public domain; agency attribution appreciated",
+  "license_url": "https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data",
+  "note": "CMS 'released' 2026-11-12 (the November 2026 release). The same record gives the file 'modified' 2026-10-20 and first 'issued' 2023-07-05: two dates, both CMS's; the release date is the one the quality release is known by."
+ },
+ "regional:county-health-rankings-2025": {
+  "publisher_release_date": "2025-11-19",
+  "updated_source_url": "https://www.countyhealthrankings.org/findings-and-insights/blog/debuting-updated-data-and-tools-for-health-and-equity",
+  "license": "CHR&R Terms of Use: non-profit, educational, research or public-health use; all rights reserved otherwise",
+  "license_url": "https://www.countyhealthrankings.org/terms-use",
+  "note": "The site uses the date of the corrected file it loads. 2025 Annual Data Release published March 19, 2025 (CHR&R blog). The analytic CSV v3 we load was last modified Nov 19, 2025 (HTTP Last-Modified), a correction/refresh of mortality measures, and a supplemental release is listed for March 2026. Both dates are the publisher's; the March 19 date names the release."
+ },
+ "regional:dvrpc-2050-population-employment-forecasts": {
+  "publisher_release_date": "2025-12-11",
+  "updated_source_url": "https://catalog.dvrpc.org/dataset/adopted-2050-v2-0-population-employment-forecasts",
+  "license": "DVRPC Data License",
+  "license_url": "https://catalog.dvrpc.org/dvrpc_data_license.html",
+  "note": "Catalog 'Data Last Modified' and 'Metadata Last Modified' both December 11, 2025; dataset created November 27, 2024."
+ },
+ "regional:dvrpc-chstp-priority-score": {
+  "publisher_release_date": "2026-04-10",
+  "updated_source_url": "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+  "license": "No License Provided (catalog field); Use Limitations: Unrestricted, can be shared internally and externally without data sharing agreement",
+  "license_url": "https://catalog.dvrpc.org/dataset/coordinated-human-services-transportation-plan-chstp-priority-score",
+  "note": "The site uses the date the dataset was added to the catalog; the September date below is a page edit. Catalog 'Metadata Last Modified' September 3, 2026; created in the catalog April 10, 2026; the description is headed '2024 Updates' (analysis year, not a release date). The catalog License field reads 'No License Provided', so our stored 'DVRPC Data License and Overture Maps CDLA Permissive 2.0' is not what this page states; DVRPC's general terms: https://catalog.dvrpc.org/dvrpc_data_license.html"
+ },
+ "regional:dvrpc-regional-health-indicators": {
+  "publisher_release_date": "2026-04-10",
+  "updated_source_url": "https://catalog.dvrpc.org/dataset/regional-health-indicators",
+  "license": "No License Provided (catalog field); Use Limitations: Unrestricted, can be shared internally and externally without data sharing agreement",
+  "license_url": "https://catalog.dvrpc.org/dataset/regional-health-indicators",
+  "note": "The site uses the date the dataset was added to the catalog; the September date below is a page edit. Catalog 'Metadata Last Modified' September 3, 2026; dataset created in the catalog April 10, 2026. The catalog gives no separate data release date. The catalog's License field reads 'No License Provided'; the DVRPC Data License (https://catalog.dvrpc.org/dvrpc_data_license.html) is the publisher's general terms."
+ },
+ "regional:hrsa-health-center-sites": {
+  "publisher_release_date": "2026-12-23",
+  "updated_source_url": "https://data.hrsa.gov/data/download?titleFilter=Health+Center",
+  "license": "No usage limitations stated (HRSA Data Warehouse)",
+  "license_url": "https://data.hrsa.gov/data/data-sources",
+  "note": "HRSA lists 'Updated: 12/23/2026, Refresh Cycle: Daily' for the file; the date moves every day. Data Sources page: Health Center Service Delivery Sites 'Usage limitations: None'."
+ },
+ "regional:irs-990-hospital-filings": {
+  "publisher_release_date": null,
+  "updated_source_url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+  "license": "U.S. Government public information (no licence statement on the download page)",
+  "license_url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+  "note": "not stated by the publisher as one release date: the IRS posts each filing and monthly ZIP separately. The page was read; it shows only 'Page Last Reviewed or Updated: 17-Dec-2026' (page review, not data). Use each filing's own object id/date."
+ },
+ "regional:nj-acute-care-facilities": {
+  "publisher_release_date": "2026-12-10",
+  "updated_source_url": "https://data.nj.gov/api/views/mrzk-zrvp.json",
+  "license": "not stated by the publisher",
+  "license_url": null,
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2020-03-10 and page-metadata edited 2026-12-10, which are not data releases. The portal sets no licence field; see the State of New Jersey terms."
+ },
+ "regional:nj-contaminated-sites": {
+  "publisher_release_date": null,
+  "updated_source_url": null,
+  "license": "NJDEP Data Distribution Agreement",
+  "license_url": null,
+  "note": "Not loaded (include false). No date was collected because the mapping is link-only under the NJDEP agreement; the publisher page was not read in this lane."
+ },
+ "regional:nj-naloxone365": {
+  "publisher_release_date": "2025-09-15",
+  "updated_source_url": "https://data.nj.gov/api/views/nfsa-3664.json",
+  "license": "not stated by the publisher",
+  "license_url": null,
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2023-05-03 and page-metadata edited 2025-09-15, which are not data releases. The portal sets no licence field; see the State of New Jersey terms."
+ },
+ "regional:pa-estimated-drug-overdose-deaths": {
+  "publisher_release_date": "2025-11-04",
+  "updated_source_url": "https://data.pa.gov/api/views/azzc-q64m.json",
+  "license": "Public Domain U.S. Government",
+  "license_url": "https://www.usa.gov/government-works",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2020-03-05 and page-metadata edited 2025-11-04, which are not data releases."
+ },
+ "regional:pa-hospitals-2025": {
+  "publisher_release_date": "2026-12",
+  "updated_source_url": "https://www.pasda.psu.edu/metadata/DOH_Hospitals202612.xml",
+  "license": "No access constraints; required statement: data provided by the Division of Health Informatics, Pennsylvania Department of Health, which disclaims responsibility for analysis",
+  "license_url": "https://www.pasda.psu.edu/metadata/DOH_Hospitals202612.xml",
+  "note": "PASDA metadata: publication date 202612 (month only), metadata dated 2026-12-14. PASDA's summary page calls the layer 'Hospitals 2026'."
+ },
+ "regional:pa-influenza-rsv-cases-2026-2027": {
+  "publisher_release_date": "2026-12-22",
+  "updated_source_url": "https://data.pa.gov/api/views/mrpb-ugjv.json",
+  "license": "Open Data Commons Open Database License",
+  "license_url": "http://opendatacommons.org/licenses/odbl/1.0/",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2026-10-20 and page-metadata edited 2026-12-17, which are not data releases."
+ },
+ "regional:pa-integrated-report-lakes-2026": {
+  "publisher_release_date": "2025-12-11",
+  "updated_source_url": "https://www.pa.gov/agencies/dep/newsroom/2025-12-11-dep-touts-clean-water-progress-releases-2026-pennsylvania-integrated-water-quality-report",
+  "license": "not stated by the publisher",
+  "license_url": null,
+  "note": "DEP released the DRAFT 2026 Integrated Report on 2025-12-11 (comments to 2026-01-27). The final-report files in DEP's 2026 directory are dated 2026-03-13 to 2026-04-01 (https://files.dep.state.pa.us/water/Drinking%20Water%20and%20Facility%20Regulation/WaterQualityPortalFiles/IntegratedWatersReport/2026). The map service carries no date or terms; the 2026 report page (https://www.pa.gov/agencies/dep/programs-and-services/water/clean-water/water-quality/integrated-water-report/integrated-water-quality-report-2026) states none either."
+ },
+ "regional:pa-integrated-report-streams-2026": {
+  "publisher_release_date": "2025-12-11",
+  "updated_source_url": "https://www.pa.gov/agencies/dep/newsroom/2025-12-11-dep-touts-clean-water-progress-releases-2026-pennsylvania-integrated-water-quality-report",
+  "license": "not stated by the publisher",
+  "license_url": null,
+  "note": "DEP released the DRAFT 2026 Integrated Report on 2025-12-11 (comments to 2026-01-27). The final-report files in DEP's 2026 directory are dated 2026-03-13 to 2026-04-01 (https://files.dep.state.pa.us/water/Drinking%20Water%20and%20Facility%20Regulation/WaterQualityPortalFiles/IntegratedWatersReport/2026). The map service carries no date or terms; the 2026 report page (https://www.pa.gov/agencies/dep/programs-and-services/water/clean-water/water-quality/integrated-water-report/integrated-water-quality-report-2026) states none either."
+ },
+ "regional:pa-nursing-homes": {
+  "publisher_release_date": "2026-12-22",
+  "updated_source_url": "https://data.pa.gov/api/views/xgn8-z9eg.json",
+  "license": "Public Domain U.S. Government",
+  "license_url": "https://www.usa.gov/government-works",
+  "note": "Date is the portal's data-update time (rowsUpdatedAt) as read 2026-12-23; the portal also lists first published 2026-12-22 and page-metadata edited 2026-12-22, which are not data releases."
+ },
+ "regional:pa-water-quality-samples": {
+  "publisher_release_date": null,
+  "updated_source_url": "https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_WaterSamples/MapServer/1?f=json",
+  "license": "not stated by the publisher",
+  "license_url": null,
+  "note": "not stated by the publisher: the service layer metadata (name, description, copyright, edit info) is empty and the DEP map service gives only keywords 'WQDS, Water Samples'. A continuously updated database."
+ },
+ "regional:philadelphia-child-blood-lead": {
+  "publisher_release_date": "2017-09-29",
+  "updated_source_url": "https://opendataphilly.org/datasets/philadelphia-child-blood-lead-levels/",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/philadelphia-child-blood-lead-levels/",
+  "note": "First published ('Created') September 29, 2017 on OpenDataPhilly; the page states no later data release, and the ZIP data are for 2015. 'Metadata Last Updated' 2026-12-17 is page metadata, not a data release. Terms: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-covid-vaccinations": {
+  "publisher_release_date": "2024-02-26",
+  "updated_source_url": "https://phl.carto.com/api/v2/sql?q=select+max(etl_timestamp),count(*)+from+covid_vaccine_totals",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/covid-19-vaccinations/",
+  "note": "Latest etl_timestamp in the City's Carto table (read 2026-12-23): 2024-02-26. OpenDataPhilly 'Metadata Last Updated' 2026-12-13 is page metadata. Terms: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-free-food-meal-sites": {
+  "publisher_release_date": "2026-12-23",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/5825a32bb8844bb097f7a16d4fbf4f23?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/free-food-and-meal-sites/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-12-23 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-health-of-the-city": {
+  "publisher_release_date": "2025-04-03",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/f054dcfeefa84ba6a0af90b4325561c3?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/health-of-the-city/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-12-21 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-heat-vulnerability": {
+  "publisher_release_date": "2025-04-03",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/6afc1177d0cc49dc8c731532b95ccd1f?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/heat-vulnerability-by-census-tract/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-12-21 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-neighborhood-food-retail": {
+  "publisher_release_date": "2025-05-29",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/53b8a1c653a74c92b2de23a5d7bf04a0?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/neighborhood-food-retail/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-12-21 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-overdose-deaths-outreach": {
+  "publisher_release_date": "2026-11-05",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/c007f0a9b5d248689798e38f0826595d?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/phillystat360-overdose-deaths-by-zip/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-11-05 and OpenDataPhilly 'Metadata Last Updated' 2026-12-15 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-vital-mortality": {
+  "publisher_release_date": "2026-10-01",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/f2f78582a66e441aa6fa5b900c63a9cb?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-10-01 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-vital-natality": {
+  "publisher_release_date": "2026-10-01",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/d37c12521a1f432eb00b5896a19c79b8?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-natality-births/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-10-01 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-vital-population": {
+  "publisher_release_date": "2026-10-01",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/2f9dfe2fc8ef47be9dcd2fcba96ab9cd?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-population-metrics/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-10-01 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ },
+ "regional:philadelphia-vital-social-determinants": {
+  "publisher_release_date": "2026-10-27",
+  "updated_source_url": "https://www.arcgis.com/sharing/rest/content/items/b6acfe906bbc421fb23889b9c444b42b?f=json",
+  "license": "City of Philadelphia License",
+  "license_url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-social-determinants-of-health-sdoh/",
+  "note": "Date is the feature layer's dataLastEditDate (the City's data edit). Two other City dates mean something else: ArcGIS item modified 2026-10-27 and OpenDataPhilly 'Metadata Last Updated' 2026-12-13 (page metadata). Terms page: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/"
+ }
+}

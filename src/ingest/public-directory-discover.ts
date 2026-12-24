@@ -6,6 +6,7 @@
 import { rows, rankedMatches, groupSample, readStoredSummary, type Institution, type Listing, type ResearchDb } from "./public-directory-research";
 import { entityHref, type Names } from "./public-directory-entity";
 import { count, html } from "./public-directory-ui";
+import { isMember } from "./public-directory-institution-facts";
 
 // Words too common in this corpus to tell two records apart. Matching on them makes the
 // full-text ranking slow and the results generic.
@@ -58,7 +59,7 @@ export function similarMatch(title: string, terms: string[] = []): string | unde
 
 /** The text a record is compared on. */
 export function similarText(item: Listing): { title: string; terms: string[] } {
-  if (item.kind === "publication") return { title: item.record.title, terms: item.record.terms };
+  if (item.kind === "publication") return { title: item.record.title, terms: [...item.record.terms, ...(item.record.keywords ?? [])] };
   if (item.kind === "study") return { title: item.record.title, terms: item.record.conditions };
   if (item.kind === "dataset" || item.kind === "regional-data") return { title: item.record.title + " " + item.record.summary, terms: [] };
   const p = item.record;
@@ -181,7 +182,7 @@ export async function partners(db: ResearchDb, institution: string, limit = 8) {
 /** On an institution page's About block: partner institutions outside its own system. */
 export function partnerList(rows: { partner: string; n: number }[], names: Names) {
   if (!rows.length) return "";
-  return `<section class="tally partners"><h2>Shares the most research with</h2><p class="tally-note">Other institutions on the same listings, outside this one’s own system.</p><ul>${rows
+  return `<section class="tally partners"><h2>Shares the most research with</h2><p class="tally-note">Other institutions on the same listings, not its own schools or hospitals.</p><ul>${rows
     .map((r) => `<li><a href="${html(entityHref("institution", r.partner))}">${html(names.institution(r.partner))}</a><span>${count(r.n)}</span></li>`)
     .join("")}</ul></section>`;
 }
@@ -191,7 +192,9 @@ export function partnerList(rows: { partner: string; n: number }[], names: Names
  * best matches. The first five show; the rest open under "more". Each link narrows the search.
  */
 export function groupList(groups: ActiveGroups, names: Names, params: URLSearchParams, exact = false) {
-  if (!groups.institution.length) return "";
+  // One level: a school or hospital is counted in its university or health system.
+  const leaders = groups.institution.filter((r) => !isMember(r.value));
+  if (!leaders.length) return "";
   const within = (field: "institution" | "county", value: string) => {
     const next = new URLSearchParams(params);
     next.delete("page");
@@ -206,12 +209,12 @@ export function groupList(groups: ActiveGroups, names: Names, params: URLSearchP
     const label = params.getAll(field).some(Boolean) ? name : `<a href="${html(within(field, r.value))}">${name}</a>`;
     return `<li>${label} <span class="n">${count(r.n)}</span></li>`;
   };
-  const rest = [...groups.institution.slice(5).map((r) => item("institution", r)), ...groups.county.map((r) => item("county", r))];
-  return `<section class="groups-strip" aria-labelledby="groups-title"><h2 id="groups-title" title="Named most often among ${sample}">Who works on this:</h2><ul>${groups.institution
+  const rest = [...leaders.slice(5).map((r) => item("institution", r)), ...groups.county.map((r) => item("county", r))];
+  return `<section class="groups-strip" aria-labelledby="groups-title"><h2 id="groups-title">Who works on this, among ${sample}:</h2><ul>${leaders
     .slice(0, 5)
     .map((r) => item("institution", r))
     .join("")}</ul>${rest.length ? `<details class="groups-more"><summary>more</summary><ul>${rest.join("")}</ul></details>` : ""}
-    <p class="group-scope">Distinct ${params.get("kind") === "study" ? "studies" : "works"} per institution among ${sample}. A ${params.get("kind") === "study" ? "study" : "work"} can name several institutions.</p></section>`;
+    <p class="group-scope">Distinct ${params.get("kind") === "study" ? "studies" : "works"} per institution. A ${params.get("kind") === "study" ? "study" : "work"} can name several institutions.</p></section>`;
 }
 
 /**
@@ -225,7 +228,7 @@ export function insightLine(
   { path, params, chosen, thisYear, leaders = true }: { path: string; params: URLSearchParams; chosen: string[]; thisYear: number; leaders?: boolean },
 ) {
   const top = [...(insight.counts.institution ?? [])]
-    .filter(([id]) => !chosen.includes(id))
+    .filter(([id]) => !chosen.includes(id) && !isMember(id))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, 4);
   const narrowed = (id: string) => {

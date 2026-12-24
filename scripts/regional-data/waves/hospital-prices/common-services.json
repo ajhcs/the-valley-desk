@@ -1,0 +1,48 @@
+{
+  "status": "proposal for owner agreement (D200); codes only, no descriptions of CPT, revenue-code, APR-DRG or CDT text",
+  "record_type": "hospital-payer-rates",
+  "keeps": [
+    "70450",
+    "71046"
+  ],
+  "groups": {
+    "emergency-visits (CPT)": [
+      "99283",
+      "99284",
+      "99285"
+    ],
+    "office-visits (CPT)": [
+      "99213",
+      "99214"
+    ],
+    "imaging (CPT)": [
+      "70450",
+      "71046",
+      "71250",
+      "72148",
+      "73721",
+      "74177",
+      "77067",
+      "93306"
+    ],
+    "laboratory-and-tests (CPT)": [
+      "36415",
+      "80053",
+      "83036",
+      "85025"
+    ],
+    "common-procedures (CPT)": [
+      "43239",
+      "45378"
+    ],
+    "inpatient-stays (MS-DRG)": [
+      "194",
+      "470",
+      "795",
+      "807",
+      "871"
+    ]
+  },
+  "selection_rule": "Common shoppable services (emergency and office visits, imaging, basic laboratory tests, colonoscopy and upper endoscopy, five inpatient MS-DRGs). Four candidates were dropped after counting: 29881, 47562, 66984 and 93000 appear in only 10 to 17 of the 63 price files read (a specialty or outpatient-only service for most hospitals). Every remaining code appears in at least 24 of the 63 files and carries payer dollar rates in at least 22 (see the d200-code-coverage.csv in the lane's WORK folder). Codes only; no descriptions are stored.",
+  "build": "collect.py's CODES set is the only change needed; it must run against the 77 pinned files, whose bytes are not all on this machine"
+}

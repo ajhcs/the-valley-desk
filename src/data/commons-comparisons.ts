@@ -1,7 +1,7 @@
 import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { missingReviewedSchema } from "./commons-records";
-import { countyNames } from "./commons-query";
+import { countyFull, countyNames } from "./commons-query";
 import { disclosure } from "./commons-provenance";
 import { check, measureProfile, scopeLabels } from "./commons-validity";
 
@@ -199,12 +199,12 @@ const statusLabels: Record<Status, string> = { reported: "Reported", suppressed:
 function valueLink(row: ComparisonCounty, format: CountyComparisons["formatValue"]) {
   const label = row.value === null ? statusLabels[row.status] : format(row.value);
   if (!row.recordId) return label;
-  return `<a href="${path}?view=records&amp;id=${encodeURIComponent(row.recordId)}" aria-label="${html(row.name + " County: " + label + ", source record")}">${html(label)}</a>`;
+  return `<a href="${path}?view=records&amp;id=${encodeURIComponent(row.recordId)}" aria-label="${html(countyFull(row.fips) + ": " + label + ", source record")}">${html(label)}</a>`;
 }
 
 function countySelect(name: "left" | "right", label: string, selected: string) {
   const options = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
-  return `<label>${label}<select name="${name}">${options.map(([value, county]) => `<option value="${value}"${value === selected ? " selected" : ""}>${html(county)}</option>`).join("")}</select></label>`;
+  return `<label>${label}<select name="${name}">${options.map(([value]) => `<option value="${value}"${value === selected ? " selected" : ""}>${html(countyFull(value))}</option>`).join("")}</select></label>`;
 }
 
 export async function comparisonView(db: CommonsDb, url: URL) {
@@ -229,19 +229,19 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     explore.set("period", comparison.year);
   }
   const peak = Math.max(1, ...counties.map((c) => c.value ?? 0));
-  const focusTile = (c: ComparisonCounty) => `<div><dt>${html(c.name)}</dt><dd>${valueLink(c, formatValue)}</dd></div>`;
+  const focusTile = (c: ComparisonCounty) => `<div><dt>${html(countyFull(c.fips))}</dt><dd>${valueLink(c, formatValue)}</dd></div>`;
   // The registry decides whether a difference is meaningful; a missing or suppressed value says why it is absent.
   const profile = measureProfile("series:" + selected.slug, "", selected.unit);
   const pair = check("difference", { ...profile, geo_type: "county", period: comparison.year, value: left.value, suppressed: left.status === "suppressed" },
     { ...profile, geo_type: "county", period: comparison.year, value: right.value, suppressed: right.status === "suppressed" });
   const gapReason = first === second ? "Choose a different second county to see the difference."
-    : left.value === null ? `${left.name}: ${missingReason[left.status]}` : right.value === null ? `${right.name}: ${missingReason[right.status]}`
+    : left.value === null ? `${countyFull(left.fips)}: ${missingReason[left.status]}` : right.value === null ? `${countyFull(right.fips)}: ${missingReason[right.status]}`
     : pair.ok ? null : pair.reason;
   const gap = gapReason === null ? left.value! - right.value! : null;
   const gapLabel = gap === null ? "—" : (gap > 0 ? "+" : "") + formatValue(gap);
   const figureSource = disclosure({
     source: { title: source.title, href: source.url, publisher: source.publisher, release: comparison.periodLabel, notice: source.attribution || undefined },
-    calculation: `Each value is the publisher's, from one reviewed record per county. The difference is ${left.name} minus ${right.name} for the same ${selected.slug === "business-applications" ? "reporting weeks" : "year"}.`,
+    calculation: `Each value is the publisher's, from one reviewed record per county. The difference is ${countyFull(left.fips)} minus ${countyFull(right.fips)} for the same ${selected.slug === "business-applications" ? "reporting weeks" : "year"}.`,
     limits: [scopeLabels[profile.scope] ?? "", profile.note ?? ""].filter(Boolean),
     trace: "/api/data/v1/records?source_id=" + encodeURIComponent(selected.slug === "income-per-person" ? incomeSource : selected.slug === "business-applications" ? applicationsSource : jobsSource),
   });
@@ -253,7 +253,7 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     <form class="comparison-controls" method="get" action="${path}"><input type="hidden" name="view" value="comparisons"><input type="hidden" name="compare" value="${selected.slug}">
     ${countySelect("left", "First county", first)}${countySelect("right", "Second county", second)}
     <label>Year<select name="year">${years.map((y) => `<option${y === comparison.year ? " selected" : ""}>${y}</option>`).join("")}</select></label><button type="submit">Compare</button></form>
-    <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : `<span class="difference-short" aria-hidden="true">Difference</span><span class="difference-long">${html(left.name + " minus " + right.name)}</span>`}</dt><dd>${gapLabel}</dd></div></dl>
+    <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : `<span class="difference-short" aria-hidden="true">Difference</span><span class="difference-long">${html(countyFull(left.fips) + " minus " + countyFull(right.fips))}</span>`}</dt><dd>${gapLabel}</dd></div></dl>
     ${gapReason ? `<p class="comparison-meta" role="note">${first === second ? "" : "Difference not shown. "}${html(gapReason)}</p>` : ""}
     <div class="commons-section-head"><h2>County ranking</h2>
       <a href="${path}?${html(explore.toString())}">Explore all nine counties</a></div>
@@ -262,7 +262,7 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     <thead><tr><th scope="col">County</th><th scope="col"><span class="sr-only">Relative value</span></th><th scope="col" class="num">${comparison.year}</th>${comparison.otherYear ? `<th scope="col" class="num">${comparison.otherYear}</th>` : ""}</tr></thead>
     <tbody>${counties.map((c) => {
       const other = otherByCounty.get(c.fips);
-      return `<tr${c.fips === first || c.fips === second ? ' class="comparison-picked"' : ""}><th scope="row">${html(c.name)}</th><td class="comparison-bar">${c.value !== null ? `<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="comparison-track" width="100" height="8" rx="2"/><rect class="comparison-fill" width="${100 * c.value / peak}" height="8" rx="2"/></svg>` : ""}</td><td class="num">${valueLink(c, formatValue)}</td>${other ? `<td class="num">${valueLink(other, formatValue)}</td>` : ""}</tr>`;
+      return `<tr${c.fips === first || c.fips === second ? ' class="comparison-picked"' : ""}><th scope="row">${html(countyFull(c.fips))}</th><td class="comparison-bar">${c.value !== null ? `<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="comparison-track" width="100" height="8" rx="2"/><rect class="comparison-fill" width="${100 * c.value / peak}" height="8" rx="2"/></svg>` : ""}</td><td class="num">${valueLink(c, formatValue)}</td>${other ? `<td class="num">${valueLink(other, formatValue)}</td>` : ""}</tr>`;
     }).join("")}</tbody></table>
     ${selected.slug === "business-applications" && comparison.otherPeriodLabel ? `<p class="comparison-meta">${comparison.otherYear} reporting period · ${html(comparison.otherPeriodLabel)}</p>` : ""}
     ${figureSource}

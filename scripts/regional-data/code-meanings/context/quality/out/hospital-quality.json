@@ -2289,6 +2289,54 @@
    "state": "PA"
   },
   {
+   "ccn": "390272",
+   "county_as_reported": "MONTGOMERY",
+   "emergency_services": "No",
+   "hospital_type": "Acute Care Hospitals",
+   "in_care_compare": true,
+   "name_as_reported": "VALLEY FORGE MEDICAL CENTER",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "5"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "16"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Proprietary",
+   "price_file_ids": [
+    "6d14acacf8f23d57"
+   ],
+   "state": "PA"
+  },
+  {
    "ccn": "390278",
    "county_as_reported": "MONTGOMERY",
    "emergency_services": "No",
@@ -2757,6 +2805,54 @@
    "state": "PA"
   },
   {
+   "ccn": "393309",
+   "county_as_reported": "PHILADELPHIA",
+   "emergency_services": "No",
+   "hospital_type": "Childrens",
+   "in_care_compare": true,
+   "name_as_reported": "SHRINERS HOSPITALS FOR CHILDREN - PHILADELPHIA",
+   "op_35": {
+    "OP_35_ADM": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    },
+    "OP_35_ED": {
+     "compared_to_national": "not_available",
+     "footnotes": [
+      "19"
+     ],
+     "interval_high": null,
+     "interval_low": null,
+     "patients": null,
+     "period_end": "2024-12-31",
+     "period_start": "2024-01-01",
+     "rate_per_100": null,
+     "status": "not_available"
+    }
+   },
+   "overall_rating": {
+    "footnotes": [
+     "19"
+    ],
+    "stars": null,
+    "status": "not_available"
+   },
+   "ownership": "Voluntary non-profit - Other",
+   "price_file_ids": [
+    "d18d31c68197d82a"
+   ],
+   "state": "PA"
+  },
+  {
    "ccn": "394023",
    "county_as_reported": "PHILADELPHIA",
    "emergency_services": "No",
@@ -2800,10 +2896,10 @@
   }
  ],
  "inputs": {
-  "ccn_crosswalk_sha256": "917c0fa3dd42bf51a13c99275028afc552bbf7a131ecb15e6dcd2f340d031d36",
+  "ccn_crosswalk_sha256": "9475843134153b86988fd1f7ea1b83d555ad7fde2cabcef09b9a5513b2ed2f6c",
   "identities_sha256": "90ed67d3d46a545ae6574526a2b348c8ef83359d5b2bf4c295976b0a8914e68e",
-  "matrix_sha256": "508ed0243126ebbbc53947bbe513ac4a4634cc0bbda7030c3a6e1d53c00db34d",
-  "price_files_sha256": "90811ce530f35314e34f7735f147475b41d8afacd318f69e74f87abf9498e7a4"
+  "matrix_sha256": "f59cc77e6523d1f17b485084e8de3d6de99b76dbd2a23e395897b52e4bb669d0",
+  "price_files_sha256": "4bce17aebf1d8c864b1700635295f4fc6ab57f49dad5dc63bac4e4efd97980a6"
  },
  "price_files": [
   {
@@ -3359,6 +3455,24 @@
    "publisher": "Jefferson Health",
    "sites": [
     "pa:campus-jefferson-methodist",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
+     "ccn": "390272",
+     "relationships": [
+      "cost-report"
+     ],
+     "scope": "provider"
+    }
+   ],
+   "id": "6d14acacf8f23d57",
+   "name": "Valley Forge Medical Center & Hospital",
+   "other_identifiers": [],
+   "publisher": "Valley Forge Medical Center",
+   "sites": [
     "cost-report-crosswalk"
    ]
   },
@@ -4009,6 +4123,26 @@
   {
    "ccns": [
     {
+     "ccn": "393309",
+     "relationships": [
+      "cost-report",
+      "reporting-facility"
+     ],
+     "scope": "facility"
+    }
+   ],
+   "id": "d18d31c68197d82a",
+   "name": "Shriners Children's Philadelphia",
+   "other_identifiers": [],
+   "publisher": "Shriners Children's Philadelphia",
+   "sites": [
+    "pa:07470100",
+    "cost-report-crosswalk"
+   ]
+  },
+  {
+   "ccns": [
+    {
      "ccn": "390179",
      "relationships": [
       "cost-report",
@@ -4320,14 +4454,14 @@
   "commons-hospital-quality-records"
  ],
  "summary": {
-  "ccns": 57,
-  "ccns_in_care_compare": 51,
+  "ccns": 59,
+  "ccns_in_care_compare": 53,
   "commons_star_rating_mismatches": 0,
-  "commons_star_ratings_compared": 50,
+  "commons_star_ratings_compared": 52,
   "median_star_rating": 3,
   "not_rated": {
-   "footnote 16": 4,
-   "footnote 19": 8,
+   "footnote 16": 5,
+   "footnote 19": 9,
    "footnote 5": 2,
    "not_in_care_compare": 6
   },
@@ -4335,7 +4469,7 @@
    "OP_35_ADM": {
     "compared_to_national": {
      "no_different": 19,
-     "not_available": 9,
+     "not_available": 11,
      "too_few_cases": 14,
      "worse": 3
     },
@@ -4348,7 +4482,7 @@
     "compared_to_national": {
      "better": 2,
      "no_different": 20,
-     "not_available": 9,
+     "not_available": 11,
      "too_few_cases": 14
     },
     "highest_rate_per_100": 6,
@@ -4357,8 +4491,8 @@
     "median_rate_per_100": 5
    }
   },
-  "price_files": 75,
-  "price_files_with_ccn": 73,
+  "price_files": 77,
+  "price_files_with_ccn": 75,
   "price_files_with_op35_rate": 33,
   "price_files_with_pch_measures": 1,
   "price_files_with_star_rating": 49,

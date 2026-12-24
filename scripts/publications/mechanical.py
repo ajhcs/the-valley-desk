@@ -19,7 +19,7 @@ from mechanical_affiliations import (
     source_map,
 )
 from metadata import earliest_date, electronic_dates, source_url
-from project import journal, open_access, plain, selected_terms
+from project import BYLINE, funders, journal, open_access, plain, selected_terms
 
 POSTAL_ALIASES = {
     ("ewing", "08628"),
@@ -338,7 +338,7 @@ class MechanicalProjector:
         people = selected["authors"]
         byline = (
             people
-            if len(people) <= 30
+            if len(people) <= BYLINE
             else [
                 person
                 for index, person in enumerate(people)
@@ -373,7 +373,9 @@ class MechanicalProjector:
             "institutions": sorted(set(direct) | set(parents)),
             "counties": selected["counties"],
             "topic": None,
-            "terms": next((terms for record in records if (terms := selected_terms(record))), []),
+            **dict(zip(("terms", "major_terms", "keywords"),
+                       next((subjects for record in records if any(subjects := selected_terms(record))), ([], [], [])))),
+            "funders": next((names for record in records if (names := funders(record))), []),
             "label": "Verified" if selected["counties"] else "Listed",
             "connection": connection,
             "source": selected_source,

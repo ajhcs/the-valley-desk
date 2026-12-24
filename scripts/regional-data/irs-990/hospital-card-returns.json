@@ -1,0 +1,1898 @@
+[
+ {
+  "card_id": "facility:310014",
+  "ccn": "310014",
+  "name": "COOPER UNIVERSITY HOSPITAL",
+  "type": "acute",
+  "county_fips": "34007",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "210634462"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "210634462",
+    "filer": "The Cooper Health System",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310022",
+  "ccn": "310022",
+  "name": "Virtua Voorhees Hospital",
+  "type": "acute",
+  "county_fips": "34007",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "210634532"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "210634532",
+    "filer": "Virtua-West Jersey Health System, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310029",
+  "ccn": "310029",
+  "name": "VIRTUA OUR LADY OF LOURDES HOSPITAL",
+  "type": "acute",
+  "county_fips": "34007",
+  "medicare_ownership_label": "Government - State",
+  "tax_numbers_on_card": [
+   "210635001"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "210635001",
+    "filer": "Virtua Our Lady of Lourdes Hospital, Inc.",
+    "returns": 17,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310031",
+  "ccn": "310031",
+  "name": "DEBORAH HEART AND LUNG CENTER",
+  "type": "acute",
+  "county_fips": "34005",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "231550955"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231550955",
+    "filer": "DEBORAH HEART AND LUNG CENTER",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310044",
+  "ccn": "310044",
+  "name": "CAPITAL HEALTH MEDICAL CENTER - HOPEWELL",
+  "type": "acute",
+  "county_fips": "34021",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "223548695"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "223548695",
+    "filer": "Capital Health System, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310057",
+  "ccn": "310057",
+  "name": "VIRTUA MOUNT HOLLY HOSPITAL",
+  "type": "acute",
+  "county_fips": "34005",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "210634562"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "210634562",
+    "filer": "Virtua-Memorial Hospital Burlington County, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310061",
+  "ccn": "310061",
+  "name": "VIRTUA WILLINGBORO HOSPITAL",
+  "type": "acute",
+  "county_fips": "34005",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "223612265"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "223612265",
+    "filer": "Virtua Willingboro Hospital, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310069",
+  "ccn": "310069",
+  "name": "INSPIRA MEDICAL CENTER MULLICA HILL",
+  "type": "acute",
+  "county_fips": "34015",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "210634484"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "210634484",
+    "filer": "Inspira Medical Centers, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310086",
+  "ccn": "310086",
+  "name": "JEFFERSON STRATFORD HOSPITAL",
+  "type": "acute",
+  "county_fips": "34007",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "221773439"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "221773439",
+    "filer": "Kennedy University Hospital, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310092",
+  "ccn": "310092",
+  "name": "CAPITAL HEALTH REGIONAL MEDICAL CENTER",
+  "type": "acute",
+  "county_fips": "34021",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "223548695"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "223548695",
+    "filer": "Capital Health System, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:310110",
+  "ccn": "310110",
+  "name": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL AT HAMILTON",
+  "type": "acute",
+  "county_fips": "34021",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "210634572"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "210634572",
+    "filer": "Robert Wood Johnson University Hospital at",
+    "returns": 9,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2018-12-31",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:312022",
+  "ccn": "312022",
+  "name": "SELECT SPECIALTY HOSPITAL-WILLINGBORO",
+  "type": "long_term",
+  "county_fips": "34005",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "861139477"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://resources.selectmedical.com/Pricing-Transparency/critical-illness-recovery/86-1139477_Acuity_Specialty_Hospital-Willingboro_standardcharges.csv",
+    "text": "Publisher price-file filename 86-1139477_Acuity_Specialty_Hospital-Willingboro_standardcharges.csv; Independence Blue Cross in-network rate file updated 2026-10-30, /provider_references/90/provider_groups/0, lists EIN 86-1139477 with the site's verified NPI 1578543468 as Lourdes Specialty Hospital of Southern New Jersey in a provider group carrying institutional rates (https://highmarkbspa.mrf.bcb"
+   },
+   {
+    "text": "No Form 990-series return for EIN 861139477: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Select Medical (Acuity/Lourdes Specialty) operating company",
+  "filers": []
+ },
+ {
+  "card_id": "facility:313027",
+  "ccn": "313027",
+  "name": "LAWRENCE REHABILITATION HOSPITAL",
+  "type": "rehabilitation",
+  "county_fips": "34021",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "882935009"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://secure.claraprice.net/price-transparency/JVBA-1741623867178/machine-readable/882935009_lawrence-rehabilitation-center_standardcharges.json",
+    "text": "Publisher price-file filename 882935009_lawrence-rehabilitation-center_standardcharges.json; Independence Blue Cross in-network rate file updated 2026-10-31, /provider_references/12591/provider_groups/0, lists EIN 88-2935009 with the site's verified NPI 1417679481 as LAWRENCE OPERATOR LLC in a provider group carrying institutional rates (https://highmarkbspa.mrf.bcbs.com/2026-12_362_52G0_in-networ"
+   },
+   {
+    "text": "No Form 990-series return for EIN 882935009: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Lawrence Operator LLC",
+  "filers": []
+ },
+ {
+  "card_id": "facility:313032",
+  "ccn": "313032",
+  "name": "Kessler Institute for Rehabilitation – Marlton",
+  "type": "rehabilitation",
+  "county_fips": "34005",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "223486125"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://resources.selectmedical.com/Pricing-Transparency/inpatient-rehabilitation/22-3486125_Kessler_Institute_for_Rehabilitation-Marlton_standardcharges.csv",
+    "text": "Publisher price-file filename 22-3486125_Kessler_Institute_for_Rehabilitation-Marlton_standardcharges.csv; SEC Form S-4/A cover table lists Kessler Institute for Rehabilitation, Inc., NJ, 22-3486125 (https://www.sec.gov/Archives/edgar/data/1143244/000089322003001854/w89896a1sv4za.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 223486125: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Kessler Institute for Rehabilitation, Inc. is a Select Medical subsidiary",
+  "filers": []
+ },
+ {
+  "card_id": "facility:313302",
+  "ccn": "313302",
+  "name": "WEISMAN CHILDRENS REHABILITATION HOSPITAL",
+  "type": "childrens",
+  "county_fips": "34005",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:314005",
+  "ccn": "314005",
+  "name": "Ancora Psychiatric Hospital",
+  "type": "psychiatric",
+  "county_fips": "34007",
+  "medicare_ownership_label": "Voluntary non-profit - Other",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://nj.gov/health/integratedhealth/hospitals/ancora/APH%20Fact%20Sheet%20Revised%202022.pdf",
+    "text": "State of New Jersey psychiatric hospital (one of the four state psychiatric hospitals)"
+   }
+  ],
+  "note": "Medicare label says Voluntary non-profit - Other; the state page shows it is a state hospital",
+  "filers": []
+ },
+ {
+  "card_id": "facility:314013",
+  "ccn": "314013",
+  "name": "Trenton Psychiatric Hospital",
+  "type": "psychiatric",
+  "county_fips": "34021",
+  "medicare_ownership_label": "Government - State",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.nj.gov/health/integratedhealth/hospitals/",
+    "text": "State of New Jersey psychiatric hospital"
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:314018",
+  "ccn": "314018",
+  "name": "NORTHBROOK BEHAVIORAL HEALTH HOSPITAL",
+  "type": "psychiatric",
+  "county_fips": "34007",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:314021",
+  "ccn": "314021",
+  "name": "HAMPTON BEHAVIORAL HEALTH CENTER",
+  "type": "psychiatric",
+  "county_fips": "34005",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "232985430"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/232985430_hampton_standardcharges.csv",
+    "text": "Publisher price-file filename 232985430_hampton_standardcharges.csv; UHS 2026 SEC registration statement lists UHS of Hampton, Inc., NJ, 23-2985430 (https://www.sec.gov/Archives/edgar/data/1513592/000119312526340333/d139895dposasr.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 232985430: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS of Hampton, Inc.",
+  "filers": []
+ },
+ {
+  "card_id": "facility:314023",
+  "ccn": "314023",
+  "name": "ASPEN HILLS HEALTHCARE CENTER",
+  "type": "psychiatric",
+  "county_fips": "34005",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:390012",
+  "ccn": "390012",
+  "name": "JEFFERSON LANSDALE HOSPITAL",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "263359979"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "263359979",
+    "filer": "LANSDALE HOSPITAL",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390025",
+  "ccn": "390025",
+  "name": "KENSINGTON HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Other",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "231381447"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231381447",
+    "filer": "KENSINGTON HOSPITAL",
+    "returns": 6,
+    "first_year_end": "2018-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390026",
+  "ccn": "390026",
+  "name": "TEMPLE HEALTH - CHESTNUT HILL HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "883577015"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "883577015",
+    "filer": "CHH Community Health",
+    "returns": 3,
+    "first_year_end": "2023-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   },
+   {
+    "ein": "232201344",
+    "filer": "TOWER HEALTH",
+    "returns": 15,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "CHESTNUT HILL HOSPITAL",
+    "city": "PHILADELPHIA",
+    "first_listed_in_return": "201931209349301353",
+    "first_listed_year_end": "2018-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390027",
+  "ccn": "390027",
+  "name": "TEMPLE UNIVERSITY HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "232825878"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "232825878",
+    "filer": "Temple University Hospital, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390035",
+  "ccn": "390035",
+  "name": "ST LUKE'S HOSPITAL - UPPER BUCKS CAMPUS",
+  "type": "acute",
+  "county_fips": "42017",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "231352203"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352203",
+    "filer": "ST LUKE'S QUAKERTOWN HOSPITAL",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:39004F",
+  "ccn": "39004F",
+  "name": "COATESVILLE VA MEDICAL CENTER",
+  "type": "veterans",
+  "county_fips": "42029",
+  "medicare_ownership_label": "Veterans Health Administration",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.va.gov/coatesville-health-care/",
+    "text": "US Department of Veterans Affairs medical center"
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:390057",
+  "ccn": "390057",
+  "name": "ST LUKE'S HOSPITAL - GRAND VIEW CAMPUS",
+  "type": "acute",
+  "county_fips": "42017",
+  "medicare_ownership_label": "Voluntary non-profit - Other",
+  "tax_numbers_on_card": [
+   "231352181"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352181",
+    "filer": "Grand View Hospital",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390070",
+  "ccn": "390070",
+  "name": "LOWER BUCKS HOSPITAL",
+  "type": "acute",
+  "county_fips": "42017",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "208065139",
+    "filer": "PRIME HEALTHCARE FOUNDATION INC",
+    "returns": 12,
+    "first_year_end": "2014-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "PRIME HEALTHCARE SERVICES - LOWER BUCKS LLC",
+    "city": "BRISTOL",
+    "first_listed_in_return": "202543199349301014",
+    "first_listed_year_end": "2024-12-31"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390097",
+  "ccn": "390097",
+  "name": "HOLY REDEEMER HOSPITAL AND MEDICAL CENTER",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Church",
+  "tax_numbers_on_card": [
+   "231534300"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231534300",
+    "filer": "Holy Redeemer Health System",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:39009F",
+  "ccn": "39009F",
+  "name": "PHILADELPHIA VA MEDICAL CENTER",
+  "type": "veterans",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Veterans Health Administration",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.va.gov/philadelphia-health-care/",
+    "text": "US Department of Veterans Affairs medical center"
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:390111",
+  "ccn": "390111",
+  "name": "Hospital of the University of Pennsylvania",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352685"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352685",
+    "filer": "Trustees of the University of Pennsylvania",
+    "returns": 20,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390115",
+  "ccn": "390115",
+  "name": "Jefferson Health – Northeast",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "230596940"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "230596940",
+    "filer": "JEFFERSON HEALTH - NORTHEAST",
+    "returns": 15,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390123",
+  "ccn": "390123",
+  "name": "POTTSTOWN HOSPITAL",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "822132538"
+  ],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "232201344",
+    "filer": "TOWER HEALTH",
+    "returns": 15,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "POTTSTOWN HOSPITAL",
+    "city": "POTTSTOWN",
+    "first_listed_in_return": "201931209349301353",
+    "first_listed_year_end": "2018-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390127",
+  "ccn": "390127",
+  "name": "PHOENIXVILLE HOSPITAL",
+  "type": "acute",
+  "county_fips": "42029",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "822062413"
+  ],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "232201344",
+    "filer": "TOWER HEALTH",
+    "returns": 15,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "PHOENIXVILLE HOSPITAL",
+    "city": "PHOENIXVILLE",
+    "first_listed_in_return": "201931209349301353",
+    "first_listed_year_end": "2018-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390139",
+  "ccn": "390139",
+  "name": "BRYN MAWR HOSPITAL",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352160"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352160",
+    "filer": "Main Line Hospitals, Inc.",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390142",
+  "ccn": "390142",
+  "name": "JEFFERSON EINSTEIN PHILADELPHIA HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Other",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "231396794"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231396794",
+    "filer": "ALBERT EINSTEIN MEDICAL CENTER",
+    "returns": 3,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2012-06-30",
+    "link": "card_tax_number"
+   },
+   {
+    "ein": "465338502",
+    "filer": "Albert Einstein Healthcare Network Group Letter Ruling",
+    "returns": 12,
+    "first_year_end": "2014-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": null,
+    "city": null,
+    "first_listed_in_return": "201531409349300238",
+    "first_listed_year_end": "2014-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390153",
+  "ccn": "390153",
+  "name": "PAOLI HOSPITAL",
+  "type": "acute",
+  "county_fips": "42029",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352160"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352160",
+    "filer": "Main Line Hospitals, Inc.",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390156",
+  "ccn": "390156",
+  "name": "Mercy Fitzgerald Hospital",
+  "type": "acute",
+  "county_fips": "42045",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352191"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352191",
+    "filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+    "returns": 15,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390174",
+  "ccn": "390174",
+  "name": "THOMAS JEFFERSON UNIVERSITY HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "232829095"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "232829095",
+    "filer": "Thomas Jefferson University Hospitals, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390179",
+  "ccn": "390179",
+  "name": "CHESTER COUNTY HOSPITAL",
+  "type": "acute",
+  "county_fips": "42029",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "230469150"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "230469150",
+    "filer": "Chester County Hospital",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390195",
+  "ccn": "390195",
+  "name": "Lankenau Medical Center",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352160"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352160",
+    "filer": "Main Line Hospitals, Inc.",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390196",
+  "ccn": "390196",
+  "name": "HOSPITAL OF THE FOX CHASE CANCER CENTER",
+  "type": "cancer",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "231352156"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352156",
+    "filer": "The American Oncologic Hospital",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390203",
+  "ccn": "390203",
+  "name": "DOYLESTOWN HOSPITAL",
+  "type": "acute",
+  "county_fips": "42017",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352174"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352174",
+    "filer": "Doylestown Hospital",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390204",
+  "ccn": "390204",
+  "name": "NAZARETH HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "232794121"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "232794121",
+    "filer": "NAZARETH HOSPITAL",
+    "returns": 15,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390222",
+  "ccn": "390222",
+  "name": "RIDDLE MEMORIAL HOSPITAL",
+  "type": "acute",
+  "county_fips": "42045",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "231529076"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231529076",
+    "filer": "Riddle Memorial Hospital",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390223",
+  "ccn": "390223",
+  "name": "PENN PRESBYTERIAN MEDICAL CENTER",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Other",
+  "tax_numbers_on_card": [
+   "232810852"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "232810852",
+    "filer": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390226",
+  "ccn": "390226",
+  "name": "PENNSYLVANIA HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "311538725"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "311538725",
+    "filer": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390231",
+  "ccn": "390231",
+  "name": "JEFFERSON ABINGTON HOSPITAL",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352152"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352152",
+    "filer": "Abington Memorial Hospital",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390258",
+  "ccn": "390258",
+  "name": "ST MARY MEDICAL CENTER",
+  "type": "acute",
+  "county_fips": "42017",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231913910"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231913910",
+    "filer": "St. Mary Medical Center",
+    "returns": 15,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390272",
+  "ccn": "390272",
+  "name": "Avenues Recovery Medical Center at Valley Forge",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: Proprietary. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:390278",
+  "ccn": "390278",
+  "name": "EAGLEVILLE HOSPITAL",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "name_and_city_match: Schedule H Part V lists EAGLEVILLE HOSPITAL, Eagleville PA (return 202610919349301761)",
+  "filers": [
+   {
+    "ein": "231352115",
+    "filer": "EAGLEVILLE HOSPITAL",
+    "evidence": "https://apps.irs.gov/pub/epostcard/990/xml/2026/2026_TEOS_XML_11A.zip",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "name_and_city_match"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390304",
+  "ccn": "390304",
+  "name": "ROXBOROUGH MEMORIAL HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "208065139",
+    "filer": "PRIME HEALTHCARE FOUNDATION INC",
+    "returns": 12,
+    "first_year_end": "2014-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "PRIME HEALTHCARE SERVICES - ROXBOROUGH LLC",
+    "city": "PHILADEPHIA",
+    "first_listed_in_return": "202543199349301014",
+    "first_listed_year_end": "2024-12-31"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390322",
+  "ccn": "390322",
+  "name": "Rothman Orthopaedic Specialty Hospital",
+  "type": "acute",
+  "county_fips": "42017",
+  "medicare_ownership_label": "Physician",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "270260289"
+  ],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "232829095",
+    "filer": "Thomas Jefferson University Hospitals, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "ROTHMAN ORTHO SPECIALTY HOSPITAL",
+    "city": "BENSALEM",
+    "first_listed_in_return": "201801349349303770",
+    "first_listed_year_end": "2017-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390324",
+  "ccn": "390324",
+  "name": "PHYSICIANS CARE SURGICAL HOSPITAL",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Physician",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "261239962"
+  ],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "232829095",
+    "filer": "Thomas Jefferson University Hospitals, Inc.",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "PHYSICIAN CARE SURGICAL HOSPITAL",
+    "city": "ROYERSFORD",
+    "first_listed_in_return": "201911349349302851",
+    "first_listed_year_end": "2018-06-30"
+   },
+   {
+    "ein": "231352160",
+    "filer": "Main Line Hospitals, Inc.",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "PHYSICIAN CARE SURGICAL HOSPITAL",
+    "city": "ROYERSFORD",
+    "first_listed_in_return": "202001329349301225",
+    "first_listed_year_end": "2019-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390329",
+  "ccn": "390329",
+  "name": "JEFFERSON EINSTEIN MONTGOMERY HOSPITAL",
+  "type": "acute",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "204193243"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "204193243",
+    "filer": "EINSTEIN MEDICAL CENTER MONTGOMERY",
+    "returns": 3,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2012-06-30",
+    "link": "card_tax_number"
+   },
+   {
+    "ein": "465338502",
+    "filer": "Albert Einstein Healthcare Network Group Letter Ruling",
+    "returns": 12,
+    "first_year_end": "2014-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "Einstein Medical Center Montgomery",
+    "city": "East Norriton",
+    "first_listed_in_return": "201611379349304016",
+    "first_listed_year_end": "2015-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390331",
+  "ccn": "390331",
+  "name": "WILLS EYE HOSPITAL",
+  "type": "acute",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "236000204"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "236000204",
+    "filer": "CITY OF PHILADELPHIA TRUSTEE",
+    "returns": 15,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:390431",
+  "ccn": "390431",
+  "name": "CHRISTIANACARE HOSPITAL, WEST GROVE CAMPUS",
+  "type": "acute",
+  "county_fips": "42029",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "934487584"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "note": "Medicare lists the owner as proprietary, and the tax number on the card (934487584) is an LLC. Christiana Care West Grove Inc (883155785) files returns from the year ended June 2023, before this hospital opened in August 2025, and lists no hospital on Schedule H, so its returns are not shown as this hospital's.",
+  "filers": []
+ },
+ {
+  "card_id": "facility:392027",
+  "ccn": "392027",
+  "name": "KINDRED HOSPITAL PHILADELPHIA",
+  "type": "long_term",
+  "county_fips": "42101",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "for-profit-per-medicare-label-only",
+  "evidence_level": "label_and_name_search_only",
+  "evidence": [
+   {
+    "text": "Medicare ownership label: None. No Form 990 return under this name in the IRS yearly indexes 2017-2026."
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:392050",
+  "ccn": "392050",
+  "name": "Good Shepherd Penn Partners Specialty Hospital",
+  "type": "long_term",
+  "county_fips": "42101",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "208283421"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "208283421",
+    "filer": "PHILADELPHIA POST-ACUTE PARTNERS LLC",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:393025",
+  "ccn": "393025",
+  "name": "BRYN MAWR REHABILITATION HOSPITAL",
+  "type": "rehabilitation",
+  "county_fips": "42029",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [
+   "231352160"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352160",
+    "filer": "Main Line Hospitals, Inc.",
+    "returns": 17,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:393038",
+  "ccn": "393038",
+  "name": "Jefferson Moss-Magee Rehabilitation Hospital – Center City",
+  "type": "rehabilitation",
+  "county_fips": "42101",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "231476328"
+  ],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231476328",
+    "filer": "The Magee Memorial Hospital for Convalescents",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:393055",
+  "ccn": "393055",
+  "name": "ST MARY REHABILITATION HOSPITAL",
+  "type": "rehabilitation",
+  "county_fips": "42017",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "273938747"
+  ],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "231913910",
+    "filer": "St. Mary Medical Center",
+    "returns": 15,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-06-30",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "ST MARY REHABILITATION HOSPITAL",
+    "city": "LANGHORNE",
+    "first_listed_in_return": "201731309349302518",
+    "first_listed_year_end": "2016-06-30"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:393057",
+  "ccn": "393057",
+  "name": "ENCOMPASS HEALTH REHABILITATION HOSPITAL OF CONCORDVILLE",
+  "type": "rehabilitation",
+  "county_fips": "42045",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "932117695"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://edge.sitecorecloud.io/encompasshee178-encompasshed9db-prodb258-07da/media/Project/EncompassHealth/encompasshealth/Files/1-price-transparency/932117695_Encompass-Health-Rehabilitation-Hospital-of-Concordville_standardcharges.csv",
+    "text": "Publisher price-file filename 932117695_Encompass-Health-Rehabilitation-Hospital-of-Concordville_standardcharges.csv; Encompass SEC 2026 registration exhibit lists Encompass Health Rehabilitation Hospital of Concordville, LLC and 93-2117695 (https://www.sec.gov/Archives/edgar/data/2095767/000078516126000205/a2026s-3asrex251.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 932117695: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Encompass Health Rehabilitation Hospital of Concordville, LLC",
+  "filers": []
+ },
+ {
+  "card_id": "facility:393303",
+  "ccn": "393303",
+  "name": "CHILDREN'S HOSPITAL OF PHILADELPHIA",
+  "type": "childrens",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [
+   "231352166"
+  ],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "own_tax_number_matches_loaded_filer",
+  "filers": [
+   {
+    "ein": "231352166",
+    "filer": "The Children's Hospital of Philadelphia",
+    "returns": 16,
+    "first_year_end": "2010-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "card_tax_number"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:393307",
+  "ccn": "393307",
+  "name": "ST CHRISTOPHER'S HOSPITAL FOR CHILDREN",
+  "type": "childrens",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "843224793"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://towerhealth.org/sites/default/files/pricing/84-3224793_StChristophers-Hospital-For-Children_StandardCharges.csv",
+    "text": "Publisher price-file filename 84-3224793_StChristophers-Hospital-For-Children_StandardCharges.csv; CMS 2026 Open Payments teaching hospital list pairs CCN 393307 and EIN 84-3224793 with St. Christopher’s Hospital for Children (https://www.cms.gov/files/document/2026-reporting-cycle-teaching-hospital-list-october-2025.pdf#page=9)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 843224793: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Price-file EIN 84-3224793 has no Form 990-series return in the IRS yearly indexes 2017-2026 or the mirror's per-EIN index; Medicare ownership label is Proprietary. The legal owner was not confirmed beyond the price file and the CMS teaching-hospital list.",
+  "filers": []
+ },
+ {
+  "card_id": "facility:393309",
+  "ccn": "393309",
+  "name": "SHRINERS HOSPITALS FOR CHILDREN - PHILADELPHIA",
+  "type": "childrens",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Other",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "listed_in_schedule_h_part_v_of_loaded_return",
+  "filers": [
+   {
+    "ein": "362193608",
+    "filer": "SHRINERS HOSPITALS FOR CHILDREN",
+    "returns": 16,
+    "first_year_end": "2010-12-31",
+    "last_year_end": "2025-12-31",
+    "link": "listed_in_schedule_h_part_v",
+    "facility_as_filed": "SHRINERS HOSPITAL FOR CHILDREN-PHILADELPHIA",
+    "city": "PHILADELPHIA",
+    "first_listed_in_return": "201711989349300431",
+    "first_listed_year_end": "2016-12-31"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:394001",
+  "ccn": "394001",
+  "name": "NORRISTOWN STATE HOSPITAL",
+  "type": "psychiatric",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Government - State",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "government",
+  "evidence_level": "official_government_page",
+  "evidence": [
+   {
+    "url": "https://www.pa.gov/agencies/dhs/departments-offices/dhs-facilities/state-hospitals/norristown-state-hospital",
+    "text": "Pennsylvania Department of Human Services state hospital"
+   }
+  ],
+  "filers": []
+ },
+ {
+  "card_id": "facility:394008",
+  "ccn": "394008",
+  "name": "FRIENDS HOSPITAL",
+  "type": "psychiatric",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "202523648"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/202523648_friends_standardcharges.csv",
+    "text": "Publisher price-file filename 202523648_friends_standardcharges.csv; Highmark Blue Shield in-network rate file updated 2026-11-16, /provider_references/37/provider_groups/0, lists EIN 20-2523648 with the site's verified NPI 1023099405 as FRIENDS BEHAVIORAL HEALTH SYSTEM LP in a provider group carrying institutional rates (https://mrfdata.hmhs.com/files/378/pa/inbound/local/2026-11-24_000000061_in-"
+   },
+   {
+    "text": "No Form 990-series return for EIN 202523648: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Friends Behavioral Health System LP (UHS)",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394023",
+  "ccn": "394023",
+  "name": "BELMONT BEHAVIORAL HOSPITAL",
+  "type": "psychiatric",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "300827397"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://www.belmontbehavioral.com/wp-content/uploads/pricing/2026/361/30-0827397_Belmont-Behavioral-Hospital-LLC_standardcharges.csv",
+    "text": "Publisher price-file filename 30-0827397_Belmont-Behavioral-Hospital-LLC_standardcharges.csv; Grantor Gamers Outreach’s public Form 990, Schedule I, names Belmont Behavioral Hospital and 30-0827397 in the grantee row (https://gamer-outreach.s3.us-west-1.amazonaws.com/files/2023/02/07151652/Gamers-Outreach-990-Public-Download.pdf#page=30)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 300827397: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Belmont Behavioral Hospital LLC; Medicare label says non-profit but the operator is an LLC or for-profit company",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394027",
+  "ccn": "394027",
+  "name": "FAIRMOUNT BEHAVIORAL HEALTH SYSTEM",
+  "type": "psychiatric",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "233044432"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/233044432_fairmount_standardcharges.csv",
+    "text": "Publisher price-file filename 233044432_fairmount_standardcharges.csv; Delaware County council contract names Fairmount Behavioral Health System and its federal ID 23-3044432 (https://d3n9y02raazwpg.cloudfront.net/delcopa/6c6552f0-67d3-11eb-920e-0050569183fa-541dea03-b8aa-43fc-adb2-a201c9607e91-1630343106.pdf#page=199)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 233044432: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS Fairmount Behavioral Health System",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394033",
+  "ccn": "394033",
+  "name": "MONTGOMERY COUNTY EMERGENCY SERVICE",
+  "type": "psychiatric",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "return_loaded",
+  "basis": "name_and_city_match: Schedule H Part V lists MONTGOMERY COUNTY EMERGENCY SERVICE, Norristown PA (return 202631359349316458)",
+  "filers": [
+   {
+    "ein": "231894907",
+    "filer": "MONTGOMERY COUNTY EMERGENCY SERVICE INC",
+    "evidence": "https://www.irs.gov/charities-non-profits/form-990-series-downloads",
+    "returns": 14,
+    "first_year_end": "2012-06-30",
+    "last_year_end": "2025-06-30",
+    "link": "name_and_city_match"
+   }
+  ]
+ },
+ {
+  "card_id": "facility:394034",
+  "ccn": "394034",
+  "name": "HORSHAM CLINIC",
+  "type": "psychiatric",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "232842434"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/232842434_horsham_standardcharges.csv",
+    "text": "Publisher price-file filename 232842434_horsham_standardcharges.csv; UHS 2026 SEC registration statement lists UHS of Pennsylvania, Inc., 23-2842434. The approved CMS enrollment identifies this organization for Horsham Clinic (https://www.sec.gov/Archives/edgar/data/1513592/000119312526340333/d139895dposasr.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 232842434: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS of Pennsylvania, Inc.",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394038",
+  "ccn": "394038",
+  "name": "FOUNDATIONS BEHAVIORAL HEALTH",
+  "type": "psychiatric",
+  "county_fips": "42017",
+  "medicare_ownership_label": null,
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "208179692"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/208179692_foundations_standardcharges.csv",
+    "text": "Publisher price-file filename 208179692_foundations_standardcharges.csv; UHS 2026 SEC registration statement lists UHS of Doylestown, L.L.C., 20-8179692. The approved CMS enrollment names this organization for Foundations Behavioral Health (https://www.sec.gov/Archives/edgar/data/1513592/000119312526340333/d139895dposasr.htm)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 208179692: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "UHS of Doylestown, L.L.C.",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394049",
+  "ccn": "394049",
+  "name": "BROOKE GLEN BEHAVIORAL HOSPITAL",
+  "type": "psychiatric",
+  "county_fips": "42091",
+  "medicare_ownership_label": "Voluntary non-profit - Private",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "200085660"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://uhsfilecdn.eskycity.net/bh/200085660_brooke-glen_standardcharges.csv",
+    "text": "Publisher price-file filename 200085660_brooke-glen_standardcharges.csv; Signed W-9 in the Delaware County council packet names BHC Northwest Psychiatric LLC doing business as Brooke Glen Behavioral Hospital, 20-0085660 (https://d3n9y02raazwpg.cloudfront.net/delcopa/dc12e921-ec10-11ec-9ad4-0050569183fa-541dea03-b8aa-43fc-adb2-a201c9607e91-1655396346.pdf#page=187)"
+   },
+   {
+    "text": "No Form 990-series return for EIN 200085660: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "BHC Northwest Psychiatric LLC (UHS); Medicare label says non-profit but the operator is an LLC or for-profit company",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394053",
+  "ccn": "394053",
+  "name": "HAVEN BEHAVIORAL HOSPITAL OF PHILADELPHIA",
+  "type": "psychiatric",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "371707104"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://oceanshealthcare.com/wp-content/uploads/2026/11/371707104_Haven-Behavioral-Hospital-Philadelphia_standardcharges.csv",
+    "text": "Publisher price-file filename 371707104_Haven-Behavioral-Hospital-Philadelphia_standardcharges.csv; Independence Blue Cross in-network rate file updated 2026-10-31, /provider_references/1950/provider_groups/0, lists EIN 37-1707104 with the site's verified NPI 1912341629 as Haven Bhvrl Svcs of Philadelphia in a provider group carrying professional rates (https://highmarkbspa.mrf.bcbs.com/2026-12_36"
+   },
+   {
+    "text": "No Form 990-series return for EIN 371707104: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Haven Behavioral Services of Philadelphia",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394057",
+  "ccn": "394057",
+  "name": "MALVERN BEHAVIORAL HEALTH",
+  "type": "psychiatric",
+  "county_fips": "42101",
+  "medicare_ownership_label": "Voluntary non-profit - Other",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "directory_listings_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://builtin.com/company/malvern-constitution-llc",
+    "text": "Directory listing: Malvern Behavioral Health is operated by Malvern Constitution LLC (legal chain Malvern Health, Inc. / Malvern Constitution LLC not confirmed in a state record)."
+   },
+   {
+    "text": "No Form 990-series return for Malvern Constitution LLC, Malvern Health Inc or Malvern Institute in the IRS yearly indexes 2017-2026 (the only Malvern health-sounding filer, Malvern Center EIN 232511625, is a small Frazier PA organization filing 990-EZ)."
+   }
+  ],
+  "note": "Medicare label says Voluntary non-profit - Other; the operator found is an LLC. Needs a state corporation record or CMS ownership check to firm up.",
+  "filers": []
+ },
+ {
+  "card_id": "facility:394062",
+  "ccn": "394062",
+  "name": "HAVEN BEHAVIORAL HOSPITAL OF WEST CHESTER",
+  "type": "psychiatric",
+  "county_fips": "42029",
+  "medicare_ownership_label": "Proprietary",
+  "tax_numbers_on_card": [],
+  "reviewed_tax_numbers": [
+   "881405126"
+  ],
+  "status": "does_not_file",
+  "reason": "for-profit-or-llc-without-own-form-990",
+  "evidence_level": "reviewed_primary_source_plus_irs_negative_check",
+  "evidence": [
+   {
+    "url": "https://oceanshealthcare.com/wp-content/uploads/2026/11/881405126_Haven-Behavioral-Hospital-of-West-Chester_standardcharges.csv",
+    "text": "Publisher price-file filename 881405126_Haven-Behavioral-Hospital-of-West-Chester_standardcharges.csv; Independence Blue Cross in-network rate file updated 2026-10-31, /provider_references/3970/provider_groups/0, lists EIN 88-1405126 with the site's verified NPI 1376248369 as HAVEN BEHAVIORAL SERVICES OF WEST CHESTER, LLC in a provider group carrying institutional rates (https://highmarkbspa.mrf.b"
+   },
+   {
+    "text": "No Form 990-series return for EIN 881405126: IRS yearly indexes 2017-2026 none; raw mirror EIN index 0 results"
+   }
+  ],
+  "note": "Haven Behavioral Services of West Chester, LLC",
+  "filers": []
+ }
+]

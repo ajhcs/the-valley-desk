@@ -2,7 +2,7 @@
   "id": "regional:pa-estimated-drug-overdose-deaths",
   "include": true,
   "license_basis": "data.pa.gov data policy (https://data.pa.gov/data-policy): 'Data sets available through data.pa.gov are offered free and without restriction'; credit is requested; no endorsement of analyses.",
-  "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania (data.pa.gov). The Commonwealth does not endorse analyses of these data.",
+  "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania (data.pa.gov). The Commonwealth does not endorse analyses of these data. What is counted: deaths of any drug overdose (alcohol-only deaths excluded) with a manner of death of accidental or undetermined, plus some homicides not intended as poisoning; suicides and homicides where someone intended to harm another person by poisoning are not counted (ICD-10 X40-X44, X85 when not intended harm, Y10-Y14, with R99, X49 and X47 rules described by the publisher). Counties are the county where the person died (county of occurrence), not county of residence (publisher technical notes, Office of Drug Surveillance and Misuse Prevention). The publisher calls these estimates because finalized death records lag 3 to 6 months, so the latest year is provisional ('2024 data as of October 2025'); it is not a statistical model. Counts of 1 to 5 are withheld in the data although the dataset description says 1 to 9. Not comparable with CDC counts, which use the decedent's county of residence.",
   "kind": "observations",
   "geography": {
     "type": "county",

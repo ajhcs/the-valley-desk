@@ -22,5 +22,45 @@
     "probes": [
       "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm"
     ]
+  },
+  {
+    "source_id": "hrsa-340b-outside-hospitals",
+    "mode": "review",
+    "interval_days": 7,
+    "probes": [
+      "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm"
+    ]
+  },
+  {
+    "source_id": "hrsa-340b-export-history",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://github.com/WillBerchtold/clinx-340b-registry"
+    ]
+  },
+  {
+    "source_id": "hrsa-340b-prior-participation",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://340bopais.hrsa.gov/help/Reports/DailyReports.htm"
+    ]
+  },
+  {
+    "source_id": "hrsa-340b-pharmacy-parents",
+    "mode": "review",
+    "interval_days": 90,
+    "probes": [
+      "https://www.sec.gov/search-filings"
+    ]
+  },
+  {
+    "source_id": "hrsa-340b-pharmacy-status",
+    "mode": "review",
+    "interval_days": 30,
+    "probes": [
+      "https://npiregistry.cms.hhs.gov/api/"
+    ]
   }
 ]

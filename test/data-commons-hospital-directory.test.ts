@@ -26,10 +26,21 @@ function fixture(t: test.TestContext, loaded = true) {
   const northeast = {
     ccn: "390115", name: "Jefferson Health – Northeast", type: "acute", status: "open", county_fips: "42101", county: "Philadelphia",
     names: ["Jefferson Health – Northeast", "ARIA HEALTH"], sites: [{ site_id: "pa:061801", name: "Jefferson Torresdale Hospital" }],
-    identifiers: { ein: ["231352162"] }, beds: 450,
+    identifiers: { ein: ["231352162"] }, beds: 464,
     price_files: [{ id: "e353d0e7dff8b48c", name: "Jefferson Torresdale Hospital", updated: "2026-09-15" }],
     drug_prices: { files: 1, drugs: 95, negotiated_median: "1.0500" },
-    quality: { stars: 2, hospital_type: "Acute Care Hospitals", release: "2026-11-12", groups: { mortality: { measures: 7, better: 0, no_different: 7, worse: 0 } } },
+    filed_as: [{ name: "JEFFERSON HEALTH NORTHEAST", sources: ["Medicare cost report"] }, { name: "Aria Health", sources: ["CMS enrollment", "Medicare cost report"] }],
+    covers: { count: 3, campuses: [{ site_id: "pa:061801", name: "Jefferson Health – Northeast", kind: "campus" },
+      { site_id: "pa:campus-jefferson-bucks", name: "Jefferson Bucks Hospital", kind: "campus" },
+      { site_id: "pa:campus-jefferson-frankford", name: "Jefferson Frankford Hospital", kind: "campus" }] },
+    bed_counts: { certified: { count: 464, source: "CMS Provider of Services", as_of: "2026 Q3", meaning: "Beds Medicare has certified." },
+      licensed: { count: 464, staffed: 459, source: "Pennsylvania hospital questionnaire 2025", sites: 1, meaning: "Beds the state licenses, and beds staffed." },
+      cost_report: { period_end: "2025-06-30", hospital: 390, with_units: 457, adults_peds: 390, filed_as: "JEFFERSON HEALTH NORTHEAST" },
+      gap: { beds: 74, explained: true, kind: "units", reason: "The cost report counts 74 fewer beds than Medicare certified. It counts 67 more beds in separately numbered units (457 with units), within 7 of the certified count." } },
+    quality: { stars: 2, hospital_type: "Acute Care Hospitals", release: "2026-11-12", groups: { mortality: { measures: 7, better: 0, no_different: 7, worse: 0 } },
+      emergency_services: true,
+      periods: [{ label: "Deaths and complications", start: "2022-07-01", end: "2025-06-30", measures: 19 }, { label: "Patient experience survey", start: "2025-01-01", end: "2025-12-31", measures: 107 }],
+      ownership_checked: { value: "Nonprofit", class: "nonprofit", status: "agrees", basis: "The owners file flags it nonprofit and a Form 990 return is loaded.", medicare: "Voluntary non-profit - Private", evidence: ["IRS Form 990: return loaded"] } },
     program_340b: null, records: { by_track: { "hospital-quality": 40 } },
     links: { finances: "/api/data/v1/hospital-finances?ccn=390115", hospital_prices: ["/api/data/v1/hospital-prices?file=e353d0e7dff8b48c"] },
   };
@@ -79,7 +90,7 @@ test("the hospital list shows open hospitals and campuses with every filter in o
   const { status, html, reads } = await page("view=hospital-index");
   assert.equal(status, 200);
   assert.equal(reads, 2);
-  assert.match(html, /<strong>2<\/strong> open hospitals and <strong>1<\/strong> campus/);
+  assert.match(html, /<strong>2<\/strong> open hospitals by Medicare number and <strong>1<\/strong> campus by address/);
   assert.doesNotMatch(html, /Hahnemann/);
   assert.match(html, /<form id="research-form"[^>]*role="search"/);
   for (const name of ["type", "county", "has", "show", "sort"]) assert.match(html, new RegExp(`<select form="research-form" name="${name}"`));
@@ -100,7 +111,7 @@ test("filters: a county lists campuses filed elsewhere, former hospitals on requ
   assert.match(former, /Hahnemann University Hospital/);
   assert.match(former, /Closed/);
   const found = (await page("view=hospital-index&q=torresdale")).html;
-  assert.match(found, /<strong>1<\/strong> open hospital</);
+  assert.match(found, /<strong>1<\/strong> open hospital by Medicare number</);
   assert.match(found, /Matched “Jefferson Torresdale Hospital”/);
   const noPrograms = await page("view=hospital-index&has=program_340b");
   assert.match(noPrograms.html, /Availability across all 3 entries/);
@@ -143,20 +154,92 @@ test("one page per hospital, with a campus showing its parent's prices and quali
   const main = await page("view=hospital&id=390115");
   assert.equal(main.status, 200);
   assert.match(main.html, /<h1>Jefferson Health – Northeast<\/h1>/);
-  assert.match(main.html, /CMS stars<\/span><span class="hp-tile-value">2 of 5/);
+  assert.match(main.html, /CMS stars · November 2026<\/span><span class="hp-tile-value">2 of 5/);
   assert.doesNotMatch(main.html, /1\.05×/);
   assert.match(main.html, /Part B drugs<\/span><span class="hp-tile-value">95/);
-  assert.match(main.html, /<caption>Measures compared with the national average<\/caption>/);
+  assert.match(main.html, /<caption>Measures compared with the national average · Whole Medicare number, 3 campuses: Jefferson Health – Northeast; Jefferson Bucks Hospital; Jefferson Frankford Hospital<\/caption>/);
+  const text = main.html.replace(/<[^>]*>/g, " ");
+  assert.match(text, /464 certified beds/);
+  assert.doesNotMatch(text, /Filed as/);  // no loose line under the title
+  assert.match(text, /Filed names \(1\)\s+Name\s+Source\s+Aria Health\s+CMS enrollment, Medicare cost report/);  // "Jefferson Health Northeast" differs only in case and punctuation
+  assert.doesNotMatch(text, /Other names/);
+  assert.match(text, /Reported for all 3 campuses\./);
+  assert.equal((text.match(/Jefferson Frankford Hospital/g) ?? []).length, 2);  // quality caption and campus list only
+  assert.match(main.html, /<caption>Months covered by each figure<\/caption>/);
+  assert.match(text, /Overall star rating\s+2 of 5\s+Released Nov 2026, several periods/);
+  assert.match(text, /Deaths and complications\s+19 measures\s+Jul 2022 – Jun 2025/);
+  assert.match(text, /Bed counts: 464 certified/);
+  assert.match(text, /Licensed\s+464 licensed, 459 staffed\s+Pennsylvania hospital questionnaire 2025/);
+  assert.match(text, /Ownership: Nonprofit/);
+  assert.match(text, /The cost report counts 74 fewer beds than Medicare certified\./);
   assert.match(main.html.replace(/<[^>]*>/g, ""), /Mortality070/);
   assert.match(main.html, /id="program-340b"/);
+  assert.match(main.html, /Form 990: Return loaded · <a href="[^"]*filer=230596940">JEFFERSON HEALTH - NORTHEAST<\/a> 2010–2025/);
   assert.match(main.html, /EIN 23-1352162/);
   const campus = await page("view=hospital&id=390115A");
   assert.match(campus.html, /Campus of <a href="\/discover\/data\?view=hospital&amp;id=facility%3A390115">Jefferson Health – Northeast<\/a>, which reports its prices, finances and quality/);
   assert.match(campus.html, /Jefferson Torresdale Hospital<\/a><small>2026-09-15/);
+  assert.match(campus.html, /See <a href="[^"]*id=facility%3A390115#quality">its ratings and measures<\/a>/);
+  assert.doesNotMatch(campus.html, /CMS stars/);
   const closed = await page("view=hospital&id=390290");
-  assert.match(closed.html, /Closed 2019-09-06/);
+  assert.match(closed.html, /Closed 2019</);  // the reviewed closing year, not the Medicare end date 2019-09-06
   assert.match(closed.html, /CMS lists <a href="\/discover\/data\?view=hospital&amp;id=facility%3A390111">CCN 390111<\/a> as its successor/);
   assert.equal((await page("view=hospital&id=999999")).status, 404);
+});
+
+test("an open hospital with no Medicare number has a page and a list row; a closed hospital links its last results", async (t) => {
+  const { page, insert } = fixture(t);
+  const add = (kind: string, id: string, b: object) => insert("commons_entities", "generation,kind,id,body", 1, kind, id, json({ id, ...b }));
+  add("hospital", "site:pa:24500101", { ccn: null, name: "Behavioral Wellness Center at Girard", type: "other", type_label: "Hospital", status: "open",
+    county_fips: "42101", county: "Philadelphia", city: "Philadelphia", sites: [{ site_id: "pa:24500101", name: "Behavioral Wellness Center at Girard" }],
+    no_medicare_number: "No Medicare number. The state licence lists it as an open hospital; no CMS hospital enrollment is on record for it.",
+    identifiers: { ein: [], state_facility_id: "24500101" }, bed_counts: { certified: null, licensed: { count: 85, staffed: 71, source: "Pennsylvania hospital questionnaire 2025", sites: 1, meaning: "Beds the state licenses, and beds staffed." }, cost_report: null, gap: null },
+    price_files: [], quality: null, records: { by_track: {} }, links: {} });
+  insert("commons_entity_items", "generation,kind,id,collection,key,body", 1, "list", "hospitals", "rows", "42101:behavioral wellness center at girard:pa-24500101", json({ id: "site:pa:24500101", ccn: null, name: "Behavioral Wellness Center at Girard", county_fips: "42101",
+    county: "Philadelphia", counties: ["42101"], city: "Philadelphia", type: "other", status: "open", sites: 1, data: data(false, false) }));
+  insert("commons_aliases", "generation,alias,kind,id", 1, "pa:24500101", "hospital", "site:pa:24500101");
+  insert("commons_search", "name,terms,generation,kind,id,county_fips,weight", "Behavioral Wellness Center at Girard", "", 1, "hospital", "site:pa:24500101", "42101", 1);
+  add("hospital", "facility:390180", { ccn: "390180", name: "Crozer-Chester Medical Center", type: "acute", status: "closed", county_fips: "42045", county: "Delaware",
+    sites: [], price_files: [], quality: null, records: { by_track: { "hospital-quality": 192 } }, links: {} });
+  insert("commons_aliases", "generation,alias,kind,id", 1, "390180", "hospital", "facility:390180");
+  const girard = await page("view=hospital&id=pa:24500101");
+  assert.equal(girard.status, 200);
+  const text = girard.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  assert.match(girard.html, /<h1>Behavioral Wellness Center at Girard<\/h1>/);
+  assert.match(text, /Hospital · No Medicare number · 85 licensed beds/);
+  assert.match(text, /State facility number 24500101/);
+  assert.match(text, /Licensed 85 licensed, 71 staffed Pennsylvania hospital questionnaire 2025/);
+  assert.doesNotMatch(text, /CCN null/);
+  const list = (await page("view=hospital-index&q=girard")).html;
+  assert.match(list, /No Medicare number/);
+  assert.match(list.replace(/<[^>]*>/g, ""), /1 hospital with no Medicare number/);
+  const crozer = (await page("view=hospital&id=390180")).html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  assert.match(crozer, /Last results before closing/);
+  assert.match(crozer, /Hospital quality and patient surveys \(192\)|Hospital quality \(192\)|\(192\)/);
+  assert.doesNotMatch(crozer, /No CMS Care Compare data here/);
+});
+
+test("names print the natural way", () => {
+  assert.equal(displayName("HOSPITAL OF THE UNIVERSITY OF PENNSYLVANIA, THE"), "The Hospital of the University of Pennsylvania");
+  assert.equal(displayName("Behavioral Wellness Center at Girard, The"), "The Behavioral Wellness Center at Girard");
+});
+
+test("a hospital that left 340B shows what proves it took part, and others name the register's date", async (t) => {
+  const { page, sql } = fixture(t);
+  const program = (value: object) => sql.prepare("UPDATE commons_entities SET body=json_set(body,'$.program_340b',json(?)) WHERE id='facility:390290'").run(JSON.stringify(value));
+  const label = "Took part earlier; registration not in the current export";
+  program({ status: "none", status_label: label, prior_participation: { status_label: label,
+    evidence: [{ kind: "Medicare 340B remedy payment", source_url: "https://www.cms.gov/remedy", amount_usd: 2476.5, years: "2018-2022" }] } });
+  const earlier = (await page("view=hospital&id=390290")).html;
+  assert.match(earlier, /Took part earlier; registration not in the current export/);
+  assert.match(earlier, /href="https:\/\/www\.cms\.gov\/remedy"[^>]*>Medicare 340B remedy payment, \$2,476\.50, 2018-2022/);
+  assert.doesNotMatch(earlier, /No 340B registration/);
+  assert.doesNotMatch(earlier, /Reported under this Medicare number/);
+  // A Medicare number that moved between campuses: the source's own hospital name is shown.
+  program({ status: "none", status_label: label, prior_participation: { status_label: label, name: "INSPIRA MEDICAL CENTER ELMER", evidence: [] } });
+  assert.match((await page("view=hospital&id=390290")).html, /Reported under this Medicare number as Inspira Medical Center Elmer/);
+  program({ status: "none", status_label: "Not in the export of Dec 23, 2026" });
+  assert.match((await page("view=hospital&id=390290")).html, /No 340B registration\. Not in the export of Dec 23, 2026\./);
 });
 
 test("compare links every cross-hospital view, and the list degrades before the data is loaded", async (t) => {

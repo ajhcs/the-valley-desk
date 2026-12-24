@@ -169,6 +169,12 @@
    "id": "6beeb5735d03d543"
   },
   {
+   "basis": "file_header",
+   "ccn": "390272",
+   "evidence": "Price file header: Avenues Recovery Medical Center at Valley Forge, PA licence 220201 (the Commons crosswalk of 2026-12-22 gives CCN 390272).",
+   "id": "6d14acacf8f23d57"
+  },
+  {
    "basis": "name_address",
    "ccn": "390097",
    "evidence": "Holy Redeemer Hospital, 1648 Huntingdon Pike, Meadowbrook; cost report HOLY REDEEMER HOSPITAL.",
@@ -361,6 +367,12 @@
    "id": "d04458a61fabeb2d"
   },
   {
+   "basis": "roster_identity",
+   "ccn": "393309",
+   "evidence": "The roster identities tie the Shriners Children's Philadelphia price file to a site of CCN 393309 (the Commons crosswalk of 2026-12-22).",
+   "id": "d18d31c68197d82a"
+  },
+  {
    "basis": "name_address",
    "ccn": "390179",
    "evidence": "The Chester County Hospital, 701 East Marshall St.; cost report THE CHESTER COUNTY HOSPITAL.",
@@ -452,5 +464,5 @@
   }
  ],
  "note": "Hand-reviewed crosswalk from each indexed price file to the CMS Certification Number (CCN) of the Form 2552-10 cost report that covers it. Evidence quotes the price file header or Commons manifest and the cost report's Worksheet S-2 name, address and campus lines. A shared price-file host or health system alone is never treated as evidence.",
- "reviewed": "2026-12-15"
+ "reviewed": "2026-12-23"
 }

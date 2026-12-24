@@ -152,6 +152,11 @@ def refresh_projects(root, run_dir, existing, removed, day):
                           license=github_license(source['licenseInfo']),
                           pushed=(source['pushedAt'] or '')[:10] or None, archived=source['isArchived'],
                           stars=source['stargazerCount'], description=source['description'])
+            if values['license']:
+                row.pop('license_note', None)
+            elif row.get('license_note'):
+                # GitHub names no license; keep the one read from the repository's own files.
+                values['license'] = row.get('license')
             branch = source.get('defaultBranchRef')
             if branch is not None:
                 commit = branch.get('target') or {}

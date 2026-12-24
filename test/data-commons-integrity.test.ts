@@ -59,7 +59,7 @@ test("a value the publisher left blank reads as not reported, never as zero", as
   const { db, env } = provenanceCommons();
   t.after(() => db.close());
   db.exec(`INSERT INTO geographies VALUES('county:42017','county','42017','Bucks','42017');
-    INSERT INTO observations VALUES('${measure}','county:42017','2023','','','','',NULL,NULL,NULL,0,'42017');`);
+    INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('${measure}','county:42017','2023','','','','',NULL,NULL,NULL,0,'42017');`);
   const read = await surfaces(env).read("county:42017", "2023");
   assert.equal(cell(read.table, "Bucks"), "Not reported");
   assert.equal(read.json.observations[0].value_status, "not_reported");

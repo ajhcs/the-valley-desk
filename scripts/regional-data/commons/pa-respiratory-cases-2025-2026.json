@@ -1,0 +1,14 @@
+{
+  "id": "regional:pa-respiratory-cases-2025-2026",
+  "include": true,
+  "kind": "observations",
+  "license_basis": "data.pa.gov data policy (https://data.pa.gov/data-policy): 'Data sets available through data.pa.gov are offered free and without restriction'; credit is requested; no endorsement of analyses. The dataset license field reads ODbL 1.0. Rows come from Internet Archive copies of the public JSON.",
+  "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania (data.pa.gov, Cumulative Influenza and RSV Case Counts by County). The Commonwealth does not endorse analyses of these data. Counts are running totals since the season start, provisional, and use the county of the reporting healthcare provider, not the patient's county. The publisher redacts counties with 1 to 4 cases. COVID-19 is no longer reportable in Pennsylvania, so there are no COVID-19 case counts. data.pa.gov now shows the 2026-2027 season at the same address; these 2025-2026 rows come from archive copies dated 2025-12-05 and 2026-06-22 (data through 2025-11-29 and 2026-06-13), so the season's final total is not held.",
+  "publisher_release_date": "2026-06-16",
+  "reviewed_table": "pa-respiratory-cases-2025-2026.csv.gz",
+  "other_dimensions": "",
+  "drop_other": [
+    "cumulative",
+    "archive copy"
+  ]
+}

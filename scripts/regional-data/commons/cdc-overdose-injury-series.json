@@ -1,0 +1,16 @@
+{
+  "id": "regional:cdc-overdose-injury-series",
+  "include": true,
+  "kind": "observations",
+  "license_basis": "CDC data are public domain / U.S. Government Works (data.cdc.gov license field); https://www.cdc.gov/other/agencymaterials.html permits reuse with attribution, a no-endorsement disclaimer, no change to substantive content, and a statement that the material is available free from CDC.",
+  "notice": "Source: CDC National Center for Health Statistics (NCHS) and National Center for Injury Prevention and Control (NCIPC), via data.cdc.gov (rpvx-m2md, 44rk-q6r2, psx4-wq38, fpsi-y8tj, t6u2-f84c, gb4e-yj24, xkb8-kh2a). Values are reformatted, not changed; this use does not imply endorsement by CDC, ATSDR, HHS or the United States Government. Definitions differ and the sources must not be drawn in one line: (a) 'drug poisoning' (NCHS 2003-2021 county model, 1999-2018 state and national tables) and the VSRR provisional 12-month counts count all intents, including suicide; (b) the CDC injury dashboard 'drug overdose' counts only unintentional or undetermined intent. The county model is a modeled estimate with a 95% interval, a newer vintage than the earlier range-only series that ended in 2016, and is not comparable with it. All series use county or state of residence. Dashboard counts of 1 to 9 are withheld (shown as suppressed with the published 1-9 range), and CDC rates for those counties are model-based (marked modeled, with a credible interval). VSRR counts are provisional and understate the final count until records are complete; 'predicted' values are adjusted for reporting delay and are modeled.",
+  "publisher_release_date": "2026-12-07",
+  "reviewed_table": "cdc-overdose-injury-series.csv.gz",
+  "other_dimensions": "",
+  "drop_other": [
+    "CDC injury dashboard",
+    "VSRR provisional",
+    "NCHS county model",
+    "NCHS state tables"
+  ]
+}

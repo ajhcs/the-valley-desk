@@ -34,11 +34,15 @@ test("the reviewed source projection yields four distinct nine-county comparison
   assert.ok(initial);
   assert.equal(initial.selected.slug, "health-care-jobs");
   assert.equal(initial.year, "2025");
-  assert.deepEqual(initial.years, ["2025", "2024"]);
+  assert.deepEqual(initial.years, Array.from({ length: 11 }, (_, i) => String(2025 - i)));
   assert.deepEqual(initial.presets.map((p) => p.slug), ["health-care-jobs", "income-per-person", "business-applications", "health-care-pay"]);
   for (const { slug } of initial.presets) {
     for (const year of initial.years) {
       const result = await loadCountyComparisons(d1, slug, year);
+      if (slug === "business-applications" && year === "2020") {
+        assert.equal(result, null); // The publisher's calendar contradicts itself for 2020.
+        continue;
+      }
       assert.ok(result);
       assert.equal(result.counties.length, 9);
       assert.equal(new Set(result.counties.map((c) => c.fips)).size, 9);
@@ -93,7 +97,7 @@ test("a shared county pair reproduces the signed difference and links both years
   assert.equal(view.status, 200);
   assert.equal(view.title, "Compare two counties");
   assert.match(view.content, /view=explore&amp;county=42017&amp;right=42029&amp;chart=rank&amp;subject=money&amp;a=series%3Ahealth-care-jobs&amp;period=2025">Explore all nine counties/);
-  assert.match(view.content, /Bucks minus Chester<\/span><\/dt><dd>\+24,636/);
+  assert.match(view.content, /Bucks County, PA minus Chester County, PA<\/span><\/dt><dd>\+24,636/);
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2025%3A5%3A62/);
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2024%3A5%3A62/);
   assert.match(view.content, /9 of 9 counties reporting/);
@@ -116,7 +120,8 @@ test("Census year labels never combine different week windows into one county ra
   assert.equal(await loadCountyComparisons(d1, "business-applications", "2025"), null);
   assert.equal((await loadCountyComparisons(d1, "business-applications"))?.year, "2024");
   const series = (await countySeries(d1)).find((s) => s.slug === "business-applications")!;
-  assert.deepEqual(Object.keys(series.periods), ["2024"]);
+  // Census lists 52 weekly counts for 2020 dates that span 53 weeks, so 2020 is never ranked.
+  assert.deepEqual(Object.keys(series.periods), ["2015", "2016", "2017", "2018", "2019", "2021", "2022", "2023", "2024"]);
 });
 
 test("the reviewed business index and record link to the named two-county comparison", async (t) => {
@@ -136,11 +141,11 @@ test("a pair with a suppressed or missing county says why there is no difference
   const at = (left: string, right: string, compare = "health-care-jobs") =>
     comparisonView(d1, new URL(`https://example.org/discover/data?view=comparisons&compare=${compare}&year=2025&left=${left}&right=${right}`));
   const suppressed = (await at("42017", "42029")).content;
-  assert.match(suppressed, /Bucks minus Chester<\/span><\/dt><dd>—<\/dd>/);
-  assert.match(suppressed, /<p class="comparison-meta" role="note">Difference not shown\. Bucks: the publisher suppressed this value\.<\/p>/);
-  assert.match((await at("42029", "42045")).content, /Difference not shown\. Delaware: no record for this period\./);
+  assert.match(suppressed, /Bucks County, PA minus Chester County, PA<\/span><\/dt><dd>—<\/dd>/);
+  assert.match(suppressed, /<p class="comparison-meta" role="note">Difference not shown\. Bucks County, PA: the publisher suppressed this value\.<\/p>/);
+  assert.match((await at("42029", "42045")).content, /Difference not shown\. Delaware County, PA: no record for this period\./);
   const shown = (await at("42029", "42091")).content;
   assert.doesNotMatch(shown, /Difference not shown/);
-  assert.match(shown, /<details class="figure-source"><summary>Source and calculation<\/summary>[\s\S]*?Chester minus Montgomery for the same year\.[\s\S]*?Jobs and pay counted where the work is/);
+  assert.match(shown, /<details class="figure-source"><summary>Source and calculation<\/summary>[\s\S]*?Chester County, PA minus Montgomery County, PA for the same year\.[\s\S]*?Jobs and pay counted where the work is/);
   assert.match((await at("42029", "42091", "income-per-person")).content, /Current dollars, not adjusted for inflation\./);
 });

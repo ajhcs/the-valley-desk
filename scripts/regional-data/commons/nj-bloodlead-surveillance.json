@@ -1,0 +1,9 @@
+{
+  "id": "regional:nj-bloodlead-surveillance",
+  "include": true,
+  "license_basis": "NJ Department of Health publishes the annual reports on nj.gov. State terms (https://www.nj.gov/nj/legal.shtml): 'anyone may view, copy or distribute State information found here without obligation to the State'; provided as is.",
+  "notice": "Source: New Jersey Department of Health, Childhood Lead Program, 'Childhood Lead Exposure in New Jersey' annual reports for state fiscal years 2018-2025 (July 1 to June 30). Counts are children with a blood lead test reported in the fiscal year, by county or municipality of residence, once per child by highest result; testing is required of all children at about 12 and 24 months but screening is not a random sample. 'Elevated' means 5 \u00b5g/dL or more through SFY2024 and 3.5 \u00b5g/dL or more in SFY2025, when the state lowered its threshold (the measure key names the threshold; do not join across it). Population denominators are Census counts of children (2010 Census through SFY2022, 2020 Census from SFY2023), which makes percent screened jump between SFY2022 and SFY2023; the reports caution that percentages from 10-year-old counts do not capture annual population change. Municipalities are only the 'large municipalities' (over 35,000 people) the reports tabulate; values are as printed (small counts are not suppressed by the state).",
+  "kind": "observations",
+  "publisher_release_date": "2026-11-09",
+  "reviewed_table": "nj-bloodlead-surveillance.csv.gz"
+}

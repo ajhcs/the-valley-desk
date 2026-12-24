@@ -10,11 +10,13 @@ from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
 from collect import pmid
+from enrich_names import canonical_funder, keyword_key
 from institutions import is_https, load_reference
 from receipts import Receipts
 from metadata import authorship, crossref_venue, earliest_date, normalized_date, source_url, title_of
 from validate import CONTENT, DATASET, has_email, validate_records
 
+BYLINE = 200  # Authors listed in full. A longer byline keeps the first ten, the last and the regional ones.
 EASTERN = ZoneInfo('America/New_York')
 PROJECTS = CONTENT / 'public-directory-projects.json'
 
@@ -57,9 +59,34 @@ def journal(record):
 
 
 def selected_terms(record):
-    mesh = [r.get('descriptorName') for r in (record.get('meshHeadingList') or {}).get('meshHeading', [])]
-    keywords = (record.get('keywordList') or {}).get('keyword') or record.get('subject') or []
-    return list(dict.fromkeys(term for text in [*mesh, *keywords] if (term := plain(text))))[:12]
+    """(MeSH headings, headings marked as the paper's main subjects, author keywords), complete and kept apart.
+    A keyword that only repeats a heading is left out."""
+    mesh = [(term, r.get('majorTopic_YN') == 'Y' or any(
+                q.get('majorTopic_YN') == 'Y' for q in (r.get('meshQualifierList') or {}).get('meshQualifier', [])))
+            for r in (record.get('meshHeadingList') or {}).get('meshHeading', []) if (term := plain(r.get('descriptorName')))]
+    headings = list(dict.fromkeys(term for term, _ in mesh))
+    seen, keywords = {keyword_key(term) for term in headings}, []
+    for text in (record.get('keywordList') or {}).get('keyword') or record.get('subject') or []:
+        if (term := plain(text)) and keyword_key(term) not in seen:
+            seen.add(keyword_key(term))
+            keywords.append(term)
+    return headings, list(dict.fromkeys(term for term, major in mesh if major)), keywords
+
+
+def ancestors(slugs, institutions):
+    """Every parent, and parent's parent, of the named institutions."""
+    found, queue = set(), list(slugs)
+    while queue:
+        if (parent := institutions[queue.pop()]['parent']) and parent not in found:
+            found.add(parent)
+            queue.append(parent)
+    return found - set(slugs)
+
+
+def funders(record):
+    """Funder names from the grants on a Europe PMC record, spelled one way."""
+    found = (canonical_funder(g.get('agency')) for g in (record.get('grantsList') or {}).get('grant', []))
+    return list(dict.fromkeys(name[1] for name in found if name and plain(name[1])))
 
 
 def open_access(record):
@@ -141,7 +168,7 @@ def build_record(candidate, review, institutions, projects, previous, today):
         authors = authors[:size]
     if not authors:
         raise ValueError('missing byline')
-    regional = set()
+    regional = {}
     site_counties = set()
     matched = set()
     for evidence in review['evidence']:
@@ -161,13 +188,14 @@ def build_record(candidate, review, institutions, projects, previous, today):
         if county:
             site_counties.add(county)
         matched.add(slug)
-        regional.add(index)
+        regional.setdefault(index, set()).add(slug)
     if review['decision'] != ('Verified' if site_counties else 'Listed'):
         raise ValueError('review label conflicts with placed affiliations')
 
     total = len(authors)
-    visible = range(total) if total <= 30 else sorted(set(range(10)) | {total - 1} | regional)
-    byline = [{'name': plain(authors[i]['name']), 'orcid': orcid(authors[i]), 'regional': i in regional}
+    visible = range(total) if total <= BYLINE else sorted(set(range(10)) | {total - 1} | set(regional))
+    byline = [{'name': plain(authors[i]['name']), 'orcid': orcid(authors[i]), 'regional': i in regional,
+               **({'institutions': sorted(regional[i])} if i in regional else {})}
               for i in visible]
     # OpenAlex can suggest a PubMed link. Carry it only when Europe PMC
     # or the National Library of Medicine's DOI crosswalk confirms it.
@@ -180,13 +208,13 @@ def build_record(candidate, review, institutions, projects, previous, today):
     accepted_access = None
     access_policy = None
     published_licenses = set()
-    terms = selected_terms(source)
+    subjects, agencies = selected_terms(source), funders(source)
     for observation in candidate['observations']:
         kind, item = observation['provider'], observation['record']
         if kind == 'publisher-keywords':
             if item.get('doi') != id_values.get('doi'):
                 raise ValueError('publisher keywords must match the exact DOI')
-            terms = terms or selected_terms(item)
+            subjects = subjects if any(subjects) else selected_terms(item)
             continue
         if kind == 'publisher-access':
             if item.get('doi') != id_values.get('doi'):
@@ -208,8 +236,9 @@ def build_record(candidate, review, institutions, projects, previous, today):
         if kind == 'identifier-crosswalk' and item.get('doi') != id_values.get('doi'):
             raise ValueError('literature identifier crosswalk must match the exact DOI')
         if kind == 'europepmc':
-            if not terms and provider == 'publisher':
-                terms = selected_terms(item)
+            if not any(subjects) and provider == 'publisher':
+                subjects = selected_terms(item)
+            agencies = agencies or funders(item)
             if evidence := open_access(item):
                 if evidence['status'] == 'open':
                     available_access = available_access or evidence
@@ -236,8 +265,7 @@ def build_record(candidate, review, institutions, projects, previous, today):
     connection = f'An author affiliation on the {source_name} record names {names}'
     if len(matched) > 1:
         connection = f'Author affiliations on the {source_name} record name ' + names
-    hierarchy = sorted({institutions[slug]['parent'] for slug in matched
-                        if institutions[slug]['parent']} - matched)
+    hierarchy = sorted(ancestors(matched, institutions))
     if hierarchy:
         parents = ', '.join(institutions[slug]['name'] for slug in hierarchy)
         connection += f', with {parents} linked by the institution reference'
@@ -261,7 +289,8 @@ def build_record(candidate, review, institutions, projects, previous, today):
         (review['type'] == 'preprint' and (id_values.get('doi') or '').startswith('10.48550/arxiv.')) else None,
         'url': resolved, 'authors': byline, 'author_count': total,
         'institutions': sorted(matched), 'counties': sorted(site_counties), 'topic': review['topic'],
-        'terms': terms, 'label': review['decision'], 'connection': connection,
+        'terms': subjects[0], 'major_terms': subjects[1], 'keywords': subjects[2], 'funders': agencies,
+        'label': review['decision'], 'connection': connection,
         'source': review['source'], 'open_access': available_access or access_policy or free_access or accepted_access,
         'projects': project_links(source, review.get('projects', []), projects),
         'preprint_of': review.get('preprint_of'), 'published_as': review.get('published_as'),

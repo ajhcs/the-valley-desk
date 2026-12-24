@@ -43,8 +43,8 @@ class InstitutionIdentity(unittest.TestCase):
         # Shared price-file hosts: a hosting relationship, never an owner or health system.
         self.assertEqual(kinds['price_file_host'], 14)
         self.assertNotIn('organization', kinds)
-        # 78 cost-report providers (three Reading reports included) and 23 IRS filers.
-        self.assertEqual(kinds['financial_reporter'], 101)
+        # 78 cost-report providers (three Reading reports included) and 58 IRS filers.
+        self.assertEqual(kinds['financial_reporter'], 136)
         namespaces = dict(self.db.execute('SELECT namespace,group_concat(DISTINCT e.kind) FROM institution_identifiers i '
                                           'JOIN institution_entities e ON e.id=i.entity_id GROUP BY namespace'))
         self.assertEqual(namespaces['roster-site'], 'site')
@@ -53,9 +53,32 @@ class InstitutionIdentity(unittest.TestCase):
         self.assertEqual(namespaces['price-index-host'], 'price_file_host')
         self.assertIn(namespaces['irs-ein'], {'financial_reporter,site', 'site,financial_reporter'})
 
+    def test_osha_establishment_numbers_tie_to_hospitals_or_give_a_reason(self):
+        import csv
+        import json
+        with identity.OSHA_TABLE.open(newline='') as handle:
+            table = list(csv.DictReader(handle))
+        records = [json.loads(line) for line in
+                   (identity.ROOT / 'scripts/regional-data/waves/hospital-workforce/records.jsonl').read_text().splitlines()]
+        numbers = {r['fields']['establishment_id'] for r in records}
+        self.assertEqual(len(table), 313)
+        self.assertEqual({row['establishment_id'] for row in table}, numbers)
+        # A number has a hospital, or the reason it has none.
+        for row in table:
+            self.assertTrue(row['hospital_ccn'] or row['note'], row['establishment_id'])
+        tied = [row for row in table if row['hospital_ccn']]
+        stored = dict(self.db.execute("SELECT identifier,entity_id FROM institution_identifiers WHERE namespace='osha-establishment'"))
+        self.assertEqual(len(stored), len(tied))
+        self.assertEqual(stored['160294'], 'provider:310029')
+        roles = dict(self.db.execute("SELECT identifier,role FROM institution_identifiers WHERE namespace='osha-establishment'"))
+        self.assertEqual(roles['1452094'], 'whole company')
+        # Every record says which hospital it belongs to, or none.
+        by_number = {row['establishment_id']: row['hospital_ccn'] or None for row in table}
+        self.assertTrue(all(r['fields']['hospital_ccn'] == by_number[r['fields']['establishment_id']] for r in records))
+
     def test_reports_match_the_loaded_datasets_and_count_once(self):
         self.assertEqual(self.one("SELECT COUNT(*) FROM institution_reports WHERE source LIKE 'regional:cms-%' AND in_commons=1")[0], 224)
-        self.assertEqual(self.one("SELECT COUNT(*) FROM institution_reports WHERE source='regional:irs-990-hospital-filings'")[0], 361)
+        self.assertEqual(self.one("SELECT COUNT(*) FROM institution_reports WHERE source='regional:irs-990-hospital-filings'")[0], 845)
         # 310022 reports for a Burlington and a Camden site. A join through the sites repeats each
         # report; counting distinct reports does not.
         joined = self.one("""SELECT COUNT(*),COUNT(DISTINCT r.id) FROM institution_links s
@@ -126,7 +149,7 @@ class InstitutionIdentity(unittest.TestCase):
         self.assertIn('Gloucester', note)
         links = {row[0]: row[1:] for row in self.db.execute(
             "SELECT to_id,valid_from,valid_to FROM institution_links WHERE from_id=? AND relationship='lists_facility_schedule_h'", (filer,))}
-        self.assertEqual(links, {'site:nj:NJ310069': ('2019-01-01', '2024-12-31'),
+        self.assertEqual(links, {'site:nj:NJ310069': ('2019-01-01', '2025-12-31'),
                                  'site:nj:historical-inspira-woodbury': ('2019-01-01', '2024-12-31')})
         self.assertEqual(self.county('site:nj:NJ310069', 'located')[:3], ('34015', 'placed', 'resolved'))
         self.assertEqual(self.one("SELECT relationship FROM institution_links WHERE from_id='site:nj:NJ310069' AND to_id=?", filer)[0],
@@ -135,7 +158,8 @@ class InstitutionIdentity(unittest.TestCase):
     def test_unconfirmed_counties_stay_unresolved(self):
         unresolved = {row[0] for row in self.db.execute("SELECT DISTINCT use FROM institution_counties WHERE status='unresolved'")}
         self.assertEqual(unresolved, {'mailing'})
-        self.assertEqual(self.county('reporter:irs-990:231352160', 'mailing', 'irs-990:201101339349303065')[1:3], ('unverified', 'unresolved'))
+        # The mailing county of a return with a blank county is filled from the mailing address on the return itself.
+        self.assertEqual(self.county('reporter:irs-990:231352160', 'mailing', 'irs-990:201101339349303065')[1:3], ('retained', 'resolved'))
         # A filed county that the Provider of Services file contradicts, with no address review, is not decided.
         build = identity.Build()
         report = {'id': 'cms-cost-report:1', 'state': 'PA', 'source_url': 'https://example.org/cms', 'in_commons': 1}

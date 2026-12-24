@@ -8,6 +8,9 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import study_records
+
 DATASET_ID = re.compile(
     r"^(geo:GSE[0-9]+|bioproject:PRJ[A-Z]{2}[0-9]+|sra:[SED]RP[0-9]+|dbgap:phs[0-9]{6}|ega:EGA[SD][0-9]{11}"
     r"|pride:PXD[0-9]{6}|arrayexpress:E-[A-Z]{4}-[0-9]+|pdb-set:(doi:10\.[0-9]{4,}/\S+|pmid:[0-9]+|arxiv:\S+)"
@@ -77,6 +80,16 @@ def load(args):
             if args.institutions:
                 print("INSERT INTO research_institutions VALUES(" + quote(ref["id"]) + "," + quote(compact(ref)) +
                       ") ON CONFLICT(id) DO UPDATE SET record=excluded.record WHERE record<>excluded.record;")
+    if args.institution_links:
+        links = json.loads(args.institution_links.read_text())
+        if not links or any(set(link) != {"institution", "scheme", "value", "name", "relation"}
+                            or link["scheme"] not in ("ccn", "site", "price-file", "ein")
+                            or link["relation"] not in ("self", "member", "filer") for link in links):
+            raise ValueError("Expected institution links with institution, scheme, value, name and relation")
+        print("DELETE FROM research_institution_links;")
+        for link in links:
+            print("INSERT INTO research_institution_links VALUES(" + ",".join(
+                quote(link[key]) for key in ("institution", "scheme", "value", "name", "relation")) + ");")
     project_file = args.projects or args.project_upserts
     projects = json.loads(project_file.read_text()) if project_file else []
     if args.projects and not projects:
@@ -107,6 +120,23 @@ def load(args):
                     emit(json.loads(line), "dataset", aliases, args.respect_removals)
 
 
+def study_details(r, details, places, aliases, guard):
+    """The details record and the county and institution pairs of one extended study row. Replays change nothing."""
+    if details is None:
+        return
+    identity = quote(r["id"])
+    print("INSERT INTO research_study_details(id,record) SELECT " + identity + "," + quote(compact(details)) +
+          f" WHERE {guard} ON CONFLICT(id) DO UPDATE SET record=excluded.record WHERE record<>excluded.record;")
+    pairs = sorted({(slug(county), aliases.get(slug(i), slug(i))) for county, i in places})
+    keep = compact([county + "|" + institution for county, institution in pairs])
+    print(f"DELETE FROM research_study_places WHERE study_id={identity} AND county||'|'||institution NOT IN "
+          f"(SELECT value FROM json_each({quote(keep)}));")
+    if pairs:
+        print("INSERT OR IGNORE INTO research_study_places(study_id,county,institution) SELECT " + identity +
+              ",substr(value,1,instr(value,'|')-1),substr(value,instr(value,'|')+1) FROM json_each(" + quote(keep) +
+              f") WHERE {guard};")
+
+
 def citation_key(url):
     if not url:
         return None
@@ -128,7 +158,7 @@ def check_dataset(r):
     https = lambda v: isinstance(v, str) and urlsplit(v).scheme == "https" and bool(urlsplit(v).hostname)
     day = lambda v: isinstance(v, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", v)
     strings = lambda v: isinstance(v, list) and all(isinstance(i, str) and i for i in v)
-    if set(r) - {"paper_provenance"} != DATASET_FIELDS or not isinstance(r["id"], str) or not DATASET_ID.match(r["id"]):
+    if set(r) - {"paper_provenance", "registered"} != DATASET_FIELDS or not isinstance(r["id"], str) or not DATASET_ID.match(r["id"]):
         raise ValueError("Unexpected dataset fields or identity")
     problems = [
         not all(isinstance(r[k], str) and r[k].strip() for k in ("title", "summary", "repository", "connection", "topic")),
@@ -137,7 +167,7 @@ def check_dataset(r):
         not strings(r["accessions"]) or not r["accessions"], not strings(r["institutions"]) or not r["institutions"],
         not strings(r["counties"]), not strings(r["papers"]),
         r["released"] is not None and not re.fullmatch(r"[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?", str(r["released"])),
-        not day(r["added"]), not day(r["checked"]),
+        not day(r["added"]), not day(r["checked"]), "registered" in r and not day(r["registered"]),
         any(r[k] is not None and not (isinstance(r[k], str) and r[k].strip()) for k in ("size", "format", "license")),
     ]
     if any(problems):
@@ -159,8 +189,9 @@ def emit(r, kind, aliases, respect_removals=False):
     if dataset:
         check_dataset(r)
     if pub:
-        allowed = set("id title type published venue doi pmid pmcid arxiv url authors author_count institutions counties topic terms label connection source open_access projects preprint_of published_as retracted added checked".split())
-        if set(r) - allowed or any(set(a) - {"name", "orcid", "regional"} for a in r["authors"]):
+        allowed = set("id title type published venue doi pmid pmcid arxiv url authors author_count institutions counties topic terms label connection source open_access projects preprint_of published_as retracted added checked "
+                      "major_terms keywords indexing issn_l funders citations cites cited_here notices".split())
+        if set(r) - allowed or any(set(a) - {"name", "orcid", "regional", "institutions"} for a in r["authors"]):
             raise ValueError("Unexpected fields for " + r["id"])
         if r.get("open_access") and set(r["open_access"]) - {"status", "license", "url"}:
             raise ValueError("Unexpected open access fields")
@@ -168,19 +199,17 @@ def emit(r, kind, aliases, respect_removals=False):
             raise ValueError("Unsupported publication identifier")
         if not r["authors"] or not r["institutions"] or r["label"] not in ("Verified", "Listed"):
             raise ValueError("Missing byline or regional evidence for " + r["id"])
+    details, places = None, []
     if study:
-        allowed = set("id title type status phases first_posted last_updated conditions sites institutions counties source url label connection added checked".split())
-        sites = set("facility city state zip county status".split())
-        if set(r) != allowed or not re.fullmatch(r"NCT[0-9]{8}", r["id"]) or not r["sites"]:
-            raise ValueError("Unexpected study fields or identity")
-        if any(set(site) != sites for site in r["sites"]) or r["source"] != "https://clinicaltrials.gov/study/" + r["id"] or r["url"] != r["source"]:
-            raise ValueError("Invalid registry evidence for " + r["id"])
+        # Both study shapes are accepted; an extended row splits into the listing record, a details record and places.
+        heading_keys = study_records.search_keys(r)
+        r, details, places = study_records.split(r)
     regional = kind == "regional-data"
     listed = pub or study or dataset or regional
     title = r["title" if listed else "name"]
     institutions = [] if regional else (r["institutions"] if listed else [r.get("institution")])
     counties = r["counties"] if listed else [r.get("county")]
-    topic = r.get("topic", "")
+    topic = r.get("topic") or ""
     facets = {"institution": [aliases.get(slug(v), slug(v)) for v in institutions if v],
               "county": [slug(v) for v in counties if v], "topic": [slug(topic)] if topic else [],
               "project": r.get("projects", []), "label": [slug(r["label"])] if not regional else []}
@@ -201,9 +230,9 @@ def emit(r, kind, aliases, respect_removals=False):
                 identifiers.add("doi:" + paper["doi"].lower())
         facets["paper"] = sorted(identifiers - {None})
     keys = [r["id"], topic, *filter(None, institutions + counties),
-            *r.get("terms", []), *r.get("topics", []), r.get("purpose"), r.get("language"), r.get("venue")]
+            *r.get("terms", []), *(r.get("keywords") or [] if pub else []), *r.get("topics", []), r.get("purpose"), r.get("language"), r.get("venue")]
     if study:
-        keys.extend([*r["conditions"], *(site["facility"] for site in r["sites"])])
+        keys.extend([*r["conditions"], *heading_keys, *(site["facility"] for site in r["sites"])])
     if regional:
         keys.extend([r["summary"], r["publisher"], r["portal"]])
         facets.update(access=[r["access"]], publisher=[slug(r["publisher"])])
@@ -233,6 +262,7 @@ def emit(r, kind, aliases, respect_removals=False):
     sql = insert + (f"SELECT {values} WHERE {guard}" if respect_removals else f"VALUES({values})") + update
     if len(sql.encode()) <= 100000:
         print(sql)
+        study_details(r, details, places, aliases, guard)
         return
 
     serialized = compact(fields)
@@ -246,11 +276,12 @@ def emit(r, kind, aliases, respect_removals=False):
     select = ",".join(f"json_extract(data,'$[{i}]')" for i in range(len(fields)))
     print(insert + f"SELECT {select} FROM ({assembly}) WHERE {guard}" + update)
     print(f"DELETE FROM research_import_chunks WHERE digest={digest};")
+    study_details(r, details, places, aliases, guard)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ("projects", "project-removals", "publications", "institutions", "removals", "studies", "study-removals", "datasets", "dataset-removals", "regional-data", "regional-data-removals"):
+    for flag in ("projects", "project-removals", "publications", "institutions", "removals", "studies", "study-removals", "datasets", "dataset-removals", "regional-data", "regional-data-removals", "institution-links"):
         parser.add_argument("--" + flag, type=Path)
     parser.add_argument("--project-upserts", type=Path, help="Apply project additions and edits without pruning the catalog")
     parser.add_argument("--alias-reference", type=Path, help="Canonicalize institution facets without loading the reference")

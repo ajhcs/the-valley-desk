@@ -1,0 +1,10 @@
+[
+ {"footnote": "1", "text": "The number of cases/patient stays is too small to report.", "details": "Minimum denominator to publicly report is 20 for assessment-based measures and the MSPB claims-based measure (denominator between 1 and 19), and 25 for the PPR and DTC claims-based measures (denominator between 1 and 24); also results based on less than the maximum possible time period that leave the provider under the minimum denominator."},
+ {"footnote": "2", "text": "Data not available for this reporting period.", "details": "Provider open for less than 6 months; minimum denominator not met or denominator 0 because of measure exclusion; zero device days or procedures (CAUTI and CDI only); no health care personnel reported (flu vaccine measure)."},
+ {"footnote": "3", "text": "Results are based on a shorter time period than required.", "details": "Results were based on data reported for less than the maximum possible time period used to collect data for the measure."},
+ {"footnote": "4", "text": "Data suppressed by CMS for one or more quarters.", "details": "Suppressed for one or more quarters, for the provider or for all providers."},
+ {"footnote": "5", "text": "Data not submitted for this reporting period.", "details": "There was no data (assessment, CDC, claims) to submit because no patients were admitted and discharged from the facility."},
+ {"footnote": "6", "text": "The lower limit of the confidence interval cannot be calculated if the number of observed infections equals zero.", "details": "CAUTI and CDI measures only; also when the predicted number of infections was less than 1 so the SIR is masked."},
+ {"footnote": "7", "text": "Results cannot be calculated for this reporting period.", "details": "Predicted number of infections was less than 1, so the SIR is masked (CAUTI and CDI only)."},
+ {"footnote": "8", "text": "This inpatient rehabilitation facility isn't required to submit quality data to Medicare because it's paid under a Medicare waiver program.", "details": "Facility is not required to submit quality data because it is paid under a Medicare waiver program (assessment-based measures, CDC, claims-based measures)."}
+]

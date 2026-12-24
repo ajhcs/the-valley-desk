@@ -69,7 +69,9 @@
     "1093859878": {
       "county_fips": "42017",
       "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
-      "address": "11 WELDEN DRIVE"
+      "address": "11 WELDEN DRIVE",
+      "__lat": 40.334074520062,
+      "__lon": -75.14341450607
     },
     "1093867483": {
       "county_fips": "42029",
@@ -161,7 +163,9 @@
     "1487382040": {
       "county_fips": "42045",
       "county_evidence": "https://geocoding.geo.census.gov/geocoder/",
-      "address": "53 N UNION AVE"
+      "address": "53 N UNION AVE",
+      "__lat": 39.942339149878,
+      "__lon": -75.26625897351
     },
     "1558520841": {
       "county_fips": "42101",
@@ -282,6 +286,53 @@
       "precision": "NJOGIS rooftop, building level",
       "evidence": "https://pinnacletreatment.com/location/new-jersey/somerdale/somerdale-treatment-services/",
       "checked": "2026-12-20"
+    }
+  },
+  "reviewed_names": {
+    "1003583733": {
+      "when": "AFFINITY HEALTHCARE GROUP CHERRY HI",
+      "name": "AFFINITY HEALTHCARE GROUP CHERRY HILL LLC",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1003583733"
+    },
+    "1285756916": {
+      "when": "CENTRALIZED COMPREHENSIVE HUMAN SER",
+      "name": "CENTRALIZED COMPREHENSIVE HUMAN SERVICES, INC.",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1285756916"
+    },
+    "1558520841": {
+      "when": "CORECARE BEHAVIORAL HEALTH MANAGEME",
+      "name": "CORECARE BEHAVIORAL HEALTH MANAGEMENT, INC.",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1558520841"
+    },
+    "1255059481": {
+      "when": "PINNACLE TREATMENT CENTERS NJ-III L",
+      "name": "PINNACLE TREATMENT CENTERS NJ-III, LLC",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1255059481"
+    },
+    "1376712786": {
+      "when": "PINNACLE TREATMENT CENTERS NJ-III L",
+      "name": "PINNACLE TREATMENT CENTERS NJ-III, LLC",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1376712786"
+    },
+    "1740748193": {
+      "when": "PINNACLE TREATMENT CENTERS NJ-III L",
+      "name": "PINNACLE TREATMENT CENTERS NJ III LLC",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1740748193"
+    },
+    "1780312348": {
+      "when": "PINNACLE TREATMENT CENTERS NJ-III L",
+      "name": "PINNACLE TREATMENT CENTERS NJ-III, LLC",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1780312348"
+    },
+    "1124159280": {
+      "when": "RESOURCES FOR HUMAN DEVELOPMENT, IN",
+      "name": "RESOURCES FOR HUMAN DEVELOPMENT, INC.",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1124159280"
+    },
+    "1770796575": {
+      "when": "IRON RECOVERY AND WELLNESS CENTER,",
+      "name": "IRON RECOVERY AND WELLNESS CENTER, INC.",
+      "source": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1770796575"
     }
   }
 }

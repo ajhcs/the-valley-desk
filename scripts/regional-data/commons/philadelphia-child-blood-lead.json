@@ -1,6 +1,7 @@
 {
   "id": "regional:philadelphia-child-blood-lead",
   "include": true,
+  "publisher_release_date": "2017-09-29",
   "license_basis": "Owner decision 2026-12-01 to load under the City of Philadelphia License (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/), which provides the data as is, reserves the City's rights and requires holding the City harmless. Values are reformatted, not changed, with the source credited.",
   "notice": "Source: City of Philadelphia via OpenDataPhilly, under the City of Philadelphia License. The City reserves all rights in the data, provides it as is, and is not responsible for this use.",
   "kind": "observations",
@@ -39,5 +40,12 @@
     "zip_code",
     "num_screen",
     "data_redacted"
+  ],
+  "period": {
+    "value": "2015"
+  },
+  "limitations": [
+    "The City's description gives the period: 'The ZIP code data is for 2015 and the census tract data is for 2013-2015.' The layer itself carries no year field. The City counts newly identified children with blood lead of 5 µg/dL or more.",
+    "Counts under six are withheld by the City ('less than six observations, truncated to ensure confidentiality'); withheld rows carry data_redacted = true. Source: https://opendataphilly.org/datasets/philadelphia-child-blood-lead-levels (metadata updated 2026-12-17)."
   ]
 }

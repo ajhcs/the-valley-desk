@@ -27,7 +27,9 @@ test("a month chart starts where publications do and stops at the current month"
   assert.match(chart, /<th scope="row">February<\/th><td>60<\/td><td>0<\/td>/);
   const partial = monthChart(months, "2026-11-19", { name: "Publications by month" });
   assert.match(partial, /class="is-partial"><b>Nov 2026 · 50 so far/);
-  assert.match(partial, /November 2026 is a partial month/);
+  assert.match(partial, /class="is-partial"><b>Oct 2026 · \d+ · still filling in/);
+  assert.match(partial, /October 2026 and November 2026 are still filling in\./);
+  assert.match(chart, /November 2026 is still filling in\./);
 });
 
 test("titles mark searched words at the start of a word and escape everything else", () => {
@@ -134,9 +136,9 @@ test("publication figures drive the home page, the publications landing page, fi
     assert.match(activity, /<dt>Cross-county<\/dt><dd><strong>10<\/strong>/);
     assert.match(activity, /Of 20 with a county/);
     assert.match(activity, /10 works have no county on record/);
-    assert.match(activity, /15 with a link/);
+    assert.match(activity, /15 kind not stated/);
     assert.match(activity, /<h2>Publications by month<\/h2>/);
-    assert.match(activity, /is a partial month/);
+    assert.match(activity, /still filling in\./);
     for (const heading of ["Topics", "Institutions", "Venues"]) assert.match(activity, new RegExp(`<section class="bar-list"><h3>${heading}</h3>`));
     assert.match(activity, /<a href="\/discover\/works\?kind=publication&amp;institution=fixture-institute">Fictional Estuary Research Institute<\/a><span class="bar-n">30<\/span>/);
     assert.match(activity, /<span class="bar-name">Delta Letters<\/span><span class="bar-n">6<\/span>/);
@@ -160,9 +162,9 @@ test("publication figures drive the home page, the publications landing page, fi
     // A filtered view counts its own matches and says who is most active in it.
     const search = await text("/discover/works?q=tissue&county=camden");
     const matched = papers.filter((p) => /tissue/i.test(p.title + " " + p.terms.join(" ")) && p.counties.includes("Camden"));
-    assert.match(search, /Who works on this:/);
+    assert.match(search, /Who works on this, among/);
     assert.match(search, new RegExp(`href="/discover/institution/fixture-institute\\?q=tissue&amp;county=camden">Fictional Estuary Research Institute</a> <span class="n">${matched.length}</span>`));
-    assert.match(search, /Distinct works per institution among the \d+ matches/);
+    assert.match(search, /Distinct works per institution\./);
     assert.match(search, /class="mini-bars" role="img" aria-label="Publications by year: /);
     assert.match(search, new RegExp(`${matched.filter((p) => p.open_access).length} of ${matched.length} publications have a free full-text link`));
     assert.doesNotMatch(search, /Most listings/, "a search already names its institutions");
