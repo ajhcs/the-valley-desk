@@ -666,6 +666,40 @@ class DailyDirectoryTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+class SummaryMemoryTests(unittest.TestCase):
+    """D1 stops a statement that needs more than its small fixed memory. The base refresh runs in one import."""
+
+    SCRIPT = """
+import json, sqlite3, sys
+from pathlib import Path
+sys.path.insert(0, "ops")
+import daily_summary
+db = sqlite3.connect(sys.argv[1], isolation_level=None)
+db.execute("PRAGMA temp_store=MEMORY")
+db.execute("PRAGMA cache_size=-2000")
+db.executescript(Path("ops/directory-removals.sql").read_text())
+for path in sorted(Path("migrations").glob("*.sql")):
+    if path.name >= "0046":
+        db.executescript(path.read_text())
+for number in range(3000):
+    # Long records with few distinct facts: only a sort that carries whole records gets large.
+    record = {"id": f"doi:10.1000/{number}", "title": f"Paper {number}", "type": "article", "filler": "x" * 12000}
+    facets = {"county": ["philadelphia", "camden"], "institution": ["a", "b", "c"], "topic": ["t"]}
+    db.execute("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) VALUES(?,?,?,?,?,?,?,?,?,?)",
+               (record["id"], "publication", record["title"], "2026-01-01", "2026-01-01", "t", record["id"], "", json.dumps(record), json.dumps(facets)))
+base, _ = daily_summary.partition(Path("ops/research-summary.sql").read_text())
+db.execute("PRAGMA hard_heap_limit=40000000")
+db.executescript("BEGIN;" + base + "COMMIT;")
+print(db.execute("SELECT n FROM research_summary_facets WHERE scope_field='county' AND scope_value='camden' AND field='type' AND value='article'").fetchone()[0])
+"""
+
+    def test_the_base_refresh_never_sorts_whole_records(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = subprocess.run([sys.executable, "-c", self.SCRIPT, str(Path(folder) / "d.sqlite")], cwd=daily.ROOT,
+                                    capture_output=True, text=True, timeout=120)
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, "3000"), result.stderr[-400:])
+
+
 class SummaryMarkerTests(unittest.TestCase):
     """The real migrations, so a trigger change that clears the marker differently fails here."""
 

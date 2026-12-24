@@ -82,14 +82,19 @@ INSERT INTO research_summary_facets_without_datasets
  UNION ALL SELECT ff,fv,sf,sv,nd FROM research_summary_facet_work WHERE nd>0 AND sf<>'' AND (sf,sv)<>(ff,fv);
 DROP TABLE research_summary_facet_work;
 -- The paper types of each scope's publications (article, review, letter ...), beside its institution, topic and county counts.
+-- D1 has a small fixed memory. Read each paper's type into a narrow table first, so no sort below carries whole records.
+DROP TABLE IF EXISTS research_summary_types;
+CREATE TABLE research_summary_types(id TEXT PRIMARY KEY, group_id TEXT NOT NULL, type TEXT NOT NULL) WITHOUT ROWID;
+INSERT INTO research_summary_types
+SELECT id,group_id,json_extract(record,'$.type') FROM research_visible
+WHERE kind='publication' AND json_extract(record,'$.type') IS NOT NULL;
 INSERT INTO research_summary_facets
-SELECT s.field,s.value,'type',json_extract(v.record,'$.type'),count(DISTINCT v.group_id)
-FROM research_facets s JOIN research_visible v ON v.id=s.id AND v.kind='publication'
-WHERE s.field IN ('institution','topic','county') AND json_extract(v.record,'$.type') IS NOT NULL
-GROUP BY s.field,s.value,json_extract(v.record,'$.type');
+SELECT s.field,s.value,'type',t.type,count(DISTINCT t.group_id)
+FROM research_facets s JOIN research_summary_types t ON t.id=s.id
+WHERE s.field IN ('institution','topic','county') GROUP BY s.field,s.value,t.type;
 INSERT INTO research_summary_facets
-SELECT '','','type',json_extract(record,'$.type'),count(DISTINCT group_id) FROM research_visible
-WHERE kind='publication' AND json_extract(record,'$.type') IS NOT NULL GROUP BY json_extract(record,'$.type');
+SELECT '','','type',type,count(DISTINCT group_id) FROM research_summary_types GROUP BY type;
+DROP TABLE research_summary_types;
 INSERT INTO research_summary_facets_without_datasets SELECT * FROM research_summary_facets WHERE field='type';
 -- Software projects in each scope, tied through an institution's roster or only through the owner's GitHub account location.
 INSERT INTO research_summary_facets
