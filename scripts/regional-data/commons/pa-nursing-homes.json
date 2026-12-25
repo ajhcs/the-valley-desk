@@ -5,6 +5,7 @@
   "license_basis": "Pennsylvania permits unrestricted reuse and requests attribution at https://data.pa.gov/data-policy.",
   "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania. The Commonwealth does not endorse analyses of these data. The publisher describes this facility roster as preliminary.",
   "key": "facility_id_number",
+  "whole_number_key": true,
   "name": "facility_name",
   "category_value": "Nursing home",
   "address": "street",
@@ -32,7 +33,7 @@
     "county"
   ],
   "reviewed_points": {
-    "21610201.00000000": {
+    "21610201": {
       "name": "Wyndmoor Hills Rehabilitation and Nursing Center",
       "address": "8601 Stenton Ave.",
       "city": "Wyndmoor",
@@ -43,7 +44,7 @@
       "lon": -75.2033,
       "source": "Pennsylvania Department of Health",
       "url": "https://data.pa.gov/resource/xgn8-z9eg.json",
-      "source_id": "21610201.00000000",
+      "source_id": "21610201",
       "precision": "PA Department of Health facility feature point, entrance unspecified",
       "evidence": "https://apps.health.pa.gov/NCFFacilities/NCFOwnerLicensePull_202612.aspx",
       "checked": "2026-12-20"

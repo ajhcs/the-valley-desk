@@ -328,7 +328,13 @@
   },
   "regional:pa-nursing-homes": {
    "series": "pa-nursing-homes",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "mapping_sha256": "4b657732bab777ce57eb68a5d495080f6f797604a3f14855e71de8f04a426136",
+     "note": "The row count follows the publisher's roster. Its December 22, 2026 update added York Nursing and Rehabilitation Center in Philadelphia. Facility IDs no longer end in .00000000. Each one still names the same home."
+    }
+   ]
   },
   "regional:pa-respiratory-cases-2025-2026": {
    "series": "pa-respiratory-cases",

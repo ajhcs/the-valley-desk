@@ -102,5 +102,78 @@ class PlacesMonitor(unittest.TestCase):
         self.assertEqual(len(report['reasons']), 5)
 
 
+class NursingHomeIds(unittest.TestCase):
+    """Pennsylvania's roster served its facility IDs as numbers (105502.00000000), then as text (105502)."""
+    key = 'regional:pa-nursing-homes'
+
+    def setUp(self):
+        self.updated, self.columns, self.rows = 1797292800, {}, []  # 2026-12-15
+
+    def home(self, facility, name, county, lat='40.01468400', lon='-75.78654000'):
+        return {'facility_id_number': facility, 'facility_name': name, 'street': '1 Main St', 'city': 'Town',
+                'zip_code': '19320', 'county': county, 'latitude': lat, 'longitude': lon}
+
+    def publish(self, *rows, id_type, updated, extra=()):
+        names = dict.fromkeys(['facility_name', 'street', 'city', 'county', *extra], 'text')
+        self.columns = {**names, 'facility_id_number': id_type, 'zip_code': id_type, 'latitude': 'number', 'longitude': 'number'}
+        self.rows, self.updated = list(rows), updated
+
+    def fetch(self, url, **_):
+        if '/api/views/' in url:
+            return {'createdAt': 1657032843, 'rowsUpdatedAt': self.updated,
+                    'columns': [{'fieldName': k, 'name': k, 'dataTypeName': v} for k, v in self.columns.items()]}
+        return [{'n': str(len(self.rows))}] if 'count%28' in url else self.rows
+
+    def test_both_formats_give_one_id(self):
+        mapping = commons.mappings()[self.key]
+        for facility in ('105502.00000000', '105502', 105502, 105502.0):
+            self.assertEqual([s['id'] for s in commons.places(mapping, [self.home(facility, 'Inn', 'Chester')], self.key)], ['105502'])
+        # Only a zero fraction is a number format. Anything else is the publisher's own ID.
+        for facility in ('105502.5', '1055A.00', '0105502'):
+            self.assertEqual(commons.place_key(mapping, facility), facility)
+        self.assertEqual(commons.place_key({'key': 'id'}, '105502.00000000'), '105502.00000000')
+
+    def test_a_new_format_reports_only_real_openings_and_moves(self):
+        self.publish(self.home('105502.00000000', 'Inn at Freedom Village, the', 'Chester'),
+                     self.home('24600201.00000000', 'Accelerate Exton', 'Bucks'),
+                     id_type='number', updated=1797292800, extra=['exec_title'])
+        with tempfile.TemporaryDirectory() as temp, fixtures.database() as db:
+            d1, state = LocalD1(db), Path(temp) / 'state'
+
+            def refresh(label, token=None):
+                out = Path(temp) / label
+                result = commons.refresh(d1, out, '2026-12-25', [self.key], force=True, fetch=self.fetch,
+                                         monitor_state=state, reviewed_change=token)
+                report = json.loads((out / 'source-changes.json').read_text())['datasets'][self.key]
+                return result[self.key], report, (out / 'source-changes.md').read_text()
+
+            self.assertEqual(refresh('first')[0]['status'], 'loaded')
+            db.execute("UPDATE places SET id=id||'.00000000'")  # As the site published them before this rule.
+            db.commit()
+
+            self.publish(self.home('105502', 'The Inn at Freedom Village', 'Chester'),
+                         self.home('24600201', 'Exton Post Acute', 'Chester'),
+                         self.home('23802', 'York Nursing and Rehabilitation Center', 'Philadelphia'),
+                         id_type='text', updated=1797897600)
+            receipt, report, text = refresh('held')
+            self.assertEqual((receipt['status'], report['status'], d1.writes), ('failed', 'held', 1))
+            changes = report['changes']
+            self.assertEqual((changes['ids_added'], changes['ids_removed']), (['23802'], []))
+            self.assertEqual(changes['county_count_deltas'], {'42017': -1, '42029': 1, '42101': 1})
+            self.assertEqual(changes['fields_removed'], ['exec_title'])
+            self.assertEqual(changes['field_types_changed'], ['facility_id_number', 'zip_code'])
+            self.assertIn('- 2 published IDs take a new format for the same sites.', text)
+
+            self.assertEqual(refresh('reviewed', report['review_token'])[0]['status'], 'loaded')
+            self.assertEqual(db.execute('SELECT id,name,county_fips FROM places ORDER BY id').fetchall(),
+                             [('105502', 'The Inn at Freedom Village', '42029'),
+                              ('23802', 'York Nursing and Rehabilitation Center', '42101'),
+                              ('24600201', 'Exton Post Acute', '42029')])
+            # The next nightly check finds nothing left to review.
+            receipt, report, text = refresh('next')
+            self.assertEqual((receipt['status'], report['status']), ('loaded', 'unchanged'))
+            self.assertNotIn('new format', text)
+
+
 if __name__ == '__main__':
     unittest.main()
