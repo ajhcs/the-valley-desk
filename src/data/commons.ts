@@ -5,7 +5,7 @@ import type { PriceBucket, PriceContext } from "./hospital-price-store";
 import { dataFault, type CommonsTrace } from "./commons-telemetry";
 import { commonsVersion } from "./commons-version";
 import type { ProjectionCache } from "../ingest/public-projection-cache";
-import { compile, countyCode, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
+import { compile, countyCode, countyFull, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { noProjects } from "../ingest/public-directory-data";
 import { externalLink, html, partialDate } from "../ingest/public-directory-ui";
@@ -799,7 +799,7 @@ async function measureReads(db: CommonsDb, measure: string, dataset: string, par
   normalizeCounties(chosen, datasetCountyNames(dataset));
   const isIrs = dataset === irsDatasetId;
   return Promise.all([
-    distinct(db, isIrs ? ["fiscal_end_year"] : ["period", "sex", "race", "age", "other"], measure),
+    distinct(db, isIrs ? ["county", "fiscal_end_year"] : ["county", "period", "sex", "race", "age", "other"], measure),
     isIrs ? all<{ id: string; code: string; name: string }>(db,
       "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure) : [],
     (chosen.get("geo_type") || "county") === "county" && !chosen.get("geo_id") ? comparableCountyPeriod(db, measure, chosen) : null,
@@ -1161,12 +1161,15 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const fromFinances = new URLSearchParams(isCostReport ? params.get("from_finances") ?? "" : "");
     const countyEligible = geoTypes.includes("county") && (!params.get("geo_type") || params.get("geo_type") === "county") && !params.get("geo_id");
     if (measure.dataset_id === assumed && ahead.status === "rejected") throw ahead.reason;
-    const [[periods, sexes, races, ages, others], filers, countyPeriod, description, releases] =
+    const [[heldCounties, periods, sexes, races, ages, others], filers, countyPeriod, description, releases] =
       measure.dataset_id === assumed && ahead.status === "fulfilled" ? ahead.value : await measureReads(db, measure.id, measure.dataset_id, params);
     const comparable = countyEligible ? countyPeriod : null;
     const filingNames = new Map(filers.map((filer) => [filer.id, `${filer.name} (EIN ${filer.code})`]));
     const labels = columnLabels[measure.dataset_id.replace(/^regional:cms-hospital-cost-report-\d{4}$/, cmsCostReportId)] ?? defaultColumnLabels;
-    const countyChoices = Object.values(countyOptions);
+    // Only counties the measure has values for are offered. A county the address asks for stays, so a reader can clear it.
+    const countyChoices = Object.entries(countyOptions).filter(([fips, name]) => heldCounties!.includes(fips) || params.getAll("county").includes(name)).map(([, name]) => name);
+    const soleCounty = !isIrs && heldCounties!.length === 1 && !geoTypes.some((g) => g === "state" || g === "nation") ? heldCounties![0]! : "";
+    const onlyIn = soleCounty && (soleCounty === "42101" ? "City of Philadelphia only" : countyFull(soleCounty) + " only");
     // The control sends the FIPS code; a name works as it does in the API.
     const facilityCounty = isIrs && params.get("facility_county") ? facilityCountyFips(params.get("facility_county")!) : undefined;
     const facilityReviewed = !facilityCounty || irsReviewedFacilityCounties.includes(facilityCounty);
@@ -1253,7 +1256,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         `${measure.n.toLocaleString("en-US")} ${measure.n === 1 ? "value" : "values"}`].filter(Boolean).join(" · ")],
       [release ? "BRFSS survey years" : isIrs || isCostReport ? "Fiscal periods" : "Observation period",
         measure.period_start || sourceYears ? extent : "Not stated by the publisher"],
-      ["Geography", geoTypes.map((g) => geoLabels[g] ?? g).join(", ")],
+      ["Geography", [geoTypes.map((g) => geoLabels[g] ?? g).join(", "), onlyIn].filter(Boolean).join(" · ")],
       ["Publisher's update", measure.source_updated ?? "Not stated"],
     ]);
     const scale = displayUnit(measure.id, measure.unit);
@@ -1309,7 +1312,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       status: 200, title: measure.label,
       content: `${answer ? `<p class="measure-back">${comparisonReturn(measure, fromFinances)}</p>` : ""}
       <h1>${html(measure.label)}</h1>
-      ${answer || `<p class="lede">${html([unitWithEstimate(measure.dataset_id, scale.unit), (measure.period_start || sourceYears) && (release ? "BRFSS survey year " : "") + extent, counted?.short].filter(Boolean).join(" · "))}</p>`}
+      ${answer || `<p class="lede">${html([unitWithEstimate(measure.dataset_id, scale.unit), (measure.period_start || sourceYears) && (release ? "BRFSS survey year " : "") + extent, onlyIn, counted?.short].filter(Boolean).join(" · "))}</p>`}
       ${answer && counted ? `<p class="lede">${html(counted.short)}</p>` : ""}
       ${lookAlike(measure.label, measure.id) ? `<p class="lede">${html(lookAlike(measure.label, measure.id))}</p>` : ""}
       <div class="measure-toolbar">${views}
@@ -1318,7 +1321,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         <input type="hidden" name="measure" value="${html(measure.id)}">
         <input type="hidden" name="comparison" value="${benchmark ? "counties" : "observations"}">
         ${benchmark && params.get("reference") ? `<input type="hidden" name="reference" value="${html(params.get("reference")!)}">` : ""}
-        <fieldset><legend>${isIrs ? "Mailing counties" : "Counties"}</legend>${countyChoices.map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>
+        ${countyChoices.length > 1 || params.getAll("county").length ? `<fieldset><legend>${isIrs ? "Mailing counties" : "Counties"}</legend>${countyChoices.map((c) => `<label class="check"><input type="checkbox" name="county" value="${c}"${params.getAll("county").includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</fieldset>` : ""}
         ${isIrs && reviewedFacilityCounties.length ? `<label>Verified facility county <select name="facility_county" aria-describedby="facility-county-note"><option value="">All</option>${reviewedFacilityCounties.map((c) => `<option value="${c.fips}"${facilityCounty === c.fips ? ' selected' : ''}>${html(c.name)}</option>`).join("")}</select></label>
         <p class="muted filter-note" id="facility-county-note">Filing organizations whose return lists a reviewed facility in this county. Mailing county can differ. Amounts cover the whole filing organization. Reviewed counties: ${html(reviewedFacilityCounties.map((c) => c.name).join(", "))}.</p>` : ""}
         ${select("geo_type", "Geography", geoTypes, (v) => geoLabels[v] ?? v)}
