@@ -1374,6 +1374,12 @@ def nightly(state, run_dir, today, receipt):
     if settings.get('waves_enabled') is True:
         import commons_wave_run
         commons_wave_run.nightly(state, run_dir / 'commons-waves', today, settings, receipt, data)
+    if data is not None:
+        # Runs even without a load tonight: one made by hand during the day leaves pages reading live.
+        import stored_answers
+        receipt['stored_answers'] = stored_answers.after_load(data)
+        if receipt['stored_answers']['status'] in {'failed', 'partial'}:
+            receipt.setdefault('attempt_errors', []).append('Stored Data Commons answers ' + receipt['stored_answers']['status'])
 
 
 def main():
@@ -1395,6 +1401,8 @@ def main():
         print(json.dumps(refresh(d1, args.out, today, args.ids, force=args.force or bool(args.reviewed_change),
                                  monitor_state=args.monitor_state or args.out / 'source-baselines',
                                  reviewed_change=args.reviewed_change), indent=2))
+        import stored_answers
+        print('stored answers', json.dumps(stored_answers.after_load(d1)), file=sys.stderr)
         return
     # Staging needs no database; previous counts and dates are unknown, so everything is due.
     global mappings

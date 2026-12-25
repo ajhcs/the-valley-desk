@@ -522,3 +522,56 @@ test("single tract summaries count only valid points and retain full periods and
   db.exec("DELETE FROM observations");
   await assert.rejects(lookup("unit=tract&id="+ids[0]+"&question=measure:"+base+"&period=2019"), /Unknown measure period/);
 });
+
+test("stored organization lines give the live answer and give way to any newer source", async t => {
+  const { db, lookup, point, api } = fixture(t);
+  db.exec(`INSERT INTO commons_sources VALUES
+    ('interest','first','P','First','https://example.org','https://example.org',NULL,'2026','r1',4,1),
+    ('other','second','P','Second','https://example.org','https://example.org',NULL,'2026','r1',1,1)`);
+  const add = db.prepare(`INSERT INTO commons_records VALUES (?,?,?,?,?,'registration',?,?,?,?,'ref','https://example.org','page',?)`);
+  add.run("1","interest","first","facility:1","facility","2020",null,"34007","reported",'{"name":"Beta"}');
+  add.run("2","interest","first","facility:1","facility","2018","2022","34007","suppressed",'{"facility_name_as_reported":"Alpha"}');
+  add.run("3","interest","first","school:1","institution","",null,null,"unavailable",'{}');
+  add.run("4","interest","first","bond:1","bond-issue","2020",null,null,"reported",'{"name":"Bond"}');
+  add.run("5","other","second","facility:1","hospital","2010","2024","34007","reported",'{"name":"Gamma"}');
+  point("cost/beds","facility:1",10,"2021");
+  point("cost/beds","facility:1",null,"2023",1);
+  point("filing/amount","filing-organization:9",5,"2019");
+  db.exec("UPDATE observations SET county_fips='34007' WHERE geo_id='facility:1'; UPDATE geographies SET name='Aardvark Hospital' WHERE id='facility:1'");
+  const scenarios = ["", "&question=interest", "&question=other", "&county=34007&id=facility:1", "&county=unassigned"].map(q => "unit=organization" + q);
+  const read = async () => [await Promise.all(scenarios.map(lookup)), await (await api("unit=organization&format=csv&scope=all")).text()];
+  const store = (file: string, track: string, source: string) =>
+    db.exec(readFileSync("ops/stored/" + file + ".sql","utf8").replaceAll("{track}", `'${track}'`).replaceAll("{source}", `'${source}'`));
+  const live = await read();
+  assert.match(JSON.stringify(live), /Aardvark Hospital/);
+  store("organization-source","interest","first");
+  store("organization-dataset","","regional:cost");
+  assert.deepEqual(await read(), live, "some stored, some live");
+  store("organization-source","other","second");
+  store("organization-dataset","","regional:filing");
+  assert.deepEqual(await read(), live, "all stored");
+  db.exec("UPDATE organization_lines SET total=total+100, reported=reported+100 WHERE track<>''");
+  assert.notDeepEqual(await read(), live, "the stored lines are what a page reads");
+  db.exec("UPDATE stored_sources SET revision='r0'"); // the same as a newer source
+  assert.deepEqual(await read(), live, "a newer version is read live");
+  db.exec("UPDATE commons_sources SET active=0 WHERE track='other'");
+  assert.doesNotMatch(JSON.stringify(await lookup("unit=organization")), /Gamma|"other"/);
+  db.exec("DROP TABLE organization_lines");
+  assert.equal((await lookup("unit=organization&question=interest")).total, 2);
+});
+
+test("history rebuilt one dataset at a time matches the full refresh", async t => {
+  const { db, point } = fixture(t);
+  for (const [i, id] of ["acs-2024-poverty/a","acs-2024-poverty/b","cdc/c"].entries()) {
+    point(id,tract,i); point(id,other,i ? null : 4,"2019-2023",i ? 1 : 0); point(id,"county:42101",7); point(id,tract,2,"2020-2024",0,"stratum");
+  }
+  point("cost/beds","facility:1",10);
+  const read = () => ["geo_history","tract_coverage"].map(table => db.prepare(`SELECT * FROM ${table} ORDER BY 1,2`).all());
+  db.exec(readFileSync("ops/refresh-geo-history.sql","utf8"));
+  const [histories, coverage] = read();
+  db.exec("DELETE FROM geo_history; DELETE FROM tract_coverage");
+  for (const row of db.prepare("SELECT id FROM datasets").all())
+    db.exec(readFileSync("ops/stored/history-dataset.sql","utf8").replaceAll("{source}", `'${row.id}'`));
+  assert.ok(histories!.length > 2 && coverage!.length > 2);
+  assert.deepEqual(read(), [histories, coverage]);
+});

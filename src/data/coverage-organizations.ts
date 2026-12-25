@@ -11,6 +11,9 @@ type Subject = { id: string; name: string; county: string; kind: string; reporte
 
 const subjectFilter = "r.subject_type NOT IN ('county','publisher','bond-issue','organization-return','research-project','hospital_price_file')";
 
+// The key holds every source's revision, so a load makes a new one.
+const keptSeconds = 86_400;
+
 type OrganizationKind = { track: string; kind: string };
 
 async function organizationKinds(db: CommonsDb) {
@@ -38,29 +41,29 @@ async function organizationKinds(db: CommonsDb) {
   }
 }
 
-async function organizationData(db: CommonsDb, selected: string) {
-  const types = await organizationKinds(db);
-  const tracks = [...new Set(types.map(t => t.track))];
-  const questions = [{ id: "reported", label: "Any reported record or value" },
-    ...tracks.map(track => ({ id: track, label: recordTrackLabel(track) }))];
-  const question = choose(questions, selected);
-  const track = question.id === "reported" ? "" : question.id;
-  const kinds = types.filter(t => t.track === track).map(t => t.kind);
-  // Preserve the county on the evidence, including unknown. Never match on text names.
+/** Every subject and county with its totals. Read live, this is about a million rows and holds up the whole
+ * database for seconds, so ops/stored_answers.py keeps short lines for each source. Lines count only while their
+ * version is the source's current one; a source without current lines is read live in the same statement.
+ * Preserve the county on the evidence, including unknown. Never match on text names. */
+function subjectsSql(stored: boolean) {
+  const current = (track: string, id: string, s: string) => `EXISTS (SELECT 1 FROM stored_sources k WHERE k.answer='organizations'
+      AND k.track=${track} AND k.source_id=${id} AND k.revision IS ${s}.revision AND k.loaded IS ${s}.loaded AND k.row_count IS ${s}.row_count)`;
+  const source = current("s.track", "s.source_id", "s"), dataset = current("''", "d.id", "d");
+  const active = "substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)";
   // Filter to eligible geo IDs and group observations before looking up names.
   // The unary + keeps the observation lookup on the measure prefix of its key.
-  const subjects = await all<Subject>(db, `WITH eligible_geographies AS MATERIALIZED (
+  return `WITH eligible_geographies AS MATERIALIZED (
     SELECT id,type,name FROM geographies
     WHERE type IN ('facility','filing-organization') AND (?1='' OR type IN (SELECT value FROM json_each(?2)))
   ), observation_subjects AS (
     SELECT o.geo_id,o.county_fips,sum(o.suppressed=0 AND o.value IS NOT NULL) AS reported,
       sum(o.suppressed<>0) AS suppressed,count(*) AS n,
       min(substr(nullif(o.period,''),1,10)) AS period_start,max(substr(nullif(o.period,''),-10)) AS period_end
-    FROM measures m JOIN datasets d ON d.id=m.dataset_id CROSS JOIN observations o ON o.measure_id=m.id
-    WHERE (m.geo_types LIKE '%"facility"%' OR m.geo_types LIKE '%"filing-organization"%')
+    FROM datasets d CROSS JOIN measures m ON m.dataset_id=d.id CROSS JOIN observations o ON o.measure_id=m.id
+    WHERE ${active}${stored ? ` AND NOT ${dataset}` : ""}
+      AND (m.geo_types LIKE '%"facility"%' OR m.geo_types LIKE '%"filing-organization"%')
       AND EXISTS (SELECT 1 FROM eligible_geographies)
       AND +o.geo_id IN (SELECT id FROM eligible_geographies)
-      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
     GROUP BY o.geo_id,o.county_fips
   ), subjects AS (
     SELECT r.subject_id AS id,coalesce(r.county_fips,'') AS county,r.subject_type AS kind,
@@ -70,18 +73,45 @@ async function organizationData(db: CommonsDb, selected: string) {
         json_extract(fields,'$.institution_as_reported'),json_extract(fields,'$.recipient_name_as_reported'),
         json_extract(fields,'$.recipient_name'),json_extract(fields,'$.borrower'),json_extract(fields,'$.property_name')) AS name,
       r.status='reported' AS reported,r.status='suppressed' AS suppressed,1 AS n,
-      r.period_start,r.period_end,r.track
-    FROM commons_records r JOIN commons_sources s USING(track,source_id)
-    WHERE s.active=1 AND ${subjectFilter} AND (?1='' OR r.subject_type IN (SELECT value FROM json_each(?2)))
+      nullif(r.period_start,'') AS first,nullif(coalesce(r.period_end,r.period_start),'') AS last,r.track
+    FROM commons_sources s CROSS JOIN commons_records r ON r.track=s.track AND r.source_id=s.source_id
+    WHERE s.active=1${stored ? ` AND NOT ${source}` : ""} AND ${subjectFilter} AND (?1='' OR r.subject_type IN (SELECT value FROM json_each(?2)))
     UNION ALL
-    SELECT g.id,o.county_fips,g.type,g.name,o.reported,o.suppressed,o.n,o.period_start,o.period_end,''
-    FROM observation_subjects o JOIN eligible_geographies g ON g.id=o.geo_id
+    SELECT g.id,o.county_fips,g.type,g.name,o.reported,o.suppressed,o.n,nullif(o.period_start,''),nullif(coalesce(o.period_end,o.period_start),''),''
+    FROM observation_subjects o JOIN eligible_geographies g ON g.id=o.geo_id${stored ? `
+    UNION ALL
+    SELECT l.id,l.county,l.kind,l.name,l.reported,l.suppressed,l.total,l.first,l.last,l.track
+    FROM commons_sources s CROSS JOIN organization_lines l ON l.track=s.track AND l.source_id=s.source_id
+    WHERE s.active=1 AND ${source} AND (?1='' OR l.kind IN (SELECT value FROM json_each(?2)))
+    UNION ALL
+    SELECT g.id,l.county,g.type,g.name,l.reported,l.suppressed,l.total,l.first,l.last,''
+    FROM datasets d CROSS JOIN organization_lines l ON l.track='' AND l.source_id=d.id CROSS JOIN geographies g ON g.id=l.id
+    WHERE ${active} AND ${dataset} AND (?1='' OR g.type IN (SELECT value FROM json_each(?2)))` : ""}
   ), scoped AS (SELECT *, (?1='' OR track=?1) AS relevant FROM subjects)
   SELECT id,county,min(name) AS name,group_concat(DISTINCT kind) AS kind,
     sum(relevant * reported) AS reported,sum(relevant * suppressed) AS suppressed,sum(relevant * n) AS total,
-    min(CASE WHEN relevant THEN nullif(period_start,'') END) AS first,
-    max(CASE WHEN relevant THEN nullif(coalesce(period_end,period_start),'') END) AS last
-    FROM scoped GROUP BY id,county ORDER BY coalesce(min(name),id) COLLATE NOCASE,id,county`, track, JSON.stringify(kinds));
+    min(CASE WHEN relevant THEN first END) AS first,max(CASE WHEN relevant THEN last END) AS last
+    FROM scoped GROUP BY id,county ORDER BY coalesce(min(name),id) COLLATE NOCASE,id,county`;
+}
+
+async function organizationData(db: CommonsDb, selected: string) {
+  const types = await organizationKinds(db);
+  const tracks = [...new Set(types.map(t => t.track))];
+  const questions = [{ id: "reported", label: "Any reported record or value" },
+    ...tracks.map(track => ({ id: track, label: recordTrackLabel(track) }))];
+  const question = choose(questions, selected);
+  const track = question.id === "reported" ? "" : question.id;
+  const kinds = types.filter(t => t.track === track).map(t => t.kind);
+  const args = [track, JSON.stringify(kinds)];
+  let subjects: Subject[];
+  try {
+    subjects = await all<Subject>(db, subjectsSql(true), ...args);
+  } catch (error) {
+    if (!/no such (?:table: (?:main\.)?(?:stored_sources|organization_lines)|column: [sd]\.(?:revision|loaded|row_count))\b/i.test(String(error))) throw error;
+    subjects = await all<Subject>(db, subjectsSql(false), ...args);
+  }
+  // Kinds arrive in reading order, which differs between stored and live rows.
+  for (const s of subjects) s.kind = s.kind.split(",").sort().join(",");
   return { subjects, questions, question, track };
 }
 
@@ -91,7 +121,7 @@ export async function organizationFrame(db: CommonsDb, s: Selection): Promise<Fr
   const selected = s.question || "reported";
   const { subjects, questions, question, track } = await cachedProjection(
     db.projections, "organization", selected, () => commonsVersion(db, db.projections!.build),
-    () => organizationData(db, selected));
+    () => organizationData(db, selected), keptSeconds);
   const rows = subjects.map((r): Row => {
     const dates = [r.first, r.last !== r.first && r.last].filter(Boolean).join(" – ");
     const found = r.reported > 0;
