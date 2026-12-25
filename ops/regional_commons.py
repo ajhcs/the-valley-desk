@@ -705,6 +705,18 @@ def published_date(value, formats):
     return value
 
 
+def place_key(mapping, value):
+    """A publisher's row key as the published ID.
+
+    With `whole_number_key`, an identifier the publisher sometimes serves as a decimal number
+    (105502.00000000) and sometimes as text (105502) keeps one ID in both formats.
+    """
+    key = text(value)
+    if mapping.get('whole_number_key') and (whole := re.fullmatch(r'(\d+)\.0+', key)):
+        return whole[1]
+    return key
+
+
 def places(mapping, rows, dataset_id):
     result, rank = {}, {}
     # A key the publisher repeats keeps one row: by default the first read; with repeated_key.keep_lowest,
@@ -719,7 +731,7 @@ def places(mapping, rows, dataset_id):
         county = county_fips(mapping['county'], row)
         if not county:
             continue
-        key = text(row.get(mapping['key'])) if mapping.get('key') else hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
+        key = place_key(mapping, row.get(mapping['key'])) if mapping.get('key') else hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()[:16]
         if not key and object_id_fallback:
             object_id = row.get(object_id_fallback['field'])
             if type(object_id) is not int or object_id < 0:
@@ -766,7 +778,11 @@ def places(mapping, rows, dataset_id):
             attributes = {label: value for label, value in json.loads(row['attributes'] or '{}').items() if value}
         full = mapping.get('reviewed_names', {}).get(key)
         shown_name = field('name') or key
-        if full and shown_name == full['when']:
+        if full and shown_name == full['when'] and full.get('note'):
+            # The publisher names an operating company; Medicare names the site. The note keeps the publisher's wording.
+            attributes['Name note'] = full['note']
+            attributes['Name source'] = full['source']
+        elif full and shown_name == full['when']:
             # The publisher's file cuts long names at 35 characters; the registry's full name replaces the cut one.
             attributes['Name as cut in the CMS file'] = shown_name
             attributes['Full name source'] = full['source']
@@ -1181,7 +1197,8 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
             if fresh and not force and not schema_changed and not layer_changed:
                 receipt[identifier] = {'status': 'current'}
                 continue
-            previous = source_changes.baseline(d1, identifier, prior, saved, detailed_ids=detailed_ids)
+            previous = source_changes.baseline(d1, identifier, prior, saved, detailed_ids=detailed_ids,
+                                               site_key=lambda value: place_key(mapping, value))
             dataset, measures, records, sites = build(identifier, mapping, sources[identifier], seed[identifier], profile,
                                                       fetch or profiles.default_fetch, today)
             projected = source_changes.projection(sites, records, measures, detailed_ids=detailed_ids)

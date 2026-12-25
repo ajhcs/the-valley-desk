@@ -5,6 +5,7 @@
   "license_basis": "Pennsylvania permits unrestricted reuse and requests attribution at https://data.pa.gov/data-policy.",
   "notice": "Source: Pennsylvania Department of Health via Open Data Pennsylvania. The Commonwealth does not endorse analyses of these data. The publisher describes this facility roster as preliminary.",
   "key": "facility_id_number",
+  "whole_number_key": true,
   "name": "facility_name",
   "category_value": "Nursing home",
   "address": "street",
@@ -32,7 +33,7 @@
     "county"
   ],
   "reviewed_points": {
-    "21610201.00000000": {
+    "21610201": {
       "name": "Wyndmoor Hills Rehabilitation and Nursing Center",
       "address": "8601 Stenton Ave.",
       "city": "Wyndmoor",
@@ -43,10 +44,84 @@
       "lon": -75.2033,
       "source": "Pennsylvania Department of Health",
       "url": "https://data.pa.gov/resource/xgn8-z9eg.json",
-      "source_id": "21610201.00000000",
+      "source_id": "21610201",
       "precision": "PA Department of Health facility feature point, entrance unspecified",
       "evidence": "https://apps.health.pa.gov/NCFFacilities/NCFOwnerLicensePull_202612.aspx",
       "checked": "2026-12-20"
+    }
+  },
+  "reviewed_names": {
+    "23102": {
+      "when": "Broomall Healthcare Group, Inc.",
+      "name": "Broomall Manor",
+      "note": "Listed by the state as \"Broomall Healthcare Group, Inc.\"",
+      "medicare_number": "395202",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
+    },
+    "330402": {
+      "when": "Cl Operating, Llc",
+      "name": "Cliveden Nursing and Rehabilitation Center",
+      "note": "Listed by the state as \"Cl Operating, Llc\".",
+      "medicare_number": "395852",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
+    },
+    "190402": {
+      "when": "Lancaster Operating, Llc",
+      "name": "Saunders Nursing & Rehabilitation Center",
+      "note": "Listed by the state as \"Lancaster Operating, Llc\".",
+      "medicare_number": "395380",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
+    },
+    "640302": {
+      "when": "Luther Woods Skilled Nursing Facility, Llc",
+      "name": "Luther Woods Nursing and Rehabilitation Center",
+      "note": "Listed by the state as \"Luther Woods Skilled Nursing Facility, Llc\".",
+      "medicare_number": "395370",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
+    },
+    "33002": {
+      "when": "Ma Operating Llc",
+      "name": "Maplewood Nursing and Rehabilitation Center",
+      "note": "Listed by the state as \"Ma Operating Llc\".",
+      "medicare_number": "395865",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
+    },
+    "14002": {
+      "when": "Oxford Operator Llc",
+      "name": "Oxford Rehabilitation and Healthcare Center",
+      "note": "Listed by the state as \"Oxford Operator Llc\".",
+      "medicare_number": "395710",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
+    },
+    "32202": {
+      "when": "Ahf Montgomery Inc",
+      "name": "Independence Rehab and Nursing",
+      "note": "Listed by the state as \"Ahf Montgomery Inc\". Formerly listed as Cheltenham Nursing and Rehabilitation Center.",
+      "medicare_number": "395330",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
+    },
+    "122002": {
+      "when": "Yeadon Snf Operations, Llc",
+      "name": "Edenbrook of Yeadon",
+      "note": "Listed by the state as \"Yeadon Snf Operations, Llc\". Formerly listed as Yeadon Rehabilitation and Nursing Center.",
+      "medicare_number": "395374",
+      "source": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+      "source_edition": "2026-11-01",
+      "checked": "2026-12-25"
     }
   }
 }

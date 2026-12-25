@@ -52,14 +52,19 @@ def layout(sites):
     }
 
 
-def baseline(d1, identifier, prior, saved, *, detailed_ids):
+def baseline(d1, identifier, prior, saved, *, detailed_ids, site_key=str):
     if not prior:
         return None
     previous = {'row_count': prior['row_count']}
     if detailed_ids:
         rows = d1.rows(f'SELECT id,county_fips AS county,lat,lon FROM places WHERE dataset_id={quote(identifier)}',
                        f'Commons source baseline {identifier}')
-        previous = layout(rows)
+        # Read the published IDs by the mapping's current rule, so a publisher's new number
+        # format is reported as rewritten IDs and not as every site closing and reopening.
+        named = [{**row, 'id': site_key(row['id'])} for row in rows]
+        previous = layout(named)
+        if rewritten := sum(old['id'] != new['id'] for old, new in zip(rows, named)):
+            previous['ids_rewritten'] = rewritten
         if previous['row_count'] != prior['row_count']:
             raise ValueError('Published roster changed while reading its baseline; retry the refresh')
     exact_schema = bool(prior.get('revision') and saved.get('revision') == prior['revision'] and 'fields' in saved)
@@ -185,6 +190,8 @@ def write_reports(out, today, reports):
                            ('measures_removed', 'Removed measures')]:
             if delta.get(key):
                 lines.append(f'- {label} — {", ".join(delta[key])}.')
+        if before.get('ids_rewritten'):
+            lines.append(f"- {before['ids_rewritten']} published IDs take a new format for the same sites.")
         for county, change in delta.get('county_count_deltas', {}).items():
             lines.append(f'- County {county} changed by {change:+d} rows.')
         for reason in report['reasons']:
