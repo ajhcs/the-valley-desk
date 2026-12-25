@@ -1,7 +1,13 @@
+import contextlib
+import io
 from pathlib import Path
 import sqlite3
+import tempfile
 import unittest
+from unittest import mock
 
+import commons_wave_data
+import regional_commons
 import stored_answers
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,6 +109,17 @@ class StoredAnswersTest(unittest.TestCase):
     def test_loaders_survive_a_missing_table_and_a_failure(self):
         self.assertEqual(stored_answers.after_load(Database(migrate=False)), {"status": "unavailable"})
         self.assertEqual(stored_answers.after_load(None), {"status": "failed", "error": "AttributeError"})
+
+    def test_a_load_by_hand_reports_the_stored_answers(self):
+        for loader, step in ((regional_commons, "refresh"), (commons_wave_data, "stage")):
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(loader.__name__), tempfile.TemporaryDirectory() as folder, mock.patch("daily_d1.D1"), \
+                    mock.patch.object(loader, step, return_value={"one": "loaded"}), \
+                    mock.patch.object(stored_answers, "after_load", return_value={"status": "current"}), \
+                    mock.patch("sys.argv", ["loader", folder, "--load"]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                loader.main()
+            self.assertIn("loaded", out.getvalue())
+            self.assertEqual(err.getvalue(), 'stored answers {"status": "current"}\n')
 
 
 if __name__ == "__main__":
