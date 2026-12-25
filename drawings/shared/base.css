@@ -1,0 +1,35 @@
+/* What every drawing stands on. The build puts .drawing before each rule here, so nothing reaches the rest of the page; the colors come from directory-chrome.css. */
+@font-face { font-family: "Desk Plex"; font-weight: 400; font-display: swap; src: url(desk-plex-400.woff2) format("woff2"); }
+@font-face { font-family: "Desk Plex"; font-weight: 500; font-display: swap; src: url(desk-plex-500.woff2) format("woff2"); }
+@font-face { font-family: "Desk Plex"; font-weight: 600; font-display: swap; src: url(desk-plex-600.woff2) format("woff2"); }
+:root {
+  --sans: "Desk Plex", "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --viz-3: light-dark(#687bc3, #687ece);
+  --viz-grid: light-dark(#e1dfd8, #383b47);
+  --viz-soft: light-dark(#eef1fc, #222738);
+  --k-quick: .12s;   /* a color or a tint answers */
+  --k-glide: .24s;   /* marks move to a new value */
+  --m-move: .56s;    /* a thing travels to its new place */
+  --m-ease: cubic-bezier(.3, 0, .1, 1);
+  --t-1: .8125rem; --t-2: 1rem; --t-3: 1.375rem; --t-4: 2.375rem; --t-5: 4rem;   /* the only text sizes in a drawing */
+  --k-round: 2px;
+  --k-lift: 0 8px 26px light-dark(rgb(0 0 0 / .13), rgb(0 0 0 / .5));
+  --k-notch-under: calc(.015em - 5px);
+  --k-notch: polygon(0 0, 100% 0, 50% 100%);
+  color: var(--text); font: 400 var(--t-2)/1.5 var(--sans); font-variant-numeric: tabular-nums; text-align: left;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:where(h1, h2, h3, p, dl, dd, figure, ol, ul) { margin: 0; }
+:where(h1, h2, h3) { font: 600 1rem/1.2 var(--sans); letter-spacing: -.02em; text-wrap: balance; }
+:where(a) { color: var(--accent); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+:where(button, input, select) { font: inherit; color: inherit; }
+:where(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(svg text) { font-family: var(--sans); fill: var(--text); }
+:where(svg text:not([font-size], [font-size] *)) { font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.k-notch { position: relative; white-space: nowrap; }
+.k-notch::after { content: ""; position: absolute; right: 0; bottom: -5px; width: 11px; height: 6px; background: var(--accent); clip-path: var(--k-notch); }
+[aria-expanded="true"] .k-notch::after { clip-path: polygon(0 100%, 100% 100%, 50% 0); bottom: -9px; }
+@media (forced-colors: active) { .k-notch::after { background: LinkText; forced-color-adjust: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; } }

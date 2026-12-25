@@ -150,12 +150,13 @@ WHERE a.field='institution' AND ra.root<>rb.root GROUP BY a.value,rb.root;
 -- visibility view and the record JSON out of every statement after the first.
 DROP TABLE IF EXISTS research_summary_publication_base;
 CREATE TABLE research_summary_publication_base(
- id TEXT PRIMARY KEY, group_id TEXT NOT NULL, published TEXT NOT NULL, venue TEXT, open INTEGER NOT NULL, counties INTEGER NOT NULL, access TEXT) WITHOUT ROWID;
+ id TEXT PRIMARY KEY, group_id TEXT NOT NULL, published TEXT NOT NULL, venue TEXT, open INTEGER NOT NULL, counties INTEGER NOT NULL, access TEXT, retracted INTEGER NOT NULL) WITHOUT ROWID;
 INSERT INTO research_summary_publication_base
 SELECT v.id,v.group_id,coalesce(v.activity,''),nullif(trim(json_extract(v.record,'$.venue')),''),
  json_extract(v.record,'$.open_access.url') IS NOT NULL,
  (SELECT count(*) FROM research_facets f WHERE f.field='county' AND f.id=v.id),
- json_extract(v.record,'$.open_access.status')
+ json_extract(v.record,'$.open_access.status'),
+ coalesce(json_extract(v.record,'$.retracted'),0)
 FROM research_visible v WHERE v.kind='publication';
 DROP TABLE IF EXISTS research_summary_publications;
 CREATE TABLE research_summary_publications(
@@ -223,6 +224,11 @@ JOIN research_listings l ON l.id=b.id, json_each(l.record,'$.terms') t
 WHERE b.published>=date('now','-1 year') AND b.published<=date('now') AND typeof(t.value)='text' AND trim(t.value)<>''
 GROUP BY lower(trim(t.value)) ORDER BY n DESC,label LIMIT 80;
 INSERT INTO research_summary_publications VALUES('term-since',date('now','-1 year'),'',0);
+-- For the drawing of shared papers (src/data/drawing-papers.ts): each version that counts as another
+-- paper, and the retracted papers, which the drawing leaves out. The last row says both are here.
+INSERT INTO research_summary_publications SELECT 'version',id,group_id,1 FROM research_summary_publication_base WHERE group_id<>id;
+INSERT INTO research_summary_publications SELECT 'retracted',id,'',1 FROM research_summary_publication_base WHERE retracted;
+INSERT INTO research_summary_publications VALUES('versions-kept','','',1);
 -- Written last for this table: the pages read it only once the total is there.
 INSERT INTO research_summary_publications SELECT 'total','','',count(DISTINCT group_id) FROM research_summary_publication_base;
 DROP TABLE research_summary_publication_base;

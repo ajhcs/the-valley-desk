@@ -5,9 +5,9 @@ import type { CommonsDb } from "./commons";
 import { countyFull, countyFullByName, countyNames, QueryError } from "./commons-query";
 import { hospitalDefinitions } from "./commons-hospital-nav";
 import { hospitalClosedLabel } from "./hospital-names";
-import filerScope from "../../scripts/regional-data/irs-990/filer-scope.json" with { type: "json" };
 import { countyParam, hospitalCsv, hospitalDirectoryData, unifiedReader } from "./commons-unified";
 import { comparisonBar, hospitalReadmissions, readmissionComparison } from "./commons-hospital-comparison";
+import { drawingsRoute, filerName } from "./commons-drawings";
 import returnStatus from "../../scripts/regional-data/irs-990/hospital-return-status.json" with { type: "json" };
 
 // The Hospitals page and one page per hospital, both read from the unified Commons cards
@@ -486,13 +486,16 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
     : p340?.prior_participation ? earlierProgram(p340, name) : none(p340?.status_label ? `No 340B registration. ${p340.status_label}.` : "No 340B registration in the HRSA records."));
   // Form 990: return loaded, does not file (with the reason), or whose return covers it. Never more than the evidence says.
   const form990 = returnStatus.find((r) => r.ccn === String(c.ccn)) ?? returnStatus.find((r) => r.ccn === String(src.ccn));
-  const wholeUniversity = new Set((filerScope as { ein: string; scope?: string }[]).filter(r => r.scope === "whole_university").map(r => r.ein));
-  const form990Note = form990 ? `<p class="hp-aka">Form 990: ${html(form990.label)}${form990.filers.map((f) => ` · <a href="${base}?view=finances&amp;filer=${f.ein}">${html(f.name)}${wholeUniversity.has(f.ein) ? " (whole university)" : ""}</a> ${html(f.years)}`).join("")}</p>` : "";
+  const filers = (form990?.filers ?? []).map((f) => ({ ...f, shown: filerName(f.ein) ?? displayName(f.name) })).sort((a, b) => b.years.slice(-4).localeCompare(a.years.slice(-4)));
+  const form990Note = form990 && !filers.length ? `<p class="hp-aka">Form 990: ${html(form990.label)}</p>` : "";
+  // The returns, drawn. Until the drawing is ready, and without it, the filers' names lead to their returns.
+  const drawnReturns = filers.length ? `<div class="drawing" data-drawing="finances" data-from="${api}${drawingsRoute}/finances" data-filers="${html(JSON.stringify(filers.map((f) => [f.ein, f.shown, f.years])))}">
+      <p>Form 990 filed by ${filers.map((f) => `<a href="${base}?view=finances&amp;filer=${f.ein}">${html(f.shown)}</a>, ${html(f.years)}`).join("; ")}</p></div>` : "";
   const wholeNumber = via ? `<p class="hp-aka">Reported by ${html(parentName)} for its whole Medicare number.</p>`
     : campuses.length > 1 ? `<p class="hp-aka">Reported for all ${campuses.length} campuses.</p>` : "";
-  const finances = section("finances", "hospital-finances", "Finances", wholeNumber + form990Note + (l.finances && src.county_fips ?
+  const finances = section("finances", "hospital-finances", "Finances", drawnReturns + form990Note + (l.finances && src.county_fips ?
     links([["Compare cost reports", `${base}?view=finances&cms_county=${src.county_fips}#facilities`], ["Cost reports (CSV)", relative(l.finances, origin) + "&format=csv"],
-      ["Financial filings", recordCounts["healthcare-finance"] ? recordsPath(c.id, "healthcare-finance") : null]])
+      ["Financial filings", recordCounts["healthcare-finance"] ? recordsPath(c.id, "healthcare-finance") : null]]) + wholeNumber
     : none(c.type === "veterans" ? "VA hospitals file no Medicare cost report." : "No Medicare cost report in our data.")));
   const quality = section("quality", "hospital-quality", "Quality and safety", via
     ? `<p>Medicare reports quality for ${html(parentName)}’s whole Medicare number. See <a href="${html(hospitalPath(String(c.parent)))}#quality">its ratings and measures</a>.</p>`
@@ -548,7 +551,8 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
     ${reportingHospital(src) ? `<p><a href="${base}?view=compare&amp;hospital_a=${encodeURIComponent(String(src.id))}#compare-hospitals">
       ${via ? "Compare the reporting hospital" : "Compare with another hospital"}</a></p>` : ""}
     ${tiles ? `<div class="hp-tiles">${tiles}</div>` : ""}
-    <div class="hp-body"><div>${quality}${prices}${finances}</div><div>${program}${history}${sources}</div></div>
+    <div class="hp-body"><div>${quality}${prices}${drawnReturns ? "" : finances}</div><div>${program}${history}${sources}</div></div>
+    ${drawnReturns ? finances : ""}
   </div>` };
 }
 

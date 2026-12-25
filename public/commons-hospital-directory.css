@@ -174,3 +174,4 @@ a.hp-tile:hover .hp-tile-value { color: var(--accent); text-decoration: underlin
   .hp-quality thead th { vertical-align: bottom; font-size: .78rem; }
   .hp-quality svg { width: 100%; display: block; margin-top: .15rem; height: .35rem; }
 }
+@media (max-width: 359px) { .hp-periods :is(td,th) { hyphens: auto; overflow-wrap: anywhere; } }

@@ -1,0 +1,10 @@
+/* Inline icons sit on the text's optical middle and take its color. */
+.k-icon { display: inline-block; flex: none; overflow: visible; vertical-align: -.2em; }
+/* A quiet action: the icon alone, 40px to touch, with its word on hover, focus and for screen readers. */
+.k-act { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.k-act:hover, .k-act:focus-visible { color: var(--accent); }
+.k-act:disabled { color: var(--line); cursor: default; }
+.k-act::after { content: attr(aria-label); position: absolute; top: calc(100% - 4px); right: 50%; translate: 50%; padding: 0 .3rem; background: var(--paper); color: var(--text); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 2; }
+.k-act:is(:hover, :focus-visible)::after { opacity: 1; }
+.k-act:last-child::after { right: 0; translate: 0; }
+@media (hover: none) { .k-act:hover:not(:focus-visible)::after { opacity: 0; } }

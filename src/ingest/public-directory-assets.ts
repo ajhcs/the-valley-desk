@@ -9,9 +9,16 @@ const directoryAssets = new Set([
   "webmcp.js", "directory-feedback.js", "directory-search.js", "directory-charts.js",
   "desk-home.css", "desk-impact.css", "desk-answers.css", "desk-hospitals.css", "desk-directory.css", "desk-records.css",
   "desk-profiles.css", "desk-profiles.js", "desk-actions.js",
+  // Built from drawings/ by scripts/drawings/build.mjs. The stylesheets name the fonts beside them.
+  "drawing-finances.js", "drawing-finances.css", "drawing-papers.js", "drawing-papers.css", "drawing-boundaries.js", "drawing-boundaries.css",
+  "desk-plex-400.woff2", "desk-plex-500.woff2", "desk-plex-600.woff2",
 ]);
 
+/** Files whose name holds a mark of their contents (scripts/drawings/build.mjs). They outlast a Worker version, so they carry none. */
+const markedAsset = /^boundaries-[a-z0-9-]+\.[0-9a-f]{8}\.json$/;
+
 export function directoryAssetPath(name: string, version?: string) {
+  if (markedAsset.test(name)) return assetPrefix + name;
   return version && versionPattern.test(version) ? assetPrefix + version + "/" + name : "/" + name;
 }
 
@@ -23,8 +30,9 @@ export async function serveDirectoryAsset(
   currentVersion?: string,
 ) {
   if (!url.pathname.startsWith(assetPrefix)) return;
-  const [version, name, ...extra] = url.pathname.slice(assetPrefix.length).split("/");
-  if (extra.length || !versionPattern.test(version) || !directoryAssets.has(name)) return;
+  const rest = url.pathname.slice(assetPrefix.length), marked = markedAsset.test(rest);
+  const [version, name, ...extra] = marked ? [currentVersion, rest] : rest.split("/");
+  if (!marked && (extra.length || !versionPattern.test(version!) || !directoryAssets.has(name))) return;
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { allow: "GET, HEAD", "cache-control": "no-store" } });
   }

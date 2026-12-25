@@ -32,6 +32,8 @@ import { countyParam, isUnifiedRoute, unifiedApi, unifiedMapping } from "./commo
 import { historyView } from "./commons-history-view";
 import { infectionView } from "./commons-infections";
 import { cmsMetrics, costReportReviews, financeView, hospitalFinancesApi } from "./commons-finance";
+import { drawingData, drawingsRoute } from "./commons-drawings";
+import { neighborhoodsView } from "./drawing-boundaries";
 import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
 import { adjustment, displayUnit, earlierPlaces, estimateParts, modelEstimate, observationPeriod, placesReleases, rankingMeta, rankingsForYear, scaleValue, unitWithEstimate } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
@@ -502,6 +504,14 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
     }
     if (route === historyRoute || route.startsWith(historyRoute + "/")) {
       const answer = await historyApi(db, route, url.searchParams, origin);
+      return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
+    }
+    if (route.startsWith(drawingsRoute + "/")) {
+      // What a drawing is made from. One stored copy whatever the query string, until the data or the Worker changes.
+      const answer = await cachedCommons(new Request(url.origin + url.pathname.replace(/\/$/, "")), db, env.CF_VERSION_METADATA?.id ?? "", "api", cache, undefined, async () => {
+        const data = await drawingData(db, route.slice(drawingsRoute.length + 1));
+        return data ? json(data, 200, { "cache-control": "public, max-age=3600" }) : problem(404, "not_found", "No drawing with that address.");
+      });
       return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
     }
     switch (route) {
@@ -1123,6 +1133,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   const view = params.get("view") ?? "";
   if (!measureId && !datasetId) {
     if (view === "research") return researchActivityView(directory ?? {});
+    if (view === "neighborhoods") return neighborhoodsView(db, commonsApi);
     if (view === "coverage") return coverageView(db, params, directory);
     if (view === "records") return recordsView(db, params);
     if (view === "prices") return hospitalPricesView(db, params);
@@ -1539,7 +1550,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   }
   const p = url.searchParams;
   const section = p.get("measure") ? "measure" : p.get("places") ? "sites"
-    : ["coverage", "records", "hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, drugPricesView, codesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "explore", "history", "research"].includes(view) ? view
+    : ["coverage", "records", "hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, drugPricesView, codesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "neighborhoods", "explore", "history", "research"].includes(view) ? view
     : view === "measures" || ["q", "topic", "dataset", "geo_type"].some((key) => p.get(key)) ? "catalog" : "explore";
   const sectionSheets: Record<string, string> = {
     coverage: "commons-coverage.css", catalog: "commons-catalog.css", finances: "commons-finance.css", infections: "commons-infections.css",
@@ -1558,6 +1569,8 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
     stylesheets.push("commons-filings.css");
     scripts.push("commons-filings.js");
   }
+  const drawing = /data-drawing="([a-z]+)"/.exec(content)?.[1];
+  if (drawing) { stylesheets.push(`drawing-${drawing}.css`); scripts.push(`drawing-${drawing}.js`); }
   content = commonsNavigation(costReport ? "finances" : section, hospitalSection || costReport, researchActivityEnabled(env),
     (costReport ? new URLSearchParams(p.get("from_finances") ?? "").get("cms_county") : p.get(section === "finances" ? "cms_county" : "county")) || "") + content;
   const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history", codesView, drugPricesView, "compare", "hospital-index"].includes(section);

@@ -1,0 +1,90 @@
+.app { position: relative; overflow: hidden; }
+.map { position: absolute; inset: 0; display: block; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+/* Studies are another thing than papers, and have a color of their own on every mark. */
+body.studies { --viz-1: light-dark(#00728a, #43b9d3); --map-1: light-dark(#d3ebef, #1b3d47); --map-2: light-dark(#9accd6, #2b6473); --map-3: light-dark(#5fa9b8, #3d8ca0); --viz-soft: light-dark(#e9f5f7, #1c2a2f); }
+
+/* The words: a title, the years, and the figures in columns under their names. */
+.top { position: absolute; z-index: 3; left: var(--k-margin); top: 10px; width: min(37rem, 60%); pointer-events: none; } .top :is(button, a) { pointer-events: auto; } .top [hidden] { display: none !important; }
+h2 { margin: 0; font-size: 1.75rem; line-height: 1.24; letter-spacing: -.02em; }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .3em; } .who > span { white-space: nowrap; }
+.field { font-weight: 600; } .acts { display: inline-flex; align-self: center; margin: 0 -90px 0 4px; } .lead { display: none; }
+.small-act { all: unset; display: inline-grid; place-items: center; width: 32px; height: 32px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.small-act path { fill: none; stroke: currentColor; stroke-width: 1.5; } .small-act:hover { color: var(--accent); } .small-act:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sub { margin: 8px 0 0; font-size: var(--t-2); line-height: 1.6; } .when { white-space: nowrap; }
+.region { display: block; margin-bottom: 8px; font-size: var(--t-4); line-height: 1.16; letter-spacing: -.025em; white-space: nowrap; }
+.at-rest h2, .at-rest .sub { display: inline; } .at-rest .who { display: inline; font-size: var(--t-2); font-weight: 400; letter-spacing: 0; line-height: 1.75; } .at-rest .lead { display: inline; } .at-rest .field { font-weight: 500; } .at-rest .acts { display: none; } .at-rest .who > span:nth-child(3)::after { content: ","; } .counting .who { display: none; }
+
+.figs { position: relative; display: grid; grid-template-columns: repeat(3, max-content); align-items: stretch; gap: 0 36px; margin-top: 20px; } .figs.named { grid-template-columns: minmax(auto, 14rem) repeat(3, auto); justify-content: start; }
+.fig { all: unset; position: relative; display: flex; flex-direction: column-reverse; justify-content: space-between; color: var(--text); font-size: var(--t-3); font-weight: 600; line-height: 1.2; letter-spacing: -.015em; }
+.fig b { font-weight: 600; white-space: nowrap; } .app:not(.phone) .named .fig span { white-space: nowrap; } .fig span { margin-bottom: 4px; font-size: var(--t-1); font-weight: 500; line-height: 1.3; letter-spacing: 0; } .fig:is(.by, .other) { cursor: pointer; } .by b { font-size: var(--t-4); line-height: 1.1; letter-spacing: -.025em; } .named .by b { font-size: 1.75rem; line-height: 1.24; } .by.wordy b { font-size: var(--t-3); line-height: 1.2; } .fig:not(.by) b { line-height: 1.55; } .fig.wordy:not(.by) b { font-size: var(--t-2); line-height: 2.1; }
+.fig::before { content: ""; position: absolute; inset: -4px -8px -10px; } .fig:is(.by, .other):not(:disabled):hover, .fig[aria-pressed="true"], .is-still .by { color: var(--viz-1); } .fig:disabled { cursor: default; } .fig:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.fig[aria-pressed="false"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 3px; border: 1.25px solid var(--text); } .fig[aria-pressed="false"]:hover::after { border-color: var(--viz-1); background: var(--viz-1); }
+.size.opens { cursor: pointer; } .size.opens b { align-self: start; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; } .size.opens:hover { color: var(--accent); }
+:is(.shaky b, .than b.shaky) { align-self: start; justify-self: start; padding: 0 6px; margin-left: -6px; background: repeating-linear-gradient(128deg, var(--map-1) 0 2px, transparent 2px 5px); }
+/* The reading that gives the ropes their width lies on a rope. */
+.bar { position: absolute; height: 5.5px; background: var(--viz-1); transition: left .6s var(--m-ease), width .6s var(--m-ease), top .6s var(--m-ease); } .is-still .bar { display: none; }
+.row-name { color: var(--viz-1); font-size: var(--t-2); font-weight: 600; line-height: 1.3; align-self: end; padding-bottom: 7px; }
+.part, .than { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; font-size: var(--t-2); line-height: 1.3; } .part { padding-top: 6px; } .part span:last-child { grid-column: 3 / -1; margin-left: -20px; } .part b { font-weight: 600; color: var(--viz-1); }
+.than { min-height: 36px; margin-top: 4px; } .than b { color: var(--viz-2); font-size: var(--t-3); font-weight: 600; letter-spacing: -.015em; } .than:not(.on) b { display: none; } .vs-name { display: flex; align-items: center; gap: 0 8px; } .than:not(.on) .vs-name { grid-column: 1 / -1; } .vs-name > svg { flex: none; } .vs-name > svg path { stroke: var(--viz-1); stroke-width: 4; } .vs-name > svg rect { fill: var(--field); } .on .vs-name > svg rect { fill: var(--viz-2); } .on .with { display: none; } .than.on .field { color: var(--viz-2); text-align: left; } .than .small-act { margin-left: -4px; flex: none; }
+.says { margin-top: 14px; } .says .ev-answer { margin-bottom: 6px; } .at-rest .says { margin-top: 20px; } .when { font-size: var(--t-2); }
+.sum { padding: 12px 20px; } .sum table { border-collapse: collapse; } .sum td { white-space: nowrap; } .sum td, .sum th { padding: 3px 0 3px 10px; font-weight: 400; text-align: left; } .sum td:first-child { padding-left: 0; } .sum td:last-child { text-align: right; padding-left: 28px; } .sum tr:last-child > * { border-top: 1.5px solid var(--text); font-weight: 600; }
+.insts { width: 27rem; } .inst-row, .asking .k-row { justify-content: space-between; } .n { flex: none; font-weight: 400; } .unit { display: block; font-weight: 400; font-size: var(--t-1); color: var(--text); } .k-none { margin: 0; padding: 8px 20px; }
+.asking { width: 24rem; } .worded { margin: 0; padding: 8px 20px 6px; } .yearly { padding: 10px 20px 12px; } .yearly p { margin: 6px 0 0 3.4rem; } .yr { display: flex; align-items: center; } .yr > span { width: 3.4rem; } .yr .k-row { width: auto; min-width: 58px; min-height: 40px; padding: 6px 12px; justify-content: center; } .asking .in { padding-left: 36px; }
+
+/* The key: what a disc, a rope and each hatching stand for. */
+.keys { position: absolute; z-index: 3; left: var(--k-margin); right: calc(var(--k-margin) + 192px); bottom: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--t-1); font-weight: 500; line-height: 1.35; pointer-events: none; }
+.keys li { display: flex; align-items: center; gap: 8px; min-height: 26px; } .km { flex: none; display: grid; place-items: center; } .km svg { display: block; overflow: visible; } .keys .ev-act { pointer-events: auto; font-size: var(--t-1); }
+.kline line, .k-fine line { stroke: var(--viz-1); } .k-fine line { stroke-width: 1.25; } .bare { fill: var(--line); }
+.stub { fill: none; stroke: var(--viz-1); stroke-width: 1.5; stroke-dasharray: 9 3 5 3 2 99; }
+.keys[data-stub="true"] { right: calc(var(--k-margin) + 150px); } .keys:not([data-stub="true"]) .k-stub, body.studies .k-tri { display: none; }
+.keys:not([data-fine="true"]) .k-fine, .keys:not([data-bare="true"]) .k-nil, .keys:not([data-thin="true"]) .k-thin, .keys[data-open="true"] :is(.k-line, .k-fine), .keys[data-own="false"] .k-kin { display: none; } .tri { fill: none; stroke: var(--viz-1); stroke-width: 1.5; }
+
+/* Ropes: always their true width. Only their color says what is in question. */
+.rope { fill: none; stroke: var(--viz-1); stroke-width: 0; transition: stroke .2s; } .rope.ghost { stroke: var(--map-1); } 
+.weave rect { fill: var(--viz-soft); } .weave line { stroke: var(--map-3); stroke-width: 3.6; } .weave.ghost rect { fill: var(--paper); } .weave.ghost line { stroke: var(--map-1); }
+.weave.kin rect { fill: var(--paper); } .weave.kin line { stroke: var(--field); stroke-width: 2.6; }
+/* An open rope is an outline with a pale filling: its width is a share of the pair, no longer a count. */
+.strand { fill: none; stroke: var(--viz-1); transition: stroke .12s; } .strand.inside { stroke: var(--map-1); } .parted .strand:not(.on) { stroke: var(--map-2); } .parted .strand.inside:not(.on) { stroke: var(--viz-soft); } .parted .strand.inside.on { stroke: var(--map-2); }
+.lettering { pointer-events: none; } .lettering text { font-size: 13px; font-weight: 500; fill: var(--text); } .lettering .big { font-size: 16px; } .lettering .num, .name .num { font-weight: 600; text-align: start; }
+.figure { fill: var(--paper); font-weight: 600; pointer-events: none; transition: opacity .16s .2s; } .figure.off { opacity: 0; transition-delay: 0s; }
+.pull { fill: none; stroke: var(--viz-1); stroke-width: 0; }
+.loose { opacity: 0; pointer-events: none; transition: opacity .12s; } .loose.out { opacity: 1; } .loose path { fill: none; stroke: var(--viz-1); stroke-width: 7; } .loose .fray { stroke-width: 1.6; stroke-linecap: round; }
+
+/* Places: an outline with a filling. Chosen is full, a partner is empty, and a place that shares nothing is flat. */
+.place { outline: none; cursor: pointer; touch-action: none; transition: opacity .2s; }
+.disc { fill: var(--text); stroke: var(--text); stroke-width: 1.5; } .hole { fill: var(--paper); transform: scale(0); transition: transform .32s var(--m-ease); }
+.open .hole { transform: scale(1); } .far .disc { fill: var(--line); stroke: var(--line); } .far .hole { transform: scale(0); } .nil .disc { fill: var(--line); stroke: var(--line); } .nil .hole { transform: scale(0); }
+.on .disc { fill: var(--text); stroke: var(--text); } .under { opacity: 0; pointer-events: none; }
+.ring { fill: none; stroke: none; } .place:focus-visible .ring { stroke: var(--accent); stroke-width: 2; }
+.names { pointer-events: none; }
+.name { font-weight: 500; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; transition: opacity .2s, fill .1s .04s; } .name.off { opacity: 0; }
+.tie { stroke: var(--text); stroke-width: 1; }
+.name.in { fill: var(--paper); stroke: none; font-weight: 600; } .name .num { fill: var(--viz-1); } .name.in .num { fill: inherit; } .name.in.hollow { fill: var(--text); }
+.name.own .num { fill: var(--text); }
+.lies { transition: opacity .2s; } .pulling .lies { opacity: .3; } .pulling .place:not(.end) .hole { transform: scale(1); } .pulling .place:not(.end) .disc { fill: var(--line); stroke: var(--line); } .pulling .name:not(.end), .pulling .figure { opacity: 0; }
+.core { fill: var(--text); }
+
+/* What of a subject passes the filters is solid; the rest of it steps back. The pair it is compared with is an outline over it. */
+.strand { stroke-linecap: round; } .strand.part { stroke: var(--viz-1); } .parted .strand.part:not(.on) { stroke: var(--map-3); }
+.lettering .row { cursor: pointer; outline: none; } .row .hit { fill: none; stroke: none; } .row:focus-visible .hit { stroke: var(--accent); stroke-width: 2; } .row.on text { font-weight: 600; } .was { fill: var(--viz-2); stroke: var(--paper); stroke-width: 1.5; paint-order: stroke; }
+.lettering .old { fill: var(--viz-2); } .gauge rect { fill: var(--map-1); stroke: var(--viz-1); stroke-width: 1.3; } .lettering .over { font-weight: 600; }
+
+/* In the lists. */
+.ev-ids .ev-id { overflow-wrap: normal; } .ev-ids .ev-id > span { overflow-wrap: anywhere; }
+.asks { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 0 var(--ev-edge) 16px; line-height: 1.4; } .by-words { flex-basis: 100%; margin-bottom: -4px; } .splits { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0 var(--ev-edge) 14px; } .splits [aria-pressed="true"] { color: var(--text); font-weight: 700; } :is(.splits, .asks) [hidden] { display: none; }
+.asks .set { color: var(--accent); font-weight: 600; } .backs { padding: 8px var(--ev-edge) 0; }
+.paper { margin: 0; } .why { margin: 0; padding: 0; list-style: none; } .why b { font-weight: 600; }
+
+@media (max-width: 699.9px) {
+  .top { top: 8px; width: calc(100% - 2 * var(--k-margin)); } h2 { font-size: var(--t-3); }
+  .by b { font-size: 1.75rem; } .fig:not(.by) b { font-size: 1.125rem; line-height: 1.7; } .figs { grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 18px; margin-top: 10px; } .sub { margin-top: 4px; line-height: 1.5; } .than { min-height: 32px; margin-top: 0; } .figs.named { gap: 0 12px; } .than b { font-size: 1.125rem; } .says { margin-top: 6px; } .at-rest .says { margin-top: 14px; } .small-act { width: 40px; height: 40px; margin-block: -4px; }
+  .keys, .keys[data-stub="true"] { left: var(--k-margin); right: var(--k-margin); bottom: 56px; gap: 0 20px; } .keys li { min-height: 30px; } .keys .ev-act::before { inset: -11px -8px; }
+  .region { font-size: var(--t-3); } .who { position: relative; padding-right: 88px; } .acts { position: absolute; right: 0; top: 0; margin: 0; }
+  .name { stroke-width: 3px; }
+}
+
+.still * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .app, .app * { transition: none !important; } } /* a size being changed would be measured before it has changed */
+/* Beside an open list the two figures keep to one line. */
+.slim .keys, .slim .keys[data-stub="true"] { right: var(--k-margin); bottom: 58px; column-gap: 12px; } .slim .figs { column-gap: 22px; } .slim :is(h2, .region) { font-size: 1.5rem; }

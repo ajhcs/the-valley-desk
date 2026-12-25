@@ -2,6 +2,7 @@ import { DirectoryReads } from "./public-directory-reads";
 import { pageName } from "./public-directory-timings";
 import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
 import type { CommonsDb } from "../data/commons";
+import { papersDrawing, papersRoute } from "../data/drawing-papers";
 import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
 import { regionalDataRecord, regionalDataRecords } from "./regional-data-read";
 import { decodedPublicPath } from "../lib/editorial-retirement";
@@ -148,6 +149,7 @@ const htmlHeaders = { ...noStore, "content-type": "text/html; charset=utf-8" };
 // Every JSON response is public and uncredentialed, so any web origin may read it.
 const jsonHeaders = { ...noStore, ...directoryApiCors, "content-type": "application/json; charset=utf-8", "x-robots-tag": "noindex" };
 const isDirectoryApi = (pathname: string) => pathname.startsWith("/api/directory/");
+const isPapersDrawing = (path: string) => path === papersRoute || path.startsWith(papersRoute + "/");
 
 export function isPublicDirectoryPath(path: string) {
   return (
@@ -155,6 +157,7 @@ export function isPublicDirectoryPath(path: string) {
       path.replace(/\/$/, ""),
     ) ||
     path.startsWith(publicationsApi + "/") ||
+    isPapersDrawing(path) ||
     path.startsWith("/discover/publication/") ||
     path.startsWith(studiesApi + "/") ||
     path.startsWith("/discover/study/") ||
@@ -796,6 +799,11 @@ async function renderPublicDirectory(
     if (held) held.kinds = kinds;
     ({ hasPubs, hasStudies, hasDatasets, hasRegionalData, regionalEnabled } = kinds);
     if (hasRegionalData && !hasPubs) bypassSummaries = true;
+    if (isPapersDrawing(path)) {
+      const parts = path.slice(papersRoute.length + 1).split("/").filter(Boolean).map(decode);
+      const answer = hasPubs && (parts[0] !== "trials" || hasStudies) ? await papersDrawing(researchDb, parts) : undefined;
+      return answer ? json(() => answer) : json(() => ({ error: "drawing_not_found" }), 404);
+    }
     if (!suppliedCatalog && path.startsWith(apiPath + "/")) {
       const id = decode(pathname.slice(apiPath.length + 1));
       if (!/^[1-9][0-9]{0,19}$/.test(id)) return json(() => ({ error: "project_not_found" }), 404);

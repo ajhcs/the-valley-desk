@@ -1,0 +1,1381 @@
+{
+ "filers": {
+  "204193243": {
+   "name": "Jefferson Einstein Montgomery Hospital",
+   "filer": "Einstein Medical Center Montgomery",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2021-10-04",
+    "url": "https://www.inquirer.com/business/health/jefferson-einstein-merger-acquisition-completed-20211004.html",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Einstein Medical Center Montgomery",
+     "until": "2021/2024",
+     "url": "https://inquirer.com/health/baligh-yehia-jefferson-health-president-philadelphia-hospitals-20241202.html"
+    }
+   ]
+  },
+  "208065139": {
+   "name": "Prime Healthcare Foundation",
+   "filer": "Prime Healthcare Foundation, Inc",
+   "school": false,
+   "group": false,
+   "told": "Covers hospitals in many states; Roxborough is among them",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "208283421": {
+   "name": "Good Shepherd Penn Partners Specialty Hospital",
+   "filer": "Philadelphia Post-Acute Partners, LLC",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "210634462": {
+   "name": "Cooper Norcross Health",
+   "filer": "The Cooper Health System",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": [
+    {
+     "name": "Cooper University Health Care",
+     "until": "2026-09-23",
+     "url": "https://njbiz.com/cooper-norcross-health-name-change/"
+    }
+   ]
+  },
+  "210634484": {
+   "name": "Inspira Health",
+   "filer": "Inspira Medical Centers, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": [
+    {
+     "name": "South Jersey Healthcare",
+     "until": "2013-03",
+     "url": "https://www.inspirahealthnetwork.org/news/south-jersey-healthcare-and-underwood-memorial-hospital-select-inspira-health-network-new-name"
+    }
+   ]
+  },
+  "210634532": {
+   "name": "Virtua Voorhees and Marlton hospitals",
+   "filer": "Virtua-West Jersey Health System, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Virtua Health",
+    "short": "Virtua",
+    "url": "https://www.virtua.org/about",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "West Jersey Health System",
+     "until": "1998-10",
+     "url": "https://en.wikipedia.org/wiki/Virtua_Health"
+    }
+   ]
+  },
+  "210634562": {
+   "name": "Virtua Mount Holly Hospital",
+   "filer": "Virtua-Memorial Hospital Burlington County, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Virtua Health",
+    "short": "Virtua",
+    "url": "https://www.virtua.org/about",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Virtua Memorial Hospital",
+     "until": "2021-07",
+     "url": "https://www.virtua.org/news/virtua-health-announces-multi-year-hospital-transformations"
+    },
+    {
+     "name": "Memorial Hospital of Burlington County",
+     "url": "https://en.wikipedia.org/wiki/Virtua_Health"
+    }
+   ]
+  },
+  "210634572": {
+   "name": "Robert Wood Johnson University Hospital Hamilton",
+   "filer": "Robert Wood Johnson University Hospital at Hamilton, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "RWJBarnabas Health",
+    "short": "RWJBarnabas",
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv",
+    "same": false
+   },
+   "names": []
+  },
+  "210635001": {
+   "name": "Virtua Our Lady of Lourdes Hospital",
+   "filer": "Virtua Our Lady of Lourdes Hospital, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Virtua Health",
+    "short": "Virtua",
+    "from": "2019-07-01",
+    "url": "https://www.virtua.org/news/virtua-acquires-lourdes-health-system",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Our Lady of Lourdes Medical Center",
+     "until": "2019-07",
+     "url": "https://www.virtua.org/news/virtua-acquires-lourdes-health-system"
+    }
+   ]
+  },
+  "221773439": {
+   "name": "Jefferson New Jersey hospitals",
+   "filer": "Kennedy University Hospital, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2017",
+    "url": "https://www.inquirer.com/health/thomas-jefferson-university-acquisitions-timeline-20231219.html",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Kennedy University Hospital",
+     "until": "2017-10",
+     "url": "https://www.prnewswire.com/news-releases/kennedy-and-jefferson-kick-off-new-era-with-new-hospital-names-300531200.html"
+    }
+   ]
+  },
+  "222442036": {
+   "name": "Kennedy Health System",
+   "filer": "Kennedy Health System, Inc",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2017",
+    "url": "https://www.inquirer.com/health/thomas-jefferson-university-acquisitions-timeline-20231219.html",
+    "same": false
+   },
+   "names": []
+  },
+  "223524939": {
+   "name": "Virtua Health",
+   "filer": "Virtua Health, Inc",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "223548695": {
+   "name": "Capital Health",
+   "filer": "Capital Health System, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "223612265": {
+   "name": "Virtua Willingboro Hospital",
+   "filer": "Virtua Willingboro Hospital, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Virtua Health",
+    "short": "Virtua",
+    "from": "2019-07-01",
+    "url": "https://www.virtua.org/news/virtua-acquires-lourdes-health-system",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Lourdes Medical Center of Burlington County",
+     "until": "2019-07",
+     "url": "https://www.virtua.org/news/virtua-acquires-lourdes-health-system"
+    },
+    {
+     "name": "Rancocas Hospital",
+     "until": "1998",
+     "url": "https://www.virtua.org/About/Our-Legacy"
+    }
+   ]
+  },
+  "230469150": {
+   "name": "Chester County Hospital",
+   "filer": "Chester County Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Penn Medicine",
+    "short": "Penn Medicine",
+    "from": "2013-09",
+    "url": "https://www.pennmedicine.org/news/news-releases/2013/september/penn-medicine-announces-cheste",
+    "same": false
+   },
+   "names": []
+  },
+  "230596940": {
+   "name": "Jefferson Health – Northeast",
+   "filer": "Jefferson Health – Northeast",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2016-07",
+    "url": "https://whyy.org/articles/merger-of-jefferson-aria-health-now-complete/",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Aria Health",
+     "until": "2018-02",
+     "url": "history_events in the snapshot"
+    }
+   ]
+  },
+  "231352115": {
+   "name": "Eagleville Hospital",
+   "filer": "Eagleville Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "231352152": {
+   "name": "Jefferson Abington Hospital",
+   "filer": "Abington Memorial Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2015-05",
+    "url": "https://www.inquirer.com/health/thomas-jefferson-university-acquisitions-timeline-20231219.html",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Abington Memorial Hospital",
+     "until": "2015-05",
+     "url": "https://en.wikipedia.org/wiki/Jefferson_Abington_Hospital"
+    },
+    {
+     "name": "Abington Hospital – Jefferson Health",
+     "until": "2015/2020",
+     "url": "https://en.wikipedia.org/wiki/Jefferson_Abington_Hospital"
+    }
+   ]
+  },
+  "231352156": {
+   "name": "Fox Chase Cancer Center",
+   "filer": "The American Oncologic Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Temple Health",
+    "short": "Temple Health",
+    "from": "2012-07",
+    "url": "https://www.foxchase.org/about-us",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "American Oncologic Hospital",
+     "until": "1974",
+     "url": "https://en.wikipedia.org/wiki/Fox_Chase_Cancer_Center"
+    }
+   ]
+  },
+  "231352160": {
+   "name": "Main Line Hospitals",
+   "filer": "Main Line Hospitals, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "231352166": {
+   "name": "Children’s Hospital of Philadelphia",
+   "filer": "The Children’s Hospital of Philadelphia",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "231352174": {
+   "name": "Doylestown Hospital",
+   "filer": "Doylestown Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Penn Medicine",
+    "short": "Penn Medicine",
+    "from": "2025-04-01",
+    "url": "https://www.pennmedicine.org/news/doylestown-health-joins-university-of-pennsylvania-health-system",
+    "same": false
+   },
+   "names": []
+  },
+  "231352181": {
+   "name": "St. Luke’s Grand View Campus",
+   "filer": "Grand View Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "St. Luke’s University Health Network",
+    "short": "St. Luke’s",
+    "from": "2025-07-01",
+    "url": "https://www.gvh.org/news-release/grand-view-health-joins-st-lukes-university-health-network",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Grand View Hospital",
+     "until": "2025-07",
+     "url": "https://www.gvh.org/news-release/grand-view-health-joins-st-lukes-university-health-network"
+    }
+   ]
+  },
+  "231352191": {
+   "name": "Mercy Fitzgerald Hospital",
+   "filer": "Mercy Catholic Medical Center of Southeastern Pennsylvania",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Trinity Health Mid-Atlantic",
+    "short": "Trinity",
+    "url": "https://www.trinityhealthma.org/about-us",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Fitzgerald Mercy Hospital",
+     "url": "https://en.wikipedia.org/wiki/Trinity_Health_Mid-Atlantic"
+    }
+   ]
+  },
+  "231352203": {
+   "name": "St. Luke’s Upper Bucks and Quakertown campuses",
+   "filer": "St. Luke’s Quakertown Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "St. Luke’s University Health Network",
+    "short": "St. Luke’s",
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv",
+    "same": false
+   },
+   "names": []
+  },
+  "231352213": {
+   "name": "St. Luke’s Hospital of Bethlehem, Pennsylvania",
+   "filer": "St. Luke’s Hospital of Bethlehem, Pennsylvania",
+   "school": false,
+   "group": false,
+   "told": "Covers hospitals mostly outside the nine counties",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "231352651": {
+   "name": "Thomas Jefferson University",
+   "filer": "Thomas Jefferson University",
+   "school": true,
+   "group": false,
+   "told": "Covers the university, not Jefferson Health",
+   "own": false,
+   "many": false,
+   "whole": "Covers the whole Thomas Jefferson University, with the ",
+   "parent": {
+    "name": "Jefferson",
+    "short": "Jefferson",
+    "url": "https://www.jefferson.edu/leadership/cacchione.html",
+    "same": false
+   },
+   "names": []
+  },
+  "231352685": {
+   "name": "University of Pennsylvania",
+   "filer": "Trustees of the University of Pennsylvania",
+   "school": true,
+   "group": false,
+   "own": true,
+   "many": false,
+   "whole": "Covers the whole University of Pennsylvania, with the Hospital of the University of Pennsylvania",
+   "names": []
+  },
+  "231381447": {
+   "name": "Kensington Hospital",
+   "filer": "Kensington Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "231396794": {
+   "name": "Jefferson Einstein Philadelphia Hospital",
+   "filer": "Albert Einstein Medical Center",
+   "school": false,
+   "group": false,
+   "told": "Covers this filer to June 2012; Einstein Healthcare Network files after that",
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2021-10-04",
+    "url": "https://www.inquirer.com/business/health/jefferson-einstein-merger-acquisition-completed-20211004.html",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Einstein Medical Center Philadelphia",
+     "until": "2021/2024",
+     "url": "https://inquirer.com/health/baligh-yehia-jefferson-health-president-philadelphia-hospitals-20241202.html"
+    },
+    {
+     "name": "Albert Einstein Medical Center",
+     "until": "2011",
+     "url": "https://www.beckershospitalreview.com/hospital-management-administration/philadelphias-albert-einstein-healthcare-network-renames-three-hospitals/"
+    }
+   ]
+  },
+  "231476328": {
+   "name": "Jefferson Moss-Magee Rehabilitation Hospital – Center City",
+   "filer": "The Magee Memorial Hospital for Convalescents",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2018",
+    "url": "https://www.inquirer.com/health/thomas-jefferson-university-acquisitions-timeline-20231219.html",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Magee Rehabilitation Hospital",
+     "url": "https://en.wikipedia.org/wiki/Jefferson_Health"
+    }
+   ]
+  },
+  "231529076": {
+   "name": "Riddle Hospital",
+   "filer": "Riddle Memorial Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Main Line Health",
+    "short": "Main Line",
+    "url": "https://www.mainlinehealth.org/news/2026/08/03/main-line-health-names-new-chair-and-three-trustees-to-board-of-governors",
+    "same": false
+   },
+   "names": []
+  },
+  "231534300": {
+   "name": "Holy Redeemer Hospital",
+   "filer": "Holy Redeemer Health System",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Redeemer Health",
+    "short": "Redeemer",
+    "url": "https://www.inquirer.com/health",
+    "same": true
+   },
+   "names": []
+  },
+  "231550955": {
+   "name": "Deborah Heart and Lung Center",
+   "filer": "Deborah Heart and Lung Center",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "231894907": {
+   "name": "Montgomery County Emergency Service",
+   "filer": "Montgomery County Emergency Service, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "231913910": {
+   "name": "St. Mary Medical Center",
+   "filer": "St. Mary Medical Center",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Trinity Health Mid-Atlantic",
+    "short": "Trinity",
+    "url": "https://www.trinityhealthma.org/about-us",
+    "same": false
+   },
+   "names": []
+  },
+  "232201344": {
+   "name": "Tower Health",
+   "filer": "Tower Health",
+   "school": false,
+   "group": false,
+   "told": "Covers Tower Health’s hospitals, some outside the nine counties",
+   "own": true,
+   "many": false,
+   "names": [
+    {
+     "name": "Reading Health System",
+     "until": "2017-10",
+     "url": "https://www.inquirer.com/philly/business/pharma/reading-health-completes-purchase-of-five-hospitals-from-community-health-systems-20170929.html"
+    }
+   ]
+  },
+  "232212638": {
+   "name": "Trinity Health of the Mid-Atlantic",
+   "filer": "Trinity Health of the Mid-Atlantic",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "232239131": {
+   "name": "Jefferson Health – Northeast System",
+   "filer": "Jefferson Health – Northeast System",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2016-07",
+    "url": "https://whyy.org/articles/merger-of-jefferson-aria-health-now-complete/",
+    "same": false
+   },
+   "names": []
+  },
+  "232290323": {
+   "name": "Jefferson Health Corporation",
+   "filer": "Jefferson Health Corporation",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "parent": {
+    "name": "Jefferson",
+    "short": "Jefferson",
+    "url": "https://www.jefferson.edu/leadership/cacchione.html",
+    "same": false
+   },
+   "names": []
+  },
+  "232331531": {
+   "name": "Main Line Health",
+   "filer": "Main Line Health, Inc",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "232384282": {
+   "name": "St. Luke’s Health Network",
+   "filer": "St. Luke’s Health Network, Inc",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "232467337": {
+   "name": "Fox Chase Network",
+   "filer": "Fox Chase Network, Inc",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "parent": {
+    "name": "Temple Health",
+    "short": "Temple Health",
+    "from": "2012-07",
+    "url": "https://www.foxchase.org/about-us",
+    "same": false
+   },
+   "names": []
+  },
+  "232794121": {
+   "name": "Nazareth Hospital",
+   "filer": "Nazareth Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Trinity Health Mid-Atlantic",
+    "short": "Trinity",
+    "url": "https://www.trinityhealthma.org/about-us",
+    "same": false
+   },
+   "names": []
+  },
+  "232810852": {
+   "name": "Penn Presbyterian Medical Center",
+   "filer": "Presbyterian Medical Center of the University of Pennsylvania Health System",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Penn Medicine",
+    "short": "Penn Medicine",
+    "url": "https://web-standards.pennmedicine.org/content-guidelines/the-penn-medicine-style",
+    "same": false
+   },
+   "names": []
+  },
+  "232814503": {
+   "name": "Main Line Health System",
+   "filer": "Main Line Health System",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "232825878": {
+   "name": "Temple University Hospital",
+   "filer": "Temple University Hospital, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Temple Health",
+    "short": "Temple Health",
+    "url": "https://www.templehealth.org/about",
+    "same": false
+   },
+   "names": []
+  },
+  "232825881": {
+   "name": "Temple University Health System",
+   "filer": "Temple University Health System, Inc",
+   "school": false,
+   "group": false,
+   "told": "A parent’s return, not to be added to its hospitals’ returns",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "232829095": {
+   "name": "Thomas Jefferson University Hospital",
+   "filer": "Thomas Jefferson University Hospitals, Inc",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv",
+    "same": false
+   },
+   "names": []
+  },
+  "236000204": {
+   "name": "Wills Eye Hospital",
+   "filer": "City of Philadelphia, Trustee",
+   "school": false,
+   "group": false,
+   "told": "Covers Wills Eye; the city files as its trustee",
+   "own": true,
+   "many": false,
+   "names": []
+  },
+  "263359979": {
+   "name": "Jefferson Lansdale Hospital",
+   "filer": "Lansdale Hospital",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2015-05",
+    "url": "https://www.inquirer.com/health/thomas-jefferson-university-acquisitions-timeline-20231219.html",
+    "same": false
+   },
+   "names": []
+  },
+  "311538725": {
+   "name": "Pennsylvania Hospital",
+   "filer": "Pennsylvania Hospital of the University of Pennsylvania Health System",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Penn Medicine",
+    "short": "Penn Medicine",
+    "url": "https://web-standards.pennmedicine.org/content-guidelines/the-penn-medicine-style",
+    "same": false
+   },
+   "names": []
+  },
+  "351443425": {
+   "name": "Trinity Health Corporation",
+   "filer": "Trinity Health Corporation",
+   "school": false,
+   "group": false,
+   "told": "The national parent of Trinity Health’s hospitals",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "362193608": {
+   "name": "Shriners Hospitals for Children",
+   "filer": "Shriners Hospitals for Children",
+   "school": false,
+   "group": false,
+   "told": "Covers every Shriners hospital in the country",
+   "own": false,
+   "many": false,
+   "parent": {
+    "name": "Shriners Children’s",
+    "short": "Shriners",
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv",
+    "same": false
+   },
+   "names": []
+  },
+  "465338502": {
+   "name": "Einstein Healthcare Network",
+   "filer": "Albert Einstein Healthcare Network Group Letter Ruling",
+   "school": false,
+   "group": true,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Jefferson Health",
+    "short": "Jefferson Health",
+    "from": "2021-10-04",
+    "url": "https://www.inquirer.com/business/health/jefferson-einstein-merger-acquisition-completed-20211004.html",
+    "same": false
+   },
+   "names": []
+  },
+  "510103684": {
+   "name": "Christiana Care Health Services",
+   "filer": "Christiana Care Health Services, Inc",
+   "school": false,
+   "group": false,
+   "told": "Covers hospitals mostly in Delaware",
+   "own": false,
+   "many": false,
+   "names": []
+  },
+  "883155785": {
+   "name": "ChristianaCare Hospital, West Grove",
+   "filer": "Christiana Care West Grove, Inc",
+   "school": false,
+   "group": false,
+   "told": "Covers this filer alone, before the hospital opened",
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "ChristianaCare",
+    "short": "ChristianaCare",
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv",
+    "same": false
+   },
+   "names": []
+  },
+  "883577015": {
+   "name": "Temple Health – Chestnut Hill Hospital",
+   "filer": "CHH Community Health",
+   "school": false,
+   "group": false,
+   "own": true,
+   "many": false,
+   "parent": {
+    "name": "Temple Health",
+    "short": "Temple Health",
+    "from": "2023-01-01",
+    "url": "https://www.inquirer.com/health/temple-health-bought-out-redeemer-chestnut-hill-hospital-20250819.html",
+    "same": false
+   },
+   "names": [
+    {
+     "name": "Chestnut Hill Hospital",
+     "until": "2023-01",
+     "url": "https://www.inquirer.com/health/temple-health-bought-out-redeemer-chestnut-hill-hospital-20250819.html"
+    }
+   ]
+  }
+ },
+ "places": {
+  "310010": [
+   "Penn Medicine Princeton Medical Center",
+   "Penn Princeton"
+  ],
+  "310014": [
+   "Cooper Norcross University Hospital",
+   "Cooper Hospital"
+  ],
+  "310021": [
+   "St. Francis Medical Center (Trenton, closed)",
+   "St. Francis Trenton"
+  ],
+  "310022": [
+   "Virtua Voorhees and Marlton hospitals",
+   "Virtua Voorhees/Marlton"
+  ],
+  "310029": [
+   "Virtua Our Lady of Lourdes Hospital",
+   "Virtua Lourdes"
+  ],
+  "310031": [
+   "Deborah Heart and Lung Center",
+   "Deborah"
+  ],
+  "310032": [
+   "Inspira Medical Center Vineland",
+   "Inspira Vineland"
+  ],
+  "310044": [
+   "Capital Health Medical Center – Hopewell",
+   "Capital Hopewell"
+  ],
+  "310057": [
+   "Virtua Mount Holly Hospital",
+   "Virtua Mount Holly"
+  ],
+  "310061": [
+   "Virtua Willingboro Hospital",
+   "Virtua Willingboro"
+  ],
+  "310069": [
+   "Inspira Medical Center Mullica Hill",
+   "Inspira Mullica Hill"
+  ],
+  "310081": [
+   "Inspira Health Center Woodbury",
+   "Inspira Woodbury"
+  ],
+  "310086": [
+   "Jefferson New Jersey hospitals",
+   "Jefferson NJ"
+  ],
+  "310092": [
+   "Capital Health Regional Medical Center",
+   "Capital Regional"
+  ],
+  "310110": [
+   "Robert Wood Johnson University Hospital Hamilton",
+   "RWJ Hamilton"
+  ],
+  "312022": [
+   "Select Specialty Hospital – Willingboro",
+   "Select Willingboro"
+  ],
+  "313027": [
+   "Lawrence Rehabilitation Hospital",
+   "Lawrence Rehab"
+  ],
+  "313032": [
+   "Kessler Institute for Rehabilitation – Marlton",
+   "Kessler Marlton"
+  ],
+  "313300": [
+   "Children’s Specialized Hospital",
+   "Children’s Specialized"
+  ],
+  "313302": [
+   "Weisman Children’s Rehabilitation Hospital",
+   "Weisman"
+  ],
+  "314005": [
+   "Ancora Psychiatric Hospital",
+   "Ancora"
+  ],
+  "314013": [
+   "Trenton Psychiatric Hospital",
+   "Trenton Psychiatric"
+  ],
+  "314018": [
+   "Northbrook Behavioral Health Hospital",
+   "Northbrook"
+  ],
+  "314021": [
+   "Hampton Behavioral Health Center",
+   "Hampton"
+  ],
+  "314023": [
+   "Buttonwood Behavioral Health Hospital",
+   "Buttonwood"
+  ],
+  "319800": [
+   "Virtua Our Lady of Lourdes Hospital",
+   "Virtua Lourdes"
+  ],
+  "390012": [
+   "Jefferson Lansdale Hospital",
+   "Lansdale"
+  ],
+  "390025": [
+   "Kensington Hospital",
+   "Kensington"
+  ],
+  "390026": [
+   "Temple Health – Chestnut Hill Hospital",
+   "Chestnut Hill"
+  ],
+  "390027": [
+   "Temple University Hospital",
+   "Temple Hospital"
+  ],
+  "390035": [
+   "St. Luke’s Upper Bucks and Quakertown campuses",
+   "St. Luke’s Upper Bucks"
+  ],
+  "390044": [
+   "Reading Hospital",
+   "Reading"
+  ],
+  "390057": [
+   "St. Luke’s Grand View Campus",
+   "Grand View"
+  ],
+  "390070": [
+   "Lower Bucks Hospital",
+   "Lower Bucks"
+  ],
+  "390076": [
+   "Brandywine Hospital (closed)",
+   "Brandywine"
+  ],
+  "390080": [
+   "Temple University Hospital – Jeanes Campus",
+   "Jeanes"
+  ],
+  "390081": [
+   "Delaware County Memorial Hospital (closed)",
+   "DCMH"
+  ],
+  "390097": [
+   "Holy Redeemer Hospital",
+   "Holy Redeemer"
+  ],
+  "390100": [
+   "Penn Medicine Lancaster General Hospital",
+   "Lancaster General"
+  ],
+  "390108": [
+   "Montgomery Hospital (closed)",
+   "Montgomery Hospital"
+  ],
+  "390111": [
+   "Hospital of the University of Pennsylvania",
+   "HUP"
+  ],
+  "390115": [
+   "Jefferson Health – Northeast",
+   "Jefferson Northeast"
+  ],
+  "390116": [
+   "Suburban Community Hospital (closed)",
+   "Suburban"
+  ],
+  "390123": [
+   "Pottstown Hospital",
+   "Pottstown"
+  ],
+  "390127": [
+   "Phoenixville Hospital",
+   "Phoenixville"
+  ],
+  "390132": [
+   "St. Joseph’s Hospital (closed)",
+   "St. Joseph’s Hospital"
+  ],
+  "390139": [
+   "Bryn Mawr Hospital",
+   "Bryn Mawr"
+  ],
+  "390142": [
+   "Jefferson Einstein Philadelphia Hospital",
+   "Einstein Philadelphia"
+  ],
+  "390153": [
+   "Paoli Hospital",
+   "Paoli"
+  ],
+  "390155": [
+   "Springfield Hospital (closed)",
+   "Springfield"
+  ],
+  "390156": [
+   "Mercy Fitzgerald Hospital",
+   "Mercy Fitzgerald"
+  ],
+  "390167": [
+   "Taylor Hospital (closed)",
+   "Taylor"
+  ],
+  "390174": [
+   "Thomas Jefferson University Hospital",
+   "Jefferson Center City"
+  ],
+  "390179": [
+   "Chester County Hospital",
+   "Chester County"
+  ],
+  "390180": [
+   "Crozer-Chester Medical Center (closed)",
+   "Crozer-Chester"
+  ],
+  "390195": [
+   "Lankenau Medical Center",
+   "Lankenau"
+  ],
+  "390196": [
+   "Fox Chase Cancer Center",
+   "Fox Chase"
+  ],
+  "390203": [
+   "Doylestown Hospital",
+   "Doylestown"
+  ],
+  "390204": [
+   "Nazareth Hospital",
+   "Nazareth"
+  ],
+  "390220": [
+   "Jennersville Hospital (closed)",
+   "Jennersville"
+  ],
+  "390222": [
+   "Riddle Hospital",
+   "Riddle"
+  ],
+  "390223": [
+   "Penn Presbyterian Medical Center",
+   "Penn Presbyterian"
+  ],
+  "390226": [
+   "Pennsylvania Hospital",
+   "Pennsylvania Hospital"
+  ],
+  "390231": [
+   "Jefferson Abington Hospital",
+   "Abington"
+  ],
+  "390258": [
+   "St. Mary Medical Center",
+   "St. Mary"
+  ],
+  "390272": [
+   "Avenues Recovery Medical Center at Valley Forge",
+   "Avenues Valley Forge"
+  ],
+  "390278": [
+   "Eagleville Hospital",
+   "Eagleville"
+  ],
+  "390285": [
+   "Graduate Hospital (closed)",
+   "Graduate"
+  ],
+  "390290": [
+   "Hahnemann University Hospital (closed)",
+   "Hahnemann"
+  ],
+  "390302": [
+   "Barix Clinics of Pennsylvania (closed)",
+   "Barix"
+  ],
+  "390304": [
+   "Roxborough Memorial Hospital",
+   "Roxborough"
+  ],
+  "390312": [
+   "Cancer Treatment Centers of America, Philadelphia (closed)",
+   "CTCA"
+  ],
+  "390322": [
+   "Rothman Orthopaedic Specialty Hospital",
+   "Rothman Hospital"
+  ],
+  "390324": [
+   "Physicians Care Surgical Hospital",
+   "Physicians Care"
+  ],
+  "390329": [
+   "Jefferson Einstein Montgomery Hospital",
+   "Einstein Montgomery"
+  ],
+  "390331": [
+   "Wills Eye Hospital",
+   "Wills Eye"
+  ],
+  "390431": [
+   "ChristianaCare Hospital, West Grove",
+   "ChristianaCare West Grove"
+  ],
+  "392027": [
+   "Kindred Hospital Philadelphia",
+   "Kindred Philadelphia"
+  ],
+  "392046": [
+   "Kindred Hospital South Philadelphia (closed)",
+   "Kindred South"
+  ],
+  "392048": [
+   "LifeCare Hospitals of Chester County (closed)",
+   "LifeCare"
+  ],
+  "392050": [
+   "Good Shepherd Penn Partners Specialty Hospital",
+   "Good Shepherd Penn"
+  ],
+  "393025": [
+   "Bryn Mawr Rehab Hospital",
+   "Bryn Mawr Rehab"
+  ],
+  "393038": [
+   "Jefferson Moss-Magee Rehabilitation Hospital – Center City",
+   "Magee"
+  ],
+  "393055": [
+   "St. Mary Rehabilitation Hospital",
+   "St. Mary Rehab"
+  ],
+  "393057": [
+   "Encompass Health Rehabilitation Hospital of Concordville",
+   "Encompass Concordville"
+  ],
+  "393303": [
+   "Children’s Hospital of Philadelphia",
+   "CHOP"
+  ],
+  "393307": [
+   "St. Christopher’s Hospital for Children",
+   "St. Christopher’s"
+  ],
+  "393309": [
+   "Shriners Children’s Philadelphia",
+   "Shriners Philadelphia"
+  ],
+  "394001": [
+   "Norristown State Hospital",
+   "Norristown State"
+  ],
+  "394007": [
+   "Kirkbride Center (closed)",
+   "Kirkbride"
+  ],
+  "394008": [
+   "Friends Hospital",
+   "Friends"
+  ],
+  "394023": [
+   "Belmont Behavioral Hospital",
+   "Belmont"
+  ],
+  "394027": [
+   "Fairmount Behavioral Health System",
+   "Fairmount"
+  ],
+  "394033": [
+   "Montgomery County Emergency Service",
+   "MCES"
+  ],
+  "394034": [
+   "The Horsham Clinic",
+   "Horsham Clinic"
+  ],
+  "394038": [
+   "Foundations Behavioral Health",
+   "Foundations"
+  ],
+  "394049": [
+   "Brooke Glen Behavioral Hospital",
+   "Brooke Glen"
+  ],
+  "394053": [
+   "Haven Behavioral Hospital of Philadelphia",
+   "Haven Philadelphia"
+  ],
+  "394057": [
+   "Malvern Behavioral Health",
+   "Malvern Behavioral"
+  ],
+  "394062": [
+   "Haven Behavioral Hospital of West Chester",
+   "Haven West Chester"
+  ],
+  "399805": [
+   "Hahnemann University Hospital (closed)",
+   "Hahnemann"
+  ],
+  "399806": [
+   "Temple University Hospital",
+   "Temple Hospital"
+  ],
+  "399808": [
+   "Hospital of the University of Pennsylvania",
+   "HUP"
+  ],
+  "399810": [
+   "Thomas Jefferson University Hospital",
+   "Jefferson Center City"
+  ],
+  "399811": [
+   "Lankenau Medical Center",
+   "Lankenau"
+  ],
+  "399812": [
+   "Children’s Hospital of Philadelphia",
+   "CHOP"
+  ],
+  "399813": [
+   "Jefferson Einstein Philadelphia Hospital",
+   "Einstein Philadelphia"
+  ],
+  "399814": [
+   "St. Christopher’s Hospital for Children",
+   "St. Christopher’s"
+  ],
+  "399816": [
+   "Crozer-Chester Medical Center (closed)",
+   "Crozer-Chester"
+  ],
+  "399818": [
+   "St. Christopher’s Hospital for Children",
+   "St. Christopher’s"
+  ],
+  "080001": [
+   "Christiana Hospital (Delaware)",
+   "Christiana"
+  ],
+  "39004F": [
+   "Coatesville VA Medical Center",
+   "Coatesville VA"
+  ],
+  "31S032A": [
+   "Inspira Health Center Woodbury",
+   "Inspira Woodbury"
+  ],
+  "390115A": [
+   "Jefferson Bucks Hospital",
+   "Jefferson Bucks"
+  ],
+  "390115B": [
+   "Jefferson Frankford Hospital",
+   "Frankford"
+  ],
+  "39T142A": [
+   "Jefferson Moss-Magee Rehabilitation Hospital – Elkins Park",
+   "MossRehab"
+  ],
+  "39TA27": [
+   "Kindred Hospital Philadelphia – Havertown",
+   "Kindred Havertown"
+  ],
+  "083300": [
+   "Nemours Children’s Hospital, Delaware",
+   "Nemours Delaware"
+  ],
+  "39T111": [
+   "Penn Medicine Rehabilitation at Rittenhouse",
+   "Penn Rittenhouse"
+  ],
+  "39009F": [
+   "Philadelphia VA Medical Center",
+   "Philadelphia VA"
+  ],
+  "31S010": [
+   "Princeton House Behavioral Health",
+   "Princeton House"
+  ]
+ }
+}
