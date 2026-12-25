@@ -778,7 +778,11 @@ def places(mapping, rows, dataset_id):
             attributes = {label: value for label, value in json.loads(row['attributes'] or '{}').items() if value}
         full = mapping.get('reviewed_names', {}).get(key)
         shown_name = field('name') or key
-        if full and shown_name == full['when']:
+        if full and shown_name == full['when'] and full.get('note'):
+            # The publisher names an operating company; Medicare names the site. The note keeps the publisher's wording.
+            attributes['Name note'] = full['note']
+            attributes['Name source'] = full['source']
+        elif full and shown_name == full['when']:
             # The publisher's file cuts long names at 35 characters; the registry's full name replaces the cut one.
             attributes['Name as cut in the CMS file'] = shown_name
             attributes['Full name source'] = full['source']

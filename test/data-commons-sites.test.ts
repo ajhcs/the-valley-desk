@@ -97,6 +97,10 @@ test("state hospital lists give a Medicare number or a reason, and food lists of
   place.run(philadelphia, "1", "Pantry", "Food Site", "42101");
   dataset.run(region, "Food outside Philadelphia", 1);
   place.run(region, "1", "Meals", "Summer meal site", "34007");
+  const homes = "regional:pa-nursing-homes";
+  dataset.run(homes, "Nursing homes", 1);
+  place.run(homes, "330402", "Cliveden Nursing", "Nursing home", "42101");
+  sql.prepare("UPDATE places SET attributes=? WHERE id='330402'").run(JSON.stringify({ "Name note": 'Listed by the state as "Cl Operating, Llc".' }));
   const all = async <T>(statement: string, args: unknown[]) => ({ results: sql.prepare(statement).all(...args as never[]) as T[] });
   const db = { prepare: (statement: string) => ({ all: <T>() => all<T>(statement, []), bind: (...args: unknown[]) => ({ all: <T>() => all<T>(statement, args) }) }) };
   const read = async (query: string) => (await serveCommonsPage(new Request("https://example.org/discover/data?" + query), { VALLEY_DATA_DB: db }, "https://example.org")).text();
@@ -105,6 +109,10 @@ test("state hospital lists give a Medicare number or a reason, and food lists of
   assert.match(list, /LOWER PROVIDENCE<br><small>No Medicare hospital enrollment found/);
   assert.match(list, /id="address-1"[\s\S]*?<strong>Closed June 30, 2025<\/strong>/);
   assert.doesNotMatch(list, /name="county" value="Camden"/);
+  // A home the state lists by operating company keeps the state's wording beside its name, on the map list and in the table.
+  const named = await read("places=" + homes);
+  assert.match(named, /Cliveden Nursing<br><small>Listed by the state as &quot;Cl Operating, Llc&quot;\.<\/small>/);
+  assert.match(named, /<strong>Cliveden Nursing<\/strong><p class="site-address-note">Listed by the state as/);
   const city = await read("places=" + philadelphia);
   assert.doesNotMatch(city, /name="county"/);
   assert.match(city, /places=regional%3Afood-sites-region">Food and meal sites outside Philadelphia<\/a>/);

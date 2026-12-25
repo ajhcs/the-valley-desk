@@ -331,7 +331,7 @@
    "edition": "",
    "row_change_notes": [
     {
-     "mapping_sha256": "4b657732bab777ce57eb68a5d495080f6f797604a3f14855e71de8f04a426136",
+     "mapping_sha256": "38b8e5551948844cb402e8f22e00756de14b1aa1174564a1a796bc06263b24a1",
      "note": "The row count follows the publisher's roster. Its December 22, 2026 update added York Nursing and Rehabilitation Center in Philadelphia. Facility IDs no longer end in .00000000. Each one still names the same home."
     }
    ]

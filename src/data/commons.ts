@@ -951,9 +951,10 @@ const sitesHref = (id: string, counties: string[] = [], category = "") => {
 };
 
 type ServiceAddress = { dataset_id: string; id: string; name: string; address: string; city: string; zip: string;
-  county_fips: string; lat: number | null; lon: number | null; precision?: string; origin?: string; review?: string };
+  county_fips: string; lat: number | null; lon: number | null; precision?: string; origin?: string; review?: string; name_note?: string };
 const addressColumns = `dataset_id,id,name,address,city,zip,county_fips,lat,lon,
   json_extract(attributes,'$."Address review"') AS review,
+  json_extract(attributes,'$."Name note"') AS name_note,
   json_extract(attributes,'$."Coordinate source"') AS origin,
   json_extract(attributes,'$."Coordinate precision"') AS precision`;
 
@@ -980,7 +981,7 @@ function addressMap(entries: ServiceAddress[], heading: string, combined: boolea
     const source = combined ? `<a href="${sitesHref(s.dataset_id, county ? [county] : [])}">${html(siteTitles[s.dataset_id]!)}</a>` : "";
     const status = s.mapped ? `<a href="#pin-${s.index}" aria-label="Locate ${html(s.name)} on map">On map</a>` :
       s.lat == null || s.lon == null ? "No coordinates" : "Outside map";
-    return `<li id="address-${s.index}" tabindex="-1"><strong>${html(s.name)}</strong><span>${html(s.address)}</span>
+    return `<li id="address-${s.index}" tabindex="-1"><strong>${html(s.name)}</strong>${s.name_note ? `<p class="site-address-note">${html(s.name_note)}</p>` : ""}<span>${html(s.address)}</span>
       ${[stateListHospital(s.dataset_id, s.id)?.closed, s.review].filter(Boolean).map((note) => `<p class="site-address-note"><strong>${html(note!)}</strong></p>`).join("")}
       <div class="site-address-links"><span>${county ? html(county) + " County" : "County unassigned"}</span><span>${status}</span>${source}</div>
       ${s.origin ? `<p class="site-address-note">Coordinates from ${html(s.origin)}${s.precision ? " (" + html(s.precision) + ")" : ""}</p>` : ""}</li>`;
@@ -1432,6 +1433,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       <tbody>${rows.map((r) => {
         const fields = details(r.attributes);
         const review = (r.attributes as Record<string, string> | null)?.["Address review"];
+        const nameNote = (r.attributes as Record<string, string> | null)?.["Name note"];
         const listed = stateListHospital(dataset.id, r.id);
         const identity = !listed ? "" : [listed.closed && `<strong>${html(listed.closed)}</strong>`,
           listed.ccn ? `Medicare number <a href="${commonsPath}?view=hospital&amp;id=${encodeURIComponent(listed.ccn)}">${html(listed.ccn)}</a>` : html(listed.reason ?? "")]
@@ -1442,7 +1444,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         const city = String(r.city ?? "").trim(), zip = String(r.zip ?? "").trim();
         const address = [street, !parts.includes(city.toLowerCase()) && city,
           !street.split(/[\s,]+/).includes(zip) && zip].filter(Boolean).join(", ");
-        return `<tr><th scope="row">${html(String(r.name))}${identity}</th><td>${r.category ? `<a href="${sitesHref(dataset.id, counties, String(r.category))}">${html(String(r.category))}</a>` : ""}</td><td>${html(address)}${review ? `<br><strong>${html(review)}</strong>` : ""}</td><td>${html(String(r.county ?? ""))}</td><td>${html(String(r.date || ""))}</td><td>${fields ? `<details><summary>Details<span class="sr-only"> for ${html(String(r.name))}</span></summary><dl>${fields}</dl></details>` : ""}</td></tr>`;
+        return `<tr><th scope="row">${html(String(r.name))}${nameNote ? `<br><small>${html(nameNote)}</small>` : ""}${identity}</th><td>${r.category ? `<a href="${sitesHref(dataset.id, counties, String(r.category))}">${html(String(r.category))}</a>` : ""}</td><td>${html(address)}${review ? `<br><strong>${html(review)}</strong>` : ""}</td><td>${html(String(r.county ?? ""))}</td><td>${html(String(r.date || ""))}</td><td>${fields ? `<details><summary>Details<span class="sr-only"> for ${html(String(r.name))}</span></summary><dl>${fields}</dl></details>` : ""}</td></tr>`;
       }).join("")}</tbody></table></div>` : `<p>${page > 1 ? `No entries on this page. <a href="${pageUrl(1)}">First page</a>.` : "No sites match these filters."}</p>`}
       ${hasNext || page > 1 ? `<nav class="data-pager" aria-label="Site list pages">${page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a> · ` : ""}Page ${page}${result.total_is_lower_bound || !rows.length ? "" : ` of ${pageCount}`}${hasNext && page < lastPage ? ` · <a href="${pageUrl(page + 1)}">Next</a>` : ""}${hasNext && page === lastPage ? " · Narrow the county or category to see more entries." : ""}</nav>` : ""}</section>
       <section id="site-source" tabindex="-1"><h2>Source information</h2>

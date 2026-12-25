@@ -133,6 +133,24 @@ class NursingHomeIds(unittest.TestCase):
             self.assertEqual(commons.place_key(mapping, facility), facility)
         self.assertEqual(commons.place_key({'key': 'id'}, '105502.00000000'), '105502.00000000')
 
+    def test_operating_companies_show_the_name_of_the_home(self):
+        mapping = commons.mappings()[self.key]
+        site = lambda facility, name: commons.places(mapping, [self.home(facility, name, 'Philadelphia')], self.key)[0]
+        home = site('330402', 'Cl Operating, Llc')
+        self.assertEqual(home['name'], 'Cliveden Nursing and Rehabilitation Center')
+        self.assertEqual(home['attributes']['Name note'], 'Listed by the state as "Cl Operating, Llc".')
+        self.assertNotIn('Name as cut in the CMS file', home['attributes'])
+        renamed = site('122002', 'Yeadon Snf Operations, Llc')
+        self.assertEqual(renamed['name'], 'Edenbrook of Yeadon')
+        self.assertIn('Formerly listed as Yeadon Rehabilitation and Nursing Center.', renamed['attributes']['Name note'])
+        # A wording nobody has reviewed is shown as the state gives it.
+        changed = site('330402', 'Cliveden Post Acute')
+        self.assertEqual((changed['name'], changed['attributes']), ('Cliveden Post Acute', {}))
+        for facility, reviewed in mapping['reviewed_names'].items():
+            self.assertRegex(facility, r'^\d+$')
+            self.assertRegex(reviewed['medicare_number'], r'^39\d{4}$')
+            self.assertIn(f'"{reviewed["when"]}"', reviewed['note'])
+
     def test_a_new_format_reports_only_real_openings_and_moves(self):
         self.publish(self.home('105502.00000000', 'Inn at Freedom Village, the', 'Chester'),
                      self.home('24600201.00000000', 'Accelerate Exton', 'Bucks'),
