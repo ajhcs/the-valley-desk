@@ -382,6 +382,9 @@ def main():
         from daily_d1 import D1
         d1 = D1(ROOT, 'VALLEY_DATA_DB', 'valley-desk-data')
     print(json.dumps(stage(args.out, date.today().isoformat(), args.sources, d1=d1), indent=2))
+    if d1 is not None:
+        import stored_answers
+        print('stored answers', json.dumps(stored_answers.after_load(d1)), file=sys.stderr)
 
 
 if __name__ == '__main__':
