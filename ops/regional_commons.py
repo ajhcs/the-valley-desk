@@ -253,6 +253,9 @@ def reviewed_table_rows(mapping):
             if row['status'] not in ('reported', 'suppressed', 'missing'):
                 raise CommonsError(f'reviewed table row {number_}: unknown status')
             has_number = any(number(row[c], allow_large_negative=True) is not None for c in ('value', 'low'))
+            if not mapping.get('allow_large_negative_values') and any(
+                    number(row[c]) is None and number(row[c], allow_large_negative=True) is not None for c in ('value', 'low', 'high')):
+                raise CommonsError(f'reviewed table row {number_}: an amount at or below -100,000,000 needs allow_large_negative_values')
             if has_number != (row['status'] == 'reported') or (row['status'] != 'reported' and any(row[c] for c in ('value', 'low', 'high'))):
                 raise CommonsError(f'reviewed table row {number_}: status and value disagree')
             if not row['unit'] or not row['measure_label']:
@@ -565,8 +568,8 @@ def observations(mapping, rows, dataset_id, profile_fields=(), source_labels=Non
         for key, label, unit, topic, raw, low, high, column in items:
             unit = mapping.get('units', {}).get(key, unit)
             measure_id = f"{dataset_id.removeprefix('regional:')}/{slug(key)}"
-            value = number(raw, allow_large_negative=mapping.get('allow_large_negative_values', False))
-            low, high = number(low), number(high)
+            large = mapping.get('allow_large_negative_values', False)
+            value, low, high = (number(v, allow_large_negative=large) for v in (raw, low, high))
             # Publisher codes for a missing number, such as Philadelphia's -99999, are not values.
             coded = False
             if codes := mapping.get('missing_codes'):

@@ -26,7 +26,7 @@ class ReviewedTables(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def build(self, rows, kind='observations', columns=None):
+    def build(self, rows, kind='observations', columns=None, **extra):
         columns = columns or (c.TABLE_SITES if kind == 'places' else c.TABLE_VALUES)
         text = io.StringIO()
         writer = csv.DictWriter(text, columns)
@@ -34,7 +34,7 @@ class ReviewedTables(unittest.TestCase):
         writer.writerows(rows)
         (self.folder / 'x.csv.gz').write_bytes(gzip.compress(text.getvalue().encode(), mtime=0))
         mapping = c.reviewed_table_mapping({'id': 'regional:x', 'include': True, 'kind': kind, 'notice': 'N',
-                                            'license_basis': 'Public domain federal data', 'reviewed_table': 'x.csv.gz'})
+                                            'license_basis': 'Public domain federal data', 'reviewed_table': 'x.csv.gz', **extra})
         c.validate_mapping(mapping, 'regional:x')
         return mapping, c.build('regional:x', mapping, {'platform': 'document', 'url': 'https://example.org'}, RECORD, None,
                                 None, '2026-12-23')
@@ -74,6 +74,13 @@ class ReviewedTables(unittest.TestCase):
         row = c.split_marks({'other_dimensions': r'report \d+', 'drop_other': ['Final']}, {'other': 'report 12 · short report: 92 days · Final'})
         self.assertEqual((row['other'], row['marks']), ('report 12', 'short report: 92 days'))
         self.assertEqual(c.value_marks({'quality': {'field': 'flag', 'marks': {'Unreliable': 'unreliable'}}}, {'flag': 'Unreliable'}), 'unreliable')
+
+    def test_a_large_loss_is_loaded_or_stops_the_load(self):
+        loss = {**VALUE, 'measure': 'income', 'measure_label': 'Income', 'unit': 'USD', 'value': '-728084976'}
+        with self.assertRaisesRegex(c.CommonsError, 'needs allow_large_negative_values'):
+            self.build([loss])
+        _, (_, _, records, _) = self.build([{**loss, 'low': '-800000000', 'high': '-700000000'}], allow_large_negative_values=True)
+        self.assertEqual([records[0][k] for k in ('value', 'low', 'high')], [-728084976, -800000000, -700000000])
 
     def test_contract_violations_stop_the_load(self):
         for change, message in (

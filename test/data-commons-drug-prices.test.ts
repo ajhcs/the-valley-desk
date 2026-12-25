@@ -147,7 +147,7 @@ test("D1 draws the figure band and the drug ledger from the overview row", async
   assert.match(page.content, /<i class="rl-range"[^>]*><\/i><b class="rl-m rl-gross"[^>]*><\/b><b class="rl-m rl-cash"[^>]*><\/b><b class="rl-m rl-neg"/);
   assert.match(page.content, /<span class="rl-value">1\.05×<\/span>/);
   // A drug with no amount in band keeps its place, with "—" as the value.
-  assert.match(page.content, /Membrane graft<\/a>.*?<span class="rl-empty">No comparable price<\/span><\/span><span class="rl-value">—<\/span>/s);
+  assert.match(page.content, /Membrane graft or membrane wrap<\/a>.*?<span class="rl-empty">No comparable price<\/span><\/span><span class="rl-value">—<\/span>/s);
   // AWP-based limits: the tag, the class that drops the ASP rules, and the caution.
   assert.match(page.content, /<li class="is-awp"[^>]*><span class="rl-name">.*?<b class="rl-awp">AWP<\/b> 90662/s);
   assert.match(page.content, /<p class="caution-line">Vaccines are paid at 95% of AWP; the ASP lines do not apply\.<\/p>/);

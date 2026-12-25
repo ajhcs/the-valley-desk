@@ -414,3 +414,21 @@ test("a stay group last used in an older version is named as retired, with its l
   assert.equal(fact("43"), "After fiscal year 2026");
   assert.equal(fact("44"), undefined);
 });
+
+test("a stay group with no CMS record in any version says it is not in the current list", () => {
+  const labels = (code: string) => codeConcept("MS-DRG", code, { versions: {} })?.facts.map((f) => f.label) ?? [];
+  assert.ok(labels("043").includes("Not in the current list"));
+  const historical = Object.keys(JSON.parse(readFileSync("scripts/regional-data/hospital-payers/historical-ms-drg.json", "utf8")))[0]!;
+  assert.ok(labels(historical).includes("Historical code"));
+  assert.ok(!labels(historical).includes("Not in the current list"));
+});
+
+test("the corrected drug names hold no blank, billing code or billing unit", () => {
+  const names = JSON.parse(readFileSync("scripts/regional-data/code-meanings/drugs/display-names.json", "utf8")) as Record<string, { brand?: string; generic?: string }>;
+  assert.equal(names.J2426?.brand, "Invega Sustenna");
+  for (const [code, name] of Object.entries(names)) for (const text of [name.brand, name.generic]) {
+    if (text === undefined) continue;
+    assert.ok(text.trim(), code + " has a blank name");
+    assert.doesNotMatch(text, /\b[A-Z]\d{4}\b|per square centimeter/, code);
+  }
+});

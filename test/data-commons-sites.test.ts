@@ -82,3 +82,34 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   sql.exec("UPDATE datasets SET row_count=2201 WHERE id='regional:hrsa-health-center-sites'");
   assert.match(await read("view=sites&county=Camden"), /Unknown/);
 });
+
+test("state hospital lists give a Medicare number or a reason, and food lists offer only their own counties", async (t) => {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  sql.exec(readFileSync("migrations-data/0001_valley_data_commons.sql", "utf8"));
+  const dataset = sql.prepare("INSERT INTO datasets VALUES(?,?,'Publisher','https://example.org/sites',NULL,'','','places','2026-12-01',NULL,?,'r')");
+  const place = sql.prepare("INSERT INTO places VALUES(?,?,?,?,'1 Main St','Town','19000',?,39.95,-75.16,'','{}')");
+  const hospitals = "regional:pa-hospitals-2025", philadelphia = "regional:philadelphia-free-food-meal-sites", region = "regional:food-sites-region";
+  dataset.run(hospitals, "Hospitals", 2);
+  place.run(hospitals, "197201", "SUBURBAN COMMUNITY HOSPITAL", "Hospital", "42091");
+  place.run(hospitals, "51290101", "LOWER PROVIDENCE", "Hospital", "42091");
+  dataset.run(philadelphia, "Philadelphia food", 1);
+  place.run(philadelphia, "1", "Pantry", "Food Site", "42101");
+  dataset.run(region, "Food outside Philadelphia", 1);
+  place.run(region, "1", "Meals", "Summer meal site", "34007");
+  const all = async <T>(statement: string, args: unknown[]) => ({ results: sql.prepare(statement).all(...args as never[]) as T[] });
+  const db = { prepare: (statement: string) => ({ all: <T>() => all<T>(statement, []), bind: (...args: unknown[]) => ({ all: <T>() => all<T>(statement, args) }) }) };
+  const read = async (query: string) => (await serveCommonsPage(new Request("https://example.org/discover/data?" + query), { VALLEY_DATA_DB: db }, "https://example.org")).text();
+  const list = await read("places=" + hospitals);
+  assert.match(list, /SUBURBAN COMMUNITY HOSPITAL<br><small><strong>Closed June 30, 2025<\/strong><\/small><br><small>Medicare number <a href="[^"]*view=hospital&amp;id=390116">390116<\/a>/);
+  assert.match(list, /LOWER PROVIDENCE<br><small>No Medicare hospital enrollment found/);
+  assert.match(list, /id="address-1"[\s\S]*?<strong>Closed June 30, 2025<\/strong>/);
+  assert.doesNotMatch(list, /name="county" value="Camden"/);
+  const city = await read("places=" + philadelphia);
+  assert.doesNotMatch(city, /name="county"/);
+  assert.match(city, /places=regional%3Afood-sites-region">Food and meal sites outside Philadelphia<\/a>/);
+  const outside = await read("places=" + region);
+  assert.match(outside, /name="county" value="Camden"/);
+  assert.doesNotMatch(outside, /name="county" value="Philadelphia"/);
+  assert.match(outside, /Philadelphia food and meal sites<\/a>/);
+});

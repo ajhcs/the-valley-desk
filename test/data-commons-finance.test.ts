@@ -168,3 +168,23 @@ test("the University of Pennsylvania's whole-university return is never shown as
   const chop = await (await get("&filer=231352166")).text();
   assert.match(chop, /Every amount here covers the whole organization, not one hospital or county\./);
 });
+
+test("amounts the reviewed history questions are marked, left out of the ranking and never read as a real loss", async (t) => {
+  const { sql, get } = fixture();
+  t.after(() => sql.close());
+  const history = "cms-hospital-cost-report-history/patient-care-net-income";
+  const mark = (ccn: string, id: string, marks: string) => sql.prepare(`INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips,marks)
+    SELECT ?,geo_id,period,sex,race,age,'report '||other,value,NULL,NULL,0,county_fips,? FROM observations WHERE geo_id=? AND other=?`).run(history, marks, "facility:" + ccn, id);
+  mark("008", "h8-a", "review: net patient revenue differs from the state's by more than half (PHC4 fiscal 2025: 48400000)");
+  mark("005", "h5-a", "patient revenue not reported");
+  sql.exec("UPDATE observations SET period='2024-10-01/2025-06-30' WHERE other='h4-a'");
+  const page = await (await get("&cms_rows=all")).text();
+  const matrix = page.match(/<table class="finance-matrix"[\s\S]*?<\/table>/)![0];
+  const row = (n: string) => matrix.match(new RegExp(`<tr[^>]*><th scope="row">Hospital ${n}[\\s\\S]*?</tr>`))![0];
+  assert.match(row("8"), /\$321[\s\S]*State report gives \$48\.4M in patient revenue/);
+  assert.match(row("5"), />Not reported<\/a>[\s\S]*No patient revenue in this report/);
+  assert.doesNotMatch(row("5"), /-\$5/);
+  assert.match(row("4"), /Short period \(273 days\)/);
+  // Hospital 1 has the only full-year amount with nothing to check, so it leads.
+  assert.equal(matrix.match(/<th scope="row">Hospital (\d)/)![1], "1");
+});

@@ -1,0 +1,362 @@
+{
+ "90375": {
+  "generic": "Rabies Immune Globulin (Human)"
+ },
+ "90377": {
+  "generic": "Human Rabies Virus Immune Globulin"
+ },
+ "90632": {
+  "generic": "Hepatitis A vaccine, inactivated"
+ },
+ "90653": {
+  "generic": "Influenza vaccine"
+ },
+ "90656": {
+  "generic": "Influenza vaccine"
+ },
+ "90657": {
+  "generic": "Influenza vaccine"
+ },
+ "90658": {
+  "generic": "Influenza vaccine"
+ },
+ "90661": {
+  "generic": "Influenza vaccine"
+ },
+ "90662": {
+  "generic": "Influenza vaccine"
+ },
+ "90673": {
+  "generic": "Influenza vaccine"
+ },
+ "90675": {
+  "generic": "Rabies Vaccine"
+ },
+ "90677": {
+  "generic": "Pneumococcal 20-valent Conjugate Vaccine"
+ },
+ "90684": {
+  "generic": "Pneumococcal 21-valent Conjugate Vaccine"
+ },
+ "90714": {
+  "generic": "Tetanus and diphtheria toxoids, adult"
+ },
+ "90715": {
+  "generic": "Tetanus, diphtheria and acellular pertussis vaccine"
+ },
+ "90732": {
+  "generic": "Pneumococcal Vaccine Polyvalent"
+ },
+ "90740": {
+  "generic": "Hepatitis B Vaccine (Recombinant)"
+ },
+ "90744": {
+  "generic": "Hepatitis B Vaccine (Recombinant)"
+ },
+ "90746": {
+  "generic": "Hepatitis B Vaccine (Recombinant)"
+ },
+ "90747": {
+  "generic": "Hepatitis B Vaccine (Recombinant)"
+ },
+ "91304": {
+  "generic": "COVID-19 vaccine"
+ },
+ "91319": {
+  "brand": "Pfizer Covid (5-11y)eua",
+  "generic": "COVID-19 vaccine"
+ },
+ "91320": {
+  "generic": "COVID-19 Vaccine, mRNA"
+ },
+ "91321": {
+  "generic": "COVID-19 vaccine"
+ },
+ "91322": {
+  "generic": "COVID-19 vaccine"
+ },
+ "J0222": {
+  "generic": "Patisiran"
+ },
+ "J0289": {
+  "brand": "AmBisome"
+ },
+ "J0295": {
+  "generic": "Ampicillin Sodium and Sulbactam Sodium"
+ },
+ "J0613": {
+  "generic": "Calcium Gluconate"
+ },
+ "J0638": {
+  "generic": "Canakinumab"
+ },
+ "J0696": {
+  "generic": "Ceftriaxone Sodium"
+ },
+ "J0702": {
+  "brand": "Betamethasone Sodium Phosphate and Betamethasone Acetate",
+  "generic": "Betamethasone Sodium Phosphate and Betamethasone Acetate"
+ },
+ "J0735": {
+  "generic": "Clonidine Hydrochloride"
+ },
+ "J0742": {
+  "generic": "Imipenem Anhydrous, Cilastatin, and Relebactam Anhydrous"
+ },
+ "J0840": {
+  "generic": "Ovine Crotalidae Venoms Immune Fab"
+ },
+ "J0850": {
+  "generic": "Human Cytomegalovirus Immune Globulin"
+ },
+ "J0881": {
+  "generic": "Darbepoetin Alfa"
+ },
+ "J0882": {
+  "generic": "Darbepoetin Alfa"
+ },
+ "J1010": {
+  "generic": "Methylprednisolone Acetate"
+ },
+ "J1100": {
+  "generic": "Dexamethasone Sodium Phosphate"
+ },
+ "J1171": {
+  "generic": "Hydromorphone Hydrochloride"
+ },
+ "J1437": {
+  "generic": "Ferric Derisomaltose"
+ },
+ "J1450": {
+  "generic": "Fluconazole"
+ },
+ "J1459": {
+  "generic": "Human Immunoglobulin G"
+ },
+ "J1460": {
+  "generic": "Immune Globulin (human)"
+ },
+ "J1551": {
+  "generic": "Immunoglobulin G"
+ },
+ "J1555": {
+  "generic": "Immune Globulin Subcutaneous (Human)"
+ },
+ "J1556": {
+  "generic": "Immune Globulin Intravenous (Human) 10%"
+ },
+ "J1557": {
+  "generic": "Human Immunoglobulin G"
+ },
+ "J1558": {
+  "generic": "Immune Globulin Subcutaneous, Human-Klhw"
+ },
+ "J1559": {
+  "generic": "Human Immunoglobulin G"
+ },
+ "J1561": {
+  "generic": "Immune Globulin (Human)"
+ },
+ "J1566": {
+  "generic": "Immune Globulin Intravenous (Human)"
+ },
+ "J1568": {
+  "generic": "Immune Globulin"
+ },
+ "J1569": {
+  "generic": "Immune Globulin Infusion (Human)"
+ },
+ "J1571": {
+  "generic": "Human Hepatitis B Virus Immune Globulin"
+ },
+ "J1670": {
+  "generic": "Tetanus Immune Globulin (Human)"
+ },
+ "J1720": {
+  "generic": "Hydrocortisone Sodium Succinate"
+ },
+ "J1943": {
+  "generic": "Aripiprazole Lauroxil"
+ },
+ "J2002": {
+  "generic": "Lidocaine Hydrochloride Anhydrous and Dextrose Monohydrate"
+ },
+ "J2020": {
+  "generic": "Linezolid"
+ },
+ "J2184": {
+  "generic": "Meropenem and Sodium Chloride"
+ },
+ "J2251": {
+  "generic": "Midazolam Hydrochloride"
+ },
+ "J2274": {
+  "generic": "Morphine Sulfate"
+ },
+ "J2280": {
+  "generic": "Moxifloxacin Hydrochloride"
+ },
+ "J2281": {
+  "generic": "Moxifloxacin"
+ },
+ "J2401": {
+  "generic": "Chloroprocaine Hydrochloride"
+ },
+ "J2426": {
+  "brand": "Invega Sustenna"
+ },
+ "J2543": {
+  "generic": "Piperacillin and Tazobactam"
+ },
+ "J2700": {
+  "generic": "Oxacillin Sodium"
+ },
+ "J2781": {
+  "generic": "Pegcetacoplan"
+ },
+ "J2782": {
+  "generic": "Avacincaptad Pegol"
+ },
+ "J2792": {
+  "generic": "Human Rho(D) Immune Globulin"
+ },
+ "J2795": {
+  "generic": "Ropivacaine Hydrochloride"
+ },
+ "J2796": {
+  "brand": "Nplate"
+ },
+ "J2916": {
+  "generic": "Sodium Ferric Gluconate Complex"
+ },
+ "J2919": {
+  "brand": "Methylprednisolone Sodium Succinate",
+  "generic": "Methylprednisolone Sodium Succinate"
+ },
+ "J3010": {
+  "generic": "Fentanyl Citrate"
+ },
+ "J3489": {
+  "generic": "Zoledronic Acid"
+ },
+ "J7189": {
+  "generic": "Coagulation Factor VIIa (Recombinant)"
+ },
+ "J7192": {
+  "generic": "Antihemophilic Factor (Recombinant)"
+ },
+ "J7194": {
+  "generic": "Factor IX Complex"
+ },
+ "J7198": {
+  "generic": "Anti-Inhibitor Coagulant Complex"
+ },
+ "J7211": {
+  "generic": "Antihemophilic Factor (Recombinant)"
+ },
+ "J7214": {
+  "generic": "Antihemophilic Factor (Recombinant), Fc-VWF-XTEN Fusion Protein-ehtl"
+ },
+ "J7322": {
+  "generic": "Hyaluronate, modified, non-crosslinked"
+ },
+ "J7509": {
+  "generic": "Methylprednisolone"
+ },
+ "J7510": {
+  "brand": "Prednisolone",
+  "generic": "Prednisolone"
+ },
+ "J7511": {
+  "generic": "Anti-thymocyte Globulin (Rabbit)"
+ },
+ "J7512": {
+  "brand": "Prednisone",
+  "generic": "Prednisone"
+ },
+ "J9063": {
+  "generic": "Mirvetuximab Soravtansine"
+ },
+ "J9120": {
+  "brand": "Cosmegen"
+ },
+ "J9144": {
+  "generic": "Daratumumab and Hyaluronidase-Fihj (human Recombinant)"
+ },
+ "J9207": {
+  "brand": "Ixempra",
+  "generic": "Ixabepilone"
+ },
+ "J9273": {
+  "generic": "Tisotumab Vedotin-Tftv"
+ },
+ "J9316": {
+  "generic": "Pertuzumab, Trastuzumab, and Hyaluronidase-Zzxf"
+ },
+ "J9334": {
+  "generic": "Efgartigimod Alfa and Hyaluronidase (human Recombinant)"
+ },
+ "J9356": {
+  "generic": "Trastuzumab and hyaluronidase-oysk"
+ },
+ "J9358": {
+  "generic": "Fam-Trastuzumab Deruxtecan-Nxki"
+ },
+ "Q2054": {
+  "generic": "Lisocabtagene Maraleucel"
+ },
+ "Q4164": {
+  "brand": "Helicoll"
+ },
+ "Q4191": {
+  "brand": "Restorigin"
+ },
+ "Q4204": {
+  "brand": "Xwrap"
+ },
+ "Q4205": {
+  "brand": "Membrane graft or membrane wrap"
+ },
+ "Q4221": {
+  "brand": "Amniowrap2"
+ },
+ "Q4238": {
+  "brand": "Derm-maxx"
+ },
+ "Q4239": {
+  "brand": "Amnio-maxx or amnio-maxx lite"
+ },
+ "Q4262": {
+  "brand": "Dual layer impax membrane"
+ },
+ "Q4265": {
+  "brand": "Neostim tl"
+ },
+ "Q4271": {
+  "brand": "Complete ft"
+ },
+ "Q4276": {
+  "brand": "Orion"
+ },
+ "Q4281": {
+  "brand": "Barrera sl or barrera dl"
+ },
+ "Q4282": {
+  "brand": "Cygnus dual"
+ },
+ "Q4290": {
+  "brand": "Membrane wrap-hydro"
+ },
+ "Q4294": {
+  "brand": "Amnio quad-core"
+ },
+ "Q4295": {
+  "brand": "Amnio tri-core amniotic"
+ },
+ "Q4299": {
+  "brand": "Amnicore pro+"
+ },
+ "Q4303": {
+  "brand": "Complete aa"
+ }
+}

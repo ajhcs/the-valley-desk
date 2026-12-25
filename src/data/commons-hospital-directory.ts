@@ -377,17 +377,25 @@ function bedTable(beds: Row | null | undefined) {
     ${gap ? `<p>${html(String(gap.reason))}</p>` : ""}`;
 }
 
+// Who each family of measures counts, from CMS's data dictionary and, for excess readmissions, its payment program,
+// which counts Medicare discharges. Families that mix groups say so.
+const countedPatients: Record<string, string> = {
+  "Deaths and complications": "Medicare patients", "Excess readmissions": "Medicare patients",
+  "Unplanned hospital visits": "Medicare patients after a hospital stay; outpatients after a procedure or chemotherapy",
+  "Hospital infections": "All patients in the units CMS counts", "Patient experience survey": "Adult inpatients surveyed after discharge",
+  "Timely and effective care": "Medicare and other patients",
+};
 /** The quality figures with their months: the star rating release, then each family of measures. */
 function qualityPeriods(q: Row, closed: string | null) {
   const periods = (q.periods as Row[] | undefined) ?? [];
   const release = releaseMonth(q.release);
   const rows: string[][] = [];
-  if (typeof q.stars === "number") rows.push(["Overall star rating", `${q.stars} of 5`, release ? `Released ${shortMonth(q.release)}, several periods` : "Several periods"]);
-  for (const p of periods) rows.push([String(p.label), `${num(p.measures)} ${Number(p.measures) === 1 ? "measure" : "measures"}`, monthsCovered(p.start, p.end)]);
+  if (typeof q.stars === "number") rows.push(["Overall star rating", `${q.stars} of 5`, release ? `Released ${shortMonth(q.release)}, several periods` : "Several periods", ""]);
+  for (const p of periods) rows.push([String(p.label), `${num(p.measures)} ${Number(p.measures) === 1 ? "measure" : "measures"}`, monthsCovered(p.start, p.end), countedPatients[String(p.label)] ?? ""]);
   if (!rows.length) return "";
   return `<table class="hp-quality hp-periods"><caption>Months covered by each figure${closed ? ` · last results before this hospital closed` : ""}</caption>
-    <thead><tr><th scope="col">Figure</th><th scope="col">Reported</th><th scope="col">Months covered</th></tr></thead>
-    <tbody>${rows.map(r => `<tr><th scope="row">${html(r[0]!)}</th><td>${html(r[1]!)}</td><td>${html(r[2]!)}</td></tr>`).join("")}</tbody></table>`;
+    <thead><tr><th scope="col">Figure</th><th scope="col">Reported</th><th scope="col">Months covered</th><th scope="col">Who is counted</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><th scope="row">${html(r[0]!)}</th><td>${html(r[1]!)}</td><td>${html(r[2]!)}</td><td>${html(r[3]!)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 /** One page per hospital: summary tiles, then every kind of data on one scrolling page. */
