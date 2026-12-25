@@ -29,6 +29,25 @@ test("the drawing of shared papers counts a preprint and its article once, befor
     const list = await ask("pair", pair, "0"); assert.deepEqual(list.papers.map((p: string[]) => p[0]), [0, 2, 3].map((i) => papers[i].id), "the article stands for both, newest first");
     assert.deepEqual((await ask("words", pair, "0")).words.map((w: string[]) => w[0]), list.papers.map((p: string[]) => p[0])); assert.equal(await ask("paper", papers[4].id), undefined, "a retracted paper is not shown");
 
+    // The preprint of a retracted article goes with it, and a removed paper stays out after the next refresh.
+    const refresh = () => sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+    const article = sqlite.prepare("SELECT record FROM research_listings WHERE id=?").get(papers[0].id) as { record: string };
+    sqlite.prepare("UPDATE research_listings SET record=json_set(record,'$.retracted',json('true')) WHERE id=?").run(papers[0].id); refresh();
+    assert.equal(sum((await ask()).sizes["*"]), 5); assert.deepEqual((await ask("pair", pair, "0")).papers.map((p: string[]) => p[0]), [papers[2].id, papers[3].id]);
+    sqlite.prepare("UPDATE research_listings SET record=? WHERE id=?").run(article.record, papers[0].id);
+    sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(papers[2].id); refresh();
+    assert.equal(await ask("paper", papers[2].id), undefined); assert.equal(sum((await ask()).sizes["*"]), 5);
+    sqlite.prepare("DELETE FROM publication_removals WHERE id=?").run(papers[2].id); refresh();
+    assert.equal(sum((await ask()).sizes["*"]), 6);
+
+    // A removed study leaves the counts and the list of the pair.
+    const today = new Date().toISOString().slice(0, 10), study = sqlite.prepare("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) VALUES(?1,'study',?2,?3,?3,'',?1,'',?4,'[]')");
+    for (const id of ["NCT05000001", "NCT05000002"]) study.run(id, "Study " + id, today, JSON.stringify({ status: "RECRUITING", type: "OBSERVATIONAL", phases: null, url: "https://example.org", first_posted: today, sites: [{ facility: "Cooper University Hospital" }, { facility: "Temple University Hospital" }] }));
+    sqlite.exec("UPDATE study_visibility SET enabled=1"); refresh();
+    const both = "cooper-health~temple-health"; assert.equal((await ask("trials")).asked, 2); assert.equal((await ask("trials", both)).studies.length, 2);
+    sqlite.exec("INSERT INTO study_removals(id) VALUES('NCT05000001')"); refresh();
+    assert.equal((await ask("trials")).asked, 1); assert.deepEqual((await ask("trials", both)).studies.map((s: string[]) => s[0]), ["NCT05000002"]);
+
     // As the live database is until the first refresh with this file.
     sqlite.exec("DELETE FROM research_summary_publications WHERE field IN ('version','retracted','versions-kept')");
     const before = await ask(); assert.equal(before.exact, false); assert.equal(sum(before.sizes["*"]), 7, "the two versions still count once"); assert.equal((await ask("pair", pair, "0")).all, 4);
