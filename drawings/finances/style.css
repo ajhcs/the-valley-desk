@@ -1,0 +1,96 @@
+.app { position: relative; --k-margin: var(--left); }
+.app:focus { outline: none; }
+
+/* the header: the name, who filed for it, and the answer beside them */
+.head { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 454px); grid-template-rows: auto 1fr; gap: 24px 22px; align-items: start; padding: 0 var(--left); }
+.filed, .covers { margin: 0; max-width: 44em; font-size: var(--t-2); line-height: 1.5; text-wrap: pretty; } .filed { margin-top: 14px; }
+.filed .by { display: block; } .filed .k-word { font-weight: 600; } .filed b { font-weight: 600; }
+.nb { white-space: nowrap; }
+.says-it { grid-area: 1 / 2 / span 2; } .subjects { grid-area: 2 / 1; } .says-it { padding-top: 6px; }
+.tally table { width: 100%; border-collapse: collapse; font-size: var(--t-2); line-height: 1.35; font-variant-numeric: tabular-nums; } .tally :is(th, td) { padding: 3px 0 3px 12px; text-align: right; white-space: nowrap; vertical-align: baseline; font-weight: 400; } .tally :is(th, td):first-child { padding-left: 0; text-align: left; white-space: normal; }
+.tally thead :is(th, td) { padding-bottom: 7px; font-size: var(--t-2); } .tally .gap > * { font-weight: 600; } .tally .ev-act { white-space: normal; text-align: left; font-weight: inherit; } .ev-act[hidden] { display: none; } .tally .gap.up > * { color: var(--viz-1); } .tally .gap.down > * { color: var(--viz-2); } .tally small { display: block; font-size: var(--t-1); } .tally .unknown { vertical-align: top; }
+.tally table.long, .tally .long thead :is(th, td) { font-size: var(--t-1); } .began { margin: 8px 0 0; font-size: var(--t-2); } .began[hidden] { display: none; }
+.says-it .acts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 10px 0 0; font-size: var(--t-2); }
+[data-short] .head { row-gap: 16px; }
+.says-it .k-word { font: inherit; letter-spacing: inherit; white-space: nowrap; }
+.at-year { all: unset; cursor: pointer; border-bottom: 1px solid var(--accent); color: var(--accent); } .at-year:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.detail:empty { display: none; } .detail a { color: var(--accent); }
+
+/* the two pairs of sheets, each in its own place whichever is open */
+.subjects { display: flex; column-gap: 32px; }
+.subjects button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 16px; min-height: 48px; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.subjects .says { display: grid; } .subjects .name { font-size: var(--t-3); line-height: 1.25; letter-spacing: -.01em; } .subjects .when { font-size: var(--t-2); line-height: 1.35; }
+.subjects .name { justify-self: start; border-bottom: 2px solid transparent; } .subjects [aria-pressed="true"] :is(.name, .when) { font-weight: 600; }
+.subjects .name { display: grid; } .subjects .name::after { content: attr(data-t) / ""; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; } .subjects .other { cursor: pointer; } .subjects .other .name { border-color: var(--accent); }
+.subjects .other:hover .name { color: var(--accent); }
+.subjects button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
+.mini { display: block; flex: none; overflow: visible; } .subjects .mini { width: 84px; height: 26px; }
+.mini .ground { stroke: var(--rule); stroke-width: 1; }
+.mini .sheet { fill: var(--card); stroke: var(--field); stroke-width: .8; }
+.mini .join { fill: none; stroke: var(--text); stroke-width: 1.5; }
+
+/* the key */
+.legend { position: absolute; left: var(--left); bottom: 20px; right: calc(var(--left) + 230px); }
+
+.legend .ev-item { min-height: 28px; padding-block: 2px; }
+
+/* years to choose from */
+.k-sheet.years { min-width: 400px; } .years .k-row, .k-heads { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) auto; gap: 12px; } .k-heads { margin: 0; padding: 6px 20px; font-size: var(--t-1); }
+.years .amt { font-variant-numeric: tabular-nums; font-weight: 600; } .years .k-row .up { color: var(--viz-1); } .years .k-row .down { color: var(--viz-2); } .k-heads .amt { font-weight: 400; }
+.years .k-row:disabled { color: var(--text); grid-template-columns: 9.5em minmax(0, 1fr); }
+
+/* a record in the list */
+.parts { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 8px; } .parts th { text-align: left; font-weight: 400; } .parts :is(td, thead th:not(:first-child)) { text-align: right; } .parts :is(th, td) { padding: 4px 0 4px 10px; } .parts :is(th, td):first-child { padding-left: 0; } .parts .sum :is(th, td) { font-weight: 600; border-bottom: 1px solid var(--line); } .parts thead { font-size: var(--t-1); }
+
+/* the drawing */
+.stem { stroke: var(--button); stroke-width: 2; }
+.sheets { touch-action: pan-y; position: absolute; left: 0; top: 0; display: block; user-select: none; -webkit-user-select: none; }
+.sheets text { font-size: 13px; fill: var(--text); pointer-events: none; }
+.sheets .t2 { font-size: 16px; } .sheets .t3 { font-size: 22px; letter-spacing: -.01em; } .sheets .t4 { font-size: 38px; letter-spacing: -.03em; }
+.sheets .s { font-weight: 600; }
+.up { fill: var(--viz-1); } .down { fill: var(--viz-2); }
+.sheets text.up { fill: var(--viz-1); } .sheets text.down { fill: var(--viz-2); }
+.paper { fill: var(--card); stroke: var(--field); stroke-width: 1; }
+.lack { fill: none; stroke: var(--viz-2); stroke-width: 1.1; } .edge { fill: none; stroke: var(--viz-2); stroke-width: 1.5; stroke-linejoin: round; }
+.ghost { fill: none; stroke: var(--field); stroke-width: 1; }
+.inA { fill: var(--map-1); } .inB { fill: var(--alternate-1); }
+.onA { fill: var(--map-2); } .onB { fill: var(--alternate-2); }
+.cut { stroke: var(--paper); stroke-width: 1.5; fill: none; }
+.sheets .ground { stroke: var(--text); stroke-width: 1.5; fill: none; }
+.ruleA { stroke: var(--viz-1); stroke-width: 1.6; } .ruleB { stroke: var(--viz-2); stroke-width: 1.6; } .joined { fill: var(--text); }
+.hole { fill: none; stroke: var(--field); stroke-width: 1.2; stroke-dasharray: 4 3; } .reopen { fill: var(--text); }
+.level { stroke: var(--text); stroke-width: 2; stroke-dasharray: 5 3; fill: none; }
+.join { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.sheets .k-sign { fill: var(--accent); }
+.tick { stroke: var(--field); stroke-width: 1; }
+.lead { stroke: var(--rule); stroke-width: 1; fill: none; }
+.bg { fill: var(--paper); } .flap { fill: var(--card); stroke: var(--field); stroke-width: 1; stroke-linejoin: round; }
+.halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.hit { fill: transparent; }
+.year, .part { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.part .ring { fill: none; stroke: none; }
+.part:focus-visible .ring { stroke: var(--accent); stroke-width: 2; }
+.handle { cursor: grab; outline: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.handle .block { fill: var(--button); } .handle .turn { fill: var(--button-text); fill-opacity: .55; } .handle text { fill: var(--button-text); font-weight: 600; font-size: 16px; }
+.handle .groove { stroke: var(--button-text); stroke-width: 1.2; opacity: .75; }
+.handle[data-held] { cursor: grabbing; } .handle[data-held] .block { filter: drop-shadow(0 5px 7px light-dark(rgb(0 0 0 / .28), rgb(0 0 0 / .7))); }
+.handle:focus-visible .ring { stroke: var(--accent); stroke-width: 2; } .handle .ring { fill: none; }
+
+.filer { justify-content: space-between; gap: 20px; }
+
+[data-strip] .head { grid-template-columns: minmax(0, 1fr) minmax(0, 352px); gap: 14px 28px; padding-top: 0; }
+[data-narrow] .head { grid-template-columns: minmax(0, 1fr); padding-top: 0; } [data-narrow] :is(.says-it, .subjects) { grid-area: auto; }
+.subjects { align-self: end; } [data-mid] .says-it { grid-area: 1 / 2; } [data-mid] .subjects { grid-area: 2 / 1 / auto / span 2; }
+[data-strip]:not([data-narrow]) .says-it { grid-area: 1 / 2; } [data-strip]:not([data-narrow]) .subjects { grid-area: 2 / 1 / auto / span 2; }
+/* a low window beside the list: the name on one line and small lines under it, so the row of years stays in sight */
+[data-low] .head { grid-template-columns: minmax(0, 1fr) minmax(0, 384px); padding-top: 0; row-gap: 8px; } [data-low] :is(.filed, .covers) { font-size: var(--t-1); } [data-low] .filed { margin-top: 10px; } [data-low] .says-it { padding-top: 0; } [data-low] .tally :is(th, td) { padding-block: 1px; } [data-low] .tally thead :is(th, td) { padding-bottom: 5px; } [data-low] .began { margin-top: 5px; } [data-low] .says-it .acts { margin-top: 6px; font-size: var(--t-1); } [data-low] .subjects button { min-height: 40px; } [data-low] .subjects .name { font-size: var(--t-2); letter-spacing: 0; } [data-low] .subjects .when { font-size: var(--t-1); }
+[data-strip] .legend { bottom: 56px; right: var(--left); }
+[data-narrow] :is(.filed, .covers) { font-size: var(--t-1); line-height: 1.6; } [data-narrow] .filed { margin-top: 8px; } [data-narrow] .subjects { column-gap: 24px; } [data-narrow] .subjects .mini { display: none; } [data-narrow] .subjects .name { font-size: var(--t-2); letter-spacing: 0; } [data-narrow] .subjects .when { font-size: var(--t-1); }
+[data-narrow] .legend .ev-key { font-size: var(--t-1); }
+@media (max-width: 699px) { .k-sheet.years { min-width: 0; width: calc(100vw - 32px); } .parts { font-size: var(--t-1); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 359px) { .subjects { flex-wrap: wrap; row-gap: 4px; } }
+[data-strip] :is(.tally table, .tally thead :is(th, td), .began) { font-size: var(--t-1); } [data-strip] .tally :is(th, td) { padding-left: 8px; } [data-strip] .tally :is(th, td):first-child { padding-left: 0; }
+[data-strip] .tally .long :is(th, td) { padding-left: 6px; } [data-strip] .tally .long :is(th, td):first-child { padding-left: 0; } [data-strip] .tally .long thead th { white-space: normal; vertical-align: bottom; }
+.tally thead th.short { white-space: normal; }
+[data-narrow] .tally thead .k-word { white-space: normal; text-align: right; } [data-narrow] .tally table:not(.long) thead .k-word { white-space: nowrap; }

@@ -174,7 +174,7 @@ test("one page per hospital, with a campus showing its parent's prices and quali
   assert.match(text, /The cost report counts 74 fewer beds than Medicare certified\./);
   assert.match(main.html.replace(/<[^>]*>/g, ""), /Mortality070/);
   assert.match(main.html, /id="program-340b"/);
-  assert.match(main.html, /Form 990: Return loaded · <a href="[^"]*filer=230596940">JEFFERSON HEALTH - NORTHEAST<\/a> 2010–2025/);
+  assert.match(main.html, /data-drawing="finances"[^>]*>\s*<p>Form 990 filed by <a href="[^"]*filer=230596940">Jefferson Health[^<]*Northeast<\/a>, 2010–2025/);
   assert.match(main.html, /EIN 23-1352162/);
   const campus = await page("view=hospital&id=390115A");
   assert.match(campus.html, /Campus of <a href="\/discover\/data\?view=hospital&amp;id=facility%3A390115">Jefferson Health – Northeast<\/a>, which reports its prices, finances and quality/);

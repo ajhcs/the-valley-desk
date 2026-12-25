@@ -8,6 +8,7 @@ const path = "/discover/data";
 const tools = [
   ["explore", "County explorer", path, "regional"],
   ["comparisons", "Two counties", `${path}?view=comparisons`, "compare-counties"],
+  ["neighborhoods", "Neighborhoods", `${path}?view=neighborhoods`, "public-health"],
   ["measures", "Measures", `${path}?view=measures`, "hospital-finances"],
   ["sites", "Service sites", `${path}?view=sites`, "place"],
   ["research", "Research activity", `${path}?view=research`, "study"],

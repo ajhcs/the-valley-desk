@@ -1,0 +1,129 @@
+/* Two tracts either side of a boundary. One glass, one dial, one city. Classes start with b- for border. */
+:root {
+  --land: light-dark(#ebe7dd, #2a2c34); --land-2: light-dark(#dcd6c8, #3a3d47);
+  --water: light-dark(#cfdfe0, #1c3238); --park: light-dark(#dbe5d0, #26352a);
+}
+/* The page is measured in the same breath as it changes size. The shared rule for reduced motion leaves a frame in which the old size would be read. */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+/* Until the drawing takes its place, the server's table waits a moment behind its title, so that it does not flash by. Without the drawing it stands. */
+:root { scroll-margin-top: 20px; }
+:root:not([data-ready], .drawing-layer) { min-height: 640px; }
+:root > .table-scroll caption { text-align: left; padding-bottom: .6rem; } :root:not([data-ready]) > .table-scroll { margin-top: 1rem; animation: b-stand 1ms 3s both; } @media (scripting: none) { :root > .table-scroll { animation: none !important; } } @keyframes b-stand { from { visibility: hidden; } }
+:root > h1 { font-size: var(--t-4); line-height: 1.24; } @media (max-width: 699px) { :root > h1 { font-size: var(--t-3); line-height: 1.5; } }
+#stage { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; }
+#stage[data-hand="open"] { cursor: grab; }
+#stage[data-hand="point"] { cursor: pointer; }
+#stage[data-hand="held"] { cursor: grabbing; }
+
+#title { position: absolute; z-index: 3; left: var(--k-margin); top: 0; font-size: var(--t-4); line-height: 1.24; letter-spacing: -.025em; text-wrap: nowrap; pointer-events: none; }
+#title > span { display: block; }
+#title .k-word { color: var(--accent); pointer-events: auto; }
+
+#dial { position: absolute; border-radius: 50%; pointer-events: none; outline: none; }
+#dial:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#glass { position: absolute; border-radius: 50%; overflow: hidden; pointer-events: none; }
+.b-side, .b-plate { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.b-side > div { position: absolute; translate: -50% -50%; text-align: center; font-weight: 500; line-height: 1.18; white-space: nowrap; }
+.b-num { display: block; font-weight: 600; line-height: .98; letter-spacing: -.035em; }
+.b-num i { font-style: normal; font-size: .62em; font-weight: 500; letter-spacing: 0; margin-left: .04em; vertical-align: .38em; }
+.b-town, .b-tractno { display: block; } .b-tractno { line-height: 1.25; }
+.b-plate > span { position: absolute; translate: -50% -50%; font-weight: 600; line-height: 1; white-space: nowrap; }
+.b-plate.b-creek > span { font-size: var(--t-1); font-weight: 500; font-style: normal; }
+.b-plate.b-break > span { padding: .28em .5em; background: var(--alternate-4); color: var(--paper); }
+.b-plate.b-sign > span { background: var(--paper); color: var(--alternate-4); box-shadow: inset 0 0 0 1.75px; } /* open, as its wall is */
+
+/* The handle belongs to the glass: the same ink line, holding the end of the wall, with the way along the ring at each side of the figure. */
+#handle { position: absolute; z-index: 2; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 128px; min-height: 126px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--text); cursor: grab; will-change: transform; touch-action: none; }
+#rank { font-size: var(--t-2); font-weight: 500; line-height: 20px; text-align: center; } #rank.b-long { max-width: 122px; font-size: var(--t-1); line-height: 16px; text-wrap: balance; }
+#handle small { font-size: var(--t-1); font-weight: 600; line-height: 18px; color: var(--alternate-4); white-space: nowrap; }
+#jump b { font-weight: 600; } #jump i { font-style: normal; font-size: var(--t-1); font-weight: 500; letter-spacing: 0; color: var(--text); }
+#jump { color: var(--alternate-4); font-size: 30px; font-weight: 600; line-height: 32px; letter-spacing: -.01em; text-align: center; white-space: nowrap; }
+#handle button { all: unset; display: grid; place-items: center; width: 100%; height: 26px; color: var(--text); cursor: pointer; }
+#handle button::before { content: ""; width: 14px; height: 8px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); transition: translate var(--k-quick); }
+#handle #prev::before { rotate: 180deg; }
+#handle button[aria-disabled="true"] { cursor: grab; } #handle button[aria-disabled="true"]::before { opacity: .2; translate: 0 !important; } /* the end of a fan */
+#handle button:hover { color: var(--accent); }
+#handle #next:hover::before { translate: 0 -2px; } #handle #prev:hover::before { translate: 0 2px; }
+#stage[data-hand="held"] #handle, #stage[data-hand="held"] #handle button { cursor: grabbing; }
+
+/* The nine counties, on the city itself. */
+#places { position: absolute; z-index: 3; left: 0; top: 0; }
+#places .b-c { all: unset; box-sizing: border-box; position: absolute; left: 0; top: 0; padding: 8px; font-size: var(--t-2); font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+#places .b-c:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+#places .b-c[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+#places .b-c:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+#title i { font-style: normal; }
+.b-none { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: .5em .9em; background: var(--paper); font-size: var(--t-3); font-weight: 600; text-align: center; white-space: nowrap; pointer-events: auto; } .b-none .ev-act { font-size: var(--t-2); }
+
+.b-what { margin-bottom: 4px; border-bottom: 1px solid var(--line); } .b-what .k-row { font-weight: 600; }
+.b-ages span { flex: none; width: 82px; } .b-ages .k-row { gap: 0; }
+.b-ages i { flex: none; height: 11px; background: var(--alternate-3); transition: width var(--k-glide) var(--m-ease); }
+.b-ages b { margin-left: 8px; font-weight: 400; white-space: nowrap; }
+.b-pair { display: grid; gap: 2px; padding: 4px 20px; }
+.b-panel { width: 19.2rem; } .b-pair b { font-weight: 600; } .b-pair small, .b-ages small { font-size: var(--t-1); line-height: 1.3; }
+.b-ages .k-row { flex-wrap: wrap; padding-block: 2px; min-height: 42px; align-content: center; } .b-ages small { flex: 1 0 100%; min-height: 1.3em; font-weight: 400; white-space: nowrap; color: var(--text); }
+.b-what { display: flex; } .b-what .k-row { width: auto; flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; } .b-what .k-row:first-child { padding-left: 20px; }
+.b-ages i.b-no { background: repeating-linear-gradient(135deg, var(--alternate-3) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px var(--alternate-3); } .b-ages i.b-loose { background: none; outline: 1.25px dashed var(--alternate-3); outline-offset: -1px; }
+.b-ages i.b-open { background: none; box-shadow: inset 0 0 0 1.75px var(--alternate-3); }
+[aria-pressed="true"] > i:not(.b-no, .b-loose) { background: var(--alternate-4); } [aria-pressed="true"] > i.b-open { background: none; box-shadow: inset 0 0 0 1.75px var(--alternate-4); }
+
+.b-hover { position: absolute; z-index: 4; left: 0; top: 0; display: grid; padding: 6px 10px; background: var(--paper); color: var(--text); font-size: var(--t-2); font-weight: 500; line-height: 1.2; white-space: nowrap; pointer-events: none; }
+.b-hover[hidden] { display: none; }
+.b-peek .b-find { display: none; }
+#stage.b-atlas:not(.b-phone) #key { opacity: 0; }
+#stage:not(.b-phone) .b-found { top: auto; bottom: 44px; border-top: 1px solid var(--line); border-bottom: 0; } #key { transition: opacity var(--k-glide); }
+.b-hover b { font-weight: 600; }
+
+/* What is said beside the drawing. */
+#stage.b-atlas:not(.b-phone) .b-acts { opacity: 0; pointer-events: none; }
+.b-acts { transition: opacity var(--k-glide); }
+#say { position: absolute; z-index: 3; left: var(--k-margin); display: grid; gap: 12px; }
+.b-about { font-size: var(--t-2); font-weight: 600; line-height: 1.35; }
+.b-about span { white-space: nowrap; }
+.b-count { width: 100%; max-width: 270px; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; } .b-count :is(th, td) { padding: 0; font-weight: 400; line-height: 24px; text-align: right; }
+.b-count thead th { padding-top: 8px; font-size: var(--t-1); line-height: 18px; white-space: nowrap; } .b-count thead th:last-child { width: 38%; } .b-count .b-name th { padding-top: 10px; text-align: left; font-weight: 600; } .b-name i { float: left; width: 14px; height: 14px; margin: 5px 8px 0 0; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--text); } .b-name b { font-weight: 600; white-space: nowrap; } .b-narrow:not(.b-phone) .b-count { max-width: 232px; } .b-name span { display: block; overflow: hidden; } .b-name small { font-size: var(--t-1); font-weight: 400; }
+.b-hatch { background: repeating-linear-gradient(135deg, var(--viz-3) 0 1px, transparent 1px 4px); } .b-count .b-part td { font-size: var(--t-1); line-height: 18px; } .b-count .b-part td + td { padding-left: 8px; text-align: left; }
+#moved { font-weight: 600; }
+#key .ev-mark:empty { display: none; } .b-out { max-width: 21rem; padding: 10px 20px 0; font-size: var(--t-1); line-height: 1.4; }
+.b-tight > div { padding: .1em .4em; background: var(--paper); }
+.b-acts { display: flex; flex-direction: column; align-items: start; gap: 12px; line-height: 1.3; } .b-acts .ev-act { white-space: normal; text-align: left; } .b-acts span .ev-act { margin-left: 10px; } .b-acts #back { display: block; margin-left: 0; }
+#head { position: absolute; z-index: 3; right: var(--k-margin); top: 4px; text-align: right; font-size: var(--t-2); line-height: 1.6; } #head b { font-weight: 600; } #head .k-word { color: var(--accent); font-weight: 600; }
+#key { position: absolute; z-index: 1; bottom: 24px; right: calc(var(--k-margin) + 200px); } #key .ev-key { font-size: var(--t-2); } #key .ev-item { min-height: 26px; }
+#area { position: absolute; z-index: 3; left: 0; top: 0; color: var(--accent); font-size: var(--t-2); font-weight: 600; }
+.b-small #title { font-size: var(--t-3); line-height: 1.4; letter-spacing: -.015em; }
+.b-small:not(.b-phone) #key { right: calc(var(--k-margin) + 188px); } .b-small #key .ev-key { font-size: var(--t-1); } .b-small #key .ev-item { min-height: 20px; } .b-small #key ul { gap: 0 16px; }
+
+/* Where a search can start. */
+.b-find { position: absolute; z-index: 6; left: 0; top: 0; width: 320px; } .b-find .k-find { position: static; margin: 0; padding: 0 12px; height: 44px; background: var(--card); border: 1px solid var(--field); }
+.b-find input { font: inherit; min-height: 0; } .b-find input::placeholder { color: var(--text); opacity: 1; }
+.b-found { position: absolute; z-index: 5; top: 44px; left: 0; right: 0; max-height: 300px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-top: 0; box-shadow: var(--k-lift); } .b-found p { padding: 12px 16px; }
+.b-found .k-row { padding: 6px 12px; } .b-found .k-row[aria-selected="true"] { background: var(--viz-soft); } .b-found small { display: block; font-size: var(--t-1); }
+.b-grow { flex: 1; } .b-motion { display: flex; gap: 20px; padding: 12px 20px 6px; margin-top: 8px; border-top: 1px solid var(--line); } .b-motion span { flex: 1; } .b-motion .ev-act[aria-pressed="true"] { color: var(--text); text-decoration: none; }
+
+/* The opened pair. */
+.b-more { display: grid; gap: 10px; } .b-more h3 { margin-top: 4px; } .b-more ul { list-style: none; padding: 0; display: grid; gap: 4px; }
+.b-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 16px; } .b-tract p { line-height: 1.4; } .b-tract .ev-ids { gap: 0 8px; align-items: center; } .b-tract .ev-id { gap: .25em; white-space: nowrap; overflow-wrap: normal; }
+
+/* A phone: the words stand under the ring, and the page scrolls. */
+.b-phone .b-acts span .ev-act { margin-left: 0; display: inline-block; }
+.b-phone #title { top: 0; font-size: var(--t-3); line-height: 1.5; letter-spacing: -.015em; text-wrap: wrap; } .b-phone #title > span { display: inline; } .b-phone #title > span:last-child { display: inline-block; }
+.b-phone :is(#say, #head, #key) { left: var(--k-margin); right: var(--k-margin); bottom: auto; text-align: left; }
+.b-phone #head .ev-act, .b-phone #area, .b-phone .b-acts .ev-act { padding-block: 4px; } .b-phone #key .ev-item { min-height: 32px; }
+.b-phone #handle { touch-action: pan-y; flex-direction: row-reverse; flex-wrap: wrap; width: 240px; height: 76px; }
+.b-phone #handle { display: grid; min-height: 0; grid-template: 20px 32px 18px / 48px 1fr 48px; align-content: center; justify-items: center; } .b-phone #prev { grid-area: 1 / 1 / 4 / 2; } .b-phone #next { grid-area: 1 / 3 / 4 / 4; } .b-phone :is(#rank, #jump, #handle small) { grid-column: 2; }
+.b-phone #handle button { width: 48px; height: 72px; } .b-phone #handle button::before { width: 9px; height: 16px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.b-phone #handle #next:hover::before, .b-phone #handle #prev:hover::before { translate: 0; }
+.b-phone .b-find { width: calc(100% - 2 * var(--k-margin)); } .b-phone #places { width: 100%; }
+
+#stage.b-small:not(.b-phone) .b-c { font-size: 13px; }
+/* On a small map the names stand close: none lies over the middle of the next. */
+#stage:not(.b-phone) .b-c { padding-block: 2px; } #stage:not(.b-phone) .b-c:focus-visible { outline-offset: 0; }
+
+.b-phone #handle.b-tall { height: 94px; grid-template-rows: 34px 32px 18px; } .b-phone #title { right: var(--k-margin); }
+.b-lead { position: absolute; left: 0; top: 0; height: 1.5px; background: var(--text); transform-origin: 0 50%; }
+.b-lead::after { content: ""; position: absolute; right: -3px; top: -2.25px; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+#stage.b-narrow:not(.b-phone) #head { max-width: 23rem; }
+#stage.b-narrow:not(.b-phone) #moved { display: block; }
+#head #back { white-space: normal; text-align: right; text-wrap: balance; } #moved { text-wrap: balance; }

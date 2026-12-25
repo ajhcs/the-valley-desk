@@ -5,6 +5,7 @@ import { icon } from "./public-directory-icons";
 import { facetSlug, pageLinks, pageNumber, readStoredSummary, renderListingCards, rows, type Listing, type ResearchDb } from "./public-directory-research";
 import { count, healthTopic, html, partialDateText } from "./public-directory-ui";
 import type { DirectoryCatalog } from "./public-directory-data";
+import { papersRoute } from "../data/drawing-papers";
 
 export const connectionsPath = "/discover/connections";
 type PairField = "county" | "institution";
@@ -496,6 +497,14 @@ export function renderConnections(figures: PublicationFigures, names: Names, bri
     <header class="entity-head"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="${browsePath}">Directory</a></nav>
       <h1>Connections</h1>
     </header>
+    ${rootIds.length > 1 ? `<section class="connections-block" id="connections-institutions" aria-label="Shared papers between institutions">
+      <div class="drawing" data-drawing="papers" data-from="${papersRoute}"${selected && rootIds.includes(selected) ? ` data-partner="${html(selected)}"` : ""}>
+        <h2>Publications shared between institutions</h2>
+        <p class="section-note">Includes affiliated schools and hospitals.</p>
+        ${pending ? "" : partnerRanking(rootIds, names, figures.rootPairs, selected)}
+        ${matrix(rootIds, (id) => names.institution(id), (id) => entityHref("institution", id), figures.rootPairs, "Publications shared between each pair of institutions", "institution", names, pending)}
+      </div>
+    </section>` : ""}
     ${pending ? '<p class="section-note">Pair counts are being refreshed. Open a pair to see the current count and publications.</p>' : headline.length ? figureBand(headline) : ""}
     ${!pending && figures.connectionTotalsPending ? '<p class="section-note">Cross-county totals and topic shares are temporarily unavailable. You can still explore individual pairs.</p>' : ""}
     <section class="connections-block" aria-labelledby="connections-counties">
@@ -510,12 +519,6 @@ export function renderConnections(figures: PublicationFigures, names: Names, bri
       <h2 id="connections-topics">Topics that cross county lines</h2>
       <p class="section-note">Of the publications with a county on record, how many name at least two? We show up to ten health topics with the highest shares and at least 20 publications with a county each.</p>
       ${barList("Cross-county share", shares.map((row) => ({ name: row.name, n: row.share, shown: `${count(row.multi)} of ${count(row.located)} · ${(row.share * 100).toFixed(1)}%`, href: entityHref("topic", row.value) }))).replace('class="bar-list"', 'class="bar-list is-wide"')}
-    </section>` : ""}
-    ${rootIds.length > 1 ? `<section class="connections-block" aria-labelledby="connections-institutions">
-      <h2 id="connections-institutions">Publications shared between institutions</h2>
-      <p class="section-note">Includes affiliated schools and hospitals.</p>
-      ${pending ? "" : partnerRanking(rootIds, names, figures.rootPairs, selected)}
-      ${matrix(rootIds, (id) => names.institution(id), (id) => entityHref("institution", id), figures.rootPairs, "Publications shared between each pair of institutions", "institution", names, pending)}
     </section>` : ""}
     ${bridging.length ? `<section class="connections-block" aria-labelledby="connections-recent">
       <h2 id="connections-recent">Recent work across three or more counties</h2>

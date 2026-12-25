@@ -1,0 +1,60 @@
+/* The corner icons, the changeable word, and the sheet both open on. See README.md. Load after lab.css and tokens.css, before the page's own style. */
+:root { --k-tap: 40px; --k-row: 36px; }
+@media (pointer: coarse), (max-width: 699px) { :root { --k-row: 44px; } }
+
+/* Corner. The drawing of the last icon, not its touch area, ends on the page margin. */
+.k-corner { --k-out: calc(var(--k-margin, 20px) - (var(--k-tap) - 20px) / 2 - 1px); position: absolute; z-index: 4; right: var(--k-out); bottom: 16px; display: flex; }
+.k-corner.k-held { position: fixed; left: 0; right: var(--k-list, 0px); bottom: 0; justify-content: end; padding: 6px var(--k-out); background: var(--paper); border-top: 1px solid var(--line); }
+.k-corner button { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: var(--k-tap); height: var(--k-tap); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.k-corner button:is(:hover, [aria-expanded="true"], .k-done) { color: var(--accent); }
+.k-corner button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: var(--k-round); }
+.k-corner button::after { content: attr(data-tip); position: absolute; bottom: calc(100% - 2px); right: 50%; translate: 50%; padding: 0 5px; background: var(--paper); color: var(--text); font: 400 var(--t-1)/20px var(--sans); letter-spacing: 0; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--k-quick); }
+.k-corner button:last-child::after { right: 9px; translate: 0; }
+.k-corner button:is(:focus-visible, .k-done):not([aria-expanded="true"])::after { opacity: 1; }
+@media (hover: hover) { .k-corner button:hover:not([aria-expanded="true"])::after { opacity: 1; } }
+@media (max-width: 699px) { .k-corner { bottom: 8px; } .k-corner.k-held { bottom: 0; padding-block: 2px; } }
+
+/* A word that can be changed: a rule under it, clear of its letters, and a notch hanging from the end of the rule. Both follow the size and the color of the word. */
+.k-word { --k-rule: calc(.03em + 1px); --k-cut: calc(.14em + 7px); all: unset; position: relative; cursor: pointer; text-decoration: underline currentColor var(--k-rule); text-underline-offset: .25em; text-decoration-skip-ink: none; -webkit-tap-highlight-color: transparent; }
+.k-word::after { content: ""; display: inline-block; position: relative; top: calc(.25em + var(--k-rule) + var(--k-cut) * .55 - .6px); width: var(--k-cut); height: calc(var(--k-cut) * .55); margin-left: calc(-1 * var(--k-cut)); background: currentColor; clip-path: var(--k-notch); transition: transform var(--k-quick); }
+.k-word::before { content: ""; position: absolute; inset: -8px -6px -14px; } /* room for a finger */
+.k-word:hover::after { transform: translateY(2px); }
+:is(.k-word:is([aria-expanded="true"], [aria-pressed="true"]), [aria-expanded="true"] > .k-word)::after { transform: scaleY(-1); }
+.k-word:disabled { text-decoration-color: transparent; cursor: default; } .k-word:disabled::after { visibility: hidden; }
+:is(.k-word, button:has(> .k-word)):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--k-round); }
+@media (prefers-reduced-motion: reduce) { .k-word, .k-word::before, .k-word::after { transition: none !important; } } /* the shared rule leaves .01ms, and a size read at once would be a frame old */
+.k-sign { fill: currentColor; pointer-events: none; }
+
+/* Sheet: what a word or the source opens on. */
+.k-sheet { position: absolute; z-index: 90; left: 0; top: 0; box-sizing: border-box; min-width: 220px; max-width: calc(100vw - 24px); margin: 0; padding: 8px 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--k-round); box-shadow: var(--k-lift); font: 400 var(--t-2)/1.4 var(--sans); letter-spacing: 0; text-align: left; -webkit-tap-highlight-color: transparent; }
+.k-sheet { transition: none !important; } /* measured as it opens; the shared reduced-motion rule would give the old place for a frame */
+.k-sheet:focus { outline: none; }
+.k-row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 0 12px; width: 100%; min-height: var(--k-row); padding: 4px 20px; line-height: 1.25; scroll-margin: 56px 0 8px; cursor: pointer; }
+.k-row:is(:hover, .k-at) { background: var(--viz-soft); }
+.k-sheet :is(.k-row, .k-item):is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-current="true"]) { color: var(--k-on, var(--accent)); font-weight: 600; }
+.k-sheet :is(.k-row, .k-item):focus-visible, .k-sheet:focus-visible .k-at { outline: 2px solid var(--accent); outline-offset: -2px; }
+.k-row:is(:disabled, [aria-disabled="true"]) { color: var(--field); background: none; cursor: default; }
+.k-across { display: flex; padding: 8px; } /* a few choices that are drawn stand side by side */
+.k-item { all: unset; box-sizing: border-box; flex: 1 0 auto; display: grid; justify-items: center; align-content: center; gap: 8px; min-width: 48px; min-height: var(--k-row); padding: 8px 12px; white-space: nowrap; cursor: pointer; }
+@media (max-width: 699px) { .k-item { flex: 1 1 auto; min-width: 0; padding-inline: 8px; } }
+.k-item:hover { background: var(--viz-soft); }
+.k-find { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; gap: 10px; height: 48px; margin: -8px 0 8px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+.k-find:focus-within { border-color: var(--accent); }
+.k-find input { all: unset; flex: 1; min-width: 0; height: 100%; caret-color: var(--accent); }
+
+/* Source: from, counted, marks, credit. */
+.k-source { width: 35rem; padding: 14px 24px; }
+.k-source dl { margin: 0; }
+.k-source dl > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 2px 16px; padding: 12px 0; }
+.k-source dl > div + div { border-top: 1px solid var(--line); }
+.k-source dt { font-weight: 600; } .k-source dd { margin: 0; }
+.k-source :is(p, li) + :is(p, li), .k-source p + ul { margin-top: 8px; }
+.k-source ul { list-style: none; margin: 0; padding: 0; }
+.k-source .k-marked { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.k-source .k-credit dd { font-size: var(--t-1); line-height: 1.5; padding-top: 2px; }
+.k-source a { overflow-wrap: anywhere; }
+.k-quote { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; } .k-quote > span { user-select: all; }
+.k-cite-copy { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 40px; height: 40px; margin: -10px -10px -10px 0; border-radius: 4px; color: var(--accent); cursor: pointer; } .k-cite-copy:hover { background: var(--accent-soft, color-mix(in oklab, var(--accent) 10%, transparent)); } .k-cite-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (pointer: coarse) { .k-source ul { margin-block: -8px; } .k-source p + ul, .k-source li + li { margin-top: 0; } .k-source li a { display: block; width: fit-content; min-height: 40px; box-sizing: border-box; padding-block: 8px; } }
+@media (max-width: 699px) { .k-source { width: auto; padding: 8px 20px; } .k-source dl > div { grid-template-columns: minmax(0, 1fr); } }
+@media (forced-colors: active) { .k-word::after { background: LinkText; forced-color-adjust: none; } }
