@@ -52,7 +52,7 @@ async function papersNaming(db: ResearchDb, units: Unit[]) {
   const pairs = units.flatMap((u) => SUBJECTS.map((s) => JSON.stringify(["institution", u.id, "topic", facetSlug(s)])));
   const until = new Date().getUTCFullYear() + 1, starts = Array.from({ length: until - FIRST + 1 }, (_, i) => FIRST + i);
   // The plus keeps SQLite on the date index, where the first paper before a date is a few rows away.
-  const before = (test: string, y = FIRST) => `SELECT * FROM (SELECT ${y} y,id,activity FROM research_listings WHERE +kind='publication' AND ${test} ORDER BY activity DESC,id LIMIT 1)`;
+  const before = (test: string, y = FIRST) => `SELECT * FROM (SELECT ${y} y,id,activity FROM research_visible WHERE +kind='publication' AND ${test} ORDER BY activity DESC,id LIMIT 1)`;
   const [members, order, versions, edges, last, more] = await batchRows<[
     { pair: string; ids: string }, { ids: string }, { id: string; work: string }, { y: number; id: string }, { id: string; activity: string }, { field: string; id: string; work: string },
   ]>(db, [
@@ -75,6 +75,8 @@ async function papersNaming(db: ResearchDb, units: Unit[]) {
   const exact = more.some((r) => r.field === "versions-kept"), retracted = new Set(more.filter((r) => r.field === "retracted").map((r) => at.get(r.id)));
   const works = new Map<number, number>();
   for (const r of exact ? more.filter((r) => r.field === "version") : versions) { const i = at.get(r.id), w = at.get(r.work); if (i !== undefined && w !== undefined && i !== w) works.set(i, w); }
+  // A preprint goes with its article, so it is left out too when only the article is marked retracted.
+  for (const [i, w] of works) if (retracted.has(w)) retracted.add(i);
   return { ids, at, yearOf, last: last[0].activity, exact, works, newest, in: (i: number) => i >= from && i < to && !retracted.has(i),
     lists: members.map((r) => { const [, unit, , topic] = JSON.parse(r.pair) as string[]; return { unit: unit!, topic: SUBJECTS.findIndex((s) => facetSlug(s) === topic), ids: parse(r.ids) }; }) };
 }
@@ -141,7 +143,7 @@ const SHORT = `l.id,l.title,l.activity published,${fields(["type", "topic", "ter
 const LONG = `${SHORT},${fields(["venue", "pmid", "doi", "url", "source", "authors", "institutions"])},json_extract(l.record,'$.author_count') n,coalesce(json_extract(l.record,'$.retracted'),0) retracted`;
 /** Named one by one, so SQLite looks each up by its id and never walks the directory. */
 const byIds = <T extends { id: string }>(db: ResearchDb, columns: string, ids: string[]) =>
-  rows<T>(db, `SELECT ${columns} FROM json_each(?) j CROSS JOIN research_listings l ON l.id=j.value WHERE l.kind='publication' AND EXISTS(SELECT 1 FROM research_current_snapshot)`, JSON.stringify(ids)).then((found) => new Map(found.map((r) => [r.id, r])));
+  rows<T>(db, `SELECT ${columns} FROM json_each(?) j CROSS JOIN research_visible l ON l.id=j.value WHERE l.kind='publication' AND EXISTS(SELECT 1 FROM research_current_snapshot)`, JSON.stringify(ids)).then((found) => new Map(found.map((r) => [r.id, r])));
 const terms = (r: Held) => [...new Set(parse(r.terms))].sort().join("; ") || null, words = (r: Held) => ({ ...r, terms: terms(r) });
 
 const bits = ASKS.flatMap((ask) => Object.keys(ASK[ask]!.all).map((id) => [ask, id] as const));
@@ -207,7 +209,7 @@ const studies = (db: ResearchDb) => kept(db, "studies", null, async () => {
   const found = await rows<{ id: string; title: string; status: string; type: string; phases: string | null; posted: string; url: string; sites: string | null }>(db, `
     SELECT l.id,l.title,${fields(["status", "type", "phases", "url"])},json_extract(l.record,'$.first_posted') posted,
       (SELECT json_group_array(DISTINCT json_extract(s.value,'$.facility')) FROM json_each(l.record,'$.sites') s) sites
-    FROM research_listings l WHERE l.kind='study' AND l.id>='NCT05000000' AND json_extract(l.record,'$.first_posted')>='${FIRST}' AND json_extract(l.record,'$.status')<>'WITHDRAWN'
+    FROM research_visible l WHERE l.kind='study' AND l.id>='NCT05000000' AND json_extract(l.record,'$.first_posted')>='${FIRST}' AND json_extract(l.record,'$.status')<>'WITHDRAWN'
     ORDER BY posted DESC,l.id`);
   const all = found.map((r): Study => [r.id, r.title, r.posted, phase(r.type, parse(r.phases)), r.status, r.url, (parse(r.sites) as (string | null)[]).flatMap((s) => (s ? [[s, siteOf.get(normal(s)) ?? ""]] : []))]);
   return { asked: all.length, last: all[0]?.[2] ?? null, all: all.filter((r) => r[6].some(([, f]) => f)) };
