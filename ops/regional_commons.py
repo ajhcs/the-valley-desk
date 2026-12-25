@@ -23,6 +23,7 @@ import json
 import re
 import socket
 import subprocess
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
