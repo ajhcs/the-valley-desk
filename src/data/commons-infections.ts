@@ -3,6 +3,7 @@ import { cachedProjection } from "../ingest/public-projection-cache";
 import type { CommonsDb } from "./commons";
 import { countyFull, countyNames } from "./commons-query";
 import { hospitalClosedLabel, hospitalName } from "./hospital-names";
+import { footnoteText } from "./hospital-quality-words";
 
 const base = "/discover/data";
 const dataset = "cms-hospital-hai-2026-11";
@@ -173,7 +174,7 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams, bind
   const hospitalOptions = (selected:string) => option("","Any hospital",selected) + geography.map((r) => option(r.ccn,`${r.name}${r.closed ? " (closed)" : ""} · ${r.ccn}`,selected)).join("");
   const activeNames = [...new Set([facility,peer].filter(Boolean))].map((ccn) => rows.find((r) => r.ccn === ccn)?.name || ccn);
   const countyOptions = Object.entries(countyNames).sort((a,b) => a[1].localeCompare(b[1])).map(([fips,name]) => option(fips,name,county)).join("");
-  const notes = (c: Component) => c.footnotes.length ? ` <span class="hai-notes">CMS ${c.footnotes.length === 1 ? "note" : "notes"} ${c.footnotes.map(html).join(", ")}</span>` : "";
+  const notes = (c: Component) => c.footnotes.length ? ` <span class="hai-notes">${c.footnotes.map((n) => html(footnoteText(dataset, n) ?? `CMS footnote ${n}, which its list does not explain.`)).join(" ")}</span>` : "";
   function pinAction(r: HospitalData) {
     let target: string, action: string;
     if (facility || peer) {
@@ -189,6 +190,8 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams, bind
     }
     return `<a class="hai-pin" href="${target}#infection-results" aria-label="${action} · ${html(r.name)}">${action}</a>`;
   }
+  const closed = cohort.filter((r) => r.closed).length, open = cohort.length - closed;
+  const hospitalTotal = closed ? `${open} open ${open === 1 ? "hospital" : "hospitals"} · ${closed} closed` : `${open} ${open === 1 ? "hospital" : "hospitals"}`;
   const table = visible.map((r) => {
     const {sir,confidence_lower:lo,confidence_upper:hi} = r.data;
     const sharedNotes = sir.footnotes.length > 0 && [lo,hi].every((c) => c.footnotes.join("|") === sir.footnotes.join("|"));
@@ -202,7 +205,7 @@ export async function infectionView(db: CommonsDb, params: URLSearchParams, bind
     content: `<div class="hai-page"><h1>${title}</h1>
       <nav class="hai-families" aria-label="Infection measure">${families.map((f) => `<a href="${link({family:f,county,facility,peer})}"${f === family ? ' aria-current="page"' : ""}>${html(familyLabel(f))}</a>`).join("")}</nav>
       <form class="hai-family-picker" action="${base}">${hidden("view","infections")}${hidden("county",county)}${hidden("facility",facility)}${hidden("peer",peer)}<label>Infection measure<select name="family">${families.map((f) => option(f,familyLabel(f),family)).join("")}</select></label><button class="button secondary">View</button></form>
-      <section class="hai-summary"><h2>${html(scope.label)}</h2><p>${html(periodLabel(scope))} · ${cohort.length} ${cohort.length === 1 ? "hospital" : "hospitals"}${cohort.some((r) => r.closed) ? ` (${cohort.filter((r) => r.closed).length} closed)` : ""} · ${html(county ? (countyNames[county] || county) + " County" : "Delaware Valley")}</p>
+      <section class="hai-summary"><h2>${html(scope.label)}</h2><p>${html(periodLabel(scope))} · ${hospitalTotal} · ${html(county ? (countyNames[county] || county) + " County" : "Delaware Valley")}</p>
       <h3>CMS national benchmark comparison</h3>${distribution}<nav class="hai-benchmarks" aria-label="Filter by CMS national benchmark comparison">${[...categories].map(([d,label], index) => `<a class="hai-bench hai-tone-${index}" href="${link({...selection,benchmark:d === designation ? "" : d})}"${d === designation ? ' aria-current="true"' : ""}${d === "Not Available" ? ' aria-describedby="hai-unavailable"' : ""}><b>${totals.get(d) ?? 0}</b><span>${html(label)}</span></a>`).join("")}</nav>
       </section>
       <div class="hai-tools"><form method="get" action="${base}">${hidden("view","infections")}${hidden("family",family)}${periodSelect}<label>County<select name="county">${option("","All counties",county)}${countyOptions}</select></label><button class="button secondary">Apply</button></form>

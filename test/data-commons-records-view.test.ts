@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { recordsView } from "../src/data/commons-records-view";
 import { recordDistribution } from "../src/data/commons-records";
 import type { CommonsDb } from "../src/data/commons";
+import { footnoteText, patientGroup, withFootnoteWords } from "../src/data/hospital-quality-words";
 
 function fixture() {
   const db = new DatabaseSync(":memory:");
@@ -182,4 +183,31 @@ test("nursing home star ratings show missing and lowered ratings with the CMS re
   assert.match(lowered, /<dt>Overall<\/dt><dd>4 of 5 stars<\/dd>/);
   assert.match(lowered, /<dt>Staffing<\/dt><dd>1 of 5 stars, lowered by CMS\. The accuracy of the staffing data/);
   assert.match(lowered, /Open CMS dataset/);
+});
+
+test("a person paid by a related organization shows that pay, not the filer's zero", async (t) => {
+  const { read, db } = fixture();
+  t.after(() => db.close());
+  const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  const add = (id: string, filer: number, related: number) => insert.run(id, "institutions", "registry", "person:" + id, "person", "form-990-part-vii-compensation",
+    "2021-01-01", "2021-12-31", null, "reported", id, "https://example.org/row", "row", JSON.stringify({ person_name_as_filed: id, reportable_filer_usd: filer, reportable_related_organizations_usd: related }));
+  add("a:related", 0, 47500);
+  add("a:unpaid", 0, 0);
+  add("a:both", 100, 200);
+  const result = async (id: string) => (await read("id=" + id)).content.match(/<div class="rr-result">(.*?)<\/div>/)![1];
+  assert.equal(await result("a:related"), "<span>Reportable from related organizations</span><strong>$47,500</strong>");
+  assert.equal(await result("a:unpaid"), "<span>Reportable from filer</span><strong>$0</strong>");
+  assert.equal(await result("a:both"), "<span>Reportable from filer</span><strong>$100</strong>");
+});
+
+test("CMS footnotes and patient groups read in words, from the list that fits each source", () => {
+  assert.equal(footnoteText("cms-hospital-hai-2026-11", "13"), "Results cannot be calculated for this reporting period.");
+  assert.notEqual(footnoteText("cms-irf-quality-2026-09", "5"), footnoteText("regional:cms-hospital-readmissions-2026-11", "5"));
+  assert.equal(footnoteText("cms-ltch-quality-2026-09", "6"), null);
+  assert.equal(footnoteText("phc4-hospital-finance-2025", 5), null);
+  assert.equal(patientGroup("regional:cms-hospital-readmissions-2026-11", "READM_30_AMI")?.short, "Medicare patients");
+  assert.equal(patientGroup("cms-hospital-complications-deaths-2026-11-linked", "mort_30_ami")?.short, "Medicare patients");
+  assert.equal(patientGroup("cms-hospital-overall-stars-2026-11", "OVERALL"), null);
+  assert.deepEqual(withFootnoteWords("cms-hospital-hai-2026-11", { footnotes: ["8"], components: { sir: { footnotes: [] } }, footnote_column: "1" }),
+    { footnotes: ["The lower limit of the confidence interval cannot be calculated if the number of observed infections equals zero. (CMS footnote 8)"], components: { sir: { footnotes: [] } }, footnote_column: "1" });
 });

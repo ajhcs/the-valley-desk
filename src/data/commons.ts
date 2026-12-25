@@ -1,4 +1,6 @@
-import { dialysisSites, opioidTreatmentSites, serviceSiteIds, siteTitles } from "./service-sites";
+import { dialysisSites, opioidTreatmentSites, phillyFoodSites, regionalFoodSites, serviceSiteIds, siteTitles } from "./service-sites";
+import { stateListHospital } from "./state-hospital-lists";
+import { footnoteText, patientGroup } from "./hospital-quality-words";
 import type { PriceBucket, PriceContext } from "./hospital-price-store";
 import { dataFault, type CommonsTrace } from "./commons-telemetry";
 import { commonsVersion } from "./commons-version";
@@ -29,7 +31,7 @@ import { codeMeaningsApi, codeMeaningsMapping, isCodeMeaningRoute } from "./code
 import { countyParam, isUnifiedRoute, unifiedApi, unifiedMapping } from "./commons-unified";
 import { historyView } from "./commons-history-view";
 import { infectionView } from "./commons-infections";
-import { cmsMetrics, financeView, hospitalFinancesApi } from "./commons-finance";
+import { cmsMetrics, costReportReviews, financeView, hospitalFinancesApi } from "./commons-finance";
 import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
 import { adjustment, displayUnit, earlierPlaces, estimateParts, modelEstimate, observationPeriod, placesReleases, rankingMeta, rankingsForYear, scaleValue, unitWithEstimate } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
@@ -611,12 +613,13 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
 
 // Explorer -----------------------------------------------------------------------------------
 
+const readmissionsId = "regional:cms-hospital-readmissions-2026-11";
 /** Table headings by dataset, so a CMS facility cost-report value and an IRS organization total do not read as the same kind of figure. */
 const defaultColumnLabels = { place: "Place", county: "County", group: "Group", value: "Value" };
 const columnLabels: Record<string, typeof defaultColumnLabels> = {
   [irsDatasetId]: { place: "Filing organization", county: "Mailing county", group: "IRS return", value: "Organization total (IRS return)" },
   [cmsCostReportId]: { place: "Hospital", county: "County", group: "CMS report record number", value: "Facility value (CMS cost report)" },
-  "regional:cms-hospital-readmissions-2026-11": { place: "Hospital", county: "County", group: "CMS footnote", value: "Readmission rate (%)" },
+  [readmissionsId]: { place: "Hospital", county: "County", group: "CMS note", value: "Readmission rate (%)" },
 };
 export const geoLabels: Record<string, string> = { county: "County", municipality: "Municipality", tract: "Census tract", "tract-2010": "Census tract (2010 boundaries)", "tract-group": "CDC tract reporting area", "block-group": "Block group", "block-group-2010": "Block group (2010 boundaries)", zcta: "ZIP code", place: "City or town", "planning-district": "Planning district", city: "City", facility: "Healthcare facility", "filing-organization": "Filing organization", state: "State", nation: "United States" };
 const numberFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
@@ -672,7 +675,7 @@ function singleAnswer(measure: MeasureRow, row: Record<string, unknown>, showSup
   return `<section class="measure-answer" aria-label="Selected observation">
     <p class="measure-location">${html(location)}</p>
     <p class="measure-value"><strong>${html(value)}</strong>${interval ? `<span>${html(interval)}</span>` : ""}</p>
-    ${missing ? `<p>${missing[1]} This observation is excluded from numeric comparisons.</p>` : ""}
+    ${missing ? `<p>${row.marks ? missing[1].replace(" The reason is unknown.", "") : missing[1]} This observation is excluded from numeric comparisons.</p>` : ""}
     <p>${html(context)}</p>
     ${scale.factor === 100 && reported ? `<p class="muted">Source proportion ${html(fmt(row.value))} · Shown as a percentage</p>` : ""}
   </section>`;
@@ -898,7 +901,8 @@ async function measureInsights(db: CommonsDb, measure: MeasureRow, context: Meas
         for (const v of own) counts[Math.min(bins - 1, Math.floor(((v - low) / (high - low || 1)) * bins))]!++;
         return { name: countyNames[fips]!, counts, median: median(own), total: own.length };
       });
-      const areas = (geoLabels[type] ?? type).toLowerCase() + "s";
+      // "Census tract (2010 boundaries)" takes its plural before the bracket.
+      const areas = (geoLabels[type] ?? type).toLowerCase().replace(/y?(?= \(|$)/, (y) => y ? "ies" : "s");
       const absent = counties.length ? [] : spreads.filter((s) => !s.total).map((s) => s.name);
       out.push(distributionStrips(spreads, { min: low, max: high, unit, name: `${measure.label}: spread across ${areas} by county`,
         caption: `${values.length.toLocaleString("en-US")} ${html(areas)} · ${html(period)}. Each strip is one county on a shared scale: the more strongly shaded a cell, the more of that county's ${html(areas)} fall there. The line marks the county's median.${absent.length ? ` The publisher gives no values in this selection for ${html(absent.join(", "))}.` : ""} The table below lists the individual values.` }));
@@ -915,7 +919,8 @@ function siteCoverage(id: string, fips: string) {
     case "regional:pa-nursing-homes": return fips.startsWith("42");
     case "regional:nj-acute-care-facilities":
     case "regional:nj-naloxone365": return fips.startsWith("34");
-    case "regional:philadelphia-free-food-meal-sites": return fips === "42101";
+    case phillyFoodSites: return fips === "42101";
+    case regionalFoodSites: return fips !== "42101";
     case "regional:hrsa-health-center-sites":
     case dialysisSites:
     case opioidTreatmentSites: return true;
@@ -935,9 +940,9 @@ const sitesHref = (id: string, counties: string[] = [], category = "") => {
   return html(commonsPath + "?" + params);
 };
 
-type ServiceAddress = { dataset_id: string; name: string; address: string; city: string; zip: string;
+type ServiceAddress = { dataset_id: string; id: string; name: string; address: string; city: string; zip: string;
   county_fips: string; lat: number | null; lon: number | null; precision?: string; origin?: string; review?: string };
-const addressColumns = `dataset_id,name,address,city,zip,county_fips,lat,lon,
+const addressColumns = `dataset_id,id,name,address,city,zip,county_fips,lat,lon,
   json_extract(attributes,'$."Address review"') AS review,
   json_extract(attributes,'$."Coordinate source"') AS origin,
   json_extract(attributes,'$."Coordinate precision"') AS precision`;
@@ -966,7 +971,7 @@ function addressMap(entries: ServiceAddress[], heading: string, combined: boolea
     const status = s.mapped ? `<a href="#pin-${s.index}" aria-label="Locate ${html(s.name)} on map">On map</a>` :
       s.lat == null || s.lon == null ? "No coordinates" : "Outside map";
     return `<li id="address-${s.index}" tabindex="-1"><strong>${html(s.name)}</strong><span>${html(s.address)}</span>
-      ${s.review ? `<p class="site-address-note">${html(s.review)}</p>` : ""}
+      ${[stateListHospital(s.dataset_id, s.id)?.closed, s.review].filter(Boolean).map((note) => `<p class="site-address-note"><strong>${html(note!)}</strong></p>`).join("")}
       <div class="site-address-links"><span>${county ? html(county) + " County" : "County unassigned"}</span><span>${status}</span>${source}</div>
       ${s.origin ? `<p class="site-address-note">Coordinates from ${html(s.origin)}${s.precision ? " (" + html(s.precision) + ")" : ""}</p>` : ""}</li>`;
   }).join("");
@@ -1183,6 +1188,19 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed", "marks", "value_status"], sort, size: 100, from: (page - 1) * 100 },
       [[{ ...measure, id: measure.dataset_id, title: measure.dataset_title, kind: "observations", row_count: 0 }], releases]);
     const rows = result.observations ?? [];
+    if (isCostReport && rows.length) {
+      const review = await costReportReviews(db, all as never, measure.id.split("/")[1]!, "");
+      for (const row of rows) {
+        const found = review({ geo_id: row.geo_id, period: row.period, other: row.other });
+        if (!found) continue;
+        row.marks = [row.marks, ...found.notes].filter(Boolean).join(" · ");
+        if (found.withheld) Object.assign(row, { value: null, value_status: "not_reported" });
+      }
+    }
+    // The readmissions file keeps its footnote number in the group field. Print what the footnote says as the row's note.
+    const isReadmissions = measure.dataset_id === readmissionsId;
+    if (isReadmissions) for (const row of rows) if (row.other) row.marks = [row.marks, footnoteText(readmissionsId, row.other)].filter(Boolean).join(" · ");
+    const counted = patientGroup(measure.dataset_id, measure.source_field);
     const release = placesReleases[measure.dataset_id];
     const sourceYears = rankingMeta(measure.id)?.sourceYears;
     const periodLabel = release ? "Survey year" : "Period";
@@ -1196,8 +1214,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       return `<label>${label} <select name="${name}"><option value="">${benchmark && group ? "Unstratified" : "All"}</option>${choices.map((v) => `<option value="${html(v)}"${current === v ? " selected" : ""}>${html(words(v))}</option>`).join("")}</select></label>`;
     };
     const apiQuery = `${origin}${commonsApi}/observations?filters=${encodeURIComponent(JSON.stringify(filters))}&sort=${encodeURIComponent(sort.join(","))}&size=1000`;
-    const strata = (r: Record<string, unknown>) => [r.sex, r.race, r.age, r.other].filter(Boolean).map((v) => html(String(v))).join(" · ");
-    const showStrata = rows.some((r) => r.sex || r.race || r.age || r.other);
+    const strata = (r: Record<string, unknown>) => [r.sex, r.race, r.age, !isReadmissions && r.other].filter(Boolean).map((v) => html(String(v))).join(" · ");
+    const showStrata = rows.some((r) => r.sex || r.race || r.age || (!isReadmissions && r.other));
     const filingLink = (source: string) => commonsApi + irsFilingsRoute + (source.startsWith("pdf-") ? "?return_id=" : "?object_id=") + encodeURIComponent(source);
     const showFacilities = Boolean(facilityCounty) && facilityReviewed;
     // The reviewed facilities in the chosen county that a row's return lists, with the city as filed.
@@ -1257,7 +1275,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       calculation: [description?.transformation ?? asPublished,
         scale.factor === 100_000 ? "The chart and estimates multiply the source rate per resident by 100,000. Downloads retain the source rate." : "",
         differs?.ok ? "Each difference is the county's value minus the reference county's, for the same period and group." + (differs.note ? " " + differs.note : "") : ""].filter(Boolean).join(" "),
-      limits: [...(description?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
+      limits: [...(counted ? ["Who is counted: " + counted.text] : []), ...(description?.limitations ?? []), ...(geoNote ? [geoNote] : []), ...(profile.scope === "medicare-provider" ? ["Values are for a Medicare provider (CCN), which can cover several campuses."] : []),
         ...(profile.scope === "filing-organization" ? ["Amounts cover the whole filing organization."] : [])],
       withheld: withheldFor({ ...profile }, shownType),
       // Page links are site-relative, like the source link, so a preview links to its own API.
@@ -1281,6 +1299,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       params.getAll(key).filter(Boolean).map((value) => {
         if (key === "geo_type") return geoLabels[value] ?? value;
         if (key === "geo_id") return filingNames.get(value) ?? value;
+        if (key === "other" && isReadmissions) return footnoteText(readmissionsId, value) ?? value;
         if (key === "facility_county" && facilityCounty) return countyLabel(facilityCounty) + " facility county";
         return value;
       }));
@@ -1290,7 +1309,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       status: 200, title: measure.label,
       content: `${answer ? `<p class="measure-back">${comparisonReturn(measure, fromFinances)}</p>` : ""}
       <h1>${html(measure.label)}</h1>
-      ${answer || `<p class="lede">${html([unitWithEstimate(measure.dataset_id, scale.unit), (measure.period_start || sourceYears) && (release ? "BRFSS survey year " : "") + extent].filter(Boolean).join(" · "))}</p>`}
+      ${answer || `<p class="lede">${html([unitWithEstimate(measure.dataset_id, scale.unit), (measure.period_start || sourceYears) && (release ? "BRFSS survey year " : "") + extent, counted?.short].filter(Boolean).join(" · "))}</p>`}
+      ${answer && counted ? `<p class="lede">${html(counted.short)}</p>` : ""}
       ${lookAlike(measure.label, measure.id) ? `<p class="lede">${html(lookAlike(measure.label, measure.id))}</p>` : ""}
       <div class="measure-toolbar">${views}
       <details class="measure-tools"><summary>Filters${activeFilters.length ? ` · ${activeFilters.length}` : ""}</summary>
@@ -1304,7 +1324,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
         ${select("geo_type", "Geography", geoTypes, (v) => geoLabels[v] ?? v)}
         ${select("geo_id", isIrs ? "Filing organization" : "Geography ID", [...filingNames.keys()], (id) => filingNames.get(id) ?? id)}
         ${isIrs ? select("fiscal_end_year", "Fiscal year end", [...(periods ?? [])].reverse())
-          : `${select("period", periodLabel, periods ?? [])}${select("sex", "Sex", sexes ?? [])}${select("race", "Race or ethnicity", races ?? [])}${select("age", "Age", ages ?? [])}${select("other", labels === defaultColumnLabels ? "Other group" : labels.group, others ?? [])}`}
+          : `${select("period", periodLabel, periods ?? [])}${select("sex", "Sex", sexes ?? [])}${select("race", "Race or ethnicity", races ?? [])}${select("age", "Age", ages ?? [])}${select("other", labels === defaultColumnLabels ? "Other group" : labels.group, others ?? [], (v) => isReadmissions ? footnoteText(readmissionsId, v) ?? v : v)}`}
         <label>Order <select name="sort"><option value="">By place</option><option value="value"${params.get("sort") === "value" ? " selected" : ""}>Highest value first</option></select></label>
         <button class="button primary" type="submit">Show values</button>
         ${activeFilters.length ? `<a href="${html(reset)}">Clear filters</a>` : ""}
@@ -1358,11 +1378,18 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const countText = siteCount(result.total) + (result.total_is_lower_bound ? "+" : "");
     const pageCount = Math.ceil(result.total / pageSize);
     const countyLabel = counties.length === 1 ? counties[0] + " County" : counties.join(", ");
+    const covered = siteCounties.filter(([fips]) => siteCoverage(dataset.id, fips) !== false);
     const outside = counties.filter((name) => siteCoverage(dataset.id, countyFips(name)!) === false);
     const coverageNote = outside.length ? `Outside publisher coverage for ${outside.join(", ")}.` :
+      dataset.id === regionalFoodSites ? "Summer meal sites ran in the 2025 season. Pennsylvania commodity food sites were listed in 2022. Check with the site before you go." :
       dataset.id === "regional:hrsa-health-center-sites" ? "Only selected HRSA Health Center Program sites with published addresses are included." :
       "This publisher’s list may omit locations. Check availability with the provider.";
     const heading = siteTitles[dataset.id] ?? dataset.title;
+    // The two food lists cover different counties, so each links to the other.
+    const otherFood = dataset.id === phillyFoodSites ? regionalFoodSites : dataset.id === regionalFoodSites ? phillyFoodSites : "";
+    const companion = otherFood && (await datasets(db)).some((d) => d.id === otherFood)
+      ? ` <a href="${sitesHref(otherFood)}">${html(siteTitles[otherFood]!)}</a>` : "";
+    const chooseCounty = covered.length > 1, chooseCategory = categories.length > 1 || Boolean(category);
     const countSummary = `${countText} ${result.total === 1 ? noun.slice(0, -1) : noun}${countyLabel ? " in " + countyLabel : ""}`;
     const back = commonsPath + "?view=sites" + (counties.length === 1 ? "&county=" + encodeURIComponent(counties[0]!) : "");
     return {
@@ -1370,15 +1397,15 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       content: `<div class="site-list"><nav class="site-crumbs" aria-label="Service site list"><a href="${html(back)}">Find service sites</a><a href="#site-source">Source information</a></nav>
       <header class="site-head"><div><h1>${html(heading)}</h1>
       <p class="site-release"><span>${html(dataset.publisher)}</span><span>${siteSourceDate(dataset)}</span></p></div>
-      <details class="site-choose"><summary>${counties.length ? "Change county" : "Filter by county"}${categories.length > 1 || category ? " or category" : ""}</summary>
+      ${chooseCounty || chooseCategory ? `<details class="site-choose"><summary>${!chooseCounty ? "Filter by category" : (counties.length ? "Change county" : "Filter by county") + (chooseCategory ? " or category" : "")}</summary>
         <form class="site-filters" method="get" action="${commonsPath}"><input type="hidden" name="places" value="${html(dataset.id)}">
-        <fieldset><legend>Counties</legend><div>${siteCounties.map(([, c]) => `<label><input type="checkbox" name="county" value="${c}"${counties.includes(c) ? " checked" : ""}>${c}</label>`).join("")}</div></fieldset>
-        ${categories.length > 1 || category ? `<label class="site-category">Category <select name="category"><option value="">All categories</option>${category ? `<option selected>${html(category)}</option>` : categories.map((r) => `<option value="${html(r.key)}">${html(r.key)} (${siteCount(r.n)})</option>`).join("")}</select></label>` : ""}
+        ${chooseCounty ? `<fieldset><legend>Counties</legend><div>${covered.map(([, c]) => `<label><input type="checkbox" name="county" value="${c}"${counties.includes(c) ? " checked" : ""}>${c}</label>`).join("")}</div></fieldset>` : ""}
+        ${chooseCategory ? `<label class="site-category">Category <select name="category"><option value="">All categories</option>${category ? `<option selected>${html(category)}</option>` : categories.map((r) => `<option value="${html(r.key)}">${html(r.key)} (${siteCount(r.n)})</option>`).join("")}</select></label>` : ""}
         <button class="button primary" type="submit">Show ${noun}</button></form>
-      </details></header>
+      </details>` : ""}</header>
       <div class="site-summary"><strong>${html(countSummary)}</strong>${category ? `<span>Category: ${html(category)}</span>` : ""}
         ${scoped ? `<span>${siteCount(dataset.row_count)} in the full list</span><a href="${sitesHref(dataset.id)}">Clear filters</a>` : ""}</div>
-      <p class="site-map-note">${html(coverageNote)}</p>
+      <p class="site-map-note">${html(coverageNote)}${companion}</p>
       ${changes}
       <nav class="site-jump" aria-label="Locations">${sitesFigure.hasMap ? '<a href="#site-map">Map</a>' : '<span>Map unavailable</span>'}<a href="#site-addresses">Addresses</a></nav>
       ${sitesFigure.caption ? `<p class="site-map-note">${html(sitesFigure.caption)}</p>` : ""}
@@ -1391,13 +1418,17 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       <tbody>${rows.map((r) => {
         const fields = details(r.attributes);
         const review = (r.attributes as Record<string, string> | null)?.["Address review"];
+        const listed = stateListHospital(dataset.id, r.id);
+        const identity = !listed ? "" : [listed.closed && `<strong>${html(listed.closed)}</strong>`,
+          listed.ccn ? `Medicare number <a href="${commonsPath}?view=hospital&amp;id=${encodeURIComponent(listed.ccn)}">${html(listed.ccn)}</a>` : html(listed.reason ?? "")]
+          .filter(Boolean).map((line) => `<br><small>${line}</small>`).join("");
         // Some publishers already include city, state and postal code in the address.
         const street = String(r.address ?? "").trim();
         const parts = street.toLowerCase().split(/\s*,\s*/);
         const city = String(r.city ?? "").trim(), zip = String(r.zip ?? "").trim();
         const address = [street, !parts.includes(city.toLowerCase()) && city,
           !street.split(/[\s,]+/).includes(zip) && zip].filter(Boolean).join(", ");
-        return `<tr><th scope="row">${html(String(r.name))}</th><td>${r.category ? `<a href="${sitesHref(dataset.id, counties, String(r.category))}">${html(String(r.category))}</a>` : ""}</td><td>${html(address)}${review ? `<br><strong>${html(review)}</strong>` : ""}</td><td>${html(String(r.county ?? ""))}</td><td>${html(String(r.date || ""))}</td><td>${fields ? `<details><summary>Details<span class="sr-only"> for ${html(String(r.name))}</span></summary><dl>${fields}</dl></details>` : ""}</td></tr>`;
+        return `<tr><th scope="row">${html(String(r.name))}${identity}</th><td>${r.category ? `<a href="${sitesHref(dataset.id, counties, String(r.category))}">${html(String(r.category))}</a>` : ""}</td><td>${html(address)}${review ? `<br><strong>${html(review)}</strong>` : ""}</td><td>${html(String(r.county ?? ""))}</td><td>${html(String(r.date || ""))}</td><td>${fields ? `<details><summary>Details<span class="sr-only"> for ${html(String(r.name))}</span></summary><dl>${fields}</dl></details>` : ""}</td></tr>`;
       }).join("")}</tbody></table></div>` : `<p>${page > 1 ? `No entries on this page. <a href="${pageUrl(1)}">First page</a>.` : "No sites match these filters."}</p>`}
       ${hasNext || page > 1 ? `<nav class="data-pager" aria-label="Site list pages">${page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a> · ` : ""}Page ${page}${result.total_is_lower_bound || !rows.length ? "" : ` of ${pageCount}`}${hasNext && page < lastPage ? ` · <a href="${pageUrl(page + 1)}">Next</a>` : ""}${hasNext && page === lastPage ? " · Narrow the county or category to see more entries." : ""}</nav>` : ""}</section>
       <section id="site-source" tabindex="-1"><h2>Source information</h2>

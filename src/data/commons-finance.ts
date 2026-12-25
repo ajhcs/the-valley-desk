@@ -154,7 +154,7 @@ function valuesByReturn(rows: Value[]) {
   return table;
 }
 
-type CmsReport = { measure_id: string; geo_id: string; name: string; county_fips: string; period: string; other: string; value: number | null; suppressed: number };
+type CmsReport = { measure_id: string; geo_id: string; name: string; county_fips: string; period: string; other: string; value: number | null; suppressed: number; review?: CostReportReview };
 type CmsSource = { measure_id: string; id: string; source_url: string; notice: string; citation: string };
 type Facility = { name: string; geoId: string; counties: Set<string>; reports: Map<string, CmsReport[]> };
 const populations = new Map([
@@ -162,6 +162,40 @@ const populations = new Map([
   ["reported", "This measure in all three files"],
   ["complete", "All six measures in all three files"],
 ]);
+
+// The reviewed history of the same reports carries what the yearly files leave out: amounts to check and blank patient revenue.
+const historyMeasures: Record<string, string> = {
+  "net-patient-revenue": "net-patient-revenue", "cost-of-charity-care": "charity-care-cost", "cost-of-uncompensated-care": "uncompensated-care-cost",
+  "net-income-from-service-to-patients": "patient-care-net-income", "less-total-operating-expense": "operating-expense", "total-assets": "total-assets",
+};
+/** What the review found for one report's amount. `check` keeps an amount out of rankings and changes; `withheld` means the file's amount has no revenue behind it. */
+export type CostReportReview = { notes: string[]; check: boolean; withheld: boolean };
+type ReviewedRow = { geo_id: unknown; period?: unknown; other?: unknown };
+const reviewKey = (row: ReviewedRow) => JSON.stringify([row.geo_id, row.period, row.other]);
+
+function reviewOf(marks: string): CostReportReview | undefined {
+  const found: CostReportReview = { notes: [], check: false, withheld: false };
+  for (const mark of marks.split(" · ")) {
+    if (mark === "patient revenue not reported") { found.withheld = true; found.notes.push("No patient revenue in this report"); }
+    else if (mark === "negative total assets as filed") found.notes.push("Negative as filed");
+    else if (mark.startsWith("review: net patient revenue changed more than threefold")) { found.check = true; found.notes.push("Check: patient revenue changed more than threefold in a year"); }
+    else if (mark.startsWith("review: ")) {
+      found.check = true;
+      const state = mark.match(/PHC4[^:]*: (\d+)\)$/)?.[1];
+      found.notes.push(state ? `State report gives ${compact(Number(state), "USD")} in patient revenue` : "Check: differs from the state report");
+    }
+  }
+  return found.notes.length ? found : undefined;
+}
+
+/** Reviews of one yearly cost-report measure, by report. Empty when the history is not loaded. */
+export async function costReportReviews(db: unknown, all: All, metric: string, county = "") {
+  const slug = historyMeasures[metric];
+  const rows = slug ? await all<ReviewedRow & { marks: string }>(db as never, `SELECT geo_id,period,other,marks FROM observations
+    WHERE measure_id=?${county ? " AND county_fips=?" : ""} AND marks<>''`, `cms-hospital-cost-report-history/${slug}`, ...(county ? [county] : [])) : [];
+  const reviews = new Map(rows.flatMap((row) => { const review = reviewOf(row.marks); return review ? [[reviewKey(row), review] as const] : []; }));
+  return (row: ReviewedRow) => reviews.get(reviewKey({ ...row, other: "report " + row.other }));
+}
 
 function periodDays(period: string) {
   const [start, end] = period.split("/");
@@ -174,6 +208,7 @@ function periodDays(period: string) {
 function reportKey(row: CmsReport) {
   return JSON.stringify([row.geo_id, row.measure_id.split("/")[0], row.period, row.other]);
 }
+const fullYear = (period: string) => { const days = periodDays(period); return days !== null && days >= 350 && days <= 380; };
 const reported = (r: CmsReport) => !r.suppressed && typeof r.value === "number";
 
 function providerChange(facility: Facility, fields: string[]) {
@@ -183,6 +218,7 @@ function providerChange(facility: Facility, fields: string[]) {
     if (!rows?.length || !rows.every(reported)) return { reason: "Missing amount or report" };
     if (rows.length !== 1) return { reason: "Multiple reports in one file" };
     const row = rows[0]!;
+    if (row.review?.check) return { reason: "An amount needs checking" };
     if (![365, 366].includes(periodDays(row.period) ?? 0)) return { reason: "Nonannual or unknown fiscal period" };
     const last = reports.at(-1);
     if (last && Date.parse(row.period.slice(0, 10)) - Date.parse(last.period.slice(11)) !== 86400000)
@@ -230,14 +266,20 @@ async function comparisonData(db: Db, all: All, params: URLSearchParams) {
   const fields = cmsReleases.map((dataset) => `${dataset}/${metric}`);
   const requested = cohort === "complete" ? cmsReleases.flatMap(id => [...cmsMetrics.keys()].map(key => id + "/" + key)) : fields;
   const marks = requested.map(() => "?").join(",");
-  const [sources, reports, identity] = await Promise.all([
+  const [sources, reports, identity, review] = await Promise.all([
     all<CmsSource>(db as never, `SELECT m.id AS measure_id,d.id,d.source_url,d.citation,d.notice FROM measures m
       JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (${marks}) AND m.unit='USD' ORDER BY m.id`, ...requested),
     all<CmsReport>(db as never, `SELECT o.measure_id,o.geo_id,g.name,o.county_fips,o.period,o.other,o.value,o.suppressed
       FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id IN (${marks})
       AND g.type='facility' AND o.sex='' AND o.race='' AND o.age=''${county ? " AND o.county_fips=?" : ""} ORDER BY o.geo_id,o.measure_id,o.period,o.other`, ...requested, ...(county ? [county] : [])),
     costReportCounties(db as unknown as CommonsDb),
+    costReportReviews(db, all, metric, county),
   ]);
+  for (const row of reports) {
+    if (!fields.includes(row.measure_id)) continue;
+    row.review = review(row);
+    if (row.review?.withheld) row.value = null;
+  }
   const sourceIds = new Set(sources.map((source) => source.measure_id));
   const displaySources = sources.filter(source => fields.includes(source.measure_id));
   const complete = new Map<string, Set<string>>();
@@ -266,7 +308,7 @@ async function comparisonData(db: Db, all: All, params: URLSearchParams) {
   // A CCN can have more than one report in one file. Give each its period and never select or sum them.
   const rankValue = (facility: Facility) => {
     const last = latest && facility.reports.get(latest.measure_id);
-    return last?.length === 1 && !last[0]!.suppressed && last[0]!.value !== null ? last[0]!.value : -Infinity;
+    return last?.length === 1 && reported(last[0]!) && !last[0]!.review?.check && fullYear(last[0]!.period) ? last[0]!.value! : -Infinity;
   };
   const sorted = [...facilities.values()].filter(f => cohort === "all" || fields.every(field =>
     f.reports.get(field)?.some(row => reported(row) && (cohort !== "complete" || complete.get(reportKey(row))?.size === cmsMetrics.size))
@@ -323,9 +365,9 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
       const description = `${hospitalName(facility.geoId, facility.name).name}, ${label}, ${exact}, period ${row.period.replace("/", " to ")}, CMS report ${row.other}`;
       const [begin, end] = row.period.split("/");
       const days = periodDays(row.period);
-      const period = (begin && end ? `${ended(begin)}–${ended(end)}` : row.period) + (days && days < 365 ? ` · Short period (${days} days)` : "");
+      const period = (begin && end ? `${ended(begin)}–${ended(end)}` : row.period) + (days && !fullYear(row.period) ? ` · ${days < 365 ? "Short" : "Long"} period (${days} days)` : "");
       return `<div class="finance-value"><a href="${commons}?${html(raw.toString())}" title="${html(description)}" aria-label="${html(description)}">${typeof row.value === "number" && !row.suppressed ? compact(row.value, "USD") : exact}</a>
-        ${typeof row.value === "number" && !row.suppressed ? bar(row.value) : ""}<small>${html(period)}</small>${reportCounty(identity, row)?.status === "unresolved" ? `<small>${unresolvedFlag}</small>` : ""}</div>`;
+        ${typeof row.value === "number" && !row.suppressed ? bar(row.value) : ""}<small>${html(period)}</small>${(row.review?.notes ?? []).map((note) => `<small><strong class="identity-flag">${html(note)}</strong></small>`).join("")}${reportCounty(identity, row)?.status === "unresolved" ? `<small>${unresolvedFlag}</small>` : ""}</div>`;
     }).join("") : '<span class="finance-missing">No report</span>'}</td>`;
   }
   const table = `<table class="finance-matrix" data-files="${sources.length}" aria-labelledby="cms-matrix-title"><thead><tr><th scope="col">Reporting provider</th>${sources.map((source) => `<th scope="col">${fileYear(source)} file</th>`).join("")}</tr></thead>
@@ -338,7 +380,7 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
       const delta = cohort === "all" ? "" : `<small>${change.amount === undefined ? "Change unavailable · " + change.reason : "2022–24 change " + (change.amount > 0 ? "+" : "") + money(change.amount)}</small>`;
       return `<tr${unresolved ? ' data-county="unresolved"' : ""}><th scope="row">${html(shown.name)}<small>${id} · ${html([...facility.counties].join(", "))}${closed ? ` · ${closed}` : ""}</small>${shown.filedAs ? `<small>Filed as ${html(shown.filedAs)}</small>` : ""}${delta}${notes.length || unresolved ? `<small>${unresolved ? unresolvedFlag + (notes.length ? " · " : "") : ""}${html(notes.join(" · "))}</small>` : ""}</th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`;
     }).join("")}</tbody></table>`;
-  const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>Each amount links to its report and fiscal period. Bars share one dollar scale. Providers with a single report and a published amount in the ${fileYear(latest)} file lead the list, from highest to lowest. Multiple reports for one CCN in a file appear separately.${identity ? ` County decisions include the filed county, CMS provider-file county and reviewed address. “County unresolved” means no reviewed record confirms the county. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
+  const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>Each amount links to its report and fiscal period. Bars share one dollar scale. Providers with a single report and a published amount in the ${fileYear(latest)} file lead the list, from highest to lowest. Providers follow without a rank when that amount is marked for checking or its report covers fewer than 350 or more than 380 days. Net income reads “Not reported” when the report gives no patient revenue. Multiple reports for one CCN in a file appear separately.${identity ? ` County decisions include the filed county, CMS provider-file county and reviewed address. “County unresolved” means no reviewed record confirms the county. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
   return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 class="sr-only" id="cms-title">Hospital cost reports</h2>${form}
     <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyFull(county)) + " · " : ""}${label}</h3><span>Nominal USD · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
     ${analysis}${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider (CCN)" : "providers (CCNs)"} · ${providersWithValue} with a reported amount in at least one file.</p>${table}` : '<p>No facility reports match this selection. Try all available reports.</p>'}
@@ -471,7 +513,7 @@ async function profile(db: Db, all: All, ein: string, paths: { commons: string; 
 
 const exportColumns = ["file_year", "dataset_id", "measure_id", "ccn", "facility", "report_record", "period_start", "period_end", "value", "value_status",
   "county_fips", "county", "county_status", "county_flag", "county_method", "county_evidence_url", "filed_county", "provider_file_county", "provider_file_decision",
-  "linked_site_counties", "county_note", "cohort", "period_days", "change_2022_2024", "change_unavailable_reason"];
+  "linked_site_counties", "county_note", "cohort", "period_days", "change_2022_2024", "change_unavailable_reason", "review_note"];
 
 /** /api/data/v1/hospital-finances: the facility comparison's rows, one per report value, with each report's county decision and flag. */
 export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchParams) {
@@ -496,6 +538,7 @@ export async function hospitalFinancesApi(db: Db, all: All, params: URLSearchPar
       county_note: decided?.located?.note || null,
       cohort, period_days: periodDays(row.period), change_2022_2024: changes.get(facility.geoId)?.amount ?? null,
       change_unavailable_reason: changes.get(facility.geoId)?.reason ?? null,
+      review_note: row.review?.notes.join("; ") || null,
     };
   })));
   const ccn = params.get("ccn");

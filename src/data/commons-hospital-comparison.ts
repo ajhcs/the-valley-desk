@@ -74,7 +74,7 @@ export function readmissionComparison(readings: Readmission[], hospitals: [{ id:
   const credits = source ? `Source: <a href="${html(source)}">CMS Care Compare · Unplanned Hospital Visits</a>.` : "Source: CMS Care Compare.";
   return `<section class="hc-rates" aria-labelledby="hc-rates-h">
     <h3 id="hc-rates-h">30-day readmission rates</h3>
-    ${rows.length ? `<p class="hc-context">Risk-standardized unplanned readmissions.
+    ${rows.length ? `<p class="hc-context">Risk-standardized unplanned readmissions of Medicare patients.
       ${commonPeriod ? html(commonPeriod) + "." : ""} ${credits}</p>
       ${hasPaired ? `<p class="hc-context hc-scale"><b>0–${axis}% scale.</b> Bars compare the same measure and reporting period.</p>` : ""}
       <table class="hc-table">

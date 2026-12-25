@@ -17,6 +17,7 @@ const siteTerms: Record<string, string> = {
   "regional:hrsa-health-center-sites": "clinics community health centers FQHC",
   "regional:nj-naloxone365": "naloxone Narcan pharmacies",
   "regional:philadelphia-free-food-meal-sites": "free meals food pantry pantries",
+  "regional:food-sites-region": "free meals food pantry pantries summer meals",
   "regional:nj-acute-care-facilities": "hospitals",
 };
 function stem(word: string) {

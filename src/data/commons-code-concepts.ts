@@ -193,6 +193,7 @@ export function codeConcept(system: string, code: string, body: Row): CodeConcep
     // Grouper version 44 is fiscal year 2027. A code whose newest version is older is no longer assigned.
     const version = system === "MS-DRG" ? Number(latest?.key) : NaN;
     if (Number.isInteger(version) && version < currentGrouper) fact("Retired", `After fiscal year ${version + 1983}`, `Version ${version} was its last. Hospitals may still list it.`);
+    else if (system === "MS-DRG" && !latest && !previous) fact("Not in the current list", `CMS grouper version ${currentGrouper} has no such code`, "Hospitals may still list it from an earlier version.");
     const type = str(latest?.value.type);
     const category = str(latest?.value.mdc);
     fact("Case type", type === "SURG" ? "Surgical" : type === "MED" ? "Medical" : "", category ? `Major diagnostic category ${category}` : undefined);

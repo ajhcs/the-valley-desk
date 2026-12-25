@@ -2,6 +2,7 @@ import type { CommonsDb } from "./commons";
 import { activeCodeFilings, groupCodeFilings, missingFilingSchema, type Posting } from "./commons-code-filings";
 import { limitOverview, limitRegional } from "./drug-price-minimum";
 import { QueryError, toCsv } from "./commons-query";
+import displayNames from "../../scripts/regional-data/code-meanings/drugs/display-names.json" with { type: "json" };
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
 
 /**
@@ -53,12 +54,30 @@ const fileLinks = (origin: string, drug: string | undefined, file: unknown) => t
   ...(drug ? { lines: origin + `/api/data/v1/drug-prices/${drug}/${file}` } : {}),
   hospital_prices: origin + "/api/data/v1/hospital-prices?file=" + file,
 } } : {};
-const parse = (row: Body) => JSON.parse(row.body) as Record<string, unknown>;
+const correctedNames = new Map<string, { brand?: string; generic?: string }>(Object.entries(displayNames));
+/** Medicare's file cuts, shortens or misstates some drug names. The reviewed name replaces them wherever a stored row carries one. */
+function withDrugNames(row: Record<string, unknown>) {
+  const fixed = "brand" in row || "generic" in row ? correctedNames.get(String(row.code ?? row.drug)) : undefined;
+  return fixed ? { ...row, ...fixed } : row;
+}
+/** The same names in a page row that lists many drugs: as objects, or as columns and rows. */
+function withListedDrugNames(body: Record<string, unknown>) {
+  const { drugs } = body;
+  if (Array.isArray(drugs)) return { ...body, drugs: drugs.map(withDrugNames) };
+  const table = drugs as { columns?: unknown; rows?: unknown } | undefined;
+  if (!table || !Array.isArray(table.columns) || !Array.isArray(table.rows)) return body;
+  const [code, brand, generic] = ["code", "brand", "generic"].map((name) => (table.columns as string[]).indexOf(name)) as [number, number, number];
+  return { ...body, drugs: { ...table, rows: (table.rows as unknown[][]).map((row) => {
+    const fixed = correctedNames.get(String(row[code]));
+    return fixed ? row.map((v, i) => (i === brand ? fixed.brand : i === generic ? fixed.generic : undefined) ?? v) : row;
+  }) } };
+}
+const parse = (row: Body) => withDrugNames(JSON.parse(row.body) as Record<string, unknown>);
 
 /** The loader compresses large materialized pages to keep each page in one D1 row. */
 async function parsePage(row: Body, loadParts?: (count: number) => Promise<string[]>) {
   const body = parse(row);
-  if (typeof body.gzip_page !== "string") return body;
+  if (typeof body.gzip_page !== "string") return withListedDrugNames(body);
   let encoded = body.gzip_page;
   if (body.gzip_page_parts !== undefined) {
     const count = body.gzip_page_parts;
@@ -69,7 +88,7 @@ async function parsePage(row: Body, loadParts?: (count: number) => Promise<strin
   }
   const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
   const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
-  return await new Response(stream).json() as Record<string, unknown>;
+  return withListedDrugNames(withDrugNames(await new Response(stream).json() as Record<string, unknown>));
 }
 
 async function rows<T>(db: CommonsDb, sql: string, ...args: unknown[]) {

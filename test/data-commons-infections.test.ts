@@ -30,13 +30,13 @@ test("CMS compares only the selected infection and period, counts each hospital 
   t.after(() => db.close());
   const overview = await get("");
   assert.equal(overview.status,200);
-  assert.match(overview.content,/52 hospitals/);
+  assert.match(overview.content,/50 open hospitals · 2 closed/);
   assert.match(overview.content,/1–12 of 52/);
   assert.equal((overview.content.match(/class="hai-row"/g) || []).length,12);
   assert.match(overview.content,/Unavailable means CMS did not report/);
   assert.match(overview.content,/Pin for comparison/);
   const pinned = await get("family=HAI_1&pin=310014");
-  assert.match(pinned.content,/52 hospitals/);
+  assert.match(pinned.content,/50 open hospitals · 2 closed/);
   assert.match(pinned.content,/pin=310014&amp;page=2/);
   assert.match((await get("family=HAI_1&county=34007&pin=310014")).content,/facility=310014&amp;peer=310029#infection-results/);
   assert.doesNotMatch((await get("family=HAI_1&county=42101&pin=310014")).content,/Pinned ·|pin=310014/);
@@ -68,7 +68,7 @@ test("CMS distinguishes a reported zero with only an upper bound from an unrepor
   assert.doesNotMatch(zero.content,/class="hai-span"/);
   const absent = await get("family=HAI_4&facility=310029");
   assert.match(absent.content,/No reported ratio/);
-  assert.match(absent.content,/CMS note 13/);
+  assert.match(absent.content,/Results cannot be calculated for this reporting period\./);
   assert.match(absent.content,/CMS footnote crosswalk/);
   assert.doesNotMatch(absent.content,/class="hai-estimate"/);
   const legacy = new DatabaseSync(":memory:");

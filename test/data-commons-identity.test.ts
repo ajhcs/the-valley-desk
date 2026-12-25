@@ -13,6 +13,7 @@ const cms = "https://data.cms.gov/cost-report-2024.csv", pos = "https://data.cms
 function database(migrations = ["0001_valley_data_commons", "0003_reviewed_records", "0005_hospital_site_coverage", "0006_institution_identity"]) {
   const sql = new DatabaseSync(":memory:");
   for (const file of migrations) sql.exec(readFileSync(`migrations-data/${file}.sql`, "utf8"));
+  sql.exec("ALTER TABLE observations ADD COLUMN marks TEXT NOT NULL DEFAULT ''"); // 0019, for the one table these views read
   const db = { prepare(query: string) {
     const select = <T>(args: unknown[]) => Promise.resolve({ results: sql.prepare(query).all(...args as never[]) as T[] });
     return { all: <T>() => select<T>([]), bind: (...args: unknown[]) => ({ all: <T>() => select<T>(args) }) };

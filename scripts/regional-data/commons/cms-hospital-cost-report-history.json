@@ -6,5 +6,6 @@
   "kind": "observations",
   "publisher_release_date": "2026-10-05",
   "reviewed_table": "cms-hospital-cost-report-history.csv.gz",
-  "other_dimensions": "report \\d+"
+  "other_dimensions": "report \\d+",
+  "allow_large_negative_values": true
 }

@@ -4,6 +4,7 @@ import { hospitalNavigation } from "./commons-hospital-nav";
 import { recordDistribution, reviewedRecords, reviewSources, type SourceRow } from "./commons-records";
 import type { CommonsDb } from "./commons";
 import { hospitalClosedLabel, hospitalDisplayName } from "./hospital-names";
+import { footnoteText, patientGroup, withFootnoteWords } from "./hospital-quality-words";
 
 type Row = Awaited<ReturnType<typeof reviewedRecords>>["records"][number];
 type Selection = Partial<Record<"track" | "source_id" | "county_fips" | "status" | "record_type" | "subject_id" | "after" | "id", string>>;
@@ -271,6 +272,14 @@ function highlight(row: Row): Highlight {
     "exempt-offering-notice": ["reported_amount_sold_usd", "Reported amount sold"],
     "county_personal_income": ["per_capita_personal_income", "Per capita personal income"],
   };
+  // A person paid by a related organization has zero from the filer. Show the pay the form does report.
+  const relatedPay: Record<string, [string, string, string]> = {
+    "form-990-part-vii-compensation": ["reportable_filer_usd", "reportable_related_organizations_usd", "Reportable from related organizations"],
+    "form-990-schedule-j-compensation": ["total_filer_usd", "total_related_organizations_usd", "Schedule J total from related organizations"],
+  };
+  const pay = relatedPay[row.record_type ?? ""];
+  const related = pay ? f[pay[1]] : null;
+  if (pay && !f[pay[0]] && typeof related === "number" && related > 0) return { label: pay[2], value: money.format(related) };
   const metric = moneyFields[row.record_type ?? ""];
   if (metric) {
     const entry = f[metric[0]];
@@ -358,23 +367,23 @@ function relatedView(track: string | undefined, sourceId: string | undefined) {
 const homeLink = `<a href="${base}">Data Commons</a>`;
 function missingResult(row: Row) {
   if (row.status !== "suppressed" && row.status !== "unavailable") return "";
-  const note = field(row, "footnote");
-  const reasons = new Map([
-    ["1", "Too few eligible cases for CMS to publish a result."],
-    ["5", "CMS has no result for this reporting period."],
-    ["7", "No cases qualified for this measure."],
-  ]);
-  const reason = row.track === "hospital-quality-ipf" ? reasons.get(note)
+  const listed = Array.isArray(row.fields.footnotes) ? row.fields.footnotes.map(String) : [];
+  const notes = listed.length ? listed : field(row, "footnote").split(",").map((n) => n.trim()).filter((n) => n && n !== "-");
+  const texts = notes.map((n) => footnoteText(row.source_id, n));
+  const reason = texts.length && texts.every(Boolean) ? texts.join(" ")
     : row.record_type === "plan-county-enrollment" || row.record_type === "employer-plan-enrollment"
       ? "CMS prints * when a plan has 10 or fewer members in the county, including none, so the number is not published." : undefined;
   const fallback = row.status === "suppressed" ? "The publisher withheld this result." : "The reviewed release has no result for this record.";
-  const footnote = reason ? externalLink("https://data.cms.gov/provider-data/topics/hospitals/about-data", "CMS footnote " + note)
-    : note && note !== "-" ? "Publisher footnote " + html(note) : "";
-  return `<p>${reason ?? fallback} A missing result does not count as zero.${footnote ? " " + footnote : ""}</p>`;
+  const label = (notes.length === 1 ? "footnote " : "footnotes ") + notes.join(" and ");
+  const footnote = !notes.length ? "" : texts.every(Boolean) ? externalLink("https://data.cms.gov/provider-data/topics/hospitals/about-data", "CMS " + label)
+    : "Publisher " + html(label);
+  return `<p>${html(reason ?? fallback)} A missing result does not count as zero.${footnote ? " " + footnote : ""}</p>`;
 }
 export function recordDetail(row: Row, source: SourceRow, selection: Selection, backLink?: { href: string; label: string }) {
   const title = recordTitle(row), h = highlight(row);
   const back = { ...selection, id: undefined };
+  const counted = patientGroup(row.source_id, row.fields.measure_id);
+  const shownFields = withFootnoteWords(row.source_id, row.fields);
   // The reporting view already supplies its own hospital navigation. For direct
   // record links, decide from the published row, even if the URL has no track.
   const hospital = row.track.startsWith("hospital-") || row.source_id.startsWith("cms-hospital-")
@@ -395,6 +404,7 @@ export function recordDetail(row: Row, source: SourceRow, selection: Selection, 
     <h1>${html(title)}</h1><p class="rr-meta">${nav({ track: row.track }, recordTrackLabel(row.track))} · ${html(labelFor(row.record_type ?? "record"))} · ${html(period(row))}${row.county_fips ? " · " + html(countyFull(row.county_fips)) : ""}</p>
     ${field(row, "measure_label", "industry_title") && field(row, "measure_label", "industry_title") !== h.label ? `<p class="rr-meta">${html(field(row, "measure_label", "industry_title"))}</p>` : ""}
     <div class="rr-result"><span>${html(h.label)}</span><strong>${html(h.value)}</strong></div>
+    ${counted ? `<p>Who is counted: ${html(counted.text)}</p>` : ""}
     ${cautions.map((text) => `<p class="rr-caution">${html(text)}</p>`).join("")}
     ${missingResult(row)}
     ${extractActions ? `<div class="hospital-actions">${extractActions}</div>
@@ -403,7 +413,7 @@ export function recordDetail(row: Row, source: SourceRow, selection: Selection, 
     ${destinations}
     <section aria-label="Publisher evidence" class="rr-evidence">${sourceCredit(source)}<p>${externalLink(row.source_url, "Original record")} · ${html(row.source_locator ?? "")}</p></section>
     ${hospital ? "" : relatedView(row.track, row.source_id)}
-    ${inventory ? `<details class="rr-details"><summary>Technical fields</summary>${fieldList(row.fields)}</details>` : `<h2>Record fields</h2>${fieldList(row.fields)}`}
+    ${inventory ? `<details class="rr-details"><summary>Technical fields</summary>${fieldList(shownFields)}</details>` : `<h2>Record fields</h2>${fieldList(shownFields)}`}
     <details class="rr-details"><summary>Record identifiers and coverage</summary>${fieldList({ source_record_id: row.source_record_id, subject_id: row.subject_id, subject_type: row.subject_type, county_fips: row.county_fips, period_start: row.period_start, period_end: row.period_end, record_status: row.status, source_loaded: source.loaded })}</details>
     <p class="rr-links">${row.subject_id ? nav({ subject_id: row.subject_id }, "All records for this subject") + " · " : ""}<a href="${html(dataUrl({ id: row.id }))}">Record JSON</a></p></div>` };
 }
@@ -458,7 +468,7 @@ export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...
   const measure = row.record_type === "340b-contract-pharmacy" ? [field(row, "facility_name_as_reported") + (entityPlace ? ` (${entityPlace})` : ""), field(row, "pharmacy_city_as_reported")].filter(Boolean).join(" · ")
     : row.record_type === "340b-registration" ? [field(row, "id_340b"), field(row, "city_as_reported")].filter(Boolean).join(" · ")
     : field(row, "measure_label", "industry_title", "condition", "description") || service || labelFor(row.record_type ?? "record");
-  const context = [measure !== h.label ? measure : "", field(row, "filing_organization", "applicant_as_filed", "ownership",
+  const context = [measure !== h.label ? measure : "", patientGroup(row.source_id, row.fields.measure_id)?.short ?? "", field(row, "filing_organization", "applicant_as_filed", "ownership",
     "provider_control_type", "subject_name", "issuer_name", "street_address"),
     row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : "",
     (row.subject_type === "facility" && hospitalClosedLabel(row.subject_id)) || ""].filter(Boolean);
