@@ -136,6 +136,26 @@ test("the data API serves measures, observations, places, CSV and its mapping wi
   assert.equal((await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/datasets"), { DIRECTORY_PUBLIC_ENABLED: "true" }, {})).status, 503);
 });
 
+test("a measure page offers only the counties the measure has values for", async (t) => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const get = async (query: string) => (await worker.fetch(new Request("https://thevalleydesk.org/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv" + query), env, {})).text();
+  const offered = (page: string) => [...page.matchAll(/type="checkbox" name="county" value="([^"]+)"/g)].map((m) => m[1]);
+  const held = (db.prepare("SELECT DISTINCT county_fips c FROM observations WHERE measure_id='cdc-swc5-untb/diabetes-ageadjprv'").all() as { c: string }[]).map((r) => r.c);
+  const first = offered(await get(""));
+  assert.ok(first.length > 1 && first.length < 9);
+  assert.equal(first.length, held.length);
+  db.exec("DELETE FROM observations WHERE measure_id='cdc-swc5-untb/diabetes-ageadjprv' AND county_fips<>'42101'");
+  if (!held.includes("42101")) db.exec("INSERT INTO observations(measure_id,geo_id,period,value,county_fips) VALUES('cdc-swc5-untb/diabetes-ageadjprv','county:42101','2023',12,'42101')");
+  const city = await get("&comparison=observations");
+  assert.deepEqual(offered(city), []);
+  assert.match(city, /City of Philadelphia only/);
+  // A county named in the address can still be seen and cleared.
+  const asked = await get("&county=Camden");
+  assert.match(asked, /name="county" value="Camden" checked/);
+  assert.doesNotMatch(asked, /name="county" value="Bucks"/);
+});
+
 test("county names and codes select the same rows in pages, charts and downloads", async (t) => {
   const { db, env } = commons();
   t.after(() => db.close());
