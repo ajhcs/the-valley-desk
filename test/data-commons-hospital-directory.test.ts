@@ -268,7 +268,7 @@ test("compare uses reporting CCNs, one readmission period and actual source file
     ["PN", [[period, 15.7, 0], ["2021-07-01/2023-06-30", 21.8, 0]]],
     ["HIP_KNEE", [[period, 5.3, 0], [period, null, 1]]],
   ] as const) {
-    insert("measures", "id,dataset_id,label,unit,source_field,geo_types,n", kind, dataset, kind, "%", "READM_30_" + kind, "facility", 2);
+    insert("measures", "id,dataset_id,label,unit,source_field,geo_types,n", kind, dataset, kind, kind === "PN" ? "%" : "percent", "READM_30_" + kind, "facility", 2);
     rows.forEach(([range, value, suppressed], i) => insert("observations", "measure_id,geo_id,period,value,suppressed,county_fips", kind,
       i ? "facility:310086" : "facility:390115", range, value, suppressed, i ? "34007" : "42101"));
   }

@@ -35,7 +35,7 @@ export async function hospitalReadmissions(db: CommonsDb, hospitals: [string, st
     SELECT d.id dataset,d.source_url source,m.source_field measure,o.geo_id hospital,o.period,o.value,o.suppressed
     FROM latest d JOIN measures m ON m.dataset_id=d.id
     JOIN observations o ON o.measure_id=m.id
-    WHERE m.unit='%' AND m.source_field IN (${readmissionMeasures.map(() => "?").join(",")})
+    WHERE m.unit IN ('%','percent') AND m.source_field IN (${readmissionMeasures.map(() => "?").join(",")})
       AND o.geo_id IN (?,?) AND o.sex='' AND o.race='' AND o.age=''
     ORDER BY o.period DESC`).bind(...readmissionMeasures.map(([code]) => code), ...hospitals).all<Readmission>();
   return results;
