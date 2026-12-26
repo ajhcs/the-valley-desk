@@ -318,7 +318,7 @@ const tools: Tool[] = [
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
-        q: text("Match all words in titles, IDs, topics, findings, scope or publisher names.", 160),
+        q: text("Match all words in titles, IDs, topics, findings, scope or publisher names. Answers also match subject keywords such as uninsured poverty.", 160),
         kind: { type: "string", enum: ["answer", "graphic"], description: "Choose research answers or graphics. Omit to search both." },
         id: text("Exact identifier, such as overdoses or emergency-visits.", 120),
         edition: text("Exact edition label from a result, such as 2025 or 2026-12-24.", 32),
@@ -617,7 +617,7 @@ const dataTools: Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        query: text("Words to match in the measure, dataset or topic, for example \"diabetes\" or \"poverty\".", limits.queryLength),
+        query: text("All of the first eight terms must match the measure label, dataset title or topic. A single ASCII letter or digit must stand alone among ASCII letters and digits, as in hepatitis C or type 2. Other terms match substrings.", limits.queryLength),
         topic: text("Exact topic name, from a previous result."),
         geo_type: { type: "string", description: "Only measures available at this geography level.", enum: geoTypes },
         dataset_id: text("Only measures from this regional dataset id, such as regional:cdc-swc5-untb."),
@@ -653,7 +653,7 @@ const dataTools: Tool[] = [
         period: text("Exact period, such as 2023 or 2020-2024."),
         blank_policy: { type: "string", enum: ["exact"], description: "Match explicitly empty period, sex, race, age and other strings exactly. Without this option empty strings are ignored. Omitted fields are unrestricted." },
         fiscal_end_year: text("Fiscal year-end year, such as 2024, for exact start/end date periods."),
-        sex: text("Exact sex stratum."), race: text("Exact race or ethnicity stratum."), age: text("Exact age stratum."), other: text("Exact other stratum."),
+        sex: text("Exact sex stratum."), race: text("Exact race or ethnicity stratum."), age: text("Exact age stratum."), other: text("Exact other stratum. For CMS report 824835 use 824835 in the 2024 file and report 824835 in history."),
         sort: { type: "string", description: "place (default) or value, highest first.", enum: ["place", "value"] },
         size: { type: "integer", description: "Values per page, 1 to 200. Default 100.", minimum: 1, maximum: 200 },
         page: { type: "integer", description: "Result page.", minimum: 1, maximum: 250 },
@@ -914,7 +914,7 @@ const dataTools: Tool[] = [
   {
     name: "search_commons",
     title: "Find hospitals, datasets, drugs and codes by name",
-    description: "Use find_measures for measures. Search the Data Commons by name for datasets, hospitals and their campuses, price files, counties, 340B covered entities, drugs (brand, generic or HCPCS) and the public titles of billing codes (ICD-10, HCPCS, MS-DRG, HIPPS, CMG, TRICARE DRG, NDC products; never CPT text). Each result has an id and an href for the next tool: get_hospital for hospitals, query_340b for covered entities, query_drug_prices for drugs, lookup_codes for codes.",
+    description: "Use find_measures for measures and find_editions for dated answers with source files. Unfiltered searches may return related_editions separately from results. Search the Data Commons by name for datasets, hospitals and their campuses, price files, counties, 340B covered entities, drugs (brand, generic or HCPCS) and the public titles of billing codes (ICD-10, HCPCS, MS-DRG, HIPPS, CMG, TRICARE DRG, NDC products; never CPT text). Each result has an id and an href for the next tool: get_hospital for hospitals, query_340b for covered entities, query_drug_prices for drugs, lookup_codes for codes.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["q"],
       properties: {
@@ -924,7 +924,12 @@ const dataTools: Tool[] = [
         size: { type: "integer", description: "Results, 1 to 20.", minimum: 1, maximum: 20 },
       },
     },
-    outputSchema: { type: "object", properties: { results: { type: "array", items: { type: "object" } } }, required: ["results"] },
+    outputSchema: { type: "object", required: ["results"], properties: {
+      results: { type: "array", items: { type: "object" } },
+      related_editions: { type: "array", maxItems: 3,
+        description: "Independent dated questions, with a small CSV at table.url. Check the scope and year before using a row.",
+        items: { type: "object", required: ["id", "edition", "question", "scope", "url", "api", "table"] } },
+    } },
     run: (args, context) => guarded(async () => {
       if (args.kind === "code" && args.county) throw new ToolError("Billing codes have no county filter. Omit county.");
       const params = new URLSearchParams({ q: String(args.q), size: String(args.size ?? 10) });
@@ -1341,7 +1346,10 @@ async function fetchRecord(value: string, context: ToolContext) {
   const named = recordId(value, context.origin);
   const id = named.id;
   if (named.regional || regionalDataId.test(id)) {
-    if (!context.db || !(await regionalDataEnabled(context.db))) throw new ToolError("No directory record has this id. Use search to find records and their ids.");
+    // The detail API checks visibility and removals in the same snapshot. A
+    // separate visibility probe could mistake a busy import for an absent ID.
+    if (!regionalDataId.test(id)) throw new ToolError("No directory record has this id. Use search to find records and their ids.");
+    if (!context.db) throw new Unavailable();
     const { status, body } = await api(context, regionalDataApi + "/" + encodeURIComponent(id));
     if (status === 410) throw new ToolError("This record has been removed from the directory.");
     if (status !== 200) throw new ToolError("No directory record has this id. Use search to find records and their ids.");
@@ -1594,7 +1602,9 @@ export async function callTool(name: string, input: unknown, context: ToolContex
     // Only kind-bearing tools need a visibility lookup for input validation.
     if (!tool || (dataTools.includes(tool) && !context.dataDb)) throw new ToolError(`Unknown tool "${name}".`);
     const override = enabledSchemas.get(name);
-    const schema = override?.properties.kind === regionalKind && await regionalDataEnabled(context.db) ? override : tool.inputSchema;
+    const kind = (input as { kind?: unknown } | null)?.kind;
+    const regional = typeof kind === "string" && kind.trim().toLowerCase() === "regional-data";
+    const schema = override?.properties.kind === regionalKind && await regionalDataEnabled(context.db, regional) ? override : tool.inputSchema;
     const structuredContent = await tool.run(validate(schema, input), context);
     return { content: [{ type: "text", text: JSON.stringify(structuredContent) }], structuredContent, isError: false };
   } catch (error) {

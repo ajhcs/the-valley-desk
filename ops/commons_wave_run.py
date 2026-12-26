@@ -56,9 +56,46 @@ def archive_capture(url, payload):
     return captured.isoformat() + 'Z'
 
 
+FBI_SIGNING_ENDPOINT = 'https://cde.ucr.cjis.gov/LATEST/s3/signedurl?key='
+FBI_OBJECTS = {
+    FBI_SIGNING_ENDPOINT + key: key for key in (
+        'master_files/reta/reta-2025.zip',
+        'additional-datasets/law-enforcement/lee_1960_2025.csv',
+    )
+}
+
+
+def fbi_availability(key, payload):
+    """Only the signing service was reached. Its response cannot date the file."""
+    if not isinstance(payload, dict) or set(payload) != {key} or not isinstance(payload[key], str):
+        raise ValueError('unexpected FBI metadata')
+    value = payload[key]
+    try:
+        if not value.isascii() or any(ord(c) <= 32 or ord(c) == 127 for c in value):
+            raise ValueError
+        target = urlsplit(value)
+        fields = parse_qs(target.query, strict_parsing=True, keep_blank_values=True, max_num_fields=20)
+        required = {'X-Amz-Algorithm', 'X-Amz-Signature', 'X-Amz-Credential', 'X-Amz-Date', 'X-Amz-Expires'}
+        required.update({'X-Amz-Content-Sha256', 'X-Amz-Security-Token', 'X-Amz-SignedHeaders',
+                         'x-amz-checksum-mode', 'x-id'})
+        if (target.scheme != 'https' or target.fragment or '#' in value
+                or not re.fullmatch(r'(?:[a-z0-9-]+\.)*s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com', target.netloc)
+                or not re.fullmatch(r'/(?:[a-z0-9-]+/)?' + re.escape(key), target.path)
+                or set(fields) != required
+                or any(len(items) != 1 or not items[0].strip() for items in fields.values())):
+            raise ValueError
+    except ValueError:
+        raise ValueError('invalid FBI metadata') from None
+    return None
+
+
 def probe_source(url, approved, fetch=request):
     if url not in approved:
         raise ValueError('unreviewed source probe')
+    if url in FBI_OBJECTS:
+        # Pin only this exact metadata URL. No other URL is approved for this request.
+        payload = fetch(url, metadata=True, limit=16_384, extra_urls={url}, timeout=8, attempts=1)
+        return fbi_availability(FBI_OBJECTS[url], payload)
     options = {'extra_urls': approved, 'timeout': 8, 'attempts': 1, 'head_fallback': (405, 501),
                'redirect_check': nih_public_download_redirect}
     if url.startswith(commons_wave_refresh.ARCHIVE_AVAILABILITY):

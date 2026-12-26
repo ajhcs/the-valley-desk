@@ -94,7 +94,8 @@ function drawing(g: Graphic, origin: string, nonce: string | undefined, dataOnly
   const p = pagePath(g), data = record(g, origin);
   const { correction } = data;
   const notice = correction ? `<p id="correction"><strong>Corrected ${displayDate(correction.date)}.</strong>
-    ${html(correction.note)} See ${correction.sources.map(s => link(s.url, s.name + " file")).join(" and ")}.</p>` : "";
+    ${html(correction.note)} See ${correction.sources.map(s =>
+      link(s.url, s.pages ? s.name + ", pages " + s.pages.join(" and ") : s.name + " file")).join(" and ")}.</p>` : "";
   const d3 = g.slug === "hospital-labels" || g.slug === "hospital-repayments";
   const schema = {
     "@context": "https://schema.org", "@type": "Dataset", "@id": origin + p + "#data",

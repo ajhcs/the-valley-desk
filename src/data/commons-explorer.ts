@@ -5,7 +5,7 @@ import type { CommonsDb } from "./commons";
 import { countySeries } from "./commons-comparisons";
 import { countyFull, countyNames } from "./commons-query";
 import { adjustment, displayUnit, modelEstimate, rankingMeta } from "./commons-units";
-import { check, measureProfile } from "./commons-validity";
+import { check, measureProfile, type Side } from "./commons-validity";
 
 const commons = "/discover/data";
 
@@ -68,17 +68,12 @@ export type ExplorerMeasure = {
   /** Plain words for a figure calculated here from published counts. */
   calculated?: string;
   /** From the validity registry: why a trend is withheld (or null), its caveat, and whether the measure describes the counties themselves. */
-  rules: { trend: string | null; trendNote: string | null; areal: boolean; counts: boolean; scope: string };
+  rules: { trend: string | null; trendNote: string | null; areal: boolean; counts: boolean; scope: string; withheldAssociations?: Record<string, string> };
   provenance: string;
   other?: Record<string, Record<string, string>>;
 };
 
-function validity(id: string, dataset: string, unit: string): ExplorerMeasure["rules"] {
-  const profile = { ...measureProfile(id, dataset, unit), geo_type: "county" };
-  const trend = check("trend", profile);
-  const areal = check("association", profile, profile).ok;
-  return { trend: trend.ok ? null : trend.reason, trendNote: trend.ok ? trend.note ?? null : null, areal, counts: profile.unit_class === "count", scope: profile.scope };
-}
+type Validity = (id: string, dataset: string, unit: string) => ExplorerMeasure["rules"];
 
 /** CDC counts the latest 12 months before the records are complete: a 12-month period ending after the last full year is preliminary. */
 const preliminaryPeriods = (dataset: string, periods: string[]) =>
@@ -110,7 +105,7 @@ function shareOf(total: Observed, parts: Observed[]) {
   return { value: round(100 * p), range: Number.isFinite(moe) ? [round(100 * Math.max(0, p - moe)), round(100 * Math.min(1, p + moe))] as [number, number] : null };
 }
 
-function calculatedShares(observed: Observed[]): ExplorerMeasure[] {
+function calculatedShares(observed: Observed[], validity: Validity): ExplorerMeasure[] {
   return acsShares.flatMap((share) => {
     const byKey = new Map<string, Observed>();
     for (const row of observed) byKey.set(`${row.measure_id}|${row.period}|${row.county_fips}`, row);
@@ -180,6 +175,14 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
       ((ranges.get(row.measure_id)!)[row.period] ??= {})[row.county_fips] = [row.low, row.high];
     }
   }
+  const profiles = new Map<string, Side>();
+  const validity: Validity = (id, dataset, unit) => {
+    const profile = { ...measureProfile(id, dataset, unit), geo_type: "county" };
+    profiles.set(id, profile);
+    const trend = check("trend", profile);
+    const areal = check("association", profile, profile).ok;
+    return { trend: trend.ok ? null : trend.reason, trendNote: trend.ok ? trend.note ?? null : null, areal, counts: profile.unit_class === "count", scope: profile.scope };
+  };
   const measures: ExplorerMeasure[] = results.flatMap((row) => {
     const source = sources.find((candidate) => candidate.dataset === row.dataset_id)!;
     const periods = values.get(row.id);
@@ -197,12 +200,23 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
       rangeKind: own ? "published" as const : "none" as const, modelEstimate: modelEstimate(row.dataset_id), ...(preliminary.length ? { preliminary } : {}),
       rules: validity(row.id, row.dataset_id, row.unit), provenance: `/api/data/v1/provenance?measure_id=${encodeURIComponent(row.id)}` }];
   });
-  measures.push(...calculatedShares(observed));
+  measures.push(...calculatedShares(observed, validity));
   for (const item of series) {
     measures.push({ id: "series:" + item.slug, label: item.label, unit: item.unit, displayUnit: item.unit, factor: 1,
       subject: "money", source: item.publisher, rangeKind: "none", modelEstimate: false,
       href: `${commons}?view=comparisons&compare=${encodeURIComponent(item.slug)}`, periods: item.periods, money: item.money,
       rules: validity("series:" + item.slug, "", item.unit), provenance: `/api/data/v1/records?source_id=${encodeURIComponent(item.source)}` });
+  }
+  // A measure can describe a county yet be incompatible with another county
+  // measure. Send the exceptions once, on the place-of-death side of the pair.
+  for (const deaths of measures.filter((m) => m.rules.scope === "death-occurrence")) {
+    const a = profiles.get(deaths.id)!;
+    const withheld: Record<string, string> = {};
+    for (const [id, other] of profiles) {
+      const verdict = check("association", a, other);
+      if (!verdict.ok) withheld[id] = verdict.reason;
+    }
+    deaths.rules.withheldAssociations = withheld;
   }
   return measures;
 }

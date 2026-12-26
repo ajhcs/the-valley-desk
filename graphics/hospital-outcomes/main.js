@@ -57,16 +57,27 @@ function draw(quick) {
   drawn = { w: app.clientWidth, h: innerHeight };
   const v = state.value, me = byId.get(v.hospital), you = byId.get(v.with), all = v.view === "all"; R = USES.map((u) => rate(u, weightsOf(u))); spots = [];
   heading(me, you, all);
-  const box = app.getBoundingClientRect(), W = app.clientWidth, phone = W < 640, narrow = W < 1100, pad = parseFloat(getComputedStyle(app).paddingLeft), th = phone ? 7 : 11, gapX = phone ? 3 : 5, bundle = 5 * th + 4 * gapX;
-  const X0 = phone ? pad + bundle + 16 : pad + bundle + (narrow ? 138 : 152), X1 = W - (phone ? pad + 12 : pad + (narrow ? 146 : 180)), X = (t) => X0 + (X1 - X0) * t / 100; scaleLine(all, X0, X1, W, pad, phone, !!you, me);
-  const top = stage.getBoundingClientRect().top - box.top, titleFoot = title.getBoundingClientRect().bottom - box.top + 16; G = { X0, X1, X, top, pad, phone, all };
+  const W = app.clientWidth, phone = W < 640, narrow = W < 1100, pad = parseFloat(getComputedStyle(app).paddingLeft), th = phone ? 7 : 11, gapX = phone ? 3 : 5, bundle = 5 * th + 4 * gapX;
+  const X0 = phone ? pad + (all ? 12 : bundle + 16) : pad + bundle + (narrow ? 138 : 152), X1 = W - (phone ? pad + 12 : pad + (narrow ? 146 : 180)), X = (t) => X0 + (X1 - X0) * t / 100; scaleLine(all, X0, X1, W, pad, phone, !!you, me);
+  const box = app.getBoundingClientRect(), top = stage.getBoundingClientRect().top - box.top, titleFoot = title.getBoundingClientRect().bottom - box.top + 16; G = { X0, X1, X, top, pad, phone, all };
   let y = top + (phone ? (all ? 74 : 30) : 40), named = phone; const first = y, base = innerHeight - 62; let foot;
 
   if (!all) {
     const open = useOf(v.open), n = open ? open.recipe.length : 0;
-    const pitch = open ? (phone ? 54 : 38) : phone ? (you ? 94 : 88) : clamp((base - first - 24 - 50) / 4, 61, 134), front = open ? ((phone ? 118 : you ? 92 : 100) + (you && (turn(open, me, you) || changed(open)) ? (phone ? 54 : narrow ? 46 : 26) : 0) + Math.max(0, weightsOf(open)[0] - 40) * (phone ? .15 : .2)) : 0, crowd = !you || (!phone && !open && pitch >= 84);
-    const sub = !open ? 0 : phone ? (you ? 102 : 122) : clamp((base - first - 24 - 4 * pitch - front + 16 + 20) / n, you ? 54 + .2 * Math.max(...weightsOf(open).slice(1).map((x, k) => x + weightsOf(open)[k])) : 66, 100), yo = phone ? 21 : open ? 24 : 28;
-    const ys = []; y += phone ? 34 : 24; USES.forEach((u) => { ys.push(y); y += u === open ? front - 16 + n * sub : pitch; }); foot = open ? y - 20 : phone ? y - 34 : ys[4] + 50;
+    const stack = phone && W < 430;
+    const detailWidth = W - X0 - (phone ? pad + 7 : 32);
+    over.style.setProperty("--detail-width", `${detailWidth}px`);
+    const pitch = phone ? (open ? 54 : 96) + (stack ? 30 : 0) : open ? 38 : clamp((base - first - 24 - 50) / 4, 61, 134);
+    const crowd = !you || (!phone && !open && pitch >= 84), yo = phone ? 21 : open ? 24 : 28;
+    const ys = []; y += phone ? (stack ? 64 : 34) : 24;
+    const layout = { X0, X1, X, W, pad, phone, narrow, detailWidth, yy: y + (open?.i ?? 0) * pitch };
+    const figures = open && phone ? phoneFigures(open, me, you, layout) : null;
+    const desktop = open && !phone ? desktopFigures(open, me, you, layout) : null;
+    const front = desktop?.front ?? 0;
+    const sub = desktop ? clamp((base - first - 24 - 4 * pitch - front + 16 + 20) / n, desktop.min, Math.max(100, desktop.min)) : 0;
+    const expanded = figures ? figures.at(-1).bottom + pitch + 34 : front - 16 + n * sub;
+    USES.forEach((u) => { ys.push(y); y += u === open ? expanded : pitch; });
+    foot = open ? y - 20 : phone ? y - 34 : ys[4] + 50;
     /* one size for every pile: a smaller mark must not look like a smaller hospital */
     const under = (my) => (you ? yo + 16 : phone ? (my ? 13 : 18) : my ? clamp(pitch * .24, 20, 26) : 16), deepOf = (u, my) => Math.max(8, u === open ? (phone ? 24 : 25) : phone ? 28 : Math.min(34, pitch - under(my) - 16));
     const othersOf = (i) => R[i].list.filter((g) => g.x !== me && g.x !== you).map((g) => ({ id: g.x.id, g, x: X(g.score) })), size = Math.min(phone ? 3 : 3.6, ...USES.filter((u) => crowd && (!open || u === open)).map((u) => swarm(othersOf(u.i), phone ? 3 : 3.6, deepOf(u, R[u.i].rows.get(me.id)))[0]?.r ?? 3));
@@ -76,23 +87,23 @@ function draw(quick) {
       put(`line-${u.id}`, pathLine, { x0, y0: titleFoot, y: yy, x1: my ? X0 : X0 - 10, w: phone ? 3 : 4, r: phone ? 10 : 16, c: u.c });
       if (my) put(`bar-${u.id}`, bar(lines, "arm"), { x: X0, x1: X(my.score), y: yy, t: th, c: u.c }, { x1: X0, o: 1 });
       if (!my) put(`stop-${u.id}`, bar(lines, "stop"), { x: X0 - 12, x1: X0 - 9, y: yy, t: 15, c: u.c });
-      const b = label(`why-${u.id}`, "why", { x: X0 - (phone ? -7 : 136), y: yy - (phone ? 26 : 20) }, words(h("span", { class: "k-word" }, u.name)), "button"); b.type = "button"; b.dataset.use = u.id; b.style.setProperty("--c", u.c); b.setAttribute("aria-expanded", String(isOpen)); b.setAttribute("aria-label", `${u.name}, ${my ? `${f1(my.score)}, ${place(my, R[i].count, " hospitals")}` : "no rating"}. ${isOpen ? "Close" : "Open"} the figures behind it`); b.onclick = () => state.set({ open: isOpen ? "" : u.id });
+      const b = label(`why-${u.id}`, "why", { x: X0 - (phone ? -7 : 136), y: yy - (phone ? (stack ? 56 : 26) : 20) }, words(h("span", { class: "k-word" }, u.name)), "button"); b.type = "button"; b.dataset.use = u.id; b.style.setProperty("--c", u.c); b.setAttribute("aria-expanded", String(isOpen)); b.setAttribute("aria-label", `${u.name}, ${my ? `${f1(my.score)}, ${place(my, R[i].count, " hospitals")}` : "no rating"}. ${isOpen ? "Close" : "Open"} the figures behind it`); b.onclick = () => state.set({ open: isOpen ? "" : u.id });
       if (my) {
         const right = X(my.score) + (phone ? 0 : 24), t = words(h("b", {}, f1(my.score)), h("span", {}, (u.id === "birth" && doubted(me, "PC_02") ? "in doubt, " : "") + place(my, R[i].count, phone || shut || open && you || my.score > 60 && narrow ? "" : " hospitals")));
         label(`val-${u.id}`, `val${shut || phone || open && you ? " small" : ""}`, phone ? { x: W - pad, ax: 1, y: yy - 26 } : { x: right, y: yy }, t).dataset.use = u.id;
-      } else { const g = whyNot(me, u, weightsOf(u)); label(`val-${u.id}`, "none", { x: X0 + 7, y: yy + (phone ? (you ? -2 : 4) : 0) }, words(gapMark(g), h("span", {}, noWords(me, g, shut || phone)))).dataset.use = u.id; }
+      } else { const g = whyNot(me, u, weightsOf(u)); label(`val-${u.id}`, "none", { x: X0 + 7, y: yy + (phone ? (stack ? -22 : 1) : 0) }, words(gapMark(g), h("span", {}, noWords(me, g, shut || phone)))).dataset.use = u.id; }
       const mates = !shut && crowd, y0 = yy + under(my), deep = deepOf(u, my);
       if (yr && !shut) {
         put(`pair-${u.id}`, bar(lines, "hollow"), { x: X0, x1: X(yr.score), y: yy + yo, t: phone ? 7 : 9, c: u.c }, { x1: X0, o: 1 });
         const doubt = u.id === "birth" && doubted(you, "PC_02") ? "in doubt, " : "", far = my ? `${apart(my.score, yr.score)} apart` : "", at = narrow && !phone && yr.score > 60 ? `${doubt}${yr.tied ? "tied " : ""}${nth(yr.place)}` : `${doubt}${place(yr, R[i].count)}`;
-        label(`your-${u.id}`, "your", phone ? { x: X0 + 4, y: yy + 36 } : { x: X(yr.score) + 12, y: yy + yo + 1 }, words(h("b", {}, f1(yr.score)), h("span", {}, at), far && !phone ? h("b", { class: "far" }, far) : null)).dataset.use = u.id; if (far && phone) label(`far-${u.id}`, "your", { x: W - pad, ax: 1, y: yy + 36 }, words(h("b", { class: "far" }, far)));
-      } else if (you && !shut) label(`your-${u.id}`, "none your", { x: X0 + 7, y: yy + yo + 1 }, words(gapMark(whyNot(you, u, weightsOf(u))), h("span", {}, `${you.short}: ${phone ? whyNot(you, u, weightsOf(u)).word.replace(/ for .*/, "") : whyNot(you, u, weightsOf(u)).word}`)));
+        label(`your-${u.id}`, "your", phone ? { x: X0 + 4, y: yy + 36 } : { x: X(yr.score) + 12, y: yy + yo + 1 }, words(h("b", {}, f1(yr.score)), h("span", {}, at), far && !phone ? h("b", { class: "far" }, far) : null)).dataset.use = u.id; if (far && phone) label(`far-${u.id}`, "your", { x: W - pad, ax: 1, y: yy + (stack ? 56 : 36) }, words(h("b", { class: "far" }, far)));
+      } else if (you && !shut) label(`your-${u.id}`, "none your", { x: X0 + 7, y: yy + (phone ? 34 : yo + 1) }, words(gapMark(whyNot(you, u, weightsOf(u))), h("span", {}, `${you.short}: ${phone ? whyNot(you, u, weightsOf(u)).word.replace(/ for .*/, "") : whyNot(you, u, weightsOf(u)).word}`)));
       const pts = swarm(othersOf(i), size, deep);
       for (const p of pts) { const key = `${u.id}:${p.id}`, on = mates && p.id === lit; put(key, disc(u.letter, p.id, u.c), { x: p.x, y: mates ? y0 + p.dy : yy, r: mates ? (on ? 5.5 : p.r) : 0, f: on ? 1 : pale(), s: 0, t: 0, o: mates ? 1 : 0 }, { x: p.x, y: yy }); if (mates) spots.push({ key, r: p.r, x: p.x, y: y0 + p.dy, id: p.id, u, i, says: () => `${p.g.x.short} ${f1(p.g.score)}${u.id === "birth" && doubted(p.g.x, "PC_02") ? ", in doubt" : ""}`, long: () => `${p.g.x.full}: ${f1(p.g.score)} for ${u.what}, ${place(p.g, R[i].count)}` }); }
-      if (mates && !phone) { const both = !named; if (!named) { named = true; label(`dotkey-${u.id}`, "dotkey", { x: X1 + 14, y: y0 + (open ? 14 : 5) }, words(dot(false), "one other hospital")); } if (u.id === "birth" && pts.some((p) => doubted(byId.get(p.id), "PC_02"))) label("doubtkey", "dotkey", { x: X1 + 14, y: y0 + (both ? 22 : 5) }, words(dot(true), "rating in doubt")); }
+      if (mates && !phone) { const both = !named; if (!named) { named = true; label(`dotkey-${u.id}`, "dotkey", { x: X1 + 14, y: y0 + (open ? 14 : 5) }, words(dot(false), "one other hospital")); } if (u.id === "birth" && pts.some((p) => doubted(byId.get(p.id), "PC_02"))) label("doubtkey", "dotkey", { x: X1 + 14, y: y0 + (both ? (open ? 35 : 26) : 5) }, words(dot(true), "rating in doubt")); }
       if (my) { const k = put(`${u.id}:${me.id}`, disc(u.letter, me.id, u.c), { x: X(my.score), y: yy, r: phone ? 11 : shut ? 11 : 16, f: 1, s: 0, t: 1 }); dots.append(k); }
       if (mates) others(u, i, { x: X0 - 7, y: y0 - 2, w: X1 - X0 + 14, h: deep + 4 });
-      if (isOpen) branch(u, i, me, you, yy + front, sub, { x0, X0, X1, X, W, pad, phone, narrow, th, yy });
+      if (isOpen) branch(u, i, me, you, yy + front, sub, { x0, X0, X1, X, W, pad, phone, narrow, th, yy, figures, desktop });
     });
   } else foot = everyone(first, base, me, X, { X0, X1, W, pad, phone, narrow, titleFoot, th, gapX });
 
@@ -103,36 +114,121 @@ function draw(quick) {
 }
 const noWords = (x, g, brief) => { if (g.word === "no births at this hospital") return "No rating, no births at this hospital"; const n = g.lost.length; return brief || g.whole ? `No rating, ${g.word}` : `No rating, ${g.word} for ${n === 1 ? M[g.lost[0].m].name.toLowerCase() : `${n} of ${g.lost.length + USES.find((u) => u.recipe.some(([m]) => m === g.lost[0].m)).recipe.filter(([m]) => val(x, m) !== null).length} figures`}`; };
 
+// A phone can need multiple lines for the measure, the missing-data reason
+// and the count and dates. Measure the actual labels before laying out the bars.
+function phoneFigures(u, me, you, g) {
+  const w = weightsOf(u), { X0 } = g;
+  const note = branchNote(u, me, you, g);
+  const rows = u.recipe.map(([m], k) => {
+    const d = M[m], a = standing(m).rows.get(me.id), c = me.cells.get(m);
+    const value = a ? d.unit(val(me, m)).replace(" deliveries", "") + (doubted(me, m) ? ", in doubt" : "") : whyCell(me, m).word;
+    const count = a && c?.n != null ? `${c.n.toLocaleString("en-US")} ${d.n}, ` : "";
+    const content = words(h("span", {}, d.name), a ? null : gapMark(whyCell(me, m)), h("b", {}, value), h("span", { class: "last" }, count, h("span", {}, periodOf(m))));
+    const el = label(`fig-${m}`, "fig", { x: X0 + 7, y: 0 }, content);
+    el.dataset.m = m;
+    return { el, content, half: Math.max(1.5, w[k] * .3) / 2 };
+  });
+  let top = (you ? 78 : 52) + (note ? note.offsetHeight + 16 : 0);
+  for (const row of rows) {
+    row.center = top + row.el.offsetHeight / 2;
+    row.weight = top + row.el.querySelector("b").offsetTop + 10;
+    row.y = top + row.el.offsetHeight + 6 + row.half;
+    row.bottom = row.y + row.half;
+    // Reserve the dot cloud or second hospital, then the 40px weight controls.
+    row.step = row.bottom + 56;
+    top = row.step + 24;
+  }
+  return rows;
+}
+
+// Measure any wrapped text before spacing the branches. The weight controls
+// and the second hospital both need room between adjacent bars.
+function desktopFigures(u, me, you, g) {
+  const { X0, narrow, W } = g, w = weightsOf(u), note = branchNote(u, me, you, g);
+  const rows = u.recipe.map(([m]) => {
+    const d = M[m], st = standing(m), a = st.rows.get(me.id), c = me.cells.get(m);
+    const mark = doubted(me, m) ? ", as published, in doubt" : "", value = a ? `${d.unit(val(me, m))}${mark}` : whyCell(me, m).word;
+    const eligible = a && c?.n != null ? `${c.n.toLocaleString("en-US")} ${d.n}` : "";
+    const of = (a && !narrow ? d.of : "") + ", " + (eligible ? eligible + ", " : "");
+    const content = words(h("span", {}, d.name), a ? null : gapMark(whyCell(me, m)), h("b", {}, value), h("span", { class: a && !narrow ? "of" : "of comma" }, of, h("span", {}, periodOf(m))), a && !narrow ? h("span", {}, place(a, st.count)) : null);
+    const el = label(`fig-${m}`, "fig", { x: X0 + 8, y: 0 }, content);
+    el.dataset.m = m;
+    el.removeAttribute("data-wrap");
+    return { el, content };
+  });
+  // The existing phone grid extends to 699px and already splits these labels.
+  const wide = W < 700 ? rows : rows.filter(({ el }) => el.offsetWidth > g.detailWidth);
+  for (const { el } of wide) el.setAttribute("data-wrap", "");
+  const line = Math.round(parseFloat(getComputedStyle(rows[0].el).lineHeight));
+  for (const row of rows) {
+    row.extra = Math.max(0, row.el.offsetHeight - line);
+    row.lift = row.extra ? Math.max(0, row.extra - row.el.querySelector("b").offsetTop) : 0;
+  }
+  const extra = Math.max(...rows.map((row) => row.extra));
+  const halfPair = .2 * Math.max(...w.slice(1).map((x, k) => x + w[k]));
+  // The 40px tablet buttons and 26px desktop buttons sit just above the next weight.
+  const buttonHalf = W < 700 ? 20 : 13;
+  const gap = Math.max(you ? 62 : 56, 32 + 2 * buttonHalf);
+  const front = (you ? 92 : 100) + (note ? note.offsetHeight + 7 : 0) + Math.max(0, w[0] - 40) * .2 + rows[0].extra;
+  return {
+    rows, extra, front, min: extra + Math.max(66, gap + halfPair),
+    step(k, sub) {
+      const next = sub - Math.max(.75, w[k + 1] * .2) - 15 - rows[k + 1].lift;
+      return Math.min((sub - 14) / 2 + 2, next - buttonHalf - 12);
+    },
+  };
+}
+
 /* A line that branches: one arm for each figure, as thick as its weight, as long as its standing. */
 function branch(u, i, me, you, y, sub, g) {
-  const w = weightsOf(u), was0 = get(`line-${u.id}`)?.now.y ?? g.yy, my = R[i].rows.get(me.id), { X0, X1, X, phone, narrow, W, pad } = g, bx = phone ? X0 - 9 : X0 - 128, last = y + (u.recipe.length - 1) * sub;
+  const w = weightsOf(u), was0 = get(`line-${u.id}`)?.now.y ?? g.yy, my = R[i].rows.get(me.id), { X0, X1, X, phone, narrow, W, pad } = g, bx = phone ? X0 - 9 : X0 - 128, last = phone ? g.yy + g.figures.at(-1).y : y + (u.recipe.length - 1) * sub;
   put("trunk", bar(lines, "trunk"), { x: bx, x1: bx + (phone ? 3 : 4), y: (g.yy + last) / 2, t: last - g.yy + (phone ? 3 : 4), c: u.c }, { y: was0, t: 0, o: 1 });
-  if (my && !phone) { const far = my.score > 78; label("avg", "avg", { x: X(my.score) + (far ? -8 : 8), ax: far ? 1 : 0, y: y - (you ? 42 : 47) - Math.max(0, w[0] - 50) * .2 }, words("average by weight")); }
+  if (my && !phone) { const far = my.score > 78; label("avg", "avg", { x: X(my.score) + (far ? -8 : 8), ax: far ? 1 : 0, y: y - g.desktop.rows[0].extra - (you ? 42 : 47) - Math.max(0, w[0] - 50) * .2 }, words("average by weight")); }
   if (my && !phone) put("mean", bar(ground, "mean"), { x: X(my.score) - .75, x1: X(my.score) + .75, y: (g.yy + last + 14) / 2, t: last + 14 - g.yy, c: u.c }, { t: 0, y: g.yy });
   u.recipe.forEach(([m], k) => {
-    const d = M[m], st = standing(m), a = st.rows.get(me.id), b = you && st.rows.get(you.id), yy = y + k * sub, t = Math.max(1.5, w[k] * (phone ? .3 : .4)), c = me.cells.get(m), dim = w[k] ? 1 : .45;
+    const d = M[m], st = standing(m), a = st.rows.get(me.id), b = you && st.rows.get(you.id), row = g.figures?.[k], yy = phone ? g.yy + row.y : y + k * sub, t = Math.max(1.5, w[k] * (phone ? .3 : .4)), dim = w[k] ? 1 : .45;
     put(`lead-${m}`, bar(lines, "arm"), { x: bx, x1: a ? X0 : X0 - 8, y: yy, t: phone ? 3 : 4, c: u.c, o: dim }, { y: was0, x1: a ? X0 : X0 - 8, o: 1 }); if (a) put(`arm-${m}`, bar(lines, "arm"), { x: X0, x1: X(a.s), y: yy, t, c: u.c, o: dim }, { y: was0, x1: X0, o: 1 });
-    const mark = doubted(me, m) ? (phone ? ", in doubt" : ", as published, in doubt") : "", value = a ? `${phone ? d.unit(val(me, m)).replace(" deliveries", "") : d.unit(val(me, m))}${mark}` : whyCell(me, m).word;
-    const eligible = a && c?.n != null ? `${c.n.toLocaleString("en-US")} ${d.n}` : "";
-    const when = [eligible, periodOf(m)].filter(Boolean).join(", "), of = a && !narrow ? `${d.of}, ${when}` : `, ${when}`;
-    label(`fig-${m}`, "fig", { x: X0 + (phone ? 7 : 8), y: yy - t / 2 - (phone ? 31 : 15), o: dim }, phone ? words(h("span", {}, d.name), a ? null : gapMark(whyCell(me, m)), h("b", {}, value), h("span", { class: "last" }, a ? when : periodOf(m))) : words(h("span", {}, d.name), a ? null : gapMark(whyCell(me, m)), h("b", {}, value), h("span", { class: a && !narrow ? "of" : "of comma" }, of), a && !narrow ? h("span", {}, place(a, st.count)) : null)).dataset.m = m;
-    if (you) { if (b) put(`arm2-${m}`, bar(lines, "hollow"), { x: X0, x1: X(b.s), y: yy + t / 2 + 7, t: 7, c: u.c, o: dim }, { x1: X0 }); label(`fig2-${m}`, "fig2", phone ? { x: X0 + 4, y: yy + t / 2 + 22 } : b && X(b.s) > X1 - 136 ? { x: X(b.s), ax: 1, y: yy + t / 2 + 21 } : { x: b ? X(b.s) + 10 : X0, y: yy + t / 2 + (b ? 8 : 9) }, words(!b && !phone ? h("span", {}, you.short) : null, h("b", {}, b ? d.unit(val(you, m)).replace(" deliveries", "") : phone ? BRIEF[whyCell(you, m).word] ?? whyCell(you, m).word : whyCell(you, m).word), b ? h("span", {}, place(b, st.count)) : null)).dataset.m = m; }
-    else { const pts = swarm([...st.rows].filter(([id]) => id !== me.id).map(([id, r]) => ({ id, r, x: X(r.s) })), 3, phone ? 28 : Math.max(8, sub - 32 - t / 2 - (w[k + 1] ?? 0) * .2)); for (const p of pts) { const on = p.id === lit, py = yy + t / 2 + 4 + p.dy; put(`${m}:${p.id}`, disc("", p.id, u.c), { x: p.x, y: py, r: on ? 5.5 : p.r, f: on ? 1 : pale(), s: 0, t: 0, o: dim }, { y: g.yy }); spots.push({ key: `${m}:${p.id}`, r: p.r, x: p.x, y: py, id: p.id, u, m, says: () => `${byId.get(p.id).short} ${d.unit(val(byId.get(p.id), m))}`, long: () => `${byId.get(p.id).full}: ${d.unit(val(byId.get(p.id), m))}, ${d.name.toLowerCase()}, ${place(p.r, st.count)}` }); } }
+    if (phone) label(`fig-${m}`, "fig", { x: X0 + 7, y: g.yy + row.center, o: dim }, row.content);
+    else {
+      const { content, extra } = g.desktop.rows[k];
+      label(`fig-${m}`, "fig", { x: X0 + 8, y: yy - t / 2 - 15 - extra / 2, o: dim }, content);
+    }
+    if (you) {
+      if (b) put(`arm2-${m}`, bar(lines, "hollow"), { x: X0, x1: X(b.s), y: yy + t / 2 + 7, t: 7, c: u.c, o: dim }, { x1: X0 });
+      const content = words(!b && !phone ? h("span", {}, you.short) : null, h("b", {}, b ? d.unit(val(you, m)).replace(" deliveries", "") : phone ? BRIEF[whyCell(you, m).word] ?? whyCell(you, m).word : whyCell(you, m).word), b ? h("span", {}, place(b, st.count)) : null);
+      const key = `fig2-${m}`, y2 = yy + t / 2;
+      const el = label(key, "fig2", phone ? { x: X0 + 4, y: y2 + 22 } : { x: b ? X(b.s) + 10 : X0, y: y2 + (b ? 8 : 9) }, content);
+      el.dataset.m = m;
+      // A long comparison such as births per 10,000 can cross either edge of a short scale.
+      if (!phone && b && X(b.s) + el.offsetWidth + 10 > X1) {
+        label(key, "fig2", { x: Math.max(X0 + el.offsetWidth, X(b.s)), ax: 1, y: y2 + 21 }, content);
+      }
+    } else { const pts = swarm([...st.rows].filter(([id]) => id !== me.id).map(([id, r]) => ({ id, r, x: X(r.s) })), 3, phone ? 28 : Math.max(8, sub - g.desktop.extra - 32 - t / 2 - (w[k + 1] ?? 0) * .2)); for (const p of pts) { const on = p.id === lit, py = yy + t / 2 + 4 + p.dy; put(`${m}:${p.id}`, disc("", p.id, u.c), { x: p.x, y: py, r: on ? 5.5 : p.r, f: on ? 1 : pale(), s: 0, t: 0, o: dim }, { y: g.yy }); spots.push({ key: `${m}:${p.id}`, r: p.r, x: p.x, y: py, id: p.id, u, m, says: () => `${byId.get(p.id).short} ${d.unit(val(byId.get(p.id), m))}`, long: () => `${byId.get(p.id).full}: ${d.unit(val(byId.get(p.id), m))}, ${d.name.toLowerCase()}, ${place(p.r, st.count)}` }); } }
     if (!phone) label(`end-${m}`, "end", { x: X1 + 12, y: yy + 8, o: dim }, words(h("span", {}, `${d.end} of ${st.count}`), h("b", {}, d.unit(st.best).replace(" deliveries", ""))));
-    label(`w-${m}`, "weight", phone ? { x: W - pad, ax: 1, y: yy - t / 2 - 29, o: 1 } : { x: X0 - 12, ax: 1, y: yy - t / 2 - 15 }, words(h("b", {}, `${w[k]}%`), h("span", {}, "weight"))).dataset.m = m;
+    label(`w-${m}`, "weight", phone ? { x: W - pad, ax: 1, y: g.yy + row.weight, o: 1 } : { x: X0 - 12, ax: 1, y: yy - t / 2 - 15 - g.desktop.rows[k].lift }, words(h("b", {}, `${w[k]}%`), h("span", {}, "weight"))).dataset.m = m;
     if (k < u.recipe.length - 1) { // the boundary between two neighbors: what one gives, the other gets
-      const n = u.recipe[k + 1][0], el = put(`step-${m}`, html(() => h("span", { class: "step", role: "group" })), phone ? { x: W - pad, ax: 1, y: yy + sub - Math.max(1.5, w[k + 1] * .3) / 2 - 68 } : { x: X0 - 12, ax: 1, y: yy + (sub - 14) / 2 + 2 });
+      const n = u.recipe[k + 1][0], el = put(`step-${m}`, html(() => h("span", { class: "step", role: "group" })), phone ? { x: W - pad, ax: 1, y: g.yy + row.step } : { x: X0 - 12, ax: 1, y: yy + g.desktop.step(k, sub) });
       if (!el.firstChild) el.append(...[1, -1].flatMap((dir) => [h("button", { type: "button", "data-dir": dir }, s("svg", { viewBox: "0 0 12 8", width: 12, height: 8, "aria-hidden": "true" }, s("path", { d: dir > 0 ? "M1 7L6 1L11 7Z" : "M1 1L6 7L11 1Z" }))), el.lastChild === null && dir > 0 ? h("span", { "aria-hidden": "true" }, "move 5") : null].filter(Boolean)));
       el.setAttribute("aria-label", `Weight between ${d.name} and ${M[n].name}`);
       [...el.querySelectorAll('button')].forEach((btn, j) => { const dir = j ? -1 : 1, to = w.with(k, w[k] + 5 * dir).with(k + 1, w[k + 1] - 5 * dir), ok = to[k] >= 0 && to[k + 1] >= 0, says = `${d.name} ${w[k]}% to ${to[k]}%, ${M[n].name} ${w[k + 1]}% to ${to[k + 1]}%`; btn.disabled = !ok; btn.setAttribute("aria-label", says); btn.dataset.m = m; btn.onclick = () => weigh(u, to);
         const preview = (yes) => { for (const [id, z] of [[m, k], [n, k + 1]]) { const t = over.querySelector(`.weight[data-m="${id}"] b`); if (t) t.parentElement.classList.toggle("trial", yes && ok); if (t) t.textContent = yes && ok ? `${w[z]} → ${to[z]}%` : `${weightsOf(u)[z]}%`; } }; btn.onpointerenter = btn.onfocus = () => preview(true); btn.onpointerleave = btn.onblur = () => preview(false); });
     }
   });
-  if (changed(u)) { const wasAll = rate(u, own(u)).rows, was = wasAll.get(me.id), was2 = you && wasAll.get(you.id); const el = label("undo", "undo", phone ? { x: X0 + 7, y: g.yy + (you ? 62 : 42) } : you ? { x: X0 + 8, y: g.yy + 50 } : my && my.score < 50 ? { x: X1, ax: 1, y: g.yy + 57 } : { x: X0 + 8, y: g.yy + 57 }, words(h("span", {}, was ? `${f1(was.score)}${was2 ? ` and ${f1(was2.score)}` : ""} with weights ${own(u).join(", ")}` : `No rating with weights ${own(u).join(", ")}`), h("button", { type: "button", class: "ev-act", id: "undo" }, "Undo"))); el.querySelector("button").onclick = () => weigh(u, own(u)); if (was && !phone) put("before", bar(lines, "before"), { x: X(was.score) - 1.5, x1: X(was.score) + 1.5, y: g.yy, t: 30, c: u.c }); }
+}
+
+function branchNote(u, me, you, g) {
+  const { X0, X1, X, phone, W, pad } = g, my = R[u.i].rows.get(me.id);
+  if (changed(u)) { const wasAll = rate(u, own(u)).rows, was = wasAll.get(me.id), was2 = you && wasAll.get(you.id); const el = label("undo", "undo", phone ? { x: X0 + 7, y: g.yy + (you ? 78 : 52) } : you ? { x: X0 + 8, y: g.yy + 50 } : my && my.score < 50 ? { x: X1, ax: 1, y: g.yy + 57 } : { x: X0 + 8, y: g.yy + 57 }, words(h("span", {}, was ? `${f1(was.score)}${was2 ? ` and ${f1(was2.score)}` : ""} with weights ${own(u).join(", ")}` : `No rating with weights ${own(u).join(", ")}`), h("button", { type: "button", class: "ev-act", id: "undo" }, "Undo"))); el.querySelector("button").onclick = () => weigh(u, own(u)); if (was && !phone) put("before", bar(lines, "before"), { x: X(was.score) - 1.5, x1: X(was.score) + 1.5, y: g.yy, t: 30, c: u.c }); return el; }
   else if (you) { const z = turn(u, me, you); if (z) {
-    const el = label("turn", "turn", { x: X0 + (phone ? 7 : 8), y: g.yy + (phone ? 78 : narrow ? 60 : 50) }, words(...(z.to ? ["Moving ", h("b", {}, `${z.n}% of the weight`), ` from ${z.says} puts `, h("b", {}, z.gains.short), " ahead ", h("button", { type: "button", class: "ev-act", id: "turn" }, "Move it")] : [h("b", {}, `${z.leads.short} ahead${z.level ? " or level" : ""} at any weights`)])));
-    el.style.width = narrow && z.to ? `${W - pad - X0 - 8}px` : ""; const btn = el.querySelector("button"); if (btn) { btn.setAttribute("aria-label", `Move ${z.n}% of the weight: ${z.moved.map(([m, a, b]) => `${M[m].name} ${a}% to ${b}%`).join(", ")}`); btn.onclick = () => weigh(u, z.to);
-      const show = (yes) => { for (const [m, a, b] of z.moved) { const t = over.querySelector(`.weight[data-m="${m}"] b`); if (t) { t.parentElement.classList.toggle("trial", yes); t.textContent = yes ? `${a} → ${b}%` : `${a}%`; } } }; btn.onpointerenter = btn.onfocus = () => show(true); btn.onpointerleave = btn.onblur = () => show(false); }
+    const el = label("turn", "turn", { x: X0 + (phone ? 7 : 8), y: g.yy + (phone ? 78 : 40) }, words(...(z.to ? ["Moving ", h("b", {}, `${z.n}% of the weight`), ` from ${z.says} puts `, h("b", {}, z.gains.short), " ahead ", h("button", { type: "button", class: "ev-act", id: "turn" }, "Move it")] : [h("b", {}, `${z.leads.short} ahead${z.level ? " or level" : ""} at any weights`)])));
+    // The overlay has zero layout width. Give the short comparison note
+    // its natural width up to the same right margin as the transfer prompt.
+    el.style.maxWidth = `${W - pad - X0 - 8}px`;
+    el.style.width = phone || z.to ? el.style.maxWidth : "max-content";
+    const btn = el.querySelector("button"); if (btn) { btn.setAttribute("aria-label", `Move ${z.n}% of the weight: ${z.moved.map(([m, a, b]) => `${M[m].name} ${a}% to ${b}%`).join(", ")}`); btn.onclick = () => weigh(u, z.to);
+      // Blur can follow a committed move. Restore the current weights, not the preview's starting values.
+      const show = (yes) => { const current = weightsOf(u); for (const [m, a, b] of z.moved) { const t = over.querySelector(`.weight[data-m="${m}"] b`); if (t) { t.parentElement.classList.toggle("trial", yes); t.textContent = yes ? `${a} → ${b}%` : `${current[u.recipe.findIndex(([id]) => id === m)]}%`; } } }; btn.onpointerenter = btn.onfocus = () => show(true); btn.onpointerleave = btn.onblur = () => show(false); }
+    return el;
   } }
 }
 
@@ -162,7 +258,7 @@ function everyone(top, base, me, X, g) {
     const id = row.x.id, on = id === me.id, hot = id === lit, yy = y + (phone ? 15 : 0);
     if (on) put("band", bar(ground, "band"), { x: 0, x1: W, y: y + (phone ? 2 : 0), t: phone ? 58 : pitch }); if (hot && !on) put("hot", bar(ground, "band"), { x: 0, x1: W, y: y + (phone ? 2 : 0), t: phone ? 58 : pitch });
     put(`rail-${id}`, bar(lines, "rail"), { x: X(row.lo.g.score), x1: X(row.hi.g.score), y: yy, t: on ? 3 : 1.25 }, { x: X(row.lo.g.score), x1: X(row.lo.g.score) });
-    const b = label(`row-${id}`, `rowname${on ? " on" : ""}`, phone ? { x: X0 + 7, y: y - 14 } : { x: X0 - 18, ax: 1, y }, words(row.x.short), "button"); b.type = "button"; b.dataset.h = id; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", `${row.x.full}. ${row.got.toReversed().map((z) => `${z.u.name} ${f1(z.g.score)}`).join(", ")}. ${apart(row.hi.g.score, row.lo.g.score)} apart`); b.onclick = () => state.set({ hospital: id }); b.onfocus = () => { if (b.matches(":focus-visible")) light(id); }; b.onblur = () => light(null);
+    const b = label(`row-${id}`, `rowname${on ? " on" : ""}`, phone ? { x: pad, y: y - 14 } : { x: X0 - 18, ax: 1, y }, words(row.x.short), "button"); b.type = "button"; b.dataset.h = id; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", `${row.x.full}. ${row.got.toReversed().map((z) => `${z.u.name} ${f1(z.g.score)}`).join(", ")}. ${apart(row.hi.g.score, row.lo.g.score)} apart`); b.onclick = () => state.set({ hospital: id }); b.onfocus = () => { if (b.matches(":focus-visible")) light(id); }; b.onblur = () => light(null);
     label(`gap-${id}`, `apart${on ? " on" : ""}`, phone ? { x: W - pad, ax: 1, y: y - 14 } : { x: X1 + 26, y }, words(`${apart(row.hi.g.score, row.lo.g.score)} apart`));
     const lane = row.got.map(() => 0), at = row.got.map((z) => X(z.g.score)); for (let i = 1; i < at.length; i++) if (at[i] - at[i - 1] < 2 * r) { if (!lane[i - 1]) lane[i - 1] = -1; lane[i] = -lane[i - 1]; }
     row.got.forEach((z, i) => { const el = put(`${z.u.id}:${id}`, disc(z.u.letter, id, z.u.c), { x: at[i], y: yy + lane[i] * (phone ? 8 : 6), r, f: on || hot ? 1 : 0, s: 1, t: 1 }); if (on) dots.append(el); });
@@ -181,7 +277,7 @@ function scaleLine(all, X0, X1, W, pad, phone, you, me) {
 function axis(y, foot, phone, all) {
   const { X0, X1, X, pad } = G; order.hidden = !all; order.style.left = `${pad}px`; order.style.top = `${y - (phone ? 44 : 11)}px`;
   for (const t of [0, 50, 100]) { put(`g${t}`, vline, { x: X(t), y: y + 12, y1: foot }).setAttribute("class", t ? "grid" : "zero"); }
-  label("a0", "tick", { x: X0, y }, words(h("b", {}, "0"), h("span", {}, X1 - X0 < 540 ? "last on all" : "last on every figure"))); label("a100", "tick", { x: X1, ax: 1, y }, words(h("span", {}, X1 - X0 < 540 ? "first on all" : "first on every figure"), h("b", {}, "100"))); label("a50", "tick", { x: X(50) , ax: .5, y }, words(h("b", {}, "50")));
+  label("a0", "tick", { x: X0, y }, words(h("b", {}, "0"), h("span", {}, X1 - X0 < 540 ? "last on all" : "last on every figure"))); label("a100", "tick", { x: X1, ax: !phone && !all && X1 - X0 < 210 ? .9 : 1, y }, words(h("span", {}, X1 - X0 < 540 ? "first on all" : "first on every figure"), h("b", {}, "100"))); label("a50", "tick", { x: X(50) , ax: .5, y }, words(h("b", {}, "50")));
 }
 
 /* ---------- touch ---------- */
@@ -200,8 +296,17 @@ let under = [];
 /* the name of a mark takes the place of the marks it would cover */
 function tag(now) {
   over.querySelectorAll(".tag").forEach((n) => n.remove()); for (const el of under) el.style.visibility = ""; under = []; if (!lit || state.value.view === "all") return;
+  const width = app.clientWidth;
   for (const p of spots.filter((p) => p.id === lit && (litAt.m ? p.m : !p.m))) {
-    const here = p.u === litAt.u && (p.m ?? null) === (litAt.m ?? null), left = p.x > G.X1 - 160, el = h("span", { class: `tag${here ? " here" : ""}` }, here ? p.says() : p.m ? M[p.m].unit(val(byId.get(p.id), p.m)) : f1(R[p.u.i].rows.get(p.id).score)); el.style.transform = `translate(${p.x + (left ? -8 : 8)}px, ${p.y}px) translate(${left ? "-100%" : "0"}, -50%)`; over.append(el);
+    const here = p.u === litAt.u && (p.m ?? null) === (litAt.m ?? null), el = h("span", { class: `tag${here ? " here" : ""}` }, here ? p.says() : p.m ? M[p.m].unit(val(byId.get(p.id), p.m)) : f1(R[p.u.i].rows.get(p.id).score));
+    over.append(el);
+    let left = p.x > G.X1 - 160;
+    // Keep the mark visible. If the label would cross an edge, use the roomier side and wrap it there.
+    if (el.offsetWidth + 16 > (left ? p.x : width - p.x)) {
+      left = p.x > width / 2;
+      Object.assign(el.style, { width: "max-content", maxWidth: `${Math.max(p.x, width - p.x) - 16}px`, whiteSpace: "normal", overflowWrap: "anywhere" });
+    }
+    el.style.transform = `translate(${p.x + (left ? -8 : 8)}px, ${p.y}px) translate(${left ? "-100%" : "0"}, -50%)`;
     const w = el.offsetWidth, hh = el.offsetHeight / 2, x0 = left ? p.x - 8 - w : p.x + 8; for (const q of spots) if (q !== p && q.u === p.u && q.m === p.m && q.x + q.r > x0 && q.x - q.r < x0 + w && Math.abs(q.y - p.y) < hh + q.r) { const g = get(q.key)?.el; if (g) { g.style.visibility = "hidden"; under.push(g); } }
   }
 }

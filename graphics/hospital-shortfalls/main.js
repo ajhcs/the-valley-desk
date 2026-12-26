@@ -46,7 +46,7 @@ function place() {
   const top = G.phone || G.H >= 800 ? 104 : 94, apart = G.phone && G.each; if (apart !== (region.parentElement === app)) { if (apart) app.append(region); else told.append(region); } region.classList.toggle("apart", apart); if (!apart) { const first = G.each ? region : header; if (told.firstElementChild !== first) told.prepend(first); if (!G.each && told.lastElementChild !== region) told.append(region); } figures();
   if (G.each) named(); if (apart) { region.style.top = `${top}px`; reserve(); G.axis = top + region.offsetHeight + 10; }
   else if (G.each) { Object.assign(told.style, { left: `${G.M}px`, top: `${top + (G.phone ? 0 : 4)}px`, width: `${G.W - 2 * G.M}px` }); reserve(); G.axis = top + told.offsetHeight + (G.phone ? 18 : 22); } else G.axis = top;
-  const line = axis.offsetHeight; G.years = G.axis + line + (G.phone ? 6 : 10); G.y0 = G.years + (G.each ? 54 : 66);
+  const line = axis.offsetHeight; G.years = G.axis + line + (G.phone ? 6 : 10); G.yearHeight = years.offsetHeight; G.y0 = G.years + G.yearHeight + (G.each ? 12 : 24);
   put("axis", { y: G.axis }, (n) => { axis.style.top = `${f1(n.y)}px`; }); put("years", { x: G.x0, y: G.years, w: G.cw * 16 }, (n) => Object.assign(years.style, { left: `${f1(n.x)}px`, top: `${f1(n.y)}px`, width: `${f1(n.w)}px` }));
   G.spots = new Map(); G.rows = [];
   if (!G.each) hole(); else lines();
@@ -100,7 +100,7 @@ function ground() {
     // a loss too small to see as depth still shows as a year: one short rule for each of the two, above the line
     for (const [i, { k }] of sides.entries()) for (const y of new Set(record(D.of(state.value[k]), out()).bad.map((x) => x.year))) g.push(s("rect", { class: `runs ${"ab"[i]}`, x: X(y) + 1, y: G.y0 - 12 + i * 5, width: G.cw - 2, height: 3 }));
     // returns not held have no known depth, so they stand with the count above the line, one square each, as on a hospital's own line
-    const slim = G.cw < 60, step = slim ? 5.4 : 10, size = slim ? 4 : 7, inRow = slim ? 4 : 7; for (const y of YEARS) { const n = yearly(D, y, out()).none; for (let i = 0; i < n; i++) { const row = Math.floor(i / inRow), there = Math.min(inRow, n - row * inRow); g.push(s("rect", { class: "hole", "data-none": y, x: f1(X(y) + G.cw / 2 + (i % inRow - (there - 1) / 2) * step - size / 2), y: f1(G.years + 42.5 + row * step), width: size, height: size })); } }
+    const slim = G.cw < 60, step = slim ? Math.min(5.4, (G.cw - 1) / 4) : Math.min(10, (G.cw - 1) / 7), size = slim ? Math.min(4, step - 1) : 7, inRow = slim ? 4 : 7; for (const y of YEARS) { const n = yearly(D, y, out()).none; for (let i = 0; i < n; i++) { const row = Math.floor(i / inRow), there = Math.min(inRow, n - row * inRow); g.push(s("rect", { class: "hole", "data-none": y, x: f1(X(y) + G.cw / 2 + (i % inRow - (there - 1) / 2) * step - size / 2), y: f1(G.y0 - 23.5 + row * step), width: size, height: size })); } }
     for (let v = 200e6; v < deepest; v += 200e6) { const yy = G.y0 + v * G.k; g.push(G.phone ? s("text", { class: "tick", x: G.x0, y: yy + 4 }, (v < 1e9 ? `$${v / 1e6}M` : `$${v / 1e9}B`)) : s("g", {}, s("path", { class: "notch", d: `M${G.x1 + 2} ${yy}h7` }), s("text", { class: "tick", x: G.x1 + 13, y: yy + 4 }, (v < 1e9 ? `$${v / 1e6}M` : `$${v / 1e9}B`)))); }
     if (!G.phone) g.push(s("text", { class: "tick", x: G.x1 + 13, y: G.y0 + 4 }, "$0"), s("text", { class: "tick", x: G.x1 + 13, y: G.years + 34 }, "had a loss"));
   }
@@ -202,6 +202,8 @@ function words() {
   const v = state.value, o = out();
   for (const { k, word } of sides) word.setAttribute("aria-label", `${D.of(v[k]).name}. Choose another hospital`);
   incomeWord.textContent = o ? "left out" : "counted"; unitWord.textContent = v.unit === "pct" ? "share of revenue" : "dollars"; axis.replaceChildren(h("b", {}, G.each ? "Expenses above revenue" : "Sum of shortfalls among loss filers"), ` in the Delaware Valley`, ...(G.each ? [", in ", unitWord] : []), ", investment income ", incomeWord);
+  years.classList.toggle("stagger", G.cw < 24);
+  if (G.phone || G.cw < 24) axis.append(h("span", { class: "year-note" }, "Fiscal year · ", h("b", {}, "Filers with a loss")));
   years.replaceChildren(...YEARS.map((y) => { const t = yearly(D, y, o); return h("button", { type: "button", "data-year": y, tabindex: String(y) === (v.year || "2025") ? "0" : "-1", "aria-pressed": String(v.year === String(y)), "aria-label": `${y}: ${t.n} of ${t.has} filers with a loss, ${money(t.sum)}`, onclick: () => { state.set({ year: v.year === String(y) ? "" : String(y) }); years.querySelector(`[data-year="${y}"]`).focus({ preventScroll: true }); }, onpointerenter: (e) => { if (e.pointerType === "mouse") point(null, y); }, onpointerleave: () => point(null) }, h("b", {}, G.cw < 34 ? `’${String(y).slice(2)}` : y), h("span", {}, G.cw < 56 ? t.n : `${t.n} of ${t.has}`)); }));
   for (const b of views.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === v.view));
 }
@@ -268,7 +270,7 @@ unitWord.onclick = () => options(unitWord, "unit", [["usd", "Dollars"], ["pct", 
 
 /* ---------- the years stay in sight ---------- */
 /** Forty rows are longer than a window: the years, and the words that sort the rows, stop at its top. */
-const stay = () => { const by = G.each ? Math.max(0, Math.min(scrollY - G.years + 6, G.bottom - G.years - 60)) : 0, heads = names.querySelector(".heads"); app.classList.toggle("stuck", by > 0); years.style.transform = by ? `translateY(${by}px)` : ""; if (heads) heads.style.transform = years.style.transform; };
+const stay = () => { const by = G.each ? Math.max(0, Math.min(scrollY - G.years + 6, G.bottom - G.years - G.yearHeight - 18)) : 0, heads = names.querySelector(".heads"); app.classList.toggle("stuck", by > 0); years.style.transform = by ? `translateY(${by}px)` : ""; if (heads) heads.style.transform = years.style.transform; };
 addEventListener("scroll", stay, { passive: true });
 
 /* ---------- start ---------- */

@@ -6,6 +6,10 @@ h1, #say, #key, .tape, #len, #by, #both { position: absolute; z-index: 1; }
 h1 { left: var(--left); top: 28px; font-size: var(--t-4); line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; } h1.slim { font-size: var(--t-3); letter-spacing: -.02em; }
 #say { left: var(--left); top: 84px; font-size: var(--t-2); line-height: 1.375; } #say b { font-weight: 600; } #say button { margin-top: 2px; }
 .phone h1 { top: 20px; } .phone #say { top: 74px; }
+.phone h1.slim {
+  top: 10px; max-width: calc(100% - 2 * var(--left)); white-space: normal;
+  line-height: 1.3; font-size: clamp(var(--t-2), 5.7vw, var(--t-3));
+}
 #key { left: var(--left); display: grid; justify-content: start; justify-items: start; column-gap: 20px; list-style: none; margin: 0; padding: 0; font-size: var(--t-1); line-height: 20px; white-space: nowrap; } #key.three { grid-template-columns: repeat(3, auto); } #key li { display: flex; align-items: center; } #key li[hidden] { display: none; } #key .sw { width: 9px; height: 16px; margin-right: 9px; } #key button { margin-left: 4px; font-weight: 600; } #key .in .sw { visibility: hidden; } #key .all { white-space: normal; } #key .all .sw { flex: none; align-self: start; margin-top: 2px; } #key.three .all { grid-column: 1 / -1; }
 
 /* Solid is what was spent on buildings and equipment, pale is the rest, hatched is not reported. Blue is the first period, rust the second. */

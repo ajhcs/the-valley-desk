@@ -79,7 +79,7 @@ export const fields: Record<Entity, Record<string, FieldSpec>> = {
 };
 export const operators = ["and", "or", "=", "!=", "<", "<=", ">", ">=", "in", "exclude", "is", "not"] as const;
 /** count: exact totals stop here; facets are computed only when no more rows than this match. */
-export const limits = { size: 1000, defaultSize: 100, from: 50000, leaves: 24, depth: 4, values: 300, count: 10000 };
+export const limits = { size: 1000, defaultSize: 100, from: 50000, leaves: 24, depth: 4, values: 300, count: 10000, facetBuckets: 50 };
 
 export class QueryError extends Error {
   constructor(message: string) { super(message); }
@@ -356,7 +356,7 @@ export function plan(entity: Entity, query: QueryRequest) {
   const facets = (query.facets ?? []).map((f) => {
     if (!known[f]?.facet) throw new QueryError(`Cannot facet by "${f}".`);
     const from = lean && known[f]!.sql.startsWith("o.") ? "observations o" : tables[entity];
-    return { field: f, sql: `SELECT ${known[f]!.sql} AS key,count(*) AS n FROM ${from} WHERE ${where.sql} GROUP BY 1 ORDER BY n DESC,1 LIMIT 50` };
+    return { field: f, sql: `SELECT ${known[f]!.sql} AS key,count(*) AS n FROM ${from} WHERE ${where.sql} GROUP BY 1 ORDER BY n DESC,1 LIMIT ${limits.facetBuckets + 1}` };
   });
   // A dataset anchor already restricts the page to existing measures. Check
   // geography membership before slicing, even if a load left an orphaned row.

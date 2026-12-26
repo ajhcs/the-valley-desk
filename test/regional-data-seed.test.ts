@@ -76,6 +76,15 @@ test("the reviewed seed reaches the public Worker surfaces with the same record 
   sqlite.exec("UPDATE regional_data_visibility SET enabled=1");
   sqlite.exec(readFileSync(summaryPath, "utf8"));
   assert.match(JSON.stringify(await searchTools()), /regional-data/);
+  const insurance = await (await get(regionalDataApi + "?q=insurance")).json();
+  assert.ok(insurance.related_editions.some((row: any) => row.id === "poverty-insurance"));
+  assert.equal(insurance.total, insurance.regional_data.length);
+  const joint = await (await get(regionalDataApi + "?q=C27016")).json();
+  assert.equal(joint.total, 0);
+  assert.equal(joint.record_total, 0);
+  assert.equal(joint.related_editions.length, 1);
+  assert.equal(joint.related_editions[0].table.name, "counties.csv");
+  assert.equal((await (await get(regionalDataApi + "?q=C27016&date_from=2025")).json()).related_editions, undefined);
   assert.match(await (await get("/")).text(), /<a href="\/discover\/datasets">Datasets<\/a>/);
   for (const record of seed) {
     const path = regionalDataPath(record.id);

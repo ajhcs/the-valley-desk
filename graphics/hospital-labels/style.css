@@ -42,7 +42,10 @@ main > svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow
 .lost { display: flex; gap: 14px; } .lost span { display: inline-flex; align-items: center; gap: 6px; }
 .nothing { font-size: var(--t-2); }
 .row { all: unset; position: absolute; left: 0; top: 0; box-sizing: border-box; display: flex; align-items: center; padding-left: 8px; font-size: var(--t-1); line-height: 1; cursor: pointer; white-space: nowrap; } .row:hover, .row.aimed { background: var(--viz-soft); } .row.on { font-weight: 600; box-shadow: inset 3px 0 var(--text); } .row:focus-visible { outline: 2px solid var(--accent); }
-.sample { white-space: pre-line; font-size: var(--t-1); line-height: 17px; pointer-events: none; }
+main[data-view="all"] .head { width: max-content; max-width: var(--group-width); white-space: normal; }
+main[data-view="all"] .head .k-word { white-space: nowrap; }
+/* Keep the midpoint rule behind the text of the selected measure. */
+.sample { z-index: 2; background: var(--paper); width: max-content; max-width: var(--group-width); white-space: pre-line; font-size: var(--t-1); line-height: 17px; pointer-events: none; }
 .pc { pointer-events: none; } .pc.on { font-weight: 600; } main[data-view="all"] > svg { z-index: 1; }
 .tick { pointer-events: none; } .tick.mid { font-weight: 600; background: var(--paper); padding: 0 4px; } #order { font-size: var(--t-1); font-weight: 600; }
 .midn { font-weight: 600; } .midkey { display: flex; align-items: center; gap: 7px; } .midkey i { width: 2px; height: 15px; background: var(--text); } .mid { stroke: var(--text); stroke-width: 2; } .hush { visibility: hidden !important; }

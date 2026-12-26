@@ -122,6 +122,9 @@ def locator(mapping, platform, source, measure):
     """The publisher fields that identify one value's row, as a template the Worker fills in."""
     spec = mapping['measure']
     match = geography_fields(mapping.get('geography'))
+    # This file uses the same bare county names as the Commons geography table.
+    if platform == 'socrata' and source == 'https://data.pa.gov/resource/azzc-q64m.json':
+        match = [{'field': 'county', 'from': 'geo_name'}]
     column = measure['_source'].get('column') or {}
     if 'field' in spec:
         names = [spec['field'], *spec.get('key_extra', [])]

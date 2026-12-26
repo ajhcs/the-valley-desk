@@ -152,6 +152,16 @@ class Releases(unittest.TestCase):
 
 
 class Locators(unittest.TestCase):
+    def test_pa_overdose_deaths_include_the_county_in_the_native_key(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/pa-estimated-drug-overdose-deaths.json').read_text())
+        row = {'county': 'Philadelphia', 'estimate_description': 'Any Drug Overdose Deaths', 'year': '2024', 'count': '1058'}
+        measures, _ = c.observations(mapping, [row], mapping['id'])
+        locator = p.locator(mapping, 'socrata', 'https://data.pa.gov/resource/azzc-q64m.json', measures[0])
+        self.assertEqual(locator['match'], [{'field': 'county', 'from': 'geo_name'},
+                                            {'field': 'estimate_description', 'value': row['estimate_description']},
+                                            {'field': 'year', 'from': 'period'}])
+        self.assertEqual(locator['value_field'], 'count')
+
     def test_long_rows_name_their_key_fields_and_strata(self):
         mapping = {'geography': {'type': 'county', 'code': 'f'}, 'period': {'field': 'y'}, 'value': 'v', 'low': 'lo', 'high': 'hi',
                    'measure': {'field': 'm', 'key_extra': ['t'], 'label_field': 'label', 'unit': '%'}, 'strata': {'sex': 'sex'}}

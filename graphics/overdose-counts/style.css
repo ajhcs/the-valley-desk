@@ -23,7 +23,10 @@ h1 .keep, .keep, #place { white-space: nowrap; }
 /* The counts, by whose deaths they are. */
 #counts { position: absolute; z-index: 3; display: grid; }
 .group { display: grid; row-gap: 12px; } .group[hidden], .row[hidden] { display: none; }
-.group p { margin: 0 0 -4px; padding-top: 9px; border-top: 2px solid var(--home); font-size: var(--t-2); line-height: 21px; font-weight: 600; } .group[data-group="city"] p { border-color: var(--city); color: var(--city); } .group[data-group="none"] p { border-top-style: dashed; }
+.group p { margin: 0 0 -4px; padding-top: 9px; border-top: 2px solid var(--home); font-size: var(--t-2); line-height: 21px; font-weight: 600; } .group[data-group="city"] p { border-color: var(--city); color: var(--city); }
+.row[data-office="state"] { grid-template-rows: 28px minmax(36px, auto); }
+.row[data-office="state"] .what { grid-column: 2 / -1; white-space: normal; text-wrap: balance; }
+.row[data-office="state"] .cover { display: none; }
 .row { all: unset; position: relative; box-sizing: border-box; display: grid; grid-template: 28px 18px / 24px minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; color: var(--text); font-size: var(--t-2); line-height: 28px; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
 .row::before { content: ""; position: absolute; inset: -3px -10px; }
 .row .own-mark { align-self: center; } .row .who { justify-self: start; text-decoration: underline 1px var(--accent); text-underline-offset: 5px; }

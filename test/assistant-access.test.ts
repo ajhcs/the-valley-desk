@@ -851,6 +851,16 @@ test("connect and terms pages load the versioned WebMCP script and document the 
     assert.match(html, /href="\/api\/openapi\.json"/);
     assert.match(html, /href="\/llms\.txt"/);
     assert.match(html, /returns 24 records a page\. The page size is fixed/);
+    assert.match(html, /MCP sends search words in the request body.*GET request.*URL/);
+    const report = html.match(/id="hospital-report"[\s\S]*?href="(\/api\/data\/v1\/observations\?[^"]+)"/);
+    assert.ok(report);
+    const filters = JSON.parse(new URL(report[1], origin).searchParams.get("filters")!);
+    assert.deepEqual(filters, { op: "and", content: [
+      { op: "in", content: { field: "dataset_id", value: ["regional:cms-hospital-cost-report-2024", "regional:cms-hospital-cost-report-history"] } },
+      { op: "in", content: { field: "other", value: ["824835", "report 824835"] } },
+      { op: "=", content: { field: "geo_id", value: "facility:390111" } },
+      { op: "=", content: { field: "period", value: "2024-07-01/2025-06-30" } },
+    ] });
   } finally {
     close();
   }
@@ -972,6 +982,20 @@ test("find_editions uses dated public evidence without database access", async (
     assert.ok(Buffer.byteLength(result.content[0].text) <= limits.resultBytes);
     return result.structuredContent;
   };
+  for (const q of ["C27016", "uninsured poverty", "Philadelphia 19–64 2020-2024 poverty", "Bucks insurance poverty"]) {
+    const matched = await lookup({ q, kind: "answer" });
+    assert.equal(matched.total, 1, q);
+    assert.equal(matched.results[0].id, "poverty-insurance");
+  }
+  for (const q of ["sleep 2023", "Camden diabetes 2022", "CHART 2025", "C27016 2016"]) {
+    assert.equal((await lookup({ q, kind: "answer" })).total, 0, q);
+  }
+  for (const q of ["adult poverty", "Bucks diabetes 2023", "CHART 2024", "Camden sleep 2022"]) {
+    assert.equal((await lookup({ q, kind: "answer" })).total, 1, q);
+  }
+  for (const q of ["overdose death", "overdoses 2022"]) {
+    assert.equal((await lookup({ q, kind: "answer" })).total, 2, q);
+  }
   const answers = await lookup({ q: "Philadelphia OVERDOSE", kind: "answer" });
   assert.equal(answers.total, 2);
   assert.equal(answers.results[0].latest, true);

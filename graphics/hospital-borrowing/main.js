@@ -126,7 +126,7 @@ function render(ms = MOVE) {
   clearTimeout(wait); if (!first) wait = setTimeout(() => announce(["a", "b"].map((k) => `${dates(N[k], full)}: ${N[k].total ? `${usd(N[k].total)} borrowed in ${many(N[k].list.length)}` : "no bond issues listed"}.`).join(" ") + turn()), 600);
   first = false;
 }
-function fitTitle() { const h1 = $("h1"), w = textWidth(h1.textContent, 38, 600); h1.classList.toggle("slim", w > G.W - G.tx * 1.4 || (!G.phone && w > G.W * .52)); }
+function fitTitle() { const h1 = $("main h1"), w = textWidth(h1.textContent, 38, 600); h1.classList.toggle("slim", w > G.W - G.tx * 1.4 || (!G.phone && w > G.W * .52)); }
 
 /** Both periods, both answers. Counting the universities changes which strips are laid down, never which figures are printed. */
 function heads() {
@@ -222,7 +222,7 @@ function cutter() {
 
 /** The largest issues have their borrower's name; the one that is touched always does. */
 function label() {
-  const v = state.value, taken = [], pick = v.bond, sky = G.sky.filter((b) => N.over.includes(b) || N.out.includes(b) || b.id === pick), rects = G.sky.map((b) => [G.X.get(b.id) - 1, G.base - b.p * G.k, G.X.get(b.id) + G.pw + 1, G.base]), h1 = $("h1"), say = $("#say"), pad = page.getBoundingClientRect();
+  const v = state.value, taken = [], pick = v.bond, sky = G.sky.filter((b) => N.over.includes(b) || N.out.includes(b) || b.id === pick), rects = G.sky.map((b) => [G.X.get(b.id) - 1, G.base - b.p * G.k, G.X.get(b.id) + G.pw + 1, G.base]), h1 = $("main h1"), say = $("#say"), pad = page.getBoundingClientRect();
   for (const e of [h1, say, ...$("#key").children]) { const words = document.createRange(); if (say.firstChild) words.selectNodeContents(say.firstChild); const r = (e === say ? words : e).getBoundingClientRect(); taken.push([r.left - pad.left - 6, r.top - pad.top, r.right - pad.left + 10, r.bottom - pad.top + 2]); }
   if (v.cut) taken.push([G.ml, G.base - v.cut * M * G.k - 8, G.x1, G.base - v.cut * M * G.k + 8]);
   let n = 0; const order = [...sky].sort((a, b) => (b.id === pick) - (a.id === pick) || b.p - a.p);
@@ -238,21 +238,26 @@ function label() {
 const spent = (b) => (b.built === null ? "use not reported" : b.built >= b.p ? "all of it on buildings and equipment" : `${b.built ? usd(b.built) : "none"} of it on buildings and equipment`);
 const aloud = (b) => `${b.name}, ${day(b.d, "long")}, ${usd(b.p)}, ${spent(b)}${away(b) ? ", not counted" : N.both.includes(b) ? ", in both periods" : ""}`;
 function light() {
-  const id = hot ?? state.value.bond, b = id && G.sky.find((x) => x.id === id); if (!G) return;
+  if (!G) return;
+  const id = hot ?? state.value.bond, b = id && G.sky.find((x) => x.id === id);
   for (const e of draw.querySelectorAll("[data-bond]")) e.classList.toggle("hot", !!b && e.dataset.bond === b.id); draw.classList.toggle("lit", !!b);
   const homePeriods = every() && !state.value.cut && len() === 2 && N.a.end === month("2017-12") && N.b.end === month("2024-12");
-  const say = $("#say"), key = b ? `${b.id}${state.value.bond}${table?.isOpen}` : homePeriods ? "years" : "overall"; if (say.dataset.key === key && say.firstChild) return; say.dataset.key = key;
-  if (!b && homePeriods) {
-    const difference = include => {
-      const total = p => sum(data.bonds.filter(r => r.m >= p.start && r.m <= p.end && (!r.uni || (include && r.uphs))));
-      const delta = total(N.b) - total(N.a);
-      return `${usd(Math.abs(delta))} ${delta < 0 ? "less" : "more"}`;
-    };
-    say.replaceChildren(h("p", {}, "2023–24 vs. 2016–17. ", h("b", {}, difference(false)), " without universities, ", h("b", {}, difference(true)), " with Penn’s UPHS entries. Jefferson’s filing is mixed."));
-  } else if (!b) say.replaceChildren(h("p", {}, "Tax-exempt issue prices, ", h("span", { class: "whole" }, "July 2009 to June 2025."), " Penn and Jefferson filings cover mixed activities."));
-  else {
-    const open = state.value.bond === b.id && !table?.isOpen ? h("button", { type: "button", class: "ev-act", id: "open", onclick: () => { state.set({ show: "" }, { replace: true }); if (!table.isOpen) table.open(acts.list); table.choose(b.id); } }, "Open its record") : null;
-    say.replaceChildren(h("p", {}, h("b", {}, b.short), `, ${day(b.d)}, `, h("b", {}, grand(b.p)), `, ${spent(b)} `, open));
+  const say = $("#say"), key = b ? `${b.id}${state.value.bond}${table?.isOpen}` : homePeriods ? "years" : "overall";
+  // measure() resets the legend on every layout, even when the text stays the same.
+  if (say.dataset.key !== key || !say.firstChild) {
+    say.dataset.key = key;
+    if (!b && homePeriods) {
+      const difference = include => {
+        const total = p => sum(data.bonds.filter(r => r.m >= p.start && r.m <= p.end && (!r.uni || (include && r.uphs))));
+        const delta = total(N.b) - total(N.a);
+        return `${usd(Math.abs(delta))} ${delta < 0 ? "less" : "more"}`;
+      };
+      say.replaceChildren(h("p", {}, "2023–24 vs. 2016–17. ", h("b", {}, difference(false)), " without universities, ", h("b", {}, difference(true)), " with Penn’s UPHS entries. Jefferson’s filing is mixed."));
+    } else if (!b) say.replaceChildren(h("p", {}, "Tax-exempt issue prices, ", h("span", { class: "whole" }, "July 2009 to June 2025."), " Penn and Jefferson filings cover mixed activities."));
+    else {
+      const open = state.value.bond === b.id && !table?.isOpen ? h("button", { type: "button", class: "ev-act", id: "open", onclick: () => { state.set({ show: "" }, { replace: true }); if (!table.isOpen) table.open(acts.list); table.choose(b.id); } }, "Open its record") : null;
+      say.replaceChildren(h("p", {}, h("b", {}, b.short), `, ${day(b.d)}, `, h("b", {}, grand(b.p)), `, ${spent(b)} `, open));
+    }
   }
   $("#key").style.top = `${Math.max(G.key, say.offsetTop + say.offsetHeight + 4)}px`;
 }

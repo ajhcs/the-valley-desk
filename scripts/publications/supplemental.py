@@ -1,6 +1,7 @@
 """Collect independently dated PubMed and preprint observations for private review."""
 from collections import defaultdict
 from datetime import timedelta
+import json
 import re
 from time import monotonic, sleep
 from urllib.parse import quote
@@ -199,9 +200,22 @@ def collect_pubmed(get, roster, start, end):
         yield from pubmed_records(document, requested).values()
 
 
+def preprint_integer(value):
+    """Some publisher fields use decimal strings. Never round or coerce booleans."""
+    if type(value) is int and value >= 0:
+        return value
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value):
+        try:
+            return int(value)
+        except ValueError as error:
+            raise CoverageError("Invalid preprint integer") from error
+    raise CoverageError("Invalid preprint integer")
+
+
 def preprint_feed(get, provider, start, end, *, published=False):
     offset, total = 0, None
     seen = set()
+    previous = []
     route, size = ("pubs", 100) if published else ("details", PREPRINT_PAGE)
     empty = f"no articles found for {start} {end}" if published else "no posts found"
     while total is None or offset < total:
@@ -211,16 +225,34 @@ def preprint_feed(get, provider, start, end, *, published=False):
         rows = result["collection"]
         if offset == 0 and not rows and status.get("status", "").lower() == empty:
             return
-        count = int(status["total"])
+        count = preprint_integer(status["total"])
         if total is None:
             total = count
-        if (status["status"] != "ok" or status["interval"] != f"{start}:{end}" or int(status["cursor"]) != offset
-                or total != count or len(rows) != int(status["count"]) or len(rows) != min(size, total - offset)):
+        if (status["status"] != "ok" or status["interval"] != f"{start}:{end}"
+                or preprint_integer(status["cursor"]) != offset or total != count
+                or len(rows) != preprint_integer(status["count"]) or len(rows) != min(size, total - offset)):
             raise CoverageError("Preprint feed did not cover the requested page")
         keys = ({(doi(row["preprint_doi"]), doi(row["published_doi"])) for row in rows} if published else
-                {(doi(row["doi"]), int(row["version"])) for row in rows})
-        if seen & keys:
-            raise CoverageError("Preprint feed repeated records across pages")
+                {(doi(row["doi"]), preprint_integer(row["version"])) for row in rows})
+        overlap = seen & keys
+        if overlap:
+            # Only a single adjacent duplicate can be corroborated this way.
+            # Require a full shifted page, even if the last page is short.
+            # Compare JSON types too, since Python treats True and 1 as equal.
+            half = size // 2
+            if (published or len(rows) < half or len(overlap) != 1 or previous[-1] != rows[0]
+                    or rows[0] in rows[1:] or previous[-1] in previous[:-1]):
+                raise CoverageError("Preprint feed repeated records across pages")
+            cursor = offset - half
+            witness = get(provider, f"/details/{provider}/{start}/{end}/{cursor}/json", {})
+            check, = witness["messages"]
+            expected = previous[-half:] + rows[:half]
+            if (check["status"] != "ok" or check["interval"] != f"{start}:{end}"
+                    or preprint_integer(check["cursor"]) != cursor or preprint_integer(check["total"]) != total
+                    or preprint_integer(check["count"]) != size
+                    or json.dumps(witness["collection"], sort_keys=True) != json.dumps(expected, sort_keys=True)):
+                raise CoverageError("Preprint feed repeated records across pages without corroboration")
+        previous = rows
         seen.update(keys)
         yield from rows
         offset += len(rows)
@@ -229,7 +261,7 @@ def preprint_feed(get, provider, start, end, *, published=False):
 def collect_preprints(get, provider, start, end):
     seen = {}
     for row in preprint_feed(get, provider, start, end):
-        identifier, version, posted = doi(row["doi"]), int(row["version"]), iso_precision(row["date"])
+        identifier, version, posted = doi(row["doi"]), preprint_integer(row["version"]), iso_precision(row["date"])
         key = (identifier, version)
         relation = doi(row.get("published"))
         if (not identifier or version < 1 or (row.get("server") or "").casefold() != provider

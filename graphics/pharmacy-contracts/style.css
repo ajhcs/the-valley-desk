@@ -58,3 +58,4 @@ svg text { font: 400 13px var(--sans); fill: var(--text); font-variant-numeric: 
 .phone .stamp.n::before { inset: -7px -5px; }
 .low { padding-top: 10px !important; } .low #top { padding-bottom: 6px; } .low .parts { margin-top: 2px; row-gap: 0; } .low .parts .n { min-height: 22px; }
 .low h1 { white-space: nowrap; } .low.mid #what { font-size: var(--t-1); }
+.phone .parts .n { white-space: normal; text-align: left; }

@@ -1,6 +1,7 @@
 import { q, createState, h, s, fmt, COUNTIES, ready, fail } from "../shared/page.js";
 import { corner, openSheet, closeSheet, link, mend } from "../shared/corner.js";
 import { list, download, unavailable, gap } from "../shared/evidence.js";
+import { PA } from "../overdose-counts/offices.js";
 import { build, read, round1 } from "./data.js";
 import { field, person } from "./field.js";
 import { counties, years } from "./layout.js";
@@ -11,6 +12,8 @@ let M, S, acts, tables, seen = null, drawn = null, pointed = null, dragging = fa
 const V = () => state.value, set = () => M[V().count], per = (id = V().year) => set().periods.find((p) => p.id === id) ?? (id === "latest" ? set().latest : null);
 const n0 = (v) => fmt.n(v), n1 = (v) => fmt.n(v, 1), minus = (t) => String(t).replace("-", "−"), side = (c) => (c === V().county ? "a" : c === V().vs ? "b" : "o"), other = (c) => (c === V().county ? V().vs : V().county);
 const below = (d) => (d === 0 ? "level" : d > 0 ? `−${n1(d)}%` : `+${n1(-d)}%`), called = { cdc: "CDC count", pa: "Pennsylvania count" };
+const basis = (c = V().count) => c === "pa" ? "county of death" : "county of residence";
+const paDefinition = `${PA.about} ${PA.noRate} ${PA.marked}`;
 const nobody = () => V().view === "years" && ![V().county, V().vs].some((c) => set().counties.has(c)); // both chosen counties are outside this count
 const possible = () => (V().by === "share" || set().hasRate) && !!per() && !nobody();
 
@@ -33,7 +36,7 @@ function chooseHeight(by) {
 }
 const spanOf = (m) => `${m.first.name} to ${m.latest.early ? m.latest.months[1] : m.latest.name}`;
 function chooseCount(by) {
-  openSheet(by, h("div", { class: "choose" }, ["cdc", "pa"].map((c) => row(`${called[c]}, ${spanOf(M[c])}`, `${M[c].counties.size} counties`, c === V().count, () => state.set({ count: c })))));
+  openSheet(by, h("div", { class: "choose" }, ["cdc", "pa"].map((c) => row(`${called[c]} by ${basis(c)}, ${spanOf(M[c])}`, `${M[c].counties.size} counties`, c === V().count, () => state.set({ count: c })))));
 }
 
 /* ---------- the answer ---------- */
@@ -47,7 +50,7 @@ function tellPair() {
     const r = read(set(), c, p.id, by); if (r.v === null) return [h("span", { class: "wide" }, k.note[p.id]?.withheld ? "count withheld" : "not reported")];
     const top = by === "rate" ? n1(r.high) : n0(r.high), first = by === "rate" ? `${n1(r.v)} per 100,000 people` : `${n0(r.v)} ${r.v === 1 ? "death" : "deaths"}`, d = by === "rate" ? 0 : r.high - r.v, y = `${k.high[by].name}${k.high[by].atStart ? ", the first year counted" : ""}`, tail = r.isHigh || said ? "" : " its highest year"; if (tail) said = true;
     const mid = r.isHigh ? `its highest year since ${set().first.name}${p === set().first ? ", the first year counted" : ""}` : by === "rate" ? `${top} in ${y}` : d === 0 ? `the same as in ${y}` : `${n0(Math.abs(d))} ${d > 0 ? "fewer" : "more"} than ${top} in ${y}`;
-    return [h("span", { class: "v" }, act(first, () => openRecord(c, p.id), `${k.name}: ${first}, ${p.name}. Open the record`)), h("span", {}, mid), h("span", { class: "v" }, r.isHigh ? "" : `${n1(Math.abs(r.below))}% ${r.below >= 0 ? "below" : "above"}${tail}`)];
+    return [h("span", { class: "v" }, act(first, () => openRecord(c, p.id), `${k.name}: ${first} by ${basis()}, ${p.name}. Open the record`)), h("span", {}, mid), h("span", { class: "v" }, r.isHigh ? "" : `${n1(Math.abs(r.below))}% ${r.below >= 0 ? "below" : "above"}${tail}`)];
   };
   for (const [k, w, c] of [["a", wA, V().county], ["b", wB, V().vs]]) { // the words stay where they are, so they keep the focus
     const line = w.closest(".row") ?? $("#pair").appendChild(h("p", { class: `row ${k}` }, h("span", { class: "who" }, w))); line.dataset.county = c; while (line.childNodes.length > 1) line.lastChild.remove(); line.append(...cells(c));
@@ -56,29 +59,31 @@ function tellPair() {
 /** One line under the title: whom, where and when. */
 function tellWhat() {
   const p = per(), n = set().counties.size, count = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] ?? n, when = p ? `${p.name}${p.early ? ", early count" : ""}` : V().year;
-  $("#what").textContent = V().view === "years" ? `${when}, beside every year since ${set().first.name}` : `${V().count === "cdc" ? `Residents of ${count} Philadelphia-area counties` : `The ${count} Philadelphia-area counties in Pennsylvania`}, ${when}`;
+  $("#what").textContent = V().view === "years" ? `By ${basis()}, ${when}, beside every year since ${set().first.name}` : `${V().count === "cdc" ? `Residents of ${count} Philadelphia-area counties` : `By county of death in ${count} Pennsylvania counties`}, ${when}`;
   const m = set(), end = m.lastYear.name, start = m.first.name;
   const gap = m.latest.early ? ` The provisional ${m.latest.name} window starts five months after ${end} and is excluded from peaks.` : "";
   const order = V().view === "counties" ? `Fixed order by percentage below peak deaths in ${m.latest.name}, largest decline first. ` : "";
-  $("#reading").textContent = order + `Peaks use calendar-year ${V().by === "rate" ? "rates" : "counts"} from ${start} through ${end}.` + gap;
-  $("h1").textContent = document.title = `Overdose deaths against the highest year since ${set().first.name}`; $("#told").textContent = `${when}: ${[V().county, V().vs].map(stands).join(", ")}`;
+  const scope = m.src === "pa" ? `Pennsylvania counts deaths where they occurred, including accidental deaths, deaths of undetermined intent and some homicides. ${PA.marked} ` : "";
+  $("#reading").textContent = scope + (V().by === "rate" && !m.hasRate ? PA.noRate : order + `Peaks use calendar-year ${V().by === "rate" ? "rates" : "counts"} from ${start} through ${end}.` + gap);
+  $("main h1").textContent = document.title = `Overdose deaths against the highest year since ${set().first.name}`; $("#told").textContent = V().by === "rate" && !m.hasRate ? PA.noRate : `${when}, by ${basis()}${m.src === "pa" && when === "2024" ? ", provisional" : ""}: ${[V().county, V().vs].map(stands).join(", ")}`;
 }
 /** The CDC count starts in 2019. Where Pennsylvania's, which goes back further, was highest before that, the page says so beside the name of the count, and opens it. */
 const older = h("button", { type: "button", class: "ev-act", id: "older", onclick: () => state.set({ count: "pa" }) });
 function tellOlder() {
   const k = V().count === "cdc" ? [V().county, V().vs].map((c) => M.pa.counties.get(c)).filter((k) => k && +k.high.share.years.at(-1) < +M.cdc.first.id) : [];
-  older.hidden = !k.length; if (k.length) older.textContent = `${called.pa}, ${spanOf(M.pa)}: highest in ${k.length > 1 && k[0].high.share.name === k[1].high.share.name ? `${k[0].high.share.name} in ${k[0].name} and ${k[1].name}` : k.map((x) => `${x.high.share.name} in ${x.name}`).join(", ")}`;
+  older.hidden = !k.length; if (k.length) older.textContent = `${called.pa} by county of death, ${spanOf(M.pa)}: highest in ${k.length > 1 && k[0].high.share.name === k[1].high.share.name ? `${k[0].high.share.name} in ${k[0].name} and ${k[1].name}` : k.map((x) => `${x.high.share.name} in ${x.name}`).join(", ")}`;
 }
 /** The sentence to cite: both counties, the period, the highest year of the count, and what limits the count. */
 function cite() {
   const v = V(), m = set(), p = per(), cdc = v.count === "cdc", rate = v.by === "rate", x = source(v.count), from = `${cdc ? "Centers for Disease Control and Prevention" : x.publisher}, ${x.title}, updated ${fmt.date(x.up)}.`, f = rate ? n1 : n0, last = m.lastYear, named = (c) => `${COUNTIES[c]}, ${c.startsWith("42") ? "PA" : "NJ"}`;
-  if (!p || (rate && !m.hasRate)) return `${called[v.count]}: no ${rate ? "rate" : "count"} of overdose deaths is published for ${p ? p.name : v.year}. ${from}`;
+  if (rate && !m.hasRate) return `${called[v.count]}. ${PA.noRate} ${from}`;
+  if (!p) return `${called[v.count]} by ${basis()}: no ${rate ? "rate" : "count"} of overdose deaths is published for ${v.year}. ${from}`;
   const both = [v.county, v.vs].map((c) => ({ c, r: read(m, c, p.id, v.by), was: read(m, c, last.id, v.by) })), said = both.map(({ c, r, was }) => { if (!r) return `${named(c)}, not in this count`; if (r.v === null) return `${named(c)}, ${r.k.note[p.id]?.withheld ? "count withheld" : "not reported"}`;
     return `${named(c)}, ${f(r.v)}${r.isHigh ? `, its highest calendar year since ${m.first.name}` : `, ${n1(Math.abs(r.below))}% ${r.below >= 0 ? "below" : "above"} ${f(r.high)} in ${r.k.high[v.by].name}, its highest calendar year${r.k.high[v.by].years.length > 1 ? "s" : ""} since ${m.first.name}`}${r.k.high[v.by].atStart ? ", the first year counted" : ""}${p.early && was?.v != null ? `, and ${f(was.v)} in ${last.name}` : ""}`; });
   const [a, b] = both.map((x) => x.r?.below ?? null), d = a === null || b === null || both.some((x) => x.r.isHigh) ? null : round1(a - b), above = p.early && v.view === "counties" ? m.order.map((c) => [c, read(m, c, p.id, v.by).v, read(m, c, last.id, v.by).v]).filter(([, now, was]) => now !== null && was !== null && now > was) : [];
   const gone = p.early && m.latest.from - last.to > .05 ? ` ${between()} is not in this count.` : "";
-  return [`Drug overdose deaths${rate ? " per 100,000 people" : ""}${cdc ? ", by county of residence" : ", accidental and undetermined"}, ${p.dates}${p.early ? " (an early count that can still rise)" : ""}: ${said.join("; ")}.`, d === null ? "" : d === 0 ? "Both are the same distance below." : `${COUNTIES[d > 0 ? v.county : v.vs]} is ${n1(Math.abs(d))} points further below.`,
-    above.length ? `Above ${last.name}: ${above.map(([c, now, was]) => `${COUNTIES[c]}, ${f(now)} from ${f(was)}`).join("; ")}.${gone}` : gone.trim(), from].filter(Boolean).join(" ");
+  return [`Drug overdose deaths${rate ? " per 100,000 people" : ""}, by ${basis()}, ${p.dates}${p.early ? " (an early count that can still rise)" : ""}: ${said.join("; ")}.`, d === null ? "" : d === 0 ? "Both are the same distance below." : `${COUNTIES[d > 0 ? v.county : v.vs]} is ${n1(Math.abs(d))} points further below.`,
+    above.length ? `Above ${last.name}: ${above.map(([c, now, was]) => `${COUNTIES[c]}, ${f(now)} from ${f(was)}`).join("; ")}.${gone}` : gone.trim(), cdc ? "" : paDefinition, from].filter(Boolean).join(" ");
 }
 /* On a phone the answer stands above a long drawing: once it has scrolled away, the pair and its figures stay along the foot. */
 const dock = h("button", { type: "button", id: "dock", "aria-label": "Back to the answer", hidden: true, onclick: () => scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" }) });
@@ -95,14 +100,14 @@ function railSpan() {
   const { x, w } = geo, m = set(), a = m.first.from, b = m.latest.to, gapless = geo.phone ? 2 : Math.max(6, w * .012), u = w / (b - a);
   return (p) => [x + (p.from - a) * u, x + (p.to - a) * u - (p === m.latest ? 0 : gapless)];
 }
-const short = (p, w) => { if (!p.early) return [w < 34 ? `’${p.id.slice(2)}` : p.name]; const [a, b] = p.months; return w < 84 ? [`’${a.slice(-2)}–${b.slice(-2)}`, "early"] : w < 108 ? [`${a.slice(0, 3)} ’${a.slice(-2)} to`, `${b.slice(0, 3)} ’${b.slice(-2)}, early`] : [`${a} to`, `${b}, early`].map((t) => (w < 124 ? t.replace(/(January|February|March|April|June|July|August|September|October|November|December)/, (x) => x.slice(0, 3)) : t)); };
+const short = (p, w) => { if (!p.early) return [w < 34 ? `’${p.id.slice(2)}` : p.name]; const [a, b] = p.months; return w < 84 ? [`${w < 42 ? "" : "’"}${a.slice(-2)}–${b.slice(-2)}`, "early"] : w < 108 ? [`${a.slice(0, 3)} ’${a.slice(-2)} to`, `${b.slice(0, 3)} ’${b.slice(-2)}, early`] : [`${a} to`, `${b}, early`].map((t) => (w < 124 ? t.replace(/(January|February|March|April|June|July|August|September|October|November|December)/, (x) => x.slice(0, 3)) : t)); };
 function drawRail(ms) {
   const span = railSpan(), m = set(), p = per(), now = p && m.periods.indexOf(p);
   const parts = m.periods.map((q) => { const [a, b] = span(q); return h("div", { class: `per${q === p ? " on" : ""}${q.early ? " early" : ""}`, "data-period": q.id, style: { left: `${a}px`, width: `${b - a}px` } }, q === p ? [] : short(q, b - a).map((t) => h("span", {}, t))); });
   const end = span(m.lastYear)[1], next = m.latest.early ? span(m.latest)[0] : null, hole = next && next - end > 3 ? h("div", { class: "hole", style: { left: `${end + 1}px`, width: `${next - end - 2}px` } }) : null;
   const old = [...rail.querySelectorAll(".per, .hole")]; for (const o of old) o.remove(); rail.prepend(...parts, ...(hole ? [hole] : [])); if (!box.isConnected) rail.append(box);
   box.hidden = !p; if (p) { const [a, b] = span(p); box.style.transitionDuration = `${ms}ms`; box.style.left = `${a}px`; box.style.width = `${b - a}px`; box.replaceChildren(...short(p, b - a).map((x) => h("span", {}, x))); }
-  box.setAttribute("aria-valuemin", 0); box.setAttribute("aria-valuemax", m.periods.length - 1); box.setAttribute("aria-valuenow", now ?? 0); box.setAttribute("aria-valuetext", p ? `${p.name}${p.early ? ", early count" : ""}` : "none");
+  box.setAttribute("aria-valuemin", 0); box.setAttribute("aria-valuemax", m.periods.length - 1); box.setAttribute("aria-valuenow", now ?? 0); box.setAttribute("aria-valuetext", p ? `${p.name}, by ${basis()}${p.early ? ", early count" : m.src === "pa" && p.id === "2024" ? ", provisional" : ""}` : "none");
 }
 const goto = (i, held) => { const p = set().periods[Math.max(0, Math.min(set().periods.length - 1, i))], id = p === set().latest ? "latest" : p.id; if (p !== per()) state.set({ year: id }, { replace: held }); };
 box.addEventListener("keydown", (e) => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); goto(set().periods.indexOf(per()) + d, false); } });
@@ -125,7 +130,12 @@ function drawViews() {
 
 /* ---------- the drawing ---------- */
 function measure() {
-  const w = main.clientWidth, phone = w < 700, m = Math.max(20, Math.min(116, Math.round(w * (phone ? .076 : w < 1100 ? .05 : .076)))), inner = w - 2 * m, gutter = phone ? 0 : 104;
+  // Reserve the axis and room for each county’s name, peak years and rise.
+  // Keep the orientation fixed while the reader scrubs through years.
+  const w = main.clientWidth, axisWidth = 104, desktopMargin = Math.min(116, Math.round(w * (w < 1100 ? .05 : .076)));
+  const phone = w < 700 || (V().view === "counties" && w - 2 * desktopMargin - axisWidth < 86 * set().order.length);
+  const m = phone ? Math.max(20, Math.round(w * .076)) : desktopMargin, inner = w - 2 * m, gutter = phone ? 0 : axisWidth;
+  if (!phone) dock.hidden = true;
   main.style.setProperty("--k-margin", `${m}px`); main.classList.toggle("phone", phone); main.classList.toggle("mid", !phone && w < 1100); main.classList.toggle("near", w >= 1100 && w < 1400);
   geo = { phone, w: inner, x: gutter, plot: inner - gutter }; geo.w = inner - gutter; geo.full = inner;
 }
@@ -143,26 +153,37 @@ function drawCounties(ms) {
   const m = set(), p = per(), rate = V().by === "rate", tight = !geo.phone && geo.w < 900, TOP = (geo.phone ? 34 : rate ? 78 : tight ? 108 : 98) + wrapped(), high = stageHeight(), row24 = m.latest.early && !geo.phone && high > 330, FOOT = row24 ? 90 : 70, chooseable = m.order;
   const atStart = "first year counted", startWide = tight ? "first year" : atStart; // a narrow drawing keeps its room for the people
   const outs = m.out.length, label = (r) => Math.max(58, wide(r.k.name, "600 13px IBM Plex Sans") + 4, wide(r.k.high[V().by].short, "600 13px IBM Plex Sans") + 4, r.k.high[V().by].atStart ? wide(startWide, "400 13px IBM Plex Sans") + (tight ? 4 : 14) : 0), rise = (r) => { const was = p.early && r.v !== null ? read(m, r.k.id, m.lastYear.id, V().by).v : null; return was === null ? 0 : Math.max(0, round1(r.v - was)); }, more = (r) => [`${rate ? n1(rise(r)) : n0(rise(r))} more`, ...(tight ? [] : [`than in ${m.lastYear.name}`])], spare = outs && !geo.phone ? 132 : 0;
-  const bx = geo.phone ? { flat: true, x: 0, w: geo.full, y: TOP, h: Math.max(560, innerHeight * .72) - 9 * 26, gap: 30, head: 22, label, over: (r) => 18 * ((rise(r) > 0) + r.k.high[V().by].atStart) } : { flat: false, x: geo.x, w: geo.w, y: TOP, h: high - TOP - FOOT, gap: Math.max(8, geo.w * .013), spare, label, beside: (r) => (rise(r) ? (tight ? 11 - (r.k.id === m.order.at(-1) ? 24 : 0) : 13) + Math.max(...more(r).map((t, i) => wide(t, i ? "600 13px IBM Plex Sans" : "600 16px IBM Plex Sans"))) : 0) };
-  if (geo.phone) bx.h += (m.order.length - 1) * bx.gap;
+  // Put change and peak on a second line when the four labels would crowd each other.
+  // Add that line to both the header allowance and the canvas, preserving the scale of the marks.
+  const extra = geo.phone && geo.full < 340 ? 20 : 0;
+  const bx = geo.phone ? { flat: true, x: 0, w: geo.full, y: TOP, h: Math.max(560, innerHeight * .72) - 9 * 26, gap: 30, head: 22, label, over: (r) => extra + 18 * ((rise(r) > 0) + r.k.high[V().by].atStart) } : { flat: false, x: geo.x, w: geo.w, y: TOP, h: high - TOP - FOOT, gap: Math.max(8, geo.w * .013), spare, label, beside: (r) => (rise(r) ? (tight ? 11 : 13) + Math.max(...more(r).map((t, i) => wide(t, i ? "600 13px IBM Plex Sans" : "600 16px IBM Plex Sans"))) : 0) };
+  if (geo.phone) bx.h += (m.order.length - 1) * bx.gap + m.order.length * extra;
   named24 = row24 && p.early; const L = counties(m, V(), p.id, bx), want = new Map(), base = bx.y + bx.h, total = geo.phone ? L.end + 14 + (outs ? 56 : 0) : high;
   stage.style.height = `${total}px`; people.size(geo.full, total);
   for (const b of L.blocks) {
     const k = side(b.id), r = b.r, e = part(`c${b.id}`, () => { const t = h("span", { class: "t" }), n = h("span", { class: "n" }), d = h("span", { class: "d" }), g = h("span", { class: "g" }), hint = h("span", { class: "hint" }), l = h("span", { class: "l" }), steps = s("svg", { class: "steps", "aria-hidden": "true" }), rule = h("i", { class: "rule" }), level = h("i", { class: "level" }), up = h("span", { class: "rise" }), start = h("span", { class: "start" }); const el = h("button", { type: "button", class: "block", "data-county": b.id, onclick: () => press(b.id) }, rule, level, steps, up, start, t, h("span", { class: "f" }, n, g, d, l, hint)); return { el, t, n, d, g, l, hint, rule, level, steps, up, start }; });
-    e.el.className = `block ${k}`; const w = Math.max(b.slot, 24);
+    e.el.className = `block ${k}${extra ? " two-lines" : ""}`; const w = Math.max(b.slot, 24);
     if (geo.phone) { put(e.el, 0, b.y - 22 - b.over, ms, e.fresh); e.el.style.width = `${geo.full}px`; e.el.style.height = `${b.w + 26 + b.over}px`; e.rule.style.cssText = `left:${b.top - 1}px;top:${20 + b.over}px;width:2px;height:${b.w + 4}px`; }
     else { put(e.el, b.x, 0, ms, e.fresh); e.el.style.width = `${w}px`; e.el.style.height = `${high}px`; e.rule.style.cssText = `left:-1px;top:${base - b.top - 2}px;width:${b.w + 2}px;height:2px`; }
-    const lv = p.early && b.level !== null, over = lv && b.level < b.high, stepped = over && !rate; e.level.hidden = !lv || stepped; e.steps.style.display = stepped ? "" : "none"; if (stepped) staircase(e.steps, b, r.k.deaths[m.lastYear.id], base); e.level.classList.toggle("ends", over); e.el.classList.toggle("row24", row24); const was = rate ? r.k.rate[m.lastYear.id] : r.k.deaths[m.lastYear.id]; e.l.textContent = row24 && p.early && b.level !== null ? (rate ? n1(was) : n0(was)) : "";
+    const lv = p.early && b.level !== null, over = lv && b.level < b.high, stepped = over && !rate; e.level.hidden = !lv || stepped; e.steps.style.display = stepped ? "" : "none"; if (stepped) staircase(e.steps, b, r.k.deaths[m.lastYear.id], base, extra); e.level.classList.toggle("ends", over); e.el.classList.toggle("row24", row24); const was = rate ? r.k.rate[m.lastYear.id] : r.k.deaths[m.lastYear.id]; e.l.textContent = row24 && p.early && b.level !== null ? (rate ? n1(was) : n0(was)) : "";
     // a county above last year says so on last year's line; a high that is only where the count begins says that over its year
     const up = rise(r) > 0, first = r.k.high[V().by].atStart; e.up.hidden = !up; e.start.hidden = !first; e.start.replaceChildren(...(tight ? ["first year ", h("br"), "counted"] : [atStart]));
     if (up && !rate) e.el.dataset.above = r.k.deaths[p.id] - r.k.deaths[m.lastYear.id]; else delete e.el.dataset.above; // drawn in ink
-    if (up) { e.up.replaceChildren(...(geo.phone ? [more(r).join(" ")] : more(r).map((t) => h("span", {}, t)))); e.up.style.cssText = geo.phone ? `left:${(stepped ? Number(e.steps.dataset.top) : b.level) + 5}px;top:20px` : `left:${b.w + (tight ? 10 : 12)}px;top:${base - b.level - (tight ? 10 : 20)}px`; }
-    if (first) e.start.style.cssText = geo.phone ? `right:0;top:${up ? 38 : 20}px` : `left:0;top:${base - b.top - (tight ? 80 : 63)}px`;
-    e.level.textContent = geo.phone || up || k === "o" || b.w < 58 ? "" : set().lastYear.name; if (lv) e.level.style.cssText = geo.phone ? `left:${b.level - 1}px;top:${21 + (up ? 0 : b.over)}px;width:1px;height:${b.w + 2 + (up ? b.over : 0)}px` : `left:${over ? -7 : -3}px;top:${base - b.level - 1}px;width:${b.w + (over ? 14 : 6)}px;height:1px`;
+    if (up && geo.phone) {
+      const text = more(r).join(" "), line = stepped ? Number(e.steps.dataset.top) : b.level;
+      const side = line + 6 + wide(text, "600 13px IBM Plex Sans") <= geo.full ? `left:${line + 5}px` : `right:${geo.full - line + 5}px`;
+      e.up.textContent = text;
+      e.up.style.cssText = `${side};top:${20 + extra}px`;
+    } else if (up) {
+      e.up.replaceChildren(...more(r).map((t) => h("span", {}, t)));
+      e.up.style.cssText = `left:${b.w + (tight ? 10 : 12)}px;top:${base - b.level - (tight ? 10 : 20)}px`;
+    }
+    if (first) e.start.style.cssText = geo.phone ? `right:0;top:${extra + (up ? 38 : 20)}px` : `left:0;top:${base - b.top - (tight ? 80 : 63)}px`;
+    e.level.textContent = geo.phone || up || k === "o" || b.w < 58 ? "" : set().lastYear.name; if (lv) e.level.style.cssText = geo.phone ? `left:${b.level - 1}px;top:${21 + (up ? extra : b.over)}px;width:1px;height:${b.w + 2 + (up ? b.over - extra : 0)}px` : `left:${over ? -7 : -3}px;top:${base - b.level - 1}px;width:${b.w + (over ? 14 : 6)}px;height:1px`;
     const top = rate ? n1(r.high) : n0(r.high), v = r.v === null ? "not reported" : rate ? n1(r.v) : n0(r.v), y4 = r.k.high[V().by].name;
-    if (geo.phone) { e.t.replaceChildren(`${top} in ${y4}`); e.t.style.top = "0"; } else { e.t.replaceChildren(h("b", {}, r.k.high[V().by].short), h("br"), top); e.t.style.top = `${base - b.top - 44}px`; }
+    if (geo.phone) { e.t.replaceChildren(`${top} in ${y4}`); e.t.style.top = `${extra}px`; } else { e.t.replaceChildren(h("b", {}, r.k.high[V().by].short), h("br"), top); e.t.style.top = `${base - b.top - 44}px`; }
     e.n.textContent = r.k.name; e.g.textContent = r.v === null ? "" : r.isHigh ? "highest" : below(r.below); e.d.textContent = geo.phone && !rate && r.v !== null ? `${v} ${r.v === 1 ? "death" : "deaths"}` : v; e.hint.textContent = k === "o" ? "Compare" : "Every year";
-    e.el.setAttribute("aria-label", `${r.k.name}, ${p.name}: ${v} ${rate ? "deaths per 100,000 people" : "deaths"}, ${r.isHigh ? `its highest year since ${m.first.name}` : r.v === null ? "" : `${n1(Math.abs(r.below))}% ${r.below >= 0 ? "below" : "above"} ${y4}, its highest year since ${m.first.name}${first ? ", the first year counted" : ""}, ${top}`}${up ? `; ${more(r).join(" ")}` : ""}. ${k === "o" ? `Compare with ${COUNTIES[V().county]}` : "See every year"}`);
+    e.el.setAttribute("aria-label", `${r.k.name}, ${p.name}: ${v} ${rate ? "deaths per 100,000 people" : "deaths"} by ${basis()}, ${r.isHigh ? `its highest year since ${m.first.name}` : r.v === null ? "" : `${n1(Math.abs(r.below))}% ${r.below >= 0 ? "below" : "above"} ${y4}, its highest year since ${m.first.name}${first ? ", the first year counted" : ""}, ${top}`}${up ? `; ${more(r).join(" ")}` : ""}. ${k === "o" ? `Compare with ${COUNTIES[V().county]}` : "See every year"}`);
     want.set(b.id, { n: b.n, cells: b.cells, at: b.at, k: b.k, a: 1, color: k, over: up && !rate ? r.k.deaths[m.lastYear.id] : undefined, z: k === "o" ? 0 : 1, from: `${b.id}|${p.id}`, when: flip && k === "o" ? [.5, 1] : null });
   }
   if (outs) { const e = part("out", () => ({ el: h("div", { class: "out" }) })); const names = m.out.map((c) => h("span", { class: side(c) }, COUNTIES[c])); e.el.replaceChildren(h("b", {}, "Not in this count"), ...names); geo.phone ? put(e.el, 0, L.end + 8, ms, e.fresh) : put(e.el, geo.full - 120, base - 110, ms, e.fresh); }
@@ -170,9 +191,9 @@ function drawCounties(ms) {
   return { want, k: L.cell, L };
 }
 /** Last year's count drawn round that many people, so those above it can be counted: it runs between the rows and steps down where the row was not full. */
-function staircase(el, b, count, base) {
+function staircase(el, b, count, base, extra) {
   const rows = Math.floor(count / b.lines), over = count % b.lines, tall = (b.high * b.lines) / b.n, cell = b.w / b.lines, y = (k) => base - k * tall, down = 22 + b.over, far = (rows + (over ? 1 : 0)) * tall; el.dataset.top = far;
-  const d = geo.phone ? `M${far} 21${over ? `V${down + over * cell}H${rows * tall}` : ""}V${down + b.w + 2}` : over ? `M-5 ${y(rows + 1)}H${over * cell}V${y(rows)}H${b.w + 5}` : `M-5 ${y(rows)}H${b.w + 5}`;
+  const d = geo.phone ? `M${far} ${21 + extra}${over ? `V${down + over * cell}H${rows * tall}` : ""}V${down + b.w + 2}` : over ? `M-5 ${y(rows + 1)}H${over * cell}V${y(rows)}H${b.w + 5}` : `M-5 ${y(rows)}H${b.w + 5}`;
   el.replaceChildren(s("path", { d }));
 }
 function press(c) { if (side(c) === "o") state.set({ vs: c }); else state.set({ view: "years" }); }
@@ -211,7 +232,7 @@ function draw(changed) {
   for (const e of kept.values()) e.used = e.fresh = false;
   named24 = false;
   if (!ok) { stage.style.height = `${geo.phone ? 300 : stageHeight()}px`; people.set(new Map(), 0); const noRate = v.by === "rate" && !set().hasRate, near = set().years.reduce((a, b) => (Math.abs(+b.id - +v.year) < Math.abs(+a.id - +v.year) ? b : a));
-    $("#gone").replaceChildren(noRate ? unavailable({ what: "Deaths per 100,000 people, Pennsylvania count", when: "", word: "not published", near: "share of highest year", go: () => state.set({ by: "share" }) }) : nobody() && per() ? unavailable({ what: `${COUNTIES[v.county]} and ${COUNTIES[v.vs]}, ${called[v.count]}`, when: "", word: "not counted", near: "the counties it has", go: () => state.set({ view: "counties" }) }) : unavailable({ what: `Overdose deaths, ${called[v.count]}`, when: v.year, near: near.name, go: () => state.set({ year: near.id }) })); }
+    $("#gone").replaceChildren(noRate ? unavailable({ what: "Pennsylvania count", when: "", word: "No resident rate is available.", near: "share of highest year", go: () => state.set({ by: "share" }) }) : nobody() && per() ? unavailable({ what: `${COUNTIES[v.county]} and ${COUNTIES[v.vs]}, ${called[v.count]}`, when: "", word: "not counted", near: "the counties it has", go: () => state.set({ view: "counties" }) }) : unavailable({ what: `Overdose deaths, ${called[v.count]}`, when: v.year, near: near.name, go: () => state.set({ year: near.id }) })); }
   else {
     // a death is the same small person in every picture, count and window, however small
     const now = v.view === "years" ? drawYears(ms) : drawCounties(ms), p = per();
@@ -227,6 +248,7 @@ function draw(changed) {
 /** The months between the last full year and the latest 12, which no figure covers. */
 function between() { const m = set(), d = (t, by) => { const x = new Date(`${t}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + by); return x.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" }); }, a = d(m.lastYear.end, 1), b = d(m.latest.start, -1); return `${a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a} to ${b}`; }
 function drawKey() {
+  if (V().by === "rate" && !set().hasRate) { $("#key").replaceChildren(); return; }
   const dpr = 3, dot = (on, who = "o") => { const c = h("canvas", { width: 14 * dpr, height: 14 * dpr, "aria-hidden": "true" }), x = c.getContext("2d"); x.scale(dpr, dpr); x.translate(7, 7); x.fillStyle = inks[on ? who : "o-gone"]; if (on) person(x, 14); else { x.beginPath(); x.arc(0, 0, 1.5, 0, 7); x.fill(); } return c; };
   const m = set(), p = per(), last = m.lastYear, inYears = V().view === "years", flat = geo?.phone && !inYears, items = inYears ? [V().county, V().vs].filter((c) => m.counties.has(c)).map((c) => [dot(true, side(c)), `One person who died, ${COUNTIES[c]}`]) : [[dot(true), "One person who died"]];
   items.push([dot(false), "One fewer than the highest year"], [h("i", { class: `k-top${flat ? " up" : ""}` }), `Highest year; ${flat ? "deeper" : "wider"} means more ${V().by === "rate" ? "residents" : "deaths"}`]);
@@ -267,16 +289,16 @@ function fillTables() {
 const light = (c) => { pointed = c; for (const b of marks.querySelectorAll(".block")) b.classList.toggle("lit", b.dataset.county === c); };
 function sourcePanel() {
   const one = (c) => { const x = source(c); return [link(x.title, x.url), `, ${x.publisher.replace(/, National Center.*/, "")}, updated ${fmt.date(x.up)}`]; }, notes = [...new Set([...set().counties.values()].flatMap((k) => Object.values(k.note).map((n) => /(\d{4}-\d\d-\d\d)/.exec(n.analysis ?? "")?.[1])).filter(Boolean))].sort();
-  return { cite: cite(), from: [one("cdc"), one("pa")], counted: ["The CDC counts deaths from drug overdose by the county where the person lived, since 2019. Its latest 12 months can still rise.", notes.length > 1 ? `Full years are from its ${fmt.date(notes[0])} analysis, the latest 12 months from ${fmt.date(notes.at(-1))}.` : "", "Pennsylvania counts accidental and undetermined overdoses, in its own counties since 2012; its data page does not say whether by home or by place of death. The two counts differ for the same county and year.", V().by === "rate" ? "A block is as tall as the rate and as wide as the residents, worked out from deaths and rate. Years with the same published rate are tied." : "A block’s width follows the deaths in the county’s highest year. Counties stand by how far below it they are in the newest period."].filter(Boolean),
+  return { cite: cite(), from: [one("cdc"), one("pa"), link("Pennsylvania technical notes, pp. 1 and 3", PA.notes)], counted: ["The CDC counts deaths from drug overdose by the county where the person lived, since 2019. Its latest 12 months can still rise.", notes.length > 1 ? `Full years are from its ${fmt.date(notes[0])} analysis, the latest 12 months from ${fmt.date(notes.at(-1))}.` : "", paDefinition, "The two counts overlap. Compare years within each source and keep the totals separate.", V().by === "rate" && !set().hasRate ? "" : V().by === "rate" ? "A block is as tall as the rate and as wide as the residents, worked out from deaths and rate. Years with the same published rate are tied." : "A block’s width follows the deaths in the county’s highest year. Counties stand by how far below it they are in the newest period."].filter(Boolean),
     credit: source(V().count).notice };
 }
 function save() {
   const c = V().list === "counts", t = c ? tables.counts : tables.counties, m = set(), p = per() ?? m.latest, x = source(V().count);
   download({ file: c ? `overdose-deaths-every-period-${V().count}` : `overdose-deaths-against-highest-year-${V().count}-${p.id}`, what: c ? "Drug overdose deaths by county and period" : `Drug overdose deaths by county, against the highest calendar year since ${m.first.name}`, choices: { Count: called[V().count], Counties: `${COUNTIES[V().county]} and ${COUNTIES[V().vs]} chosen, all in the file`, ...(c ? {} : { Period: `${p.name}${p.early ? ", early count" : ""}` }) }, shown: t.says,
-    dates: c ? spanOf(m) : `${p.start} to ${p.end}`, definitions: [`Highest year: the calendar year, or tied years, from ${m.first.name} to ${m.lastYear.name} with the most deaths in this count. Earlier years, which may have been higher, are not in it.`, V().count === "cdc" ? "Deaths are counted by county of residence. The latest 12 months are an early count and can still rise. They do not follow directly on the last full year." : "Accidental and undetermined overdoses. New Jersey counties are not in this count."], source: [`${x.publisher}, ${x.title}`, x.url], columns: c ? countColumns.map((x) => (x.id === "when" ? { ...x, value: (r) => `${r.p.name}${r.p.early ? ", early count" : ""}` } : x)) : countyColumns(), rows: t.rows });
+    dates: c ? spanOf(m) : `${p.start} to ${p.end}`, definitions: [`Highest year: the calendar year, or tied years, from ${m.first.name} to ${m.lastYear.name} with the most deaths in this count. Earlier years, which may have been higher, are not in it.`, V().count === "cdc" ? "Deaths are counted by county of residence. The latest 12 months are an early count and can still rise. They do not follow directly on the last full year." : `${paDefinition} New Jersey counties are not in this count.`], source: [`${x.publisher}, ${x.title}`, x.url, ...(m.src === "pa" ? [`Pennsylvania technical notes, pp. 1 and 3: ${PA.notes}`] : [])], columns: c ? countColumns.map((x) => (x.id === "when" ? { ...x, value: (r) => `${r.p.name}${r.p.early ? ", early count" : ""}` } : x)) : countyColumns(), rows: t.rows });
 }
 function setUpLists() {
-  const orig = () => source(V().count), record = (r, c, p) => ({ ids: [["County code", c]], facts: [["Count", called[V().count]], ...(r.p ? [] : [["Period", p.dates]]), ...(r.analysis ? [["CDC analysis", fmt.date(r.analysis.replace(/^CDC analysis /, ""))]] : [])], links: [[`${orig().title}, original data`, orig().url]] });
+  const orig = () => source(V().count), record = (r, c, p) => ({ ids: [["County code", c]], facts: [["Count", called[V().count]], ["Whose deaths", V().count === "pa" ? PA.what : "Residents, wherever they died"], ...(V().count === "pa" ? [["Causes", PA.causes], ...(p.id === "2024" ? [["Status", PA.marked]] : [])] : []), ...(r.p ? [] : [["Period", p.dates]]), ...(r.analysis ? [["CDC analysis", fmt.date(r.analysis.replace(/^CDC analysis /, ""))]] : [])], links: [[`${orig().title}, original data`, orig().url], ...(V().count === "pa" ? [["Technical notes, pp. 1 and 3", PA.notes]] : [])] });
   const T = { counties: list({ name: "Counties, one period", things: ["county", "counties"], columns: countyColumns(), sort: ["below", "down"], needs: 720, record: (r) => ({ ...record(r, r.id, per() ?? set().latest), more: set().counties.has(r.id) ? act("Every period", () => { const c = r.id; state.set({ list: "counts" }, { replace: true }); T.counts.set({ search: COUNTIES[c] }); T.counts.open(acts.list, { quiet: true }); }) : null }), where: (id) => kept.get(`c${id}`)?.el, onpoint: light }),
     counts: list({ name: "Every county and period", things: ["count", "counts"], columns: countColumns, sort: ["when", "down"], needs: 720, record: (r) => record(r, r.c, r.p), search: (r) => `${r.when} ${r.p.name}`, where: (id) => kept.get(`y${id}`)?.el ?? kept.get(`c${id.split("|")[0]}`)?.el, onpoint: (id) => light(id?.split("|")[0]) }) };
   for (const [id, t] of Object.entries(T)) t.onopen = (is) => { if (is) state.set({ list: id }, { replace: true }); else if (V().list === id) state.set({ list: "" }, { replace: true }); };

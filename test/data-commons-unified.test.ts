@@ -42,7 +42,7 @@ function fixture(t: test.TestContext, loaded = true) {
     item("list", "hospitals", "rows", "34007:jefferson stratford hospital:310086", { id: "facility:310086", ccn: "310086", name: "Jefferson Stratford Hospital",
       county_fips: "34007", counties: ["34007", "34015"], status: "open", type: "acute", data: { prices: true } });
     for (const [status, pharmacy] of [["active", "a"], ["active", "b"], ["active", "c"], ["ended", "d"], ["future", "e"]]) {
-      item("340b-entity", "facility:390174", "contract-pharmacies", `${status}:${pharmacy}:r${pharmacy}`, { pharmacy, status });
+      item("340b-entity", "facility:390174", "contract-pharmacies", `${status}:${pharmacy}:r${pharmacy}`, { pharmacy, status, ...(pharmacy === "c" ? { store_closed: { reports: [] } } : {}) });
     }
     for (const [key, county] of [["audit:2025-03-01:a1", "42101"], ["audit:2024-05-01:a2", "34007"], ["audit:2023-01-01:a3", "42101"], ["remedy:2023-01-15:r1", "42101"]]) {
       item("340b", "", "events", key, { kind: key.split(":")[0], date: key.split(":")[1], county_fips: county, record_id: key });
@@ -102,6 +102,34 @@ test("search reads names first, codes only to fill, and serves the current gener
   assert.match(csv.split("\r\n")[0], /^kind,id,name,county_fips,county,href/);
   assert.equal((await api("/search?q=a")).status, 400);
   assert.equal((await api("/search?q=x&kind=planet")).status, 400);
+});
+
+test("a dated table is discoverable outside the live catalog without widening the SQL search", async t => {
+  const { api, statements } = fixture(t);
+  const lookup = async (q: string) => (await api("/search?q=" + q)).json();
+  const miss = await lookup("absent-topic");
+  assert.deepEqual(miss.results, []);
+  assert.equal(miss.related_editions, undefined);
+  const queries = statements.splice(0).map(s => s.text);
+  const answer = await lookup("uninsured+poverty");
+  assert.deepEqual(statements.map(s => s.text), queries);
+  assert.deepEqual(answer.results, []);
+  const [row] = answer.related_editions;
+  assert.equal(row.id, "poverty-insurance");
+  assert.equal(row.edition, "2020-2024");
+  assert.equal(row.table.url, origin + "/data-answers/poverty-insurance/2020-2024/counties.csv");
+  assert.deepEqual((await lookup("C27016")).related_editions, [row]);
+  assert.deepEqual((await lookup("Philadelphia+19-64+2020-2024+poverty")).related_editions, [row]);
+  assert.equal((await lookup("diabetes+Camden")).related_editions[0].table.name, "grid.csv");
+  assert.equal((await lookup("diabetes+Bucks+2023")).related_editions[0].table.name, "grid.csv");
+  assert.equal((await lookup("sleep+2023")).related_editions, undefined);
+  assert.equal((await lookup("Camden+diabetes+2022")).related_editions, undefined);
+  assert.equal((await lookup("overdoses+2022")).related_editions[0].table.name, "counts.csv");
+  assert.equal((await lookup("overdoses+Philadelphia")).related_editions[0].table.name, "counts.csv");
+  for (const term of ["C27016+2010", "poverty+Florida", "insurance&kind=dataset", "poverty&county=Camden"]) {
+    assert.equal((await lookup(term)).related_editions, undefined, term);
+  }
+  assert.doesNotMatch(await (await api("/search?q=insurance&format=csv")).text(), /related_editions|poverty-insurance/);
 });
 
 test("search rejects unsupported and repeated selectors before querying either search index", async t => {
@@ -197,6 +225,44 @@ test("contract pharmacies page by status", async t => {
   assert.deepEqual(more.contract_pharmacies.map((c: { pharmacy: string }) => c.pharmacy), ["c"]);
   const all = await (await api("/340b/entities/DSH390174/contract-pharmacies")).json();
   assert.equal(all.contract_pharmacies.length, 5);
+});
+
+test("CSV pagination keeps the selected hospitals, entity or contract status across pages", async t => {
+  const { api } = fixture(t);
+  for (const [path, filter, expected] of [
+    ["/hospitals", "type=acute&has=prices", "390111"],
+    ["/hospitals/390174/contract-pharmacies", "status=active", "c"],
+    ["/340b/entities/DSH390174/contract-pharmacies", "status=active", "c"],
+  ] as const) {
+    const route = path + "?" + filter + "&size=2";
+    const first = await (await api(route)).json();
+    const csv = await api(route + "&format=csv");
+    assert.ok(first.next_after);
+    assert.equal(csv.headers.get("X-Next-After"), first.next_after);
+    assert.match(csv.headers.get("Access-Control-Expose-Headers")!, /Link, X-Next-After/);
+    const link = new URL(/^<([^>]+)>; rel="next"$/.exec(csv.headers.get("Link")!)![1]);
+    const jsonNext = new URL(first.next);
+    jsonNext.searchParams.set("format", "csv");
+    assert.equal(link.href, jsonNext.href);
+    assert.equal(link.origin, origin);
+    for (const [key, value] of new URLSearchParams(filter + "&size=2")) assert.equal(link.searchParams.get(key), value);
+    const last = await api(link.pathname.slice("/api/data/v1".length) + link.search);
+    assert.equal(last.status, 200);
+    assert.match(last.headers.get("Content-Type")!, /text\/csv/);
+    assert.equal(last.headers.get("Link"), null);
+    assert.equal(last.headers.get("X-Next-After"), null);
+    const lines = (await last.text()).trimEnd().split("\n");
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0]!.trimEnd(), (await csv.text()).split("\n")[0]!.trimEnd());
+    if (expected === "c") assert.match(lines[0]!, /dates_out_of_order,.*store_closed,/);
+    if (expected === "c") assert.match(lines[1]!, /^"?c"?,.*active/);
+    else assert.ok(lines[1]!.includes(expected));
+  }
+  for (const query of ["status=ended&after=active:a:ra", "status=active&status=ended",
+    "status=active&after=active:a:ra&after=active:b:rb", "status=future&after=ended:d:rd&format=csv"]) {
+    const bad = await api("/340b/entities/DSH390174/contract-pharmacies?" + query);
+    assert.equal(bad.status, 400);
+  }
 });
 
 test("340B overview, DSH, entities and events", async t => {

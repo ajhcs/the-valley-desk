@@ -2,7 +2,7 @@ import { createState, h, s, ready, fail, announce, commons, COUNTIES } from "../
 import { corner, links, mend, wordSign, openSheet, closeSheet, sheetOpen, find } from "../shared/corner.js";
 import { list, nearest, agree, round, download, gapMark, gap, WITHHELD, SNAPSHOT } from "../shared/evidence.js";
 import { load, MEASURES, ORDER, YEARS, STATE } from "./data.js";
-import { frame, layout, between, wide, forget, say, behind, stands, ending, POST } from "./layout.js";
+import { frame, layout, between, wide, forget, say, behind, stands, ending, POST, countyToggle } from "./layout.js";
 import { hospitalPanel, countyCard, countyActs, warm } from "./places.js";
 
 const DEF = ["42101", "42091", "34007"], BASE = { county: DEF[0], with: DEF.slice(1), front: 1, measure: "overdose", year: "2024", only: false, map: false, place: "", list: false, care: "" }, state = createState(BASE);
@@ -188,11 +188,11 @@ try {
     MEASURES.forEach((m, i) => {
       const r = rails[i], R = to.rows[i], q = to.said[i], on = R.on > 0, open = R.open > 0, fig = v.trio.map((c) => `${COUNTIES[c]} ${say(m, get(m.id, c, v.year))}`).join(", "), folded = R.show && !on, text = folded && !open ? ["Deaths"] : q.name;
       r.g.setAttribute("aria-checked", open); r.g.tabIndex = open && !v.map ? 0 : -1; r.g.style.display = r.say.style.display = R.show ? "" : "none"; r.g.setAttribute("aria-label", on ? `${m.name}, ${m.unit}. ${fig}` : `${open ? m.name : "Deaths"}, ${v.year} unavailable`); r.say.classList.toggle("open", open);
-      r.text.forEach((t, k) => { const mine = k < text.length ? text[k] : open ? q.more[k - text.length] : ""; t.textContent = mine ?? ""; t.setAttribute("class", k < text.length ? "w" : "unit"); t.setAttribute("x", G.M); t.setAttribute("y", k * q.step + (G.phone && k >= text.length ? 1 : 0)); }); r.down = (text.length + (open ? q.more.length : 0)) * q.step;
+      r.text.forEach((t, k) => { const mine = k < text.length ? text[k] : open ? q.more[k - text.length] : ""; t.textContent = mine ?? ""; t.setAttribute("class", k < text.length ? "w" : "unit"); t.setAttribute("x", G.M); t.setAttribute("y", k * q.step + (G.phone && k >= text.length ? 1 : 0)); }); r.down = (text.length + (open ? q.more.length : 0)) * q.step + (q.toggleBelow ? 32 : 0);
       r.wide = Math.max(...text.map((t) => wide(t, 16, open ? 600 : 400))); r.tall = text.length * q.step; if (R.show) r.end.textContent = q.end; r.own.style.display = open && on && m.own && !G.phone ? "" : "none"; r.end.style.display = R.show ? "" : "none";
       v.trio.forEach((c, k) => { const d = get(m.id, c, v.year), x = marks[k].all[i]; if (on) { x.t.textContent = d?.v == null ? "withheld" : ending(m, d); x.p.classList.toggle("guess", !!d?.modeled); x.b.classList.toggle("guess", !!d?.modeled); } x.t.classList.toggle("first", k === v.front); x.f.setAttribute("d", shapes.all[c].d); x.f.dataset.top = to.flag[k][i].o; x.g.dataset.part = on && d?.v != null ? (d.v / R.max).toFixed(3) : ""; x.g.dataset.rank = on && d?.v != null ? 1 + v.trio.filter((q) => (get(m.id, q, v.year)?.v ?? -1) > d.v).length : ""; });
     });
-    only.t.textContent = v.only ? "All nine counties" : "Only these three"; only.w = wide(only.t.textContent, 16, 600); only.g.style.display = has && !v.map ? "" : "none";
+    only.t.textContent = countyToggle(v.only); only.w = wide(only.t.textContent, 16, 600); only.g.style.display = has && !v.map ? "" : "none";
     { const none = to.fold.o > 0, near = nearest(M("overdose").years, v.year), big = none && !has && !G.phone; fold.g.style.display = none && !v.map ? "" : "none"; fold.say.textContent = has && !G.phone ? `${v.year} unavailable` : has ? `${v.year} unavailable` : `Deaths: ${v.year} unavailable`; fold.say.style.fontSize = big ? "22px" : ""; fold.go.t.textContent = `View ${near}`; fold.go.t.style.fontSize = big ? "22px" : ""; fold.go.w = wide(`View ${near}`, big ? 22 : 16, 600); fold.x = wide(fold.say.textContent, big ? 22 : 16) + (big ? 24 : 18); }
     ORDER.forEach((c, j) => {
       const m = o, d = get(m.id, c, v.year), k = v.trio.indexOf(c), q = fan[j], b = behind(m, d); q.g.setAttribute("class", `one${k >= 0 ? ` in s${k}` : ""}${c === v.place ? " at" : ""}${d?.v == null ? " no" : ""}`); q.g.setAttribute("aria-label", `${county(c)}, ${has ? `${say(m, d, v.places)}${d?.v == null ? "" : ` ${m.unit}`}${b ? `, ${b}` : ""}` : `${v.year} unavailable`}`); q.g.tabIndex = v.map || to.fan[j].o < .5 ? -1 : 0; q.stem.style.display = q.n.style.display = k >= 0 ? "none" : "";
@@ -243,7 +243,7 @@ try {
       const lead = f && S.map < .5 ? b.tx : 0; o.t.setAttribute("x", lead); o.st.setAttribute("x", n1(lead + w + (f ? 4 : 7))); o.rule.setAttribute("d", F > .01 ? `M${lead} ${n1(y)}h${n1(w * F)}v${n1(r)}h${n1(-w * F)}z` : "");
       const wd = Math.max(44, lead + w + 10 + wide("PA", st)); box(o.hit, -6, -b.ns - 2, wd + 8, b.ns + 12); box(o.r, lead - 4, -b.ns, wd - lead + 4, b.ns * 1.4); box(o.swap, f ? 0 : -4, f ? -14 : b.ns * .3, f ? 74 : b.z.w + 10, S.map > .5 ? 0 : f ? 72 : b.sy + b.z.h / 2 - b.y - b.ns * .3);
       const D = doing[i], show = S.fanO * Math.max(0, F * 2 - 1) * (1 - Math.min(1, S.map * 3)); D.g.style.opacity = show.toFixed(2); D.g.style.display = show > .02 || (o.front && !v.map) ? "" : "none"; place(D.g, b.x + b.ax, b.y + b.ay);
-      [[D.swap, 0, 0], [D.care, f ? D.swap.w + 28 : 0, f ? 0 : b.as ?? 0]].forEach(([q, x, y]) => { q.a.setAttribute("x", x); q.a.setAttribute("y", n1(y)); q.sign.setAttribute("d", wordSign(x, q.w, y, 16, q === D.swap ? S.map : +(v.care === o.c))); const tap = f || !mouse.matches ? 40 : Math.min(30, b.as ?? 30); box(q.hit, x - 6, y - 5.5 - tap / 2, q.w + 12, tap); box(q.r, x - 5, y - 18, q.w + 10, 26); });
+      [[D.swap, 0, 0], [D.care, f ? D.swap.w + (G.W < 375 ? 14 : 28) : 0, f ? 0 : b.as ?? 0]].forEach(([q, x, y]) => { q.a.setAttribute("x", x); q.a.setAttribute("y", n1(y)); q.sign.setAttribute("d", wordSign(x, q.w, y, 16, q === D.swap ? S.map : +(v.care === o.c))); const tap = f || !mouse.matches ? 40 : Math.min(30, b.as ?? 30); box(q.hit, x - 6, y - 5.5 - tap / 2, q.w + 12, tap); box(q.r, x - 5, y - 18, q.w + 10, 26); });
     });
     figureOut(Math.round(S.open));
     S.fan.forEach((q, j) => {

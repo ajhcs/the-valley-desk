@@ -109,6 +109,115 @@ class SupplementalDiscoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(supplemental.CoverageError, "Conflicting observations"):
             list(supplemental.collect_preprints(lambda *_: replayed, "biorxiv", DAY, DAY))
 
+    def test_preprint_pagination_and_versions_require_exact_integers(self):
+        def read(page):
+            return list(supplemental.collect_preprints(lambda *_: page, "medrxiv", DAY, DAY))
+
+        for field, number in (("cursor", 0), ("total", 1), ("count", 1), ("version", 1)):
+            page = preprint_page("medrxiv", str(DAY), str(DAY), 0, 1)
+            container = page["collection" if field == "version" else "messages"][0]
+            for value in (number, str(number)):
+                container[field] = value
+                self.assertEqual(len(read(page)), 1)
+            for value in (bool(number), float(number), number + 0.5, -1, f" {number}", f"+{number}",
+                          "０" if number == 0 else "１", None):
+                container[field] = value
+                with self.subTest(field=field, value=value), self.assertRaises(supplemental.CoverageError):
+                    read(page)
+
+    def test_preprint_adjacent_duplicate_requires_matching_shifted_page(self):
+        rows = [row for offset in (0, 30, 60)
+                for row in preprint_page("biorxiv", str(DAY), str(DAY), offset, 61)["collection"]]
+        rows[30], rows[32] = dict(rows[29]), dict(rows[31])
+        calls = []
+        def get(_, path, params):
+            offset = int(path.split("/")[-2])
+            calls.append(offset)
+            page = preprint_page("biorxiv", str(DAY), str(DAY), offset, len(rows))
+            page["collection"] = rows[offset:offset + 30]
+            if offset == 15:
+                modify(page)
+            return page
+        def read():
+            return list(supplemental.collect_preprints(get, "biorxiv", DAY, DAY))
+        modify = lambda page: None
+        records = read()
+        self.assertEqual(calls, [0, 30, 15, 60])
+        self.assertEqual([r["source_id"] for r in records], list(dict.fromkeys(r["doi"] for r in rows)))
+        for modify in (lambda page: page["collection"].reverse(),
+                       lambda page: page["collection"].pop(),
+                       lambda page: page["messages"][0].update(total=62),
+                       lambda page: page["messages"][0].update(cursor=30),
+                       lambda page: page["messages"][0].update(count=29),
+                       lambda page: page["messages"][0].update(cursor=15.5),
+                       lambda page: page["messages"][0].update(count=30.5),
+                       lambda page: page["messages"][0].update(total=61.5)):
+            with self.assertRaises(supplemental.CoverageError):
+                read()
+        modify = lambda page: None
+        rows[30]["date"] = "2026-11-23"
+        with self.assertRaises(supplemental.CoverageError):
+            read()
+        rows[30] = dict(rows[29])
+        rows[40] = dict(rows[0])
+        with self.assertRaises(supplemental.CoverageError):
+            read()
+        rows[30:60] = rows[:30]
+        with self.assertRaises(supplemental.CoverageError):
+            read()
+
+    def test_invalid_shifted_page_keeps_previous_checkpoint_until_consistent_retry(self):
+        rows = preprint_page("medrxiv", str(DAY), str(DAY), 0, 60)["collection"]
+        rows += preprint_page("medrxiv", str(DAY), str(DAY), 30, 60)["collection"]
+        rows[30] = dict(rows[29])
+        rows[20]["version"] = 1
+
+        def request(req, **_):
+            route, provider, start, end, offset, *_ = urlsplit(req.full_url).path.strip("/").split("/")
+            if route == "pubs":
+                return feed_response(payload=empty_relations(start, end))
+            offset = int(offset)
+            page = preprint_page(provider, start, end, offset, len(rows))
+            page["collection"] = [dict(row) for row in rows[offset:offset + 30]]
+            if offset == 15:
+                if invalid == "version":
+                    page["collection"][5]["version"] = True
+                elif invalid:
+                    page["messages"][0][invalid] += 0.5
+                else:
+                    page["messages"][0].update(cursor="15", total="60", count="30")
+            return feed_response(payload=page)
+
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            checkpoint = state / "discovery-checkpoints/medrxiv.json"
+            checkpoint.parent.mkdir()
+            previous = json.dumps({"through": str(DAY - timedelta(days=1))})
+            checkpoint.write_text(previous)
+            with patch.object(discovery, "MechanicalProjector"), patch.object(discovery, "affiliations", return_value=[]), \
+                    patch("receipts.build_opener", return_value=Mock(open=request)), patch.object(supplemental, "sleep"):
+                for invalid in ("cursor", "count", "total", "version", None):
+                    result = discovery.stage(state, state / str(invalid), DAY, DAY, [], set(), ["medrxiv"], checkpoints=True)
+                    source = result["sources"]["medrxiv"]
+                    if invalid:
+                        self.assertEqual(source["status"], "failed")
+                        self.assertEqual(source["error"], "CoverageError")
+                        self.assertEqual(checkpoint.read_text(), previous)
+                    else:
+                        self.assertEqual(source["seen"], 59)
+                        self.assertEqual(json.loads(checkpoint.read_text())["through"], str(DAY))
+
+    def test_preprint_publication_overlap_still_fails(self):
+        rows = [{"preprint_doi": f"10.1101/{i}", "published_doi": f"10.1234/{i}"} for i in range(100)]
+        def get(_, path, params):
+            self.assertIn("/pubs/", path)
+            offset = int(path.split("/")[-1])
+            return {"messages": [{"status": "ok", "interval": f"{DAY}:{DAY}", "cursor": offset,
+                                   "count": 100, "total": 200}],
+                    "collection": rows if not offset else rows[::-1]}
+        with self.assertRaises(supplemental.CoverageError):
+            list(supplemental.preprint_feed(get, "biorxiv", DAY, DAY, published=True))
+
     def test_exact_aliases_merge_observations_without_merging_the_journal_version(self):
         preprint = observation("biorxiv", "10.1101/a", "doi:10.1101/a", kind="preprint", version=1)
         revision = {**preprint, "version": 2, "published_as_doi": "10.1234/journal"}

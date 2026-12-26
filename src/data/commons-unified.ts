@@ -1,4 +1,5 @@
 import type { CommonsDb } from "./commons";
+import { relatedAnswers } from "./commons-answers";
 import { hospitalDisclosureTrack, hospitalRecordFilter } from "./commons-records";
 import { datasetProvenanceUrl } from "./commons-provenance";
 import { countyNames, QueryError, toCsv } from "./commons-query";
@@ -129,6 +130,18 @@ function csv(list: Row[], columns: string[], name: string) {
     "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}.csv"` } });
 }
 
+/** Give CSV readers the same continuation and filters as the corresponding JSON page. */
+function pagedCsv(response: Response, next: string | null, after: string | null) {
+  if (next && after) {
+    const url = new URL(next);
+    url.searchParams.set("format", "csv");
+    response.headers.set("Link", `<${url.href}>; rel="next"`);
+    response.headers.set("X-Next-After", after);
+    response.headers.set("Access-Control-Expose-Headers", "Link, X-Next-After");
+  }
+  return response;
+}
+
 function page(list: Row[], keyOf: (r: Row) => string, n: number, next: (after: string) => string) {
   const items = list.slice(0, n);
   const more = list.length > n ? keyOf(list[n - 1]) : null;
@@ -203,7 +216,7 @@ async function search(db: CommonsDb, generation: number, params: URLSearchParams
     county: h.county_fips ? countyNames[h.county_fips] ?? null : null, href: origin + href(h.kind, h.id),
     ...(output === "json" && h.kind === "dataset" ? { provenance: datasetProvenanceUrl(origin, h.id) } : {}) }));
   if (output === "csv") return csv(results, ["kind", "id", "name", "county_fips", "county", "href"], "commons-search");
-  return answer({ q, results, note: results.length === n ? "More may match; narrow with kind or county, or add a word." : null });
+  return answer({ q, results, ...(!kind && !county && relatedAnswers(q, origin)), note: results.length === n ? "More may match; narrow with kind or county, or add a word." : null });
 }
 
 async function resolve(db: CommonsDb, generation: number, params: URLSearchParams, origin: string) {
@@ -233,7 +246,8 @@ const hospitalData = ["prices", "drug_prices", "finances", "quality", "program_3
 export function hospitalCsv(items: Row[]) {
   return csv(items.map((r) => ({ ...r, ...Object.fromEntries(Object.entries((r.data as Row) ?? {}).map(([k, v]) => ["has_" + k, v])) })),
     ["id", "ccn", "name", "type", "status", "city", "county_fips", "county", "sites", "stars", "price_files", "has_340b",
-      "has_prices", "has_drug_prices", "has_finances", "has_quality", "has_program_340b", "parent", "href"], "commons-hospitals");
+      "has_prices", "has_drug_prices", "has_finances", "has_quality", "has_program_340b", "parent", "href",
+      "campuses", "counties", "data", "elsewhere", "parent_name", "reporting_note"], "commons-hospitals");
 }
 
 // The roster identifies pa:campus-christianacare-aston by a shared price file
@@ -318,7 +332,7 @@ async function hospitals(db: CommonsDb, generation: number, route: string, param
     const query = { ...(county ? { county } : {}), ...(status !== "open" ? { status } : {}), ...(type ? { type } : {}), ...(has ? { has } : {}) };
     const out = page(list, (r) => String(r._key), n, (a) => origin + `${base}/hospitals?` + new URLSearchParams({ ...query, after: a, size: String(n) }));
     const items = out.items.map(({ _key, ...r }): Row => ({ ...r, href: origin + href("hospital", String(r.id)) }));
-    if (format(params) === "csv") return hospitalCsv(items);
+    if (format(params) === "csv") return pagedCsv(hospitalCsv(items), out.next, out.next_after);
     return answer({ hospitals: items, next_after: out.next_after, next: out.next });
   }
   const [id, sub] = parts;
@@ -343,9 +357,14 @@ async function hospitals(db: CommonsDb, generation: number, route: string, param
 }
 
 async function contractPharmacies(db: CommonsDb, generation: number, id: string, params: URLSearchParams, origin: string, path: string) {
+  for (const name of ["status", "size", "after", "format"]) {
+    if (params.getAll(name).length > 1) throw new QueryError(`Supply ${name} only once.`);
+  }
   const status = oneOf(params, "status", statuses);
   const n = size(params);
   const start = text(params, "after");
+  // A cursor from a lower status range would include contracts outside the requested filter.
+  if (status && start && !start.startsWith(status + ":")) throw new QueryError("Invalid after for this contract status.");
   const low = start ?? (status ? status + ":" : "");
   const high = status ? status + ";" : "￿";
   const found = await rows<Body & { key: string }>(db,
@@ -354,7 +373,13 @@ async function contractPharmacies(db: CommonsDb, generation: number, id: string,
   const list = found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }));
   const out = page(list, (r) => String(r._key), n, (a) => origin + path + "?" + new URLSearchParams({ ...(status ? { status } : {}), after: a, size: String(n) }));
   const items = out.items.map(({ _key, ...r }) => r);
-  if (format(params) === "csv") return csv(items, ["pharmacy", "chain", "city", "state", "county_fips", "status", "begin", "end", "record_id"], "contract-pharmacies");
+  if (format(params) === "csv") {
+    // Keep optional fields in the same columns even when a page has no exceptions.
+    const response = csv(items, ["pharmacy", "chain", "city", "state", "county_fips", "status", "begin", "end", "record_id",
+      "cancelled_before_start", "contract_id", "county", "county_match", "dates_out_of_order", "id_340b",
+      "no_longer_in_opais_since", "parent_company", "registered_outside", "store", "store_closed", "street", "zip"], "contract-pharmacies");
+    return pagedCsv(response, out.next, out.next_after);
+  }
   return answer({ id, contract_pharmacies: items, next_after: out.next_after, next: out.next });
 }
 
@@ -435,12 +460,7 @@ async function events340b(db: CommonsDb, generation: number, params: URLSearchPa
   if (output === "csv") {
     const response = csv(events, ["kind", "date", "title", "entity", "county_fips", "subject_id", "amount_usd", "record_id", "source_url",
       "date_precision", "date_basis", "scope", "amount_kind", "period_start", "period_end", "counties", "entity_ids"], "340b-events");
-    if (next && after) {
-      response.headers.set("Link", `<${next}>; rel="next"`);
-      response.headers.set("X-Next-After", after);
-      response.headers.set("Access-Control-Expose-Headers", "Link, X-Next-After");
-    }
-    return response;
+    return pagedCsv(response, next, after);
   }
   return answer({ events, next_after: after, next });
 }
@@ -565,17 +585,17 @@ export function unifiedMapping() {
   return {
     description: "One way into everything in the Commons: search by name, resolve any identifier, and read one precomputed card per hospital, county and 340B covered entity that links to every related route (records, prices, drug ratios, finances, history, coverage). Every route reads by key.",
     identifiers: "A hospital is facility:<CCN>. A bare CCN, provider:/reporter:cms-cost-report:<CCN>, a price-file id, a roster site id, a 340B id and (where it files for one hospital) an EIN all resolve to it. Counties take a name or FIPS everywhere.",
-    conventions: "Lists page with after → next_after and an absolute next URL; size 1–100 (default 50); format=csv on lists; errors are {error, message}; links in answers are absolute.",
+    conventions: "Lists page with after → next_after and an absolute next URL; size 1–100 (default 50); format=csv on lists. Hospital, pharmacy contract and 340B event CSV pages supply Link and X-Next-After headers when more rows remain. Errors are {error, message}; links in answers are absolute.",
     routes: {
       "/search?q=&kind=&county=&system=&size=&format=": "Names of hospitals, sites, price files, counties, 340B entities, datasets and drugs, then public titles of billing codes (never CPT, NUBC, ADA or APR-DRG text). kind: " + kinds.join(", ") + ". Use system only with kind=code. Omit county for code searches. Supply each parameter once.",
       "/resolve?id=": "Resolve one identifier to all matching entities, with links. Regional dataset IDs include a provenance URL. Supply id once and omit other parameters.",
       "/hospitals?county=&after=&size=&format=": "The region's hospitals (Medicare providers), with price-file and 340B flags.",
       "/hospitals/{any id}": "One hospital's card: identity, sites, price files, drug-price summary, 340B, quality and links to every related route.",
-      "/hospitals/{any id}/contract-pharmacies?status=&after=&size=&format=": "Its 340B contract pharmacies (status active, ended or future).",
+      "/hospitals/{any id}/contract-pharmacies?status=&after=&size=&format=": "Its 340B pharmacy contracts (status active, ended or future). Keep status unchanged when paging.",
       "/340b?county=": "Regional 340B overview: figures with trends, counties, registrations and contracts by year, reasons registrations ended, audits, DSH summary.",
       "/340b/dsh": "Hospitals against the 11.75% DSH threshold (8% for rural referral and sole community hospitals).",
       "/340b/entities/{any id}": "One covered entity (hospital or other).",
-      "/340b/entities/{any id}/contract-pharmacies": "Its contract pharmacies.",
+      "/340b/entities/{any id}/contract-pharmacies": "Its pharmacy contracts. Accepts status, size, after and format. Keep status unchanged when paging.",
       "/340b/events?kind=&county=&subject_id=&after=&size=&format=": "HRSA audits, hospital disclosures, Medicare remedies and policy items. Descending year, exact days before year-only or fiscal years, undated last, then descending record ID for ties. A disclosure can match several hospitals or counties but appears once. Amounts belong to the filing. Pass next_after with the same filters. CSV supplies Link and X-Next-After headers.",
       "/counties": "The nine counties with links to their cards.",
       "/counties/{fips or name}": "County cards: population, hospitals, price files, 340B and links.",

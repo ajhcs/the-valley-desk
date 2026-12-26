@@ -49,4 +49,8 @@ table.parts { width: 100%; border-collapse: collapse; font-size: var(--t-1); mar
 .cutoff { padding-top: 16px; } .cutoff[hidden] { display: none; }
 
 @media (max-width: 760px) { .views { padding-top: 0; } .views button { grid-template-columns: auto auto; align-items: center; min-height: 34px; } .frame.thin { display: none; } }
+@media (max-width: 379px) {
+  #app h1 { text-wrap: balance; }
+  .views button { grid-template-columns: auto; gap: 4px; }
+}
 .turned { paint-order: stroke; stroke: var(--pale); stroke-width: 4px; } .turned.lit { stroke: var(--ink); }

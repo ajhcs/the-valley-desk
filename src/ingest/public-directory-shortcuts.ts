@@ -54,7 +54,7 @@ function tools(q: string, research: boolean): Hit[] {
   if (/^(?:(?:inpatient |insurer |payer )?rate schedules?|inpatient rates by ms drg|hospital vs payer rate schedules for admissions|hospital and insurer rates|do the hospital and insurer post the same rate for a stay)$/.test(topic)) return [rates];
   if (/^(?:(?:hospital |part b )?(?:drug|medicine|medication)s? (?:prices|pricing|costs)(?: with medicare| vs part b payment limits)?|negotiated drug prices at (?:local )?hospitals|what do hospitals charge for medicines compared with medicare)$/.test(topic)) return [drugs];
   if (/^340b (?:contract pharmacies|pharmacy contracts)(?: over time)?$/.test(topic))
-    return [{ ...link("340b", "Contract pharmacies by month", "Reported contracts and their dates"), href: "/discover/data?view=340b#network" }];
+    return [{ ...link("340b", "Pharmacy contracts by month", "Reported contracts and their dates"), href: "/discover/data?view=340b#network" }];
   if (/^which hospitals are registered for 340b$/.test(topic)) return [link("340b", "340B hospital registrations", "Participating hospitals", { entity: "hospital", registration: "participating" })];
   if (/^340b(?: (?:program|drug pricing(?: program)?|covered entities(?: by county)?|registrations?|hospitals|overview))?$/.test(topic))
     return [link("340b", "340B drug pricing program", "Registrations and contract pharmacies"),
@@ -80,6 +80,7 @@ const graphicTopics: [RegExp, string][] = [
   [/^(?:overdose deaths by county|overdose peaks?|peak overdose deaths)$/, "peak-overdoses"],
   [/^(?:overdose deaths by residence|overdose counts)$/, "overdose-counts"],
 ];
+const table = /^(?:acs )?(?:table )?c27016$/;
 const poverty = /^(?:(?:uninsured|uninsurance|health insurance|insurance coverage) (?:and |below |in )?poverty|poverty (?:and |vs )?(?:uninsured|uninsurance|health insurance|insurance coverage)|(?:people )?(?:in|below) poverty without (?:health )?insurance)$/;
 const emergency = /^(?:(?:er|ed|emergency(?: room| department)?) (?:visit |wait |waiting )?(?:times?|duration|length)|(?:er|ed|emergency room) waits?|how long did an emergency visit last|compare emergency departments)$/;
 const pair = /^(?:hup (?:vs|versus|and) cooper|cooper (?:vs|versus|and) hup)$/;
@@ -100,10 +101,11 @@ function editions(q: string): Hit[] {
       selected = answer("county-coverage");
     if (/^(?:(?:did|have) )?(?:philadelphia )?(?:unintentional )?(?:drug )?overdose deaths(?: go down| fall| decline| decrease| fallen| declined| decreased| trend)?(?: in philadelphia)?$/.test(topic))
       selected = answer("overdoses");
-    if (poverty.test(topic)) selected = answer("poverty-insurance");
-    if (topic.includes("poverty")) for (const [fips, name] of Object.entries(countyNames)) {
+    if (poverty.test(topic) || table.test(topic)) selected = answer("poverty-insurance");
+    if (topic.includes("poverty") || topic.includes("c27016")) for (const [fips, name] of Object.entries(countyNames)) {
       const tail = new RegExp(` (?:in )?${name.toLowerCase()}(?: county)?(?: (?:${countyState(fips) === "PA" ? "pa|pennsylvania" : "nj|new jersey"}))?$`);
-      if (tail.test(topic) && poverty.test(topic.replace(tail, ""))) {
+      const question = topic.replace(tail, "");
+      if (question !== topic && (poverty.test(question) || table.test(question))) {
         selected = answer("poverty-insurance");
         county = fips;
         break;

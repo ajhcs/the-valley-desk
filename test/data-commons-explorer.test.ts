@@ -401,3 +401,41 @@ test("Two eligible trends can be switched without losing their source years or c
   const restored = await openExplorer("?" + source.searchParams.get("from_explorer"), [second]);
   assert.match(restored.html("foot"), /Period for Another series.*2017/);
 });
+
+test("the explorer keeps place-of-death trends but withholds a resident count pairing in either order", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  const pa = "pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths";
+  const people = "county-health-rankings-2025/v051";
+  const measure = db.prepare("INSERT INTO measures VALUES(?,?,?,?,?,?,?,NULL,NULL,3)");
+  measure.run(pa, "regional:pa-estimated-drug-overdose-deaths", "Any Drug Overdose Deaths", "deaths", "Overdose", "count", '["county"]');
+  measure.run(people, "regional:county-health-rankings-2025", "Population", "", "County health", "v051", '["county"]');
+  const put = db.prepare("INSERT INTO observations(measure_id,geo_id,period,value,county_fips) VALUES(?,?,?,?,?)");
+  ["42101", "42091", "42029"].forEach((fips, i) => {
+    put.run(pa, "county:" + fips, "2023", 30 + i, fips);
+    put.run(pa, "county:" + fips, "2024", 22 + i, fips);
+    put.run(people, "county:" + fips, "", 1000 + i, fips);
+  });
+  const rows = (await explorerData(d1)).measures.filter((m) => m.id === pa || m.id === people);
+  const page = await openExplorer(`?a=${pa}&b=${people}&chart=relate`, rows);
+  for (const order of ["original", "swapped"]) {
+    if (order === "swapped") page.click({ swap: "" });
+    assert.equal(page.params().get("a"), order === "original" ? pa : people);
+    assert.match(page.html("maps"), /by county of death/);
+    assert.match(page.html(), /place of death and counts by residence/);
+    assert.doesNotMatch(page.html(), /cx-scatter|cx-fit/);
+    assert.doesNotMatch(page.html("figure"), /least-squares/);
+    assert.equal(page.html("pairs"), "");
+  }
+  const city = await openExplorer(`?a=${pa}&b=philadelphia-health-of-the-city/count-drug-overdose-deaths-by-drugs-involved&chart=relate`, rows);
+  assert.match(city.html(), /requested measure is unavailable/);
+  assert.doesNotMatch(city.html(), /cx-scatter/);
+  const rank = await openExplorer(`?a=${pa}&b=${people}&chart=rank`, rows);
+  assert.match(rank.html(), /Ranking shows Any Drug Overdose Deaths only/);
+  assert.doesNotMatch(rank.html(), /cx-dot-b/);
+  const trend = await openExplorer(`?a=${pa}&chart=time`, rows);
+  assert.match(trend.html(), /cx-time/);
+  const context = await openExplorer(`?a=${pa}&b=cdc-fu4u-a9bh/sleep-ageadjprv&chart=relate`, rows);
+  assert.match(context.html(), /cx-scatter/);
+  assert.match(context.html(), /cannot show residents’ risk/);
+});

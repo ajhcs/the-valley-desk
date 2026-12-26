@@ -2,7 +2,8 @@
 
 import json
 import subprocess
-from time import sleep
+from datetime import datetime, timezone
+from time import monotonic, sleep
 
 from daily_d1 import VERSION, quote
 
@@ -132,12 +133,31 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
             raise RuntimeError("Another directory refresh is staged")
         return rows[0]
 
+    def submit(flag, value, name):
+        # Time only the writer call, including Wrangler transport and polling.
+        # Its response can be lost after commit. Keep verification independent.
+        timings = getattr(d1, "summary_timings", None)
+        if timings is None:
+            return d1.execute(flag, value, f"{label} {name}")
+        event = {"phase": name, "summary_only": summary_only, "import": flag == "--file",
+                 "start": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "acknowledged": False}
+        start = monotonic()
+        try:
+            result = d1.execute(flag, value, f"{label} {name}")
+            event["acknowledged"] = True
+            return result
+        finally:
+            event["elapsed_ms"] = round((monotonic() - start) * 1000)
+            # Bound history on repeated recovery. Never retain SQL, IDs or error text.
+            timings.append(event)
+            del timings[:-256]
+
     def execute(content, name, committed, *, command=False):
         nonlocal recovered
         path = sql.with_name(f"{sql.stem}-{name}.sql")
         path.write_text(content, encoding="utf-8")
         try:
-            d1.execute("--command" if command else "--file", content if command else path, f"{label} {name}")
+            submit("--command" if command else "--file", content if command else path, name)
         except IMPORT_ERRORS:
             if not committed():
                 raise
@@ -202,7 +222,7 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
         if condition not in batch:
             raise RuntimeError("Missing summary generation guard")
         sql.with_name(f"{sql.stem}-{name}.sql").write_text(batch, encoding="utf-8")
-        result = d1.execute("--command", batch, f"{label} {name}")
+        result = submit("--command", batch, name)
         duration = max(item.get("meta", {}).get("duration") or 0 for item in result)
         delay = max(3, duration / 120)
         execute(checkpoint, name + "-checkpoint", lambda: step_done(step + 1), command=True)

@@ -49,14 +49,17 @@ function legend() {
 function measure() {
   const W = main.clientWidth, phone = W < 820, wide = W >= 1100, mx = phone ? 20 : wide ? clamp(W * .062, 60, 100) : 32, lab = phone ? 0 : wide ? 176 : 108, col = phone ? (W - 40) / 2 : wide ? 184 : 162, X0 = mx + lab, X1 = phone ? W - mx : W - mx - 2 * col - (wide ? 26 : 18);
   const x = (m) => X0 + (m - FIRST) / (LAST + 1 - FIRST) * (X1 - X0);
-  return { W, phone, wide, mx, lab, col, X0, X1, x, month: (px) => clamp(Math.floor(FIRST + (px - X0) / (X1 - X0) * (LAST + 1 - FIRST)), FIRST, LAST), cell: (k) => (phone ? mx + (k === "B" ? col : 0) : X1 + (wide ? 26 : 18) + (k === "B" ? col : 0)) };
+  // Leave a full row for both hospital counts when the widest patient name would touch them.
+  const countWidth = 106, countX = (k) => W - mx - countWidth - (k === "A" ? countWidth + 6 : 0);
+  const countRow = phone && GROUPS.some((g) => mx + widthOf(g.name, "600 16px") + 8 > countX("A")) ? 26 : 0;
+  return { W, phone, wide, mx, lab, countWidth, countX, countRow, col, X0, X1, x, month: (px) => clamp(Math.floor(FIRST + (px - X0) / (X1 - X0) * (LAST + 1 - FIRST)), FIRST, LAST), cell: (k) => (phone ? mx + (k === "B" ? col : 0) : X1 + (wide ? 26 : 18) + (k === "B" ? col : 0)) };
 }
 function plan() {
   const out = [], open = state.value.patients, P = 6; let y = G.phone ? 8 : 16;
   for (const g of [...GROUPS].sort((p, q) => (q.id === open) - (p.id === open))) { // the chosen patients first, the rest in their order
     const l = rows.filter((r) => r.g === g.id), on = g.id === open; if (!l.length) continue;
-    if (!on) { const up = G.phone ? 26 : 0, tall = Math.max(l.length * P, G.phone ? 6 : 24), top = y + up + (tall - l.length * P) / 2; out.push({ g, l, on, y, up, tall: tall + up, bands: l.map((r, i) => ({ r, y: top + i * P + 2, h: 1 })) }); y += tall + up + (G.phone ? 14 : 8); continue; }
-    const n = l.length, up = 30, gapy = G.phone ? 12 : n <= 5 ? 12 : 6, top = y + up; let ry = top;
+    if (!on) { const up = G.phone ? 26 + G.countRow : 0, tall = Math.max(l.length * P, G.phone ? 6 : 24), top = y + up + (tall - l.length * P) / 2; out.push({ g, l, on, y, up, tall: tall + up, bands: l.map((r, i) => ({ r, y: top + i * P + 2, h: 1 })) }); y += tall + up + (G.phone ? 14 : 8); continue; }
+    const n = l.length, up = 30 + G.countRow, gapy = G.phone ? 12 : n <= 5 ? 12 : 6, top = y + up; let ry = top;
     const fits = l.map((r) => { const w = widthOf(r.name); return [w + 26 < G.x(r.b + 1) - G.x(r.a), G.x(r.a) - 13 - w > G.X0]; }), all = [0, 1].findIndex((i) => fits.every((f) => f[i])); // names stand alike where they can
     const bands = l.map((r, i) => {
       const lost = SIDE.some(([k]) => has(r[k]) && r[k].n === null && r.id !== "PSI_90"), b = { r, top: ry };

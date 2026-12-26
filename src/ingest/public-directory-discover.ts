@@ -7,6 +7,7 @@ import { rows, rankedMatches, groupSample, readStoredSummary, type Institution, 
 import { entityHref, type Names } from "./public-directory-entity";
 import { count, html } from "./public-directory-ui";
 import { isMember } from "./public-directory-institution-facts";
+import { regionalListing } from "./regional-data-contract";
 
 // Words too common in this corpus to tell two records apart. Matching on them makes the
 // full-text ranking slow and the results generic.
@@ -117,7 +118,8 @@ export function pickSimilar(item: Listing, candidates: Candidate[], exclude: str
   for (const row of candidates) {
     if (out.length >= limit) break;
     if (skip.has(row.id)) continue;
-    const listing = { kind: row.kind, record: JSON.parse(row.record) } as Listing;
+    const listing = { kind: row.kind, record: row.kind === "regional-data"
+      ? regionalListing(row.id, row.record) : JSON.parse(row.record) } as Listing;
     const name = String(listing.kind === "project" ? listing.record.name : listing.record.title).toLowerCase();
     if (works.has(row.work_id) || titles.has(name) || (perKind.get(row.kind) ?? 0) >= 4) continue;
     works.add(row.work_id);

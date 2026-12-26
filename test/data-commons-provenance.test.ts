@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { provenanceCommons } from "./data-commons-fixture-provenance";
 import worker from "../worker.js";
-import { check, costReportChange, costReportDecisionCount, measureProfile, seriesPeriods, unitClass, type Side } from "../src/data/commons-validity";
+import { check, costReportChange, costReportDecisionCount, measureProfile, measureRules, seriesPeriods, unitClass, type Side } from "../src/data/commons-validity";
 import { disclosure, nativeRow, provenanceParams } from "../src/data/commons-provenance";
 
 const origin = "https://thevalleydesk.org";
@@ -374,4 +374,60 @@ test("_mapping documents every parameter the Commons routes added in this releas
     for (const name of [...read(file), ...alsoRead]) assert.ok(Object.hasOwn(documented, name), `${route}: ${name} is read but missing from _mapping`);
   }
   assert.deepEqual(Object.keys(body.provenance.parameters).sort(), [...provenanceParams].sort());
+});
+
+test("PA overdose locators identify one county in older and newly described releases", () => {
+  const source = "https://data.pa.gov/resource/azzc-q64m.json";
+  const county = { field: "county", from: "geo_name" };
+  const prior = [{ field: "estimate_description", value: "Any Drug Overdose Deaths" }, { field: "year", from: "period" }];
+  const key = { geo_id: "county:42101", geo_type: "county", geo_name: "Philadelphia", period: "2024", sex: "", race: "", age: "", other: "" };
+  for (const match of [prior, [county, ...prior]]) {
+    const locator = { platform: "socrata", source, match, value_field: "count" };
+    assert.deepEqual(nativeRow(locator).fields, ["county", "estimate_description", "year"]);
+    for (const [code, name] of Object.entries({ "42017": "Bucks", "42029": "Chester", "42045": "Delaware", "42091": "Montgomery", "42101": "Philadelphia" })) {
+      const row = nativeRow(locator, { ...key, geo_id: "county:" + code, geo_name: name });
+      assert.equal(row.query, source + "?county=" + name + "&estimate_description=Any+Drug+Overdose+Deaths&year=2024");
+      assert.deepEqual(row.match, [{ field: "county", value: name }, prior[0], { field: "year", value: "2024" }]);
+    }
+    assert.equal(nativeRow(locator, { ...key, geo_name: "" }).query, null);
+    assert.equal(nativeRow(locator, { ...key, geo_id: "county:34007", geo_name: "Camden" }).query, null);
+  }
+  assert.equal(prior.length, 2);
+  const other = nativeRow({ platform: "socrata", source: "https://example.org/other.json", match: [county, ...prior] }, key);
+  assert.deepEqual(other.match![0], { field: "county", value: "Philadelphia", as_converted: true });
+  assert.equal(other.query, "https://example.org/other.json?estimate_description=Any+Drug+Overdose+Deaths&year=2024");
+});
+
+test("place of death stays distinct from residence and other death definitions", () => {
+  const deaths = (id: string) => side(id, "regional:" + id.split("/")[0], "deaths", { geo_type: "county", period: "2024" });
+  const pa = deaths("pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths");
+  const city = deaths("philadelphia-health-of-the-city/count-drug-overdose-deaths-by-drugs-involved");
+  const resident = deaths("philadelphia-health-of-the-city/count-deaths");
+  for (const row of [pa, city, deaths("cdc-kn79-hsxy/covid-death"), deaths("cdc-kn79-hsxy/total-death")]) {
+    assert.equal(row.scope, "death-occurrence");
+    assert.equal(measureRules(row, "county")["per-capita"]?.ok, false);
+    for (const [a, b] of [[row, resident], [resident, row]] as const) {
+      assert.match((check("per-capita", a, b) as { reason: string }).reason, /where people died/);
+    }
+  }
+  assert.equal(resident.scope, "population");
+  assert.equal(deaths("cdc-overdose-injury-series/drug-overdose-deaths-12mo-provisional").scope, "population");
+  assert.equal(deaths("nj-overdose-deaths/njcares-suspected-drug-deaths").scope, "county-basis-unstated");
+  for (const op of ["rank", "trend", "difference", "ratio", "sum", "association"] as const) {
+    for (const other of [city, resident]) {
+      assert.equal(check(op, pa, other).ok, false);
+      assert.equal(check(op, other, pa).ok, false);
+    }
+  }
+  assert.equal(check("rank", pa, pa).ok, true);
+  assert.equal(check("trend", pa, { ...pa, period: "2023" }).ok, true);
+  assert.equal(check("sum", pa, pa).ok, true);
+  const covid = deaths("cdc-kn79-hsxy/covid-death");
+  const total = deaths("cdc-kn79-hsxy/total-death");
+  for (const [a, b] of [[covid, total], [total, covid]] as const) {
+    assert.match((check("sum", a, b) as { reason: string }).reason, /counts can overlap/);
+  }
+  assert.equal(check("sum", total, total).ok, true);
+  assert.match((check("sum", city, city) as { reason: string }).reason, /already includes the drug groups/);
+  assert.equal(measureRules(city, "county").sum?.ok, false);
 });

@@ -12,7 +12,7 @@
     "mode": "review",
     "interval_days": 30,
     "probes": [
-      "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-hospital-non-hospital-facilities"
+      "https://data.cms.gov/data-api/v1/dataset-resources/8ba0f9b4-9493-4aa0-9f82-44ea9468d1b5"
     ]
   }
 ]

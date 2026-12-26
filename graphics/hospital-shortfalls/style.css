@@ -44,3 +44,18 @@ h1 { font-size: var(--t-4); line-height: 1.2; letter-spacing: -.025em; white-spa
 .narrow[data-view="each"] .told { grid-template-columns: 340px 1fr 1fr; gap: 0 36px; } .narrow[data-view="each"] .sum-row { grid-template-columns: minmax(0, 1fr) 106px 88px; } .narrow[data-view="each"] .acts { font-size: var(--t-1); }
 .stuck .years { z-index: 3; background: var(--paper); box-shadow: 0 1px 0 var(--field); } .stuck .heads { z-index: 4; background: var(--paper); }
 .pick .apart { padding-top: 14px; } .leftout { padding: 6px 20px; font-size: var(--t-2); } .leftout small { display: block; font-size: var(--t-1); }
+/* Stagger narrow year controls without moving their centers off the columns. */
+.axisname .year-note { display: block; margin-top: 10px; font-size: var(--t-1); line-height: 1.4; }
+.years.stagger { height: 88px; }
+.years.stagger button { position: relative; flex: 0 0 12.5%; margin-inline: -3.125%; }
+.years.stagger button:nth-child(even) { top: 44px; }
+.years.stagger button:nth-child(odd)::after { content: ""; position: absolute; top: 42px; height: 43px; left: 50%; border-left: 1px solid var(--rule); opacity: .4; pointer-events: none; }
+@media (max-width: 359px) {
+  .phone[data-view="each"] .sum-row { grid-template-columns: minmax(0, 1fr) 98px 88px; column-gap: 8px; }
+}
+@media (max-width: 359px) {
+  .phone[data-view="all"] .told { column-gap: 8px; }
+  .phone[data-view="all"] .fact b { font-size: var(--t-1); }
+}
+#app:not(.phone):not(.narrow)[data-view="each"] .told { grid-template-columns: minmax(350px, 1.35fr) repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 56px); }
+#app:not(.phone)[data-view="each"] .side .k-word { white-space: normal; text-wrap: balance; }

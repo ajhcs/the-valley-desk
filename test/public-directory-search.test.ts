@@ -180,6 +180,8 @@ test("published titles and complete questions lead to working comparisons or dat
     ["hospital inspections", graphicIndex + "/hospital-inspections"],
     ["research questions", "/discover/data/answers"],
     ["uninsured poverty", "/discover/data/answers/poverty-insurance/2020-2024"],
+    ["ACS table C27016", "/discover/data/answers/poverty-insurance/2020-2024"],
+    ["C27016 in Philadelphia County, PA", "/discover/data/answers/poverty-insurance/2020-2024?county=42101#selection"],
     ["poverty and health insurance in Camden County, NJ", "/discover/data/answers/poverty-insurance/2020-2024?county=34007#selection"],
     ["did overdose deaths go down", answers.find(a => a.current.endsWith("/overdoses"))!.permanent],
     ["CDC PLACES gaps", "/discover/data/answers/county-coverage/2025"],
@@ -200,7 +202,7 @@ test("published titles and complete questions lead to working comparisons or dat
     if (href.includes("#")) assert.ok((await target.text()).includes('id="selection"'));
   }
   for (const q of ["HUP vs Cooper wait times today", "Temple vs Cooper wait times", "uninsured poverty in Camden County, GA",
-    "CDC PLACES gaps in 2018", "did overdose deaths go down in New York", "emergency room times for children"]) {
+    "C27016 in Philadelphia County, NJ", "CDC PLACES gaps in 2018", "did overdose deaths go down in New York", "emergency room times for children"]) {
     assert.doesNotMatch(await (await ask(q)).text(), /href="\/discover\/data\/(?:answers|graphics)\//, q);
   }
 });

@@ -73,12 +73,38 @@ def paper_authors(document):
 class PageLinks(HTMLParser):
     def __init__(self, base):
         super().__init__()
+        self.document = base
         self.base = base
-        self.links = set()
+        self.seen_base = False
+        self.hrefs = set()
 
     def handle_starttag(self, tag, attrs):
-        if tag == "a" and (href := dict(attrs).get("href")):
-            self.links.add(urljoin(self.base, href))
+        attrs = dict(reversed(attrs))
+        if tag == "base" and not self.seen_base and "href" in attrs:
+            self.seen_base = True
+            self.base = None
+            try:
+                candidate = urljoin(self.document, attrs["href"] or "")
+                part = urlsplit(candidate)
+                if part.scheme == "https" and part.netloc == urlsplit(self.document).netloc:
+                    self.base = candidate
+            except ValueError:
+                pass
+        if tag == "a" and attrs.get("href"):
+            self.hrefs.add(attrs["href"])
+
+    @property
+    def links(self):
+        # Resolve after parsing. An unreviewed base cannot supply a host for leads.
+        links = set()
+        for href in self.hrefs:
+            try:
+                if self.base is None and not urlsplit(href).netloc:
+                    continue
+                links.add(urljoin(self.base or self.document, href))
+            except ValueError:
+                continue
+        return links
 
 
 def page_url(url, seed):

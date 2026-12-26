@@ -60,7 +60,7 @@ test("D063: a hospital registered outside the nine counties lists its contracts,
   assert.ok(active.length >= 5, "the committed records hold Reading's active contracts");
   const content = await page("subject=facility:390044");
   const network = sectionOf(content, "network");
-  assert.match(network, /Contract pharmacies · Reading Hospital/);
+  assert.match(network, /Pharmacy contracts · Reading Hospital/);
   assert.match(network, /registered outside the nine counties/);
   const table = network.slice(network.indexOf('aria-label="Contracts of Reading Hospital"'));
   const shown = rowsOf(table).filter((row) => /Active in the register/.test(row));

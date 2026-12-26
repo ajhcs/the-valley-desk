@@ -46,6 +46,24 @@ class AccountDiscoveryTests(unittest.TestCase):
         self.assertEqual(accounts.inspect(code, Mock(return_value=source), {"111"}, set())["status"],
                          "repo_unavailable_or_held")
 
+    def test_document_base(self):
+        root = "https://dept.example.edu/unit/lab/"
+        seed = {"url": root, "path": "/unit/lab/", "kind": "lab", "institution": "Example"}
+        parser = accounts.PageLinks(root)
+        parser.feed('<a href="lab/#"><base href="/unit/"><base href="/ignored/">'
+                    '<a href="lab/team"><a href="elsewhere"><a href="lab/%2E%2E/private">')
+        fetch = Mock(side_effect=[parser.links, set()])
+        _, outcomes, _ = accounts.page_leads([seed], {}, fetch)
+        self.assertEqual([p["url"] for p in outcomes[0]["pages"]], [root, root + "team"])
+        for base in ("https://alias.example.edu/", "https://github.com/", "http://dept.example.edu/", "https://["):
+            parser = accounts.PageLinks(root)
+            parser.feed(f'<base href="{base}"><a href="lab/#section"><a href="/unit/lab/team">'
+                        '<a href="https://github.com/explicit"><a href="//github.com/also-explicit">')
+            self.assertEqual(parser.links, {"https://github.com/explicit", "https://github.com/also-explicit"})
+        parser = accounts.PageLinks(root)
+        parser.feed('<a href="/about">')
+        self.assertEqual(parser.links, {"https://dept.example.edu/about"})
+
     def test_site_scope_and_path_rotation(self):
         seed = {"url": "https://dept.example.edu/people", "path": "/people/",
                 "kind": "roster", "institution": "Example University"}

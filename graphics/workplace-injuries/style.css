@@ -75,3 +75,10 @@ footer .ev-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18p
 .phone[data-view="all"] .ev-answer { left: 0; right: 0; width: auto; bottom: 76px; } .phone[data-view="all"] .figures { grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (prefers-reduced-motion: reduce) { #year { transition: none; } }
 @media (min-width: 640px) and (max-height: 800px) { #app { padding-top: 24px; } #fig { min-height: 440px; margin-top: 18px; } }
+@media (max-width: 379px) {
+  .phone .pic { grid-template-columns: auto; }
+  .phone #allbox #all { display: table; }
+  .phone #allbox .of { margin-left: 0; }
+  .phone[data-view="all"] #allbox { bottom: 250px; }
+  .phone #fig svg .axis-name { letter-spacing: -.02em; }
+}
