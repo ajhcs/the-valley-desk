@@ -455,11 +455,19 @@ const context = {
   measure_id: textField, geo_id: textField, period: textField, sex: textField, race: textField, age: textField,
   other: textField, unit: textField, marks: textField, value_status: textField, provenance: uri,
 };
+const uncertaintyFields = {
+  kind: { const: "confidence_interval" },
+  level_percent: { type: "number", description: "Confidence level expressed as a percentage, e.g. 95." },
+  method_url: uri,
+};
+const measureFields = {
+  id: textField, dataset_id: textField, dataset_title: textField, label: textField, unit: textField, topic: textField,
+  topic_group: textField, source_field: textField, geo_types: strings, period_start: nullable("string"), period_end: nullable("string"), n: integer,
+};
 const observationSchemas = {
-  CommonsMeasures: fields({ ...pageCounts, measures: listOf(fields({
-    id: textField, dataset_id: textField, dataset_title: textField, label: textField, unit: textField, topic: textField,
-    topic_group: textField, source_field: textField, geo_types: strings, period_start: nullable("string"), period_end: nullable("string"), n: integer,
-  })) }),
+  CommonsMeasures: fields({ ...pageCounts, measures: listOf(record({
+    ...measureFields, uncertainty: fields(uncertaintyFields),
+  }, Object.keys(measureFields))) }),
   ObservationFilter: {
     description: "Require = or in on measure_id or dataset_id, alone or directly inside the outer and. See /api/data/v1/_mapping for fields and limits.",
     oneOf: [
@@ -485,6 +493,10 @@ const observationSchemas = {
     sources: listOf(record({
       id: textField, citation: textField, notice: textField, provenance: { ...textField, format: "uri-reference" },
       release: fields({ id: textField, edition: nullable("string"), loaded: textField, recorded_by: textField }),
+      uncertainty: {
+        ...fields({ ...uncertaintyFields, measure_ids: strings }),
+        description: "Meaning of low and high when reported, only for the named measures on this page. Join by dataset_id and measure_id. For projections use observation_context for the measure ID. Other ranges can have different meanings.",
+      },
     }, ["id", "provenance"])),
     selection: ref("ObservationQuery"), page_api: uri, detail_api: uri, post_api: uri, post_body: ref("ObservationQuery"),
     facets: { type: "object", description: facetNote, additionalProperties: { ...listOf(fields({ key: {}, n: integer })), maxItems: 50 } },

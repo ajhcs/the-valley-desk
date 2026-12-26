@@ -35,7 +35,7 @@ import { cmsMetrics, costReportReviews, financeView, hospitalFinancesApi } from 
 import { drawingData, drawingsRoute } from "./commons-drawings";
 import { neighborhoodsView } from "./drawing-boundaries";
 import { institutionsApi, institutionsMapping, institutionsRoute } from "./commons-hospital-identity";
-import { reportingUnit, respiratoryAreas, waterSites, adjustment, displayUnit, earlierPlaces, estimateParts, modelEstimate, observationPeriod, placesReleases, rankingMeta, rankingsForYear, scaleValue, unitWithEstimate } from "./commons-units";
+import { reportingUnit, respiratoryAreas, waterSites, adjustment, displayUnit, earlierPlaces, estimateParts, modelEstimate, observationPeriod, placesConfidence, isPlacesDataset, placesInterval, placesReleases, rankingMeta, rankingsForYear, scaleValue, unitWithEstimate } from "./commons-units";
 import { measureCatalog } from "./commons-catalog";
 import { lookAlike, mergeTopics, topicGroup, topicLine, topicWords } from "./commons-topics";
 import { readmissionSourceView } from "./commons-hospital-comparison";
@@ -307,13 +307,20 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
       ? all<{ topic: string; n: number }>(db, `SELECT min(m.topic) AS topic,count(*) AS n FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE ${topicWhere.join(" AND ")} GROUP BY m.topic COLLATE NOCASE`, ...topicArgs).then(mergeTopics)
       : undefined,
   ]);
+  // Resolve the editions once per page. The ranked HTML list shows no bounds.
+  const intervalDatasets = options.rankLabel ? [] : [...new Set(rows.map(m => m.dataset_id).filter(isPlacesDataset))];
+  const releases = await currentReleases(db, intervalDatasets);
   // Tax form lines and earlier PLACES releases are counted apart from the measures a reader looks for.
   const apart = { tax_form_lines: total[0]?.lines ?? 0, earlier_places_releases: total[0]?.earlier ?? 0 };
   return { total: total[0]?.n ?? 0, from, size, ...(options.catalog ? { apart } : {}), ...(topics ? { topics } : {}), measures: rows.map((m) => ({
     ...m, topic_group: topicGroup(m.topic), geo_types: JSON.parse(m.geo_types) as string[],
+    uncertainty: placesInterval(m.dataset_id, m.id, m.unit, releases.get(m.dataset_id)),
     ...(options.rankLabel && options.period && { searchPeriod: !m.period_start && !m.period_end && snapshots.includes(m.id) ? "" : options.period }),
   })) };
 }
+
+type SourceRelease = { id: string; edition: string | null; loaded: string; recorded_by: string };
+type CurrentRelease = SourceRelease & { series: string | null };
 
 export type QueryResult = {
   distinct_water_systems?: number;
@@ -322,7 +329,7 @@ export type QueryResult = {
   observations?: Record<string, unknown>[]; places?: Record<string, unknown>[];
   facets?: Record<string, { key: string; n: number }[]>;
   facets_truncated?: string[];
-  sources: (DatasetRow & { page: string; provenance: string; release?: { id: string; edition: string | null; loaded: string; recorded_by: string } })[];
+  sources: (DatasetRow & { page: string; provenance: string; release?: SourceRelease; uncertainty?: typeof placesConfidence & { measure_ids: string[] } })[];
 };
 
 type Releases = Awaited<ReturnType<typeof currentReleases>>;
@@ -344,7 +351,8 @@ async function querySources(db: CommonsDb, request: QueryRequest, ids: string[])
   if (!named.datasets.length && !named.measures.length) return [[], new Map()];
   const datasets = sourceIds(named.datasets), measures = sourceIds(named.measures);
   const sources = await all<DatasetRow>(db, columns + [named.datasets.length ? `id IN (${datasets.sql})` : "", named.measures.length ? `id IN (SELECT dataset_id FROM measures WHERE id IN (${measures.sql}))` : ""].filter(Boolean).join(" OR ") + " ORDER BY id", ...datasets.args, ...measures.args);
-  return [sources, await currentReleases(db, sources.map((s) => s.id))];
+  // An empty page has no limits to label. Keep the release notice without re-reading dataset revisions.
+  return [sources, await currentReleases(db, sources.map((s) => s.id), false)];
 }
 
 const irsFilerByReturn = new Map(irsFilings.map((filing) => [filing.return_id, "filing-organization:" + filing.ein]));
@@ -381,6 +389,19 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
   const truncated = facets.flatMap((groups, i) => groups.length > limits.facetBuckets ? [planned.facets[i]!.field] : []);
   const ids = [...new Set(rows.map((r) => r.dataset_id as string))];
   const [sources, released] = known ?? await querySources(db, request, ids);
+  // Preserve projection and CSV columns. One source can contain measures
+  // with different kinds of limits, so name only the applicable IDs on this page.
+  const intervals = new Map<string, Set<string>>();
+  if (entity === "observations" && ids.some(isPlacesDataset)) {
+    for (const row of rows) {
+      const { dataset_id, measure_id, unit } = row;
+      if (typeof dataset_id !== "string" || typeof measure_id !== "string" || typeof unit !== "string") continue;
+      const matches = intervals.get(dataset_id) ?? new Set<string>();
+      if (matches.has(measure_id) || !placesInterval(dataset_id, measure_id, unit, released.get(dataset_id))) continue;
+      matches.add(measure_id);
+      intervals.set(dataset_id, matches);
+    }
+  }
   const placeTargets = entity === "places" ? targets(request.filters).datasets : [];
   let systems: number | undefined;
   let leadPeriods: QueryResult["lead_sampling_period_end"];
@@ -416,18 +437,32 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
     ])) } : {}),
     ...(truncated.length ? { facets_truncated: truncated } : {}),
     ...(planned.facets.length && !faceted ? { facets_skipped: `Facets are computed when ${limits.count.toLocaleString("en-US")} or fewer values match. Narrow the filters to see them.` } : {}),
-    sources: sources.map((s) => ({ ...s, reporting_unit: reportingUnit(s.id), page: regionalDataPath(s.id), ...(released.has(s.id) ? { release: released.get(s.id) } : {}), provenance: datasetProvenanceUrl("", s.id) })),
+    sources: sources.map((s) => ({
+      ...s, reporting_unit: reportingUnit(s.id), page: regionalDataPath(s.id), provenance: datasetProvenanceUrl("", s.id),
+      ...(released.has(s.id) ? { release: sourceRelease(released.get(s.id)!) } : {}),
+      ...(intervals.has(s.id) ? { uncertainty: { ...placesConfidence, measure_ids: [...intervals.get(s.id)!].sort() } } : {}),
+    })),
   };
 }
 
+function sourceRelease({ id, edition, loaded, recorded_by }: CurrentRelease): SourceRelease {
+  return { id, edition, loaded, recorded_by };
+}
+
 /** Each dataset's release in force, once migration 0007 is applied. */
-export async function currentReleases(db: CommonsDb, ids: string[]) {
-  if (!ids.length) return new Map<string, { id: string; edition: string | null; loaded: string; recorded_by: string }>();
+export async function currentReleases(db: CommonsDb, ids: string[], checkIntervals = true): Promise<Map<string, CurrentRelease>> {
+  if (!ids.length) return new Map();
   try {
     const page = sourceIds(ids);
-    const found = await all<{ dataset_id: string; id: string; edition: string; loaded: string; recorded_by: string }>(db,
-      `SELECT dataset_id,id,edition,loaded,recorded_by FROM commons_releases WHERE status='current' AND dataset_id IN (${page.sql})`, ...page.args);
-    return new Map(found.map((r) => [r.dataset_id, { id: r.id, edition: r.edition || null, loaded: r.loaded, recorded_by: r.recorded_by }]));
+    // Only matched PLACES revisions can describe intervals. Keep the existing
+    // release links for every dataset, even when the method is unknown.
+    const series = checkIntervals && ids.some(isPlacesDataset)
+      ? "CASE WHEN r.revision=(SELECT d.revision FROM datasets d WHERE d.id=r.dataset_id) AND r.id=r.dataset_id || '@' || r.revision THEN r.series END"
+      : "NULL";
+    const found = await all<CurrentRelease & { dataset_id: string }>(db,
+      `SELECT r.dataset_id,r.id,r.edition,r.loaded,r.recorded_by,${series} AS series
+       FROM commons_releases r WHERE r.status='current' AND r.dataset_id IN (${page.sql})`, ...page.args);
+    return new Map(found.map(({ dataset_id, ...r }) => [dataset_id, { ...r, edition: r.edition || null }]));
   } catch (error) {
     if (/no such table: commons_releases/.test(String((error as Error)?.message ?? error))) return new Map();
     throw error;
@@ -550,6 +585,7 @@ function index(origin: string, filings: boolean) {
       history_event: origin + commonsApi + historyRoute + "/{event_id}",
       provenance: origin + commonsApi + "/provenance?measure_id=cdc-swc5-untb/sleep-ageadjprv&geo_id=county:42101&period=2022",
     },
+    uncertainty: "Join an observation to sources by dataset_id. Where documented, sources[].uncertainty identifies the measure_ids whose low and high are confidence limits. Check level_percent and method_url. For projected rows use observation_context[index].measure_id. A missing limit stays missing.",
     selected_fields: "With fields on observations, join each JSON row to observation_context by zero-based index for its period, reporting groups, availability and provenance. In CSV request the context columns you need or follow detail_api.",
     replay: "Use page_api for this page or detail_api for all columns. For oversized URLs, POST post_body as application/json to post_api. Remove fields for all columns or set format to csv for the same page as CSV.",
     filters: "GDC-style JSON: {\"op\":\"and\",\"content\":[{\"op\":\"=\",\"content\":{\"field\":\"measure_id\",\"value\":\"...\"}}]}. GET with ?filters=<JSON> or POST a JSON body with filters, fields, sort (field:asc|desc), from, size (at most 1000), facets and format.",
@@ -1120,10 +1156,11 @@ function addressMap(entries: ServiceAddress[], heading: string, combined: boolea
       <div class="site-address-links"><span>${county ? html(county) + " County" : "County unassigned"}</span><span>${status}</span>${source}</div>
       ${s.origin ? `<p class="site-address-note">Coordinates from ${html(s.origin)}${s.precision ? " (" + html(s.precision) + ")" : ""}</p>` : ""}</li>`;
   }).join("");
-  return `<div class="service-pair"><div><h2>Locations</h2>
+  return `<div class="service-pair"><div><h2 id="location-map" tabindex="-1">Locations</h2>
       <p><strong>${siteCount(mapped.length)} on map</strong> · ${siteCount(off.length)} off map</p>
       ${map || '<p class="site-map-note">Map unavailable for these addresses.</p>'}
-      ${map ? '<p class="site-map-note">Select a dot to find its address. Locations can overlap.</p>' : ""}</div>
+      ${map ? `<p class="site-map-note">Select a dot to find its address. Locations can overlap.</p>
+      <p class="site-selected-note">One location selected. Select the dot to return to its address. <a href="#location-map">Show all locations</a></p>` : ""}</div>
     <div><h2>All ${siteCount(sites.length)} entries</h2>
       ${off.length ? '<p class="site-map-note">Addresses without a visible pin come first.</p>' : ""}
       <ol class="service-addresses" tabindex="0" aria-label="Addresses in the selection">${list}</ol></div></div>${breakdown}`;
@@ -1361,6 +1398,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     if (isReadmissions) for (const row of rows) if (row.other) row.marks = [row.marks, footnoteText(readmissionsId, row.other)].filter(Boolean).join(" · ");
     const counted = patientGroup(measure.dataset_id, measure.source_field);
     const release = placesReleases[measure.dataset_id];
+    const confidence = placesInterval(measure.dataset_id, measure.id, measure.unit, releases.get(measure.dataset_id));
     const sourceYears = rankingMeta(measure.id)?.sourceYears;
     const periodLabel = release ? "Survey year" : "Period";
     const surveyYears = periods.length ? periods : [measure.period_start, measure.period_end].filter((p, i, list): p is string => Boolean(p) && list.indexOf(p) === i);
@@ -1505,6 +1543,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       ${chartBody}
       <div class="measure-results"><h2>Observations</h2><span>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} ${result.total === 1 ? "value" : "values"}</span>${downloads}</div>
       ${isIrs ? `<p class="muted">Amounts cover the whole filing organization. <a href="${commonsPath}?view=finances">Hospital finances</a> has a profile for each one.</p>` : ""}
+      ${confidence ? `<p class="data-source">Where available, the lower and upper limits give the <a href="${confidence.method_url}">${confidence.level_percent}% confidence interval</a> for the modeled prevalence.</p>` : ""}
       ${figureSource}
       ${scale.factor === 100 && !answer ? '<p class="muted">Charts show percentages. Source observations and downloads use proportions.</p>' : ""}
       ${!answer && rows.some(missingValue) ? `<details class="measure-raw"><summary>Why values are missing</summary>

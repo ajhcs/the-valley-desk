@@ -12,14 +12,29 @@
     const map = pair.querySelector(".viz-sites svg");
     const addresses = pair.querySelector(".service-addresses");
     if (!map || !addresses) continue;
-    const note = pair.querySelector(".site-map-note");
-    if (note) note.textContent = "Select a dot to see nearby entries. Use On map beside an address to find it again.";
+    // A reader may already be using the plain map when this script arrives.
+    // Preserve the selected pin and its reset link until they leave it.
+    const activePin = map.querySelector("a:target");
+    if (activePin) {
+      // The event for entering this very pin can still be queued.
+      window.addEventListener("hashchange", function resume() {
+        if (activePin.matches(":target")) return;
+        window.removeEventListener("hashchange", resume);
+        enableChooser();
+      });
+    } else enableChooser();
 
-    // Some browsers follow a focused SVG link on Enter without firing click.
-    map.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.repeat) selectSite(event);
-    });
-    map.addEventListener("click", selectSite);
+    function enableChooser() {
+      const note = pair.querySelector(".viz-sites + .site-map-note");
+      if (note) note.textContent = "Select a dot to see nearby entries. Use On map beside an address to find it again.";
+      // Some browsers follow a focused SVG link on Enter without firing click.
+      map.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.repeat) selectSite(event);
+      });
+      map.addEventListener("click", selectSite);
+      map.classList.add("has-site-chooser");
+    }
+
     function selectSite(event) {
       if (event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const selected = event.target.closest("a[href^='#address-']");
@@ -29,6 +44,8 @@
       // margin for touch. A single transform avoids a layout read per address.
       const scale = Math.hypot(matrix.a, matrix.b);
       const radius = Math.max(event.pointerType === "touch" ? 12 : 6, scale * 4 + 1);
+      // A neighbor can intercept a tap on the selected dot's outer ring.
+      const ring = scale * 7 + 1;
       const center = (dot) => new DOMPoint(dot.cx.baseVal.value, dot.cy.baseVal.value).matrixTransform(matrix);
       const point = event.detail ? { x: event.clientX, y: event.clientY } : center(selected.querySelector("circle"));
       const choices = [];
@@ -36,7 +53,8 @@
         const at = center(dot);
         const distance = Math.hypot(at.x - point.x, at.y - point.y);
         const link = dot.parentElement;
-        if (distance > radius && link !== selected) continue;
+        if (distance > radius && link !== selected &&
+            (distance > ring || !link.matches(":target, :focus-visible"))) continue;
         const row = document.getElementById(link.getAttribute("href").slice(1));
         if (row && addresses.contains(row)) {
           choices.push({ row, distance: !event.detail && link === selected ? -1 : distance });
