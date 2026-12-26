@@ -1,4 +1,5 @@
 import type { CommonsDb } from "./commons";
+import { hospitalDisclosureTrack, hospitalRecordFilter } from "./commons-records";
 import { datasetProvenanceUrl } from "./commons-provenance";
 import { countyNames, QueryError, toCsv } from "./commons-query";
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
@@ -17,6 +18,11 @@ type Release = { generation: number; revision: string; loaded: string; about: st
 type Body = { body: string };
 type Row = Record<string, unknown>;
 type Cache = { store?: CacheStore; waitUntil?: (work: Promise<unknown>) => void };
+
+function pathSegment(value: string) {
+  try { return decodeURIComponent(value); }
+  catch { throw new QueryError("Invalid percent encoding in the URL path."); }
+}
 
 const base = "/api/data/v1";
 const textLimit = 200;
@@ -181,10 +187,17 @@ async function search(db: CommonsDb, generation: number, params: URLSearchParams
   if (kind) { where.push("kind=?"); args.push(kind); }
   if (county) { where.push("county_fips=?"); args.push(county); }
   if (system) { where.push("id>=? AND id<?"); args.push(system + ":", system + ";"); }
-  const sql = (table: string) => `SELECT kind,id,name,county_fips FROM ${table} WHERE ${table} MATCH ? AND ${where.join(" AND ")} ORDER BY bm25(${table},10.0,2.0)*weight LIMIT ?`;
+  const sql = (table: "commons_search" | "commons_code_search", extra = "") =>
+    `SELECT kind,id,name,county_fips FROM ${table} WHERE ${table} MATCH ? AND ${where.join(" AND ")}${extra} ORDER BY bm25(${table},10.0,2.0)*weight LIMIT ?`;
   type Hit = { kind: string; id: string; name: string; county_fips: string | null };
   let hits: Hit[] = [];
-  if (kind !== "code") hits = await rows<Hit>(db, sql("commons_search"), match, ...args, n);
+  if (kind !== "code") {
+    // The regional publisher can withdraw a dataset between name-index rebuilds.
+    // Check membership before LIMIT so an invisible hit never consumes a result slot.
+    const membership = !kind || kind === "dataset"
+      ? " AND (kind<>'dataset' OR EXISTS (SELECT 1 FROM datasets d WHERE d.id=commons_search.id))" : "";
+    hits = await rows<Hit>(db, sql("commons_search", membership), match, ...args, n);
+  }
   if ((kind === "code" || (!kind && hits.length < n)) && !county) hits = hits.concat(await rows<Hit>(db, sql("commons_code_search"), match, ...args, n - hits.length));
   const results = hits.map((h) => ({ kind: h.kind, id: h.id, name: h.name, county_fips: h.county_fips,
     county: h.county_fips ? countyNames[h.county_fips] ?? null : null, href: origin + href(h.kind, h.id),
@@ -285,7 +298,7 @@ export async function hospitalDirectoryData(db: CommonsDb, q: string, origin: st
 }
 
 async function hospitals(db: CommonsDb, generation: number, route: string, params: URLSearchParams, origin: string) {
-  const parts = route.split("/").slice(2).map(decodeURIComponent);
+  const parts = route.split("/").slice(2).map(pathSegment);
   if (!parts.length) {
     const county = countyParam(params);
     const n = size(params);
@@ -345,8 +358,95 @@ async function contractPharmacies(db: CommonsDb, generation: number, id: string,
   return answer({ id, contract_pharmacies: items, next_after: out.next_after, next: out.next });
 }
 
+// The event key starts with a kind, so sorting by key alone groups remedies ahead of later policies.
+// Constrain the generation and kind by index, then sort the small ledger before taking a page.
+function eventDetails(row: Body, origin: string) {
+  const event = parse(row, origin);
+  const date = event.date;
+  event.date_precision = !date ? "unknown" : event.kind === "audit" && String(date).length === 4
+    ? "fiscal_year" : String(date).length === 4 ? "year" : "day";
+  if (event.kind === "disclosure" && !event.date_basis) {
+    // Older cards omitted document_date. A coincident period start cannot tell us
+    // whether the issuer dated the document or the builder used its last fallback.
+    event.date_basis = !date ? null : event.period_end === date ? "period end"
+      : event.period_start === date ? "period start or document date" : "document date";
+  } else if (event.kind === "audit") {
+    event.date_basis = "audit fiscal year";
+  } else if (event.kind === "remedy" && !event.date_basis) {
+    event.date_basis = !date ? null : event.period_end === date ? "period end or final rule publication" : "final rule publication";
+  }
+  return event;
+}
+
+async function events340b(db: CommonsDb, generation: number, params: URLSearchParams, origin: string) {
+  for (const key of params.keys()) {
+    if (key === "county") continue;
+    if (!["kind", "subject_id", "size", "after", "format"].includes(key)) throw new QueryError(`Unknown event parameter: ${key}.`);
+    if (params.getAll(key).length !== 1) throw new QueryError(`Supply ${key} only once.`);
+  }
+  const kind = oneOf(params, "kind", eventKinds);
+  const county = countyParam(params);
+  const subject = text(params, "subject_id", idPattern);
+  const n = size(params);
+  const output = format(params);
+  const start = text(params, "after");
+  // The selected generation is immutable. Bind the ordinal to its filters so cursors from
+  // older releases, other kinds or other hospitals cannot broaden a request.
+  const prefix = ["e1", generation, kind, county, subject, ""].join("|");
+  const offset = start ? Number(start.slice(prefix.length)) : 0;
+  if (start && (!Number.isSafeInteger(offset) || offset < 1 || start !== prefix + offset)) {
+    throw new QueryError("Invalid after for this 340B selection or release. Restart without after.");
+  }
+  const where = ["i.generation=?", "i.kind='340b'", "i.id=''", "i.collection='events'"];
+  const args: unknown[] = [generation];
+  if (kind) {
+    where.push("i.key>=? AND i.key<?");
+    args.push(kind + ":", kind + ";");
+  }
+  if (county && subject) {
+    // Two counties and two hospitals on one IRS filing do not imply four links.
+    // Use the same direct or linked pair as /records?hospital_links=1.
+    const pair = hospitalRecordFilter(county, subject);
+    where.push(`((json_extract(i.body,'$.kind')<>'disclosure' AND json_extract(i.body,'$.county_fips')=? AND json_extract(i.body,'$.subject_id')=?)
+      OR (i.key>='disclosure:' AND i.key<'disclosure;' AND EXISTS (
+        SELECT 1 FROM commons_records r JOIN commons_sources s ON s.track=r.track AND s.source_id=r.source_id
+        WHERE r.id=json_extract(i.body,'$.record_id') AND s.active=1 AND r.track=? AND ${pair.where}
+      )))`);
+    args.push(county, subject, hospitalDisclosureTrack, ...pair.args);
+  } else if (county) {
+    where.push("(json_extract(i.body,'$.county_fips')=? OR EXISTS (SELECT 1 FROM json_each(i.body,'$.counties') WHERE value=?))");
+    args.push(county, county);
+  } else if (subject) {
+    where.push(`(json_extract(i.body,'$.subject_id')=? OR
+      (i.key>='disclosure:' AND i.key<'disclosure;' AND EXISTS (SELECT 1 FROM json_each(i.body,'$.entity_ids') WHERE value=?)))`);
+    args.push(subject, subject);
+  }
+  // YYYY-MM-DD and YYYY sort lexically. Exact days precede coarse years within the same
+  // year. A fiscal year is not an invented January 1. Record ID breaks same-date ties.
+  const found = await rows<Body>(db, `SELECT i.body FROM commons_entity_items i WHERE ${where.join(" AND ")}
+    ORDER BY coalesce(json_extract(i.body,'$.date'),'') DESC, json_extract(i.body,'$.record_id') DESC, i.key DESC
+    LIMIT ? OFFSET ?`, ...args, n + 1, offset);
+  if (start && !found.length) throw new QueryError("Invalid after. Restart without after.");
+  const events = found.slice(0, n).map((row) => eventDetails(row, origin));
+  const after = found.length > n ? prefix + (offset + n) : null;
+  const query = new URLSearchParams(params);
+  if (after) query.set("after", after);
+  const next = after ? origin + base + "/340b/events?" + query : null;
+  if (output === "csv") {
+    const response = csv(events, ["kind", "date", "title", "entity", "county_fips", "subject_id", "amount_usd", "record_id", "source_url",
+      "date_precision", "date_basis", "scope", "amount_kind", "period_start", "period_end", "counties", "entity_ids"], "340b-events");
+    if (next && after) {
+      response.headers.set("Link", `<${next}>; rel="next"`);
+      response.headers.set("X-Next-After", after);
+      response.headers.set("Access-Control-Expose-Headers", "Link, X-Next-After");
+    }
+    return response;
+  }
+  return answer({ events, next_after: after, next });
+}
+
 async function program340b(db: CommonsDb, generation: number, route: string, params: URLSearchParams, origin: string) {
-  const parts = route.split("/").slice(2).map(decodeURIComponent);
+  const parts = route.split("/").slice(2).map(pathSegment);
   if (!parts.length || (parts.length === 1 && parts[0] === "dsh")) {
     const row = await entity(db, generation, "340b", parts[0] ?? "");
     if (!row) return notFound("340B is not loaded.");
@@ -355,26 +455,7 @@ async function program340b(db: CommonsDb, generation: number, route: string, par
     if (county && Array.isArray(body.counties)) body.counties = (body.counties as Row[]).filter((c) => c.county_fips === county);
     return answer(body);
   }
-  if (parts[0] === "events" && parts.length === 1) {
-    const kind = oneOf(params, "kind", eventKinds);
-    const county = countyParam(params);
-    const subject = text(params, "subject_id", idPattern);
-    const n = size(params);
-    const start = text(params, "after");
-    const low = kind ? kind + ":" : "";
-    const high = start ?? (kind ? kind + ";" : "￿");
-    // Each kind holds at most a few hundred events; with a county or subject filter the kind is read whole.
-    const filtered = Boolean(county || subject);
-    const found = await rows<Body & { key: string }>(db,
-      `SELECT key,body FROM commons_entity_items WHERE generation=? AND kind='340b' AND id='' AND collection='events' AND key>=? AND key<? ORDER BY key DESC LIMIT ?`,
-      generation, low, high, filtered ? 1000 : n + 1);
-    const list = found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }))
-      .filter((r) => (!county || r.county_fips === county) && (!subject || r.subject_id === subject));
-    const out = page(list, (r) => String(r._key), n, (a) => origin + `${base}/340b/events?` + new URLSearchParams({ ...(kind ? { kind } : {}), ...(county ? { county } : {}), ...(subject ? { subject_id: subject } : {}), after: a, size: String(n) }));
-    const items = out.items.map(({ _key, ...r }) => r);
-    if (format(params) === "csv") return csv(items, ["kind", "date", "title", "entity", "county_fips", "subject_id", "amount_usd", "record_id", "source_url"], "340b-events");
-    return answer({ events: items, next_after: out.next_after, next: out.next });
-  }
+  if (parts[0] === "events" && parts.length === 1) return events340b(db, generation, params, origin);
   if (parts[0] === "entities" && parts.length >= 2 && parts.length <= 3) {
     if (parts[2] && parts[2] !== "contract-pharmacies") return notFound("Unknown 340B route.");
     const found = await lookup(db, generation, "340b-entity", parts[1]);
@@ -387,7 +468,7 @@ async function program340b(db: CommonsDb, generation: number, route: string, par
 }
 
 async function counties(db: CommonsDb, generation: number, route: string, origin: string) {
-  const parts = route.split("/").slice(2).map(decodeURIComponent);
+  const parts = route.split("/").slice(2).map(pathSegment);
   if (!parts.length) {
     return answer({ counties: Object.entries(countyNames).map(([fips, name]) => ({ fips, name, href: origin + href("county", fips) })) });
   }
@@ -424,10 +505,34 @@ export async function unifiedApi(request: Request, db: CommonsDb, route: string,
   const url = new URL(request.url);
   const current = await release(db);
   if (!current) return unavailable();
-  const make = () => dispatch(db, current, route, url, origin);
+  // program340b decodes path segments. Escaped spellings of the same endpoint
+  // must obey the same generation and membership checks as its canonical URL.
+  const events = route.startsWith("/340b/") && pathSegment(route.slice("/340b/".length)) === "events";
+  const make = async () => {
+    const result = await dispatch(db, current, route, url, origin);
+    // A browser cannot recheck the current generation before following an event cursor.
+    // The internal cache below can, even when an identical restage retains its digest.
+    if (events) {
+      result.headers.set("cache-control", "no-store");
+      result.headers.set("cdn-cache-control", "no-store");
+    }
+    return result;
+  };
+  const params = url.searchParams;
+  const liveCatalog = (route === "/search" && (!params.has("kind") || params.get("kind") === "dataset"))
+    || (route === "/resolve" && params.get("id")?.trim().toLowerCase().startsWith("regional:"));
+  // The unified revision alone cannot prove that a dataset or a reviewed hospital link
+  // is still present. These answers need current membership, including on a warm cache.
+  if (liveCatalog || (events && params.has("subject_id") && params.has("county"))) {
+    const response = await make();
+    response.headers.set("cache-control", "no-store");
+    response.headers.set("cdn-cache-control", "no-store");
+    return response;
+  }
   const store = cache.store ?? defaultCache();
   if (!store || !build || request.method.toUpperCase() !== "GET") return make();
-  const key = cacheKey(new Request(url.origin + url.pathname + url.search), current.revision.slice(0, 32) + "." + build, "unified");
+  const version = current.generation + "." + current.revision.slice(0, 32) + "." + build;
+  const key = cacheKey(new Request(url.origin + url.pathname + url.search), version, "unified");
   const hit = await store.match(key).catch(() => undefined);
   if (hit) return fromCache(hit, undefined);
   const response = await make();
@@ -471,7 +576,7 @@ export function unifiedMapping() {
       "/340b/dsh": "Hospitals against the 11.75% DSH threshold (8% for rural referral and sole community hospitals).",
       "/340b/entities/{any id}": "One covered entity (hospital or other).",
       "/340b/entities/{any id}/contract-pharmacies": "Its contract pharmacies.",
-      "/340b/events?kind=&county=&subject_id=&after=&size=&format=": "HRSA audits, hospital disclosures, Medicare remedy payments and policy items, newest first.",
+      "/340b/events?kind=&county=&subject_id=&after=&size=&format=": "HRSA audits, hospital disclosures, Medicare remedies and policy items. Descending year, exact days before year-only or fiscal years, undated last, then descending record ID for ties. A disclosure can match several hospitals or counties but appears once. Amounts belong to the filing. Pass next_after with the same filters. CSV supplies Link and X-Next-After headers.",
       "/counties": "The nine counties with links to their cards.",
       "/counties/{fips or name}": "County cards: population, hospitals, price files, 340B and links.",
     },

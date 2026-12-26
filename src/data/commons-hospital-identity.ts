@@ -48,7 +48,8 @@ export const institutionsMapping = {
     ein: "Nine-digit EIN of a reviewed IRS filer; selects reporter:irs-990:<EIN>.",
     site: "Hospital roster site ID, such as nj:NJ10402; selects site:<ID>.",
     kind: "List filter: " + Object.keys(kinds).join(", ") + ".",
-    county_status: "List filter: resolved or unresolved. unresolved lists entities with at least one county no reviewed evidence confirms.",
+    county_status: "resolved or unresolved. The list marks an entity unresolved if any county decision is unresolved. CSV filters individual decisions by status.",
+    entity_status: "CSV only: resolved limits decisions to entities with all decisions resolved. unresolved limits them to entities with at least one unresolved decision. Applies before use and county_status.",
     use: "CSV filter: " + Object.keys(uses).join(", ") + ".",
     format: "json (default) or csv.",
   },
@@ -124,8 +125,11 @@ export async function institutionsApi(db: CommonsDb, params: URLSearchParams) {
   if (format !== "json" && format !== "csv") throw new QueryError("Choose JSON or CSV.");
   const id = selected(params);
   const kind = params.get("kind") || "", status = params.get("county_status") || "", use = params.get("use") || "";
+  const entityStatus = params.get("entity_status");
   if (kind && !Object.hasOwn(kinds, kind)) throw new QueryError("Unknown entity kind.");
   if (status && status !== "resolved" && status !== "unresolved") throw new QueryError("county_status is resolved or unresolved.");
+  if (entityStatus && (format !== "csv" || (entityStatus !== "resolved" && entityStatus !== "unresolved")))
+    throw new QueryError("entity_status is resolved or unresolved and requires format=csv.");
   if (use && !Object.hasOwn(uses, use)) throw new QueryError("Unknown county use.");
   const headers = { "access-control-allow-origin": "*", "cache-control": "no-store" };
   try {
@@ -134,6 +138,8 @@ export async function institutionsApi(db: CommonsDb, params: URLSearchParams) {
       if (id) { where.push("c.entity_id=?"); values.push(id); }
       if (kind) { where.push("e.kind=?"); values.push(kind); }
       if (status) { where.push("c.status=?"); values.push(status); }
+      if (entityStatus) where.push(`${entityStatus === "resolved" ? "NOT " : ""}EXISTS
+        (SELECT 1 FROM institution_counties other WHERE other.entity_id=c.entity_id AND other.status='unresolved')`);
       if (use) { where.push("c.use=?"); values.push(use); }
       const decisionsRows = await rows<CountyDecision & { entity_kind: string; entity_name: string }>(db,
         `SELECT c.*,e.kind AS entity_kind,e.name AS entity_name FROM institution_counties c JOIN institution_entities e ON e.id=c.entity_id
@@ -151,7 +157,13 @@ export async function institutionsApi(db: CommonsDb, params: URLSearchParams) {
       FROM institution_entities e ${kind ? "WHERE e.kind=?" : ""} ORDER BY e.kind,e.name COLLATE NOCASE,e.id`, ...(kind ? [kind] : []));
     const entities = list.filter((e) => !status || (status === "unresolved" ? e.unresolved > 0 : e.decisions > 0 && e.unresolved === 0))
       .map((e) => ({ ...e, county_status: e.unresolved ? "unresolved" : e.decisions ? "resolved" : "none", href: api + "?id=" + encodeURIComponent(e.id) }));
-    return Response.json({ filters: { kind, county_status: status }, total: entities.length, entities, csv: api + "?format=csv" }, { headers });
+    const csv = new URLSearchParams({ format: "csv" });
+    if (kind) csv.set("kind", kind);
+    if (status) csv.set("county_status", status);
+    // Mixed entities have resolved rows but are absent from the resolved list.
+    if (status === "resolved") csv.set("entity_status", status);
+    if (use) csv.set("use", use);
+    return Response.json({ filters: { kind, county_status: status }, total: entities.length, entities, csv: api + "?" + csv }, { headers });
   } catch (error) {
     if (missingIdentitySchema(error)) return Response.json({ error: "identity_unavailable", message: "Institution identities are not loaded." }, { status: 503, headers });
     throw error;

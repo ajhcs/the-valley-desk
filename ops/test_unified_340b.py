@@ -40,6 +40,17 @@ class Unified340BTest(unittest.TestCase):
 
     # ---- headline figures from the design gallery (gallery-data.json: 340b_band, network, dsh)
 
+    def test_disclosure_date_keeps_the_source_basis_even_when_dates_coincide(self):
+        date = "2026-04-01"
+        for end, document, start, expected in [
+            (date, date, date, (date, "period end")), (None, date, date, (date, "document date")),
+            (None, "2025", None, ("2025", "document date")), (None, None, date, (date, "period start")),
+            (None, None, None, ("", None)),
+        ]:
+            record = {"period_end": end, "period_start": start, "fields": {"document_date": document}}
+            self.assertEqual(unified_340b._disclosure_time(record), expected)
+            self.assertEqual(unified_340b._disclosure_date(record), expected[0])
+
     def test_band_matches_gallery(self):
         band = self.overview["band"]
         self.assertEqual(self.overview["as_of"], "2026-12-23")
@@ -190,6 +201,10 @@ class Unified340BTest(unittest.TestCase):
             self.assertEqual(kind, body["kind"])
             self.assertEqual(record_id, body["record_id"])
             self.assertEqual(date, body["date"] or "")
+            if kind == "disclosure":
+                self.assertIn(body["date_basis"], {"period end", "document date", "period start"} if date else {None})
+            if kind == "remedy":
+                self.assertEqual(body["date_basis"], "final rule publication")
             self.assertTrue(body["source_url"].startswith("https://"))
             kinds.setdefault(kind, []).append(key)
         self.assertEqual(sorted(kinds), sorted(unified_340b.EVENT_KINDS))

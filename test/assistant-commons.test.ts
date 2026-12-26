@@ -143,3 +143,36 @@ test("single-row observation pages preserve marks, selection and exact blanks th
   }
   await call("query_data", { ...args, other: null, blank_policy: "exact" }, /cannot be blank/);
 });
+
+test("340B disclosure searches preserve filing scope and match hospital and county together", async t => {
+  const { sql, call, api } = fixture(t);
+  sql.exec(`INSERT INTO commons_unified_release VALUES(1,1,'test','2026-12-01','{}');
+    INSERT INTO commons_sources VALUES('drug-pricing-340b-disclosures','irs','IRS','Returns','https://example.org','https://example.org',NULL,'2026-12-01','r',2,1);`);
+  const links = [{ county_fips: "42091", facility_id: "facility:390329" }, { county_fips: "42101", facility_id: "facility:390142" }];
+  for (const [id, date] of [["filing-a", "2018-06-30"], ["filing-b", "2024-06-30"]]) {
+    const entity = { kind: "disclosure", subject_id: "irs-return:" + id, record_id: id, amount_usd: null, scope: "filing_organization",
+      counties: links.map(l => l.county_fips), county_fips: id === "filing-b" ? "42101" : null, entity_ids: links.map(l => l.facility_id), date, period_end: date };
+    sql.prepare("INSERT INTO commons_entity_items VALUES(1,'340b','','events',?,?)")
+      .run("disclosure:" + date + ":" + id, JSON.stringify(entity));
+    sql.prepare(`INSERT INTO commons_records VALUES(?,'drug-pricing-340b-disclosures','irs',?,'organization','filing',NULL,?,NULL,
+      'reported',?,'https://example.org','Part III',?)`)
+      .run(id, entity.subject_id, date, id, JSON.stringify({ hospital_links: links }));
+  }
+  const args = { view: "events", kind: "disclosure", size: 1, county: "Montgomery", subject_id: "facility:390329" };
+  const first = await call("query_340b", args);
+  assert.equal(first.events[0].record_id, "filing-b");
+  assert.equal(first.events[0].amount_usd, null);
+  assert.equal(first.events[0].date_basis, "period end");
+  assert.equal(first.events[0].scope, "filing_organization");
+  assert.deepEqual(first, await api("/api/data/v1/340b/events?county=Montgomery&size=1&kind=disclosure&subject_id=facility:390329"));
+  const last = await call("query_340b", { ...args, after: first.next_after });
+  assert.equal(last.events[0].record_id, "filing-a");
+  assert.equal(last.next_after, null);
+  // A county derived for the event cannot assign the original reporting organization a county.
+  assert.deepEqual((await call("query_340b", { ...args, county: "Philadelphia", subject_id: "irs-return:filing-b" })).events, []);
+  assert.deepEqual((await call("query_340b", { ...args, county: "Philadelphia" })).events, []);
+  assert.deepEqual((await call("query_340b", { ...args, subject_id: "facility:390142" })).events, []);
+  for (const query of ["county=Philadelphia", "county=42091", "subject_id=facility:390329", "subject_id=facility:390142"]) {
+    assert.equal((await api("/api/data/v1/340b/events?kind=disclosure&" + query)).events.length, 2);
+  }
+});

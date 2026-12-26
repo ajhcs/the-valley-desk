@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { servePublicDirectory } from "../src/ingest/public-directory";
+import { regionalDataRecord } from "../src/ingest/regional-data-read";
 import worker from "../worker.js";
 
 const record = { id:"regional:fixture", title:"Fixture regional health data", summary:"Public health coverage", publisher:"Fixture agency", portal:"Fixture portal", url:"https://example.org/data", topic:"public-health", counties:["camden"], granularity:null, time_span:null, update_cadence:null, access:"open", license:null, formats:null, api:null, how_to_use:{step:"Download data",url:"https://example.org/help",caveats:[],citation:"Cite the agency"}, added:"2026-01-01", checked:"2026-01-02" };
@@ -269,8 +270,8 @@ function importFixture(t: test.TestContext, inject: (sql: string, db: DatabaseSy
     async match(key: Request) { matches.push(key.url); return undefined; },
     async put(key: Request) { puts.push(key.url); },
   };
-  const request = (path: string, init?: RequestInit) => servePublicDirectory(
-    new Request(origin + path, init), binding, origin, "nonce", undefined, true,
+  const request = (path: string, init?: RequestInit, publications = true) => servePublicDirectory(
+    new Request(origin + path, init), binding, origin, "nonce", undefined, publications,
     { build: "fixture", store, commons: true, commonsDb: { prepare() { throw Error("Unbound test catalog"); } } });
   function check(status: number, retries: number, fault: string, failures: number) {
     const receipts = messages.filter((m): m is Record<string, unknown> =>
@@ -292,26 +293,90 @@ function importFixture(t: test.TestContext, inject: (sql: string, db: DatabaseSy
     assert.doesNotMatch(JSON.stringify(messages), /private-message|regional(%3A|:)fixture|SELECT |\/discover\//i);
     return r;
   }
-  return { request, calls, check, matches, puts, messages };
+  return { request, calls, check, matches, puts, messages, db, binding };
 }
 
 const lateRead = "FROM regional_data_checks";
 const removal = "FROM regional_data_removals WHERE id=";
 
-test("an ordinary regional API request writes its verified cache key", async t => {
-  const { request, matches, puts } = importFixture(t, () => {});
+test("regional GET and HEAD each read one current snapshot, even with a warm cache", async t => {
+  const { request, calls, matches, puts, db, binding } = importFixture(t, () => {});
+  db.exec(`INSERT INTO regional_data_checks VALUES('regional:fixture','today','2026-12-25',NULL,'private review');
+    INSERT INTO regional_data_profiles(id,attempted,checked,fields,queries,review_reason)
+    VALUES('regional:fixture','today','2026-12-25','[]','{"queries":["sample"],"csv_skip":3}','private profile');`);
+  for (const [id, title] of [["p1", "Zebra"], ["p2", "alpha"], ["p3", "Retracted"]]) {
+    db.prepare("INSERT INTO research_listings VALUES(?,'publication',?,'2026-01-01','','health',?,'',?,'{}')")
+      .run(id, title, id, JSON.stringify({ id, title, retracted: id === "p3" }));
+    db.prepare("INSERT INTO regional_data_publications VALUES('regional:fixture',?,'private source','private evidence')").run(id);
+  }
+  const stored = db.prepare("SELECT record FROM research_visible WHERE id=?").get(record.id)!;
+  const expected = await regionalDataRecord(binding, JSON.parse(String(stored.record)));
+  assert.deepEqual(expected.papers.map(p => p.id), ["p2", "p1"]);
+  assert.equal(expected.profile?.csv_skip, 3);
+  assert.equal(expected.checked, "2026-12-25");
+  assert.match(calls.find(sql => sql.includes("regional_data_publications"))!, /CROSS JOIN research_visible/);
+  calls.length = 0;
+  const ask = async (status: number, publications = true, method = "GET", path = api) => {
+    const n = calls.length;
+    const response = await request(path, { method }, publications);
+    assert.equal(response.status, status);
+    assert.equal(calls.length, n + 1);
+    assert.match(calls[n], /CROSS JOIN research_visible/);
+    assert.doesNotMatch(calls[n], /directory_project_revision|FROM public_directory_removals/);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("access-control-allow-origin"), "*");
+    const text = await response.text();
+    assert.doesNotMatch(text, /private|Retracted/);
+    if (method === "HEAD") { assert.equal(text, ""); return; }
+    return JSON.parse(text);
+  };
+  assert.deepEqual(await ask(200), { regional_data: expected });
+  assert.deepEqual(await ask(200, true, "GET", api + "/"), { regional_data: expected });
+  await ask(200, true, "HEAD");
+  assert.deepEqual((await ask(200, false)).regional_data.papers, []);
+  db.exec("INSERT INTO publication_removals(id) VALUES('p2')");
+  assert.deepEqual((await ask(200)).regional_data.papers, [{ id: "p1", title: "Zebra" }]);
+  assert.equal((await ask(404, true, "GET", api + "-absent")).error, "regional_data_not_found");
+  db.exec("INSERT INTO regional_data_removals(id) VALUES('regional:fixture')");
+  assert.equal((await ask(410)).error, "regional_data_removed");
+  await ask(410, true, "HEAD");
+  db.exec("UPDATE regional_data_visibility SET enabled=0");
+  assert.equal((await ask(404)).error, "not_found");
+  db.exec("DELETE FROM regional_data_removals");
+  await ask(404, false, "HEAD");
+  db.exec("UPDATE regional_data_visibility SET enabled=1");
+  assert.equal((await ask(200)).regional_data.id, record.id);
+  assert.deepEqual(matches, []);
+  assert.deepEqual(puts, []);
+});
+
+test("pre-profile databases retain regional visibility and removal checks", async t => {
+  const { request, db } = importFixture(t, () => {});
+  db.exec("DROP TABLE regional_data_profiles");
   const response = await request(api);
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).regional_data.title, record.title);
-  assert.equal(matches.length, 1);
-  assert.deepEqual(puts, matches);
+  assert.equal((await response.json()).regional_data.profile, undefined);
+  db.exec("INSERT INTO regional_data_removals(id) VALUES('regional:fixture')");
+  assert.equal((await request(api)).status, 410);
+  db.exec("UPDATE regional_data_visibility SET enabled=0");
+  assert.equal((await request(api)).status, 404);
+});
+
+test("an overload reported inside a D1 result cannot trigger fallback reads or disclose its message", async t => {
+  const { request, calls, messages } = importFixture(t, () => "D1 DB is overloaded. private-message");
+  const response = await request(api);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "10");
+  assert.deepEqual(await response.json(), { error: "directory_unavailable" });
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(JSON.stringify(messages), /private-message/);
 });
 
 for (const [path, method] of [[reader, "GET"], [api, "GET"], [api, "HEAD"]] as const) {
   test("regional import recovery repeats visibility and removal checks for " + method + " " + path, async t => {
     let attempts = 0;
     const { request, calls, matches, puts, check } = importFixture(t, (sql, db) => {
-      if (!sql.includes(lateRead) || ++attempts > 1) return;
+      if (!sql.includes(path === api ? removal : lateRead) || ++attempts > 1) return;
       db.exec(`UPDATE research_listings SET record=json_set(record,'$.title','After import');
         UPDATE directory_project_revision SET response_revision='after';`);
       throw Error(importing);
@@ -326,19 +391,26 @@ for (const [path, method] of [[reader, "GET"], [api, "GET"], [api, "HEAD"]] as c
     else assert.match(body, /After import/);
     assert.ok(!body.includes(record.title));
     assert.equal(attempts, 2);
-    for (const gate of ["FROM public_directory_removals", "FROM regional_data_visibility", removal]) {
+    for (const gate of [path === api ? "JOIN research_visible" : "FROM public_directory_removals", "FROM regional_data_visibility", removal]) {
       assert.equal(calls.filter(sql => sql.includes(gate)).length, 2, gate);
     }
-    if (path === api && method === "GET") assert.ok(matches.length > 0);
+    if (path === api) assert.equal(calls.length, 2);
+    assert.deepEqual(matches, []);
     assert.deepEqual(puts, []);
-    assert.equal(check(200, 1, "import_running", 1).overloaded, false);
+    const result = check(200, 1, "import_running", 1);
+    assert.equal(result.overloaded, false);
+    if (path === api) assert.deepEqual(result.operations, {
+      regionalDetail: { queries: 1, rows: 1, dbMs: 2, missing: 0 },
+    });
   });
 }
 
 for (const status of [410, 404]) {
   test("an import that withdraws regional data produces a fresh " + status, async t => {
+    let injected = false;
     const { request, calls, puts, check } = importFixture(t, (sql, db) => {
-      if (!sql.includes(lateRead)) return;
+      if (injected || !sql.includes(removal)) return;
+      injected = true;
       db.exec(status === 410 ? "INSERT INTO regional_data_removals(id) VALUES('regional:fixture')"
         : "UPDATE regional_data_visibility SET enabled=0");
       throw Error(importing);
@@ -346,7 +418,7 @@ for (const status of [410, 404]) {
     const response = await request(api);
     assert.equal(response.status, status);
     assert.equal((await response.json()).error, status === 410 ? "regional_data_removed" : "not_found");
-    assert.equal(calls.filter(sql => sql.includes(lateRead)).length, 1);
+    assert.equal(calls.length, 2);
     assert.deepEqual(puts, []);
     check(status, 1, "import_running", 1);
   });

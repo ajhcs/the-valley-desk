@@ -73,17 +73,16 @@ function fixture(t: test.TestContext, loaded = true) {
       return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
     },
   };
-  const kept = new Map<string, string>();
+  const kept = new Map<string, Response>();
   const store = {
     async match(key: Request) {
-      const cached = kept.get(key.url);
-      return cached ? new Response(cached, { headers: { "content-type": "application/json" } }) : undefined;
+      return kept.get(key.url)?.clone();
     },
-    async put(key: Request, value: Response) { kept.set(key.url, await value.text()); },
+    async put(key: Request, value: Response) { kept.set(key.url, value.clone()); },
   };
   const api = async (path: string, cached = false) => serveCommonsApi(new Request(origin + "/api/data/v1" + path),
     { VALLEY_DATA_DB: db as never, ...(cached ? { CF_VERSION_METADATA: { id: "build" } } : {}) }, origin, cached ? { store } : {});
-  return { api, statements };
+  return { api, statements, sql };
 }
 
 test("search reads names first, codes only to fill, and serves the current generation", async t => {
@@ -211,7 +210,7 @@ test("340B overview, DSH, entities and events", async t => {
   const older = await (await api("/340b/events?kind=audit&size=2&after=" + encodeURIComponent(audits.next_after))).json();
   assert.deepEqual(older.events.map((e: { date: string }) => e.date), ["2023-01-01"]);
   const phl = await (await api("/340b/events?county=Philadelphia")).json();
-  assert.deepEqual(phl.events.map((e: { record_id: string }) => e.record_id), ["remedy:2023-01-15:r1", "audit:2025-03-01:a1", "audit:2023-01-01:a3"]);
+  assert.deepEqual(phl.events.map((e: { record_id: string }) => e.record_id), ["audit:2025-03-01:a1", "remedy:2023-01-15:r1", "audit:2023-01-01:a3"]);
   assert.equal((await api("/340b/events?kind=ceiling")).status, 400);
 });
 
@@ -247,4 +246,136 @@ test("the unified layer answers 503 before it is loaded", async t => {
   const response = await api("/hospitals/390174");
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "commons_unified_unavailable");
+});
+
+test("a dataset withdrawal takes effect even for warm search and resolve, before limiting results", async t => {
+  const { api, sql } = fixture(t);
+  sql.exec(`INSERT INTO datasets VALUES('regional:withdraw','Daisy','Publisher','https://example.org','','Cite','Notice','observations','2026-12-01',NULL,3,'r1');
+    INSERT INTO commons_search VALUES('Daisy','Daisy',2,'dataset','regional:withdraw',NULL,1);
+    INSERT INTO commons_search VALUES('Daisy','Daisy',2,'hospital','facility:310014','34007',0.1);`);
+  const searches = ["/search?q=Daisy&kind=dataset", "/search?q=Daisy&size=1", "/search?q=Daisy&format=csv"];
+  const resolver = "/resolve?id=REGIONAL:withdraw%20";
+  for (const path of [...searches, resolver]) {
+    const warm = await api(path, true);
+    assert.equal(warm.status, 200);
+    assert.equal(warm.headers.get("cache-control"), "no-store");
+    assert.equal(warm.headers.get("cdn-cache-control"), "no-store");
+    assert.match(await warm.text(), /regional:withdraw/);
+  }
+  sql.exec("DELETE FROM datasets WHERE id='regional:withdraw'");
+  for (const cached of [true, false]) {
+    for (const path of searches) {
+      const result = await api(path, cached);
+      assert.equal(result.status, 200);
+      const body = await result.text();
+      assert.doesNotMatch(body, /regional:withdraw/);
+      if (!path.includes("kind=dataset")) assert.match(body, /facility:310014/);
+    }
+    assert.equal((await api(resolver, cached)).status, 404);
+  }
+});
+
+test("340B events page by date across kinds and keep the cursor tied to filters and generation", async t => {
+  const { api, sql } = fixture(t);
+  const put = sql.prepare("INSERT INTO commons_entity_items VALUES(2,'340b','','events',?,?)");
+  for (const [kind, date, record_id] of [
+    ["policy", "2026-12-03", "latest"], ["audit", "2025", "fy"], ["disclosure", null, "undated"],
+    ["disclosure", "2025", "year"], ["disclosure", "2025-10-04", "tie-a"], ["policy", "2025-10-04", "tie-b"],
+  ]) put.run(`${kind}:${date ?? ""}:${record_id}`, body({ kind, date, record_id }));
+  const expected = ["latest", "tie-b", "tie-a", "audit:2025-03-01:a1", "year", "fy", "audit:2024-05-01:a2",
+    "remedy:2023-01-15:r1", "audit:2023-01-01:a3", "undated"];
+  for (const size of [1, 3, 10]) {
+    let path = "/340b/events?size=" + size;
+    const ids: string[] = [];
+    do {
+      const page = await (await api(path)).json();
+      assert.ok(page.events.length > 0 && page.events.length <= size);
+      for (const row of page.events) {
+        ids.push(row.record_id);
+        if (row.record_id === "fy") assert.equal(row.date_precision, "fiscal_year");
+        if (row.record_id === "year") assert.equal(row.date_precision, "year");
+        if (row.record_id === "undated") assert.equal(row.date_precision, "unknown");
+      }
+      path = page.next?.slice((origin + "/api/data/v1").length) ?? "";
+    } while (path && ids.length <= expected.length);
+    assert.deepEqual(ids, expected);
+    assert.equal(path, "");
+  }
+  const first = await (await api("/340b/events?kind=disclosure&size=1")).json();
+  assert.equal(first.events[0].record_id, "tie-a");
+  const after = encodeURIComponent(first.next_after);
+  for (const params of ["kind=disclosure&after=remedy:2023-11-08", "kind=audit&after=" + after,
+    "kind=disclosure&county=42091&after=" + after, "kind=disclosure&subject_id=facility:390329&after=" + after,
+    "after=" + after, "kind=disclosure&kind=policy", "county=42091&county=42101", "subject_id=x&subject_id=y", "coumty=42091"]) {
+    assert.equal((await api("/340b/events?" + params)).status, 400, params);
+  }
+  const csv = await api("/340b/events?kind=disclosure&format=csv&size=1");
+  assert.equal(csv.headers.get("x-next-after"), first.next_after);
+  assert.match(csv.headers.get("access-control-expose-headers")!, /Link/);
+  const follow = new URL(/^<([^>]+)>; rel="next"$/.exec(csv.headers.get("link")!)![1]);
+  assert.equal(follow.searchParams.get("format"), "csv");
+  const text = await csv.text();
+  assert.match(text, /date_precision,date_basis,scope,amount_kind/);
+  assert.match(text, /tie-a/);
+  assert.match(await (await api("/340b/events" + follow.search)).text(), /,year,/);
+  sql.exec("UPDATE commons_unified_release SET generation=3, revision='other'");
+  assert.equal((await api("/340b/events?kind=disclosure&after=" + after)).status, 400);
+});
+
+
+test("an identical restage issues fresh event cursors even after a cache hit", async t => {
+  const { api, sql } = fixture(t);
+  const path = "/340b/events?size=1";
+  const initial = await api(path, true);
+  assert.equal(initial.headers.get("cache-control"), "no-store");
+  const old = await initial.json();
+  assert.ok(old.next_after);
+  const warm = await api(path, true);
+  assert.equal(warm.headers.get("x-directory-cache"), "hit");
+  assert.deepEqual(await warm.json(), old);
+  sql.exec(`INSERT INTO commons_entity_items SELECT 3,kind,id,collection,key,body FROM commons_entity_items WHERE generation=2;
+    UPDATE commons_unified_release SET generation=3;`);
+  const fresh = await (await api(path, true)).json();
+  assert.deepEqual(fresh.events, old.events);
+  assert.notEqual(fresh.next_after, old.next_after);
+  assert.equal((await api(old.next.slice((origin + "/api/data/v1").length), true)).status, 400);
+  assert.equal((await api(fresh.next.slice((origin + "/api/data/v1").length), true)).status, 200);
+});
+
+test("escaped 340B event paths respect the same cursor and hospital membership cache rules", async t => {
+  const { api } = fixture(t);
+  for (const spelling of ["events", "%65vents", "even%74s"]) {
+    for (const paired of [false, true]) {
+      const path = "/340b/" + spelling + "?size=1" + (paired ? "&county=42101&subject_id=facility:390174" : "");
+      for (const warm of [false, true]) {
+        const result = await api(path, true);
+        assert.equal(result.status, 200);
+        assert.equal(result.headers.get("cache-control"), "no-store");
+        assert.equal(result.headers.get("cdn-cache-control"), "no-store");
+        assert.equal(result.headers.get("x-directory-cache") === "hit", warm && !paired);
+      }
+    }
+  }
+});
+
+test("malformed encoded paths are client errors even when a cache is available", async t => {
+  const { api } = fixture(t);
+  for (const path of ["/340b/even%ts", "/340b/%C3%28", "/340b/entities/%", "/hospitals/%FF", "/counties/%E2"]) {
+    const response = await api(path, true);
+    assert.equal(response.status, 400, path);
+    assert.equal((await response.json()).error, "invalid_query");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
+});
+
+test("a legacy start date alone cannot resolve an issuer document tie", async t => {
+  const { api, sql } = fixture(t);
+  const put = sql.prepare("INSERT INTO commons_entity_items VALUES(2,'340b','','events',?,?)");
+  for (const [id, basis] of [["old", undefined], ["new", "document date"]]) {
+    put.run("disclosure:2024-02-02:" + id, body({
+      kind: "disclosure", date: "2024-02-02", period_start: "2024-02-02", period_end: null, record_id: id, date_basis: basis,
+    }));
+  }
+  const entries = await (await api("/340b/events?kind=disclosure")).json();
+  assert.deepEqual(entries.events.map((r: { date_basis: string }) => r.date_basis), ["period start or document date", "document date"]);
 });

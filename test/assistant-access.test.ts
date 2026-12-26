@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -525,6 +526,39 @@ test("publications switched off: projects only, catalog counts, no silent date f
     sqlite.prepare("INSERT INTO public_directory_removals(github_id) VALUES(?)").run("1655476");
     assert.equal((await call(env, "list_topics_and_counties")).structuredContent.topics.find((topic: { name: string }) => topic.name === "Medical imaging").listings, imaging - 1);
     assert.equal((await call(env, "fetch", { id: "1655476" })).isError, true);
+  } finally {
+    close();
+  }
+});
+
+test("Connect links the checked Sheets download to the same dated Philadelphia estimate", async () => {
+  const { env, close } = directory();
+  try {
+    const page = await (await get(env, "/discover/connect")).text();
+    assert.match(page, /href="#sheets">Google Sheets/);
+    const section = page.match(/<section id="sheets">([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(section);
+    assert.match(section, /does not refresh/);
+    assert.match(section, /File → Import → Upload[\s\S]+Create new spreadsheet[\s\S]+Import data/);
+    assert.match(section, /Sleep[\s\S]+E9[\s\S]+42\.7%[\s\S]+2022 survey/);
+    assert.match(section, /13,582 cells and 762 link targets/);
+    assert.doesNotMatch(section, /<script|<iframe|docs\.google|drive\.google/);
+    const paths = [...section.matchAll(/href="([^"]+)"/g)].map(m => m[1]!.replaceAll("&amp;", "&"));
+    const workbook = "/data-answers/county-coverage/2025/places.xlsx";
+    const lookup = "/discover/data/answers/county-coverage/2025?indicator=SLEEP&form=AgeAdjPrv&county=42101#estimate";
+    assert.deepEqual(paths, [workbook, lookup]);
+    const ASSETS = { fetch: (req: Request) => {
+      assert.equal(req.url, origin + workbook);
+      return new Response(readFileSync("public" + workbook));
+    } };
+    const file = await get({ ...env, ASSETS }, workbook);
+    assert.equal(file.status, 200);
+    assert.match(file.headers.get("content-type")!, /spreadsheetml\.sheet/);
+    assert.equal(createHash("sha256").update(new Uint8Array(await file.arrayBuffer())).digest("hex"),
+      "1bdfa67a0c71ffab1c28f276664dc857c7264a1e42f4fa017905ae01cb55ff17", "the workbook checked in Google Sheets");
+    const answer = await get(env, lookup);
+    assert.equal(answer.status, 200);
+    assert.match(await answer.text(), /id="estimate"[\s\S]+Philadelphia, PA<\/h3>\s*<p>Age-adjusted · 2022 survey · County FIPS 42101<\/p>\s*<p class="answer-value"><strong>42\.7%/);
   } finally {
     close();
   }

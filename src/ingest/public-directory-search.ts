@@ -1,6 +1,6 @@
 import { adjustment, estimateParts, observationPeriod, placesReleases } from "../data/commons-units";
 import { commonsPath, findMeasures, geoLabels, type CommonsDb } from "../data/commons";
-import { browsePath, noProjects } from "./public-directory-data";
+import { browsePath, counties, noProjects } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
 import { publishedShortcuts, shortcuts } from "./public-directory-shortcuts";
 import { interpretQuestion } from "./public-directory-query";
@@ -142,14 +142,50 @@ function hits(title: string, rows: Hit[]) {
 // Keep a state or county code attached to its name before making any local links,
 // including filtered research redirects. Distinguish ordinary words like "in".
 const states = /^(?:alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|district of columbia|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new (?:hampshire|jersey|mexico|york)|north (?:carolina|dakota)|ohio|oklahoma|oregon|pennsylvania|rhode island|south (?:carolina|dakota)|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|puerto rico|al|ak|az|ar|ca|co|ct|de|dc|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|pr)\b/i;
+// Require a comma or "County" for abbreviations, so "CT Philadelphia" can remain a medical query.
+// A local prefix belongs to the location and must not become a full-text search term.
+const countyNames = counties.map(c => c.name).join("|");
+const countyPrefix = new RegExp("\\b(" + states.source.slice(1) + ")(?:['’]s)?[^\\p{L}\\p{N}]+(" +
+  countyNames + ")\\b(\\s+county\\b)?", "giu");
+const precedingCounty = new RegExp("\\b(?:" + countyNames + ")(?:\\s+county)?[\\s,]+$", "i");
+function searchIntent(query: string) {
+  let conflict = false;
+  const normalized = query.normalize("NFKC");
+  const located = normalized.replace(countyPrefix, (phrase, state: string, name: string, qualifier: string | undefined, offset: number) => {
+    if ((state.length === 2 && !qualifier && !phrase.includes(",")) || /^(in|or|me|hi|ok|id)$/i.test(state)) return phrase;
+    // "Philadelphia, PA, Camden County, NJ" uses suffixes. A comma before
+    // the state alone starts the next place in "PA Bucks County, PA Delaware County".
+    const before = normalized.slice(0, offset);
+    if (precedingCounty.test(before) && (!/,\s*$/.test(before) || phrase.includes(","))) return phrase;
+    if (/^delaware\s*,/i.test(phrase)) return phrase;
+    const county = counties.find(c => c.name.toLowerCase() === name.toLowerCase())!;
+    const local = county.state === "PA" ? /^(pa|pennsylvania)$/i : /^(nj|new jersey)$/i;
+    if (!local.test(state)) conflict = true;
+    return county.name + (qualifier ?? "");
+  });
+  // Only the contiguous facility wording is an alias. A comma before VA, an
+  // explicit county or "in VA" keeps the ordinary state interpretation.
+  const vaWait = /^(?:philadelphia|philly)\s+va(?:\s+(?:hospital|medical center))?\s+wait times?(?:\s+(?:today|(?:right )?now))?\??$/i.test(located);
+  const facility = "Philadelphia VA Medical Center";
+  const text = vaWait ? facility : located.replace(/\b(?:philadelphia|philly)\s+va\s+(?:hospital|medical center)\b/gi, facility)
+    .replace(/\bPhiladelphia VA Medical Center\s*,\s*(.+)$/i, (phrase, tail: string) => {
+      const state = states.exec(tail)?.[0];
+      if (!state || /^(in|or|me|hi|ok|id)$/i.test(state) || /^delaware\s+(?:county|valley)\b/i.test(tail)) return phrase;
+      if (!/^(pa|pennsylvania)$/i.test(state)) conflict = true;
+      return facility + tail.slice(state.length);
+    });
+  return { conflict, text, vaWait };
+}
+
 function conflictingLocation(query: string, question: Question) {
-  const text = query.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ");
+  // A second Philadelphia mention may carry its own county, state or FIPS.
+  const text = query.replace(/\bPhiladelphia VA Medical Center\b/gi, "VAMC").replace(/[^\p{L}\p{N}]+/gu, " ");
   return question.counties.some(({ name, fips }) => {
     const county = new RegExp(`\\b${name}(?: county)?\\b`, "gi");
     for (const hit of text.matchAll(county)) {
       const tail = text.slice(hit.index + hit[0].length).trim();
       const suffix = tail.replace(/^in (?=\w)/i, "");
-      const state = states.exec(suffix)?.[0];
+      const state = /^delaware county\b/i.test(suffix) ? undefined : states.exec(suffix)?.[0];
       const connector = state && /^(or|in)$/i.test(state) && question.counties.some(c =>
         suffix.toLowerCase().startsWith(state.toLowerCase() + " " + c.name.toLowerCase()));
       if (state && !connector && !/^(in|or|me|hi|ok|id)$/.test(state) &&
@@ -169,7 +205,8 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
   const params = new URL(request.url).searchParams;
   const query = (params.get("q") ?? "").trim();
   const invalid = query.length > 200 || params.getAll("q").length > 1;
-  const question = interpretQuestion(invalid ? "" : query, nav);
+  const intent = searchIntent(invalid ? "" : query);
+  const question = interpretQuestion(intent.text, nav);
   const form = `<form class="entity-head question-search" role="search" action="${path}" method="get">${searchInput(invalid ? "" : query, "Search data and research")}</form>`;
   const page = (body: string, status = 200) => {
     const rendered = request.method === "HEAD" ? null : renderDirectoryPage({
@@ -187,7 +224,7 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
     const published = publishedShortcuts(query, !!nav.publications);
     if (published.length) return page(hits("Data Commons", published) + `<p>${original}</p>`);
   }
-  if (conflictingLocation(query, question)) return page(`<p>Those location details do not match a county in the nine-county Delaware Valley. ${original}.</p>`);
+  if (intent.conflict || conflictingLocation(intent.text, question)) return page(`<p>Those location details do not match a county in the nine-county Delaware Valley. ${original}.</p>`);
   const closed = question.unavailable.length ? `<p>Unavailable in this directory: ${html(question.unavailable.join(", "))}.</p>` : "";
   if (question.alternatives.length) return page(`${closed}${hits("Research listings", question.alternatives.map((r) => ({ ...r, source: "" })))}<p>${original}</p>`);
   if (closed) return page(`${closed}<p><a href="${html(question.researchPath)}">Search available research</a></p><p>${original}</p>`);
@@ -197,7 +234,8 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
   const researchLinks = `<section class="record-section"><h2>Research listings</h2><p><a href="${html(question.researchPath)}">Search the research directory</a>${question.researchPath !== literal ? " · " + original : ""}</p></section>`;
   let suggested = "", warning = "";
   try {
-    suggested = hits("Data Commons", await shortcuts(db, query, !!nav.publications));
+    suggested = hits("Data Commons", await shortcuts(db, intent.text, !!nav.publications));
+    if (suggested && intent.vaWait) suggested += "<p>The hospital profile does not report current wait times.</p>";
   } catch {
     // An unavailable hospital roster must not hide the existing measures or research paths.
     warning = "<p>Hospital search is temporarily unavailable.</p>";

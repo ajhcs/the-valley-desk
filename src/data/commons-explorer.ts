@@ -1,3 +1,4 @@
+import { injuryCounty, injuryMetadata } from "./cdc-injury";
 import { countyGeometry, countyViewBox } from "../ingest/public-directory-counties";
 import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
@@ -15,7 +16,7 @@ const sources: { dataset: string; short: string; keep?: RegExp; trim?: RegExp; m
   { dataset: "regional:cdc-fu4u-a9bh", short: "CDC PLACES 2024", keep: / \(Age-adjusted prevalence\)$/, trim: / \(Age-adjusted prevalence\)$/ },
   { dataset: "regional:pa-estimated-drug-overdose-deaths", short: "Pennsylvania Department of Health" },
   // All nine counties, 2019 to 2024 and the 12 months to May 2026. Its rows carry the CDC analysis date and "Reported rate" in `other`.
-  { dataset: "regional:cdc-psx4-wq38", short: "CDC", keep: /^Drug overdose death rate$/, marked: " · Reported rate" },
+  { dataset: injuryCounty, short: "CDC", keep: /^Drug overdose death rate$/, marked: " · Reported rate" },
   { dataset: "regional:dvrpc-2050-population-employment-forecasts", short: "DVRPC 2050 forecast" },
   { dataset: "regional:cdc-p56q-jrxg", short: "NCHS", keep: /death rate/i, trim: /, per 100,000 \(range\)$/ },
 ];
@@ -81,7 +82,7 @@ function validity(id: string, dataset: string, unit: string): ExplorerMeasure["r
 
 /** CDC counts the latest 12 months before the records are complete: a 12-month period ending after the last full year is preliminary. */
 const preliminaryPeriods = (dataset: string, periods: string[]) =>
-  dataset === "regional:cdc-psx4-wq38" ? periods.filter((period) => period.includes("/")) : [];
+  dataset === injuryCounty ? periods.filter((period) => period.includes("/")) : [];
 
 /**
  * Residents without health insurance and below the poverty level, as a share of the residents counted.
@@ -151,15 +152,22 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     db.prepare(`SELECT o.measure_id,o.period,o.county_fips,o.other,o.value,o.low,o.high FROM measures m JOIN observations o ON o.measure_id=m.id
       WHERE m.dataset_id IN (${readIds.map(() => "?").join(",")}) AND o.geo_id>='county:' AND o.geo_id<'county;'
       AND (m.dataset_id NOT IN (${acsDatasets.map(() => "?").join(",")}) OR m.id IN (${acsMeasureIds.map(() => "?").join(",")}))
+      AND (m.dataset_id<>? OR (o.geo_id='county:'||o.county_fips AND
+        (SELECT count(*) FROM observations sibling WHERE sibling.measure_id=o.measure_id
+          AND sibling.geo_id=o.geo_id AND sibling.period=o.period)=1))
       AND o.sex='' AND o.race='' AND o.age='' AND (o.other=''${marked.map(() => " OR (m.dataset_id=? AND o.other LIKE ?)").join("")}) AND o.suppressed=0 AND o.value IS NOT NULL`)
-      .bind(...readIds, ...acsDatasets, ...acsMeasureIds, ...marked.flatMap((source) => [source.dataset, "%" + source.marked])).all<Observed>(),
+      .bind(...readIds, ...acsDatasets, ...acsMeasureIds, injuryCounty, ...marked.flatMap((source) => [source.dataset, "%" + source.marked])).all<Observed>(),
     countySeries(db),
   ]);
   const groups = new Map<string, Record<string, Record<string, string>>>();
   const values = new Map<string, Record<string, Record<string, number>>>();
   const ranges = new Map<string, Record<string, Record<string, [number, number]>>>();
+  // The indexed sibling count above includes suppressed, modeled and subgroup
+  // rows. Only a lone reported rate with a complete analysis date can be drawn.
+  const injuryIds = new Set(results.filter(r => r.dataset_id === injuryCounty).map(r => r.id));
   for (const row of observed) {
     if (!countyNames[row.county_fips]) continue;
+    if (injuryIds.has(row.measure_id) && !injuryMetadata(row.measure_id, row.other, 0)) continue;
     if (!values.has(row.measure_id)) values.set(row.measure_id, {});
     ((values.get(row.measure_id)!)[row.period] ??= {})[row.county_fips] = row.value;
     if (row.other) {

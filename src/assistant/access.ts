@@ -53,7 +53,7 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
       <h2>Server address</h2>
       <div class="desk-endpoint">${code(endpoint)}<button type="button" data-copy-text="${html(endpoint)}">Copy address</button></div>
       <nav class="desk-jumps" aria-label="Choose a client">
-        <a href="#claude">Claude</a><a href="#chatgpt">ChatGPT</a><a href="#other">Editors and other clients</a><a href="#rest">JSON API</a>
+        <a href="#claude">Claude</a><a href="#chatgpt">ChatGPT</a><a href="#other">Editors and other clients</a><a href="#sheets">Google Sheets</a><a href="#rest">JSON API</a>
       </nav>
       <p>Try asking “Which research listings about diabetes name Camden County?” <a href="/discover/works?q=diabetes&amp;county=camden">See the same search on The Valley Desk</a>.</p>
       <details class="desk-protocol"><summary>Protocol details</summary>
@@ -92,6 +92,16 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
     <section id="limits">
       <h2>Limits</h2>
       <p>Directory searches return up to ${limits.pageSize} to a page, up to page ${limits.maxPage.toLocaleString("en")}. Requests are limited to ${Math.round(maxRequestBytes / 1024)} KiB. Directory searches and hospital history pages allow ${Math.round(limits.resultBytes / 1000)} kB of structured data. Large pages may use summaries. The full response includes a second copy as text. Keep page size and filters fixed when paging and restart after a data update. Other tools specify their own limits. Bylines show the first ${limits.bylineNames} names. Tool calls are limited to 60 a minute per IP address. Listing counts in the two list tools can lag by up to ${limits.facetMemoMs / 60_000} minutes. Responses are not cached. The tools search research listings and regional data resources. They do not search by author.</p>
+    </section>
+    <section id="sheets">
+      <h2>Open the county workbook in Google Sheets</h2>
+      <p><a download href="/data-answers/county-coverage/2025/places.xlsx">Download CDC PLACES 2025 (XLSX)</a> for all nine counties. This snapshot does not refresh. You can use it without an assistant.</p>
+      <ol>
+        <li>In a blank Google Sheet, choose <strong>File → Import → Upload</strong> and select <code>places.xlsx</code>.</li>
+        <li>Choose <strong>Create new spreadsheet</strong>, then <strong>Import data</strong>. Open the new spreadsheet.</li>
+        <li>On the <strong>Sleep</strong> tab, compare cell <strong>E9</strong> with <a href="/discover/data/answers/county-coverage/2025?indicator=SLEEP&amp;form=AgeAdjPrv&amp;county=42101#estimate">Philadelphia’s short sleep estimate</a>. The cell should read 42.7. The age-adjusted estimate for adults sleeping less than seven hours a day was 42.7% in the 2022 survey.</li>
+      </ol>
+      <p>The workbook’s “unverified” note dates from publication. We later checked a Google Sheets import and matched all 13,582 cells and 762 link targets. On the <strong>Grid</strong> tab, leave missing estimates blank. A blank does not mean zero.</p>
     </section>
     ${restSection(origin)}
     <section id="in-browser">

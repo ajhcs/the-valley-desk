@@ -72,6 +72,80 @@ test("search reuses explorer questions, checks qualifiers and preserves explicit
     assert.deepEqual(await shortcuts(db, q, true), [], q);
 });
 
+test("Philadelphia VA hospital queries resolve the current facility and explicit research intent", async t => {
+  const { sql, ask } = fixture();
+  t.after(() => sql.close());
+  const name = "Philadelphia VA Medical Center";
+  const id = "facility:39009F";
+  sql.prepare("INSERT INTO commons_entities VALUES (2,'hospital',?,?)")
+    .run(id, JSON.stringify({ id, name, ccn: "39009F", status: "open" }));
+  for (const q of [name, "Philadelphia VA hospital", "Philly VA Hospital", "Philadelphia VA wait times",
+    "Philadelphia VA hospital wait times", "Philadelphia VA Medical Center wait time",
+    "Philadelphia VA hospital wait times today", "Philadelphia VA wait time right now?"]) {
+    const response = await ask(q);
+    const body = await response.text();
+    assert.equal(response.status, 200, q);
+    assert.match(body, /view=hospital&amp;id=facility%3A39009F/, q);
+    assert.doesNotMatch(body, /do not match|emergency-visits/, q);
+    if (/wait/.test(q)) assert.match(body, /current wait times/i);
+  }
+  for (const commons of [false, true]) {
+    assert.equal((await ask("Philadelphia VA hospital clinical trials", commons)).headers.get("location"),
+      "/discover/works?kind=study&institution=philadelphia-va-medical-center");
+    assert.equal((await ask("Philadelphia VA Hospital, PA clinical trials", commons)).headers.get("location"),
+      "/discover/works?kind=study&institution=philadelphia-va-medical-center");
+    assert.equal((await ask("Philadelphia VA Hospital, Delaware County trials", commons)).headers.get("location"),
+      "/discover/works?kind=study&institution=philadelphia-va-medical-center&county=delaware");
+    assert.equal((await ask("asthma publications at Philadelphia VA Hospital", commons)).headers.get("location"),
+      "/discover/works?kind=publication&institution=philadelphia-va-medical-center&q=asthma");
+    assert.equal((await ask("Philadelphia VA hospital trials in Philadelphia County PA", commons)).headers.get("location"),
+      "/discover/works?kind=study&institution=philadelphia-va-medical-center&county=philadelphia");
+  }
+  for (const q of ["Philadelphia, VA hospital", "Philadelphia VA clinical trials", "Philadelphia County VA hospital",
+    "Philadelphia Virginia hospital", "Philadelphia in VA hospital", "Camden VA hospital", "Philadelphia VA hospitals",
+    "Philadelphia VA hospital trials in Philadelphia County VA", "Philadelphia VA hospital trials in Georgia Camden County",
+    "Philadelphia VA Hospital, Virginia trials", "Philadelphia VA Hospital, VA studies"]) {
+    assert.match(await (await ask(q)).text(), /do not match/, q);
+  }
+  sql.exec("UPDATE commons_unified_release SET generation=3");
+  assert.doesNotMatch(await (await ask("Philadelphia VA hospital")).text(), /39009F/);
+});
+
+test("state prefixes qualify the adjacent county without swallowing ordinary connectors", async t => {
+  const { sql, ask } = fixture();
+  t.after(() => sql.close());
+  for (const q of ["Georgia Camden County clinical trials", "clinical trials in GA Camden County",
+    "Georgia (Camden County) clinical trials", "Georgia Camden clinical trials", "Georgia (Camden) studies", "GA, Camden, clinical trials",
+    "Georgia: Camden publications", "Maryland Montgomery trials", "New York Delaware studies", "GA (Camden County) studies",
+    "Georgia’s Camden County publications", "GA: Camden County trials", "Georgia — Camden County studies",
+    "Maryland Montgomery County software", "New York Delaware County datasets",
+    "Pennsylvania Camden County trials", "NJ Montgomery County studies", "NJ Camden County GA studies",
+    "Georgia Camden County NJ clinical trials", "Georgia Camden County hospitals", "GA Camden County FIPS 34007"]) {
+    const response = await ask(q);
+    assert.equal(response.status, 200, q);
+    assert.match(await response.text(), /do not match/, q);
+  }
+  for (const q of ["NJ Camden County clinical trials", "New Jersey’s Camden County clinical trials",
+    "New Jersey Camden clinical trials", "New Jersey (Camden County) studies",
+    "clinical trials IN Camden County", "show me Camden County trials", "Camden County, NJ trials"]) {
+    assert.equal((await ask(q)).headers.get("location"), "/discover/works?kind=study&county=camden", q);
+  }
+  assert.equal((await ask("PA Delaware County asthma studies")).headers.get("location"),
+    "/discover/works?kind=study&county=delaware&q=asthma");
+  assert.equal((await ask("CT Philadelphia clinical trials")).headers.get("location"),
+    "/discover/works?kind=study&county=philadelphia&q=ct");
+  assert.equal((await ask("MS Camden clinical trials")).headers.get("location"),
+    "/discover/works?kind=study&county=camden&q=ms");
+  for (const q of ["Philadelphia OR Camden County studies", "Philadelphia County, PA, Camden County, NJ trials",
+    "Camden County, NJ, Philadelphia County, PA trials", "Philadelphia PA, Camden County NJ clinical trials"]) {
+    assert.equal((await ask(q)).headers.get("location"), "/discover/works?kind=study&county=philadelphia&county=camden", q);
+  }
+  assert.equal((await ask("Delaware, Chester County clinical trials")).headers.get("location"),
+    "/discover/works?kind=study&county=chester&county=delaware");
+  assert.equal((await ask("PA Bucks County, PA Delaware County trials")).headers.get("location"),
+    "/discover/works?kind=study&county=bucks&county=delaware");
+});
+
 test("site, prior name, reporting ID and registration lead to distinct current records", async t => {
   const { db, sql } = fixture();
   t.after(() => sql.close());

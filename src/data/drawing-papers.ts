@@ -1,6 +1,6 @@
 import { ASK, ASKS, tag } from "../../drawings/papers/ask.js";
 import places from "../../drawings/papers/sites.json" with { type: "json" };
-import { batchRows, facetSlug, rows, type ResearchDb } from "../ingest/public-directory-research";
+import { batchRows, facetSlug, publicSiteSql, rows, type ResearchDb } from "../ingest/public-directory-research";
 import { cachedProjection } from "../ingest/public-projection-cache";
 
 /**
@@ -229,9 +229,10 @@ const studies = (db: ResearchDb) => kept(db, "studies", null, async () => {
   if (!(await generation(db))) throw new ListsPending();
   const found = await rows<{ id: string; title: string; status: string; type: string; phases: string | null; posted: string; url: string; sites: string | null }>(db, `
     SELECT l.id,l.title,${fields(["status", "type", "phases", "url"])},json_extract(l.record,'$.first_posted') posted,
-      (SELECT json_group_array(DISTINCT json_extract(s.value,'$.facility')) FROM json_each(l.record,'$.sites') s) sites
+      (SELECT json_group_array(DISTINCT ${publicSiteSql("l.record")}) FROM json_each(l.record,'$.sites') s) sites
     FROM research_visible l WHERE l.kind='study' AND l.id>='NCT05000000' AND json_extract(l.record,'$.first_posted')>='${FIRST}' AND json_extract(l.record,'$.status')<>'WITHDRAWN'
     ORDER BY posted DESC,l.id`);
+  // Match and export only public site labels. A placeholder cannot establish a partnership.
   const all = found.map((r): Study => [r.id, r.title, r.posted, phase(r.type, parse(r.phases)), r.status, r.url, (parse(r.sites) as (string | null)[]).flatMap((s) => (s ? [[s, siteOf.get(normal(s)) ?? ""]] : []))]);
   return { asked: all.length, last: all[0]?.[2] ?? null, all: all.filter((r) => r[6].some(([, f]) => f)) };
 });

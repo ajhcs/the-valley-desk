@@ -77,6 +77,30 @@ test("the history API filters by site, county, service, category, stage, researc
   }
 });
 
+test("history links preserve the same filtered slice through older, newer, CSV and JSON", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  const link = (content: string, label: string) => {
+    const href = content.match(new RegExp(`href="([^"]+)">${label}</a>`))?.[1];
+    assert.ok(href, label);
+    const url = new URL(href.replaceAll("&amp;", "&"), origin);
+    assert.equal(url.searchParams.get("size"), "1");
+    assert.equal(url.searchParams.get("service"), "emergency");
+    return url;
+  };
+  const view = async (params: URLSearchParams) => (await historyView(d1, params)).content;
+  const first = await view(new URLSearchParams("view=history&size=1&service=emergency"));
+  assert.match(first, /name="size" value="1"/);
+  const second = await view(link(first, "Older →").searchParams);
+  assert.equal(await view(link(second, "← Newer").searchParams), first);
+  for (const [content, event] of [[first, crozer], [second, woodbury]] as const) {
+    const download = (label: string) => serveCommonsApi(new Request(link(content, label)), { VALLEY_DATA_DB: d1 }, origin);
+    assert.deepEqual(ids(await (await download("JSON")).json()), [event]);
+    const rows = (await (await download("CSV")).text()).trim().split(/\r?\n/).slice(1);
+    assert.deepEqual([...new Set(rows.map((row) => row.split(",")[0]))], [event]);
+  }
+});
+
 test("as_of separates what had happened from what was public on that date", async (t) => {
   const { db, d1 } = fixture();
   t.after(() => db.close());
