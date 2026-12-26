@@ -154,3 +154,29 @@
     }
   }
 }
+
+
+/* Keep the close control visible even when the map covers a busy street. */
+.service-pair .site-choices {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: 78vh;
+  max-height: 78dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: 0 8px 36px #0003;
+}
+.service-pair .site-choices[open] { display: flex; flex-direction: column; }
+.site-choices::backdrop { background: #131d25a3; }
+.site-choices > div { display: flex; gap: .6rem; align-items: center; justify-content: space-between; padding: .65rem 1rem; }
+.site-choices button { min-height: 44px; padding: .4rem .7rem; font: inherit; color: var(--accent); border: 1px solid currentColor; background: transparent; cursor: pointer; }
+.site-choices ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+.site-choices li { margin: 0; border-top: 1px solid var(--line); }
+.site-choices li a { display: grid; gap: .15rem; padding: .8rem 1rem; overflow-wrap: anywhere; text-decoration: none; color: var(--text); }
+.site-choices li a:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.site-choices li a:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.site-choices strong { color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
+.site-choices small { color: var(--muted); font-variant-numeric: tabular-nums; }

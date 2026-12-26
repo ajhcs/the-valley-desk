@@ -41,6 +41,11 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   assert.match(clinic, /450 on map<\/strong> · 50 off map/);
   assert.match(clinic, /href="#pin-0"/);
   assert.match(clinic, /href="#address-0"/);
+  assert.match(clinic, /<script [^>]*commons-sites\.js/);
+  assert.match(combined, /<script [^>]*commons-sites\.js/);
+  assert.doesNotMatch(hub, /commons-sites\.js/);
+  assert.match(clinic, /data-site-key="1200"><strong>Location 1200</);
+  assert.equal((clinic.match(/data-site-key="/g) ?? []).length, 500);
   assert.doesNotMatch(clinic, /Location 1201/);
   assert.match(hub, /places=regional%3Ahrsa-health-center-sites&amp;county=Philadelphia"[^>]+aria-label="Health centers, Philadelphia County, 1,200 listed sites"/);
   const focus = await read("view=sites&county=42101");
@@ -69,6 +74,7 @@ test("county comparison cells lead to the same filtered categories, rows and exp
   assert.match(last, /0 of 100 sites on this page have coordinates/);
   assert.doesNotMatch(last, /class="viz-dot"/);
   assert.match(last, /Map unavailable/);
+  assert.doesNotMatch(last, /commons-sites\.js/);
   sql.exec(`CREATE TABLE commons_releases(dataset_id TEXT, loaded TEXT, row_count INTEGER, status TEXT, seq INTEGER);
     INSERT INTO commons_releases VALUES('${id}','2026-11-20',2198,'superseded',1),('${id}','2026-12-01',2200,'current',2)`);
   assert.match(await read("places=" + id + "&county=Bucks"), /2 more entries in the full list/);

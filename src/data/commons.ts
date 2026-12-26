@@ -1115,7 +1115,7 @@ function addressMap(entries: ServiceAddress[], heading: string, combined: boolea
     const source = combined ? `<a href="${sitesHref(s.dataset_id, county ? [county] : [])}">${html(siteTitles[s.dataset_id]!)}</a>` : "";
     const status = s.mapped ? `<a href="#pin-${s.index}" aria-label="Locate ${html(s.name)} on map">On map</a>` :
       s.lat == null || s.lon == null ? "No coordinates" : "Outside map";
-    return `<li id="address-${s.index}" tabindex="-1"><strong>${html(s.name)}</strong>${s.name_note ? `<p class="site-address-note">${html(s.name_note)}</p>` : ""}<span>${html(s.address)}</span>
+    return `<li id="address-${s.index}" tabindex="-1" data-site-key="${html(s.id)}"><strong>${html(s.name)}</strong>${s.name_note ? `<p class="site-address-note">${html(s.name_note)}</p>` : ""}<span>${html(s.address)}</span>
       ${[stateListHospital(s.dataset_id, s.id)?.closed, s.review].filter(Boolean).map((note) => `<p class="site-address-note"><strong>${html(note!)}</strong></p>`).join("")}
       <div class="site-address-links"><span>${county ? html(county) + " County" : "County unassigned"}</span><span>${status}</span>${source}</div>
       ${s.origin ? `<p class="site-address-note">Coordinates from ${html(s.origin)}${s.precision ? " (" + html(s.precision) + ")" : ""}</p>` : ""}</li>`;
@@ -1739,6 +1739,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   if (section === "340b") stylesheets.push("commons-340b.css"); // after desk-hospitals.css, which it refines
   if (section === drugPricesView || section === codesView) stylesheets.push("commons-pricing.css"); // likewise
   const scripts = section === "explore" ? ["commons-explorer.js"] : [];
+  if (section === "sites" && content.includes('id="pin-')) scripts.push("commons-sites.js");
   if (section === codesView && content.includes('id="filing-compare"')) {
     stylesheets.push("commons-filings.css");
     scripts.push("commons-filings.js");
