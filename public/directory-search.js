@@ -76,15 +76,6 @@
   });
 
   document.documentElement.classList.add('directory-js');
-  for (const button of document.querySelectorAll('.more-institutions')) {
-    const names = button.nextElementSibling;
-    button.hidden = false;
-    names.hidden = true;
-    button.addEventListener('click', () => {
-      names.hidden = !names.hidden;
-      button.setAttribute('aria-expanded', String(!names.hidden));
-    });
-  }
   document.addEventListener('change', event => {
     const field = event.target;
     if (field instanceof HTMLSelectElement && field.form?.id === 'research-form') field.form.requestSubmit();
@@ -109,9 +100,11 @@
   const filterRow = document.getElementById('research-filters');
   if (filterRow) {
     const phone = matchMedia('(max-width: 33rem)');
-    const fit = () => { filterRow.open = !phone.matches; };
-    fit();
-    phone.addEventListener('change', fit);
+    // A reader may already have opened the native disclosure before this script arrives.
+    if (!phone.matches) filterRow.open = true;
+    phone.addEventListener('change', () => {
+      if (!phone.matches || !filterRow.contains(document.activeElement)) filterRow.open = !phone.matches;
+    });
   }
 
   if (!region()) return;

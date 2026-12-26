@@ -84,7 +84,7 @@ export function markedTitle(text: string, words?: string[]) {
 }
 
 /** Where a listing is: its county glyph, then the institutions or counties named on its meta line. */
-export const whereItem = (glyph: string, names: string) => (glyph || names ? `<span class="meta-where">${glyph}${names}</span>` : "");
+export const whereItem = (glyph: string, names: string) => (glyph || names ? `<div class="meta-where">${glyph}${names}</div>` : "");
 
 /** The first names of a list, then a count for the rest: "Penn, CHOP +2". */
 export function namedLinks(links: string[], shown = 2) {
@@ -154,7 +154,8 @@ export const topicTag = (link: string) => `<span class="meta-topic"><span>${meta
  * middots, then the topic when it fits.
  */
 export function cardMeta(kind: string, items: (string | false | null | undefined)[], topic = "") {
-  return `<p class="record-meta"><span class="meta-main">${kind}${items.filter(Boolean).join(metaSep)}</span>${topic}</p>`;
+  // A native institution disclosure would implicitly close a paragraph.
+  return `<div class="record-meta"><div class="meta-main">${kind}${items.filter(Boolean).join(metaSep)}</div>${topic}</div>`;
 }
 
 /**

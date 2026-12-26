@@ -127,7 +127,13 @@ test("publication figures drive the home page, the publications landing page, fi
     const landing = await text("/discover/works?kind=publication");
     assert.match(landing, /<h1>Publications<\/h1>/);
     assert.doesNotMatch(landing, /pub-overview|figure-band|month-chart|publication-jumps/);
-    assert.match(landing, /class="more-institutions" hidden aria-expanded="false">\+1/);
+    // The server delivers an operable disclosure before scripts run. The
+    // primary link stays visible and filtering for a folded link reveals it.
+    assert.match(landing, /<div class="meta-where">[^]*?<a href="\/discover\/institution\/fixture-institute">[^<]+<\/a> <details class="more-institutions"><summary>\+1 <span class="sr-only">other institution<\/span><\/summary> <a href="\/discover\/institution\/fixture-college">[^<]+<\/a><\/details><\/div>/);
+    assert.doesNotMatch(landing, /<details class="more-institutions" open/);
+    const collegeResults = await text("/discover/works?kind=publication&institution=fixture-college");
+    assert.equal(collegeResults.match(/<details class="more-institutions" open>/g)?.length, 8);
+    assert.doesNotMatch(collegeResults, /<details class="more-institutions">/);
     assert.match(landing, /Verified affiliation/);
     assert.doesNotMatch(landing, /<meta name="robots" content="noindex/);
     assert.match(landing, /<link rel="canonical" href="https:\/\/thevalleydesk\.org\/discover\/works\?kind=publication">/);

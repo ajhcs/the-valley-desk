@@ -156,7 +156,7 @@ test("dataset cards and pages show how to get the data and describe it as a sche
     const card = /<li class="record record-dataset">[\s\S]*?<\/li>/.exec(landing)![0];
     assert.match(card, /<span class="kind"><svg class="glyph glyph-dataset"[^>]*>[\s\S]*?<\/svg>Gene expression data<\/span>/);
     // One meta line: repository and ID, release date, access in words, institution, Verified, topic.
-    assert.match(card, /<p class="record-meta">[\s\S]*?<span class="record-repository">Gene Expression Omnibus GSE990001<\/span>/);
+    assert.match(card, /<div class="record-meta">[\s\S]*?<span class="record-repository">Gene Expression Omnibus GSE990001<\/span>/);
     assert.match(card, /<span class="nowrap">Released <time datetime="2026-03-14">Mar 14, 2026<\/time><\/span>/);
     assert.match(card, /aria-hidden="true"> · <\/span>Open access<span/);
     assert.match(card, /<a href="\/discover\/dataset\/geo%3AGSE990001">Fictional Estuary tissue expression atlas<\/a>/);
@@ -244,7 +244,7 @@ test("publication pages list the datasets their paper produced", async () => {
       page("pdb-set:doi:10.9999/fixture/4"),
       page(geo),
     ]);
-    assert.match(section, /Structural data<\/span><span class="record-repository">Protein Data Bank 9ZZ1<\/span>[\s\S]*?Open access<\/span>/);
+    assert.match(section, /Structural data<\/span><span class="record-repository">Protein Data Bank 9ZZ1<\/span>[\s\S]*?Open access<\/div>/);
     const atlas = await d.text(pubPage("pmid:990000001"));
     assert.match(atlas, /Data from this paper[\s\S]*Invented Estuary cohort survey/);
     assert.doesNotMatch(atlas, /Estuary plasma proteome reference/);

@@ -1535,6 +1535,10 @@ async function renderPublicDirectory(
       // Counts beside each filter choice. An unfiltered view, one kind or one institution, topic or
       // county reads them from the stored summaries. Any other view counts its own matches, on its
       // first page and only up to insightCap matches, and then also says who is most active in it.
+      const selectedInstitutions = [
+        ...(scope?.field === "institution" ? [scope.slug] : []),
+        ...params.getAll("institution").filter(Boolean).slice(0, 15).map((value) => institutionFor(refs, value)?.id ?? facetSlug(value)),
+      ];
       let counts: FilterCounts | undefined, insight = "";
       if (showsCounts) {
         const tallies = (facets: Record<ScopeField, { value: string; n: number }[]>): FilterCounts =>
@@ -1557,7 +1561,7 @@ async function renderPublicDirectory(
               insightLine(found, names, {
                 path,
                 params: searchParams,
-                chosen: [...(scope?.field === "institution" ? [scope.slug] : []), ...params.getAll("institution").map((value) => institutionFor(refs, value)?.id ?? facetSlug(value))],
+                chosen: selectedInstitutions,
                 thisYear: now.getUTCFullYear(),
                 leaders: !strip,
               });
@@ -1586,6 +1590,7 @@ async function renderPublicDirectory(
           robots: landing || publicationsLanding ? undefined : "noindex, follow",
           content: renderResearch({
             header,
+            selectedInstitutions: new Set(selectedInstitutions),
             path,
             params,
             data: result,

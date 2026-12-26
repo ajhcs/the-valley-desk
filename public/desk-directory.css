@@ -43,8 +43,6 @@
 }
 .site-filter input { width: 15rem; }
 .activity-filter.is-set input { border-color: var(--accent); }
-/* A date is not sent as it is typed, so the software filters keep their button. */
-.directory-js .software-filters .filter-submit { display: inline-block; }
 
 /* Put the matching-publications chart beside the list only when there's space. */
 @media (min-width: 81rem) {

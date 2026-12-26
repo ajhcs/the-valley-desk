@@ -746,10 +746,14 @@ details.byline > summary, .paper-authors > summary, .more-names > summary { curs
 
 /* Filters: one row of selects under the search box. On phones they fold behind one line. */
 .filter-row { margin-top: .6rem; }
-.filter-row > summary { display: none; }
+.filter-row > summary { display: list-item; padding-block: .6rem; cursor: pointer; font-size: .95rem; font-weight: 600; }
+.filter-row > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (width > 33rem) {
-  /* Shown even while closed, so the row needs no script on wide screens. */
-  .filter-row::details-content { content-visibility: visible; }
+  /* Keep the native opener unless CSS alone can expose a closed row. */
+  @supports selector(details::details-content) and (content-visibility: visible) {
+    .filter-row::details-content { content-visibility: visible; }
+    .filter-row > summary { display: none; }
+  }
 }
 .filter-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 58rem; }
 .filter-controls label { display: block; min-width: 0; }
@@ -777,7 +781,9 @@ details.byline > summary, .paper-authors > summary, .more-names > summary { curs
 .filter-more:hover { color: var(--accent); }
 .filter-controls .feed-link { margin: 0 0 0 auto; }
 .filter-row .filter-submit { min-height: 36px; padding-block: .3rem; border-radius: 8px; }
-.directory-js .filter-row .filter-submit { display: none; }
+/* Keep the research form's Apply button in place as dropdowns gain
+   automatic submission. Removing it can lift the results by a whole row. */
+.directory-js details.filter-row .filter-submit { display: inline-block; }
 .filter-count { color: var(--muted); font-weight: 400; }
 
 /* Who works on the subject: one line of names, the rest under "more". */
@@ -814,8 +820,6 @@ details.byline > summary, .paper-authors > summary, .more-names > summary { curs
 
 @media (max-width: 33rem) {
   .filter-row { border-bottom: 1px solid var(--line); }
-  .filter-row > summary { display: list-item; padding-block: .6rem; cursor: pointer; font-size: .95rem; font-weight: 600; }
-  .filter-row > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .filter-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: .8rem; }
   .filter-controls select { width: 100%; max-width: none; min-height: 44px; }
   .filter-more { margin-left: 0; }
@@ -868,8 +872,15 @@ details.byline > summary, .paper-authors > summary, .more-names > summary { curs
 .directory-site :is(.record-meta, .record-place, .record-head .record-kind, .breadcrumb, .record-details) a:is(:hover, :focus-visible),
 .directory-site .tally li a:is(:hover, :focus-visible) { color: var(--text); text-decoration-color: currentColor; }
 .directory-site .record-meta .verified-word { color: var(--verified-text); }
-.more-institutions { background: none; border: 0; border-bottom: 1px dotted; padding: 0 .15rem; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
-.more-institutions[aria-expanded="true"] { background: var(--card); }
+.meta-where, .more-institutions[open] { display: inline; overflow-wrap: anywhere; }
+.more-institutions { display: inline-block; }
+.more-institutions > summary {
+  display: inline-block; min-inline-size: 24px; min-block-size: 24px; padding-inline: .15rem;
+  border-bottom: 1px dotted; color: var(--accent); font-weight: 600; text-align: center; cursor: pointer;
+}
+.more-institutions > summary::-webkit-details-marker { display: none; }
+.more-institutions[open] > summary { background: var(--card); }
+.more-institutions[open]::details-content { display: inline; }
 .record .study-status { color: var(--muted); font-size: .83rem; line-height: 1.45; }
 .study-status strong { color: var(--text); margin-left: .3em; }
 .record .regional-explore { font-size: .88rem; }
