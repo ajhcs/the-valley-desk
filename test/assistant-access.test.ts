@@ -851,12 +851,15 @@ test("connect and terms pages load the versioned WebMCP script and document the 
     assert.match(html, /href="\/api\/openapi\.json"/);
     assert.match(html, /href="\/llms\.txt"/);
     assert.match(html, /returns 24 records a page\. The page size is fixed/);
+    assert.match(html, /MCP sends search words in the request body.*GET request.*URL/);
     const report = html.match(/id="hospital-report"[\s\S]*?href="(\/api\/data\/v1\/observations\?[^"]+)"/);
     assert.ok(report);
     const filters = JSON.parse(new URL(report[1], origin).searchParams.get("filters")!);
     assert.deepEqual(filters, { op: "and", content: [
       { op: "in", content: { field: "dataset_id", value: ["regional:cms-hospital-cost-report-2024", "regional:cms-hospital-cost-report-history"] } },
       { op: "in", content: { field: "other", value: ["824835", "report 824835"] } },
+      { op: "=", content: { field: "geo_id", value: "facility:390111" } },
+      { op: "=", content: { field: "period", value: "2024-07-01/2025-06-30" } },
     ] });
   } finally {
     close();

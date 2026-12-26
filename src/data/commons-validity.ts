@@ -115,6 +115,9 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
     if (side?.scope === "public-water-system" && op !== "trend") {
       return no("Counties can share entire water systems. Count distinct PWSIDs and do not add county totals or infer unique residents.");
     }
+    if (op === "sum" && side?.measure_id === "philadelphia-health-of-the-city/count-drug-overdose-deaths-by-drugs-involved") {
+      return no("The total already includes the drug groups. Use the published total to count deaths.");
+    }
     if (side?.scope === "health-service-area") {
       return no("County labels repeat Health Service Areas. Read the published category once per area and week.");
     }

@@ -428,4 +428,6 @@ test("place of death stays distinct from residence and other death definitions",
     assert.match((check("sum", a, b) as { reason: string }).reason, /counts can overlap/);
   }
   assert.equal(check("sum", total, total).ok, true);
+  assert.match((check("sum", city, city) as { reason: string }).reason, /already includes the drug groups/);
+  assert.equal(measureRules(city, "county").sum?.ok, false);
 });
