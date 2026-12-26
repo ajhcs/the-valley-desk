@@ -1,3 +1,4 @@
+import { graphicCorrectionSchema } from "../data/graphic-correction";
 import { findEditions } from "./editions";
 import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
 import { reviewedRecords, reviewSources } from "../data/commons-records";
@@ -333,6 +334,7 @@ const tools: Tool[] = [
           properties: {
             id: { type: "string" }, edition: { type: "string" }, kind: { type: "string", enum: ["answer", "graphic"] },
             title: { type: "string" }, topic: { type: "string" }, citation: { type: "string" }, answer: { type: "string" }, scope: { type: "string" },
+            correction: graphicCorrectionSchema,
             latest: { type: "boolean", description: "Whether this is the latest edition of a research answer." },
             url: { type: "string", description: "Reader page." }, api: { type: "string", description: "Dated citation and evidence." },
             source: { type: "object", required: ["name", "url"], properties: { name: { type: "string" }, url: { type: "string" } } },

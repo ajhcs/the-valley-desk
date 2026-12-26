@@ -93,42 +93,60 @@ function conditions(data,v) {
   return [h("h2", {}, "Conditions by number of studies"),observed(data),
     p("Two equal five-year periods before the latest check year. The bars count registry postings across all study types. Enrollment dates can differ."),
     detail(count(spike.length)+" HIV and AIDS records first posted August 31, 2001",spike),
+    button(v.all ? "Show leading eight" : "Show all "+groups.length+" groups",{all:!v.all},v.all,"all-conditions"),
     h("div",{class:"periods"},split(data.dated).map((rows,i) => h("b",{},ranges[i].join("–")," · ",count(rows.length)," studies"))),
-    (v.all ? groups : groups.slice(0,8)).map(g => h("div",{class:"condition"},
+    ...(v.all ? groups : groups.slice(0,8)).map(g => h("div",{class:"condition"},
       h("h3",{},g.name),
       h("div",{class:"opposed","aria-hidden":"true"}, g.periods.map(rows => h("div",{},h("i",{style:{width:100*rows.length/max+"%"}})))),
       h("div",{class:"counts"},g.periods.map((rows,i) => detail(count(rows.length)+" in "+ranges[i].join("–"),rows))))),
-    button(v.all ? "Show leading eight" : "Show all "+groups.length+" groups",{all:!v.all},v.all,"all-conditions"),
     p("Ordered by recent postings. A study counts once per matched condition family and may appear in several. The groups cover selected terms, not every condition. Breast cancer here requires a breast or mammary term and a tumor term. The early-ending comparison also includes named subtypes.")];
 }
 
+const tabs = Object.entries(views).map(([key,label]) => button(label,{view:key},false,"view-"+key));
+const content = h("div");
+app.append(h("nav",{"aria-label":"Study comparisons"},tabs), content);
+// A keyboard reader can tab to the listings while this view loads.
+function replaceView(...nodes) {
+  const target = document.activeElement;
+  const external = target?.matches(":focus-visible") && !app.contains(target);
+  const before = external && target.getBoundingClientRect();
+  content.replaceChildren(...nodes);
+  if (before && before.bottom > 0 && before.top < innerHeight && document.activeElement === target) {
+    const after = target.getBoundingClientRect();
+    if (after.top >= innerHeight || after.bottom <= 0) target.scrollIntoView({block:"nearest",behavior:"instant"});
+  }
+}
 let turn = 0, previous = "";
 async function render(v) {
   const own = ++turn;
   const view = Object.hasOwn(views,v.view) ? v.view : "recruiting";
-  const focus = app.contains(document.activeElement) && document.activeElement.id;
   const scroll = app.querySelector(".strips")?.scrollTop;
   try {
-    if (view !== previous) app.setAttribute("aria-busy","true");
+    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.id === "view-"+view));
     const url = host.dataset.from + (view === "recruiting" ? "" : "/cohorts");
-    if (view !== previous || !previous) {
+    if (view !== previous || content.hasAttribute("aria-busy")) {
+      // Keep navigation focused, but retire the old view before awaiting its replacement.
+      content.setAttribute("aria-busy","true");
+      replaceView(p("Loading study comparison…"));
       const fetched = await get(url);
       if (turn !== own) return;
       current = view === "recruiting" ? fetched.studies : cohorts(fetched);
     }
     const body = view === "recruiting" ? recruitment(current,v) : view === "early" ? early(current,v) : conditions(current,v);
-    app.replaceChildren(h("nav",{"aria-label":"Study comparisons"},Object.entries(views).map(([key,label]) => button(label,{view:key},view === key,"view-"+key))),
+    const focus = content.contains(document.activeElement) && document.activeElement.id;
+    replaceView(
       ...body.filter(Boolean), h("p",{class:"source"},"Source · ClinicalTrials.gov · Delaware Valley sites · ",h("a",{href:url},"Data for this view")));
-    app.removeAttribute("aria-busy");
-    if (!previous) { host.append(app); ready(app,state); }
+    content.removeAttribute("aria-busy");
+    if (!app.isConnected) { host.append(app); ready(app,state); }
     previous = view;
     if (focus) document.getElementById(focus)?.focus({preventScroll:true});
     if (scroll && focus?.startsWith?.("strip-")) app.querySelector(".strips").scrollTop = scroll;
   } catch (error) {
-    if (!previous) return fail(app,error);
+    if (turn !== own) return;
+    if (!app.isConnected) return fail(app,error);
     previous = "";
-    app.replaceChildren(p("Study comparison unavailable. Reload to retry or browse the listings below."));
-    app.removeAttribute("aria-busy");
+    replaceView(p("Study comparison unavailable. Choose a view to retry or browse the listings below."));
+    content.removeAttribute("aria-busy");
   }
 }
 let current;

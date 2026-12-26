@@ -1,0 +1,74 @@
+{
+  "edition": "2026-12-24",
+  "date": "2026-12-26",
+  "sources": [
+    {
+      "id": "c01b1e8d0979f48d",
+      "ccn": "313027",
+      "name": "Lawrence Rehabilitation Hospital",
+      "filed_as": "Lawrence Rehabilitation Center",
+      "sha256": "336156079a7147beabf29c2ec75af109dc07396d2c81f2ee5fa5d00988343d5a",
+      "field": "last_updated_on",
+      "updated": "2026-03-31",
+      "checked_on": "2026-12-02",
+      "url": "https://secure.claraprice.net/price-transparency/JVBA-1741623867178/machine-readable/882935009_lawrence-rehabilitation-center_standardcharges.json"
+    },
+    {
+      "id": "d18d31c68197d82a",
+      "ccn": "393309",
+      "name": "Shriners Children's Philadelphia",
+      "index": "https://www.shrinerschildrens.org/cms-hpt.txt",
+      "sha256": "a7ef01295307c20ad07e2cb5eaa2b189146b3931f9d9fa7d59496d35eb10c00c",
+      "updated": "2026-03-19",
+      "checked_on": "2026-12-16",
+      "url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/7c93d4ea279eee36743b98172f7de455/charges/mrf"
+    }
+  ],
+  "changes": [
+    {
+      "graphic": "price-list-dates",
+      "note": "We missed the March 31, 2026 update date in Lawrence Rehabilitation Hospital’s file. Of 91 lists, 88 have a full date, up from 87. Three lack a full date.",
+      "sources": [
+        "c01b1e8d0979f48d"
+      ]
+    },
+    {
+      "graphic": "billing-codes",
+      "note": "We added the March 31, 2026 update date from Lawrence Rehabilitation Hospital’s file. The billing code counts are unchanged.",
+      "sources": [
+        "c01b1e8d0979f48d"
+      ]
+    },
+    {
+      "graphic": "insurance-files",
+      "note": "Lawrence Rehabilitation Hospital’s file is dated March 31, 2026. We recalculated the comparisons for four drugs using Medicare’s first-quarter payment limits instead of fourth-quarter limits. The hospital’s prices are unchanged.",
+      "sources": [
+        "c01b1e8d0979f48d"
+      ]
+    },
+    {
+      "graphic": "drug-prices",
+      "note": "Lawrence Rehabilitation Hospital’s file is dated March 31, 2026. We had listed it as undated. We exclude Lawrence because it is a rehabilitation hospital. We also restored the source links for Shriners Children’s Philadelphia.",
+      "sources": [
+        "c01b1e8d0979f48d",
+        "d18d31c68197d82a"
+      ]
+    },
+    {
+      "graphic": "system-prices",
+      "note": "We added the March 31, 2026 date from Lawrence Rehabilitation Hospital’s file and restored the source links for Shriners Children’s Philadelphia. Lawrence’s four drugs fall below the 20-drug minimum, so the comparison is unchanged.",
+      "sources": [
+        "c01b1e8d0979f48d",
+        "d18d31c68197d82a"
+      ]
+    }
+  ],
+  "previous_sha256": {
+    "/graphic-resources/2026-12-24/drug-prices/edition.json": "447958f9993303882fe5f47902bc1f9012162534fcfe1cafd10b344a68db11ab",
+    "/graphic-resources/2026-12-24/system-prices/edition.json": "f6c42a83b9d6bfcf52866cc23c6d9248e0754dba48996f8e505705a0b2d03b25",
+    "/graphic-resources/2026-12-24/insurance-files/edition.json": "47be4f716295b86ac85b20f175e90d974aac3c15b677af7664258365a5bef7ff",
+    "/graphic-resources/2026-12-24/billing-codes/edition.json": "0038d03380d98cdcc7c534669b328289ec050d89bc9cf1232555a0e0e6122720",
+    "/graphic-resources/2026-12-24/price-list-dates/edition.json": "25ece338fe7cd313444d07132c43ddbcef0fb5df004548fd0698cb5e59633f39",
+    "/graphic-resources/2026-12-24/pricing/plans.json": "927812193d39bea3e6423904d13b8900a291d1f3264b6721dfe6bdbb1948420d"
+  }
+}

@@ -10,7 +10,7 @@
   "stated+ndc_package": 2879,
   "unit": 586162,
   "unit+ndc_item": 52097,
-  "unit+ndc_item+ndc_package": 54859,
+  "unit+ndc_item+ndc_package": 54858,
   "unit+ndc_package": 1423,
   "unit+stated": 405413,
   "unit+stated+ndc_item": 158300,
@@ -4746,8 +4746,8 @@
   }
  },
  "amounts_by_method": {
-  "file_rule": 930495,
-  "only_in_band": 2558062
+  "file_rule": 930497,
+  "only_in_band": 2558059
  },
  "amounts_without_ratio_by_reason": {
   "bundled_amount_not_per_unit": 209025,
@@ -4756,7 +4756,7 @@
   "ndc_other_product": 16189,
   "no_payment_limit_in_quarter": 14167,
   "none_in_band": 618206,
-  "several_in_band": 708173,
+  "several_in_band": 708174,
   "unit_not_independently_supported": 1623078
  },
  "band": [
@@ -15847,7 +15847,7 @@
    "cash": {
     "max_ratio": "9.5258",
     "median_ratio": "3.8058",
-    "min_ratio": "0.3124",
+    "min_ratio": "0.3056",
     "publishers": 10
    },
    "gross": {
@@ -15862,7 +15862,7 @@
    "negotiated": {
     "max_ratio": "3.5722",
     "median_ratio": "1.0481",
-    "min_ratio": "0.3124",
+    "min_ratio": "0.3056",
     "publishers": 14
    },
    "negotiated_medicaid": {
@@ -15886,7 +15886,7 @@
    "negotiated_other": {
     "max_ratio": "4.7629",
     "median_ratio": "1.1768",
-    "min_ratio": "0.3124",
+    "min_ratio": "0.3056",
     "publishers": 12
    },
    "negotiated_self_pay": {
@@ -27168,7 +27168,7 @@
   "J7503": {
    "cash": {
     "max_ratio": "11.6780",
-    "median_ratio": "4.1570",
+    "median_ratio": "4.1470",
     "min_ratio": "2.8631",
     "publishers": 8
    },

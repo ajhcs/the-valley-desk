@@ -204,3 +204,44 @@ test("published titles and complete questions lead to working comparisons or dat
     assert.doesNotMatch(await (await ask(q)).text(), /href="\/discover\/data\/(?:answers|graphics)\//, q);
   }
 });
+
+test("cost hints preserve supported filters and link to the stated comparison", async t => {
+  const { db, sql, ask } = fixture();
+  t.after(() => sql.close());
+  for (const [q, target, scope] of [
+    ["Find hospital price files in Chester County", "prices&county=42029", "Chester County, PA"],
+    ["Active 340B pharmacy contracts in Bucks County", "340b&county=42017#counties", "parent registration"],
+    ["How many 340B sites participate in Philly?", "340b&county=42101#counties", "Philadelphia County, PA"],
+    ["340B registration starts and ends by year", "340b#by-year", "all covered entities"],
+    ["Medicare 340B remedy payments", "340b#remedy", "2018 to 2022"],
+    ["Jefferson vs Blue Cross inpatient rates", "rate-schedules", "network match is unverified"],
+    ["Hospital drug prices versus Medicare Part B", "drug-prices", "billing unit"],
+    ["Compare prices for MRIs across hospitals", "prices", "service lookup"],
+    ["What does a hospital charge for an MRI?", "prices", "service lookup"],
+    ["Compare hospital MRI prices", "prices", "service lookup"],
+    ["What do hospitals charge for a CT scan?", "prices", "service lookup"],
+  ] as const) {
+    const hits = await shortcuts(db, q, true);
+    assert.deepEqual(hits.map(h => h.href), ["/discover/data?view=" + target], q);
+    assert.ok([hits[0]!.title, hits[0]!.source].join(" ").includes(scope), q);
+    const body = await (await ask(q)).text();
+    assert.match(body, /href="\/discover\/works\?/, q);
+  }
+});
+
+test("cost hints withhold unverified hospital files and mismatched groupings", async t => {
+  const { db, sql, ask } = fixture();
+  t.after(() => sql.close());
+  for (const q of [
+    "CHOP price list", "Chester County Hospital charges", "Cooper Hospital price list in Chester County",
+    "Where does Cooper publish its charges for procedures?", "Bryn Mawr Hospital price list",
+    "340B pharmacy agreements by hospital", "How many hospitals participate in 340B?",
+    "How many 340B pharmacy sites are active?", "340B registration starts by county",
+    "Are more clinics joining 340B than leaving?", "340B Medicare payments", "340B remedy payments to clinics",
+    "Hospital price files in Camden County and Gloucester County", "Hospital charges in Chester County SC",
+    "340B sites in Montgomery County MD", "Philadelphia hospital price files in Bucks County",
+    "How much will my hospital MRI cost?", "Medicare Part D vs hospital drug prices",
+    "Jefferson inpatient rates vs Aetna", "Hospital MRI prices under my insurance", "No hospital price lists",
+  ]) assert.deepEqual(await shortcuts(db, q, true), [], q);
+  assert.match((await ask("papers about Medicare 340B payments")).headers.get("location") ?? "", /kind=publication/);
+});

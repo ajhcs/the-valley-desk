@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Stage the code meanings, drug price ratios and context for D1 (migrations-data/0009).
+"""Stage the code meanings, drug price ratios and context for D1 (migrations-data through 0017).
 
     python3 -B ops/code_meanings_d1.py OUT --generation N [--loaded YYYY-MM-DD] [--overlay INPUTS]
 
-OUT must be empty or absent. It receives numbered insert files for generation N, `flip.sql`,
-`prune.sql` and `receipt.json`. Apply the insert files in order, then `flip.sql`, then check that
-`code_meaning_release` names generation N before applying `prune.sql`. N must differ from the
-generation being served (read it with `SELECT generation FROM code_meaning_release`).
+Use a new output directory and an unused generation. With published price links, supply
+--expect-active GENERATION REVISION. Check the paired filing manifest before deployment.
+Apply numbered files once, verify staging and coordinate flip.sql with the matching Worker.
+Keep old generations for rollback. See scripts/regional-data/code-meanings/README.md.
 
 Every row is precomputed here so the Worker only reads by key. The same inputs and arguments give
 byte-identical files. INPUTS supplies replacement files relative to the code-meanings directory.
@@ -31,6 +31,8 @@ import sys
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_EVEN
 from pathlib import Path
+
+from filing_vocabulary import vocabulary
 
 ROOT = Path(__file__).resolve().parent.parent
 CODE = ROOT / "scripts/regional-data/code-meanings"
@@ -121,15 +123,18 @@ LICENSED_FIELDS = frozenset({"group", "label", "label_source", "range", "drg", "
                              "versions", "sources"})
 
 
-def code_rows(overlay=None):
+def code_rows(overlay=None, *, supplement=True):
     rbcs = read_json("out/rbcs.json", overlay)
-    rxnorm = read_json("out/rxnorm.json", overlay)
-    products = {p.pop("id"): p for p in read_lines("out/fda-products.jsonl", overlay)}
+    rows, products, rxnorm = vocabulary(
+        CODE, read_lines("out/codes.jsonl", overlay), read_lines("out/fda-products.jsonl", overlay),
+        read_json("out/rxnorm.json", overlay), supplement=supplement)
+    for product in products.values():
+        del product["id"]
     ndcs, codes = defaultdict(list), defaultdict(list)
     for edge in read_lines("out/edges.jsonl", overlay):
         ndcs[edge["from"]].append({"ndc": edge["to"].split(":", 1)[1], "terms": edge["terms"]})
         codes[edge["to"]].append({"code": edge["from"], "terms": edge["terms"]})
-    for row in read_lines("out/codes.jsonl", overlay):
+    for row in rows:
         key = row.pop("key")
         system, code = key.split(":", 1)
         if system == "CPT" and ("descriptor" in row or "short_descriptor" in row):
@@ -342,6 +347,21 @@ def ratio_listing(overlay=None):
     return "drugs/price-files.json"
 
 
+def ratio_files(listing):
+    """Never label ratios from an old build with a corrected quarter."""
+    dates = {d["file"]: d for d in json.loads(DATE_CORRECTIONS.read_text())["dates"].values()}
+    result = {}
+    for row in listing:
+        fid = row["id"]
+        fix = dates.get(fid)
+        if fix and (not fix["sha256"] or row["sha256"] != fix["sha256"] or row["updated"] != fix["last_updated_on"]):
+            raise LoadError(f"{fid}: rebuild drug ratios with the reviewed price file and date")
+        if fid in result:
+            raise LoadError(f"duplicate price file {fid}")
+        result[fid] = row
+    return result
+
+
 def price_lists(lines):
     """File id → a list id. Hospitals of one system often post the same list, and one list is one source, not several."""
     digests = defaultdict(list)
@@ -350,12 +370,27 @@ def price_lists(lines):
     return {file: hashlib.sha256("\n".join(sorted(rows)).encode()).hexdigest()[:12] for file, rows in digests.items()}
 
 
+def check_drug_inputs(overlay=None):
+    """Match the listing and its ratios to the same expansion run, including partial overlays."""
+    receipt = source_file("expansion/receipts/build-receipt.json", overlay)
+    if overlay is not None and (overlay / "receipts/build-receipt.json").is_file():
+        receipt = overlay / "receipts/build-receipt.json"
+    produced = json.loads(receipt.read_bytes())["overlay_files"]
+    for name in ("drugs/price-files.json", "drugs/hospital-drug-ratios.jsonl", "drugs/summary.json",
+                 "drugs/drug-set.json", "drugs/conventions.json", "context/patient_cost/out/medicare-coinsurance.json"):
+        path = source_file(ratio_listing(overlay) if name == "drugs/price-files.json" else name, overlay)
+        with path.open("rb") as source:
+            checksum = hashlib.file_digest(source, "sha256").hexdigest()
+        if produced.get(name) != {"bytes": path.stat().st_size, "sha256": checksum}:
+            raise LoadError(f"{name} disagrees with the expansion receipt, rebuild the complete drug panel")
+
+
 def drug_rows(code_index, overlay=None):
+    check_drug_inputs(overlay)
     drug_set = read_json("drugs/drug-set.json", overlay)
     summary = read_json("drugs/summary.json", overlay)
     conventions = read_json("drugs/conventions.json", overlay)
-    dates = {d["file"]: d["last_updated_on"] for d in json.loads(DATE_CORRECTIONS.read_text())["dates"].values()}
-    files = {f["id"]: {**f, "updated": f["updated"] or dates.get(f["id"])} for f in read_json(ratio_listing(overlay), overlay)["files"]}
+    files = ratio_files(read_json(ratio_listing(overlay), overlay)["files"])
     estimates = read_json("context/hcris/out/estimated-cost-ratios.json", overlay)
     ccr = read_json("context/hcris/out/drug-ccr.json", overlay)
     quality = read_json("context/quality/out/hospital-quality.json", overlay)
@@ -774,11 +809,57 @@ def manual_check(convention):
     return {"manual_check": {k: check[k] for k in ("label", "verdict", "drugs_with_clear_reading", "drugs_listed") if k in check}}
 
 
+def insert_guard(generation, expected_release):
+    """Stop a stale upload before its first data statement, even on a replay.
+    NULL violates code_meanings.code, so a failed precondition aborts the file.
+    """
+    invalid = f"EXISTS (SELECT 1 FROM code_meaning_release WHERE generation={generation})"
+    if expected_release is not None:
+        old_generation, old_revision = expected_release
+        if generation <= old_generation:
+            raise LoadError("use a new glossary generation greater than the active one")
+        invalid += (f" OR NOT EXISTS (SELECT 1 FROM code_meaning_release WHERE id=1"
+                    f" AND generation={old_generation} AND revision={literal(old_revision)})")
+    return ("INSERT INTO code_meanings(generation,system,code,body) "
+            f"SELECT {generation},'NDC',NULL,'' WHERE {invalid};\n")
+
+
+def filing_guard(manifest, generation, revision, systems, *, require_pair=False):
+    """With live postings, require the reviewed pair and coverage of every key.
+    A fresh database can load the glossary before its first price release.
+    """
+    inactive = ("(NOT EXISTS (SELECT 1 FROM code_price_link_release WHERE id=1)"
+                " AND NOT EXISTS (SELECT 1 FROM code_price_link_builds WHERE sealed=1))")
+    no_links = "0" if require_pair else inactive
+    if manifest["glossary"] != {"generation": generation, "revision": revision, "systems": systems}:
+        return no_links, False
+    prices = manifest["version"]
+    guard = f"""({no_links} OR EXISTS (
+      SELECT 1 FROM code_price_link_release l
+      JOIN code_price_link_builds b ON b.generation=l.generation AND b.revision=l.revision AND b.sealed=1
+      WHERE l.id=1 AND l.generation={int(prices['generation'])} AND l.revision={literal(prices['revision'])}
+        AND b.file_count={int(prices['files'])} AND b.code_count={int(prices['codes'])}
+        AND b.posting_count={int(prices['links'])}
+        AND (SELECT COUNT(*) FROM code_price_postings WHERE generation=l.generation)=b.code_count
+        AND NOT EXISTS (SELECT 1 FROM code_price_postings p
+          LEFT JOIN code_meanings m ON m.generation={generation}
+            AND m.system=substr(p.key,1,instr(p.key,':')-1) AND m.code=substr(p.key,instr(p.key,':')+1)
+          WHERE p.generation=l.generation AND m.code IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM filing_index_dirty_glossary
+          WHERE generation={generation} AND revision={literal(revision)})
+        AND NOT EXISTS (SELECT 1 FROM filing_index_ineligible_pair
+          WHERE glossary_generation={generation} AND glossary_revision={literal(revision)}
+          AND price_generation=l.generation AND price_revision=l.revision)
+    ))"""
+    return " ".join(guard.split()), True
+
+
 def stage(out, generation, loaded, overlay=None, expected_release=None):
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         raise LoadError(f"{out} is not empty")
     out.mkdir(parents=True, exist_ok=True)
+    precondition = insert_guard(generation, expected_release)
     code_list = list(code_rows(overlay))
     drugs, files, lines, ratio_summary, pages = drug_rows(dict(code_list), overlay)
     context = list(context_rows(overlay))
@@ -798,7 +879,7 @@ def stage(out, generation, loaded, overlay=None, expected_release=None):
             return
         number += 1
         name = f"{number:03d}-insert.sql"
-        (out / name).write_text("".join(chunk), encoding="utf-8")
+        (out / name).write_text(precondition + "".join(chunk), encoding="utf-8")
         written.append(name)
         chunk, chunk_size = [], 0
 
@@ -806,7 +887,7 @@ def stage(out, generation, loaded, overlay=None, expected_release=None):
         rows = tables[table]
         counts[table] = len(rows)
         columns = ("generation",) + COLUMNS[table] + ("body",)
-        head = f"INSERT OR REPLACE INTO {table}({','.join(columns)}) VALUES"
+        head = f"INSERT INTO {table}({','.join(columns)}) VALUES"
         statement = []
         for key, body in rows:
             text = dumps(body)
@@ -841,10 +922,12 @@ def stage(out, generation, loaded, overlay=None, expected_release=None):
              "plan_groups": ratio_summary.get("plan_groups"), "page_rows": 1,
              "source": "scripts/regional-data/code-meanings"}
     checks = " AND ".join(f"(SELECT COUNT(*) FROM {t} WHERE generation={generation})={counts[t]}" for t in TABLES)
+    manifest = json.loads((ROOT / "scripts/filing-index/release.json").read_text())
+    price_guard, paired = filing_guard(manifest, generation, revision, systems,
+                                        require_pair=expected_release is not None)
+    checks += " AND " + price_guard
     if expected_release is not None:
         old_generation, old_revision = expected_release
-        if old_generation == generation:
-            raise LoadError("the staged generation must differ from the expected active generation")
         checks += (f" AND EXISTS(SELECT 1 FROM code_meaning_release WHERE id=1 AND generation={old_generation} "
                    f"AND revision={literal(old_revision)})")
     flip = (f"INSERT INTO code_meaning_release(id,generation,revision,loaded,about) "
@@ -852,12 +935,14 @@ def stage(out, generation, loaded, overlay=None, expected_release=None):
             f"ON CONFLICT(id) DO UPDATE SET generation=excluded.generation,revision=excluded.revision,"
             f"loaded=excluded.loaded,about=excluded.about;\n")
     (out / "flip.sql").write_text(flip, encoding="utf-8")
-    guard = f"(SELECT generation FROM code_meaning_release WHERE id=1)={generation}"
-    # Two key ranges rather than generation<>N, which cannot use the primary key and would read every row.
-    prune = "".join(f"DELETE FROM {t} WHERE generation{op}{generation} AND {guard};\n" for t in TABLES for op in ("<", ">"))
+    guard = (f"EXISTS (SELECT 1 FROM code_meaning_release WHERE id=1 AND generation={generation}"
+             f" AND revision={literal(revision)})")
+    # Older generations only. Preserve any newer upload in progress.
+    prune = "".join(f"DELETE FROM {t} WHERE generation<{generation} AND {guard};\n" for t in TABLES)
     (out / "prune.sql").write_text(prune, encoding="utf-8")
     files_out = written + ["flip.sql", "prune.sql"]
     receipt = {"generation": generation, "loaded": loaded, "revision": revision, "counts": counts,
+               "filing_manifest_matched": paired,
                "files": {name: hashlib.sha256((out / name).read_bytes()).hexdigest() for name in files_out},
                "order": files_out}
     if expected_release is not None:
@@ -893,7 +978,10 @@ def main(argv=None):
     except LoadError as error:
         print(f"code_meanings_d1: {error}", file=sys.stderr)
         return 2
-    print(json.dumps({k: receipt[k] for k in ("generation", "revision", "counts")}, indent=2))
+    print(json.dumps({k: receipt[k] for k in ("generation", "revision", "counts", "filing_manifest_matched")}, indent=2))
+    if not receipt["filing_manifest_matched"]:
+        print("Unpaired glossary. The flip is disabled on databases with live filing links. "
+              "Verify the compiled index, update its reviewed manifest and stage again.", file=sys.stderr)
     return 0
 
 

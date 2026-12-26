@@ -351,7 +351,7 @@ def release_file_fields(rows, entries):
 
 
 def apply_date_corrections(rows):
-    """Where the file itself gave no update date, use the reviewed date and say where it came from (date-corrections.json)."""
+    """Apply the reviewed date only to the filing whose identity and bytes were checked."""
     corrections = json.loads((HERE / "date-corrections.json").read_text())["dates"]
     for row_ in rows:
         if row_["record_type"] != "hospital-price-file":
@@ -359,7 +359,11 @@ def apply_date_corrections(rows):
         fix = corrections.get(row_["fields"]["mrf_url"])
         if fix is None:
             continue
-        if row_["fields"].get("last_updated_on") not in (None, fix["last_updated_on"]):
+        fields = row_["fields"]
+        if (hashlib.sha256(fields["mrf_url"].encode()).hexdigest()[:16] != fix["file"]
+                or fields["sha256"] != fix["sha256"]):
+            raise ValueError("Review the date of the changed price file " + fields["mrf_url"])
+        if fields.get("last_updated_on") not in (None, fix["last_updated_on"]):
             raise ValueError("The file now states its own date; review " + row_["fields"]["mrf_url"])
         row_["fields"]["last_updated_on"] = fix["last_updated_on"]
         row_["fields"]["last_updated_source"] = fix["source"]

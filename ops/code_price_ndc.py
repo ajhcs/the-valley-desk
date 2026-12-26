@@ -65,7 +65,7 @@ def stage(projection, output, generation, expected_active, base_overlay=None):
     base_rxnorm = json.loads(source_file('out/rxnorm.json', base_overlay).read_text())
     if product_keys - (refs['fda_products'].keys() | base_products.keys()):
         raise ValueError('FDA product references in the supplement were not resolved')
-    base_products_before, base_rxnorm_before = len(base_products), len(base_rxnorm)
+    base_products_before, base_rxnorm_before = set(base_products), set(base_rxnorm)
     products = append_references(base_products, {k:v for k,v in refs['fda_products'].items() if k in product_keys})
     rxnorm = append_references(base_rxnorm, {k:v for k,v in refs['rxnorm'].items() if k in rxnorm_keys})
     if rxnorm_keys - rxnorm.keys():
@@ -82,7 +82,7 @@ def stage(projection, output, generation, expected_active, base_overlay=None):
     export_lines(products_path, ({'id': key, **value} for key, value in sorted(products.items())))
     save(rxnorm_path, packed(rxnorm) + '\n')
     added = {row['key'].split(':',1)[1] for row in delta}
-    resolved = [{'system':system,'code':code,'body':body} for (system,code),body in code_rows(overlay)
+    resolved = [{'system':system,'code':code,'body':body} for (system,code),body in code_rows(overlay, supplement=False)
                 if system == 'NDC' and code in added]
     if len(resolved) != len(delta):
         raise ValueError('glossary builder did not resolve every supplemental NDC')
@@ -101,11 +101,21 @@ def stage(projection, output, generation, expected_active, base_overlay=None):
         inserts.append({'name':path.name, 'bytes':path.stat().st_size, 'sha256':hash_bytes(path)})
     result = {'version':1,'generation':generation,'expected_active':expected_active,
               'added_ndc_codes':len(resolved),'base_code_count':original_count,'expected_total_code_count':len(codes),
-              'fda_references_added':len(products)-base_products_before,'rxnorm_references_added':len(rxnorm)-base_rxnorm_before,
+              'fda_references_added':len(products)-len(base_products_before),'rxnorm_references_added':len(rxnorm)-len(base_rxnorm_before),
               'ndc_keys_listed':sum('valid' in row['outcomes'] for row in delta),
               'ndc_keys_unlisted':sum(set(row['outcomes']) == {'unlisted'} for row in delta),
               'candidate_rows_sha256':hash_rows(resolved),'input_sha256':{'ndc':hash_bytes(supplement),'refs':hash_bytes(references)},
               'overlay_sha256':{path.name:hash_bytes(path) for path in (codes_path,products_path,rxnorm_path)},'staging':inserts}
+    # Keep the additive source alongside the independently reproducible overlay.
+    # The publisher and the search builder use this same reviewed file.
+    increment = {
+        'codes': [codes[row['key']] for row in sorted(delta, key=lambda row: row['key'])],
+        'products': {k:products[k] for k in products.keys() - base_products_before},
+        'rxnorm': {k:rxnorm[k] for k in rxnorm.keys() - base_rxnorm_before},
+        'input_sha256': result['input_sha256'],
+    }
+    save(output / 'filing-ndc.json', json.dumps(increment, ensure_ascii=False, sort_keys=True, indent=2) + '\n')
+    result['supplement_sha256'] = hash_bytes(output / 'filing-ndc.json')
     save(output / 'receipt.json', json.dumps(result,indent=2) + '\n')
     return result
 

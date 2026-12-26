@@ -278,14 +278,14 @@ Each response also reads the one `code_meaning_release` row. Its revision is the
 
 ### Loading
 
-1. Read the served generation: `SELECT generation FROM code_meaning_release` (none before the first load).
-2. Stage a new generation into an empty folder: `python3 -B ops/code_meanings_d1.py OUT --generation N` (N = served + 1).
-3. Record a `wrangler d1 time-travel info valley-desk-data` bookmark.
-4. Apply `OUT/NNN-insert.sql` in order with `wrangler d1 execute valley-desk-data --remote --file`. Each file is idempotent, so a failed file can be rerun.
-5. Apply `flip.sql`. It switches the release only if every table holds the staged count for generation N. It reads each new row once to count it.
-6. Check that `code_meaning_release` shows generation N and the receipt's revision. Then apply `prune.sql`, which deletes the other generations by key range. It does nothing unless generation N is the one being served.
+1. Use the Commons migrations through 0017 or later. Record the active generation and revision from `code_meaning_release`, the sealed `code_price_link_release`, the serving Worker and a D1 recovery bookmark. Keep the ingestion lock during the change.
+2. Stage an unused, higher generation in an empty folder with `python3 -B ops/code_meanings_d1.py OUT --generation N --loaded YYYY-MM-DD --expect-active PREVIOUS REVISION`. The last two values identify the current glossary. Omit the expected anchor only for a fresh database without a sealed price index.
+3. Compare the resulting revision, systems and all posting keys against the compiled filing manifest. Use the [exhaustive index checks](../../filing-index/README.md) on a private copy of the proposed database. For a changed glossary review the new manifest in `scripts/filing-index/release.json` with the Worker, then stage again. Require `filing_manifest_matched` for deployment with live price links. The glossary can change while the compressed index stays byte-identical.
+4. Confirm the new generation is empty. Apply the numbered insert files once, in order. A file aborts on a changed anchor, active target or duplicate key. After an ambiguous result, compare the staged rows with the receipt before resuming. Keep prior generations intact.
+5. Verify the staged rows, links, active source identities and checked object bytes. Coordinate `flip.sql` with the matching Worker. The guarded switch requires the original anchor, record counts, the sealed pair and complete key coverage. A mismatched pair makes the comparison unavailable. Verify both public filing endpoints and the active revision. Restore the validation nonce with a fresh value only after the checks in the filing runbook.
+6. Rebuild unified search from the same inputs and check its code names and dataset coverage. Keep the previous Worker, data and receipts for recovery. An optional later `prune.sql` removes older generations only while the exact new release is selected.
 
-Until the flip, readers keep the old generation and its cached responses. Tests: `python3 -B -m unittest discover -s ops -p 'test_regional_code_meanings_d1.py'` and `test/data-commons-code-meanings.test.ts`, which fails if any route's statement plans a table scan or a temporary sort.
+Run `python3 -B -m unittest discover -s ops -p 'test_regional_*.py'` and `npm run test:price-readers` to check publication, release guards and reader query plans.
 
 First load: generation 1 on December 16, 2026, revision `071432f0…`. It has 149,144 rows: 70,836 codes, 50 drugs, 1,911 drug–hospital rollups, 68,899 payer lines and 7,448 context items. Bookmark taken beforehand: `00000156-00000000-00005142-a579d4eeb89b34f0f2d8ee99afaf212b`.
 
@@ -310,13 +310,14 @@ python3 -B ops/code_price_links.py verify LOAD --responses RESPONSES
 
 Apply `activate.sql` as one inline command and read back `generation`, `revision` and `loaded` from `code_price_link_release` where `id=1`. The activation and rollback commands require an exact preceding generation. Keep the previous sealed generation for rollback. On a first release, `rollback.sql` clears the active pointer. On a later release, it restores the previous pointer. Both operations retain all staged rows. The price records and current active source state determine which links readers see. On a file withdrawal or digest change, stale postings stop returning links without waiting for a new crosswalk.
 
-### Optional NDC additions
+### Additional NDCs from the indexed filings
 
-The projection’s `new-meanings.jsonl` and `new-meaning-refs.json` hold newly observed vocabulary entries and references separately. `ops/code_price_ndc.py` builds an opt-in `overlay/` for the regular glossary loader. Use the combined overlay and a new glossary generation to install the supplement with any drug-data updates. An existing drug overlay may be provided as `--base-overlay`. The new overlay retains the other input files and replaces only the code, FDA product, and RxNorm inputs.
+The 75-file vocabulary remains the original audit. The sealed 77-file index also uses 456 National Drug Codes in `filing-ndc.json`. The reviewed supplement adds 248 FDA records and 39 RxNorm references. The drug panel, prices and Medicare limits must match the same expansion receipt. Both publishers read the NDC supplement through `ops/filing_vocabulary.py`. The glossary serves all 456 codes. Search adds the 429 with public names. The other 27 remain unlisted.
+
+To regenerate the supplement, first reproduce the sealed posting revision from the reviewed projection. Then run the exporter against its `new-meanings.jsonl`, `new-meaning-refs.json`, postings and receipt.
 
 ```bash
-python3 -B ops/code_price_ndc.py PROJECTION SUPPLEMENT --generation N --expected-active PREVIOUS --base-overlay DRUG_OVERLAY
-python3 -B ops/code_meanings_d1.py GLOSSARY_LOAD --generation N --overlay SUPPLEMENT/overlay
+python3 -B ops/code_price_ndc.py PROJECTION SUPPLEMENT --generation N --expected-active PREVIOUS
 ```
 
-Omit `--base-overlay` for a glossary-only change. Use either the combined overlay or the bounded `SUPPLEMENT/staging/` delta files. The separate delta files only populate an inactive glossary candidate. They cannot flip its release. If composing an inactive candidate manually, update the glossary receipt, exact counts, and revision to include the appended NDC rows before flipping. Do not apply the delta on top of the combined overlay. Existing shared FDA and RxNorm references are preserved, and new reference objects are carried only when a new code uses them.
+Compare `SUPPLEMENT/filing-ndc.json` with the committed copy. Review source digests, all added entries and both reference sets before updating the digest in `ops/filing_vocabulary.py`. Stage the full glossary from the repository. A second stage using `--overlay SUPPLEMENT/overlay` must produce the same revision. The exporter’s separate delta SQL is for isolated candidate checks only.

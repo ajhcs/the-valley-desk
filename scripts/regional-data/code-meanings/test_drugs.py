@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "con
 from payer_rules import stated_type
 import json
 import unittest
+from types import SimpleNamespace
 
 from drug_lines import csv_lines, dollar, json_lines
 from drug_prices import (choose_divisor, plan_type, plan_type_from_words, dosage, file_convention, quarter_for, stated_billing_units,
@@ -110,6 +111,31 @@ class UnitTests(unittest.TestCase):
         self.assertEqual(quarter_for("2026-03-01", quarters), "2025-04")
         self.assertEqual(quarter_for("2026-12-15", quarters), "2026-10")
         self.assertIsNone(quarter_for("2024-12-31", quarters))
+
+
+class FilingQuarterTests(unittest.TestCase):
+    filing = dict(id="c01b1e8d0979f48d", updated=None, publisher="Test",
+                  sha256="336156079a7147beabf29c2ec75af109dc07396d2c81f2ee5fa5d00988343d5a")
+
+    def test_correction_requires_matching_bytes_and_nonconflicting_date(self):
+        for change in (dict(sha256=None), dict(sha256="0" * 64), dict(updated="2026-04-01")):
+            with self.assertRaises(ValueError):
+                drug_prices.apply_date_corrections([{**self.filing, **change}])
+
+    def test_march_filing_uses_first_quarter_payment_limit(self):
+        # Synthetic limits make the December fallback observably different.
+        vocab = SimpleNamespace(crosswalk={}, fda_packages={}, awp_limited={},
+                                limits={"J1559": {"2026-01": ("1 MG", "10"), "2026-04": ("1 MG", "20"),
+                                                  "2026-10": ("1 MG", "40")}})
+        line = dict(file=self.filing["id"], drug="J1559", billing_codes=["J1559"], ndcs=[], n=1,
+                    part=1, via="code", amounts=[dict(kind="cash", amount="60")])
+        listing = [self.filing.copy()]
+        for quarter, ratio in [("2026-10", "1.5000"), ("2026-01", "6.0000")]:
+            private, _, ratios, _ = drug_prices.build(vocab, [line], listing)
+            self.assertEqual(json.loads(private[0])["quarter"], quarter)
+            self.assertEqual(json.loads(ratios[0])["median_ratio"], ratio)
+            drug_prices.apply_date_corrections(listing)
+            self.assertEqual(listing[0]["updated"], "2026-03-31")
 
 
 class PlanTypeTests(unittest.TestCase):
