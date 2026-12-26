@@ -261,6 +261,40 @@ test("an answer that outlives the wait is saved when nothing newer started", { t
   assert.deepEqual(saved, ["late"]);
 });
 
+test("a late answer never replaces one stored after its wait ended", { timeout: 3000 }, async t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1 });
+  const slow = Promise.withResolvers<string>(), started = Promise.withResolvers<void>();
+  const saved = new Map<string, string>();
+  const cache = { directoryDb: {}, build: "v", store: {
+    async match(key: Request) { return saved.has(key.url) ? new Response(saved.get(key.url)) : undefined; },
+    async put(key: Request, body: Response) { saved.set(key.url, await body.text()); },
+  } };
+  const ask = (read: () => Promise<string>) => cachedProjection(cache, "organization", "x", async () => "r", read);
+  const owner = ask(() => { started.resolve(); return slow.promise; });
+  await started.promise;
+  t.mock.timers.tick(30_001);
+  assert.equal(await ask(async () => "new"), "new");
+  slow.resolve("old");
+  assert.equal(await owner, "old");
+  assert.deepEqual([...saved.values()], ['"new"']);
+});
+
+test("many slow selections do not stop readers from sharing another", { timeout: 3000 }, async () => {
+  const done = Promise.withResolvers<void>();
+  let reads = 0, started = 0;
+  const cache = { directoryDb: {}, build: "v", store: { async match() { return undefined; }, async put() {} } };
+  const ask = (input: string, read: () => Promise<string>) => cachedProjection(cache, "organization", input, async () => "r", read);
+  const slow = Array.from({ length: 40 }, (_, i) => ask("slow" + i, async () => { started++; await done.promise; return "slow"; }));
+  while (started < 40) await new Promise(resolve => setTimeout(resolve, 1));
+  const readers = Array.from({ length: 20 }, () => ask("busy", async () => { reads++; await done.promise; return "one"; }));
+  while (!reads) await new Promise(resolve => setTimeout(resolve, 1));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  done.resolve();
+  assert.deepEqual(new Set(await Promise.all(readers)), new Set(["one"]));
+  assert.equal(reads, 1);
+  await Promise.all(slow);
+});
+
 test("only identical, authorized public selections share work", { timeout: 3000 }, async () => {
   const started = Promise.withResolvers<void>(), done = Promise.withResolvers<void>();
   const cache = { directoryDb: {}, build: "v", store: { async match() { return undefined; }, async put() {} } };

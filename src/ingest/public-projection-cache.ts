@@ -23,6 +23,8 @@ const shareable = new Set([
 type Block = { until: number; result?: { json: string } | { query: string } | { fault: DataFault } };
 // D1 stops a query at 30 seconds. A shorter wait would fail readers whose answer is still coming.
 const longestRead = 30_000;
+// A pending entry is a key and a deadline. Finished text has its own limit in save().
+const mostPending = 512;
 const pendingBlocks = new WeakMap<object, Map<string, Block>>();
 
 // Timers belong to the waiting request. A disconnected owner may never
@@ -111,7 +113,7 @@ async function project<T>(
       cache.observe?.("shared");
       return receive<T>(shared, cache, format.decode);
     }
-    if (pending.size < 32) {
+    if (pending.size < mostPending) {
       block = { until: now + longestRead };
       pending.set(key.url, block);
     }
@@ -134,6 +136,8 @@ async function project<T>(
       // The key names its generation, so a late answer is still correct. Keep it unless newer work took over.
       const current = pending?.get(key.url);
       if (block && current && current !== block) return;
+      // Past its deadline, another reader may have already stored a replacement.
+      if (block && Date.now() >= block.until && (await cache.store.match(key))?.ok) return;
       const json = format.encode(value);
       if (json === undefined) return;
       if (block) {
