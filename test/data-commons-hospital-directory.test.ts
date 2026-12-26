@@ -470,7 +470,9 @@ test("compare uses reporting CCNs, one readmission period and actual source file
     hip.set("include_counts", "1");
     const download = await page(hip.toString());
     assert.doesNotMatch(download.html, hidden);
-    assert.ok(download.html.split("\r\n")[2]!.endsWith(","));
+    const second = download.html.split("\r\n")[2]!;
+    assert.ok(second.endsWith(","));
+    assert.match(second, /facility:310086,,2023-07-01\/2025-06-30,,%,0,,,,5,/);
   }
   assert.match(filtered.html, /name="q" value="Torresdale"/);
   assert.match(filtered.html, /name="county" value="42101"/);

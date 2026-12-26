@@ -982,7 +982,7 @@ function filterRow(overview: Row, state: State, subjectName?: string, drugs?: Dr
   if (state.subject && !choices.some(([id]) => id === state.subject)) choices.unshift([state.subject, subjectName ?? state.subject] as const);
   const summary = [state.county && countyNames[state.county], state.entity !== "all" && entityLabels[state.entity],
     state.registration !== "all" && registrationLabels[state.registration], subjectName, state.drug].filter(Boolean).join(" · ");
-  return `<details class="filter-row pricing-filters" id="research-filters" open><summary>Filters${summary ? " · " + html(summary) : ""}</summary>
+  return `<details class="filter-row pricing-filters" id="research-filters"><summary>Filters${summary ? " · " + html(summary) : ""}</summary>
     <form class="rr-form is-row" action="${base}" method="get"><input type="hidden" name="view" value="340b">
     <label><span>County</span><select name="county">${option("", "All nine counties", state.county)}${Object.entries(countyNames).map(([f, n]) => option(f, n, state.county)).join("")}</select></label>
     <label><span>Covered entity</span><select name="entity">${(Object.keys(entityLabels) as Entity[]).map((k) => option(k === "all" ? "" : k, entityLabels[k], state.entity === "all" ? "" : state.entity)).join("")}</select></label>

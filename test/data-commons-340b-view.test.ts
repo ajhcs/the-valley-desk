@@ -230,6 +230,9 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.doesNotMatch(bandHtml, /7 with no adverse finding/);
   assert.match(c, /<details class="methods"><summary>Methods<\/summary><dl>.*?7 with no adverse finding.*?<\/dl>/s);
   assert.match(c, /<summary>Methods<\/summary><dl>.*?2,032 ended · 55 not yet started/s);
+  // Match the native research disclosure. On a phone the row starts folded,
+  // so loading directory-search.js never moves the first chart.
+  assert.match(c, /<details class="filter-row pricing-filters" id="research-filters"><summary>Filters/);
   // Every filter in one GET form, with one Apply button.
   const form = c.slice(c.indexOf("<form"), c.indexOf("</form>"));
   assert.match(form, /class="rr-form is-row"/);
