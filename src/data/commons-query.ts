@@ -216,11 +216,12 @@ export type QueryRequest = { filters?: unknown; fields?: string[]; sort?: string
 
 const hint = 'Use a single filters object. For example, filters={"op":"and","content":[{"op":"=","content":{"field":"dataset_id","value":"regional:cdc-swc5-untb"}},{"op":"=","content":{"field":"county","value":"Philadelphia"}}]}.';
 const queryKeys = ["filters", "fields", "sort", "from", "size", "facets", "format"];
-const campaign = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"]);
+/** Tags that sharing and advertising tools add to a link. They never select data. */
+export const campaignTag = /^(?:utm_[a-z0-9_]+|gclid|fbclid|msclkid)$/i;
 
 /** Campaign tags on a shared URL must not change the default data selection. */
 export function opensWithoutFilters(params: URLSearchParams, selector: "measure" | "view") {
-  for (const key of params.keys()) if (key !== selector && !campaign.has(key)) return false;
+  for (const key of params.keys()) if (key !== selector && !campaignTag.test(key)) return false;
   return true;
 }
 
@@ -252,7 +253,7 @@ export async function readRequest(request: Request, url: URL): Promise<QueryRequ
   const post = request.method === "POST";
   let source: Record<string, unknown> = Object.create(null);
   for (const [key, value] of url.searchParams) {
-    if (campaign.has(key)) continue;
+    if (campaignTag.test(key)) continue;
     if (post && key !== "format") throw new QueryError(`Put "${key}" inside the POST body. ${hint}`);
     if (Object.hasOwn(source, key) && source[key] !== value) throw new QueryError(`Conflicting "${key}" parameters. ${hint}`);
     source[key] = value;

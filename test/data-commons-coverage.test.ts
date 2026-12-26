@@ -46,7 +46,7 @@ test("coverage opens across all topics and preserves the hospital filter and aud
   const html = await (await page("")).text();
   assert.match(html, /<h1>Data coverage<\/h1>/);
   assert.match(html, /77,026 billing codes, including 648/);
-  assert.match(await (await page("utm_source=reader&gclid=sample")).text(), /<h1>Data coverage<\/h1>/);
+  assert.match(await (await page("utm_source=reader&gclid=sample&fbclid=a&msclkid=b&utm_id=c&UTM_SOURCE=d")).text(), /<h1>Data coverage<\/h1>/);
   assert.match(await (await page("utm_medium=email&unit=hospital")).text(), /id="cv-controls"/);
   for (const unit of ["county","hospital","organization","institution","municipality","tract","other","service"])
     assert.ok(html.includes("unit=" + unit), unit);

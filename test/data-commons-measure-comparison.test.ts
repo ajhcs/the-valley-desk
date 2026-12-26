@@ -47,7 +47,7 @@ test("a county benchmark shares its period, geography, and publisher groups with
   assert.match(first, /Publisher credit/);
   assert.doesNotMatch(first, /98\.2|95\.2|Tract example<\/th>|18\.5|17\.8/);
   const exportLink = first.match(/href="([^"]+)">Download CSV<\/a>/)![1]!.replaceAll("&amp;", "&");
-  const tagged = await get("&utm_source=reader&utm_medium=email&utm_campaign=health&utm_content=button&utm_term=rate&gclid=sample");
+  const tagged = await get("&utm_source=reader&utm_medium=email&utm_campaign=health&utm_content=button&utm_term=rate&gclid=sample&fbclid=a&msclkid=b&utm_id=c&UTM_SOURCE=d");
   assert.match(tagged, /2024 · 2 of 9 counties reporting/);
   assert.equal(tagged.match(/href="([^"]+)">Download CSV<\/a>/)![1]!.replaceAll("&amp;", "&"), exportLink);
   assert.match(await get("&utm_source=reader&comparison=observations"), /Tract example<\/th>/);

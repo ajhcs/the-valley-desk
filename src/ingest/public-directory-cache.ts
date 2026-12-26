@@ -4,6 +4,7 @@
  * next request. One row holds the response and project catalog revisions. Older schemas derive
  * the response version from their removal, visibility and summary tables.
  */
+import { campaignTag } from "../data/commons-query";
 export type CacheStore = {
   match(request: Request): Promise<Response | undefined>;
   put(request: Request, response: Response): Promise<void>;
@@ -107,7 +108,7 @@ export async function versionFromRow(row: unknown, build: string) {
 export function directoryUrl(request: Request) {
   const url = new URL(request.url);
   if (url.search && url.pathname.startsWith("/discover/")) {
-    const kept = [...url.searchParams].filter(([key]) => !/^(?:utm_[a-z0-9_]+|gclid|fbclid|msclkid)$/i.test(key));
+    const kept = [...url.searchParams].filter(([key]) => !campaignTag.test(key));
     if (kept.length !== url.searchParams.size) url.search = new URLSearchParams(kept).toString();
   }
   return url;
