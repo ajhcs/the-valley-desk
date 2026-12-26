@@ -24,8 +24,10 @@ export async function history(db: CommonsDb, links: Link[], county?: string) {
   const keys = `WITH targets AS (SELECT DISTINCT json_extract(value,'$.subject') AS subject,
     json_extract(value,'$.source') AS source,json_extract(value,'$.scope') AS scope,json_extract(value,'$.track') AS track,
     json_extract(value,'$.geo') AS geo,json_extract(value,'$.object') AS object FROM json_each(?1))`;
-  // Returns of one organization share its rows, which are read once and then matched to each return.
-  const places = `,places AS (SELECT DISTINCT source,coalesce(geo,subject) AS geo FROM targets WHERE track IS NULL)`;
+  // Group filings by organization. Separate direct links to the same organization so the
+  // join can seek each exact (source, object) pair. Direct links match the NULL key only.
+  const places = `,places AS (SELECT DISTINCT source,coalesce(geo,subject) AS geo,object IS NOT NULL AS keyed
+    FROM targets WHERE track IS NULL)`;
   const live = () => all<History>(db, `${keys}${places}
       SELECT d.id,t.subject,t.scope,d.title,d.publisher,d.loaded,d.revision,
         min(substr(nullif(o.period,''),1,10)) AS first,max(substr(nullif(o.period,''),-10)) AS last,
@@ -34,7 +36,8 @@ export async function history(db: CommonsDb, links: Link[], county?: string) {
       FROM places p CROSS JOIN datasets d ON p.source IS NULL OR p.source=d.id
       CROSS JOIN measures m ON m.dataset_id=d.id AND instr(m.geo_types,'"'||substr(p.geo,1,instr(p.geo,':')-1)||'"')>0
       CROSS JOIN observations o ON o.measure_id=m.id AND o.geo_id=p.geo
-      CROSS JOIN targets t ON t.track IS NULL AND t.source IS p.source AND coalesce(t.geo,t.subject)=p.geo AND (t.object IS NULL OR o.other=t.object)
+      CROSS JOIN targets t ON t.track IS NULL AND t.source IS p.source AND coalesce(t.geo,t.subject)=p.geo
+        AND t.object IS CASE WHEN p.keyed THEN o.other END
       WHERE (?2='*' OR o.county_fips=?2) AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
       GROUP BY t.subject,t.scope,d.id ORDER BY first DESC,d.id,t.subject`, inputs, county ?? "*");
   const [records, measures] = await Promise.all([

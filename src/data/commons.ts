@@ -3,8 +3,9 @@ import { stateListHospital } from "./state-hospital-lists";
 import { footnoteText, patientGroup } from "./hospital-quality-words";
 import type { PriceBucket, PriceContext } from "./hospital-price-store";
 import { databaseOverloaded, dataFault, type CommonsTrace } from "./commons-telemetry";
+import { publishedCounty, publishedObservations, snapshotHeaders, snapshotPage } from "./commons-published-fallback";
 import { commonsVersion } from "./commons-version";
-import type { ProjectionCache } from "../ingest/public-projection-cache";
+import { cachedProjection, type ProjectionCache } from "../ingest/public-projection-cache";
 import { compile, countyCode, countyFull, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, queryFields, queryLinks, observationKey, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { openApiPath } from "../ingest/public-directory-openapi";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
@@ -18,6 +19,7 @@ import { hospitalRateSchedulesView, publishedRateSchedules, rateSchedulesRoute, 
 import type { DirectoryContext } from "./coverage-institutions";
 import { startDestination } from "./commons-start";
 import { commonsNavigation } from "./commons-nav";
+import { editionLinks, relatedLinks } from "./commons-edition-links";
 import { researchActivityEnabled, researchActivityView } from "./commons-research";
 import { coverageApi, coverageView } from "./commons-coverage";
 import { hospitalCoverageApi, hospitalCoverageView } from "./commons-hospital-coverage";
@@ -100,6 +102,7 @@ export type CommonsEnv = DirectoryContext & {
   CF_VERSION_METADATA?: { id?: string };
   BUILD_SHA?: string;
   DIRECTORY_PUBLIC_ENABLED?: string;
+  COMMONS_GRAPHICS_PAUSED?: string;
   VALLEY_DATA_DB?: CommonsDb;
   FILING_CHECKS?: PriceContext["filingChecks"];
   VALLEY_PRICE_BUCKET?: PriceBucket;
@@ -112,6 +115,10 @@ export type CommonsEnv = DirectoryContext & {
 export type DatasetRow = { id: string; title: string; publisher: string; source_url: string; license: string | null; citation: string; notice: string; kind: Entity; loaded: string; source_updated: string | null; row_count: number };
 export type MeasureRow = { id: string; dataset_id: string; label: string; unit: string; topic: string; source_field: string; geo_types: string; period_start: string | null; period_end: string | null; n: number };
 
+// Only errors actually returned by the data binding qualify. A similar error
+// message from a renderer, query parser or other service is not a D1 failure.
+const interruptedReads = new WeakSet<Error>();
+
 async function all<T>(db: CommonsDb, sql: string, ...args: unknown[]): Promise<T[]> {
   const statement = db.prepare(sql);
   return (await (args.length ? statement.bind(...args) : statement).all<T>()).results;
@@ -121,7 +128,7 @@ export { observeCommons } from "./commons-telemetry";
 export { commonsVersion };
 export type CommonsCache = { trace?: CommonsTrace; store?: CacheStore; waitUntil?: (work: Promise<unknown>) => void };
 
-function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): CommonsDb {
+function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, signal: AbortSignal): CommonsDb {
   const store = cache.store ?? defaultCache();
   const build = env.CF_VERSION_METADATA?.id;
   const { trace, waitUntil } = cache;
@@ -155,6 +162,8 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
       } catch (error) {
         const fault = dataFault(error);
         if (databaseOverloaded(fault)) blocked = error;
+        if (error instanceof Error && (fault === "overloaded_queue" || fault === "overloaded_resources" || fault === "timeout"))
+          interruptedReads.add(error);
         if (trace) {
           trace.dataFailures++;
           trace.dataFaults[fault] = (trace.dataFaults[fault] ?? 0) + 1;
@@ -195,7 +204,13 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache): C
       const stmt = db.prepare(sql);
       return { ...measure(stmt, sql), bind: (...args) => measure(stmt.bind(...args), sql) };
     },
-    projections: store && build ? { store, build, directoryDb: db, waitUntil } : db.projections,
+    projections: store && build ? {
+      store, build, directoryDb: db, signal, waitUntil,
+      // A failed shared read affects each caller, but only one issued the D1 statement.
+      sharedFailure(fault) {
+        if (trace && (!trace.sharedProjectionFault || databaseOverloaded(fault))) trace.sharedProjectionFault = fault;
+      },
+    } : db.projections,
     prices: { store, filingChecks: env.FILING_CHECKS, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, columnRelease: env.VALLEY_PRICE_COLUMN_RELEASE, waitUntil, trace },
   };
 }
@@ -601,7 +616,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   const method = request.method.toUpperCase();
   const route = url.pathname.slice(commonsApi.length).replace(/\/$/, "") || "/";
   if (method === "OPTIONS" && route !== "/filing-index") return new Response(null, { status: 204, headers: { ...headers, "access-control-max-age": "86400" } });
-  const db = env.VALLEY_DATA_DB && withProjections(env.VALLEY_DATA_DB, env, cache);
+  const db = env.VALLEY_DATA_DB && withProjections(env.VALLEY_DATA_DB, env, cache, request.signal);
   if (!db) return problem(503, "commons_unavailable", "The data commons is not available.");
   const readOnly = method === "GET" || method === "HEAD";
   if (route === "/filing-index") {
@@ -617,6 +632,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
   }
+  let observationFilters: unknown;
   try {
     countyAliases(url.searchParams, route);
     if (isUnifiedRoute(route)) {
@@ -644,7 +660,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case "/_mapping": return json(mapping());
       // One stored copy whatever the query string or read method, so a varied address cannot force a rebuild.
       // Browsers do not keep it: it carries reviewed-record values, which leave at once when a source is withdrawn.
-      case "/explorer": return cachedCommons(new Request(url.origin + url.pathname), db, env.CF_VERSION_METADATA?.id ?? "", "api", cache, undefined, async () => json(await explorerData(db), 200, { "cache-control": "no-store" }));
+      case "/explorer": return await cachedCommons(new Request(url.origin + url.pathname), db, env.CF_VERSION_METADATA?.id ?? "", "api", cache, undefined, async () => json(await explorerData(db), 200, { "cache-control": "no-store" }));
       case "/datasets": return json({ datasets: (await datasets(db)).map((d) => ({ ...d, page: origin + regionalDataPath(d.id), provenance: datasetProvenanceUrl(origin, d.id) })) });
       case rateSchedulesRoute: {
         const response = json(await publishedRateSchedules(db), 200, { "cache-control": "no-store" });
@@ -654,6 +670,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case "/hospital-prices":
       case "/hospital-coverage": {
         const answer = route === "/coverage" ? await coverageApi(db, url.searchParams, env) : route === "/hospital-prices" ? await hospitalPricesApi(db, url.searchParams) : await hospitalCoverageApi(db, url.searchParams);
+        if (answer.status === 503 && method === "GET") return relatedLinks(answer, request, env);
         return method === "HEAD" ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
       }
       case institutionsRoute:
@@ -741,6 +758,7 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       case "/places": {
         const entity = route.slice(1) as Entity;
         const body = await readRequest(request, url);
+        if (entity === "observations" && method === "GET") observationFilters = body.filters;
         const columns = queryFields(entity, body);
         // Keep explicit projections intact. Read the key and quality fields in
         // the same query so a projected value has an aligned evidence record.
@@ -775,7 +793,14 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
     }
   } catch (error) {
     if (error instanceof QueryError) return problem(400, "invalid_query", error.message);
-    return problem(503, "commons_unavailable", "The data commons could not answer. Try again shortly.");
+    if (observationFilters && error instanceof Error && interruptedReads.has(error)) {
+      const snapshot = publishedObservations(origin, url.searchParams, observationFilters);
+      // A dated edition has its own schema. Never claim the live API succeeded.
+      if (snapshot) return json({ error: "commons_unavailable",
+        message: "Live observations are unavailable. A saved CDC PLACES 2025 edition is included.", snapshot },
+        503, { ...snapshotHeaders(snapshot), "access-control-expose-headers": "x-data-freshness, x-data-checked-at, x-data-release" });
+    }
+    return relatedLinks(problem(503, "commons_unavailable", "The data commons could not answer. Try again shortly."), request, env);
   }
 }
 
@@ -967,13 +992,38 @@ async function distinct(db: CommonsDb, names: string[], measure: string) {
   });
 }
 
+type PageMeasure = MeasureRow & {
+  dataset_title: string; notice: string; citation: string; license: string | null; source_url: string; publisher: string;
+  source_updated: string | null; loaded: string; revision?: string; row_count?: number; generation?: number | null;
+};
+
+// Read the readiness mark in the same statement as the measure, without another D1 statement.
+// Small measures keep the indexed lookup. During corrections every request reads live until the
+// summaries are ready again, when the new generation retires the previous options.
+async function pageMeasure(db: CommonsDb, id: string) {
+  const read = (extra = "") => all<PageMeasure>(db, `SELECT m.*,d.title AS dataset_title,d.notice,d.citation,d.license,
+    d.source_url,d.publisher,d.source_updated,d.loaded${extra} FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id=?`, id);
+  if (!db.projections?.build) return read();
+  try {
+    return await read(`,d.revision,d.row_count,CASE WHEN m.n>=256 THEN
+      (SELECT generation FROM commons_answer_epoch JOIN geo_history_ready USING(id) WHERE id=1) END AS generation`);
+  } catch (error) {
+    if (!/no such table: (?:main\.)?(?:commons_answer_epoch|geo_history_ready)\b/i.test(String(error))) throw error;
+    return read();
+  }
+}
+
 /** What a measure's page needs whatever the selection turns out to show, read side by side. */
-async function measureReads(db: CommonsDb, measure: string, dataset: string, params: URLSearchParams) {
+async function measureReads(db: CommonsDb, measure: string, dataset: string, params: URLSearchParams, details: Promise<PageMeasure[]>) {
   const chosen = new URLSearchParams(params);
   normalizeCounties(chosen, datasetCountyNames(dataset));
   const isIrs = dataset === irsDatasetId;
+  const names = isIrs ? ["county", "fiscal_end_year"] : ["county", "period", "sex", "race", "age", "other"];
   return Promise.all([
-    distinct(db, isIrs ? ["county", "fiscal_end_year"] : ["county", "period", "sex", "race", "age", "other"], measure),
+    cachedProjection(db.projections, "measure-options", [measure, names], async () => {
+      const [row] = await details;
+      return row?.generation == null ? undefined : [row.dataset_id, row.revision, row.loaded, row.row_count, row.generation];
+    }, () => distinct(db, names, measure)),
     isIrs ? all<{ id: string; code: string; name: string }>(db,
       "SELECT DISTINCT g.id,g.code,g.name FROM observations o JOIN geographies g ON g.id=o.geo_id WHERE o.measure_id=? ORDER BY g.name,g.code LIMIT 300", measure) : [],
     (chosen.get("geo_type") || "county") === "county" && !chosen.get("geo_id") ? comparableCountyPeriod(db, measure, chosen) : null,
@@ -1358,10 +1408,9 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   if (measureId) {
     // The loader names a measure after its dataset, so what its page needs is read along with the measure.
     const assumed = "regional:" + measureId.split("/")[0];
+    const details = pageMeasure(db, measureId);
     const [found, ahead] = await Promise.allSettled([
-      all<MeasureRow & { dataset_title: string; notice: string; citation: string; license: string | null; source_url: string; publisher: string; source_updated: string | null; loaded: string }>(db,
-        "SELECT m.*,d.title AS dataset_title,d.notice,d.citation,d.license,d.source_url,d.publisher,d.source_updated,d.loaded FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id=?", measureId),
-      measureReads(db, measureId, assumed, params),
+      details, measureReads(db, measureId, assumed, params, details),
     ]);
     if (found.status === "rejected") throw found.reason;
     const [measure] = found.value;
@@ -1377,7 +1426,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const countyEligible = !reporting && geoTypes.includes("county") && (!params.get("geo_type") || params.get("geo_type") === "county") && !params.get("geo_id");
     if (measure.dataset_id === assumed && ahead.status === "rejected") throw ahead.reason;
     const [[heldCounties, periods, sexes, races, ages, others], filers, countyPeriod, description, releases] =
-      measure.dataset_id === assumed && ahead.status === "fulfilled" ? ahead.value : await measureReads(db, measure.id, measure.dataset_id, params);
+      measure.dataset_id === assumed && ahead.status === "fulfilled" ? ahead.value : await measureReads(db, measure.id, measure.dataset_id, params, details);
     const comparable = countyEligible ? countyPeriod : null;
     const filingNames = new Map(filers.map((filer) => [filer.id, `${filer.name} (EIN ${filer.code})`]));
     const labels = columnLabels[measure.dataset_id.replace(/^regional:cms-hospital-cost-report-\d{4}$/, cmsCostReportId)] ?? defaultColumnLabels;
@@ -1699,7 +1748,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       </section>`;
   // The commons opens on the explorer. It reads nothing here: its script asks for the cached data set.
   if (view === "explore" || (!searched && view !== "measures")) return explorerView(commonsApi, nonce,
-    `<details class="commons-disclosure" id="api"><summary>API and downloads</summary>${api.replace(' id="api"', "")}</details>`, params);
+    `<details class="commons-disclosure" id="api"><summary>API and downloads</summary>${api.replace(' id="api"', "")}</details>`, params, editionLinks(url, directory, true));
   const [list, found, topics] = await Promise.all([
     datasets(db),
     findMeasures(db, { q, topic: topic || undefined, geo_type: geoType || undefined, dataset_id: datasetFilter || undefined, size: pageSize, from: measuresFrom, catalog: true }),
@@ -1760,6 +1809,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   const url = new URL(request.url);
   const view = url.searchParams.get("view") ?? "";
   let status = 200, title = "Data Commons", content = "";
+  let freshness: Record<string, string> | undefined;
   try {
     if (!env.VALLEY_DATA_DB) throw new Error("unavailable");
     if (view === "start") return new Response(null, {
@@ -1777,9 +1827,15 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
       const csv = await hospitalDirectoryCsv(env.VALLEY_DATA_DB, url.searchParams, origin);
       return method === "HEAD" ? new Response(null, csv) : csv;
     }
-    ({ status, title, content } = await explorer(withProjections(env.VALLEY_DATA_DB, env, cache), url, origin, nonce, env));
+    ({ status, title, content } = await explorer(withProjections(env.VALLEY_DATA_DB, env, cache, request.signal), url, origin, nonce, env));
   } catch (error) {
-    if ((view === "records" || view === "infections") && missingReviewedSchema(error)) {
+    // The explorer normalizes its URL in place. Match the original selection.
+    const snapshot = error instanceof Error && !(error instanceof QueryError) && interruptedReads.has(error)
+      ? publishedCounty(origin, new URL(request.url).searchParams) : undefined;
+    if (snapshot) {
+      ({ title, content } = snapshotPage(snapshot));
+      freshness = snapshotHeaders(snapshot);
+    } else if ((view === "records" || view === "infections") && missingReviewedSchema(error)) {
       status = url.searchParams.has("id") ? 404 : 200;
       title = view === "records" ? "Reviewed records" : "Hospital infection comparisons";
       content = `<h1>${title}</h1><p>No reviewed records are available for this view. <a href="${commonsPath}">Explore the data commons</a>.</p>`;
@@ -1788,6 +1844,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
       content = `<h1>Data Commons</h1><p>${error instanceof QueryError ? html(error.message) : "The data commons is not available right now. Try again shortly."}</p>`;
     }
   }
+  if (status === 503 && method === "GET") content += editionLinks(new URL(request.url), env);
   const p = url.searchParams;
   const section = view === "readmission-source" ? "compare" : p.get("measure") ? "measure" : p.get("places") ? "sites"
     : ["coverage", "records", "hospital-index", "hospital-sites", "hospital", "compare", "340b", "hospitals", "prices", rateSchedulesView, drugPricesView, codesView, "hospital-coverage", "infections", "finances", "sites", "comparisons", "neighborhoods", "explore", "history", "research"].includes(view) ? view
@@ -1819,7 +1876,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
     { kind: "research", title, stylesheets, scripts, summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
     noProjects, origin, nonce, { ...await nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,
   );
-  return new Response(method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": status === 200 && !hasReviewedRecords ? "public, max-age=300" : "no-store" } });
+  return new Response(method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": status === 200 && !hasReviewedRecords ? "public, max-age=300" : "no-store", ...freshness } });
 }
 
 export { compile };

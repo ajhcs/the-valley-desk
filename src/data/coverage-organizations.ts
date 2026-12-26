@@ -153,7 +153,11 @@ export async function serviceFrame(db: CommonsDb, s: Selection): Promise<Frame> 
   const selected = sources.filter(d => services ? serviceSiteIds.has(d.id) : !s.list || d.id === s.list);
   const test = question.id === "coordinates" ? "p.lat IS NOT NULL AND p.lon IS NOT NULL"
     : question.id === "address" ? "trim(p.address)<>''" : "trim(p.date)<>''";
-  const scope = "FROM places p JOIN datasets d ON d.id=p.dataset_id WHERE d.kind='places' AND p.dataset_id IN (SELECT value FROM json_each(?))";
+  // Validate the selected lists once. A datasets-first join can sort every place before
+  // returning the first 12. The membership test lets places_name supply the page in order.
+  // Leave the index choice open so a county gap page can use the optional partial index.
+  const scope = `FROM places p WHERE p.dataset_id IN (
+    SELECT d.id FROM json_each(?) wanted CROSS JOIN datasets d ON d.id=wanted.value WHERE d.kind='places')`;
   const args = [JSON.stringify(selected.map(d => d.id))];
   let where = scope;
   const filter = [...args];

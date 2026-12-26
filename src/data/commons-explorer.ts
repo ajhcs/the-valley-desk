@@ -250,7 +250,7 @@ export const starts: [string, Record<string, string>][] = [
  * The commons opens here: a shell that reads no data. Its script fetches the cached data set once.
  * `after` follows the explorer on the landing page.
  */
-export function explorerView(api: string, nonce?: string, after = "", params = new URLSearchParams()) {
+export function explorerView(api: string, nonce?: string, after = "", params = new URLSearchParams(), editions = "") {
   const opening = starts.find(([, choice], i) => i === 0 && !params.has("a") && !params.has("b") && !params.has("chart")
     || Object.entries(choice).every(([key, value]) => params.get(key) === value) && params.has("b") === Boolean(choice.b));
   const firstMeasure = opening?.[1].a;
@@ -269,7 +269,7 @@ export function explorerView(api: string, nonce?: string, after = "", params = n
         </nav>
         <div class="cx-picked" aria-live="polite">${html(years || "")}</div>
         <div class="cx-stage">
-          <div class="cx-fallback"><div class="cx-request" role="status"></div><p>${fallback} or <a href="${commons}?view=comparisons">compare two counties</a> without the interactive chart.</p></div>
+          <div class="cx-fallback"><div class="cx-request" role="status"></div><p>${fallback} or <a href="${commons}?view=comparisons">compare two counties</a> without the interactive chart.</p>${editions}</div>
           <div class="cx-maps"></div>
           <div class="cx-panel">
             <div class="cx-charts" role="group" aria-label="Chart">${chartNames.map(([id, name]) => `<button type="button" data-chart="${id}" aria-pressed="false" title="${html(name)}"><svg viewBox="0 0 18 18" aria-hidden="true">${icons[id]}</svg><span>${html(name)}</span></button>`).join("")}</div>

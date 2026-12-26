@@ -33,7 +33,7 @@ The Worker can use the same published packs on GitHub and in a private R2 Standa
 
 ### Reading diagnostics
 
-Each public Commons request can emit one structured `commons_response` log. All 5xx responses and recovered read failures are logged. Routine requests have a 1% sample probability. Use the actual request counts from HTTP analytics for failure rates. When estimating totals from these events, weight each by the inverse of its `sampleRate` and account separately for any platform sampling or dropped logs.
+Each public Commons request can emit one structured `commons_response` log. The handler always emits details for 410 and 5xx responses, filing coordinator failures and recovered import retries, recovered read failures, valid release checks and requests lasting at least five seconds. Routine requests have a 1% sample probability. Use the actual request counts from HTTP analytics for failure rates. When estimating totals from these events, weight each by the inverse of its `sampleRate` and account separately for any platform sampling or dropped logs.
 
 - `endpoint`, `mode`, `colo`, `status`, `elapsedMs` and `stage` separate discovery views and API operations. Stage is the last processing step reached. Elapsed time measures wall time. Consult Worker metrics for CPU.
 - `dataQueries`, `dataFailures` and `dataRowsRead` cover instrumented Commons database statement executions and successful D1 read metadata. They exclude the separate directory database, navigation, and outer response version checks.
