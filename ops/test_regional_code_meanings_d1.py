@@ -94,7 +94,8 @@ class StagedLoad(unittest.TestCase):
             self.assertEqual(db.execute(f"SELECT COUNT(*),MIN(generation) FROM {table}").fetchone(), (count, 2), table)
 
     def test_every_drug_ratio_line_is_loaded(self):
-        lines = sum(1 for _ in open(ROOT / "scripts/regional-data/code-meanings/drugs/hospital-drug-ratios.jsonl"))
+        with (ROOT / "scripts/regional-data/code-meanings/drugs/hospital-drug-ratios.jsonl").open(encoding="utf-8") as source:
+            lines = sum(1 for _ in source)
         self.assertEqual(self.receipt["counts"]["drug_price_lines"], lines)
         drugs = json.loads((ROOT / "scripts/regional-data/code-meanings/drugs/drug-set.json").read_text())["drugs"]
         self.assertEqual(self.receipt["counts"]["drug_price_drugs"], len(drugs))

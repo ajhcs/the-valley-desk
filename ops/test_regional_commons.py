@@ -683,15 +683,16 @@ class Loading(unittest.TestCase):
             self.assertTrue(path.exists())
             db = database()
             db.executescript(path.read_text())
-            saved = db.execute('SELECT revision,row_count FROM datasets WHERE id=?', [key]).fetchone()
+            db.row_factory = sqlite3.Row
+            saved = db.execute('SELECT * FROM datasets WHERE id=?', [key]).fetchone()
             db.close()
-            d1.rows = lambda sql, label: ([dict(id=key, revision=saved[0], row_count=saved[1])]
+            d1.rows = lambda sql, label: ([dict(id=key, revision=saved['revision'], row_count=saved['row_count'])]
                                           if label == 'verify Commons loads' else [])
             success = c.refresh(d1, Path(out), '2026-12-01', [key], fetch=fetch, verify_loads=True)
             self.assertEqual(success[key]['status'], 'loaded')
             self.assertFalse(path.exists())
             self.assertTrue(path.with_suffix('.sql.receipt.json').exists())
-            current = D1([{'id': 'regional:cdc-kn79-hsxy', 'row_count': 2, 'loaded': '2026-11-30', 'source_updated': '2023-06-28'}])
+            current = D1([{**dict(saved), 'loaded': '2026-11-30'}])
             self.assertEqual(c.refresh(current, Path(out), '2026-12-01', ['regional:cdc-kn79-hsxy'], fetch=fetch)['regional:cdc-kn79-hsxy'], {'status': 'current'})
             self.assertEqual(current.files, [])
             shrunk = D1([{'id': 'regional:cdc-kn79-hsxy', 'row_count': 50, 'loaded': '2026-11-01', 'source_updated': '2023-06-28'}])

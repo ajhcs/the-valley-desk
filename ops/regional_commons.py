@@ -973,6 +973,13 @@ def mappings(allow_pending=False):
     return found
 
 
+def dataset_metadata(mapping, record, profile):
+    """The same reviewed credit and publisher date govern both the freshness check and the release."""
+    return {'title': record['title'], 'publisher': record['publisher'], 'source_url': record['url'],
+            'license': record.get('license'), 'citation': record['how_to_use']['citation'], 'notice': mapping.get('notice') or '',
+            'kind': mapping['kind'], 'source_updated': mapping.get('publisher_release_date') or (profile or {}).get('publisher_updated')}
+
+
 def build(identifier, mapping, source_config, record, profile, fetch, today):
     """Fetch and map one dataset. Returns (dataset, measures, observations, places)."""
     rows, source_labels = fetch_rows(source_config, mapping, fetch)
@@ -1009,11 +1016,7 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
     # The revision digest covers the published rows, not the loader's provenance notes.
     public = [{k: v for k, v in m.items() if not k.startswith('_')} for m in measures]
     digest = hashlib.sha256(json.dumps([public, records, sites], sort_keys=True, default=lambda v: sorted(v) if isinstance(v, set) else str(v)).encode()).hexdigest()[:16]
-    dataset = {'id': identifier, 'title': record['title'], 'publisher': record['publisher'], 'source_url': record['url'],
-               'license': record.get('license'), 'citation': record['how_to_use']['citation'], 'notice': mapping.get('notice') or '',
-               'kind': mapping['kind'],
-               'source_updated': mapping.get('publisher_release_date') or (profile or {}).get('publisher_updated'),
-               'revision': f'{today}-{digest}'}
+    dataset = {'id': identifier, **dataset_metadata(mapping, record, profile), 'revision': f'{today}-{digest}'}
     return dataset, measures, records, sites
 
 
@@ -1205,8 +1208,8 @@ def refresh(d1, out, today, ids=None, *, plan=False, force=False, fetch=None, ve
     """Stage and, unless planning, load each included dataset that is due.
 
     Omit ids for every included dataset. An explicit empty collection does no work.
-    A dataset is due when it is not yet loaded, its publisher update date differs from the one
-    it was loaded with, its last full check was seven or more days ago, or `force` is set.
+    A dataset is due when new, when reviewed metadata or the publisher date changes,
+    when the last full check was seven or more days ago, or when `force` is set.
     """
     if allow_pending and (not plan or d1 is not None):
         raise SelectionError('Pending datasets may only be staged offline')
@@ -1256,13 +1259,14 @@ def refresh(d1, out, today, ids=None, *, plan=False, force=False, fetch=None, ve
             else:
                 profile = profiles.harvest(identifier, profile_config, date.fromisoformat(today),
                                            fetch=fetch or profiles.default_fetch, check_sample=not reviewed_layer)
-            publisher_date = mapping.get('publisher_release_date') or profile.get('publisher_updated')
-            metadata = source_changes.source_metadata(identifier, profile, publisher_date)
+            expected = dataset_metadata(mapping, seed[identifier], profile)
+            metadata = source_changes.source_metadata(identifier, profile, expected['source_updated'])
             saved_current = prior and saved.get('revision') == prior.get('revision')
             checked_on = (saved.get('checked_on') if saved_current else None) or (prior or {}).get('loaded')
             # A corrected table has no new publisher date, so it is always rebuilt and compared by content.
-            fresh = prior and not mapping.get('reviewed_table') and prior.get('source_updated') == publisher_date and \
-                0 <= (date.fromisoformat(today) - date.fromisoformat(checked_on)).days < 7
+            fresh = (prior and not mapping.get('reviewed_table') and
+                     all(prior.get(key) == value for key, value in expected.items()) and
+                     0 <= (date.fromisoformat(today) - date.fromisoformat(checked_on)).days < 7)
             previous_schema = saved.get('fields') if prior and saved.get('revision') == prior.get('revision') else None
             legacy_fields = source_changes.LEGACY_FIELDS.get(identifier, []) if previous_schema is None and prior and not prior.get('source_updated') else []
             schema_changed = (previous_schema is not None and previous_schema != metadata['fields']
